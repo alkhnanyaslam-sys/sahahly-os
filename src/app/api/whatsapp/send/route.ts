@@ -39,6 +39,8 @@ const PERMISSION_BY_TYPE: Record<
  *
  * إذا وُجد student_id فيجب أن يتبع نفس المدرس، ويُستخدم رقم ولي الأمر المسجّل
  * بدل الرقم المُرسل لمنع استخدام البوابة لإرسال رسائل لأرقام عشوائية.
+ *
+ * الإرسال يتم من رقم المدرس الخاص (Green API) إن كان مفعّلًا، وإلا من إعدادات المنصة.
  */
 export async function POST(request: Request) {
   let body: unknown;
@@ -121,8 +123,13 @@ export async function POST(request: Request) {
         documentUrl: input.document_url,
         filename: input.document_filename ?? "document.pdf",
         caption: input.message,
+        teacherId,
       })
-    : await sendWhatsAppText({ to: normalized, message: input.message });
+    : await sendWhatsAppText({
+        to: normalized,
+        message: input.message,
+        teacherId,
+      });
 
   if (!result.ok) {
     await admin
@@ -161,4 +168,4 @@ export async function POST(request: Request) {
     { ok: true, log_id: log.id, provider: result.provider },
     { status: 200 }
   );
-      }
+}
