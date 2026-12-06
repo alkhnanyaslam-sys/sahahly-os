@@ -18,7 +18,8 @@ export const maxDuration = 30;
  * 3) كشف الحصة التعويضية: إذا كان الطالب يحضر مع مجموعة غير مجموعته الأصلية
  *    (أو طُلب ذلك يدويًا) تُسجَّل الحالة makeup_session.
  * 4) فحص سداد اشتراك الشهر الحالي في payments (paid فقط يُعتبر مسدّدًا).
- * 5) إرسال إشعار واتساب لولي الأمر وتسجيله في whatsapp_logs (فشله لا يلغي الحضور).
+ * 5) إرسال إشعار واتساب لولي الأمر (من رقم المدرس الخاص إن كان مفعّلًا) وتسجيله في
+ *    whatsapp_logs (فشله لا يلغي الحضور).
  */
 export async function POST(request: Request) {
   let auth;
@@ -183,7 +184,11 @@ export async function POST(request: Request) {
       .select("id")
       .single();
 
-    const result = await sendWhatsAppText({ to: parentPhone, message });
+    const result = await sendWhatsAppText({
+      to: parentPhone,
+      message,
+      teacherId: auth.teacherId,
+    });
     whatsappSent = result.ok;
     if (!result.ok) {
       whatsappError = result.error ?? "فشل إرسال رسالة الواتساب.";
@@ -234,4 +239,4 @@ export async function POST(request: Request) {
     },
     { status: 201 }
   );
-      }
+       }
