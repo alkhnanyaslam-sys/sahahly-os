@@ -136,9 +136,16 @@ function splitBidiRuns(line: string): Array<{ text: string; rtl: boolean }> {
   return runs;
 }
 
-function stepLinesHtml(steps: string): string {
+function splitSteps(steps: string): string[] {
+  // الموديل ساعات بيرجع كل الخطوات في سطر واحد مفصولة بنقطة، فبنفصلها هنا كمان.
   return steps
-    .split(/\r?\n/)
+    .split(/\r?\n|\.\s+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function stepLinesHtml(steps: string): string {
+  return splitSteps(steps)
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line) => {
@@ -746,7 +753,8 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 الفحص الحسابي: {formatNumber(exams.check_stats.checked)} سؤال اتفحص،{" "}
                 {formatNumber(exams.check_stats.passed)} عدّى،{" "}
                 {formatNumber(exams.check_stats.regenerated)} محاولة إعادة توليد،{" "}
-                {formatNumber(exams.check_stats.filtered)} مستبعد.
+                {formatNumber(exams.check_stats.filtered)} مستبعد،{" "}
+                {formatNumber(exams.check_stats.unchecked)} مش متحقق حسابيًا.
               </p>
             ) : null}
 
@@ -772,6 +780,11 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                         محتاج مراجعة — مش هيتطبع
                       </span>
                     ) : null}
+                    {question.check_status === "unchecked" ? (
+                      <span className="rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold text-warning-700">
+                        مش متحقق حسابيًا — راجعه
+                      </span>
+                    ) : null}
                     <span className="badge-sky">{formatNumber(question.marks)} درجة</span>
                   </span>
                 </div>
@@ -785,11 +798,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                     {question.solution_steps.trim() ? (
                       <div className="whitespace-pre-wrap text-ink-soft">
                         <strong>خطوات الحل:</strong>
-                        {question.solution_steps
-                          .split(/\r?\n/)
-                          .map((line) => line.trim())
-                          .filter(Boolean)
-                          .map((line, index) => (
+                        {splitSteps(question.solution_steps).map((line, index) => (
                             <div key={index} dir="ltr" className="text-right">
                               {splitBidiRuns(line).map((run, runIndex) =>
                                 run.rtl ? (

@@ -386,7 +386,8 @@ export interface QuestionLike {
 export function checkQuestion(question: QuestionLike): QuestionCheck {
   const values = new Map<string, number>();
   const lines = question.solution_steps
-    .split(/\r?\n/)
+    // الموديل ساعات بيجمع كل الخطوات في سطر واحد مفصولة بنقطة.
+    .split(/\r?\n|\.\s+/)
     .map((line) => normalizeLine(line))
     .filter((line) => line.includes("="));
 
