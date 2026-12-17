@@ -5,10 +5,9 @@ import WhatsAppCta from "@/components/WhatsAppCta";
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import {AlertCircle, Loader2} from "lucide-react";
+import { AlertCircle, GraduationCap, Loader2 } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { createClient } from "@/lib/supabase/client";
-import BrandMark from "@/components/BrandMark";
 
 function StudentLoginForm() {
   const router = useRouter();
@@ -147,7 +146,7 @@ export default function StudentLoginPage() {
       >
         <Link href="/" className="flex items-center justify-center gap-2 text-sky-600">
           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-white">
-            <BrandMark className="h-[22px] w-[22px]" />
+            <GraduationCap size={22} aria-hidden="true" />
           </span>
           <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
             {siteConfig.name}

@@ -4,11 +4,17 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import {AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Loader2} from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  GraduationCap,
+  Loader2,
+} from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import BrandMark from "@/components/BrandMark";
 
 interface Subject {
   id: string;
@@ -271,7 +277,7 @@ export default function StudentSignupPage() {
 
       <Link href="/" className="mb-6 flex items-center justify-center gap-2 text-sky-600">
         <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-white">
-          <BrandMark className="h-[22px] w-[22px]" />
+          <GraduationCap size={22} aria-hidden="true" />
         </span>
         <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
           {siteConfig.name}

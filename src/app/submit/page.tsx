@@ -3,12 +3,20 @@
 import Link from "next/link";
 import WhatsAppCta from "@/components/WhatsAppCta";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import {AlertCircle, CheckCircle2, FileText, ImagePlus, Loader2, Trash2, UploadCloud} from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  FileText,
+  GraduationCap,
+  ImagePlus,
+  Loader2,
+  Trash2,
+  UploadCloud,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { siteConfig } from "@/config/site";
 import ThemeToggle from "@/components/ThemeToggle";
 import { cn, formatDateTimeAr } from "@/lib/utils";
-import BrandMark from "@/components/BrandMark";
 
 interface AvailableAssessment {
   id: string;
@@ -272,7 +280,7 @@ export default function SubmitPage() {
       <div className="flex items-center justify-between gap-2">
         <Link href="/" className="flex items-center gap-2 text-sky-600">
           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-white">
-            <BrandMark className="h-[22px] w-[22px]" />
+            <GraduationCap size={22} aria-hidden="true" />
           </span>
           <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
             {siteConfig.name}

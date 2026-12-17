@@ -1,10 +1,9 @@
 import Link from "next/link";
-import {PlayCircle, Target, Trophy} from "lucide-react";
+import { GraduationCap, PlayCircle, Target, Trophy } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import { formatDateTimeAr, formatPercentAr, toArabicDigits } from "@/lib/utils";
-import BrandMark from "@/components/BrandMark";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +58,7 @@ export default async function StudentHomePage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-sky-600 text-white">
-            <BrandMark className="h-[22px] w-[22px]" />
+            <GraduationCap size={22} aria-hidden="true" />
           </span>
           <div>
             <h1 className="text-xl font-bold text-ink">أهلًا يا {firstName} 👋</h1>

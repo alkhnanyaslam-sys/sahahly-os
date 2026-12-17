@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, X, GraduationCap } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import ThemeToggle from "@/components/ThemeToggle";
-import BrandMark from "@/components/BrandMark";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -24,7 +23,9 @@ export default function Navbar() {
           className="flex items-center gap-2 text-sky-600"
           onClick={() => setOpen(false)}
         >
-          <BrandMark className="h-8 w-8" />
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-600 text-white">
+            <GraduationCap size={20} aria-hidden="true" />
+          </span>
           <span dir="ltr" lang="en" className="font-latin text-lg font-bold">
             {siteConfig.name}
           </span>

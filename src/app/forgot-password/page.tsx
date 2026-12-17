@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import {Loader2, MailCheck} from "lucide-react";
+import { GraduationCap, Loader2, MailCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { emailOnlySchema, firstZodError } from "@/lib/validation";
 import { siteConfig } from "@/config/site";
 import ThemeToggle from "@/components/ThemeToggle";
-import BrandMark from "@/components/BrandMark";
 
 const LINK_ERRORS: Record<string, string> = {
   expired: "الرابط منتهي الصلاحية أو استُخدم من قبل. اطلب رابطًا جديدًا.",
@@ -131,7 +130,7 @@ export default function ForgotPasswordPage() {
         <div className="flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-2 text-sky-600">
             <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-white">
-              <BrandMark className="h-[22px] w-[22px]" />
+              <GraduationCap size={22} aria-hidden="true" />
             </span>
             <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
               {siteConfig.name}
