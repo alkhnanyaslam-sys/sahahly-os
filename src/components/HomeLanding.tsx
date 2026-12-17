@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import AppShowcase from "@/components/AppShowcase";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
   ArrowLeft,
@@ -205,6 +206,8 @@ export default function HomeLanding() {
           </motion.dl>
         </div>
       </section>
+
+      <AppShowcase />
 
       {/* ============ كيف يعمل ============ */}
       <section id="how-it-works" className="scroll-mt-24 border-y border-line/70 bg-white">
