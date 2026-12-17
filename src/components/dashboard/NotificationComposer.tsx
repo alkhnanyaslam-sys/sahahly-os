@@ -29,6 +29,15 @@ interface Recipient {
  * إنشاء إشعار داخلي، وقائمة المُرسل مع زر واتساب لكل طالب على حدة.
  * واتساب هنا رابط جاهز فقط: المدرس هو من يضغط ويرسل من تطبيقه.
  */
+/** عدد المجموعات بالعربية الصحيحة: واحدة، مجموعتين، 3 مجموعات، 11 مجموعة. */
+function groupsPhrase(count: number): string {
+  if (count === 0) return "مفيش مجموعات";
+  if (count === 1) return "مجموعة واحدة";
+  if (count === 2) return "مجموعتين";
+  if (count <= 10) return `${count} مجموعات`;
+  return `${count} مجموعة`;
+}
+
 export default function NotificationComposer({
   studentCount,
   groups,
@@ -171,7 +180,7 @@ export default function NotificationComposer({
               >
                 <span className="text-sm font-bold">مجموعة واحدة</span>
                 <span className="rounded-pill bg-white px-2 py-0.5 text-xs font-bold text-sky-800">
-                  {groups.length} مجموعة
+                  {groupsPhrase(groups.length)}
                 </span>
               </button>
             </div>
