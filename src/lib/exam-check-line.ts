@@ -5,7 +5,8 @@
  * (زي ورقة أسئلة بس) مش بيتفحص، والسطر بيقول كده بصراحة بدل ما يعرض
  * «0 عدّى» اللي المدرس بيقراها «فشل» ويتعلم يتجاهل السطر كله.
  *
- * الأرقام لاتينية زي باقي البرنامج، ومفيش سطر بيعرض أصفار لوحده.
+ * الأرقام لاتينية زي باقي البرنامج، والعدد بيطابق معدوده زي ما بيتكتب في
+ * ورقة بيقراها مدرس: «سؤال واحد»، «سؤالان»، «6 أسئلة»، «18 سؤالًا».
  */
 export interface ExamCheckStatsLike {
   checked: number;
@@ -22,12 +23,51 @@ function num(value: number): string {
   return new Intl.NumberFormat(LATIN, { maximumFractionDigits: 0 }).format(value);
 }
 
+/**
+ * يختار صيغة العدد حسب قواعد العربية: صفر مفرد، واحد «واحد»، اثنان مثنى،
+ * من 3 لـ10 جمع قلة، و11 وأكتر مفرد منصوب.
+ */
+function counted(
+  n: number,
+  forms: { one: string; two: string; few: string; many: string; zero: string }
+): string {
+  if (n === 0) return `0 ${forms.zero}`;
+  if (n === 1) return forms.one;
+  if (n === 2) return forms.two;
+  if (n <= 10) return `${num(n)} ${forms.few}`;
+  return `${num(n)} ${forms.many}`;
+}
+
 export function formatExamCheckLine(stats: ExamCheckStatsLike): string {
   const verified = Math.max(0, stats.checked - stats.unchecked);
   if (verified === 0) {
     return "الفحص الحسابي مش بيتطبق على الامتحان ده: مفيهوش خطوات حل";
   }
-  return `الفحص الحسابي: ${num(verified)} سؤال، ${num(stats.passed)} عدّى، ${num(
-    stats.regenerated
-  )} اتولدوا تاني، ${num(stats.filtered)} مستبعد`;
+
+  const questions = counted(verified, {
+    zero: "سؤال",
+    one: "سؤال واحد",
+    two: "سؤالان",
+    few: "أسئلة",
+    many: "سؤالًا",
+  });
+
+  const parts = [questions, `${num(stats.passed)} عدّى`];
+
+  // إعادة التوليد مش بتتكتب وهي صفر: سطر فيه أصفار المدرس بيتعلم يتجاهله.
+  if (stats.regenerated > 0) {
+    parts.push(
+      counted(stats.regenerated, {
+        zero: "اتولد تاني",
+        one: "1 اتولد تاني",
+        two: "2 اتولد",
+        few: "اتولدوا تاني",
+        many: "اتولدوا تاني",
+      })
+    );
+  }
+
+  parts.push(`${num(stats.filtered)} مستبعد`);
+
+  return `الفحص الحسابي: ${parts.join("، ")}`;
 }
