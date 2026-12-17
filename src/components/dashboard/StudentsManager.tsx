@@ -16,7 +16,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { cn, formatEGP, toArabicDigits } from "@/lib/utils";
+import { cn, formatEGP, formatMonthLabel, toArabicDigits } from "@/lib/utils";
 import type { PaymentStatus } from "@/types/database";
 
 export interface ManagerGroup {
@@ -722,7 +722,7 @@ export default function StudentsManager({
           <p className="mt-1 text-2xl font-bold text-ink">{toArabicDigits(summary.active)}</p>
         </div>
         <div className="card p-4">
-          <p className="text-sm font-semibold text-ink-muted">مسدّدو اشتراك {month}</p>
+          <p className="text-sm font-semibold text-ink-muted">مسدّدو اشتراك {formatMonthLabel(month)}</p>
           <p className="mt-1 text-2xl font-bold text-success-700">{toArabicDigits(summary.paid)}</p>
         </div>
         <div className="card p-4">
@@ -917,7 +917,7 @@ export default function StudentsManager({
                   <th>الطالب</th>
                   <th>المجموعة</th>
                   <th>حضور اليوم</th>
-                  <th>اشتراك {month}</th>
+                  <th>اشتراك {formatMonthLabel(month)}</th>
                   <th>هاتف ولي الأمر</th>
                   <th />
                 </tr>
@@ -1204,7 +1204,7 @@ export default function StudentsManager({
       {paymentForm ? (
         <Modal title={`اشتراك ${paymentForm.student.name}`} onClose={closeModals}>
           <form onSubmit={submitPayment} className="space-y-4" noValidate>
-            <p className="text-sm text-ink-muted">شهر {month}</p>
+            <p className="text-sm text-ink-muted">شهر {formatMonthLabel(month)}</p>
             <div>
               <label htmlFor="payment-status" className="label">
                 الحالة
