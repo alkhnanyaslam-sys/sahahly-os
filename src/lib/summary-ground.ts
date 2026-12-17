@@ -85,3 +85,84 @@ export function groundQuotes<T extends GroundableSummary>(
     dropped,
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* القوائم: النقطة اللي مابتضيفش حاجة بتتشال                             */
+/* ------------------------------------------------------------------ */
+
+/** مفتاح المقارنة: توحيد الحروف، ثم شيل رموز الرياضة عشان F = m*a وF = m * a واحد. */
+function dedupeKey(text: string): string {
+  return normalizeForMatch(text)
+    .replace(/[=+*/\\|<>^%$#@~]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function jaccard(left: Set<string>, right: Set<string>): number {
+  if (left.size === 0 || right.size === 0) return 0;
+  let shared = 0;
+  for (const item of left) if (right.has(item)) shared += 1;
+  return shared / Math.min(left.size, right.size);
+}
+
+/**
+ * التشابه بالكلمات فقط، وبحد عالي.
+ *
+ * جرّبت مقاطع الحروف كمان، ورفضتها: «السرعة هي المسافة على الزمن» و«العجلة هي
+ * تغير السرعة على الزمن» معلومتان مختلفتان، ومقاطع الحروف بتدي بينهم 0.75،
+ * يعني كانت هتشيل معلومة صحيحة في صمت. شيل معلومة غلط أسوأ من سيب تكرار،
+ * فالمقصود هنا الحذف الآمن فقط: نفس الصياغة تقريبًا، مش نفس المعنى بكلمات تانية.
+ * إعادة الصياغة بتتعالج في الطلب نفسه، ومتابعة بالعين على أول توليد حقيقي.
+ */
+function similarity(a: string, b: string): number {
+  return jaccard(new Set(a.split(" ").filter(Boolean)), new Set(b.split(" ").filter(Boolean)));
+}
+
+/**
+ * يشيل التكرار من قائمة: نفس الجملة مرتين، أو نقطة بتعيد اللي قبلها بكلمات
+ * قريبة. النموذج بيحشو القوائم لما المصدر قصير، والقائمة اللي بتكرر نفسها
+ * بتعلّم الطالب إن الأداة بتضيّع وقته.
+ */
+export function dedupeList(items: string[]): string[] {
+  const kept: { raw: string; normalized: string }[] = [];
+  for (const item of items) {
+    const normalized = dedupeKey(item);
+    if (!normalized) continue;
+    const duplicate = kept.some((existing) => {
+      if (existing.normalized === normalized) return true;
+      if (
+        existing.normalized.includes(normalized) ||
+        normalized.includes(existing.normalized)
+      ) {
+        const shorter = Math.min(existing.normalized.length, normalized.length);
+        const longer = Math.max(existing.normalized.length, normalized.length);
+        if (shorter / longer >= 0.75) return true;
+      }
+      return similarity(existing.normalized, normalized) >= 0.9;
+    });
+    if (!duplicate) kept.push({ raw: item, normalized });
+  }
+  return kept.map((entry) => entry.raw);
+}
+
+export interface DedupableSummary {
+  key_points?: string[];
+  formulas?: string[];
+  mistakes?: string[];
+  exam_tips?: string[];
+  teaching_plan?: string[];
+  marking_notes?: string[];
+}
+
+/** نفس القاعدة على كل قائمة في الصفحة، لا على أهم النقاط وحدها. */
+export function dedupeSummaryLists<T extends DedupableSummary>(content: T): T {
+  return {
+    ...content,
+    key_points: dedupeList(content.key_points ?? []),
+    formulas: dedupeList(content.formulas ?? []),
+    mistakes: dedupeList(content.mistakes ?? []),
+    exam_tips: dedupeList(content.exam_tips ?? []),
+    teaching_plan: dedupeList(content.teaching_plan ?? []),
+    marking_notes: dedupeList(content.marking_notes ?? []),
+  };
+}

@@ -8,7 +8,7 @@ import { groundQuotes } from "@/lib/summary-ground";
 import { STUDENT_SUMMARY_KINDS } from "@/lib/summary-kinds";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const DAILY_LIMIT = 5;
 /** أقل من كده يعتبر مصدرًا قصيرًا، والصفحة تقول للطالب إن الملخص على قدر الملف. */

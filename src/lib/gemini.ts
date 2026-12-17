@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { z } from "zod";
 import type { AiRubric, BoundingBox } from "@/types/database";
+import { dedupeSummaryLists } from "@/lib/summary-ground";
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
 
@@ -844,6 +845,21 @@ const KIND_RULES: Record<SummaryKindId, string[]> = {
   ],
 };
 
+/** أخطاء المزوّد المؤقتة فقط: ازدحام أو مهلة. 400 و402 مش منها. */
+const TRANSIENT_PROVIDER_ERROR =
+  /(\b503\b|UNAVAILABLE|overloaded|high demand|timed out|timeout|ETIMEDOUT|ECONNRESET|fetch failed|socket hang up)/i;
+
+async function withTransientRetry<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    const text = error instanceof Error ? error.message : String(error);
+    if (!TRANSIENT_PROVIDER_ERROR.test(text)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return run();
+  }
+}
+
 export interface GenerateSummaryInput {
   kind: SummaryKindId;
   subject: string;
@@ -902,6 +918,7 @@ export async function generateSummary(input: GenerateSummaryInput): Promise<Summ
     "3) تأكد من صحة أي حساب أو قانون قبل ما تكتبه.",
     "4) لو النص المرفق ميديش معلومة عن جزء من الموضوع، قول كده في intro بدل ما تخترع.",
     "4ج) ممنوع كلمات «المنهج» أو «الكتاب» أو «المقرر» أو «الفصل الدراسي»: المصدر هو الملف أو النص المرفق، وخلاص.",
+    "4هـ) كل نقطة في أي قائمة (key_points، formulas، mistakes، exam_tips، teaching_plan، marking_notes) لازم تضيف معلومة جديدة. ممنوع تكرار نفس الفكرة بصياغة تانية، وممنوع نقطة تعيد تعريفًا فوقها. عدد النقاط على قدر اللي المحتوى يدعمه، مش عدد ثابت.",
     "4د) ممنوع الحشو: «بدقة متناهية»، «دون أي لبس»، «بكل سهولة»، «غاية في الأهمية». كل جملة لازم تضيف معلومة أو تتشال.",
     "4ب) الطول يتبع المصدر: لو المصدر قصير، اكتب أقسامًا أقل وكل قسم يغطي اللي في المصدر فعلًا. ممنوع تكرار نفس المعنى بصياغات مختلفة عشان توصل عدد كلمات أو عدد أقسام.",
     "5) كل الحقول موجودة في الرد؛ اللي مش مطلوب في النوع ده يبقى مصفوفة فاضية.",
@@ -920,17 +937,21 @@ export async function generateSummary(input: GenerateSummaryInput): Promise<Summ
     parts.push(filePart(input.sourceFile!));
   }
 
-  const response = await ai.models.generateContent({
-    model: getModel(),
-    contents: [{ role: "user", parts }],
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: summaryResponseSchema,
-      temperature: input.kind === "advanced" || input.kind === "detailed" ? 0.2 : 0.35,
-    },
-  });
+  // إعادة محاولة واحدة على ازدحام المزوّد أو مهلة، وبعدها الخطأ الحقيقي يظهر.
+  const response = await withTransientRetry(() =>
+    ai.models.generateContent({
+      model: getModel(),
+      contents: [{ role: "user", parts }],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: summaryResponseSchema,
+        temperature: input.kind === "advanced" || input.kind === "detailed" ? 0.2 : 0.35,
+      },
+    })
+  );
 
-  const content = parseJson(response.text, summaryContentSchema);
+  const parsed = parseJson(response.text, summaryContentSchema);
+  const content = dedupeSummaryLists(parsed);
   assertSummaryComplete(content, input.kind, hasText || hasFile);
   return content;
 }
@@ -947,9 +968,9 @@ function assertSummaryComplete(
   const need = (ok: boolean, message: string) => {
     if (!ok) throw new Error(message);
   };
-  need(content.key_points.length >= 4, "الملخص رجع من غير نقاط كفاية.");
+  need(content.key_points.length >= 3, "الملخص رجع من غير نقاط كفاية.");
   if (kind === "quick") return;
-  need(content.key_points.length >= 5, "الملخص رجع من غير نقاط كفاية.");
+  need(content.key_points.length >= 4, "الملخص رجع من غير نقاط كفاية.");
   if (kind === "simple") {
     // مع ملف، المصطلحات تيجي من الملف فقط: ملف صفحة واحدة فيه قانونان
     // مبيعرفش يعرّف ثلاثة مصطلحات، ورفضه هنا كان بيرفض ملخصًا سليمًا.
