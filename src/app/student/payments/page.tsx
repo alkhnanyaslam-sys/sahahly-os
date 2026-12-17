@@ -10,6 +10,7 @@ import CopyNumber from "@/components/student/CopyNumber";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import { studentDraft } from "@/lib/whatsapp-link";
 import StudentSections from "@/components/student/StudentSections";
+import { subscriptionPriceSentence, trialSentence, trialState } from "@/lib/student-trial";
 
 export const metadata: Metadata = { title: "المدفوعات" };
 
@@ -36,6 +37,7 @@ interface StudentPaymentRow {
  */
 export default async function StudentPaymentsPage() {
   const student = await requireStudent();
+  const trial = trialState(student.createdAt);
   const admin = createAdminClient();
 
   const digits = (student.whatsapp || "").replace(/\D/g, "");
@@ -126,6 +128,17 @@ export default async function StudentPaymentsPage() {
       </header>
 
       <StudentSections variant="bar" />
+
+      <div
+        className={`mt-4 rounded-card border px-4 py-3 text-sm ${
+          trial.expired
+            ? "border-amber-200 bg-amber-50 text-amber-900"
+            : "border-sky-100 bg-sky-50/60 text-sky-900"
+        }`}
+      >
+        <p className="font-semibold">{trialSentence(trial)}</p>
+        <p className="mt-1 text-xs leading-6">{subscriptionPriceSentence()}</p>
+      </div>
 
       <p className="mt-4 rounded-card border border-line bg-surface-muted px-4 py-3 text-xs leading-6 text-ink-soft">
         الدفع بيتم مباشرة للمدرس: تحوّل المبلغ على رقمه، وبعدها ترفع صورة التحويل هنا. الموقع مش بيخصم

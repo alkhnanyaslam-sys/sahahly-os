@@ -6,6 +6,21 @@
  */
 export const TRIAL_DAYS = 7;
 
+/**
+ * سعر الاشتراك الشهري بالجنيه. **لم يُحدَّد بعد** — السنتر هو من يحدده،
+ * فالقيمة null عن قصد: لا رقم مخترع على أي شاشة.
+ * حين يصل السعر، يتغيّر هذا السطر وحده وكل الشاشات تقرأ منه.
+ */
+export const SUBSCRIPTION_PRICE_EGP: number | null = null;
+
+/** جملة السعر: رقم إن عُرف، أو إحالة صريحة للمدرس إن لم يُعرف. */
+export function subscriptionPriceSentence(): string {
+  if (SUBSCRIPTION_PRICE_EGP === null) {
+    return "سعر الاشتراك الشهري بيتحدد مع المدرس على واتساب.";
+  }
+  return `الاشتراك الشهري ${SUBSCRIPTION_PRICE_EGP} جنيه.`;
+}
+
 export interface TrialState {
   daysLeft: number;
   hoursLeft: number;

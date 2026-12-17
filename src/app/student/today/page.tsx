@@ -48,7 +48,7 @@ export default async function StudentTodayPage() {
         <div>
           
           <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">
-            أهلًا، {student.fullName}
+            أهلًا يا {student.fullName.split(" ")[0]}
           </h1>
         </div>
         <StudentSignOut />
