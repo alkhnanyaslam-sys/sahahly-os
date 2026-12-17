@@ -269,7 +269,7 @@ export default function StudentSignupPage() {
     <main className="relative mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-xl flex-col justify-center px-4 py-10">
       <FloatingBubbles />
 
-      <Link href="/" className="mb-6 flex items-center justify-center gap-2 text-sky-600">
+      <Link href="/" className="mb-6 flex min-h-11 items-center justify-center gap-2 text-sky-600">
         <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-white">
           <BrandMark className="h-[22px] w-[22px]" />
         </span>
