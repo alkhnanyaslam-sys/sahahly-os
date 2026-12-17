@@ -79,6 +79,18 @@ export function studentDraft(input: {
   );
 }
 
+/** نتيجة ورق: اسم الطالب والامتحان والدرجة. */
+export function gradeDraft(input: {
+  studentName: string;
+  assessmentTitle: string;
+  scoreLabel: string;
+  totalLabel: string;
+}): string {
+  return clean(
+    `نتيجة ${input.studentName} في ${input.assessmentTitle}: ${input.scoreLabel} من ${input.totalLabel}. ملف الورقة المصححة موجود عندي لو حابب تشوفه.`
+  );
+}
+
 /** رسالة عامة من جدول الطلاب: اسم الطالب وطلب وقت للكلام. */
 export function generalDraft(input: { studentName: string }): string {
   return clean(`مساء الخير، بخصوص ${input.studentName}، عايز أتكلم معاك في أمر يخصه. إمتى يناسبك؟`);

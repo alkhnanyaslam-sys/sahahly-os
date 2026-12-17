@@ -20,7 +20,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: `${siteConfig.name} | منصة التصحيح الذكي للمدرسين`,
+    default: `${siteConfig.name} | نظام المدرس والسنتر والطالب`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,

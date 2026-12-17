@@ -67,7 +67,7 @@ export default async function GradingReviewPage({
     await Promise.all([
       admin
         .from("students")
-        .select("name, student_code")
+        .select("name, student_code, parent_phone")
         .eq("id", submission.student_id)
         .maybeSingle(),
       admin
@@ -131,6 +131,7 @@ export default async function GradingReviewPage({
         status={submission.status}
         studentName={student?.name ?? "—"}
         studentCode={student?.student_code ?? ""}
+        parentPhone={(student?.parent_phone as string | null) ?? null}
         assessmentTitle={assessment.title}
         totalMarks={assessment.total_marks}
         aiScore={submission.ai_score}

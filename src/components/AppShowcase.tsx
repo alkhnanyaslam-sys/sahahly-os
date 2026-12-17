@@ -59,7 +59,7 @@ export default function AppShowcase() {
           viewport={{ once: true, amount: 0.4 }}
           variants={frame}
         >
-          <p className="eyebrow">من داخل النظام</p>
+          <p className="eyebrow">من داخل شاشة المدرس</p>
           <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
             ليست صورًا توضيحية. هذه شاشتك بعد أول تسجيل دخول
           </h2>

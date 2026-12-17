@@ -10,7 +10,6 @@ import {
   type PdfQuestionMark,
   type PdfSourcePage,
 } from "@/lib/pdf-grader";
-import { buildGradeReportMessage } from "@/lib/whatsapp";
 import type { BoundingBox } from "@/types/database";
 
 export const runtime = "nodejs";
@@ -18,7 +17,6 @@ export const maxDuration = 120;
 
 const RAW_BUCKET = "raw-submissions";
 const GRADED_BUCKET = "graded-pdfs";
-const DOCUMENT_URL_TTL_SECONDS = 60 * 60 * 24;
 
 function guessMimeType(path: string): string {
   const lower = path.toLowerCase();
@@ -70,7 +68,7 @@ export async function POST(
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
   }
 
-  const { questions: edits, feedback_summary, send_to_parent } = parsed.data;
+  const { questions: edits, feedback_summary } = parsed.data;
   const admin = createAdminClient();
 
   const { data: submission, error: submissionError } = await admin
@@ -267,114 +265,11 @@ export async function POST(
     );
   }
 
-  if (!send_to_parent) {
-    return Response.json(
-      {
-        ok: true,
-        status: "approved",
-        final_score: finalScore,
-        whatsapp: { attempted: false },
-      },
-      { status: 200 }
-    );
-  }
-
-  const { data: student } = await admin
-    .from("students")
-    .select("id, name, parent_phone")
-    .eq("id", submission.student_id)
-    .maybeSingle();
-
-  const { data: teacher } = await admin
-    .from("teachers")
-    .select("name")
-    .eq("id", auth.teacherId)
-    .maybeSingle();
-
-  const { data: signed } = await admin.storage
-    .from(GRADED_BUCKET)
-    .createSignedUrl(pdfPath, DOCUMENT_URL_TTL_SECONDS);
-
-  if (!student || !signed?.signedUrl) {
-    return Response.json(
-      {
-        ok: true,
-        status: "approved",
-        final_score: finalScore,
-        whatsapp: {
-          attempted: false,
-          error: "تعذر تجهيز بيانات الإرسال لولي الأمر.",
-        },
-      },
-      { status: 200 }
-    );
-  }
-
-  const message = buildGradeReportMessage({
-    studentName: student.name,
-    assessmentTitle: assessment.title,
-    score: finalScore,
-    totalMarks: assessment.total_marks,
-    feedbackSummary: finalSummary,
-    teacherName: teacher?.name ?? auth.name,
-  });
-
-  const origin = new URL(request.url).origin;
-  let whatsappOk = false;
-  let whatsappError: string | undefined;
-
-  try {
-    const sendResponse = await fetch(`${origin}/api/whatsapp/send`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-internal-secret": process.env.INTERNAL_API_SECRET ?? "",
-        "x-teacher-id": auth.teacherId,
-      },
-      body: JSON.stringify({
-        student_id: student.id,
-        recipient_phone: student.parent_phone,
-        message_type: "grade_report",
-        message,
-        document_url: signed.signedUrl,
-        document_filename: `${student.name}-${assessment.title}.pdf`,
-        payload: {
-          submission_id: submissionId,
-          final_score: finalScore,
-          total_marks: assessment.total_marks,
-        },
-      }),
-    });
-
-    whatsappOk = sendResponse.ok;
-    if (!sendResponse.ok) {
-      const errBody = (await sendResponse.json().catch(() => ({}))) as {
-        error?: string;
-      };
-      whatsappError = errBody.error ?? "فشل إرسال رسالة الواتساب.";
-    }
-  } catch (error) {
-    whatsappError =
-      error instanceof Error ? error.message : "تعذر الاتصال بخدمة الواتساب.";
-  }
-
-  if (whatsappOk) {
-    await admin
-      .from("submissions")
-      .update({ status: "sent_to_parent" })
-      .eq("id", submissionId);
-  }
-
   return Response.json(
     {
       ok: true,
-      status: whatsappOk ? "sent_to_parent" : "approved",
+      status: "approved",
       final_score: finalScore,
-      whatsapp: {
-        attempted: true,
-        sent: whatsappOk,
-        ...(whatsappError ? { error: whatsappError } : {}),
-      },
     },
     { status: 200 }
   );

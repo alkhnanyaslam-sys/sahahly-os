@@ -46,6 +46,24 @@ const CAPABILITIES = [
   },
 ];
 
+const AUDIENCES = [
+  {
+    icon: ClipboardCheck,
+    title: "للمدرس",
+    description: "صحّح الورق في دقائق، واعرف مين متأخر في الشهر من غير دفتر.",
+  },
+  {
+    icon: Users,
+    title: "للسنتر",
+    description: "مدرس ومساعد ومصحح واستقبال، كل واحد له صلاحياته، والاستقبال يسجّل الحضور والاشتراك.",
+  },
+  {
+    icon: BookOpenCheck,
+    title: "للطالب",
+    description: "يعمل حسابه بنفسه، ياخد كويز على أي درس، وأخطاؤه ترجع له على جدول مراجعة مش مرة واحدة.",
+  },
+];
+
 const STEPS = [
   { icon: FileUp, title: "الطالب يسلّم", description: "يرفع صور الحل من الموبايل." },
   { icon: ScanLine, title: "النظام يصحّح", description: "يستخرج الأسئلة ويقارنها بنموذج إجابتك." },
@@ -95,21 +113,22 @@ export default function HomeLanding() {
               className="inline-flex items-center gap-2 rounded-pill border border-sky-200/70 bg-white/80 px-4 py-1.5 text-xs font-semibold text-sky-700 backdrop-blur"
             >
               <Sparkles size={14} aria-hidden="true" />
-              منصة للمدرسين والسناتر في مصر
+              منصة للمدرس والسنتر والطالب في مصر
             </motion.span>
 
             <motion.h1
               variants={reveal}
               className="mt-6 text-balance text-3xl font-bold leading-[1.25] text-ink sm:text-5xl sm:leading-[1.2]"
             >
-              صحّح الواجبات والامتحانات في دقائق
+              المدرس يصحّح أسرع، والسنتر يمسك اشتراكاته
               <span className="mt-2 block bg-gradient-to-l from-sky-600 to-cyan-500 bg-clip-text text-transparent">
-                وأمسك سنترك من شاشة واحدة
+                والطالب يعرف غلطه فين
               </span>
             </motion.h1>
 
             <motion.p variants={reveal} className="mx-auto mt-5 max-w-2xl text-base leading-8 text-ink-soft sm:text-lg">
-              تصحيح بخط اليد، وحضور بالكود، واشتراكات الشهر، في مكان واحد بدل أربع دفاتر.
+              ورق الطلبة بيتصحح سؤالًا بسؤال، والحضور بالكود، واشتراك الشهر على شاشة واحدة. والطالب له حسابه:
+              أخطاؤه ترجع له في وقتها، وكويز على أي درس.
             </motion.p>
 
             <motion.div variants={reveal} className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -121,17 +140,56 @@ export default function HomeLanding() {
                 <ArrowLeft size={18} aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-x-1" />
               </Link>
               <Link
-                href="#students"
+                href="/student/signup"
                 className="btn-student-quiet w-full px-7 py-3.5 text-base transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
               >
                 <BookOpenCheck size={18} aria-hidden="true" />
-                قسم خاص للطلاب
+                اعمل حساب طالب
               </Link>
             </motion.div>
 
             <motion.p variants={reveal} className="mt-4 text-sm font-semibold text-ink-soft">
-              أول أسبوع مجاني بالكامل · من غير بطاقة · ولا مبلغ بيتسحب
+              أول أسبوع مجاني بالكامل · من غير بطاقة ولا التزام
             </motion.p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ============ تلاتة بيدخلوا على نفس النظام ============ */}
+      <section id="audiences" className="scroll-mt-24 border-b border-line/70">
+        <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-16">
+          <motion.div
+            className="max-w-2xl"
+            initial={initial}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.4 }}
+            variants={reveal}
+          >
+            <p className="eyebrow">تلاتة بيدخلوا على نفس النظام</p>
+            <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
+              وكل واحد بيشوف اللي يخصه
+            </h2>
+          </motion.div>
+
+          <motion.div
+            className="mt-9 grid gap-4 sm:grid-cols-3"
+            initial={initial}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.15 }}
+            variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.07 } } }}
+          >
+            {AUDIENCES.map((audience) => {
+              const Icon = audience.icon;
+              return (
+                <motion.article key={audience.title} variants={reveal} className="card p-6">
+                  <span className="flex size-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-100">
+                    <Icon size={21} aria-hidden="true" />
+                  </span>
+                  <h3 className="mt-4 text-base font-bold text-ink">{audience.title}</h3>
+                  <p className="mt-2 text-sm leading-7 text-ink-soft">{audience.description}</p>
+                </motion.article>
+              );
+            })}
           </motion.div>
         </div>
       </section>
@@ -196,7 +254,7 @@ export default function HomeLanding() {
             viewport={{ once: true, amount: 0.4 }}
             variants={reveal}
           >
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">قسم خاص للطلاب</p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">وللطالب شاشته</p>
             <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
               الطالب بيدخل بحسابه، ويذاكر لوحده
             </h2>

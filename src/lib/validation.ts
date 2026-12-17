@@ -58,7 +58,7 @@ export const approveQuestionSchema = z.object({
 export const approveSubmissionSchema = z.object({
   questions: z.array(approveQuestionSchema).min(1, "لا توجد أسئلة للاعتماد."),
   feedback_summary: z.string().max(2000).nullable().optional(),
-  send_to_parent: z.boolean().default(true),
+  send_to_parent: z.boolean().optional(),
 });
 
 export type ApproveSubmissionInput = z.infer<typeof approveSubmissionSchema>;

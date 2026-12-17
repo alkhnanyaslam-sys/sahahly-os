@@ -29,7 +29,7 @@ export const siteConfig: SiteConfig = {
   name: "NAZEMLY OS",
   nameAr: "NAZEMLY OS",
   description:
-    "منصة سحابية متكاملة للمدرسين والسناتر التعليمية في مصر: تصحيح ذكي للواجبات والامتحانات، حضور بالـ QR، متابعة الاشتراكات، وتقارير واتساب لأولياء الأمور.",
+    "منصة واحدة للمدرس والسنتر والطالب في مصر: تصحيح الورق بخط اليد سؤالًا بسؤال، حضور بالكود، اشتراك الشهر على شاشة واحدة، وحساب للطالب يراجع أخطاءه ويذاكر بكويزات.",
   url: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   designer: {
     name: "Eslam Sherif",
@@ -60,8 +60,9 @@ export const siteConfig: SiteConfig = {
   },
   navLinks: [
     { label: "المميزات", href: "/#features" },
-    { label: "قسم خاص للطلاب", href: "/#students" },
-    { label: "كيف يعمل النظام", href: "/#how-it-works" },
+    { label: "للمدرس", href: "/#features" },
+    { label: "للسنتر", href: "/#audiences" },
+    { label: "للطالب", href: "/#students" },
     { label: "أسئلة شائعة", href: "/faq" },
     { label: "تسجيل الدخول", href: "/login" },
   ],

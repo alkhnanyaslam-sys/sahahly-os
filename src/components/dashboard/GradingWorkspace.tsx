@@ -2,6 +2,8 @@
 
 import { memo, useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
+import { gradeDraft } from "@/lib/whatsapp-link";
 import {
   AlertCircle,
   CheckCircle2,
@@ -35,6 +37,7 @@ interface GradingWorkspaceProps {
   status: SubmissionStatus;
   studentName: string;
   studentCode: string;
+  parentPhone: string | null;
   assessmentTitle: string;
   totalMarks: number;
   aiScore: number | null;
@@ -91,6 +94,7 @@ export default function GradingWorkspace({
   status,
   studentName,
   studentCode,
+  parentPhone,
   assessmentTitle,
   totalMarks,
   aiScore,
@@ -114,7 +118,6 @@ export default function GradingWorkspace({
     return initial;
   });
   const [summary, setSummary] = useState(feedbackSummary ?? "");
-  const [sendToParent, setSendToParent] = useState(true);
   const [pageIndex, setPageIndex] = useState(0);
   const [activeQuestion, setActiveQuestion] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -199,7 +202,6 @@ export default function GradingWorkspace({
             ai_comment: (edits[grade.question_number]?.comment ?? "").trim() || null,
           })),
           feedback_summary: summary.trim() || null,
-          send_to_parent: sendToParent,
         }),
       });
 
@@ -401,6 +403,23 @@ export default function GradingWorkspace({
               </p>
             ) : null}
 
+            {notice && canApprove ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-ink-soft">بلّغ ولي الأمر:</span>
+                <WhatsAppAction
+                  phone={parentPhone}
+                  compact
+                  message={gradeDraft({
+                    studentName,
+                    assessmentTitle,
+                    scoreLabel: formatScore(Number(finalScore ?? aiScore ?? 0)),
+                    totalLabel: formatScore(totalMarks),
+                  })}
+                  label="واتساب لولي الأمر"
+                />
+              </div>
+            ) : null}
+
             {notice ? (
               <p
                 role="status"
@@ -413,16 +432,6 @@ export default function GradingWorkspace({
 
             {canApprove ? (
               <>
-                <label className="flex items-center gap-2 text-sm text-ink-soft">
-                  <input
-                    type="checkbox"
-                    checked={sendToParent}
-                    onChange={(e) => setSendToParent(e.target.checked)}
-                    disabled={submitting}
-                    className="h-4 w-4 accent-sky-600"
-                  />
-                  إرسال النتيجة وملف PDF لولي الأمر عبر واتساب
-                </label>
                 <button
                   type="button"
                   onClick={handleApprove}
@@ -437,7 +446,7 @@ export default function GradingWorkspace({
                   ) : (
                     <>
                       <Send size={16} aria-hidden="true" />
-                      {sendToParent ? "اعتماد وإرسال لولي الأمر" : "اعتماد فقط"}
+                      اعتماد النتيجة
                     </>
                   )}
                 </button>
