@@ -3,10 +3,12 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
-import { formatDateAr, formatEGP, formatMonthLabel } from "@/lib/utils";
+import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import PaymentProofUpload from "@/components/student/PaymentProofUpload";
 import CopyNumber from "@/components/student/CopyNumber";
+import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
+import { studentDraft } from "@/lib/whatsapp-link";
 
 export const metadata: Metadata = { title: "المدفوعات" };
 export const dynamic = "force-dynamic";
@@ -88,7 +90,7 @@ export default async function StudentPaymentsPage() {
     teacherIds.length
       ? admin
           .from("teachers")
-          .select("id, payment_number, payment_wallet")
+          .select("id, phone, payment_number, payment_wallet")
           .in("id", teacherIds)
       : Promise.resolve({ data: null }),
     rosterStudentIds.length
@@ -102,6 +104,7 @@ export default async function StudentPaymentsPage() {
       {
         number: ((row.payment_number as string) ?? "").trim(),
         wallet: ((row.payment_wallet as string) ?? "").trim(),
+        phone: ((row.phone as string) ?? "").trim(),
       },
     ])
   );
@@ -182,13 +185,37 @@ export default async function StudentPaymentsPage() {
                         </span>
                       </p>
                     ) : null}
+                    <div className="mt-3">
+                      <WhatsAppAction
+                        phone={transfer.phone || transfer.number}
+                        message={studentDraft({
+                          studentName: student.fullName,
+                          studentCode: code,
+                          monthLabel: formatMonthLabel(request.month),
+                          amountLabel: `${formatNumber(Number(request.amount ?? 0))} جنيه`,
+                        })}
+                        label="كلّم المدرس على واتساب"
+                        reason="رقم المدرس مش متاح"
+                      />
+                    </div>
                   </div>
                 ) : null}
 
                 {!settled && !(transfer && transfer.number) ? (
-                  <p className="mt-3 text-xs leading-6 text-ink-muted">
-                    لو مش عارف رقم التحويل، كلّم المدرس.
-                  </p>
+                  <div className="mt-3 space-y-2">
+                    <p className="text-xs leading-6 text-ink-muted">لو مش عارف رقم التحويل، كلّم المدرس.</p>
+                    <WhatsAppAction
+                      phone={transfer?.phone}
+                      message={studentDraft({
+                        studentName: student.fullName,
+                        studentCode: code,
+                        monthLabel: formatMonthLabel(request.month),
+                        amountLabel: `${formatNumber(Number(request.amount ?? 0))} جنيه`,
+                      })}
+                      label="كلّم المدرس على واتساب"
+                      reason="رقم المدرس مش متاح"
+                    />
+                  </div>
                 ) : null}
 
                 {!settled ? <PaymentProofUpload paymentId={request.id} alreadySent={proofSent} /> : null}

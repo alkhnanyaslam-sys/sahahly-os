@@ -1,11 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { attendanceScanSchema, firstZodError } from "@/lib/validation";
-import {
-  buildAttendanceMessage,
-  sendWhatsAppText,
-} from "@/lib/whatsapp";
-import { currentMonthKey, normalizeEgyptPhone, todayKey } from "@/lib/utils";
+import { currentMonthKey, todayKey } from "@/lib/utils";
 import type { AttendanceStatus } from "@/types/database";
 
 export const runtime = "nodejs";
@@ -18,8 +14,8 @@ export const maxDuration = 30;
  * 3) كشف الحصة التعويضية: إذا كان الطالب يحضر مع مجموعة غير مجموعته الأصلية
  *    (أو طُلب ذلك يدويًا) تُسجَّل الحالة makeup_session.
  * 4) فحص سداد اشتراك الشهر الحالي في payments (paid فقط يُعتبر مسدّدًا).
- * 5) إرسال إشعار واتساب لولي الأمر (من رقم المدرس الخاص إن كان مفعّلًا) وتسجيله في
- *    whatsapp_logs (فشله لا يلغي الحضور).
+ * مفيش إرسال واتساب تلقائي هنا: الرسالة بتتبعت من المدرس بنفسه من زر واتساب،
+ * والموقع مش بيبعت أي رسالة لوحده.
  */
 export async function POST(request: Request) {
   let auth;
@@ -150,80 +146,6 @@ export async function POST(request: Request) {
     );
   }
 
-  let whatsappSent = false;
-  let whatsappError: string | undefined;
-
-  const parentPhone = normalizeEgyptPhone(student.parent_phone);
-
-  if (!parentPhone) {
-    whatsappError = "رقم ولي الأمر غير صالح.";
-  } else {
-    const { data: teacher } = await admin
-      .from("teachers")
-      .select("name")
-      .eq("id", auth.teacherId)
-      .maybeSingle();
-
-    const message = buildAttendanceMessage({
-      studentName: student.name,
-      status: attendanceStatus,
-      sessionDate,
-      teacherName: teacher?.name ?? auth.name,
-    });
-
-    const { data: log } = await admin
-      .from("whatsapp_logs")
-      .insert({
-        teacher_id: auth.teacherId,
-        student_id: student.id,
-        recipient_phone: parentPhone,
-        message_type: "attendance_alert",
-        payload: { message, session_date: sessionDate, status: attendanceStatus },
-        status: "queued",
-      })
-      .select("id")
-      .single();
-
-    const result = await sendWhatsAppText({
-      to: parentPhone,
-      message,
-      teacherId: auth.teacherId,
-    });
-    whatsappSent = result.ok;
-    if (!result.ok) {
-      whatsappError = result.error ?? "فشل إرسال رسالة الواتساب.";
-    }
-
-    if (log) {
-      await admin
-        .from("whatsapp_logs")
-        .update(
-          result.ok
-            ? {
-                status: "sent",
-                sent_at: new Date().toISOString(),
-                payload: {
-                  message,
-                  session_date: sessionDate,
-                  status: attendanceStatus,
-                  provider: result.provider,
-                  provider_message_id: result.providerMessageId ?? null,
-                },
-              }
-            : {
-                status: "failed",
-                payload: {
-                  message,
-                  session_date: sessionDate,
-                  status: attendanceStatus,
-                  error: whatsappError ?? "فشل غير معروف",
-                },
-              }
-        )
-        .eq("id", log.id);
-    }
-  }
-
   return Response.json(
     {
       ok: true,
@@ -232,10 +154,6 @@ export async function POST(request: Request) {
       attendance_status: attendanceStatus,
       is_makeup: isMakeup,
       payment: { month, status: paymentStatus, is_paid: isPaid },
-      whatsapp: {
-        sent: whatsappSent,
-        ...(whatsappError ? { error: whatsappError } : {}),
-      },
     },
     { status: 201 }
   );

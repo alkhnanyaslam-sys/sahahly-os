@@ -66,6 +66,19 @@ export function paymentDraft(input: {
   );
 }
 
+/** رسالة الطالب للمدرس: مين هو، والشهر والمبلغ والكود. */
+export function studentDraft(input: {
+  studentName: string;
+  studentCode: string;
+  monthLabel: string;
+  amountLabel: string;
+}): string {
+  const codePart = input.studentCode ? ` كود ${input.studentCode}` : "";
+  return clean(
+    `أنا ${input.studentName}${codePart}. بخصوص اشتراك شهر ${input.monthLabel} بمبلغ ${input.amountLabel}. عايز أتأكد من التحويل معاك.`
+  );
+}
+
 /** رسالة عامة من جدول الطلاب: اسم الطالب وطلب وقت للكلام. */
 export function generalDraft(input: { studentName: string }): string {
   return clean(`مساء الخير، بخصوص ${input.studentName}، عايز أتكلم معاك في أمر يخصه. إمتى يناسبك؟`);

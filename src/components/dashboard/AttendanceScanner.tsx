@@ -30,7 +30,7 @@ interface ScanResponse {
   attendance_status?: "present" | "absent" | "late" | "makeup_session";
   is_makeup?: boolean;
   payment?: { month: string; status: "paid" | "partial" | "unpaid"; is_paid: boolean };
-  whatsapp?: { sent: boolean; error?: string };
+
 }
 
 interface ScanOutcome {
@@ -128,9 +128,6 @@ export default function AttendanceScanner({
       if (body.already_recorded) details.push("تم تسجيل حضوره من قبل اليوم.");
       if (body.is_makeup) details.push("حصة تعويضية.");
       if (!paid && body.payment.status === "partial") details.push("الاشتراك مدفوع جزئيًا.");
-      if (body.whatsapp && !body.whatsapp.sent && !body.already_recorded) {
-        details.push("تعذر إرسال إشعار الواتساب لولي الأمر.");
-      }
 
       setOutcome({
         kind: paid ? "paid" : "unpaid",
