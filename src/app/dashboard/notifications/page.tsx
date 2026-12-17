@@ -47,6 +47,7 @@ export default async function NotificationsPage() {
         subtitle="إشعاراتك لطلابك. تظهر لهم أول ما يفتحوا المنصة، وواتساب هنا رابط جاهز فقط."
       />
       <NotificationComposer
+        studentCount={(students ?? []).length}
         groups={(groups ?? []).map((group) => ({ id: group.id as string, name: group.name as string }))}
         sent={sent.map((item) => ({
           id: item.id,

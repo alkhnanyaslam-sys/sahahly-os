@@ -30,10 +30,12 @@ interface Recipient {
  * واتساب هنا رابط جاهز فقط: المدرس هو من يضغط ويرسل من تطبيقه.
  */
 export default function NotificationComposer({
+  studentCount,
   groups,
   sent,
   recipients,
 }: {
+  studentCount: number;
   groups: GroupOption[];
   sent: SentItem[];
   recipients: Record<string, Recipient[]>;
@@ -138,23 +140,43 @@ export default function NotificationComposer({
               maxLength={2000}
             />
           </label>
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="label" htmlFor="notification-audience">
-              لمين
-              <select
-                id="notification-audience"
-                className="input mt-1"
-                value={audience}
-                onChange={(event) => setAudience(event.target.value as "all" | "group")}
+          <fieldset>
+            <legend className="label">لمين</legend>
+            <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setAudience("all")}
+                aria-pressed={audience === "all"}
+                className={`flex items-center justify-between gap-2 rounded-card border px-4 py-3 text-start ${
+                  audience === "all"
+                    ? "border-sky-300 bg-sky-50 text-sky-900"
+                    : "border-line bg-white text-ink-soft"
+                }`}
               >
-                <option value="all">كل الطلبة</option>
-                <option value="group" disabled={groups.length === 0}>
-                  مجموعة واحدة
-                </option>
-              </select>
-            </label>
+                <span className="text-sm font-bold">كل الطلبة</span>
+                <span className="rounded-pill bg-white px-2 py-0.5 text-xs font-bold text-sky-800">
+                  {studentCount} طالب
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => groups.length && setAudience("group")}
+                disabled={groups.length === 0}
+                aria-pressed={audience === "group"}
+                className={`flex items-center justify-between gap-2 rounded-card border px-4 py-3 text-start ${
+                  audience === "group"
+                    ? "border-sky-300 bg-sky-50 text-sky-900"
+                    : "border-line bg-white text-ink-soft"
+                }`}
+              >
+                <span className="text-sm font-bold">مجموعة واحدة</span>
+                <span className="rounded-pill bg-white px-2 py-0.5 text-xs font-bold text-sky-800">
+                  {groups.length} مجموعة
+                </span>
+              </button>
+            </div>
             {audience === "group" ? (
-              <label className="label" htmlFor="notification-group">
+              <label className="label mt-2 block" htmlFor="notification-group">
                 المجموعة
                 <select
                   id="notification-group"
@@ -170,6 +192,8 @@ export default function NotificationComposer({
                 </select>
               </label>
             ) : null}
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void send()}
@@ -177,7 +201,7 @@ export default function NotificationComposer({
               className="btn-primary px-5 py-2.5"
             >
               {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <BellPlus size={16} aria-hidden="true" />}
-              احفظ الإشعار
+              {audience === "all" ? `ابعت لـ ${studentCount} طالب` : "ابعت للمجموعة"}
             </button>
           </div>
           {error ? <p role="alert" className="text-xs font-semibold text-danger-700">{error}</p> : null}
@@ -206,19 +230,19 @@ export default function NotificationComposer({
                       <button
                         type="button"
                         onClick={() => selectAll(item.id, recipients[item.id]!.map((s) => s.phone))}
-                        className="rounded-pill border border-line bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink-soft"
+                        className="btn-secondary rounded-pill px-3 py-1.5 text-xs font-bold"
                       >
                         تحديد الكل
                       </button>
-                      <span className="text-xs text-ink-muted">
+                      <span className="px-1 text-xs font-semibold text-ink-soft">
                         محدد {selected[item.id]?.length ?? 0} من {recipients[item.id]!.length}
                       </span>
                       <button
                         type="button"
                         onClick={() => void copyMessage(item)}
-                        className="rounded-pill border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink-soft"
+                        className="btn-secondary rounded-pill px-3 py-1.5 text-xs font-bold"
                       >
-                        <Copy size={12} className="inline" aria-hidden="true" /> انسخ الرسالة
+                        <Copy size={13} className="inline" aria-hidden="true" /> انسخ الرسالة
                       </button>
                       {selected[item.id]?.length ? (
                         <a
@@ -230,11 +254,19 @@ export default function NotificationComposer({
                           }
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded-pill bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
+                          className="rounded-pill bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white"
                         >
                           افتح واتساب أول طالب
                         </a>
-                      ) : null}
+                      ) : (
+                        <span
+                          aria-disabled="true"
+                          title="اختار طالبًا واحدًا على الأقل"
+                          className="cursor-not-allowed rounded-pill bg-emerald-600/40 px-3 py-1.5 text-xs font-bold text-white"
+                        >
+                          افتح واتساب أول طالب
+                        </span>
+                      )}
                       {copied === item.id ? (
                         <span className="text-xs font-semibold text-success-700">النص اتنسخ</span>
                       ) : null}
@@ -258,19 +290,21 @@ export default function NotificationComposer({
                             <button
                               type="button"
                               onClick={() => toggle(item.id, student.phone)}
+                              aria-pressed={isSelected}
                               className="flex items-center gap-1"
                             >
-                              {isSelected ? <Check size={12} aria-hidden="true" /> : <MessageCircle size={12} aria-hidden="true" />}
+                              {isSelected ? <Check size={13} aria-hidden="true" /> : <span className="inline-block size-3 rounded-sm border border-emerald-400" aria-hidden="true" />}
                               {student.name}
                             </button>
                             <a
                               href={whatsappUrl(student.phone, `${item.title}\n\n${item.body}`) ?? "#"}
                               target="_blank"
                               rel="noreferrer"
-                              aria-label={`افتح واتساب ${student.name}`}
-                              className="opacity-70"
+                              title={`افتح محادثة واتساب مع ${student.name}`}
+                              aria-label={`افتح محادثة واتساب مع ${student.name}`}
+                              className="ms-0.5 flex size-5 items-center justify-center rounded-full bg-emerald-600 text-white"
                             >
-                              <ExternalLink size={12} aria-hidden="true" />
+                              <MessageCircle size={11} aria-hidden="true" />
                             </a>
                           </span>
                         );
