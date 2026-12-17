@@ -11,6 +11,8 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const DAILY_LIMIT = 5;
+/** أقل من كده يعتبر مصدرًا قصيرًا، والصفحة تقول للطالب إن الملخص على قدر الملف. */
+const SHORT_SOURCE_WORDS = 400;
 
 const bodySchema = z.object({
   subject: z.string().trim().min(2, "اكتب المادة.").max(100, "اسم المادة طويل."),
@@ -78,6 +80,7 @@ export async function POST(request: Request) {
   let sourceLabel = "ملخص عام من غير مادة مرفوعة";
   let sourceKind: "material" | "topic" = "topic";
   let truncated = false;
+  let sourceShort = false;
 
   if (input.material_id) {
     const { data: material } = await admin
@@ -99,6 +102,7 @@ export async function POST(request: Request) {
     sourceLabel = String(material.file_name);
     sourceKind = "material";
     truncated = Boolean(material.text_truncated);
+    sourceShort = sourceText.split(/\s+/).filter(Boolean).length < SHORT_SOURCE_WORDS;
   }
 
   const topic = input.topic?.trim() || null;
@@ -140,6 +144,7 @@ export async function POST(request: Request) {
         content: grounded.content as unknown as Record<string, unknown>,
         verified_quotes: grounded.verified,
         dropped_quotes: grounded.dropped,
+        source_short: sourceShort,
       })
       .select("id")
       .single<{ id: string }>();

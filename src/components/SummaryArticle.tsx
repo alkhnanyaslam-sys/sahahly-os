@@ -132,6 +132,7 @@ export default function SummaryArticle({
   sourceKind,
   sourceLabel,
   truncated = false,
+  shortSource = false,
   verifiedQuotes = 0,
   droppedQuotes = 0,
   audience = "student",
@@ -141,6 +142,8 @@ export default function SummaryArticle({
   sourceKind: "material" | "topic" | "file" | "text";
   sourceLabel: string;
   truncated?: boolean;
+  /** المصدر قصير: الصفحة تقول كده بدل ما الملخص يبان ناقص. */
+  shortSource?: boolean;
   verifiedQuotes?: number;
   droppedQuotes?: number;
   audience?: "student" | "teacher";
@@ -197,6 +200,11 @@ export default function SummaryArticle({
           {truncated ? (
             <p className="mt-1 text-xs text-amber-800">
               الملف طويل، والملخص ده بيغطي الجزء الأول منه فقط.
+            </p>
+          ) : null}
+          {shortSource ? (
+            <p className="mt-1 text-xs text-ink-muted">
+              المصدر قصير، فالملخص ده بيغطي اللي فيه بالظبط — مش ناقص، ومش متضخّم.
             </p>
           ) : null}
         </div>

@@ -21,6 +21,7 @@ interface Row {
   content: unknown;
   verified_quotes: number;
   dropped_quotes: number;
+  source_short: boolean;
   created_at: string | null;
 }
 
@@ -32,7 +33,7 @@ export default async function StudentSummaryPage({ params }: { params: Promise<{
   const { data } = await admin
     .from("student_summaries")
     .select(
-      "id, subject, topic, kind, source_kind, source_material_id, source_label, content, verified_quotes, dropped_quotes, created_at"
+      "id, subject, topic, kind, source_kind, source_material_id, source_label, content, verified_quotes, dropped_quotes, source_short, created_at"
     )
     .eq("id", id)
     .eq("user_id", student.userId)
@@ -74,6 +75,7 @@ export default async function StudentSummaryPage({ params }: { params: Promise<{
             kind={row.kind}
             sourceKind={row.source_kind}
             sourceLabel={row.source_label}
+            shortSource={row.source_short}
             verifiedQuotes={row.verified_quotes}
             droppedQuotes={row.dropped_quotes}
           />

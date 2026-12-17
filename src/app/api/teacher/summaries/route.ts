@@ -9,6 +9,7 @@ export const maxDuration = 120;
 
 const SOURCE_BUCKET = "mark-schemes";
 const SIGNED_URL_TTL_SECONDS = 60 * 5;
+const SHORT_SOURCE_WORDS = 400;
 
 function baseName(path: string): string {
   const parts = path.split("/").filter(Boolean);
@@ -113,6 +114,9 @@ export async function POST(request: Request) {
         source_kind: sourceKind,
         source_label: sourceLabel,
         content: grounded.content as unknown as Record<string, unknown>,
+        source_short:
+          sourceKind === "text" &&
+          (source_text ?? "").split(/\s+/).filter(Boolean).length < SHORT_SOURCE_WORDS,
       })
       .select("id")
       .single<{ id: string }>();

@@ -301,6 +301,7 @@ export interface StudentSummary {
   content: Record<string, unknown>;
   verified_quotes?: number;
   dropped_quotes?: number;
+  source_short?: boolean;
   created_at?: string;
 }
 
@@ -313,6 +314,7 @@ export interface TeacherSummary {
   source_kind: "file" | "text";
   source_label: string;
   content: Record<string, unknown>;
+  source_short?: boolean;
   created_at?: string;
 }
 
