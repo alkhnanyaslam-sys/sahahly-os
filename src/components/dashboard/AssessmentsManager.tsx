@@ -396,7 +396,7 @@ export default function AssessmentsManager({
           </p>
         </div>
         <button type="button" className="btn-secondary px-3 py-2" onClick={() => void copySubmitLink()}>
-          {copied ? "اتنسخ ✓" : "نسخ رابط /submit"}
+          {copied ? "اتنسخ ✓" : "انسخ رابط التسليم"}
         </button>
       </section>
 
