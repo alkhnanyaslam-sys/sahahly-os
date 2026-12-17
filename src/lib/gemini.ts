@@ -545,3 +545,65 @@ export async function generateQuizQuestions(
 
   return parseJson(response.text, quizResponseSchema);
 }
+
+
+/* ------------------------------------------------------------------ */
+/* قراءة ملف مادة الطالب (PDF)                                          */
+/* ------------------------------------------------------------------ */
+
+const materialReadSchema = z.object({
+  readable: z.boolean(),
+  reason: z.string().default(""),
+  page_count: z.number().int().min(0).default(0),
+  text: z.string().default(""),
+});
+
+const materialReadResponseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    readable: { type: Type.BOOLEAN },
+    reason: { type: Type.STRING },
+    page_count: { type: Type.INTEGER },
+    text: { type: Type.STRING },
+  },
+  required: ["readable", "reason", "page_count", "text"],
+};
+
+export type MaterialReadResult = z.output<typeof materialReadSchema>;
+
+/**
+ * يقرأ ملف الطالب ويقول بصراحة هل النص مقروء.
+ * الملفات الممسوحة غير الواضحة تُرفض هنا بدل ما نلخّص حاجة مخترعة.
+ */
+export async function readMaterialPdf(file: InlineFile): Promise<MaterialReadResult> {
+  const ai = getClient();
+  const response = await ai.models.generateContent({
+    model: getModel(),
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: [
+              "أنت تقرأ ملف مذاكرة لطالب مصري (PDF).",
+              "المطلوب:",
+              "1) حدّد هل النص في الملف مقروء فعلًا: حروف واضحة، لا تشويش، لا قطع.",
+              "2) لو الملف صور ممسوحة غير واضحة أو الخط غير مقروء أو الصفحات ناقصة، اجعل readable=false واذكر السبب بجملة واحدة بالعربية.",
+              "3) لو مقروء، استخرج النص كما هو دون تلخيص ودون إضافة أي شيء من عندك، وحافظ على ترتيب الصفحات.",
+              "4) page_count: عدد صفحات الملف.",
+              "أعد JSON فقط وفق المخطط.",
+            ].join("\n"),
+          },
+          filePart(file),
+        ],
+      },
+    ],
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: materialReadResponseSchema,
+      temperature: 0,
+    },
+  });
+
+  return parseJson(response.text, materialReadSchema);
+}

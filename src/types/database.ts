@@ -258,6 +258,21 @@ export interface StudentExamDate {
   created_at?: string;
 }
 
+export interface StudentMaterial {
+  id?: string;
+  user_id: string;
+  storage_path: string;
+  text_path?: string | null;
+  file_name: string;
+  byte_size: number;
+  page_count?: number | null;
+  extracted_text?: string | null;
+  text_truncated?: boolean;
+  text_state?: string;
+  summary?: string | null;
+  created_at?: string;
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -272,6 +287,7 @@ export interface Database {
       education_grades: TableDef<EducationGrade>;
       education_tracks: TableDef<EducationTrack>;
       student_exam_dates: TableDef<StudentExamDate, "user_id" | "subject" | "exam_on">;
+      student_materials: TableDef<StudentMaterial, "user_id" | "storage_path" | "file_name" | "byte_size">;
       student_mistakes: TableDef<StudentMistake, "user_id" | "subject" | "question" | "options" | "correct_index" | "question_hash">;
       student_profiles: TableDef<
         StudentProfile,
