@@ -14,10 +14,17 @@ const DUE_LIMIT = 5;
 const SPACING_LADDER_DAYS = [1, 3, 7, 14, 30] as const;
 const MAX_STEP = SPACING_LADDER_DAYS.length;
 
-const answerSchema = z.object({
-  question_id: z.string().uuid(),
-  chosen_index: z.number().int().min(0).max(3),
-});
+const answerSchema = z.union([
+  z.object({
+    question_id: z.string().uuid(),
+    chosen_index: z.number().int().min(0).max(3),
+  }),
+  z.object({
+    question_id: z.string().uuid(),
+    // سؤال مكتوب: الطالب يعلّم النقاط اللي إجابته غطتها.
+    hit_points: z.array(z.number().int().min(0).max(20)).max(20),
+  }),
+]);
 
 /** الأسئلة المستحقة الآن: التي أخطأ فيها الطالب ولم تُعَد له بعد. */
 export async function GET() {
@@ -33,7 +40,7 @@ export async function GET() {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("student_mistakes")
-    .select("id, subject, topic, question, options")
+    .select("id, subject, topic, question, options, format, model_answer, scoring_points")
     .eq("user_id", student.userId)
     .lte("last_seen_at", new Date().toISOString())
     .order("last_seen_at", { ascending: true })
@@ -82,7 +89,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: row, error } = await admin
     .from("student_mistakes")
-    .select("id, correct_index, explanation, times_right, times_wrong")
+    .select("id, format, correct_index, explanation, times_right, times_wrong, model_answer, scoring_points")
     .eq("id", parsed.data.question_id)
     .eq("user_id", student.userId)
     .maybeSingle();
@@ -94,7 +101,15 @@ export async function POST(request: Request) {
     return Response.json({ error: "السؤال غير موجود." }, { status: 404 });
   }
 
-  const correct = parsed.data.chosen_index === row.correct_index;
+  const isWritten = (row.format ?? "mcq") !== "mcq";
+  const points = (row.scoring_points ?? []) as string[];
+  const hitPoints = "hit_points" in parsed.data ? parsed.data.hit_points : [];
+  const missedPoints = isWritten
+    ? points.map((_, index) => index).filter((index) => !hitPoints.includes(index))
+    : [];
+  const correct = isWritten
+    ? points.length > 0 && missedPoints.length === 0
+    : ("chosen_index" in parsed.data ? parsed.data.chosen_index : null) === row.correct_index;
   const step = row.times_right ?? 0;
   const consecutiveWrong = row.times_wrong ?? 0;
 
@@ -123,6 +138,9 @@ export async function POST(request: Request) {
     correct,
     correct_index: row.correct_index,
     explanation: row.explanation,
+    model_answer: isWritten ? row.model_answer : undefined,
+    scoring_points: isWritten ? points : undefined,
+    missed_points: isWritten ? missedPoints : undefined,
     next_due_at: nextSeen.toISOString(),
   });
 }

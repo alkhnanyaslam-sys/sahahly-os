@@ -13,6 +13,8 @@ const bodySchema = z.discriminatedUnion("action", [
     action: z.literal("self-mark"),
     question_id: z.number().int().min(1),
     missed: z.array(z.number().int().min(0).max(20)).max(20),
+    /** بلاغ الطالب إن السؤال أو الإجابة النموذجية فيها خطأ. */
+    flagged: z.boolean().optional(),
   }),
   z.object({
     action: z.literal("submit"),
@@ -134,6 +136,7 @@ export async function POST(
 
   // تقييم الطالب لنفسه في سؤال مكتوب: يُحفظ مع إجاباته في نفس الصف.
   if (parsed.data.action === "self-mark") {
+    const selfMark = parsed.data;
     const { data: row } = await admin
       .from("quiz_sessions")
       .select("answers")
@@ -142,17 +145,85 @@ export async function POST(
       .maybeSingle();
 
     const existing = (row?.answers ?? {}) as Record<string, number | string>;
-    const key = `self:${parsed.data.question_id}`;
+    const key = `self:${selfMark.question_id}`;
+    const merged: Record<string, number | string> = {
+      ...existing,
+      [key]: JSON.stringify(selfMark.missed),
+    };
+    if (selfMark.flagged) merged[`flag:${selfMark.question_id}`] = "1";
+
     const { error: markError } = await admin
       .from("quiz_sessions")
-      .update({ answers: { ...existing, [key]: JSON.stringify(parsed.data.missed) } })
+      .update({ answers: merged })
       .eq("id", session.id)
       .eq("user_id", student.userId);
 
     if (markError) {
       return Response.json({ error: "تعذر حفظ التقييم." }, { status: 500 });
     }
-    return Response.json({ ok: true, missed: parsed.data.missed });
+
+    // نفس قائمة المراجعة: سؤال مكتوب فيه نقطة ناقصة يدخل الطابور زي أي خطأ.
+    let queued = false;
+    if (selfMark.missed.length > 0) {
+      const { data: keyRow } = await admin
+        .from("quiz_answer_keys")
+        .select("answer_key")
+        .eq("session_id", session.id)
+        .maybeSingle();
+      const items = (keyRow?.answer_key ?? []) as AnswerKeyItem[];
+      const item = items.find((entry) => entry.id === selfMark.question_id);
+      const asked = (session.questions as PublicQuestion[]).find(
+        (entry) => entry.id === selfMark.question_id
+      );
+
+      if (item && asked && (item.format ?? "mcq") !== "mcq") {
+        const question = asked.question.trim();
+        const questionHash = createHash("sha256").update(question).digest("hex");
+        const nowIso = new Date().toISOString();
+
+        const { data: existingRow } = await admin
+          .from("student_mistakes")
+          .select("id, times_wrong, times_right")
+          .eq("user_id", student.userId)
+          .eq("question_hash", questionHash)
+          .maybeSingle();
+
+        if (existingRow) {
+          await admin
+            .from("student_mistakes")
+            .update({
+              times_wrong: (existingRow.times_wrong ?? 0) + 1,
+              times_right:
+                (existingRow.times_wrong ?? 0) > 0
+                  ? 0
+                  : Math.max(0, (existingRow.times_right ?? 0) - 1),
+              last_wrong_at: nowIso,
+              last_seen_at: nowIso,
+            })
+            .eq("id", existingRow.id)
+            .eq("user_id", student.userId);
+        } else {
+          await admin.from("student_mistakes").insert({
+            user_id: student.userId,
+            subject: session.subject,
+            topic: session.topic ?? null,
+            question,
+            options: [],
+            correct_index: null,
+            format: item.format ?? "short_answer",
+            model_answer: item.model_answer ?? "",
+            scoring_points: item.scoring_points ?? [],
+            explanation: item.explanation ?? "",
+            question_hash: questionHash,
+            last_wrong_at: nowIso,
+            last_seen_at: nowIso,
+          });
+        }
+        queued = true;
+      }
+    }
+
+    return Response.json({ ok: true, missed: selfMark.missed, queued });
   }
 
   // submit

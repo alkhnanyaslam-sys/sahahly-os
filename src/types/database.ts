@@ -77,7 +77,10 @@ export interface StudentMistake {
   topic: string | null;
   question: string;
   options: unknown;
-  correct_index: number;
+  correct_index: number | null;
+  format?: string;
+  model_answer?: string;
+  scoring_points?: string[];
   explanation: string;
   times_wrong: number;
   times_right: number;

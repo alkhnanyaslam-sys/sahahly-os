@@ -7,6 +7,7 @@ import {
   AlertCircle,
   CheckCircle2,
   FileText,
+  Flag,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -66,6 +67,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   const [result, setResult] = useState<Result | null>(null);
   const [hit, setHit] = useState<Record<string, number[]>>({});
   const [savedMarks, setSavedMarks] = useState<Record<string, boolean>>({});
+  const [flaggedMarks, setFlaggedMarks] = useState<Record<string, boolean>>({});
 
   const endAtRef = useRef<number>(0);
   const submittedRef = useRef(false);
@@ -203,7 +205,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
     });
   }
 
-  async function saveSelfMark(questionId: number, total: number) {
+  async function saveSelfMark(questionId: number, total: number, flagged = false) {
     const key = String(questionId);
     const hitPoints = hit[key] ?? [];
     const missed = Array.from({ length: total }, (_, i) => i).filter((i) => !hitPoints.includes(i));
@@ -211,11 +213,14 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
       const res = await fetch(`/api/student/quiz/${id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "self-mark", question_id: questionId, missed }),
+        body: JSON.stringify({ action: "self-mark", question_id: questionId, missed, flagged }),
       });
-      if (res.ok) setSavedMarks((prev) => ({ ...prev, [key]: true }));
+      if (res.ok) {
+        if (flagged) setFlaggedMarks((prev) => ({ ...prev, [key]: true }));
+        else setSavedMarks((prev) => ({ ...prev, [key]: true }));
+      }
     } catch {
-      // الخطأ بيظهر في زر الحفظ لو فشل.
+      // الزر بيفضل زي ما هو لو فشل، فالطالب يعيد المحاولة.
     }
   }
 
@@ -354,6 +359,15 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                       className="btn-student mt-3 w-full py-2.5"
                     >
                       {savedMarks[String(q.id)] ? "تم حفظ تقييمك" : "احفظ تقييمي"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void saveSelfMark(q.id, (r.scoring_points ?? []).length, true)}
+                      disabled={flaggedMarks[String(q.id)]}
+                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-danger-700"
+                    >
+                      <Flag size={13} aria-hidden="true" />
+                      {flaggedMarks[String(q.id)] ? "وصلنا البلاغ" : "الإجابة النموذجية فيها خطأ؟"}
                     </button>
                   </div>
                 ) : (

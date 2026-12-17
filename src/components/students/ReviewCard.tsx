@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Loader2, RotateCcw, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, RotateCcw, XCircle } from "lucide-react";
 import { formatScore } from "@/lib/utils";
 
 interface Question {
@@ -11,12 +11,18 @@ interface Question {
   topic: string | null;
   question: string;
   options: unknown;
+  format?: string;
+  model_answer?: string;
+  scoring_points?: string[];
 }
 
 interface AnswerResult {
   correct: boolean;
-  correct_index: number;
+  correct_index: number | null;
   explanation: string;
+  model_answer?: string;
+  scoring_points?: string[];
+  missed_points?: number[];
 }
 
 /**
@@ -31,12 +37,18 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [written, setWritten] = useState("");
+  const [showModel, setShowModel] = useState(false);
+  const [hitPoints, setHitPoints] = useState<number[]>([]);
 
   const loadNext = useCallback(async () => {
     setLoading(true);
     setError(null);
     setResult(null);
     setChosen(null);
+    setWritten("");
+    setShowModel(false);
+    setHitPoints([]);
     try {
       const res = await fetch("/api/student/review", { cache: "no-store" });
       const json = await res.json();
@@ -77,6 +89,28 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
     }
   }
 
+  async function selfMark() {
+    if (!question || result || loading) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/student/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question_id: question.id, hit_points: hitPoints }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error ?? "تعذر تسجيل التقييم.");
+      setResult(json);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "تعذر تسجيل التقييم.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const isWritten = Boolean(question?.format && question.format !== "mcq");
+  const points = question?.scoring_points ?? [];
   const options = Array.isArray(question?.options) ? (question.options as string[]) : [];
 
   return (
@@ -117,6 +151,88 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
           </p>
           <p className="mt-2 text-sm font-semibold leading-7 text-ink">{question.question}</p>
 
+          {isWritten ? (
+            <div className="mt-3">
+              <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-900">
+                <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                سؤال متولّد، راجع الإجابة النموذجية بنفسك. لو فيها خطأ، بلّغنا.
+              </p>
+
+              <textarea
+                value={written}
+                onChange={(event) => setWritten(event.target.value)}
+                rows={5}
+                placeholder="اكتب إجابتك زي ما كنت هتكتبها في الامتحان..."
+                className="input mt-2 resize-y leading-7"
+                disabled={Boolean(result)}
+              />
+
+              {!showModel ? (
+                <button type="button" onClick={() => setShowModel(true)} className="btn-secondary mt-2 w-full py-2.5">
+                  أظهر نموذج الإجابة
+                </button>
+              ) : (
+                <div className="mt-3">
+                  <p className="text-xs font-bold text-emerald-800">نموذج الإجابة</p>
+                  <p className="mt-1 whitespace-pre-wrap rounded-lg bg-emerald-50 px-3 py-2 text-sm leading-7 text-ink-soft">
+                    {question?.model_answer}
+                  </p>
+                  <p className="mt-3 text-xs font-bold text-ink">علّم النقاط اللي إجابتك غطتها</p>
+                  <ul className="mt-2 space-y-1.5">
+                    {points.map((point, index) => {
+                      const checked = hitPoints.includes(index);
+                      return (
+                        <li key={index}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setHitPoints((prev) =>
+                                prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]
+                              )
+                            }
+                            aria-pressed={checked}
+                            disabled={Boolean(result)}
+                            className={`flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-right text-sm transition-colors ${
+                              checked
+                                ? "border-success-600 bg-success-50 text-success-700"
+                                : "border-line bg-white text-ink-soft hover:bg-surface-muted"
+                            }`}
+                          >
+                            {checked ? (
+                              <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <span className="mt-0.5 size-4 shrink-0 rounded-full border border-line" aria-hidden="true" />
+                            )}
+                            <span>{point}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {!result ? (
+                    <button type="button" onClick={() => void selfMark()} disabled={loading} className="btn-student mt-3 w-full py-2.5">
+                      احفظ تقييمي
+                    </button>
+                  ) : null}
+                </div>
+              )}
+
+              {result ? (
+                <div className="mt-3 rounded-xl bg-surface-muted p-3">
+                  <p className={`text-sm font-bold ${result.correct ? "text-success-700" : "text-danger-700"}`}>
+                    {result.correct
+                      ? "غطيت كل نقاط الإجابة"
+                      : `فاتك ${(result.missed_points ?? []).length} نقطة، والسؤال رجع لقائمة المراجعة`}
+                  </p>
+                  <button type="button" onClick={() => void loadNext()} className="btn-student mt-3 w-full py-2.5">
+                    <RotateCcw size={15} aria-hidden="true" />
+                    السؤال التالي
+                  </button>
+                </div>
+              ) : null}
+
+            </div>
+          ) : (
           <div className="mt-3 space-y-2">
             {options.map((option, index) => {
               const isChosen = chosen === index;
@@ -142,8 +258,9 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
               );
             })}
           </div>
+          )}
 
-          {result ? (
+          {!isWritten && result ? (
             <div className="mt-3 rounded-xl bg-surface-muted p-3">
               <p className={`text-sm font-bold ${result.correct ? "text-success-700" : "text-danger-700"}`}>
                 {result.correct ? "إجابة صحيحة" : "إجابة غير صحيحة"}
