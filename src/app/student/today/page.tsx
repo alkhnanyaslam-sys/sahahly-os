@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpenCheck, CalendarDays, FileText, GraduationCap, Sparkles, Wallet } from "lucide-react";
+import { BookOpenCheck, CalendarDays, FileText, Sparkles, Wallet } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatScore, subjectLabel, dueReviewSentence } from "@/lib/utils";
@@ -133,13 +133,6 @@ export default async function StudentTodayPage() {
             </section>
           ) : null}
 
-          <p className="flex items-start gap-2 rounded-card bg-surface-muted p-4 text-xs leading-6 text-ink-muted">
-            <GraduationCap size={15} className="mt-0.5 shrink-0 text-sky-700" aria-hidden="true" />
-            <span>
-              حسابك مستقل، وكل اللي بتراجعه هنا بيخصك لوحدك. ربط السنتر لسه مش متاح، ولما يفتح هتشوف
-              درجاتك وحضورك واشتراكك هنا.
-            </span>
-          </p>
         </aside>
       </div>
     </main>

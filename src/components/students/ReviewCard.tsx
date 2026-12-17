@@ -131,6 +131,13 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
         </p>
       ) : null}
 
+      {!question && !error && !done ? (
+        <p className="mt-3 flex items-center gap-2 text-sm text-ink-muted">
+          <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+          بنجهّز سؤال من أخطائك…
+        </p>
+      ) : null}
+
       {done ? (
         <div className="mt-3">
           <p className="text-sm leading-7 text-ink-soft">
