@@ -14,6 +14,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { cn, formatNumber } from "@/lib/utils";
 import { friendlyClientError } from "@/lib/ai-errors";
+import { superscript, toPrintSuperscript } from "@/lib/superscript";
 
 interface ExamQuestion {
   number: number;
@@ -30,6 +31,7 @@ interface ExamModel {
 
 interface GeneratedExams {
   title: string;
+  coverage_note?: string;
   models: ExamModel[];
 }
 
@@ -75,7 +77,7 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
             <span class="q-num">السؤال ${q.number}</span>
             <span class="q-marks">(${q.marks} درجة)</span>
           </div>
-          <div class="q-text">${escapeHtml(q.text)}</div>
+          <div class="q-text">${toPrintSuperscript(escapeHtml(q.text))}</div>
         </div>`
         )
         .join("");
@@ -102,10 +104,10 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
             <span class="q-num">السؤال ${q.number}</span>
             <span class="q-marks">(${q.marks} درجة)</span>
           </div>
-          <div class="ans"><strong>الإجابة:</strong> ${escapeHtml(q.answer)}</div>
+          <div class="ans"><strong>الإجابة:</strong> ${toPrintSuperscript(escapeHtml(q.answer))}</div>
           ${
             q.solution_steps.trim()
-              ? `<div class="steps"><strong>خطوات الحل:</strong> ${escapeHtml(q.solution_steps)}</div>`
+              ? `<div class="steps"><strong>خطوات الحل:</strong> ${toPrintSuperscript(escapeHtml(q.solution_steps))}</div>`
               : ""
           }
         </div>`
@@ -406,6 +408,16 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
             </div>
           </div>
 
+          {exams.coverage_note?.trim() ? (
+            <p
+              role="status"
+              className="flex items-start gap-2 border-b border-line bg-warning-50 px-5 py-3 text-sm text-warning-700"
+            >
+              <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{exams.coverage_note}</span>
+            </p>
+          ) : null}
+
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
             <div role="tablist" aria-label="النماذج" className="flex flex-wrap gap-2">
               {exams.models.map((model, index) => (
@@ -453,16 +465,16 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                   </h3>
                   <span className="badge-sky">{formatNumber(question.marks)} درجة</span>
                 </div>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-ink [unicode-bidi:plaintext]">{question.text}</p>
+                <p className="mt-2 whitespace-pre-wrap text-sm text-ink [unicode-bidi:plaintext]">{superscript(question.text)}</p>
 
                 {showAnswers ? (
                   <div className="mt-3 space-y-1.5 rounded-lg border border-success-100 bg-success-50 px-3 py-2.5 text-sm">
                     <p className="whitespace-pre-wrap text-success-700 [unicode-bidi:plaintext]">
-                      <strong>الإجابة:</strong> {question.answer}
+                      <strong>الإجابة:</strong> {superscript(question.answer)}
                     </p>
                     {question.solution_steps.trim() ? (
                       <p className="whitespace-pre-wrap text-ink-soft [unicode-bidi:plaintext]">
-                        <strong>خطوات الحل:</strong> {question.solution_steps}
+                        <strong>خطوات الحل:</strong> {superscript(question.solution_steps)}
                       </p>
                     ) : null}
                   </div>
