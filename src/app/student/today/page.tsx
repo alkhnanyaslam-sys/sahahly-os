@@ -38,6 +38,34 @@ export default async function StudentTodayPage() {
       .maybeSingle(),
   ]);
 
+  const { data: studentRow } = await admin
+    .from("students")
+    .select("id")
+    .eq("portal_user_id", student.userId)
+    .maybeSingle<{ id: string }>();
+
+  const lessons = studentRow
+    ? ((await (
+        admin.from("student_lessons") as unknown as {
+          select: (columns: string) => {
+            eq: (column: string, value: string) => {
+              order: (column: string, options: { ascending: boolean }) => Promise<{
+                data: { id: string; subject: string; starts_at: string; duration_minutes: number; place: string | null; weekday: number }[] | null;
+              }>;
+            };
+          };
+        }
+      )
+        .select("id, subject, starts_at, duration_minutes, place, weekday")
+        .eq("student_id", studentRow.id)
+        .order("starts_at", { ascending: true })).data ?? [])
+    : [];
+
+  // الجدول مخزّن بالسبت = 0، وgetDay بيبدأ بالأحد = 0.
+  const todayIndex = (new Date().getDay() + 1) % 7;
+  const todayLessons = lessons.filter((lesson) => lesson.weekday === todayIndex);
+  const nextLesson = lessons.find((lesson) => lesson.weekday !== todayIndex) ?? null;
+
   const due = dueResult.count ?? 0;
   const dueLabel = dueReviewSentence(due);
   const lastQuiz = lastQuizResult.data;
@@ -45,6 +73,29 @@ export default async function StudentTodayPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-4xl lg:px-8">
+      <Link
+        href="/student/lessons"
+        className="card mb-4 flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-muted"
+      >
+        <div>
+          <p className="text-[11px] font-bold text-ink-muted">دروس النهاردة</p>
+          {todayLessons.length ? (
+            <p className="mt-0.5 text-sm font-bold text-ink">
+              {todayLessons[0]!.subject} · {todayLessons[0]!.starts_at.slice(0, 5)}
+              {todayLessons[0]!.place ? ` · ${todayLessons[0]!.place}` : ""}
+              {todayLessons.length > 1 ? ` (+${todayLessons.length - 1})` : ""}
+            </p>
+          ) : (
+            <p className="mt-0.5 text-sm font-bold text-ink">
+              {nextLesson
+                ? `مفيش درس النهاردة · الجاي ${nextLesson.subject}`
+                : "مفيش دروس مسجلة"}
+            </p>
+          )}
+        </div>
+        <CalendarDays size={18} className="shrink-0 text-sky-600" aria-hidden="true" />
+      </Link>
+
       <header className="flex items-start justify-between gap-3">
         <div>
           
