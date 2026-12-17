@@ -175,21 +175,6 @@ export default async function StudentReportsPage({
       <PageHeader
         title="التقارير الشهرية"
         subtitle="ملخص الحضور والغياب وأحدث أوراق الإجابة المسجلة لكل طالب."
-        actions={
-          <form action="/dashboard/reports" method="get" className="no-print flex items-end gap-2">
-            <label className="text-sm font-semibold text-ink-soft">
-              الشهر
-              <input
-                aria-label="اختر الشهر"
-                className="input mt-1 min-w-40"
-                type="month"
-                name="month"
-                defaultValue={month}
-              />
-            </label>
-            <button type="submit" className="btn-primary">عرض التقرير</button>
-          </form>
-        }
       />
 
       <StudentReports

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { AttendanceStatus } from "@/types/database";
 import { formatNumber, formatPercentValue, formatShortDate } from "@/lib/utils";
+import FilterBar from "@/components/dashboard/FilterBar";
 
 type AttendanceCounts = Record<AttendanceStatus, number>;
 
@@ -84,28 +85,46 @@ export default function StudentReports({
               الأرقام مبنية على سجلات الحضور والغياب المدخلة خلال الشهر فقط؛ لا يُحتسب اليوم غيابًا ما لم يُسجّل كغياب.
             </p>
           </div>
-          <button type="button" onClick={() => window.print()} className="btn-secondary no-print shrink-0">
-            <Printer size={16} aria-hidden="true" />
-            طباعة التقرير
-          </button>
+          <div className="flex items-center gap-3">
+            <p className="text-xs text-ink-muted">
+              {formatNumber(filteredRows.length)} من {formatNumber(rows.length)} طالب · {currentMonthLabel}
+            </p>
+            <button type="button" onClick={() => window.print()} className="btn-secondary no-print shrink-0">
+              <Printer size={16} aria-hidden="true" />
+              طباعة التقرير
+            </button>
+          </div>
         </div>
 
-        <div className="no-print flex flex-col gap-3 border-b border-line bg-surface-muted px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <label className="relative block w-full sm:max-w-xs">
-            <span className="sr-only">ابحث باسم الطالب أو الكود</span>
+        <FilterBar columns={4} className="no-print bg-surface-muted">
+          <div className="relative md:col-span-2">
+            <label htmlFor="report-search" className="sr-only">
+              ابحث باسم الطالب أو الكود
+            </label>
             <Search size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted" />
             <input
+              id="report-search"
               className="input pr-9"
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="ابحث باسم الطالب أو الكود"
             />
-          </label>
-          <p className="text-xs text-ink-muted">
-            {formatNumber(filteredRows.length)} من {formatNumber(rows.length)} طالب · {currentMonthLabel}
-          </p>
-        </div>
+          </div>
+          <form action="/dashboard/reports" method="get" className="flex items-end gap-2 md:col-span-2">
+            <label htmlFor="report-month" className="flex-1 text-xs font-semibold text-ink-soft">
+              الشهر
+              <input
+                id="report-month"
+                className="input mt-1 w-full"
+                type="month"
+                name="month"
+                defaultValue={month}
+              />
+            </label>
+            <button type="submit" className="btn-secondary shrink-0">عرض الشهر</button>
+          </form>
+        </FilterBar>
 
         {filteredRows.length ? (
           <div className="overflow-x-auto">
