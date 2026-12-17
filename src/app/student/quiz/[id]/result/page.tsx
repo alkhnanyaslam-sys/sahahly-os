@@ -123,7 +123,7 @@ export default async function QuizResultPage({
                 ))}
               </ul>
               {!hasChosen ? (
-                <p className="mt-2 text-xs font-semibold text-warning-700">لم تجب عن هذا السؤال.</p>
+                <p className="mt-2 text-xs font-semibold text-warning-700">ما جاوبتش على السؤال ده.</p>
               ) : null}
               {k?.explanation ? (
                 <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-ink-soft">

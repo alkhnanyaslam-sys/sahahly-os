@@ -214,7 +214,7 @@ export default function PaymentRequests({
             حالة السداد — {formatMonthLabel(summary.month)}
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-6 text-ink-muted">
-            نفس أرقام لوحة التحكم: الطالب اللي سدّد بالكامل، واللي دفع جزء، واللي لسه ما دفعش.
+            نفس أرقام الرئيسية: اللي سدّد بالكامل، واللي دفع جزء، واللي لسه ما دفعش.
           </p>
         </div>
         <dl className="grid grid-cols-2 gap-3 px-5 py-4 sm:grid-cols-4">
@@ -481,7 +481,7 @@ export default function PaymentRequests({
           </div>
         ) : (
           <p className="px-5 py-10 text-center text-sm text-ink-muted">
-            مفيش طلبات دفع لسه. ابعت أول طلب من الفورم فوق.
+            مفيش طلبات دفع لسه. ابعت أول طلب من النموذج اللي فوق. الطالب بيرفع صورة التحويل من حسابه على البوابة، والطلب بيفضل مستني لحد ما تراجعها وتأكّد الاستلام.
           </p>
         )}
       </section>

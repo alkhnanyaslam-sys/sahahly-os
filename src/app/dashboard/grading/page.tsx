@@ -85,7 +85,7 @@ export default async function GradingQueuePage({
     <div className="space-y-6">
       <PageHeader
         title="مراجعة التصحيح"
-        subtitle="راجع الأوراق التي صححها الذكاء الاصطناعي وعدّل الدرجات قبل اعتمادها."
+        subtitle="راجع الأوراق اللي صححها الذكاء الاصطناعي، وعدّل الدرجات قبل ما تعتمدها."
       />
 
       <nav aria-label="تصفية الأوراق" className="flex flex-wrap gap-2">
@@ -179,7 +179,7 @@ export default async function GradingQueuePage({
           </div>
         ) : (
           <p className="px-5 py-12 text-center text-sm text-ink-muted">
-            لا توجد أوراق في هذه القائمة.
+            مفيش أوراق في القائمة دي.
           </p>
         )}
       </section>

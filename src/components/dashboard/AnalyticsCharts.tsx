@@ -161,7 +161,7 @@ export default function AnalyticsCharts({
       <section className="card p-5" aria-label="متوسط الدرجات">
         <h2 className="text-lg font-bold text-ink">متوسط الدرجات عبر الواجبات</h2>
         <p className="mt-1 text-sm text-ink-muted">
-          نسبة متوسط درجات الأوراق المعتمدة من الدرجة الكلية لكل واجب أو امتحان.
+          متوسط درجات الأوراق المعتمدة من الدرجة الكلية، لكل واجب أو امتحان.
         </p>
 
         {lineData.length > 0 ? (
@@ -205,7 +205,7 @@ export default function AnalyticsCharts({
           </div>
         ) : (
           <p className="py-10 text-center text-sm text-ink-muted">
-            لا توجد أوراق معتمدة بعد لعرض المتوسطات.
+            لسه مفيش أوراق معتمدة، فأول ما تعتمد ورقة يظهر المتوسط هنا.
           </p>
         )}
       </section>
@@ -241,7 +241,7 @@ export default function AnalyticsCharts({
 
         {approvedCount === 0 ? (
           <p className="py-10 text-center text-sm text-ink-muted">
-            لا توجد أوراق معتمدة لهذا الواجب بعد.
+            لسه مفيش أوراق معتمدة للواجب ده.
           </p>
         ) : (
           <div className="mt-5 grid gap-6 lg:grid-cols-2">
@@ -290,7 +290,7 @@ export default function AnalyticsCharts({
                 </div>
               ) : (
                 <p className="rounded-lg border border-line bg-surface-muted px-4 py-8 text-center text-sm text-ink-muted">
-                  لا توجد دروس تجاوزت نسبة الخطأ فيها {formatPercentValue(50)}.
+                  مفيش دروس عدّت نسبة الخطأ {formatPercentValue(50)}.
                 </p>
               )}
             </div>
@@ -328,7 +328,7 @@ export default function AnalyticsCharts({
                 </ul>
               ) : (
                 <p className="rounded-lg border border-line bg-surface-muted px-4 py-8 text-center text-sm text-ink-muted">
-                  لا توجد أسئلة تجاوزت نسبة الخطأ فيها {formatPercentValue(50)}.
+                  مفيش أسئلة عدّت نسبة الخطأ {formatPercentValue(50)}.
                 </p>
               )}
             </div>

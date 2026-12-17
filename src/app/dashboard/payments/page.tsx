@@ -188,7 +188,7 @@ export default async function PaymentsPage() {
     <div className="space-y-6">
       <PageHeader
         title="المدفوعات"
-        subtitle="اطلب المبلغ، والطالب يحوّل لك مباشرة ويرفع إثبات التحويل، وأنت تأكد الاستلام. مفيش بوابة دفع ولا بيانات كارت."
+        subtitle="اطلب المبلغ، والطالب يحوّله لك ويرفع صورة التحويل، وإنت تأكّد إنه وصل. مفيش بوابة دفع ولا بيانات كارت بتتسجل."
       />
       <PaymentRequests
         students={pickerStudents}

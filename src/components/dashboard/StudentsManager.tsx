@@ -558,7 +558,7 @@ export default function StudentsManager({
       if (rows.length === 0) {
         setFeedback({
           kind: "error",
-          text: "لم نجد صفوفًا صالحة. تأكد من وجود عمودي الاسم ورقم ولي الأمر في الصف الأول.",
+          text: "مفيش صفوف صالحة. اتأكد إن فيه عمود للاسم وعمود لرقم ولي الأمر في أول صف.",
         });
         return;
       }
@@ -611,7 +611,7 @@ export default function StudentsManager({
   async function printGroupCards(group: ManagerGroup) {
     const members = students.filter((s) => s.group_id === group.id && s.is_active);
     if (members.length === 0) {
-      setFeedback({ kind: "error", text: "لا يوجد طلاب نشطون في هذه المجموعة لطباعة بطاقاتهم." });
+      setFeedback({ kind: "error", text: "مفيش طلاب نشطين في المجموعة دي، فمفيش بطاقات تتطبع." });
       return;
     }
 
@@ -1042,8 +1042,8 @@ export default function StudentsManager({
         ) : (
           <p className="px-5 py-10 text-center text-sm text-ink-muted">
             {students.length === 0
-              ? "لا يوجد طلاب بعد. أضف طالبًا أو استورد قائمتك من Excel."
-              : "لا توجد نتائج مطابقة للبحث."}
+              ? "لسه مفيش طلاب. ضيف طالب أو استورد قائمتك من Excel."
+              : "مفيش نتائج مطابقة للبحث."}
           </p>
         )}
       </section>
@@ -1306,7 +1306,7 @@ export default function StudentsManager({
 
             <div>
               <label htmlFor="import-group" className="label">
-                مجموعة افتراضية للصفوف التي بلا عمود مجموعة
+                مجموعة افتراضية للصفوف اللي ملهاش عمود مجموعة
               </label>
               <select
                 id="import-group"

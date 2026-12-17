@@ -99,7 +99,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
         if (!response.ok || !body.questions) {
           setError(
             body.status === "submitted" || body.status === "expired"
-              ? "تم تسليم هذا الكويز من قبل."
+              ? "الكويز ده اتسلّم قبل كده."
               : body.error ?? "تعذر فتح الكويز."
           );
           return;
@@ -398,7 +398,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                 </ul>
                 )}
                 {r.chosen === null && (!r.format || r.format === "mcq") ? (
-                  <p className="mt-2 text-xs font-semibold text-warning-700">لم تجب عن هذا السؤال.</p>
+                  <p className="mt-2 text-xs font-semibold text-warning-700">ما جاوبتش على السؤال ده.</p>
                 ) : null}
                 {r.explanation ? (
                   <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-ink-soft">

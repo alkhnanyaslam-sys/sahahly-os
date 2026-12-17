@@ -475,7 +475,7 @@ export default function AttendanceScanner({
             </ul>
           ) : (
             <p className="px-5 py-8 text-center text-sm text-ink-muted">
-              لم يُسجَّل أي حضور في هذه الجلسة بعد.
+              لسه ما اتسجّلش حضور في الجلسة دي.
             </p>
           )}
         </div>

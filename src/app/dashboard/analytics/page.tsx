@@ -49,7 +49,7 @@ export default async function AnalyticsPage({
           subtitle="لسه مفيش واجبات أو امتحانات، فأول ما تصحح أول دفعة تظهر هنا."
         />
         <p className="card px-5 py-12 text-center text-sm text-ink-muted">
-          لا توجد واجبات أو امتحانات بعد. ستظهر التحليلات بعد تصحيح أول دفعة من الأوراق.
+          لسه مفيش واجبات ولا امتحانات. أول ما تصحح أول دفعة، التحليل يظهر هنا.
         </p>
       </div>
     );
@@ -168,7 +168,7 @@ export default async function AnalyticsPage({
     <div className="space-y-6">
       <PageHeader
         title="تحليل نقاط الضعف"
-        subtitle={`يعتمد التحليل على الأوراق المعتمدة فقط. السؤال يُعد ضعيفًا إذا أخطأ فيه أكثر من ${formatPercentValue(WEAKNESS_THRESHOLD_PERCENT)} من الطلاب.`}
+        subtitle={`التحليل بيحسب الأوراق المعتمدة بس. السؤال بيتعد ضعيف لو أكتر من ${formatPercentValue(WEAKNESS_THRESHOLD_PERCENT)} من الطلاب غلطوا فيه.`}
       />
 
       <AnalyticsCharts

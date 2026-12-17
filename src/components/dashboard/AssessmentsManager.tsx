@@ -1,5 +1,7 @@
 "use client";
 
+import { countPhrase, SUBMISSIONS } from "@/lib/arabic-count";
+
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -239,7 +241,7 @@ export default function AssessmentsManager({
 
     const totalMarks = Number(form.total_marks.replace(",", "."));
     if (!Number.isFinite(totalMarks) || totalMarks <= 0) {
-      setModalError("الدرجة الكلية يجب أن تكون رقمًا أكبر من صفر.");
+      setModalError("الدرجة الكلية لازم تكون رقم أكبر من صفر.");
       return;
     }
     if (form.title.trim().length < 2) {
@@ -306,7 +308,7 @@ export default function AssessmentsManager({
   async function deleteAssessment(assessment: ManagerAssessment) {
     const cascadeWarning =
       assessment.submissions_count > 0
-        ? ` سيتم حذف ${toArabicDigits(assessment.submissions_count)} تسليمًا ودرجاتها وملفاتها نهائيًا أيضًا.`
+        ? ` هيتحذف كمان ${countPhrase(assessment.submissions_count, SUBMISSIONS)} بدرجاتهم وملفاتهم نهائيًا.`
         : "";
     const ok = window.confirm(
       `حذف "${assessment.title}"؟${cascadeWarning} لا يمكن التراجع عن ذلك.`
@@ -390,7 +392,7 @@ export default function AssessmentsManager({
         <div>
           <h2 className="text-base font-bold text-ink">رابط بوابة تسليم الطلاب</h2>
           <p className="mt-0.5 text-sm text-ink-muted">
-            يدخل الطالب كوده من هذا الرابط ويرفع حلّه، بدون تسجيل حساب.
+            الطالب بيدخل كوده من الرابط ده ويرفع حلّه، من غير ما يعمل حساب.
           </p>
         </div>
         <button type="button" className="btn-secondary px-3 py-2" onClick={() => void copySubmitLink()}>
@@ -483,7 +485,7 @@ export default function AssessmentsManager({
                             disabled={busy}
                             title={
                               assessment.submissions_count > 0
-                                ? "سيُحذف هذا الواجب وتسليماته ودرجاتها نهائيًا"
+                                ? "الواجب ده هيتحذف مع تسليماته ودرجاته نهائيًا"
                                 : undefined
                             }
                             aria-label={`حذف ${assessment.title}`}
@@ -500,7 +502,7 @@ export default function AssessmentsManager({
           </div>
         ) : (
           <p className="px-5 py-10 text-center text-sm text-ink-muted">
-            لا توجد واجبات بعد. أنشئ أول واجب وارفع نموذج إجابته.
+            لسه مفيش واجبات. اعمل أول واجب وارفع نموذج إجابته.
           </p>
         )}
       </section>

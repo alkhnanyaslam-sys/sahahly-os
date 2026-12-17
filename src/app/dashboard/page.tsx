@@ -207,7 +207,7 @@ export default async function DashboardPage() {
             state={owingStudents > 0 ? "wait" : "ok"}
             stateLabel={
               owingStudents > 0
-                ? "لم يسدّدوا الشهر بالكامل"
+                ? "لسه ما سدّدوش الشهر كله"
                 : "الكل سدّد الشهر بالكامل"
             }
           />
@@ -275,7 +275,7 @@ export default async function DashboardPage() {
             </div>
           ) : (
             <p className="px-5 py-10 text-center text-sm text-ink-muted">
-              لا توجد أوراق بانتظار المراجعة الآن.
+              مفيش أوراق بانتظار المراجعة دلوقتي.
             </p>
           )}
         </section>

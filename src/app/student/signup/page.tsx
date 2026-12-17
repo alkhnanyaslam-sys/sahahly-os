@@ -373,7 +373,7 @@ export default function StudentSignupPage() {
                 {step === 1 ? (
                   <div>
                     <h1 className="text-2xl font-bold text-ink">بأي لغة تدرس؟</h1>
-                    <p className="mt-1 text-sm text-ink-muted">ستظهر لك المواد بهذه اللغة.</p>
+                    <p className="mt-1 text-sm text-ink-muted">المواد هتظهر لك باللغة دي.</p>
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
                       {LANGUAGES.map((lang) => (
                         <motion.button
@@ -402,10 +402,10 @@ export default function StudentSignupPage() {
                 {step === 2 ? (
                   <div>
                     <h1 className="text-2xl font-bold text-ink">اختر المادة</h1>
-                    <p className="mt-1 text-sm text-ink-muted">سنجهز لك كويزات في هذه المادة.</p>
+                    <p className="mt-1 text-sm text-ink-muted">هنجهز لك كويزات في المادة دي.</p>
                     {subjectsForLanguage.length === 0 ? (
                       <p className="mt-5 rounded-lg border border-line bg-surface-muted px-4 py-8 text-center text-sm text-ink-muted">
-                        لا توجد مواد متاحة بهذه اللغة حاليًا. ارجع واختر لغة أخرى.
+                        مفيش مواد متاحة باللغة دي دلوقتي. ارجع واختار لغة تانية.
                       </p>
                     ) : (
                       <div className="mt-5 grid grid-cols-2 gap-3">

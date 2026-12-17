@@ -54,3 +54,10 @@ export const NOTIFICATIONS: CountForms = {
   few: "إشعارات",
   many: "إشعارًا",
 };
+
+export const SUBMISSIONS: CountForms = {
+  one: "تسليم واحد",
+  two: "تسليمين",
+  few: "تسليمات",
+  many: "تسليمًا",
+};

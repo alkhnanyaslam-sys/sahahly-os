@@ -179,7 +179,7 @@ export default function StudentReports({
                       <td>{formatNumber(row.attendance.makeup_session)}</td>
                       <td>
                         {rate === null ? (
-                          <span className="text-xs text-ink-muted">لا توجد سجلات</span>
+                          <span className="text-xs text-ink-muted">مفيش سجلات</span>
                         ) : (
                           <span className="inline-flex items-center gap-2">
                             <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
@@ -210,7 +210,7 @@ export default function StudentReports({
                             <span className="text-xs text-ink-muted">{formatShortDate(row.paper.submittedAt)}</span>
                           </div>
                         ) : (
-                          <span className="text-xs text-ink-muted">لا توجد ورقة هذا الشهر</span>
+                          <span className="text-xs text-ink-muted">مفيش ورقة الشهر ده</span>
                         )}
                       </td>
                     </tr>
@@ -223,7 +223,7 @@ export default function StudentReports({
           <div className="px-5 py-14 text-center">
             <CalendarDays size={28} aria-hidden="true" className="mx-auto text-ink-muted" />
             <p className="mt-3 font-semibold text-ink">
-              {rows.length ? "لا توجد نتائج مطابقة" : "لا يوجد طلاب مسجلون لعرضهم"}
+              {rows.length ? "مفيش نتائج مطابقة" : "مفيش طلاب مسجلين"}
             </p>
             <p className="mt-1 text-sm text-ink-muted">
               {rows.length ? "جرّب البحث باسم مختلف أو بكود الطالب." : "ستظهر تقارير الطلاب هنا بعد إضافتهم."}

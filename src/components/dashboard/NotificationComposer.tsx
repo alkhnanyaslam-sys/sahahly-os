@@ -283,7 +283,7 @@ export default function NotificationComposer({
                       ) : null}
                     </div>
                     <p className="mt-1.5 text-[11px] leading-5 text-ink-muted">
-                      واتساب يفتح محادثة واحدة في كل مرة، فلا يوجد إرسال جماعي من هنا. انسخ النص وكمّل
+                      واتساب بيفتح محادثة واحدة كل مرة، فمفيش إرسال جماعي من هنا. انسخ النص وكمّل
                       بالترتيب، أو اعمل قائمة بث على تليفونك مرة واحدة.
                     </p>
                     <div className="mt-2 flex flex-wrap gap-2">

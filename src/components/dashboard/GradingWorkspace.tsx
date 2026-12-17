@@ -186,7 +186,7 @@ export default function GradingWorkspace({
     setNotice(null);
 
     if (hasInvalid) {
-      setError("تأكد أن كل درجة رقم صحيح بين صفر والدرجة الكاملة للسؤال.");
+      setError("اتأكد إن كل درجة رقم صحيح بين صفر والدرجة الكاملة للسؤال.");
       return;
     }
 
@@ -290,7 +290,7 @@ export default function GradingWorkspace({
 
           <div className="max-h-[75vh] overflow-auto bg-surface-muted p-3">
             {!currentPage ? (
-              <p className="py-16 text-center text-sm text-ink-muted">لا توجد صور لعرضها.</p>
+              <p className="py-16 text-center text-sm text-ink-muted">مفيش صور تتعرض.</p>
             ) : currentPage.kind === "pdf" ? (
               <iframe
                 src={currentPage.url}
@@ -359,7 +359,7 @@ export default function GradingWorkspace({
           <div className="max-h-[60vh] flex-1 space-y-3 overflow-y-auto p-4">
             {grades.length === 0 ? (
               <p className="py-10 text-center text-sm text-ink-muted">
-                لا توجد أسئلة مستخرجة لهذه الورقة.
+                مفيش أسئلة مستخرجة من الورقة دي.
               </p>
             ) : (
               grades.map((grade) => (
