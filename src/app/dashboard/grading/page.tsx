@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
-import { formatDateTimeAr } from "@/lib/utils";
+import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 import RetryGradingButton from "@/components/dashboard/RetryGradingButton";
 import type { SubmissionStatus } from "@/types/database";
 import PageHeader from "@/components/dashboard/PageHeader";
@@ -72,6 +72,24 @@ export default async function GradingQueuePage({
 
     const { data } = await query;
     submissions = data ?? [];
+  }
+
+  // القائمة فاضية؟ نعدّ اللي في التابات التانية، عشان الشاشة ما تبقاش فاضية
+  // والمدرس عنده ورق فعلًا في تاب تاني ومش عارف.
+  let otherCounts: { all: number; needs_review: number; pending_ai: number; approved: number } | null = null;
+  if (submissions.length === 0 && assessmentIds.length > 0) {
+    const { data: statusRows } = await admin
+      .from("submissions")
+      .select("status")
+      .in("assessment_id", assessmentIds)
+      .limit(2000);
+    const rows = statusRows ?? [];
+    otherCounts = {
+      all: rows.length,
+      needs_review: rows.filter((row) => row.status === "needs_review").length,
+      pending_ai: rows.filter((row) => row.status === "pending_ai").length,
+      approved: rows.filter((row) => row.status === "approved" || row.status === "sent_to_parent").length,
+    };
   }
 
   const studentIds = Array.from(new Set(submissions.map((s) => s.student_id)));
@@ -178,9 +196,25 @@ export default async function GradingQueuePage({
             </table>
           </div>
         ) : (
-          <p className="px-5 py-12 text-center text-sm text-ink-muted">
-            مفيش أوراق في القائمة دي.
-          </p>
+          otherCounts && otherCounts.all > 0 ? (
+            <div className="px-5 py-12 text-center">
+              <p className="text-sm font-semibold text-ink">
+                مفيش أوراق في «{FILTERS.find((item) => item.key === filter)?.label}» دلوقتي.
+              </p>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-ink-muted">
+                عندك {formatNumber(otherCounts.all)} ورقة في «الكل»: {formatNumber(otherCounts.needs_review)} بانتظار
+                المراجعة، و{formatNumber(otherCounts.pending_ai)} بيتصححوا آليًا، و{formatNumber(otherCounts.approved)}{" "}
+                معتمدة.
+              </p>
+              <Link href="/dashboard/grading?status=all" className="btn-secondary mt-4 inline-flex">
+                افتح «الكل»
+              </Link>
+            </div>
+          ) : (
+            <p className="px-5 py-12 text-center text-sm text-ink-muted">
+              مفيش أوراق مصحّحة لسه. أول ورقة الطالب يسلّمها وتتصحح هتظهر هنا.
+            </p>
+          )
         )}
       </section>
     </div>

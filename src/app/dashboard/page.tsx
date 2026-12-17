@@ -35,7 +35,7 @@ export default async function DashboardPage() {
   const [assessmentsResult, activeStudents, payments] = await Promise.all([
     admin
       .from("assessments")
-      .select("id, title, created_at")
+      .select("id, title, created_at, total_marks")
       .eq("teacher_id", teacherId)
       .order("created_at", { ascending: false }),
     canSeeStudents
@@ -188,11 +188,15 @@ export default async function DashboardPage() {
           <KpiCard
             icon={GraduationCap}
             label="متوسط درجات آخر امتحان"
-            value={formatScore(averageScore)}
+            value={
+              averageScore === null
+                ? formatScore(averageScore)
+                : `${formatScore(averageScore)} من ${formatNumber(latestAssessment?.total_marks ?? 0)}`
+            }
             caption={
               averageScore === null
                 ? "لسه مفيش امتحان معتمد، فأول ما تعتمد امتحان يظهر متوسطه هنا."
-                : `متوسط درجات الطلاب في «${latestAssessment?.title ?? "آخر امتحان"}»`
+                : `متوسط درجات الطلاب في «${latestAssessment?.title ?? "آخر امتحان"}» من ${formatNumber(latestAssessment?.total_marks ?? 0)}`
             }
             tint="violet"
           />
