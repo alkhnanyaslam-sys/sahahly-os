@@ -224,14 +224,36 @@ export function subjectLabel(name: string | null | undefined): string {
 }
 
 /**
+ * جملة عدد بالعربي الصحيح في كل المدى: 1 مفرد، 2 مثنى، 3-10 جمع، 11+ تمييز مفرد.
+ * {n} في القوالب بيتحوّل للرقم. كل عدّاد في الواجهة يمرّ من هنا.
+ */
+export interface CountWords {
+  none: string;
+  one: string;
+  two: string;
+  few: string;
+  many: string;
+}
+
+export function countSentence(count: number, words: CountWords): string {
+  if (count <= 0) return words.none;
+  if (count === 1) return words.one;
+  if (count === 2) return words.two;
+  if (count <= 10) return words.few.replace("{n}", String(count));
+  return words.many.replace("{n}", String(count));
+}
+
+/**
  * جملة عدد الأسئلة المستحقة للمراجعة، صحيحة في كل المدى:
  * 1 → «عندك سؤال واحد محتاج مراجعة»، 2 → «سؤالين محتاجين»،
  * 3..10 → «5 أسئلة محتاجة»، 11+ → «11 سؤالًا محتاجًا».
  */
 export function dueReviewSentence(count: number): string {
-  if (count <= 0) return "مفيش أسئلة مستحقة للمراجعة";
-  if (count === 1) return "عندك سؤال واحد محتاج مراجعة";
-  if (count === 2) return "عندك سؤالين محتاجين مراجعة";
-  if (count <= 10) return `عندك ${count} أسئلة محتاجة مراجعة`;
-  return `عندك ${count} سؤالًا محتاجًا للمراجعة`;
+  return countSentence(count, {
+    none: "مفيش أسئلة مستحقة للمراجعة",
+    one: "عندك سؤال واحد محتاج مراجعة",
+    two: "عندك سؤالين محتاجين مراجعة",
+    few: "عندك {n} أسئلة محتاجة مراجعة",
+    many: "عندك {n} سؤالًا محتاجًا للمراجعة",
+  });
 }

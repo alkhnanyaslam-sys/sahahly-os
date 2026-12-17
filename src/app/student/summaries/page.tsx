@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, FileText, Sparkles } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
-import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
+import { countSentence, formatDateTimeAr } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import StudentSections from "@/components/student/StudentSections";
 import StudentBell from "@/components/student/StudentBell";
@@ -12,15 +12,6 @@ import { SUMMARY_KINDS, STUDENT_SUMMARY_KINDS, kindLabel } from "@/lib/summary-k
 
 export const metadata: Metadata = { title: "ملخصاتي" };
 export const dynamic = "force-dynamic";
-
-/** جملة العدد بالعربي الصحيح، لا «3 ملخص محفوظ». */
-function countSentence(n: number): string {
-  if (n === 0) return "لسه مفيش ملخصات محفوظة.";
-  if (n === 1) return "ملخص واحد محفوظ. تقدر تفتحه وتطبعه.";
-  if (n === 2) return "ملخصين محفوظين. تقدر تفتح أي واحد وتطبعه.";
-  if (n <= 10) return `${toArabicDigits(n)} ملخصات محفوظة. تقدر تفتح أي واحد وتطبعه.`;
-  return `${toArabicDigits(n)} ملخصًا محفوظًا. تقدر تفتح أي واحد وتطبعه.`;
-}
 
 interface Row {
   id: string;
@@ -119,7 +110,15 @@ export default async function SummariesPage() {
         )}
       </section>
 
-      <p className="mt-4 text-center text-xs text-ink-muted">{countSentence(rows.length)}</p>
+      <p className="mt-4 text-center text-xs text-ink-muted">
+        {countSentence(rows.length, {
+          none: "لسه مفيش ملخصات محفوظة.",
+          one: "ملخص واحد محفوظ. تقدر تفتحه وتطبعه.",
+          two: "ملخصين محفوظين. تقدر تفتح أي واحد وتطبعه.",
+          few: "{n} ملخصات محفوظة. تقدر تفتح أي واحد وتطبعه.",
+          many: "{n} ملخصًا محفوظًا. تقدر تفتح أي واحد وتطبعه.",
+        })}
+      </p>
 
       <p className="mt-6 text-center">
         <Link href="/student/material" className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-800">
