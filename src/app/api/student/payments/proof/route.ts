@@ -103,14 +103,18 @@ export async function POST(request: Request) {
   if (!owner) {
     const { data: roster } = await admin
       .from("students")
-      .select("student_phone, parent_phone")
+      .select("student_phone, parent_phone, portal_user_id")
       .eq("id", row.student_id)
-      .maybeSingle<{ student_phone: string | null; parent_phone: string | null }>();
+      .maybeSingle<{
+        student_phone: string | null;
+        parent_phone: string | null;
+        portal_user_id: string | null;
+      }>();
     const mine = tail9(student.whatsapp);
     const theirs = new Set(
       [tail9(roster?.student_phone), tail9(roster?.parent_phone)].filter(Boolean) as string[]
     );
-    if (mine && theirs.has(mine)) {
+    if (roster?.portal_user_id === student.userId || (mine && theirs.has(mine))) {
       owner = true;
       await admin
         .from("payments")

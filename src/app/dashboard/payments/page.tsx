@@ -1,14 +1,17 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
-import { currentMonthKey } from "@/lib/utils";
+import { currentMonthKey, formatMonthLabel } from "@/lib/utils";
 import PageHeader from "@/components/dashboard/PageHeader";
 import PaymentRequests, {
   type PaymentRequestRow,
+  type PortalAccount,
 } from "@/components/dashboard/PaymentRequests";
 
 export const dynamic = "force-dynamic";
 
 const REQUESTS_LIMIT = 100;
+const SIGNED_URL_TTL_SECONDS = 60 * 60;
+const BUCKET = "payment-proofs";
 
 interface PaymentRow {
   id: string;
@@ -25,17 +28,35 @@ interface PaymentRow {
   settled_at: string | null;
   portal_user_id: string | null;
 }
-const SIGNED_URL_TTL_SECONDS = 60 * 60;
-const BUCKET = "payment-proofs";
+
+interface RosterStudent {
+  id: string;
+  name: string;
+  student_code: string;
+  is_active: boolean;
+  portal_user_id: string | null;
+}
+
+/** شهور بالعربي حول الشهر الحالي، بدل حقل الشهر الإنجليزي الافتراضي. */
+function monthOptions(center: string, back = 6, forward = 6): { value: string; label: string }[] {
+  const [year, month] = center.split("-").map(Number);
+  const options: { value: string; label: string }[] = [];
+  for (let offset = -back; offset <= forward; offset += 1) {
+    const date = new Date(Date.UTC(year, month - 1 + offset, 1));
+    const value = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+    options.push({ value, label: formatMonthLabel(value) });
+  }
+  return options;
+}
 
 export default async function PaymentsPage() {
   const auth = await requirePermission("payments.manage");
   const admin = createAdminClient();
 
-  const [studentsResult, requestsResult] = await Promise.all([
+  const [studentsResult, requestsResult, accountsResult] = await Promise.all([
     admin
       .from("students")
-      .select("id, name, student_code, is_active, student_phone, parent_phone")
+      .select("id, name, student_code, is_active, portal_user_id")
       .eq("teacher_id", auth.teacherId)
       .order("name", { ascending: true })
       .limit(2000),
@@ -48,18 +69,23 @@ export default async function PaymentsPage() {
       .not("requested_at", "is", null)
       .order("requested_at", { ascending: false })
       .limit(REQUESTS_LIMIT),
+    admin
+      .from("student_profiles")
+      .select("user_id, full_name, whatsapp")
+      .order("full_name", { ascending: true })
+      .limit(500),
   ]);
 
-  const students = (studentsResult.data ?? []) as {
-    id: string;
-    name: string;
-    student_code: string;
-    is_active: boolean;
-    student_phone: string | null;
-    parent_phone: string | null;
-  }[];
+  const students = (studentsResult.data ?? []) as RosterStudent[];
   const studentById = new Map(students.map((student) => [student.id, student]));
   const requests = (requestsResult.data ?? []) as PaymentRow[];
+
+  const accounts: PortalAccount[] = (accountsResult.data ?? []).map((row) => ({
+    id: row.user_id as string,
+    name: (row.full_name as string) ?? "",
+    whatsapp: (row.whatsapp as string) ?? "",
+  }));
+  const accountNameById = new Map(accounts.map((account) => [account.id, account.name]));
 
   const proofPaths = requests
     .map((row) => row.proof_path)
@@ -77,8 +103,10 @@ export default async function PaymentsPage() {
 
   const rows: PaymentRequestRow[] = requests.map((row) => {
     const student = studentById.get(row.student_id);
+    const linkedId = student?.portal_user_id ?? row.portal_user_id;
     return {
       id: row.id,
+      studentId: row.student_id,
       studentName: student?.name ?? "طالب محذوف",
       studentCode: student?.student_code ?? "",
       month: row.month,
@@ -87,10 +115,9 @@ export default async function PaymentsPage() {
       requestedAt: row.requested_at,
       note: row.requested_note,
       proofUrl: row.proof_path ? signedByPath.get(row.proof_path) ?? null : null,
-      proofMime: row.proof_mime,
       proofUploadedAt: row.proof_uploaded_at,
       settledAt: row.settled_at,
-      linked: Boolean(row.portal_user_id),
+      linkedName: linkedId ? accountNameById.get(linkedId) ?? "حساب بوابة" : null,
     };
   });
 
@@ -100,7 +127,9 @@ export default async function PaymentsPage() {
       id: student.id,
       name: student.name,
       studentCode: student.student_code,
-      hasPortalPhone: Boolean(student.student_phone || student.parent_phone),
+      linkedName: student.portal_user_id
+        ? accountNameById.get(student.portal_user_id) ?? "حساب بوابة"
+        : null,
     }));
 
   return (
@@ -112,6 +141,8 @@ export default async function PaymentsPage() {
       <PaymentRequests
         students={pickerStudents}
         defaultMonth={currentMonthKey()}
+        monthOptions={monthOptions(currentMonthKey())}
+        accounts={accounts}
         rows={rows}
       />
     </div>

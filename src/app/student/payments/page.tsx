@@ -52,6 +52,15 @@ export default async function StudentPaymentsPage() {
     rosterIds = (roster ?? []).map((row) => row.id as string);
   }
 
+  const { data: linked } = await admin
+    .from("students")
+    .select("id")
+    .eq("portal_user_id", student.userId);
+  for (const row of linked ?? []) {
+    const id = row.id as string;
+    if (!rosterIds.includes(id)) rosterIds.push(id);
+  }
+
   const ownerFilter = rosterIds.length
     ? `portal_user_id.eq.${student.userId},student_id.in.(${rosterIds.join(",")})`
     : `portal_user_id.eq.${student.userId}`;
@@ -109,16 +118,16 @@ export default async function StudentPaymentsPage() {
                 </div>
 
                 {settled ? (
-                  <p className="mt-3 text-xs leading-6 text-ink-muted">
-                    المدرس أكد استلام المبلغ
-                    {request.settled_at ? ` في ${formatDateAr(request.settled_at)}` : ""}.
-                  </p>
+                  <div className="mt-3 space-y-0.5 text-xs leading-6 text-ink-muted">
+                    <p>المدرس أكد استلام المبلغ</p>
+                    {request.settled_at ? <p>{formatDateAr(request.settled_at)}</p> : null}
+                  </div>
                 ) : proofSent ? (
-                  <p className="mt-3 text-xs leading-6 text-ink-muted">
-                    إثبات التحويل وصل
-                    {request.proof_uploaded_at ? ` في ${formatDateAr(request.proof_uploaded_at)}` : ""}،
-                    ومستني مراجعة المدرس. تقدر ترفع إثبات تاني لو غلطت.
-                  </p>
+                  <div className="mt-3 space-y-0.5 text-xs leading-6 text-ink-muted">
+                    <p>إثبات التحويل وصل ومستني مراجعة المدرس</p>
+                    {request.proof_uploaded_at ? <p>{formatDateAr(request.proof_uploaded_at)}</p> : null}
+                    <p>تقدر ترفع إثبات تاني لو غلطت</p>
+                  </div>
                 ) : null}
 
                 {!settled ? <PaymentProofUpload paymentId={request.id} alreadySent={proofSent} /> : null}

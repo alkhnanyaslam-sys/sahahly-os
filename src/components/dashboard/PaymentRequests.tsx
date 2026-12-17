@@ -2,11 +2,18 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, FileText, Send, Wallet, X } from "lucide-react";
+import { FileText, Link2, Send, Wallet, X } from "lucide-react";
 import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
+
+export interface PortalAccount {
+  id: string;
+  name: string;
+  whatsapp: string;
+}
 
 export interface PaymentRequestRow {
   id: string;
+  studentId: string;
   studentName: string;
   studentCode: string;
   month: string;
@@ -15,17 +22,16 @@ export interface PaymentRequestRow {
   requestedAt: string | null;
   note: string | null;
   proofUrl: string | null;
-  proofMime: string | null;
   proofUploadedAt: string | null;
   settledAt: string | null;
-  linked: boolean;
+  linkedName: string | null;
 }
 
 interface PickerStudent {
   id: string;
   name: string;
   studentCode: string;
-  hasPortalPhone: boolean;
+  linkedName: string | null;
 }
 
 type State = "awaiting" | "review" | "settled";
@@ -54,10 +60,14 @@ async function readError(response: Response, fallback: string): Promise<string> 
 export default function PaymentRequests({
   students,
   defaultMonth,
+  monthOptions,
+  accounts,
   rows,
 }: {
   students: PickerStudent[];
   defaultMonth: string;
+  monthOptions: { value: string; label: string }[];
+  accounts: PortalAccount[];
   rows: PaymentRequestRow[];
 }) {
   const router = useRouter();
@@ -70,15 +80,19 @@ export default function PaymentRequests({
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const awaitingCount = rows.filter((row) => stateOf(row) === "awaiting").length;
-  const review = rows.filter((row) => stateOf(row) === "review").length;
-  const settled = rows.filter((row) => stateOf(row) === "settled");
+  const reviewCount = rows.filter((row) => stateOf(row) === "review").length;
+  const settledCount = rows.filter((row) => stateOf(row) === "settled").length;
+
+  const months = monthOptions.some((option) => option.value === month)
+    ? monthOptions
+    : [{ value: month, label: formatMonthLabel(month) }, ...monthOptions];
 
   async function sendRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setFeedback(null);
 
-    const value = Number(amount.replace(",", "."));
+    const value = Number(amount.replace(",", ".").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
     if (!studentId) {
       setError("اختر الطالب.");
       return;
@@ -110,7 +124,7 @@ export default function PaymentRequests({
       setFeedback(
         data.portal_linked
           ? "تم إرسال الطلب، والطالب هيشوفه في حسابه."
-          : "تم إرسال الطلب. رقم الطالب مش مربوط بحساب في البوابة، فهيشوفه بعد ما رقمه يتطابق."
+          : "تم إرسال الطلب. الطالب مش مربوط بحساب بوابة، اربط حسابه من الجدول تحت وهو هيشوفه."
       );
       setAmount("");
       setNote("");
@@ -149,6 +163,33 @@ export default function PaymentRequests({
     }
   }
 
+  async function link(row: PaymentRequestRow, portalUserId: string | null) {
+    setError(null);
+    setFeedback(null);
+    setBusy(true);
+    try {
+      const response = await fetch("/api/students/portal-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: row.studentId, portal_user_id: portalUserId }),
+      });
+      if (!response.ok) {
+        setError(await readError(response, "تعذر حفظ الربط."));
+        return;
+      }
+      setFeedback(
+        portalUserId
+          ? `تم ربط ${row.studentName} بحساب البوابة، والطلبات المفتوحة بقت في حسابه.`
+          : `تم فك ربط ${row.studentName}.`
+      );
+      router.refresh();
+    } catch {
+      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <section className="card overflow-hidden">
@@ -171,25 +212,32 @@ export default function PaymentRequests({
               {students.map((student) => (
                 <option key={student.id} value={student.id}>
                   {student.name} — {student.studentCode}
+                  {student.linkedName ? " (مربوط)" : ""}
                 </option>
               ))}
             </select>
           </label>
           <label htmlFor="request-month" className="text-xs font-semibold text-ink-soft">
             الشهر
-            <input
+            <select
               id="request-month"
               className="input mt-1 w-full"
-              type="month"
               value={month}
               onChange={(event) => setMonth(event.target.value)}
-            />
+            >
+              {months.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </label>
           <label htmlFor="request-amount" className="text-xs font-semibold text-ink-soft">
             المبلغ (جنيه)
             <input
               id="request-amount"
-              className="input mt-1 w-full"
+              className="input mt-1 w-full text-right"
+              dir="rtl"
               inputMode="decimal"
               placeholder="مثال: ٤٥٠"
               value={amount}
@@ -200,7 +248,8 @@ export default function PaymentRequests({
             ملاحظة (اختياري)
             <input
               id="request-note"
-              className="input mt-1 w-full"
+              className="input mt-1 w-full text-right"
+              dir="rtl"
               placeholder="مثال: الشهر ده فيه حصتين زيادة"
               value={note}
               onChange={(event) => setNote(event.target.value)}
@@ -226,15 +275,16 @@ export default function PaymentRequests({
       <section className="card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
           <h2 className="text-lg font-bold text-ink">الطلبات</h2>
-          <p className="text-xs text-ink-muted">
-            {formatNumber(awaitingCount)} مستني إثبات · {formatNumber(review)} مستني مراجعة ·{" "}
-            {formatNumber(settled.length)} تم استلامها
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="badge-warning">{formatNumber(awaitingCount)} مستني إثبات</span>
+            <span className="badge-sky">{formatNumber(reviewCount)} مستني مراجعة</span>
+            <span className="badge-success">{formatNumber(settledCount)} تم استلامها</span>
+          </div>
         </div>
 
         {rows.length ? (
           <div className="overflow-x-auto">
-            <table className="table-clean min-w-[860px]">
+            <table className="table-clean min-w-[900px]">
               <thead>
                 <tr>
                   <th>الطالب</th>
@@ -242,7 +292,7 @@ export default function PaymentRequests({
                   <th>المبلغ</th>
                   <th>الحالة</th>
                   <th>الإثبات</th>
-                  <th />
+                  <th>الإجراء</th>
                 </tr>
               </thead>
               <tbody>
@@ -259,6 +309,46 @@ export default function PaymentRequests({
                         {row.note ? (
                           <span className="mt-1 block text-xs text-ink-muted">{row.note}</span>
                         ) : null}
+                        <details className="mt-1">
+                          <summary className="cursor-pointer text-[11px] font-semibold text-sky-700">
+                            {row.linkedName ? `مربوط بحساب ${row.linkedName}` : "مش مربوط بحساب بوابة — اربط"}
+                          </summary>
+                          <div className="mt-1.5 space-y-1.5">
+                            {row.linkedName ? (
+                              <button
+                                type="button"
+                                className="btn-secondary px-2 py-1 text-[11px]"
+                                disabled={busy}
+                                onClick={() => link(row, null)}
+                              >
+                                فك الربط
+                              </button>
+                            ) : (
+                              <form
+                                onSubmit={(event) => {
+                                  event.preventDefault();
+                                  const value = new FormData(event.currentTarget).get("portal_user_id");
+                                  if (typeof value === "string" && value) link(row, value);
+                                }}
+                                className="flex items-center gap-1.5"
+                              >
+                                <select name="portal_user_id" className="input px-2 py-1 text-[11px]" defaultValue="">
+                                  <option value="">اختار حساب البوابة</option>
+                                  {accounts.map((account) => (
+                                    <option key={account.id} value={account.id}>
+                                      {account.name}
+                                      {account.whatsapp ? ` — ${account.whatsapp}` : ""}
+                                    </option>
+                                  ))}
+                                </select>
+                                <button type="submit" className="btn-primary px-2 py-1 text-[11px]" disabled={busy}>
+                                  <Link2 size={12} aria-hidden="true" />
+                                  ربط
+                                </button>
+                              </form>
+                            )}
+                          </div>
+                        </details>
                       </td>
                       <td className="text-sm">{formatMonthLabel(row.month)}</td>
                       <td className="font-semibold text-ink">{formatEGP(row.amount)}</td>
@@ -268,9 +358,6 @@ export default function PaymentRequests({
                           <span className="mt-1 block text-[11px] text-ink-muted">
                             اتبعت {formatDateAr(row.requestedAt)}
                           </span>
-                        ) : null}
-                        {!row.linked ? (
-                          <span className="mt-1 block text-[11px] text-ink-muted">رقم الطالب مش مربوط بحساب بوابة</span>
                         ) : null}
                       </td>
                       <td>
@@ -294,36 +381,31 @@ export default function PaymentRequests({
                         ) : null}
                       </td>
                       <td>
-                        <div className="flex items-center justify-end gap-1.5">
-                          {state === "settled" ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-success-700">
-                              <CheckCircle2 size={14} aria-hidden="true" />
-                              تم
-                            </span>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                className="btn-primary px-2.5 py-1.5"
-                                disabled={busy}
-                                onClick={() => decide(row, "settle")}
-                              >
-                                <Wallet size={14} aria-hidden="true" />
-                                تم الاستلام
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-secondary px-2.5 py-1.5"
-                                disabled={busy}
-                                onClick={() => decide(row, "cancel")}
-                                aria-label={`إلغاء طلب ${row.studentName}`}
-                              >
-                                <X size={14} aria-hidden="true" />
-                                إلغاء
-                              </button>
-                            </>
-                          )}
-                        </div>
+                        {state === "settled" ? (
+                          <span className="text-xs text-ink-muted">—</span>
+                        ) : (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              className="btn-primary px-2.5 py-1.5"
+                              disabled={busy}
+                              onClick={() => decide(row, "settle")}
+                            >
+                              <Wallet size={14} aria-hidden="true" />
+                              تم الاستلام
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-secondary px-2.5 py-1.5"
+                              disabled={busy}
+                              onClick={() => decide(row, "cancel")}
+                              aria-label={`إلغاء طلب ${row.studentName}`}
+                            >
+                              <X size={14} aria-hidden="true" />
+                              إلغاء
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );

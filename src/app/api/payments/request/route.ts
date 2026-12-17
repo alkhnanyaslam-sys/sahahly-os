@@ -37,10 +37,15 @@ export async function POST(request: Request) {
 
   const { data: student, error: studentError } = await admin
     .from("students")
-    .select("id, student_phone, parent_phone")
+    .select("id, student_phone, parent_phone, portal_user_id")
     .eq("id", student_id)
     .eq("teacher_id", auth.teacherId)
-    .maybeSingle<{ id: string; student_phone: string | null; parent_phone: string | null }>();
+    .maybeSingle<{
+      id: string;
+      student_phone: string | null;
+      parent_phone: string | null;
+      portal_user_id: string | null;
+    }>();
 
   if (studentError) {
     return Response.json({ error: "تعذر التحقق من الطالب." }, { status: 500 });
@@ -49,12 +54,12 @@ export async function POST(request: Request) {
     return Response.json({ error: "لم يتم العثور على الطالب." }, { status: 404 });
   }
 
-  // ربط حساب البوابة بالرقم: رقم الطالب أو رقم ولي الأمر.
+  // الربط الصريح أولًا، وبعده مطابقة الرقم: رقم الطالب أو رقم ولي الأمر.
   const wanted = new Set(
     [tail9(student.student_phone), tail9(student.parent_phone)].filter(Boolean) as string[]
   );
-  let portalUserId: string | null = null;
-  if (wanted.size) {
+  let portalUserId: string | null = student.portal_user_id ?? null;
+  if (!portalUserId && wanted.size) {
     const { data: profiles } = await admin
       .from("student_profiles")
       .select("user_id, whatsapp");
