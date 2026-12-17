@@ -6,6 +6,7 @@ import { requireStudent } from "@/lib/student-auth";
 import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import StudentSections from "@/components/student/StudentSections";
+import { isolateNotation } from "@/lib/text-dir";
 
 export const dynamic = "force-dynamic";
 
@@ -100,7 +101,7 @@ export default async function QuizResultPage({
                   <XCircle size={20} className="mt-0.5 shrink-0 text-danger-600" aria-hidden="true" />
                 )}
                 <p className="font-semibold text-ink">
-                  {toArabicDigits(i + 1)}. {q.question}
+                  {toArabicDigits(i + 1)}. {isolateNotation(q.question)}
                 </p>
               </div>
               <ul className="mt-3 space-y-1.5">
@@ -126,7 +127,7 @@ export default async function QuizResultPage({
               {k?.explanation ? (
                 <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-ink-soft">
                   <strong className="text-sky-700">الشرح: </strong>
-                  {k.explanation}
+                  {isolateNotation(k.explanation)}
                 </p>
               ) : null}
             </li>

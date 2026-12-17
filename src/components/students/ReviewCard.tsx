@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, RotateCcw, XCircle } from "lucide-react";
 import { formatScore } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
+import { isolateNotation } from "@/lib/text-dir";
 
 interface Question {
   id: string;
@@ -151,7 +152,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
             {question.topic ? ` · ${question.topic}` : ""}
           </p>
           <p className={`mt-2 text-sm font-semibold leading-7 text-ink ${bidi(question.question).align}`} dir={bidi(question.question).dir}>
-            {question.question}
+            {isolateNotation(question.question)}
           </p>
 
           {isWritten ? (
@@ -259,7 +260,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                         : "border-line bg-white text-ink hover:bg-surface-muted"
                   }`}
                 >
-                  <span>{option}</span>
+                  <span>{isolateNotation(option)}</span>
                   {isRight ? <CheckCircle2 size={16} aria-hidden="true" /> : null}
                   {isChosen && !isRight ? <XCircle size={16} aria-hidden="true" /> : null}
                 </button>

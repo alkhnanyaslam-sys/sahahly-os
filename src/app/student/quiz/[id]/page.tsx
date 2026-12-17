@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
+import { isolateNotation } from "@/lib/text-dir";
 
 interface Question {
   id: number;
@@ -309,7 +310,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                     <XCircle size={20} className="mt-0.5 shrink-0 text-danger-600" aria-hidden="true" />
                   )}
                   <p className="font-semibold text-ink">
-                    {toArabicDigits(i + 1)}. {q.question}
+                    {toArabicDigits(i + 1)}. {isolateNotation(q.question)}
                   </p>
                 </div>
                 {r.format && r.format !== "mcq" ? (
@@ -400,7 +401,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                 {r.explanation ? (
                   <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-ink-soft">
                     <strong className="text-sky-700">الشرح: </strong>
-                    {r.explanation}
+                    {isolateNotation(r.explanation)}
                   </p>
                 ) : null}
               </motion.li>

@@ -75,14 +75,14 @@ export default async function StudentHomePage() {
       <section className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 lg:w-1/2" aria-label="إحصائياتك">
         <article className="card p-3 sm:p-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-ink-muted sm:text-sm">كويزات مكتملة</p>
+            <p className="text-xs font-semibold text-ink-muted sm:text-sm">كويزات</p>
             <Target size={18} className="text-sky-600" aria-hidden="true" />
           </div>
-          <p className="mt-1 text-xl font-bold text-ink sm:mt-2 sm:text-3xl">{toArabicDigits(finished.length)}</p>
+          <p className="mt-1 text-xl font-bold text-ink sm:mt-2 sm:text-3xl">{finished.length > 0 ? toArabicDigits(finished.length) : "—"}</p>
         </article>
         <article className="card p-3 sm:p-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-ink-muted sm:text-sm">متوسط نتيجتك</p>
+            <p className="text-xs font-semibold text-ink-muted sm:text-sm">المتوسط</p>
             <Trophy size={18} className="text-sky-600" aria-hidden="true" />
           </div>
           <p className="mt-1 text-xl font-bold text-ink sm:mt-2 sm:text-3xl">
@@ -91,7 +91,7 @@ export default async function StudentHomePage() {
         </article>
         <article className="card p-3 sm:p-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-ink-muted sm:text-sm">أفضل نتيجة</p>
+            <p className="text-xs font-semibold text-ink-muted sm:text-sm">الأفضل</p>
             <Trophy size={18} className="text-sky-600" aria-hidden="true" />
           </div>
           <p className="mt-1 text-xl font-bold text-ink sm:mt-2 sm:text-3xl">

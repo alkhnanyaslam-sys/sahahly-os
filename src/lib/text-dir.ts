@@ -20,3 +20,31 @@ export function bidi(text: string | null | undefined): { dir: BlockDir; align: s
   const dir = dirFor(text);
   return { dir, align: dir === "ltr" ? "text-left" : "text-right" };
 }
+
+/* ------------------------------------------------------------------ */
+/* عزل التعبيرات الرياضية داخل نص عربي                                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * التعبير الحسابي أو الزوج المرتّب داخل جملة عربية يتفرّق على المتصفح:
+ * الأقواس والفاصلة العربية محايدة، فيقلب الترتيب فيقرأ الطالب (3، 2) بدل (2، 3)
+ * و(2-4)/(3-7) بدل (7-3)/(4-2).
+ * الحل: نلفّ كل تعبير في عزل LTR (U+2066 … U+2069) فيبقى وحدة واحدة
+ * مهما كان اتجاه الفقرة حوله.
+ */
+const LRI = "\u2066";
+const PDI = "\u2069";
+const NOTATION_RUN =
+  /\([^()]{0,60}[0-9\u0660-\u0669][^()]{0,60}\)|[0-9\u0660-\u0669A-Za-z+\-*/=^×÷√()[\].,،\u060C ]*[+\-*/=^×÷√][0-9\u0660-\u0669A-Za-z+\-*/=^×÷√()[\].,،\u060C ]*/g;
+
+export function isolateNotation(text: string | null | undefined): string {
+  if (!text) return "";
+  return text.replace(NOTATION_RUN, (run) => {
+    if (!/[0-9\u0660-\u0669]/.test(run)) return run;
+    if (run.includes(LRI) || run.includes(PDI)) return run;
+    const trimmed = run.replace(/^ +| +$/g, "");
+    const leading = run.slice(0, run.indexOf(trimmed));
+    const trailing = run.slice(leading.length + trimmed.length);
+    return `${leading}${LRI}${trimmed}${PDI}${trailing}`;
+  });
+}
