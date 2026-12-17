@@ -36,6 +36,8 @@ export default async function StudentTodayPage() {
   ]);
 
   const due = dueResult.count ?? 0;
+  const dueLabel =
+    due === 1 ? "سؤال واحد" : due === 2 ? "سؤالين" : due <= 10 ? `${formatScore(due)} أسئلة` : `${formatScore(due)} سؤالًا`;
   const lastQuiz = lastQuizResult.data;
   const hasDue = due > 0;
 
@@ -61,7 +63,7 @@ export default async function StudentTodayPage() {
                   أذاكر إيه النهاردة
                 </p>
                 <p className="mt-2 text-xl font-bold leading-snug text-ink">
-                  عندك {formatScore(due)} سؤال من أخطائك محتاج مراجعة
+                  عندك {dueLabel} من أخطائك محتاج مراجعة
                 </p>
                 <p className="mt-1 text-sm leading-7 text-ink-soft">
                   راجعهم الآن قبل أي درس جديد. الخطأ اللي بترجع له بيثبت، واللي بتسيبه بيرجع تاني.
