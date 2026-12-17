@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { siteConfig } from "@/config/site";
-import { cn } from "@/lib/utils";
+import { cn, toArabicDigits } from "@/lib/utils";
 import ThemeToggle from "@/components/ThemeToggle";
 
 export interface SidebarItem {
@@ -31,6 +31,8 @@ export interface SidebarItem {
   exact?: boolean;
   /** اسم الصلاحية المطلوبة؛ تُمرَّر قائمة الصلاحيات المسموحة من الخادم. */
   permission: string;
+  /** مجموعة القائمة في الشريط الجانبي. */
+  section: string;
 }
 
 export const SIDEBAR_ITEMS: SidebarItem[] = [
@@ -40,48 +42,56 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     icon: LayoutDashboard,
     exact: true,
     permission: "dashboard.view",
+    section: "العمل اليومي",
   },
   {
     href: "/dashboard/assessments",
     label: "الواجبات والامتحانات",
     icon: ClipboardList,
     permission: "assessments.manage",
+    section: "الأدوات",
   },
   {
     href: "/dashboard/grading",
     label: "مراجعة التصحيح",
     icon: ClipboardCheck,
     permission: "grading.review",
+    section: "العمل اليومي",
   },
   {
     href: "/dashboard/attendance",
     label: "الحضور والغياب",
     icon: QrCode,
     permission: "attendance.scan",
+    section: "العمل اليومي",
   },
   {
     href: "/dashboard/students",
     label: "الطلاب والمجموعات",
     icon: Users,
     permission: "students.manage",
+    section: "الطلاب والمال",
   },
   {
     href: "/dashboard/reports",
     label: "التقارير الشهرية",
     icon: FileCheck2,
     permission: "analytics.view",
+    section: "الطلاب والمال",
   },
   {
     href: "/dashboard/analytics",
     label: "تحليل نقاط الضعف",
     icon: BarChart3,
     permission: "analytics.view",
+    section: "الأدوات",
   },
   {
     href: "/dashboard/exam-generator",
     label: "مولد الامتحانات",
     icon: FileStack,
     permission: "exam_generator.use",
+    section: "الأدوات",
   },
 ];
 
@@ -90,9 +100,11 @@ interface SidebarProps {
   roleLabel: string;
   /** الصلاحيات المسموحة للمستخدم الحالي (تُحسب في الخادم). */
   permissions: string[];
+  /** أعداد بانتظار المدرس، مفتاحها مسار الصفحة. */
+  badges?: Record<string, number>;
 }
 
-export default function Sidebar({ userName, roleLabel, permissions }: SidebarProps) {
+export default function Sidebar({ userName, roleLabel, permissions, badges = {} }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -132,30 +144,45 @@ export default function Sidebar({ userName, roleLabel, permissions }: SidebarPro
       </Link>
 
       <nav aria-label="قائمة لوحة التحكم" className="flex-1 overflow-y-auto px-3 py-4">
-        <ul className="space-y-1">
-          {items.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item);
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-150",
-                    active
-                      ? "bg-sky-50 text-sky-700 shadow-[inset_0_0_0_1px_rgba(2,132,199,0.14)]"
-                      : "text-ink-soft hover:bg-surface-muted hover:text-ink"
-                  )}
-                >
-                  <Icon size={18} aria-hidden="true" />
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        {Array.from(new Set(items.map((item) => item.section))).map((section) => (
+          <div key={section} className="mb-4 last:mb-0">
+            <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+              {section}
+            </p>
+            <ul className="space-y-1">
+              {items
+                .filter((item) => item.section === section)
+                .map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item);
+                  const badge = badges[item.href] ?? 0;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={() => setOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-150",
+                          active
+                            ? "bg-sky-50 text-sky-700 shadow-[inset_0_0_0_1px_rgba(2,132,199,0.14)]"
+                            : "text-ink-soft hover:bg-surface-muted hover:text-ink"
+                        )}
+                      >
+                        <Icon size={18} aria-hidden="true" />
+                        <span className="flex-1">{item.label}</span>
+                        {badge > 0 ? (
+                          <span className="rounded-pill bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                            {toArabicDigits(badge)}
+                          </span>
+                        ) : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+            </ul>
+          </div>
+        ))}
       </nav>
 
       <div className="border-t border-line p-3">

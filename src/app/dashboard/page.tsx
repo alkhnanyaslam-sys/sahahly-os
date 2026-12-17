@@ -1,11 +1,9 @@
 import Link from "next/link";
-import {
-  ClipboardCheck,
-  GraduationCap,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { ClipboardCheck, GraduationCap, Users, Wallet } from "lucide-react";
+import KpiCard from "@/components/dashboard/KpiCard";
+import CollectionRing from "@/components/dashboard/CollectionRing";
+import AttendanceTrend, { type TrendPoint } from "@/components/dashboard/AttendanceTrend";
+import QuickActions from "@/components/dashboard/QuickActions";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hasPermission, requirePermission } from "@/lib/auth";
 import {
@@ -15,31 +13,10 @@ import {
   formatMonthLabel,
   formatNumber,
   formatScore,
+  toArabicDigits,
 } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-
-interface KpiCardProps {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  hint?: string;
-}
-
-function KpiCard({ icon: Icon, label, value, hint }: KpiCardProps) {
-  return (
-    <article className="card p-5">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-ink-muted">{label}</p>
-        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
-          <Icon size={20} aria-hidden="true" />
-        </span>
-      </div>
-      <p className="mt-3 text-3xl font-bold text-ink">{value}</p>
-      {hint ? <p className="mt-1 text-xs text-ink-muted">{hint}</p> : null}
-    </article>
-  );
-}
 
 export default async function DashboardPage() {
   const auth = await requirePermission("dashboard.view");
@@ -113,6 +90,11 @@ export default async function DashboardPage() {
     (sum, row) => sum + Number(row.amount),
     0
   );
+  const allPayments = (payments?.data ?? []) as { amount: number; status: string }[];
+  const paidRows = allPayments.filter((row) => row.status === "paid").length;
+  const partialRows = allPayments.filter((row) => row.status === "partial").length;
+  const unpaidRows = allPayments.filter((row) => row.status === "unpaid").length;
+  const paymentRows = allPayments.length;
 
   const scores = (latestScores?.data ?? [])
     .map((row) => row.final_score)
@@ -121,6 +103,25 @@ export default async function DashboardPage() {
     scores.length > 0
       ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10
       : null;
+
+  const { data: attendanceRows } = canSeeStudents
+    ? await admin
+        .from("attendance")
+        .select("session_date, status")
+        .eq("teacher_id", teacherId)
+        .gte("session_date", new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10))
+    : { data: null };
+
+  const trendPoints: TrendPoint[] = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(Date.now() - (6 - index) * 86_400_000);
+    const key = day.toISOString().slice(0, 10);
+    const rows = (attendanceRows ?? []).filter((row) => String(row.session_date).slice(0, 10) === key);
+    return {
+      label: new Intl.DateTimeFormat("ar-EG", { weekday: "short", timeZone: "Africa/Cairo" }).format(day),
+      present: rows.filter((row) => row.status === "present").length,
+      total: rows.length,
+    };
+  });
 
   const queueRows = queue?.data ?? null;
   const studentIds = Array.from(new Set((queueRows ?? []).map((s) => s.student_id)));
@@ -134,9 +135,12 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-2xl font-bold text-ink">أهلًا، {auth.name}</h1>
-        <p className="mt-1 text-sm text-ink-muted">نظرة سريعة على أداء سنترك اليوم.</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-ink">أهلًا، {auth.name}</h1>
+          <p className="mt-1 text-sm text-ink-muted">نظرة سريعة على سنترك النهاردة.</p>
+        </div>
+        <p className="text-xs font-semibold text-ink-muted">{formatMonthLabel(month)}</p>
       </header>
 
       <section aria-label="مؤشرات الأداء" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -145,6 +149,8 @@ export default async function DashboardPage() {
             icon={Users}
             label="الطلاب النشطون"
             value={formatNumber(studentsCount)}
+            caption="حساب شغّال على المنصة"
+            tint="sky"
           />
         ) : null}
         {canReview ? (
@@ -152,6 +158,10 @@ export default async function DashboardPage() {
             icon={ClipboardCheck}
             label="أوراق بانتظار المراجعة"
             value={String(pendingCount)}
+            caption="مصححة بالذكاء الاصطناعي وتنتظر اعتمادك"
+            tint="amber"
+            state={pendingCount > 0 ? "wait" : "ok"}
+            stateLabel={pendingCount > 0 ? "محتاجة منك قرار" : "مفيش متأخر"}
           />
         ) : null}
         {canSeeAnalytics ? (
@@ -159,7 +169,8 @@ export default async function DashboardPage() {
             icon={GraduationCap}
             label="متوسط درجات آخر امتحان"
             value={formatScore(averageScore)}
-            hint={latestAssessment?.title}
+            caption={latestAssessment?.title ?? "لسه مفيش امتحان معتمد"}
+            tint="violet"
           />
         ) : null}
         {canSeePayments ? (
@@ -167,9 +178,29 @@ export default async function DashboardPage() {
             icon={Wallet}
             label="تحصيل الشهر الحالي"
             value={formatEGP(monthlyTotal)}
-            hint={formatMonthLabel(month)}
+            caption={formatMonthLabel(month)}
+            tint="emerald"
+            state={unpaidRows > 0 ? "wait" : "ok"}
+            stateLabel={
+              unpaidRows > 0
+                ? `${toArabicDigits(unpaidRows)} طالب لسه ما دفعوش`
+                : "الكل سدّد"
+            }
           />
         ) : null}
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-2">
+        {canSeePayments ? (
+          <CollectionRing
+            paidCount={paidRows}
+            totalCount={paymentRows}
+            collected={monthlyTotal}
+            partialCount={partialRows}
+            unpaidCount={unpaidRows}
+          />
+        ) : null}
+        {canSeeStudents ? <AttendanceTrend points={trendPoints} /> : null}
       </section>
 
       {canReview ? (
