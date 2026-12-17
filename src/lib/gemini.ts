@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { AiRubric, BoundingBox } from "@/types/database";
 import { dedupeSummaryLists } from "@/lib/summary-ground";
 import { aiErrorCode } from "@/lib/ai-errors";
+import { checkQuestion, normalizeExamNotation, type CheckStatus } from "@/lib/exam-check";
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
 
@@ -167,6 +168,8 @@ export async function gradeSubmission(
     "8) لا تتجاوز awarded_mark قيمة max_mark، ولا تجعل مجموع max_mark يتجاوز المجموع الكلي.",
     "9) إن كان الخط غير مقروء في سؤال ما فامنح 0 واذكر ذلك في التعليق.",
     "10) feedback_summary: ملخص عربي من 2-3 جمل لأداء الطالب ونقاط قوته وضعفه.",
+    "14) رموز الفيزياء زي الكتاب المصري، في كل النماذج بنفس الشكل: ع للسرعة، ع0 للسرعة الابتدائية (صفر صغير تحت مش شرطة)، ج للعجلة، ن للزمن، ف للإزاحة. ممنوع v أو a أو d أو t أو s أو v_i أو v_f. وممنوع أي مسافة جوه الأقواس: «2(3)ف» مش «2 ( 3 ) d»، والضرب الضمني ملزوق: «2(3)ف» و«0.5ج ن²».",
+    "15) أي سطر تاني في ترويسة الورقة الأصلية غير المدرسة والترم والصف والمادة والزمن والتاريخ، انقله بالحرف في extra_lines: زي «أجب عن جميع الأسئلة»، «مدرس المادة: ...»، «رقم الجلوس: ...»، «انتهت الأسئلة». ولو الورقة مفيهاش سطور زيادة سيب المصفوفة فاضية، وممنوع تألف سطر من عندك.",
     "أعد الرد بصيغة JSON فقط وفق المخطط المحدد.",
   ]
     .filter(Boolean)
@@ -250,6 +253,8 @@ const examHeaderSchema = z.object({
   subject: z.string().default(""),
   duration: z.string().default(""),
   date: z.string().default(""),
+  /** أي سطور تانية في ترويسة الورقة الأصلية، بتتنقل بالحرف. */
+  extra_lines: z.array(z.string()).default([]),
 });
 
 const generatedExamsSchema = z.object({
@@ -275,8 +280,17 @@ const examResponseSchema = {
         subject: { type: Type.STRING },
         duration: { type: Type.STRING },
         date: { type: Type.STRING },
+        extra_lines: { type: Type.ARRAY, items: { type: Type.STRING } },
       },
-      required: ["school", "term", "class_name", "subject", "duration", "date"],
+      required: [
+        "school",
+        "term",
+        "class_name",
+        "subject",
+        "duration",
+        "date",
+        "extra_lines",
+      ],
     },
     models: {
       type: Type.ARRAY,
@@ -345,6 +359,8 @@ export async function generateParallelExams(
     "11) كل سؤال لازم ينتهي بطلب مباشر للطالب، إما فعل أمر (احسب، أوجد، استنتج، قارن، اذكر، بيّن) أو استفهام (فما هي، كم، ما مقدار). وممنوع تحويل المطلوب لحسابه إلى جملة غرض متعلقة بالجسم المتحرك: «لاحتساب سرعته» و«بغرض حساب» و«لكي نحسب» مرفوضة. الصح: «... لمدة 3 ثوانٍ. فما هي السرعة النهائية والإزاحة المقطوعة؟»",
     "12) حافظ على أسئلة الامتحان الأصلي زي ما هي: نفس الأسئلة، ونفس ترتيبها، ونفس عددها، ونفس درجاتها. اللي يتغيّر هو الأرقام والصياغة بس. التنويع مكانه بين النماذج التلاتة (أ، ب، ج) مش جوه النموذج الواحد. ولو سؤال في الأصل بيطلب حاجتين (مثلًا السرعة النهائية والإزاحة)، كل نموذج لازم يطلب الحاجتين مع بعض: ممنوع تقسيم سؤال واحد لسؤالين، وممنوع إسقاط جزء من المطلوب، وممنوع تحويل سؤال لمهارة تانية.",
     "13) ترويسة الورقة: انقل بيانات ترويسة الامتحان الأصلي زي ما هي بالحرف من غير أي تعديل ولا إضافة ولا اختصار: اسم المدرسة، الفصل الدراسي/العام الدراسي، الصف (زي «الصف الأول الثانوي»)، المادة، الزمن (زي «45 دقيقة»)، التاريخ. سطر المدرسة يتكتب كامل زي ما هو في الورقة، ولو فيه إدارة أو مديرية أو أي جزء بعده سِيبه، وممنوع تحذفه أو تختصره. لو حقل مش مكتوب في الأصل سيب قيمته نص فاضي، وممنوع تخترع مدرسة أو فصل دراسي أو صف أو زمن أو تاريخ مش موجود في النص. لو المادة مكتوبة في الترويسة اكتبها في subject زي ما هي، والزمن زي ما هو بوحدته.",
+    "14) رموز الفيزياء زي الكتاب المصري، في كل النماذج بنفس الشكل: ع للسرعة، ع0 للسرعة الابتدائية (صفر صغير تحت مش شرطة)، ج للعجلة، ن للزمن، ف للإزاحة. ممنوع v أو a أو d أو t أو s أو v_i أو v_f. وممنوع أي مسافة جوه الأقواس: «2(3)ف» مش «2 ( 3 ) d»، والضرب الضمني ملزوق: «2(3)ف» و«0.5ج ن²».",
+    "15) أي سطر تاني في ترويسة الورقة الأصلية غير المدرسة والترم والصف والمادة والزمن والتاريخ، انقله بالحرف في extra_lines: زي «أجب عن جميع الأسئلة»، «مدرس المادة: ...»، «رقم الجلوس: ...»، «انتهت الأسئلة». ولو الورقة مفيهاش سطور زيادة سيب المصفوفة فاضية، وممنوع تألف سطر من عندك.",
     "أعد الرد بصيغة JSON فقط وفق المخطط المحدد.",
   ]
     .filter(Boolean)
@@ -362,6 +378,8 @@ export async function generateParallelExams(
     parts.push(filePart(input.sourceFile));
   }
 
+  const startedAt = Date.now();
+
   const response = await generateContent(ai, {
     model: getModel(),
     contents: [{ role: "user", parts }],
@@ -372,7 +390,181 @@ export async function generateParallelExams(
     },
   });
 
-  return parseJson(response.text, generatedExamsSchema);
+  const parsed = parseJson(response.text, generatedExamsSchema);
+
+  return verifyGeneratedExams(parsed, {
+    sourceText: input.sourceText,
+    sourceFile: input.sourceFile,
+    subject: input.subject,
+    startedAt,
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* الفحص الحسابي وإعادة التوليد                                          */
+/* ------------------------------------------------------------------ */
+
+export type ExamQuestionResult = z.output<typeof examQuestionSchema> & {
+  check_status: "ok" | "unchecked" | "needs_review";
+  check_note: string;
+};
+
+export interface ExamCheckStats {
+  checked: number;
+  passed: number;
+  regenerated: number;
+  filtered: number;
+  unchecked: number;
+}
+
+export interface GeneratedExamsResult {
+  title: string;
+  coverage_note: string;
+  header: z.output<typeof examHeaderSchema>;
+  models: Array<{ label: string; questions: ExamQuestionResult[] }>;
+  check_stats: ExamCheckStats;
+}
+
+function normalizeQuestion<T extends z.output<typeof examQuestionSchema>>(question: T): T {
+  return {
+    ...question,
+    text: normalizeExamNotation(question.text),
+    answer: normalizeExamNotation(question.answer),
+    solution_steps: normalizeExamNotation(question.solution_steps),
+  };
+}
+
+const singleQuestionResponseSchema = {
+  type: Type.OBJECT,
+  properties: examResponseSchema.properties.models.items.properties.questions.items.properties,
+  required: ["number", "text", "marks", "answer", "solution_steps"],
+};
+
+/**
+ * يطلب من الموديل يعيد كتابة سؤال واحد بالذات بعد ما الفحص الحسابي لقى تناقض،
+ * بنفس المعطيات والدرجة، مع تصليح الحساب. بيتنادى من طلب منفصل عن التوليد
+ * عشان طلب التوليد الأساسي ما يطولش ويقع على حد وقت الدالة.
+ */
+export async function regenerateQuestion(args: {
+  sourceText?: string;
+  sourceFile?: InlineFile | null;
+  subject?: string;
+  label: string;
+  question: z.output<typeof examQuestionSchema>;
+  problem: string;
+}): Promise<z.output<typeof examQuestionSchema> | null> {
+  const ai = getClient();
+
+  const instructions = [
+    "أنت خبير في إعداد الامتحانات للمدرسين في مصر.",
+    args.subject ? `المادة: ${args.subject}.` : "",
+    `السؤال ده من النموذج (${args.label}) طلع فيه خطأ حسابي، وأنا محتاج نسخة مصححة منه.`,
+    `الخطأ: ${args.problem}.`,
+    "القواعد:",
+    "1) حافظ على نفس فكرة السؤال ونفس المطلوب ونفس الدرجة ونفس مستوى الصعوبة. غيّر الأرقام لو محتاج، بس خلي الحساب مظبوط 100%.",
+    "2) راجع كل خطوة حسابية بنفسك قبل ما ترجع، وتأكد إن ناتج الخطوة الأخيرة هو نفسه اللي مكتوب في الإجابة.",
+    "3) رموز الفيزياء زي الكتاب المصري: ع للسرعة، ع0 للسرعة الابتدائية، ج للعجلة، ن للزمن، ف للإزاحة. ممنوع v أو a أو d أو t.",
+    "4) ممنوع مسافات جوه الأقواس، والضرب الضمني ملزوق: «2(3)ف».",
+    "5) نص السؤال جملة عربية كاملة من غير تكرار ولا حشو، والتنوين يظهر صح.",
+    "أعد الرد بصيغة JSON فقط للسؤال الواحد.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const parts: Array<
+    { text: string } | { inlineData: { mimeType: string; data: string } }
+  > = [
+    { text: instructions },
+    {
+      text: `السؤال الحالي:\n${args.question.text}\n\nالإجابة الحالية: ${args.question.answer}\n\nخطوات الحل الحالية:\n${args.question.solution_steps}`,
+    },
+  ];
+
+  if (args.sourceText?.trim()) {
+    parts.push({ text: `نص الامتحان الأصلي:\n${args.sourceText.trim()}` });
+  }
+  if (args.sourceFile) {
+    parts.push({ text: "الامتحان المرفق:" });
+    parts.push(filePart(args.sourceFile));
+  }
+
+  try {
+    const response = await generateContent(ai, {
+      model: getModel(),
+      contents: [{ role: "user", parts }],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: singleQuestionResponseSchema,
+        temperature: 0.4,
+      },
+    });
+
+    const repaired = parseJson(response.text, examQuestionSchema);
+    return normalizeQuestion(repaired);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * يفحص كل سؤال في كل نموذج حسابيًا، ويعيد توليد اللي فيه تناقض، واللي يفضل غلط
+ * بيتعلّم «محتاج مراجعة» عشان ما يتطبعش على ورق الطلبة.
+ */
+async function verifyGeneratedExams(
+  exams: z.output<typeof generatedExamsSchema>,
+  context: {
+    sourceText?: string;
+    sourceFile?: InlineFile | null;
+    subject?: string;
+    startedAt: number;
+  }
+): Promise<GeneratedExamsResult> {
+  const stats: ExamCheckStats = {
+    checked: 0,
+    passed: 0,
+    regenerated: 0,
+    filtered: 0,
+    unchecked: 0,
+  };
+
+  const models: GeneratedExamsResult["models"] = [];
+
+  for (const model of exams.models) {
+    const questions: ExamQuestionResult[] = [];
+
+    for (const raw of model.questions) {
+      let question = normalizeQuestion(raw);
+      let check = checkQuestion(question);
+      stats.checked += 1;
+
+      const status: CheckStatus =
+        check.status === "mismatch"
+          ? "mismatch"
+          : check.status === "unchecked"
+            ? "unchecked"
+            : "ok";
+
+      if (status === "mismatch") stats.filtered += 1;
+      else if (status === "unchecked") stats.unchecked += 1;
+      else stats.passed += 1;
+
+      questions.push({
+        ...question,
+        check_status: status === "mismatch" ? "needs_review" : status,
+        check_note: status === "mismatch" ? check.note : "",
+      });
+    }
+
+    models.push({ label: model.label, questions });
+  }
+
+  return {
+    title: exams.title,
+    coverage_note: exams.coverage_note,
+    header: exams.header,
+    models,
+    check_stats: stats,
+  };
 }
 
 /* ------------------------------------------------------------------ */

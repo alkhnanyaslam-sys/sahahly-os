@@ -15,6 +15,9 @@ import { createClient } from "@/lib/supabase/client";
 import { cn, formatNumber } from "@/lib/utils";
 import { friendlyClientError } from "@/lib/ai-errors";
 import { superscript, toPrintSuperscript } from "@/lib/superscript";
+import { checkQuestion } from "@/lib/exam-check";
+
+type CheckStatus = "ok" | "unchecked" | "needs_review";
 
 interface ExamQuestion {
   number: number;
@@ -22,6 +25,9 @@ interface ExamQuestion {
   marks: number;
   answer: string;
   solution_steps: string;
+  /** نتيجة الفحص الحسابي اللي بيتعمل بعد التوليد. */
+  check_status?: CheckStatus;
+  check_note?: string;
 }
 
 interface ExamModel {
@@ -36,6 +42,15 @@ interface ExamHeader {
   subject: string;
   duration: string;
   date: string;
+  extra_lines?: string[];
+}
+
+interface ExamCheckStats {
+  checked: number;
+  passed: number;
+  regenerated: number;
+  filtered: number;
+  unchecked: number;
 }
 
 interface GeneratedExams {
@@ -43,6 +58,7 @@ interface GeneratedExams {
   coverage_note?: string;
   header?: ExamHeader;
   models: ExamModel[];
+  check_stats?: ExamCheckStats;
 }
 
 interface ExamGeneratorProps {
@@ -70,8 +86,20 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function totalMarks(model: ExamModel): number {
-  return model.questions.reduce((sum, q) => sum + q.marks, 0);
+/** الأسئلة اللي بتتطبع: أي سؤال الفحص الحسابي شافه متناقض ما بينزلش على ورق الطلبة. */
+function printableQuestions(model: ExamModel): ExamQuestion[] {
+  return model.questions.filter((question) => question.check_status !== "needs_review");
+}
+
+function totalMarks(questions: ExamQuestion[]): number {
+  return questions.reduce((sum, question) => sum + question.marks, 0);
+}
+
+/** سطور الترويسة الزيادة اللي جت من الورقة الأصلية، وبنفصل «انتهت الأسئلة» لآخر الورقة. */
+function splitExtraLines(header: ExamHeader | undefined): { top: string[]; end: string[] } {
+  const lines = (header?.extra_lines ?? []).map((line) => line.trim()).filter(Boolean);
+  const end = lines.filter((line) => /انتهت\s+الأسئلة/.test(line));
+  return { top: lines.filter((line) => !end.includes(line)), end };
 }
 
 /**
@@ -134,10 +162,10 @@ function stepLinesHtml(steps: string): string {
 function buildPaperHead(
   header: ExamHeader | undefined,
   title: string,
-  model: ExamModel,
+  label: string,
+  marks: number,
   options: { answerKey?: boolean } = {}
 ): string {
-  const marks = totalMarks(model);
   const school = header?.school?.trim() ?? "";
   const term = header?.term?.trim() ?? "";
   const className = header?.class_name?.trim() ?? "";
@@ -146,7 +174,7 @@ function buildPaperHead(
   const date = header?.date?.trim() ?? "";
 
   const metaLine = [
-    `النموذج (${escapeHtml(model.label)})`,
+    `النموذج (${escapeHtml(label)})`,
     duration ? `الزمن: ${escapeHtml(duration)}` : "",
     `الدرجة الكلية: ${marks}`,
     date ? `التاريخ: ${escapeHtml(date)}` : "",
@@ -179,15 +207,18 @@ function buildPaperHead(
 function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
   const title = escapeHtml(exams.title || "امتحان");
 
+  const { top: extraTop, end: extraEnd } = splitExtraLines(exams.header);
+
   const examPages = exams.models
     .map((model) => {
-      const questions = model.questions
+      const printable = printableQuestions(model);
+      const questions = printable
         .map(
           (q) => `
         <div class="q">
           <div class="q-head">
             <span class="q-num">السؤال ${q.number}</span>
-            <span class="q-marks">(${q.marks} درجة)</span>
+            <span class="q-marks"><bdi dir="ltr">(${q.marks} درجة)</bdi></span>
           </div>
           <div class="q-text">${toPrintSuperscript(escapeHtml(q.text))}</div>
         </div>`
@@ -196,21 +227,25 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
 
       return `
       <section class="page">
-        ${buildPaperHead(exams.header, title, model)}
+        ${buildPaperHead(exams.header, title, model.label, totalMarks(printable))}
+        ${extraTop.length ? `<div class="extra">${extraTop.map((line) => `<div>${escapeHtml(line)}</div>`).join("")}</div>` : ""}
         ${questions}
+        ${extraEnd.length ? `<div class="end">${extraEnd.map((line) => `<div>${escapeHtml(line)}</div>`).join("")}</div>` : ""}
       </section>`;
     })
     .join("");
 
   const answerPages = exams.models
     .map((model) => {
-      const answers = model.questions
+      const printable = printableQuestions(model);
+      const excluded = model.questions.filter((q) => q.check_status === "needs_review");
+      const answers = printable
         .map(
           (q) => `
         <div class="q">
           <div class="q-head">
             <span class="q-num">السؤال ${q.number}</span>
-            <span class="q-marks">(${q.marks} درجة)</span>
+            <span class="q-marks"><bdi dir="ltr">(${q.marks} درجة)</bdi></span>
           </div>
           <div class="ans"><strong>الإجابة:</strong> ${toPrintSuperscript(escapeHtml(q.answer))}</div>
           ${
@@ -224,8 +259,15 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
 
       return `
       <section class="page">
-        ${buildPaperHead(exams.header, title, model, { answerKey: true })}
+        ${buildPaperHead(exams.header, title, model.label, totalMarks(printable), { answerKey: true })}
         ${answers}
+        ${
+          excluded.length
+            ? `<p class="excluded">ملاحظة للمدرس: السؤال ${excluded
+                .map((q) => q.number)
+                .join(" و")} مستبعد من الورقة لأن الفحص الحسابي لقى تناقض في حله.</p>`
+            : ""
+        }
       </section>`;
     })
     .join("");
@@ -259,6 +301,9 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
   .q-marks { font-size: 12px; color: #64748b; font-weight: 600; }
   .q-text, .ans { white-space: pre-wrap; unicode-bidi: plaintext; font-size: 14px; margin-top: 2px; }
   .steps { color: #334155; font-size: 14px; margin-top: 2px; }
+  .extra { margin: 0 0 12px; font-size: 13px; color: #334155; }
+  .end { margin-top: 18px; text-align: center; font-size: 13px; font-weight: 700; color: #334155; }
+  .excluded { margin-top: 14px; font-size: 12px; color: #b91c1c; }
   /* المعادلة من الشمال لليمين حتى لو أول حرف فيها عربي، زي الكتب المدرسية. */
   .steps .step { direction: ltr; text-align: right; white-space: pre-wrap; }
   @media print { body { padding: 0; } }
@@ -284,7 +329,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
   const [sourceText, setSourceText] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
-  const [stage, setStage] = useState<"upload" | "generate" | null>(null);
+  const [stage, setStage] = useState<"upload" | "generate" | "verify" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [exams, setExams] = useState<GeneratedExams | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -367,12 +412,99 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
       setExams(body.exams);
       setActiveIndex(0);
       setShowAnswers(false);
+
+      const needsRepair = body.exams.models.some((model) =>
+        model.questions.some((question) => question.check_status === "needs_review")
+      );
+
+      if (needsRepair) {
+        const repaired = await repairFlaggedQuestions(body.exams, sourcePath, text);
+        setExams(repaired);
+      }
     } catch {
       setError("مفيش اتصال. اتأكد من النت وجرّب تاني.");
     } finally {
       setLoading(false);
       setStage(null);
     }
+  }
+
+  /**
+   * الأسئلة اللي الفحص الحسابي علّمها «محتاج مراجعة» بتترجع للموديل سؤال سؤال
+   * (مرتين كتير)، وكل نسخة بتتفحص تاني هنا في المتصفح بنفس الفحص. اللي يفضل غلط
+   * بيفضل معلّم وما بيتطبعش.
+   */
+  async function repairFlaggedQuestions(
+    initial: GeneratedExams,
+    sourcePath: string | undefined,
+    text: string
+  ): Promise<GeneratedExams> {
+    const models = initial.models.map((model) => ({
+      ...model,
+      questions: model.questions.map((question) => ({ ...question })),
+    }));
+    const stats: ExamCheckStats = {
+      checked: initial.check_stats?.checked ?? 0,
+      passed: initial.check_stats?.passed ?? 0,
+      regenerated: initial.check_stats?.regenerated ?? 0,
+      filtered: initial.check_stats?.filtered ?? 0,
+      unchecked: initial.check_stats?.unchecked ?? 0,
+    };
+
+    for (const model of models) {
+      for (let index = 0; index < model.questions.length; index += 1) {
+        const before = model.questions[index];
+        let question = before;
+
+        for (let attempt = 0; attempt < 2 && question.check_status === "needs_review"; attempt += 1) {
+          setStage("verify");
+          try {
+            const response = await fetch("/api/ai/repair-exam-question", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                ...(text ? { source_text: text } : {}),
+                ...(sourcePath ? { source_file_path: sourcePath } : {}),
+                label: model.label,
+                problem: question.check_note ?? "",
+                question: {
+                  number: question.number,
+                  text: question.text,
+                  marks: question.marks,
+                  answer: question.answer,
+                  solution_steps: question.solution_steps,
+                },
+              }),
+            });
+
+            if (!response.ok) break;
+
+            const body = (await response.json()) as { question?: ExamQuestion };
+            if (!body.question) break;
+
+            stats.regenerated += 1;
+            const check = checkQuestion(body.question);
+            question = {
+              ...body.question,
+              check_status: check.status === "mismatch" ? "needs_review" : check.status,
+              check_note: check.status === "mismatch" ? check.note : "",
+            };
+          } catch {
+            break;
+          }
+        }
+
+        if (before.check_status === "needs_review" && question.check_status !== "needs_review") {
+          stats.filtered = Math.max(0, stats.filtered - 1);
+          if (question.check_status === "ok") stats.passed += 1;
+          else stats.unchecked += 1;
+        }
+
+        model.questions[index] = question;
+      }
+    }
+
+    return { ...initial, models, check_stats: stats };
   }
 
   function handlePrint(mode: PrintMode) {
@@ -388,6 +520,9 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
   }
 
   const activeModel = exams?.models[activeIndex];
+  const flagged = activeModel
+    ? activeModel.questions.filter((question) => question.check_status === "needs_review")
+    : [];
   const headerParts = exams?.header
     ? [
         exams.header.school,
@@ -496,7 +631,11 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
             {loading ? (
               <>
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                {stage === "upload" ? "بيرفع الملف..." : "بنطلّع النماذج (ممكن ياخد دقيقة)..."}
+                {stage === "upload"
+                  ? "بيرفع الملف..."
+                  : stage === "verify"
+                    ? "بنراجع حسابات الأسئلة..."
+                    : "بنطلّع النماذج (ممكن ياخد دقيقة)..."}
               </>
             ) : (
               <>
@@ -582,20 +721,59 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               </p>
             ) : null}
 
+            {flagged.length ? (
+              <div
+                role="alert"
+                className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2.5 text-sm text-danger-700"
+              >
+                <p className="font-semibold">
+                  {flagged.length === 1
+                    ? "سؤال واحد مستبعد من الطباعة لحد ما يتراجع:"
+                    : `${formatNumber(flagged.length)} أسئلة مستبعدة من الطباعة لحد ما تتراجع:`}
+                </p>
+                <ul className="mt-1 list-inside list-disc">
+                  {flagged.map((question) => (
+                    <li key={question.number}>
+                      السؤال {formatNumber(question.number)}: {question.check_note}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {exams?.check_stats ? (
+              <p className="text-xs text-ink-muted">
+                الفحص الحسابي: {formatNumber(exams.check_stats.checked)} سؤال اتفحص،{" "}
+                {formatNumber(exams.check_stats.passed)} عدّى،{" "}
+                {formatNumber(exams.check_stats.regenerated)} محاولة إعادة توليد،{" "}
+                {formatNumber(exams.check_stats.filtered)} مستبعد.
+              </p>
+            ) : null}
+
             <p className="text-sm font-semibold text-ink-soft">
-              الدرجة الكلية للنموذج: {formatNumber(totalMarks(activeModel))}
+              الدرجة الكلية للنموذج: {formatNumber(totalMarks(printableQuestions(activeModel)))}
             </p>
 
             {activeModel.questions.map((question) => (
               <article
                 key={question.number}
-                className="rounded-lg border border-line bg-white p-4"
+                className={cn(
+                  "rounded-lg border bg-white p-4",
+                  question.check_status === "needs_review" ? "border-danger-200" : "border-line"
+                )}
               >
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="font-bold text-sky-700">
                     السؤال {formatNumber(question.number)}
                   </h3>
-                  <span className="badge-sky">{formatNumber(question.marks)} درجة</span>
+                  <span className="flex items-center gap-2">
+                    {question.check_status === "needs_review" ? (
+                      <span className="rounded-full bg-danger-50 px-2 py-0.5 text-xs font-semibold text-danger-700">
+                        محتاج مراجعة — مش هيتطبع
+                      </span>
+                    ) : null}
+                    <span className="badge-sky">{formatNumber(question.marks)} درجة</span>
+                  </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-ink [unicode-bidi:plaintext]">{superscript(question.text)}</p>
 

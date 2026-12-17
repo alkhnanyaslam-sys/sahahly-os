@@ -94,6 +94,23 @@ export const generateExamSchema = z.object({
 
 export type GenerateExamInput = z.infer<typeof generateExamSchema>;
 
+/** إعادة توليد سؤال واحد بعد ما الفحص الحسابي لقى تناقض في حله. */
+export const repairExamQuestionSchema = z.object({
+  source_text: z.string().trim().max(20000).optional(),
+  source_file_path: z.string().min(1).max(512).optional(),
+  label: z.string().trim().min(1).max(8),
+  problem: z.string().trim().max(500).optional(),
+  question: z.object({
+    number: z.number().int(),
+    text: z.string().max(4000),
+    marks: z.number().min(0),
+    answer: z.string().max(4000),
+    solution_steps: z.string().max(8000),
+  }),
+});
+
+export type RepairExamQuestionInput = z.infer<typeof repairExamQuestionSchema>;
+
 export const generateSummarySchema = z.object({
   topic: z.string().trim().min(2, "اكتب الموضوع.").max(200),
   /** مادة المدرس؛ لو فاضية ناخدها من ملفه. */

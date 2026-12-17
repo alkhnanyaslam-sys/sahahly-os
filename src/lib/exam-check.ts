@@ -1,0 +1,467 @@
+/**
+ * فحص حسابي لنماذج الامتحانات المولَّدة.
+ *
+ * الفكرة: كل سؤال بيجي من الموديل ومعه خطوات حل مكتوبة. بدل ما نراجعها بالعين،
+ * بنقرا الأرقام من الخطوات نفسها ونحل المعادلات، ونقارن الناتج اللي الخطوات
+ * بتوصله بالإجابة المكتوبة. لو الاتنين مش متطابقين، السؤال بيترجع للموديل تاني،
+ * ولو فضل غلط بيتعلّم إنه محتاج مراجعة وما بيتطبعش.
+ *
+ * الفحص ده متحفظ بطبيعته: أي معادلة مش قادرين نحلها (أكثر من مجهول، أو أس، أو
+ * رموز مش مفهومة) بتتعلّم "مش متحقق" وما بتتحسبش غلط. يعني السؤال ما بيترفضش
+ * إلا لما الحساب نفسه يتناقض.
+ */
+
+export type CheckStatus = "ok" | "mismatch" | "unchecked";
+
+export interface QuestionCheck {
+  status: CheckStatus;
+  /** سبب مختصر بالعربي يظهر للمدرس. */
+  note: string;
+  /** القيم اللي الخطوات وصلت لها. */
+  solved: Record<string, number>;
+}
+
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+/** وحدات القياس المصرية اللي بتتكتب في الخطوات، بتتشال قبل الحساب. */
+const UNIT_PATTERNS: RegExp[] = [
+  /م\/ث\s*\^?\s*[²2]/g,
+  /م\/ث/g,
+  /متر\s*\/\s*ث\s*\^?\s*[²2]/g,
+  /متر\s*\/\s*ث/g,
+  /مترًا|مترا|متر/g,
+  /ثوانٍ|ثوان|ثانية|ثانيه/g,
+  /درجة|درجات/g,
+  /سم/g,
+];
+
+/** رموز عربية بنستخدمها للمتغيرات: ع (سرعة)، ج (عجلة)، ن (زمن)، ف (إزاحة). */
+const ARABIC_VARS = ["ع0", "ع", "ج", "ن", "ف"];
+
+function normalizeLine(line: string): string {
+  let out = line
+    .replace(/[×✕·]/g, "*")
+    .replace(/[÷]/g, "/")
+    .replace(/[−–—]/g, "-")
+    .replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
+    .replace(/[²]/g, "^2")
+    .replace(/[³]/g, "^3")
+    .replace(/٫/g, ".")
+    .replace(/،/g, " ");
+
+  for (const pattern of UNIT_PATTERNS) {
+    out = out.replace(pattern, " ");
+  }
+
+  return out.replace(/\s+/g, " ").trim();
+}
+
+type Token =
+  | { type: "num"; value: number }
+  | { type: "var"; name: string }
+  | { type: "op"; value: string }
+  | { type: "lparen" }
+  | { type: "rparen" };
+
+function tokenize(input: string): Token[] | null {
+  const tokens: Token[] = [];
+  let i = 0;
+
+  while (i < input.length) {
+    const ch = input[i];
+
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+
+    if (/[0-9.]/.test(ch)) {
+      let j = i;
+      while (j < input.length && /[0-9.]/.test(input[j])) j += 1;
+      const value = Number(input.slice(i, j));
+      if (!Number.isFinite(value)) return null;
+      tokens.push({ type: "num", value });
+      i = j;
+      continue;
+    }
+
+    // متغير عربي، وممكن يكون متبوع بصفر صغير للسرعة الابتدائية: ع0
+    if (/[\u0621-\u064A]/.test(ch)) {
+      const two = input.slice(i, i + 2);
+      const name = ARABIC_VARS.includes(two) ? two : ch;
+      if (!ARABIC_VARS.includes(name)) return null;
+      tokens.push({ type: "var", name });
+      i += name.length;
+      continue;
+    }
+
+    // متغير لاتيني، وممكن يكون معاه شرطة سفلية: v_f, v_i
+    if (/[a-zA-Z]/.test(ch)) {
+      let j = i + 1;
+      if (input[j] === "_" && /[a-zA-Z]/.test(input[j + 1] ?? "")) j += 2;
+      tokens.push({ type: "var", name: input.slice(i, j) });
+      i = j;
+      continue;
+    }
+
+    if ("+-*/^".includes(ch)) {
+      tokens.push({ type: "op", value: ch });
+      i += 1;
+      continue;
+    }
+
+    if (ch === "(") {
+      tokens.push({ type: "lparen" });
+      i += 1;
+      continue;
+    }
+
+    if (ch === ")") {
+      tokens.push({ type: "rparen" });
+      i += 1;
+      continue;
+    }
+
+    if (ch === "=") {
+      tokens.push({ type: "op", value: "=" });
+      i += 1;
+      continue;
+    }
+
+    return null;
+  }
+
+  return tokens;
+}
+
+/** كثيرة حدود من الدرجة الأولى في متغير واحد: a * x + b */
+interface Linear {
+  a: number;
+  b: number;
+  varName: string | null;
+}
+
+function linear(constant: number): Linear {
+  return { a: 0, b: constant, varName: null };
+}
+
+function add(left: Linear, right: Linear, sign: number): Linear | null {
+  if (left.varName && right.varName && left.varName !== right.varName) return null;
+  return {
+    a: left.a + sign * right.a,
+    b: left.b + sign * right.b,
+    varName: left.varName ?? right.varName,
+  };
+}
+
+function multiply(left: Linear, right: Linear): Linear | null {
+  // ضرب فيه مجهول في الطرفين مش خطي، فبنرفضه بدل ما نحسبه غلط.
+  if (left.varName && right.varName) return null;
+  if (left.varName) return { a: left.a * right.b, b: left.b * right.b, varName: left.varName };
+  if (right.varName) return { a: right.a * left.b, b: right.b * left.b, varName: right.varName };
+  return linear(left.b * right.b);
+}
+
+function divide(left: Linear, right: Linear): Linear | null {
+  if (right.varName) return null;
+  if (Math.abs(right.b) < 1e-12) return null;
+  return { a: left.a / right.b, b: left.b / right.b, varName: left.varName };
+}
+
+function power(base: Linear, exponent: Linear): Linear | null {
+  if (exponent.varName) return null;
+  if (base.varName) {
+    // الأس المرفوع لمتغير: بنقبل الأس 1 بس، والباقي مش خطي.
+    if (Math.abs(exponent.b - 1) < 1e-12) return base;
+    return null;
+  }
+  return linear(Math.pow(base.b, exponent.b));
+}
+
+class Parser {
+  private index = 0;
+
+  constructor(private readonly tokens: Token[]) {}
+
+  parse(): Linear | null {
+    const value = this.expression();
+    if (!value || this.index !== this.tokens.length) return null;
+    return value;
+  }
+
+  private peek(): Token | undefined {
+    return this.tokens[this.index];
+  }
+
+  private expression(): Linear | null {
+    let left = this.term();
+    if (!left) return null;
+
+    while (true) {
+      const token = this.peek();
+      if (token?.type === "op" && (token.value === "+" || token.value === "-")) {
+        this.index += 1;
+        const right = this.term();
+        if (!right) return null;
+        left = add(left, right, token.value === "+" ? 1 : -1);
+        if (!left) return null;
+        continue;
+      }
+      return left;
+    }
+  }
+
+  private term(): Linear | null {
+    let left = this.unary();
+    if (!left) return null;
+
+    while (true) {
+      const token = this.peek();
+
+      if (token?.type === "op" && (token.value === "*" || token.value === "/")) {
+        this.index += 1;
+        const right = this.unary();
+        if (!right) return null;
+        left = token.value === "*" ? multiply(left, right) : divide(left, right);
+        if (!left) return null;
+        continue;
+      }
+
+      // ضرب ضمني: 2(3) و2ع و)ن
+      const next = token;
+      const startsValue =
+        next?.type === "num" || next?.type === "var" || next?.type === "lparen";
+      if (startsValue) {
+        const right = this.unary();
+        if (!right) return null;
+        left = multiply(left, right);
+        if (!left) return null;
+        continue;
+      }
+
+      return left;
+    }
+  }
+
+  private unary(): Linear | null {
+    const token = this.peek();
+    if (token?.type === "op" && (token.value === "-" || token.value === "+")) {
+      this.index += 1;
+      const value = this.unary();
+      if (!value) return null;
+      return token.value === "-" ? { ...value, a: -value.a, b: -value.b } : value;
+    }
+    return this.power();
+  }
+
+  private power(): Linear | null {
+    const base = this.primary();
+    if (!base) return null;
+
+    const token = this.peek();
+    if (token?.type === "op" && token.value === "^") {
+      this.index += 1;
+      const exponent = this.unary();
+      if (!exponent) return null;
+      return power(base, exponent);
+    }
+
+    return base;
+  }
+
+  private primary(): Linear | null {
+    const token = this.peek();
+    if (!token) return null;
+
+    if (token.type === "num") {
+      this.index += 1;
+      return linear(token.value);
+    }
+
+    if (token.type === "var") {
+      this.index += 1;
+      return { a: 1, b: 0, varName: token.name };
+    }
+
+    if (token.type === "lparen") {
+      this.index += 1;
+      const value = this.expression();
+      if (!value) return null;
+      const closing = this.peek();
+      if (closing?.type !== "rparen") return null;
+      this.index += 1;
+      return value;
+    }
+
+    return null;
+  }
+}
+
+function parseSide(text: string): Linear | null {
+  const tokens = tokenize(text);
+  if (!tokens || tokens.length === 0) return null;
+  return new Parser(tokens).parse();
+}
+
+function nearly(a: number, b: number): boolean {
+  return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+}
+
+/**
+ * يحل معادلة واحدة (أو سلسلة متساويات زي «ع = 0 + 3 × 4 = 12») ويحدّث القيم
+ * اللي اتوصلنا لها. بيرجّع رسالة خطأ لو فيه تناقض.
+ */
+function solveLine(
+  line: string,
+  values: Map<string, number>
+): { ok: boolean; note?: string } {
+  const parts = line
+    .split("=")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length < 2) return { ok: true };
+
+  const sides = parts.map((part) => parseSide(part));
+  let solvedAny = false;
+
+  for (let index = 0; index + 1 < sides.length; index += 1) {
+    const left = sides[index];
+    const right = sides[index + 1];
+    if (!left || !right) continue;
+    if (left.varName && right.varName && left.varName !== right.varName) continue;
+
+    const diff = add(left, right, -1);
+    if (!diff) continue;
+
+    if (!diff.varName) {
+      if (!nearly(diff.b, 0)) {
+        return { ok: false, note: `الحساب مش مظبوط: ${line}` };
+      }
+      solvedAny = true;
+      continue;
+    }
+
+    if (Math.abs(diff.a) < 1e-12) continue;
+
+    const value = -diff.b / diff.a;
+    const known = values.get(diff.varName);
+
+    if (known !== undefined && !nearly(known, value)) {
+      return {
+        ok: false,
+        note: `«${diff.varName}» طلع ${formatNumber(known)} في سطر، و${formatNumber(value)} في سطر تاني`,
+      };
+    }
+
+    values.set(diff.varName, value);
+    solvedAny = true;
+  }
+
+  return { ok: true, note: solvedAny ? "solved" : undefined };
+}
+
+function formatNumber(value: number): string {
+  const rounded = Math.round(value * 1e6) / 1e6;
+  return String(rounded);
+}
+
+function numbersIn(text: string): number[] {
+  const normalized = text.replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)));
+  const matches = normalized.match(/-?\d+(?:\.\d+)?/g) ?? [];
+  return matches.map(Number).filter((value) => Number.isFinite(value));
+}
+
+export interface QuestionLike {
+  number: number;
+  text: string;
+  marks: number;
+  answer: string;
+  solution_steps: string;
+}
+
+/**
+ * يفحص سؤال واحد: بيحل كل سطر في خطوات الحل، وبيتأكد إن قيم الإجابة موجودة في
+ * النواتج اللي الخطوات وصلت لها.
+ */
+export function checkQuestion(question: QuestionLike): QuestionCheck {
+  const values = new Map<string, number>();
+  const lines = question.solution_steps
+    .split(/\r?\n/)
+    .map((line) => normalizeLine(line))
+    .filter((line) => line.includes("="));
+
+  let parsedAny = false;
+
+  for (const line of lines) {
+    const result = solveLine(line, values);
+    if (!result.ok) {
+      return { status: "mismatch", note: result.note ?? "", solved: toObject(values) };
+    }
+    if (result.note === "solved") parsedAny = true;
+  }
+
+  const answerValues = numbersIn(question.answer);
+  if (answerValues.length === 0) {
+    return { status: "unchecked", note: "", solved: toObject(values) };
+  }
+
+  if (values.size === 0) {
+    return { status: "unchecked", note: "", solved: {} };
+  }
+
+  const solvedValues = [...values.values()];
+  const missing = answerValues.filter(
+    (value) => !solvedValues.some((solved) => nearly(solved, value))
+  );
+
+  if (missing.length > 0) {
+    return {
+      status: "mismatch",
+      note: `الإجابة فيها ${missing.map(formatNumber).join(" و")} والخطوات وصلت لـ ${solvedValues
+        .map(formatNumber)
+        .join(" و")}`,
+      solved: toObject(values),
+    };
+  }
+
+  return { status: parsedAny ? "ok" : "unchecked", note: "", solved: toObject(values) };
+}
+
+function toObject(values: Map<string, number>): Record<string, number> {
+  return Object.fromEntries(values);
+}
+
+/**
+ * توحيد رموز الفيزياء على شكل الكتاب المصري: ع للسرعة، ع0 للسرعة الابتدائية،
+ * ج للعجلة، ن للزمن، ف للإزاحة. الموديل ساعات بيكتب v وa وd، فبنحوّلها بعد التوليد
+ * حتى لو الكلام في التعليمات اتجاهل.
+ */
+const SYMBOL_MAP: Array<[RegExp, string]> = [
+  [/(?<![A-Za-z])v_?f(?![A-Za-z])/g, "ع"],
+  [/(?<![A-Za-z])v_?i(?![A-Za-z])/g, "ع0"],
+  [/(?<![A-Za-z])v_?0(?![A-Za-z])/g, "ع0"],
+  [/(?<![A-Za-z])v_?final(?![A-Za-z])/g, "ع"],
+  [/(?<![A-Za-z])v_?initial(?![A-Za-z])/g, "ع0"],
+  [/(?<![A-Za-z])v(?![A-Za-z_])/g, "ع"],
+  [/(?<![A-Za-z])u(?![A-Za-z_])/g, "ع0"],
+  [/(?<![A-Za-z])a(?![A-Za-z_])/g, "ج"],
+  [/(?<![A-Za-z])t(?![A-Za-z_])/g, "ن"],
+  [/(?<![A-Za-z])d(?![A-Za-z_])/g, "ف"],
+  [/(?<![A-Za-z])s(?![A-Za-z_])/g, "ف"],
+  [/(?<![A-Za-z])g(?![A-Za-z_])/g, "ج"],
+];
+
+export function normalizeExamNotation(text: string): string {
+  let out = text;
+
+  for (const [pattern, replacement] of SYMBOL_MAP) {
+    out = out.replace(pattern, replacement);
+  }
+
+  return out
+    .replace(/\(\s+/g, "(")
+    .replace(/\s+\)/g, ")")
+    .replace(/([0-9²³\)])\s+\(/g, "$1(")
+    .replace(/\)\s+(?=[A-Za-z\u0621-\u064A])/g, ")")
+    .replace(/[ \t]{2,}/g, " ");
+}
