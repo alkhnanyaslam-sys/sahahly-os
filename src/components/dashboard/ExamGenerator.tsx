@@ -149,6 +149,22 @@ export function splitBidiRuns(line: string): Array<{ text: string; rtl: boolean 
   return runs;
 }
 
+/**
+ * الأس والصفر الصغير في الرموز العربية: «ع²» و«ع0». لو سيبناها حروف عادية،
+ * المتصفح بيحط الأس على شمال الحرف لأن الأرقام بعد حرف عربي بتتحرك ناحية الشمال.
+ * فبنحوّلها لعناصر sup و sub بعد علامة LRM، فتقع فوق ويمين الأساس زي الكتاب.
+ */
+function formatSymbols(text: string): string {
+  return text.replace(
+    /([\u0621-\u064A])(0)?([²³])?/g,
+    (match, base: string, zero?: string, sup?: string) => {
+      if (!zero && !sup) return match;
+      const power = sup === "²" ? "2" : sup === "³" ? "3" : "";
+      return `${base}\u200e${zero ? "<sub>0</sub>" : ""}${power ? `<sup>${power}</sup>` : ""}`;
+    }
+  );
+}
+
 function splitSteps(steps: string): string[] {
   // الموديل ساعات بيرجع كل الخطوات في سطر واحد مفصولة بنقطة، فبنفصلها هنا كمان.
   return steps
@@ -166,9 +182,9 @@ function stepLinesHtml(steps: string): string {
         .map((run) => {
           // الكلمات العربية بعرضها الطبيعي من اليمين، والمتغير العربي اللي حرف واحد
           // بيتعزل في مقطع من الشمال لليمين عشان ما يقلبش المعادلة معاه.
-          if (run.rtl) return `<bdi dir="rtl">${toPrintSuperscript(run.text)}</bdi>`;
+          if (run.rtl) return `<bdi dir="rtl">${formatSymbols(toPrintSuperscript(run.text))}</bdi>`;
           if (/[\u0621-\u064A]/.test(run.text)) {
-            return `<bdi dir="ltr">${toPrintSuperscript(run.text)}</bdi>`;
+            return `<bdi dir="ltr">${formatSymbols(toPrintSuperscript(run.text))}</bdi>`;
           }
           return toPrintSuperscript(run.text);
         })
@@ -330,6 +346,7 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
   .excluded { margin-top: 14px; font-size: 12px; color: #b91c1c; }
   /* المعادلة من الشمال لليمين حتى لو أول حرف فيها عربي، زي الكتب المدرسية. */
   .steps .step { direction: ltr; text-align: right; white-space: pre-wrap; }
+  .steps .step sup, .steps .step sub { font-size: 70%; line-height: 0; }
   @media print { body { padding: 0; } }
 </style>
 </head>
