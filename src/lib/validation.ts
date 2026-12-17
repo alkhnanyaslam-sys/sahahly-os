@@ -94,6 +94,18 @@ export const generateExamSchema = z.object({
 
 export type GenerateExamInput = z.infer<typeof generateExamSchema>;
 
+export const generateSummarySchema = z.object({
+  topic: z.string().trim().min(2, "اكتب الموضوع.").max(200),
+  /** مادة المدرس؛ لو فاضية ناخدها من ملفه. */
+  subject: z.string().trim().max(100).optional(),
+  source_text: z.string().trim().max(20000).optional(),
+  /** ملف موجود أصلًا على المنصة: نموذج إجابة واجب، أو ملف رفعه لمولد الامتحانات. */
+  source_file_path: z.string().min(1).max(512).optional(),
+});
+
+export type GenerateSummaryInput = z.infer<typeof generateSummarySchema>;
+
+
 /* ------------------------------------------------------------------ */
 /* الواتساب                                                             */
 /* ------------------------------------------------------------------ */
