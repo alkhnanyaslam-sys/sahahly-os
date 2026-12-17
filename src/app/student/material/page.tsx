@@ -1,0 +1,96 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { FileText, Upload } from "lucide-react";
+import { createAdminClient } from "@/lib/supabase/server";
+import { requireStudent } from "@/lib/student-auth";
+import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
+import MaterialUpload from "@/components/students/MaterialUpload";
+import StudentSignOut from "@/components/student/StudentSignOut";
+
+export const metadata: Metadata = { title: "موادي" };
+export const dynamic = "force-dynamic";
+
+const STATE_LABELS: Record<string, { label: string; className: string }> = {
+  pending: { label: "قيد القراءة", className: "badge-sky" },
+  ok: { label: "مقروء", className: "badge-success" },
+  scanned: { label: "مش مقروء", className: "badge-danger" },
+  failed: { label: "فشل", className: "badge-danger" },
+};
+
+export default async function MaterialPage() {
+  const student = await requireStudent();
+  const admin = createAdminClient();
+
+  const { data } = await admin
+    .from("student_materials")
+    .select("id, file_name, byte_size, page_count, text_state, summary, created_at")
+    .eq("user_id", student.userId)
+    .order("created_at", { ascending: false })
+    .limit(30);
+
+  const materials = data ?? [];
+
+  return (
+    <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold text-emerald-800">موادي</p>
+          <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">ارفع مذكرتك وذاكر منها</h1>
+          <p className="mt-1 text-sm leading-6 text-ink-soft">
+            PDF من المدرس أو من نوتك. لو الملف صور ممسوحة مش واضحة، هنقولك بصراحة بدل ما نطلع ملخصًا غلط.
+          </p>
+        </div>
+        <StudentSignOut />
+      </header>
+
+      <section className="mt-5 rounded-card border border-emerald-200/70 bg-emerald-50/60 p-5">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-emerald-900">
+          <Upload size={16} aria-hidden="true" />
+          ملف جديد
+        </h2>
+        <p className="mt-1 text-xs leading-6 text-ink-soft">
+          حد ١٥ ميجابايت، و٣ ملفات في اليوم.
+        </p>
+        <div className="mt-3">
+          <MaterialUpload />
+        </div>
+      </section>
+
+      <section className="mt-4 rounded-card border border-line bg-white">
+        <h2 className="border-b border-line px-5 py-4 text-base font-bold text-ink">ملفاتك</h2>
+        {materials.length === 0 ? (
+          <p className="px-5 py-8 text-sm text-ink-muted">لسه مفيش ملفات. ابدأ بملف واحد.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {materials.map((row) => {
+              const state = STATE_LABELS[String(row.text_state)] ?? STATE_LABELS.pending!;
+              const hasSummary = Boolean(row.summary);
+              return (
+                <li key={String(row.id)} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 font-semibold text-ink">
+                      <FileText size={16} className="shrink-0 text-ink-muted" aria-hidden="true" />
+                      <span className="truncate">{row.file_name}</span>
+                    </p>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      {toArabicDigits(row.page_count ?? 0)} صفحة ·{" "}
+                      {formatDateTimeAr(row.created_at ?? new Date())}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={state.className}>{state.label}</span>
+                    {row.text_state === "ok" ? (
+                      <Link href={`/student/material/${row.id}`} className="btn-secondary px-3 py-1.5">
+                        {hasSummary ? "افتح الملخص" : "اعمل ملخص"}
+                      </Link>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}

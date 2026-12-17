@@ -607,3 +607,89 @@ export async function readMaterialPdf(file: InlineFile): Promise<MaterialReadRes
 
   return parseJson(response.text, materialReadSchema);
 }
+
+
+/* ------------------------------------------------------------------ */
+/* ملخص مادة الطالب                                                     */
+/* ------------------------------------------------------------------ */
+
+const materialSummarySchema = z.object({
+  title: z.string().default(""),
+  overview: z.string().default(""),
+  key_points: z.array(z.string()).default([]),
+  definitions: z.array(z.object({ term: z.string(), meaning: z.string() })).default([]),
+  formulas: z.array(z.string()).default([]),
+  exam_tips: z.array(z.string()).default([]),
+});
+
+export type MaterialSummary = z.output<typeof materialSummarySchema>;
+
+const materialSummaryResponseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    title: { type: Type.STRING },
+    overview: { type: Type.STRING },
+    key_points: { type: Type.ARRAY, items: { type: Type.STRING } },
+    definitions: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: { term: { type: Type.STRING }, meaning: { type: Type.STRING } },
+        required: ["term", "meaning"],
+      },
+    },
+    formulas: { type: Type.ARRAY, items: { type: Type.STRING } },
+    exam_tips: { type: Type.ARRAY, items: { type: Type.STRING } },
+  },
+  required: ["title", "overview", "key_points", "definitions", "formulas", "exam_tips"],
+};
+
+/**
+ * ملخص من نص الطالب نفسه فقط. القاعدة الأولى: لا يضيف معلومة غير موجودة في النص.
+ * لو النص مقتطع، لازم يقول كده في الملخص بدل ما يتعامل معاه كأنه كامل.
+ */
+export async function summarizeMaterial(input: {
+  text: string;
+  subject?: string | null;
+  truncated: boolean;
+}): Promise<MaterialSummary> {
+  const ai = getClient();
+  const response = await ai.models.generateContent({
+    model: getModel(),
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: [
+              "أنت تلخّص مادة مذاكرة لطالب مصري.",
+              input.subject ? `المادة: ${input.subject}.` : "",
+              "القواعد الصارمة:",
+              "1) استخدم النص المرفق فقط. لا تضف معلومة أو مثالًا أو رقمًا غير موجود فيه.",
+              "2) لو النص ناقص أو مش واضح في جزء منه، اذكر ذلك في overview بصراحة.",
+              input.truncated
+                ? "3) النص المرفق مقتطع من ملف أطول، فاذكر في overview إن الملخص يغطي الجزء المتاح فقط."
+                : "",
+              "4) key_points: من ٥ إلى ١٠ نقاط، كل نقطة جملة واحدة قصيرة.",
+              "5) definitions: المصطلحات اللي النص يعرّفها فقط، بالمعنى الوارد فيه.",
+              "6) formulas: القوانين أو المعادلات كما وردت نصًا.",
+              "7) exam_tips: من ٢ إلى ٤ ملاحظات مبنية على النص، لا نصائح عامة.",
+              "8) اللغة عربية واضحة كما يكتب مدرس، لا ترجمة حرفية.",
+              "أعد JSON فقط وفق المخطط.",
+            ]
+              .filter(Boolean)
+              .join("\n"),
+          },
+          { text: `النص:\n${input.text}` },
+        ],
+      },
+    ],
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: materialSummaryResponseSchema,
+      temperature: 0.3,
+    },
+  });
+
+  return parseJson(response.text, materialSummarySchema);
+}

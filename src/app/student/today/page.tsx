@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpenCheck, CalendarDays, GraduationCap, Sparkles } from "lucide-react";
+import { BookOpenCheck, CalendarDays, FileText, GraduationCap, Sparkles } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatScore } from "@/lib/utils";
@@ -93,6 +93,10 @@ export default async function StudentTodayPage() {
                 <Link href="/student/camp" className="btn-secondary flex-1 py-3">
                   <CalendarDays size={16} aria-hidden="true" />
                   اعمل خطة لحد الامتحان
+                </Link>
+                <Link href="/student/material" className="btn-secondary flex-1 py-3">
+                  <FileText size={16} aria-hidden="true" />
+                  ارفع مذكرة
                 </Link>
               </div>
             </section>
