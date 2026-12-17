@@ -142,7 +142,7 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
   .q-head { display: flex; gap: 8px; align-items: baseline; font-weight: 700; }
   .q-num { color: #0369a1; }
   .q-marks { font-size: 12px; color: #64748b; font-weight: 600; }
-  .q-text, .ans, .steps { white-space: pre-wrap; font-size: 14px; margin-top: 2px; }
+  .q-text, .ans, .steps { white-space: pre-wrap; unicode-bidi: plaintext; font-size: 14px; margin-top: 2px; }
   .steps { color: #334155; }
   @media print { body { padding: 0; } }
 </style>
@@ -442,15 +442,15 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                   </h3>
                   <span className="badge-sky">{formatNumber(question.marks)} درجة</span>
                 </div>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-ink">{question.text}</p>
+                <p className="mt-2 whitespace-pre-wrap text-sm text-ink [unicode-bidi:plaintext]">{question.text}</p>
 
                 {showAnswers ? (
                   <div className="mt-3 space-y-1.5 rounded-lg border border-success-100 bg-success-50 px-3 py-2.5 text-sm">
-                    <p className="whitespace-pre-wrap text-success-700">
+                    <p className="whitespace-pre-wrap text-success-700 [unicode-bidi:plaintext]">
                       <strong>الإجابة:</strong> {question.answer}
                     </p>
                     {question.solution_steps.trim() ? (
-                      <p className="whitespace-pre-wrap text-ink-soft">
+                      <p className="whitespace-pre-wrap text-ink-soft [unicode-bidi:plaintext]">
                         <strong>خطوات الحل:</strong> {question.solution_steps}
                       </p>
                     ) : null}
