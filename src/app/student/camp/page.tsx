@@ -7,6 +7,7 @@ import { formatDateAr, formatScore } from "@/lib/utils";
 import { buildCampPlan, type CampTopic } from "@/lib/camp";
 import ExamDateForm from "@/components/students/ExamDateForm";
 import StudentSignOut from "@/components/student/StudentSignOut";
+import StudentSections from "@/components/student/StudentSections";
 
 export const metadata: Metadata = { title: "المعسكر" };
 export const dynamic = "force-dynamic";
@@ -92,6 +93,8 @@ export default async function CampPage() {
         </div>
         <StudentSignOut />
       </header>
+
+      <StudentSections variant="bar" />
 
       <section className="mt-5 rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
         <h2 className="flex items-center gap-2 text-sm font-bold text-sky-900">

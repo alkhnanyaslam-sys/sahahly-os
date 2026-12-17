@@ -6,6 +6,7 @@ import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
 import MaterialUpload from "@/components/students/MaterialUpload";
 import StudentSignOut from "@/components/student/StudentSignOut";
+import StudentSections from "@/components/student/StudentSections";
 
 export const metadata: Metadata = { title: "موادي" };
 export const dynamic = "force-dynamic";
@@ -42,6 +43,8 @@ export default async function MaterialPage() {
         </div>
         <StudentSignOut />
       </header>
+
+      <StudentSections variant="bar" />
 
       <section className="mt-5 rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
         <h2 className="flex items-center gap-2 text-sm font-bold text-sky-900">

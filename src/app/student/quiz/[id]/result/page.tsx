@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
+import StudentSections from "@/components/student/StudentSections";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,7 @@ export default async function QuizResultPage({
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-6">
+      <StudentSections variant="bar" className="mt-0" />
       <div className="card p-6 text-center">
         <p className="text-sm font-semibold text-ink-muted">
           نتيجتك في {session.subject}

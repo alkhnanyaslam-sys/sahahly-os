@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { generateQuizQuestions, QUESTION_FORMATS, type QuestionFormat } from "@/lib/gemini";
+import { verifyQuizQuestions } from "@/lib/quiz-verify";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 
 export const runtime = "nodejs";
@@ -133,7 +134,43 @@ export async function POST(request: Request) {
       formats: input.formats as QuestionFormat[] | undefined,
       sourceText,
     });
-    const items = generated.questions;
+    // لا سؤال يوصل لطالب ومفتاحه غير محقَّق: تحقّق حتمي + حلّ مستقل بلا رؤية المفتاح.
+    let items = generated.questions;
+    let checked = await verifyQuizQuestions(items);
+    for (let attempt = 0; attempt < 2 && checked.kept.length < input.num_questions; attempt++) {
+      const missing = input.num_questions - checked.kept.length;
+      const extra = await generateQuizQuestions({
+        subject: input.subject,
+        topic: input.topic ?? null,
+        difficulty: input.difficulty,
+        questionCount: Math.max(3, missing),
+        languageName: LANGUAGE_NAMES[student.studyLanguage] ?? "العربية",
+        age: student.age,
+        formats: input.formats as QuestionFormat[] | undefined,
+        sourceText,
+      });
+      const rechecked = await verifyQuizQuestions(extra.questions);
+      checked = {
+        kept: [...checked.kept, ...rechecked.kept],
+        dropped: [...checked.dropped, ...rechecked.dropped],
+      };
+    }
+    if (checked.dropped.length > 0) {
+      console.warn(
+        "[quiz] أسئلة مرفوضة:",
+        JSON.stringify(
+          checked.dropped.map((d) => ({ q: d.question.question.slice(0, 80), why: d.reasons })),
+          null,
+          1
+        )
+      );
+    }
+    items = checked.kept.slice(0, input.num_questions);
+    if (items.length < input.num_questions) {
+      throw new Error(
+        `تعذر تجهيز ${input.num_questions} سؤالًا بمفاتيح موثوقة (اتجهز ${items.length}).`
+      );
+    }
 
     const publicQuestions = items.map((q, index) => ({
       id: index + 1,

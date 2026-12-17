@@ -3,6 +3,7 @@ import {PlayCircle, Target, Trophy} from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import StudentSignOut from "@/components/student/StudentSignOut";
+import StudentSections from "@/components/student/StudentSections";
 import { formatDateTimeAr, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
 
@@ -69,29 +70,31 @@ export default async function StudentHomePage() {
         <StudentSignOut />
       </header>
 
-      <section className="mt-6 grid gap-4 sm:grid-cols-3" aria-label="إحصائياتك">
-        <article className="card p-4">
+      <StudentSections className="mt-5" />
+
+      <section className="mt-4 grid grid-cols-3 gap-2 sm:gap-4" aria-label="إحصائياتك">
+        <article className="card p-3 sm:p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-ink-muted">كويزات مكتملة</p>
+            <p className="text-xs font-semibold text-ink-muted sm:text-sm">كويزات مكتملة</p>
             <Target size={18} className="text-sky-600" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-3xl font-bold text-ink">{toArabicDigits(finished.length)}</p>
+          <p className="mt-1 text-xl font-bold text-ink sm:mt-2 sm:text-3xl">{toArabicDigits(finished.length)}</p>
         </article>
-        <article className="card p-4">
+        <article className="card p-3 sm:p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-ink-muted">متوسط نتيجتك</p>
+            <p className="text-xs font-semibold text-ink-muted sm:text-sm">متوسط نتيجتك</p>
             <Trophy size={18} className="text-sky-600" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-3xl font-bold text-ink">
+          <p className="mt-1 text-xl font-bold text-ink sm:mt-2 sm:text-3xl">
             {formatPercentAr(avg)}
           </p>
         </article>
-        <article className="card p-4">
+        <article className="card p-3 sm:p-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-ink-muted">أفضل نتيجة</p>
+            <p className="text-xs font-semibold text-ink-muted sm:text-sm">أفضل نتيجة</p>
             <Trophy size={18} className="text-sky-600" aria-hidden="true" />
           </div>
-          <p className="mt-2 text-3xl font-bold text-ink">
+          <p className="mt-1 text-xl font-bold text-ink sm:mt-2 sm:text-3xl">
             {formatPercentAr(best)}
           </p>
         </article>

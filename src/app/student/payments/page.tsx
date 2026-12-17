@@ -9,6 +9,7 @@ import PaymentProofUpload from "@/components/student/PaymentProofUpload";
 import CopyNumber from "@/components/student/CopyNumber";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import { studentDraft } from "@/lib/whatsapp-link";
+import StudentSections from "@/components/student/StudentSections";
 
 export const metadata: Metadata = { title: "المدفوعات" };
 
@@ -123,6 +124,8 @@ export default async function StudentPaymentsPage() {
         </div>
         <StudentSignOut />
       </header>
+
+      <StudentSections variant="bar" />
 
       <p className="mt-4 rounded-card border border-line bg-surface-muted px-4 py-3 text-xs leading-6 text-ink-soft">
         الدفع بيتم مباشرة للمدرس: تحوّل المبلغ على رقمه، وبعدها ترفع صورة التحويل هنا. الموقع مش بيخصم

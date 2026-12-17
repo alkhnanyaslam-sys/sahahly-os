@@ -6,6 +6,7 @@ import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatScore } from "@/lib/utils";
 import ReviewCard from "@/components/students/ReviewCard";
 import StudentSignOut from "@/components/student/StudentSignOut";
+import StudentSections from "@/components/student/StudentSections";
 
 export const metadata: Metadata = { title: "النهاردة" };
 export const dynamic = "force-dynamic";
@@ -53,6 +54,8 @@ export default async function StudentTodayPage() {
         <StudentSignOut />
       </header>
 
+      <StudentSections variant="bar" />
+
       <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start">
         <div className="space-y-4">
           {hasDue ? (
@@ -69,7 +72,9 @@ export default async function StudentTodayPage() {
                   راجع اللي مستحق قبل أي درس جديد. الخطأ اللي بترجع له بيثبت، واللي بتسيبه بيرجع تاني.
                 </p>
               </section>
-              <ReviewCard initialDue={due} />
+              <div id="review" className="scroll-mt-20">
+                <ReviewCard initialDue={due} />
+              </div>
             </>
           ) : (
             <section className="rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
