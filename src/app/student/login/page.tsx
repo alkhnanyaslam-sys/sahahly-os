@@ -155,7 +155,7 @@ export default function StudentLoginPage() {
 
         <h1 className="mt-6 text-center text-2xl font-bold text-ink">دخول الطالب</h1>
         <p className="mt-1 text-center text-sm text-ink-muted">
-          ادخل لتكمل مذاكرتك وتبدأ كويز جديد.
+          ادخل تكمّل مذاكرتك وتبدأ كويز جديد.
         </p>
 
         <Suspense fallback={null}>
@@ -163,9 +163,9 @@ export default function StudentLoginPage() {
         </Suspense>
 
         <p className="mt-6 text-center text-sm text-ink-muted">
-          ليس لديك حساب؟{" "}
+          معندكش حساب؟{" "}
           <Link href="/student/signup" className="tap font-semibold text-sky-600 hover:text-sky-700">
-            أنشئ حساب طالب
+            اعمل حساب طالب
           </Link>
         </p>
 

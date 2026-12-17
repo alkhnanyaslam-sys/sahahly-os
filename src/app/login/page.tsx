@@ -43,7 +43,7 @@ export default async function LoginPage() {
 
         <h1 className="mt-6 text-center text-2xl font-bold text-ink">تسجيل الدخول</h1>
         <p className="mt-1 text-center text-sm text-ink-muted">
-          ادخل بحساب المدرس أو المساعد للوصول إلى لوحة التحكم.
+          ادخل بحساب المدرس أو المساعد عشان توصل للوحة التحكم.
         </p>
 
         {otherSessionEmail ? <SignOutNotice email={otherSessionEmail} /> : null}
@@ -51,9 +51,9 @@ export default async function LoginPage() {
         <LoginForm />
 
         <p className="mt-6 text-center text-sm text-ink-muted">
-          ليس لديك حساب؟{" "}
+          معندكش حساب؟{" "}
           <Link href="/signup" className="font-semibold text-sky-600 hover:text-sky-700">
-            أنشئ حساب مدرس
+            اعمل حساب مدرس
           </Link>
         </p>
       </div>
