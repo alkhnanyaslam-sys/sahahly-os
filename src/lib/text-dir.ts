@@ -39,7 +39,10 @@ const NOTATION_RUN =
 
 export function isolateNotation(text: string | null | undefined): string {
   if (!text) return "";
-  return text.replace(NOTATION_RUN, (run) => {
+  // idempotent: any isolate already in the string is stripped before re-wrapping,
+  // so a second render pass cannot nest them.
+  const clean = text.replace(/[\u2066-\u2069]/g, "");
+  return clean.replace(NOTATION_RUN, (run) => {
     if (!/[0-9\u0660-\u0669]/.test(run)) return run;
     if (run.includes(LRI) || run.includes(PDI)) return run;
     const trimmed = run.replace(/^ +| +$/g, "");
