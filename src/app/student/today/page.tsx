@@ -119,7 +119,7 @@ export default async function StudentTodayPage() {
               {hasDue ? (
                 <Link
                   href="/student/quiz/new"
-                  className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+                  className="tap mt-3 gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
                 >
                   <BookOpenCheck size={15} aria-hidden="true" />
                   ابدأ كويز جديد
