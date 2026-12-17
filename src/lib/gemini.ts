@@ -482,6 +482,8 @@ export interface GenerateQuizInput {
   age: number;
   /** الصيغ المطلوبة؛ الافتراضي اختيار من متعدد فقط. */
   formats?: QuestionFormat[];
+  /** نص مادة الطالب: لو موجود، الأسئلة تُبنى منه وتقتبس منه لا من ذاكرة النموذج. */
+  sourceText?: string | null;
 }
 
 /**
@@ -519,6 +521,9 @@ export async function generateQuizQuestions(
               `المادة: ${input.subject}.`,
               input.topic ? `الموضوع/الدرس: ${input.topic}.` : "",
               `عدد الأسئلة: ${input.questionCount}. المستوى: ${difficultyText}.`,
+            input.sourceText
+              ? "الأسئلة كلها من النص المرفق فقط، ولا سؤال من بره. اقتبس أرقامه وأمثلته كما هي."
+              : "",
               `عمر الطالب: ${input.age} سنة، فاجعل الصياغة مناسبة له.`,
               "القواعد:",
               `الصيغ المطلوبة: ${formatsText}.`,

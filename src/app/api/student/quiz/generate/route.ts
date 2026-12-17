@@ -15,6 +15,8 @@ const bodySchema = z.object({
   num_questions: z.number().int().min(3).max(20),
   time_limit_minutes: z.number().int().min(1).max(120),
   formats: z.array(z.enum(QUESTION_FORMATS)).min(1).optional(),
+  /** لو موجود، الأسئلة تُبنى من نص الملف اللي الطالب رفعه. */
+  material_id: z.string().uuid().optional(),
 });
 
 const LANGUAGE_NAMES: Record<string, string> = {
@@ -86,6 +88,21 @@ export async function POST(request: Request) {
     );
   }
 
+  // نص المادة إن اختار الطالب: الأسئلة تقتبس منه بدل ذاكرة النموذج.
+  let sourceText: string | null = null;
+  if (input.material_id) {
+    const { data: material } = await admin
+      .from("student_materials")
+      .select("extracted_text, text_state")
+      .eq("id", input.material_id)
+      .eq("user_id", student.userId)
+      .maybeSingle();
+    if (!material || material.text_state !== "ok" || !material.extracted_text) {
+      return Response.json({ error: "الملف ده مش مقروء، فمينفعش نبني منه أسئلة." }, { status: 422 });
+    }
+    sourceText = material.extracted_text as string;
+  }
+
   const { data: session, error: insertError } = await admin
     .from("quiz_sessions")
     .insert({
@@ -114,6 +131,7 @@ export async function POST(request: Request) {
       languageName: LANGUAGE_NAMES[student.studyLanguage] ?? "العربية",
       age: student.age,
       formats: input.formats as QuestionFormat[] | undefined,
+      sourceText,
     });
     const items = generated.questions;
 
