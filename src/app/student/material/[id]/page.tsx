@@ -52,7 +52,7 @@ export default async function MaterialSummaryPage({
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 print:max-w-none print:px-0">
       <p className="no-print">
-        <Link href="/student/material" className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-800">
+        <Link href="/student/material" className="tap gap-1.5 text-sm font-semibold text-emerald-800">
           <ArrowRight size={15} aria-hidden="true" />
           رجوع لملفاتي
         </Link>

@@ -59,7 +59,7 @@ export default function Navbar() {
           <ThemeToggle className="px-2" />
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-line text-ink-soft"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-line text-ink-soft"
             aria-label={open ? "إغلاق القائمة" : "فتح القائمة"}
             aria-expanded={open}
             aria-controls="mobile-menu"

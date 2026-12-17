@@ -122,7 +122,7 @@ export default function FaqPage() {
             <a
               key={group.id}
               href={`#${group.id}`}
-              className="rounded-pill border border-line bg-white px-4 py-2 text-sm font-semibold text-ink-soft hover:border-sky-300 hover:text-sky-700"
+              className="tap rounded-pill border border-line bg-white px-4 text-sm font-semibold text-ink-soft hover:border-sky-300 hover:text-sky-700"
             >
               {group.audience}
             </a>

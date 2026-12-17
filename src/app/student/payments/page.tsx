@@ -233,7 +233,7 @@ export default async function StudentPaymentsPage() {
 
       <Link
         href="/student/today"
-        className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-sky-700 hover:underline"
+        className="tap mt-6 gap-2 text-sm font-semibold text-sky-700 hover:underline"
       >
         <ArrowRight size={16} aria-hidden="true" />
         رجوع للنهاردة

@@ -165,13 +165,13 @@ export default function StudentLoginPage() {
 
         <p className="mt-6 text-center text-sm text-ink-muted">
           ليس لديك حساب؟{" "}
-          <Link href="/student/signup" className="font-semibold text-sky-600 hover:text-sky-700">
+          <Link href="/student/signup" className="tap font-semibold text-sky-600 hover:text-sky-700">
             أنشئ حساب طالب
           </Link>
         </p>
 
         <p className="mt-2 text-center text-sm text-ink-muted">
-          <Link href="/forgot-password" className="font-semibold text-sky-600 hover:text-sky-700">
+          <Link href="/forgot-password" className="tap font-semibold text-sky-600 hover:text-sky-700">
             نسيت كلمة المرور؟
           </Link>
         </p>
