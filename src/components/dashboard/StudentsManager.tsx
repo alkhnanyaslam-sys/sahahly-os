@@ -2,22 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import {
-  AlertCircle,
-  CheckCircle2,
-  FileSpreadsheet,
-  Loader2,
-  Pencil,
-  Plus,
-  Printer,
-  Search,
-  Trash2,
-  UserX,
-  Wallet,
-  X,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, Pencil, Plus, Printer, Search, Trash2, UserX, Wallet, X, Users } from "lucide-react";
 import { cn, formatEGP, formatMonthLabel, toArabicDigits } from "@/lib/utils";
 import type { PaymentStatus } from "@/types/database";
+import KpiCard from "@/components/dashboard/KpiCard";
+import FilterBar from "@/components/dashboard/FilterBar";
 
 export interface ManagerGroup {
   id: string;
@@ -717,18 +706,33 @@ export default function StudentsManager({
       ) : null}
 
       <section aria-label="ملخص" className="grid gap-4 sm:grid-cols-3">
-        <div className="card p-4">
-          <p className="text-sm font-semibold text-ink-muted">الطلاب النشطون</p>
-          <p className="mt-1 text-2xl font-bold text-ink">{toArabicDigits(summary.active)}</p>
-        </div>
-        <div className="card p-4">
-          <p className="text-sm font-semibold text-ink-muted">مسدّدو اشتراك {formatMonthLabel(month)}</p>
-          <p className="mt-1 text-2xl font-bold text-success-700">{toArabicDigits(summary.paid)}</p>
-        </div>
-        <div className="card p-4">
-          <p className="text-sm font-semibold text-ink-muted">لم يسدّدوا بعد</p>
-          <p className="mt-1 text-2xl font-bold text-danger-700">{toArabicDigits(summary.unpaid)}</p>
-        </div>
+        <KpiCard
+          icon={Users}
+          label="الطلاب النشطون"
+          value={toArabicDigits(summary.active)}
+          caption={`من ${toArabicDigits(students.length)} طالب مسجّل`}
+          tint="sky"
+        />
+        <KpiCard
+          icon={Wallet}
+          label={`مسدّدو اشتراك ${formatMonthLabel(month)}`}
+          value={toArabicDigits(summary.paid)}
+          caption="دفعوا الشهر بالكامل"
+          tint="emerald"
+          state={summary.unpaid > 0 ? "wait" : "ok"}
+          stateLabel={
+            summary.unpaid > 0 ? `${toArabicDigits(summary.unpaid)} لسه ما دفعوش` : "الكل سدّد"
+          }
+        />
+        <KpiCard
+          icon={AlertCircle}
+          label="لم يسدّدوا بعد"
+          value={toArabicDigits(summary.unpaid)}
+          caption={`في ${formatMonthLabel(month)}`}
+          tint="amber"
+          state={summary.unpaid > 0 ? "wait" : "ok"}
+          stateLabel={summary.unpaid > 0 ? "محتاجين متابعة" : "مفيش متأخرات"}
+        />
       </section>
 
       <section className="card" aria-label="المجموعات">
@@ -844,7 +848,7 @@ export default function StudentsManager({
           </div>
         </div>
 
-        <div className="grid gap-3 border-b border-line px-5 py-4 md:grid-cols-4">
+        <FilterBar>
           <div className="relative md:col-span-2">
             <label htmlFor="student-search" className="sr-only">
               بحث
@@ -907,7 +911,7 @@ export default function StudentsManager({
             />
             إظهار الطلاب الموقوفين
           </label>
-        </div>
+        </FilterBar>
 
         {filtered.length > 0 ? (
           <div className="overflow-x-auto">

@@ -6,6 +6,7 @@ import AnalyticsCharts, {
   type WeakQuestion,
   type WeakTopic,
 } from "@/components/dashboard/AnalyticsCharts";
+import PageHeader from "@/components/dashboard/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -43,9 +44,10 @@ export default async function AnalyticsPage({
   if (assessmentIds.length === 0) {
     return (
       <div className="space-y-6">
-        <header>
-          <h1 className="text-2xl font-bold text-ink">تحليل نقاط الضعف</h1>
-        </header>
+        <PageHeader
+          title="تحليل نقاط الضعف"
+          subtitle="لسه مفيش واجبات أو امتحانات، فأول ما تصحح أول دفعة تظهر هنا."
+        />
         <p className="card px-5 py-12 text-center text-sm text-ink-muted">
           لا توجد واجبات أو امتحانات بعد. ستظهر التحليلات بعد تصحيح أول دفعة من الأوراق.
         </p>
@@ -164,13 +166,10 @@ export default async function AnalyticsPage({
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-ink">تحليل نقاط الضعف</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          يعتمد التحليل على الأوراق المعتمدة فقط. السؤال يُعد ضعيفًا إذا أخطأ فيه أكثر من{" "}
-          {formatPercentValue(WEAKNESS_THRESHOLD_PERCENT)} من الطلاب.
-        </p>
-      </header>
+      <PageHeader
+        title="تحليل نقاط الضعف"
+        subtitle={`يعتمد التحليل على الأوراق المعتمدة فقط. السؤال يُعد ضعيفًا إذا أخطأ فيه أكثر من ${formatPercentValue(WEAKNESS_THRESHOLD_PERCENT)} من الطلاب.`}
+      />
 
       <AnalyticsCharts
         averages={averages}
