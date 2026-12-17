@@ -175,21 +175,17 @@ function splitSteps(steps: string): string[] {
 
 function stepLinesHtml(steps: string): string {
   return splitSteps(steps)
-    .map((line) => line.trim())
-    .filter(Boolean)
     .map((line) => {
-      const html = splitBidiRuns(escapeHtml(line))
+      // كل عنصر في السطر بيبقى صندوق لوحده جوه سطر flex اتجاهه من الشمال لليمين،
+      // فترتيب العناصر بيتحدد بالترتيب المنطقي مش بخوارزمية bidi.
+      const cells = splitBidiRuns(escapeHtml(line))
+        .filter((run) => run.text.trim().length > 0)
         .map((run) => {
-          // الكلمات العربية بعرضها الطبيعي من اليمين، والمتغير العربي اللي حرف واحد
-          // بيتعزل في مقطع من الشمال لليمين عشان ما يقلبش المعادلة معاه.
-          if (run.rtl) return `<bdi dir="rtl">${formatSymbols(toPrintSuperscript(run.text))}</bdi>`;
-          if (/[\u0621-\u064A]/.test(run.text)) {
-            return `<bdi dir="ltr">${formatSymbols(toPrintSuperscript(run.text))}</bdi>`;
-          }
-          return toPrintSuperscript(run.text);
+          const text = formatSymbols(toPrintSuperscript(run.text));
+          return run.rtl ? `<span dir="rtl">${text}</span>` : `<span>${text}</span>`;
         })
         .join("");
-      return `<div class="step">${html}</div>`;
+      return `<div class="step">${cells}</div>`;
     })
     .join("");
 }
@@ -345,7 +341,10 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
   .end { margin-top: 18px; text-align: center; font-size: 13px; font-weight: 700; color: #334155; }
   .excluded { margin-top: 14px; font-size: 12px; color: #b91c1c; }
   /* المعادلة من الشمال لليمين حتى لو أول حرف فيها عربي، زي الكتب المدرسية. */
-  .steps .step { direction: ltr; text-align: right; white-space: pre-wrap; }
+  /* كل سطر معادلة سطر flex من الشمال لليمين، وكل عنصر صندوق لوحده،
+     فمفيش bidi بيقلب ترتيب المعادلة. المحاذاة يمين زي باقي الورقة. */
+  .steps .step { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.32em; direction: ltr; }
+  .steps .step > span { white-space: pre; }
   .steps .step sup, .steps .step sub { font-size: 70%; line-height: 0; }
   @media print { body { padding: 0; } }
 </style>
@@ -833,20 +832,18 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                       <div className="whitespace-pre-wrap text-ink-soft">
                         <strong>خطوات الحل:</strong>
                         {splitSteps(question.solution_steps).map((line, index) => (
-                            <div key={index} dir="ltr" className="text-right">
-                              {splitBidiRuns(line).map((run, runIndex) =>
-                                run.rtl ? (
-                                  <bdi key={runIndex} dir="rtl">
+                            <div
+                              key={index}
+                              dir="ltr"
+                              className="flex flex-wrap justify-end gap-[0.32em] text-right"
+                            >
+                              {splitBidiRuns(line)
+                                .filter((run) => run.text.trim().length > 0)
+                                .map((run, runIndex) => (
+                                  <span key={runIndex} dir={run.rtl ? "rtl" : undefined}>
                                     {superscript(run.text)}
-                                  </bdi>
-                                ) : /[\u0621-\u064A]/.test(run.text) ? (
-                                  <bdi key={runIndex} dir="ltr">
-                                    {superscript(run.text)}
-                                  </bdi>
-                                ) : (
-                                  <span key={runIndex}>{superscript(run.text)}</span>
-                                )
-                              )}
+                                  </span>
+                                ))}
                             </div>
                           ))}
                       </div>
