@@ -54,7 +54,7 @@ export default function CollectionRing({
           <p className="mt-1 text-xs leading-6 text-ink-muted">
             محصّل هذا الشهر من {toArabicDigits(paidCount)} طالب سدّدوا بالكامل
             {partialCount > 0 ? `، و${toArabicDigits(partialCount)} سداد جزئي` : ""}
-            {unpaidCount > 0 ? `، و${toArabicDigits(unpaidCount)} لسه ما دفعوش` : ""}.
+            {unpaidCount > 0 ? `، و${toArabicDigits(unpaidCount)} لسه ما دفعوا حاجة` : ""}.
           </p>
         </div>
       </div>

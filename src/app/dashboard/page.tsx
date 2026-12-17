@@ -105,6 +105,12 @@ export default async function DashboardPage() {
     allPayments.filter((row) => row.status === "paid").map((row) => row.student_id)
   );
   const owingStudents = activeIds.filter((id) => !fullyPaidStudents.has(id)).length;
+  const partialStudents = new Set(
+    allPayments.filter((row) => row.status === "partial").map((row) => row.student_id)
+  ).size;
+  // الطلاب الذين لم يدفعوا أي شيء: عليهم باقي فعليًا وناقص الجزئي، حتى تجمع الأرقام للنشطين.
+  const paidNothingStudents = Math.max(0, owingStudents - partialStudents);
+  const fullyPaidStudentsCount = studentsCount - owingStudents;
 
   const scores = (latestScores?.data ?? [])
     .map((row) => row.final_score)
@@ -210,11 +216,11 @@ export default async function DashboardPage() {
       <section className="grid items-start gap-4 lg:grid-cols-2">
         {canSeePayments ? (
           <CollectionRing
-            paidCount={paidRows}
-            totalCount={paymentRows}
+            paidCount={fullyPaidStudentsCount}
+            totalCount={studentsCount}
             collected={monthlyTotal}
-            partialCount={partialRows}
-            unpaidCount={owingStudents}
+            partialCount={partialStudents}
+            unpaidCount={paidNothingStudents}
           />
         ) : null}
         {canSeeStudents ? <AttendanceTrend points={trendPoints} /> : null}
