@@ -6,11 +6,15 @@ import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatEGP, formatMonthLabel } from "@/lib/utils";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import PaymentProofUpload from "@/components/student/PaymentProofUpload";
+import CopyNumber from "@/components/student/CopyNumber";
 
 export const metadata: Metadata = { title: "المدفوعات" };
+export const dynamic = "force-dynamic";
 
 interface StudentPaymentRow {
   id: string;
+  teacher_id: string;
+  student_id: string;
   month: string;
   amount: number | string;
   status: string;
@@ -19,11 +23,11 @@ interface StudentPaymentRow {
   proof_uploaded_at: string | null;
   settled_at: string | null;
 }
-export const dynamic = "force-dynamic";
 
 /**
- * مدفوعات الطالب: المبلغ المطلوب، وتحويل مباشر للمدرس، ورفع إثبات التحويل.
+ * مدفوعات الطالب: المبلغ المطلوب، ورقم التحويل الخاص بالمدرس، ورفع إثبات التحويل.
  * مفيش بوابة دفع ولا بيانات كارت، والموقع مش بيخصم أي مبلغ.
+ * رقم التحويل بيظهر هنا فقط، لصاحب الطلب، ومش في أي صفحة عامة.
  */
 export default async function StudentPaymentsPage() {
   const student = await requireStudent();
@@ -67,13 +71,43 @@ export default async function StudentPaymentsPage() {
 
   const { data } = await admin
     .from("payments")
-    .select("id, month, amount, status, requested_at, requested_note, proof_uploaded_at, settled_at")
+    .select(
+      "id, teacher_id, student_id, month, amount, status, requested_at, requested_note, proof_uploaded_at, settled_at"
+    )
     .or(ownerFilter)
     .not("requested_at", "is", null)
     .order("requested_at", { ascending: false })
     .limit(24);
 
   const requests = (data ?? []) as StudentPaymentRow[];
+
+  const teacherIds = Array.from(new Set(requests.map((row) => row.teacher_id)));
+  const rosterStudentIds = Array.from(new Set(requests.map((row) => row.student_id)));
+
+  const [teachersResult, codesResult] = await Promise.all([
+    teacherIds.length
+      ? admin
+          .from("teachers")
+          .select("id, payment_number, payment_wallet")
+          .in("id", teacherIds)
+      : Promise.resolve({ data: null }),
+    rosterStudentIds.length
+      ? admin.from("students").select("id, student_code").in("id", rosterStudentIds)
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const transferByTeacher = new Map(
+    (teachersResult.data ?? []).map((row) => [
+      row.id as string,
+      {
+        number: ((row.payment_number as string) ?? "").trim(),
+        wallet: ((row.payment_wallet as string) ?? "").trim(),
+      },
+    ])
+  );
+  const codeByStudent = new Map(
+    (codesResult.data ?? []).map((row) => [row.id as string, (row.student_code as string) ?? ""])
+  );
 
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
@@ -87,7 +121,7 @@ export default async function StudentPaymentsPage() {
 
       <p className="mt-4 rounded-card border border-line bg-surface-muted px-4 py-3 text-xs leading-6 text-ink-soft">
         الدفع بيتم مباشرة للمدرس: تحوّل المبلغ على رقمه، وبعدها ترفع صورة التحويل هنا. الموقع مش بيخصم
-        أي مبلغ ومش بياخد بيانات كارت. لو مش عارف رقم التحويل، كلّم المدرس.
+        أي مبلغ ومش بياخد بيانات كارت.
       </p>
 
       {requests.length ? (
@@ -95,6 +129,9 @@ export default async function StudentPaymentsPage() {
           {requests.map((request) => {
             const settled = Boolean(request.settled_at);
             const proofSent = Boolean(request.proof_uploaded_at);
+            const transfer = transferByTeacher.get(request.teacher_id);
+            const code = codeByStudent.get(request.student_id) ?? "";
+
             return (
               <section key={request.id} className="card px-4 py-4">
                 <div className="flex items-start justify-between gap-3">
@@ -128,6 +165,30 @@ export default async function StudentPaymentsPage() {
                     {request.proof_uploaded_at ? <p>{formatDateAr(request.proof_uploaded_at)}</p> : null}
                     <p>تقدر ترفع إثبات تاني لو غلطت</p>
                   </div>
+                ) : null}
+
+                {!settled && transfer && transfer.number ? (
+                  <div className="mt-3 rounded-xl border border-line bg-surface-muted px-3 py-3">
+                    <p className="text-xs font-semibold text-ink-soft">حوّل المبلغ على</p>
+                    <CopyNumber value={transfer.number} />
+                    {transfer.wallet ? (
+                      <p className="mt-1.5 text-xs font-semibold text-ink">{transfer.wallet}</p>
+                    ) : null}
+                    {code ? (
+                      <p className="mt-2 text-xs leading-6 text-ink-muted">
+                        واكتب في ملاحظة التحويل كود الطالب{" "}
+                        <span dir="ltr" className="font-latin font-semibold text-ink">
+                          {code}
+                        </span>
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {!settled && !(transfer && transfer.number) ? (
+                  <p className="mt-3 text-xs leading-6 text-ink-muted">
+                    لو مش عارف رقم التحويل، كلّم المدرس.
+                  </p>
                 ) : null}
 
                 {!settled ? <PaymentProofUpload paymentId={request.id} alreadySent={proofSent} /> : null}
