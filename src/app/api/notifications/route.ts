@@ -25,14 +25,14 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let payload: unknown;
   try {
     payload = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = bodySchema.safeParse(payload);
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     .single();
 
   if (error || !data) {
-    return Response.json({ error: "تعذر حفظ الإشعار." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نحفظ الإشعار. جرّب تاني." }, { status: 500 });
   }
   return Response.json({ ok: true, id: data.id }, { status: 201 });
 }

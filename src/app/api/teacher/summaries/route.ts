@@ -30,14 +30,14 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = generateSummarySchema.safeParse(body);
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
   if (!source_text?.trim()) {
     const normalized = (source_file_path ?? "").replace(/^\/+/, "");
     if (!normalized.startsWith(`${auth.teacherId}/`) || normalized.includes("..")) {
-      return Response.json({ error: "مسار الملف غير صالح." }, { status: 400 });
+      return Response.json({ error: "مسار الملف مش مظبوط. ارفع الملف تاني." }, { status: 400 });
     }
 
     const { data: signed, error: signedError } = await admin.storage
@@ -79,13 +79,13 @@ export async function POST(request: Request) {
       .createSignedUrl(normalized, SIGNED_URL_TTL_SECONDS);
 
     if (signedError || !signed?.signedUrl) {
-      return Response.json({ error: "تعذر الوصول إلى الملف." }, { status: 404 });
+      return Response.json({ error: "مش قادرين نوصل للملف. ارفعه تاني." }, { status: 404 });
     }
 
     try {
       sourceFile = await fetchAsInlineFile(signed.signedUrl);
     } catch {
-      return Response.json({ error: "تعذر تحميل الملف." }, { status: 502 });
+      return Response.json({ error: "مقدرناش نحمّل الملف. جرّب تاني." }, { status: 502 });
     }
 
     sourceKind = "file";
@@ -131,7 +131,7 @@ export async function POST(request: Request) {
     const reason = error instanceof Error ? error.message : String(error);
     console.error("teacher summary generation failed:", reason);
     return Response.json(
-      { error: "تعذر عمل الملخص. حاول مرة أخرى.", reason: reason.slice(0, 300) },
+      { error: "مقدرناش نعمل الملخص. جرّب تاني.", reason: reason.slice(0, 300) },
       { status: 502 }
     );
   }

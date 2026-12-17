@@ -468,7 +468,7 @@ export default function StudentsManager({
         method: "DELETE",
       });
       if (!response.ok) {
-        setFeedback({ kind: "error", text: await readError(response, "تعذر إيقاف الطالب.") });
+        setFeedback({ kind: "error", text: await readError(response, "مقدرناش نوقف الطالب. جرّب تاني.") });
         return;
       }
       setStudents((prev) =>
@@ -568,7 +568,7 @@ export default function StudentsManager({
       }
       setImportState({ rows, fileName: file.name, defaultGroupId: "" });
     } catch {
-      setFeedback({ kind: "error", text: "تعذر قراءة الملف. تأكد أنه ملف Excel أو CSV سليم." });
+      setFeedback({ kind: "error", text: "مقدرناش نقرا الملف. ارفع نسخة أوضح. تأكد أنه ملف Excel أو CSV سليم." });
     } finally {
       setBusy(false);
       if (importInputRef.current) importInputRef.current.value = "";

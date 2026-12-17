@@ -115,7 +115,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
           .from(SOURCE_BUCKET)
           .upload(uploadedPath, file, { contentType: file.type, upsert: false });
         if (uploadError) {
-          setError("تعذر رفع الملف. حاول مرة أخرى.");
+          setError("مقدرناش نرفع الملف. جرّب تاني. حاول مرة أخرى.");
           return;
         }
       }
@@ -134,7 +134,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
       });
       const body = (await response.json().catch(() => ({}))) as { error?: string; id?: string };
       if (!response.ok || !body.id) {
-        setError(body.error ?? "تعذر عمل الملخص. حاول مرة أخرى.");
+        setError(body.error ?? "مقدرناش نعمل الملخص. جرّب تاني.");
         return;
       }
       router.push(`/dashboard/summaries/${body.id}`);

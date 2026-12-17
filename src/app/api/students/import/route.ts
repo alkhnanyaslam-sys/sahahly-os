@@ -58,14 +58,14 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = importSchema.safeParse(body);
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     .eq("teacher_id", auth.teacherId);
 
   if (groupsError) {
-    return Response.json({ error: "تعذر جلب المجموعات." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نجيب المجموعات. حدّث الصفحة وجرّب تاني." }, { status: 500 });
   }
 
   const groupByName = new Map(
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
   const validGroupIds = new Set((groups ?? []).map((group) => group.id));
 
   if (default_group_id && !validGroupIds.has(default_group_id)) {
-    return Response.json({ error: "المجموعة الافتراضية غير موجودة." }, { status: 404 });
+    return Response.json({ error: "مفيش مجموعة افتراضية. اعمل مجموعة الأول." }, { status: 404 });
   }
 
   const { data: existingCodes, error: codesError } = await admin
@@ -100,7 +100,7 @@ export async function POST(request: Request) {
     .eq("teacher_id", auth.teacherId);
 
   if (codesError) {
-    return Response.json({ error: "تعذر التحقق من الأكواد الحالية." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نتأكد من الأكواد الحالية. حدّث الصفحة وجرّب تاني." }, { status: 500 });
   }
 
   const usedCodes = new Set((existingCodes ?? []).map((row) => row.student_code));
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
 
     const rowParsed = importRowSchema.safeParse(raw);
     if (!rowParsed.success) {
-      errors.push({ row: rowNumber, error: "الاسم أو رقم ولي الأمر مفقود أو غير صالح." });
+      errors.push({ row: rowNumber, error: "الاسم أو رقم ولي الأمر ناقص أو مش صح. راجع الصف ده وجرّب تاني." });
       return;
     }
 
@@ -135,7 +135,7 @@ export async function POST(request: Request) {
 
     const parentPhone = normalizeEgyptPhone(row.parent_phone);
     if (!parentPhone) {
-      errors.push({ row: rowNumber, error: "رقم ولي الأمر غير صالح." });
+      errors.push({ row: rowNumber, error: "رقم ولي الأمر مش صح. اكتبه بالأرقام زي 01012345678." });
       return;
     }
 
@@ -143,7 +143,7 @@ export async function POST(request: Request) {
     if (row.student_phone) {
       studentPhone = normalizeEgyptPhone(row.student_phone);
       if (!studentPhone) {
-        errors.push({ row: rowNumber, error: "رقم الطالب غير صالح." });
+        errors.push({ row: rowNumber, error: "رقم الطالب مش صح. اكتبه بالأرقام زي 01012345678." });
         return;
       }
     }
@@ -162,7 +162,7 @@ export async function POST(request: Request) {
     if (row.student_code) {
       const codeCheck = studentCodeSchema.safeParse(row.student_code);
       if (!codeCheck.success) {
-        errors.push({ row: rowNumber, error: "كود الطالب غير صالح." });
+        errors.push({ row: rowNumber, error: "كود الطالب مش صح. راجعه واكتبه تاني." });
         return;
       }
       code = codeCheck.data;

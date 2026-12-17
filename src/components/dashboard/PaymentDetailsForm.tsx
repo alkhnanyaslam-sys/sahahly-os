@@ -39,7 +39,7 @@ export default function PaymentDetailsForm({
         body: JSON.stringify({ payment_number: number, payment_wallet: wallet }),
       });
       if (!response.ok) {
-        setError(await readError(response, "تعذر حفظ بيانات التحويل."));
+        setError(await readError(response, "مقدرناش نحفظ بيانات التحويل. جرّب تاني."));
         return;
       }
       setSaved(true);

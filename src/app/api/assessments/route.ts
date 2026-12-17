@@ -26,7 +26,7 @@ async function authorize() {
   } catch (error) {
     const response =
       authErrorResponse(error) ??
-      Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+      Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
     return { auth: null, response };
   }
 }
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = assessmentSchema.safeParse(body);
@@ -121,13 +121,13 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (!group) {
-      return Response.json({ error: "المجموعة غير موجودة." }, { status: 404 });
+      return Response.json({ error: "المجموعة دي مش موجودة." }, { status: 404 });
     }
   }
 
   const scheme = normalizeSchemePath(input.mark_scheme_url, auth.teacherId);
   if (!scheme.valid) {
-    return Response.json({ error: "مسار نموذج الإجابة غير صالح." }, { status: 400 });
+    return Response.json({ error: "مسار نموذج الإجابة مش مظبوط. ارفع الملف تاني." }, { status: 400 });
   }
 
   const { data, error } = await admin
@@ -145,7 +145,7 @@ export async function POST(request: Request) {
     .single();
 
   if (error || !data) {
-    return Response.json({ error: "تعذر إنشاء الواجب." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نعمل الواجب. جرّب تاني." }, { status: 500 });
   }
 
   if (scheme.path) {
@@ -166,14 +166,14 @@ export async function PATCH(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const idCheck = uuidSchema.safeParse(
     typeof body === "object" && body !== null ? (body as { id?: unknown }).id : undefined
   );
   if (!idCheck.success) {
-    return Response.json({ error: "معرّف الواجب غير صالح." }, { status: 400 });
+    return Response.json({ error: "الواجب مش مظبوط. حدّث الصفحة وجرّب تاني." }, { status: 400 });
   }
 
   const parsed = assessmentSchema.safeParse(body);
@@ -192,7 +192,7 @@ export async function PATCH(request: Request) {
     .maybeSingle();
 
   if (!current) {
-    return Response.json({ error: "لم يتم العثور على الواجب." }, { status: 404 });
+    return Response.json({ error: "مفيش واجب بالبيانات دي." }, { status: 404 });
   }
 
   if (input.group_id) {
@@ -204,13 +204,13 @@ export async function PATCH(request: Request) {
       .maybeSingle();
 
     if (!group) {
-      return Response.json({ error: "المجموعة غير موجودة." }, { status: 404 });
+      return Response.json({ error: "المجموعة دي مش موجودة." }, { status: 404 });
     }
   }
 
   const scheme = normalizeSchemePath(input.mark_scheme_url, auth.teacherId);
   if (!scheme.valid) {
-    return Response.json({ error: "مسار نموذج الإجابة غير صالح." }, { status: 400 });
+    return Response.json({ error: "مسار نموذج الإجابة مش مظبوط. ارفع الملف تاني." }, { status: 400 });
   }
 
   const schemeChanged = scheme.path !== current.mark_scheme_url;
@@ -237,11 +237,11 @@ export async function PATCH(request: Request) {
     .maybeSingle();
 
   if (error) {
-    return Response.json({ error: "تعذر تعديل الواجب." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نعدّل الواجب. جرّب تاني." }, { status: 500 });
   }
 
   if (!data) {
-    return Response.json({ error: "لم يتم العثور على الواجب." }, { status: 404 });
+    return Response.json({ error: "مفيش واجب بالبيانات دي." }, { status: 404 });
   }
 
   if (scheme.path && (schemeChanged || marksChanged)) {
@@ -261,7 +261,7 @@ export async function DELETE(request: Request) {
   const url = new URL(request.url);
   const idCheck = uuidSchema.safeParse(url.searchParams.get("id"));
   if (!idCheck.success) {
-    return Response.json({ error: "معرّف الواجب غير صالح." }, { status: 400 });
+    return Response.json({ error: "الواجب مش مظبوط. حدّث الصفحة وجرّب تاني." }, { status: 400 });
   }
 
   const expectedSubmissionsValue = url.searchParams.get("submissions");
@@ -271,7 +271,7 @@ export async function DELETE(request: Request) {
     !Number.isSafeInteger(expectedSubmissions) ||
     expectedSubmissions < 0
   ) {
-    return Response.json({ error: "تعذر التحقق من عدد التسليمات. حدّث الصفحة." }, { status: 400 });
+    return Response.json({ error: "مقدرناش نتأكد من عدد التسليمات. حدّث الصفحة وجرّب تاني." }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -284,7 +284,7 @@ export async function DELETE(request: Request) {
     .maybeSingle();
 
   if (!assessment) {
-    return Response.json({ error: "لم يتم العثور على الواجب." }, { status: 404 });
+    return Response.json({ error: "مفيش واجب بالبيانات دي." }, { status: 404 });
   }
 
   const submissions: Array<{ raw_files_urls: unknown; graded_pdf_url: string | null }> = [];
@@ -298,7 +298,7 @@ export async function DELETE(request: Request) {
       .range(offset, offset + pageSize - 1);
 
     if (submissionsError) {
-      return Response.json({ error: "تعذر جلب التسليمات المرتبطة بالواجب." }, { status: 500 });
+      return Response.json({ error: "مقدرناش نجيب تسليمات الواجب. حدّث الصفحة وجرّب تاني." }, { status: 500 });
     }
 
     submissions.push(...(page ?? []));
@@ -351,7 +351,7 @@ export async function DELETE(request: Request) {
     .eq("teacher_id", auth.teacherId);
 
   if (error) {
-    return Response.json({ error: "تعذر حذف الواجب والتسليمات المرتبطة به." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نحذف الواجب وتسليماته. جرّب تاني." }, { status: 500 });
   }
 
   const cleanupResults = await Promise.all(

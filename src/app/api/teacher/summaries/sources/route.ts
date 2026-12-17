@@ -22,7 +22,7 @@ export async function GET() {
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   const admin = createAdminClient();

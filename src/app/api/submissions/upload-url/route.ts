@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = uploadUrlSchema.safeParse(body);
@@ -63,18 +63,18 @@ export async function POST(request: Request) {
 
   if (studentError) {
     return Response.json(
-      { error: "تعذر التحقق من كود الطالب. حاول مرة أخرى." },
+      { error: "مقدرناش نتأكد من كود الطالب. جرّب تاني." },
       { status: 500 }
     );
   }
 
   if (!student) {
-    return Response.json({ error: "كود الطالب غير صحيح." }, { status: 404 });
+    return Response.json({ error: "كود الطالب مش صح. راجعه واكتبه تاني." }, { status: 404 });
   }
 
   if (!student.is_active) {
     return Response.json(
-      { error: "هذا الحساب غير مفعّل. تواصل مع المدرس." },
+      { error: "حسابك مش مفعّل. كلّم المدرس." },
       { status: 403 }
     );
   }
@@ -87,24 +87,24 @@ export async function POST(request: Request) {
 
   if (assessmentError) {
     return Response.json(
-      { error: "تعذر جلب بيانات الواجب. حاول مرة أخرى." },
+      { error: "مقدرناش نجيب بيانات الواجب. جرّب تاني." },
       { status: 500 }
     );
   }
 
   if (!assessment || assessment.teacher_id !== student.teacher_id) {
-    return Response.json({ error: "هذا الواجب غير متاح لك." }, { status: 404 });
+    return Response.json({ error: "الواجب ده مش متاح لك." }, { status: 404 });
   }
 
   if (assessment.group_id && assessment.group_id !== student.group_id) {
     return Response.json(
-      { error: "هذا الواجب غير متاح لمجموعتك." },
+      { error: "الواجب ده مش لمجموعتك." },
       { status: 403 }
     );
   }
 
   if (assessment.deadline && new Date(assessment.deadline).getTime() < Date.now()) {
-    return Response.json({ error: "انتهى موعد تسليم هذا الواجب." }, { status: 403 });
+    return Response.json({ error: "ميعاد تسليم الواجب ده خلص." }, { status: 403 });
   }
 
   const { data: existing, error: existingError } = await admin
@@ -117,13 +117,13 @@ export async function POST(request: Request) {
 
   if (existingError) {
     return Response.json(
-      { error: "تعذر التحقق من حالة التسليم. حاول مرة أخرى." },
+      { error: "مقدرناش نتأكد من حالة التسليم. جرّب تاني." },
       { status: 500 }
     );
   }
 
   if (existing) {
-    return Response.json({ error: "تم تسليم هذا الواجب من قبل." }, { status: 409 });
+    return Response.json({ error: "الواجب ده اتسلّم قبل كده." }, { status: 409 });
   }
 
   const folder = `${student.id}/${assessment_id}`;
@@ -139,7 +139,7 @@ export async function POST(request: Request) {
 
     if (error || !data) {
       return Response.json(
-        { error: "تعذر تجهيز رفع الملفات. حاول مرة أخرى." },
+        { error: "مقدرناش نجهّز رفع الملفات. جرّب تاني." },
         { status: 500 }
       );
     }

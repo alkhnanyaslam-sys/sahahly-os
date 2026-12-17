@@ -21,14 +21,14 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = linkSchema.safeParse(body);
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     .maybeSingle<{ id: string }>();
 
   if (!student) {
-    return Response.json({ error: "لم يتم العثور على الطالب." }, { status: 404 });
+    return Response.json({ error: "مفيش طالب بالبيانات دي." }, { status: 404 });
   }
 
   if (portal_user_id) {
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       .eq("user_id", portal_user_id)
       .maybeSingle<{ user_id: string }>();
     if (!profile) {
-      return Response.json({ error: "حساب البوابة غير موجود." }, { status: 404 });
+      return Response.json({ error: "حساب البوابة ده مش موجود." }, { status: 404 });
     }
   }
 
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     .eq("teacher_id", auth.teacherId);
 
   if (error) {
-    return Response.json({ error: "تعذر حفظ الربط." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نحفظ الربط. جرّب تاني." }, { status: 500 });
   }
 
   // الطلبات المفتوحة تتبع الربط الجديد، والمفكوكة تتفرغ.
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     .is("settled_at", null);
 
   if (paymentsError) {
-    return Response.json({ error: "تم الربط، لكن تعذر تحديث الطلبات المفتوحة." }, { status: 500 });
+    return Response.json({ error: "الربط تم، بس مقدرناش نحدّث الطلبات المفتوحة. حدّث الصفحة." }, { status: 500 });
   }
 
   return Response.json({ ok: true, student_id, portal_user_id }, { status: 200 });

@@ -53,12 +53,12 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   if (!sameOrigin(request)) {
-    return Response.json({ error: "طلب غير مسموح." }, { status: 403 });
+    return Response.json({ error: "الطلب ده مش مسموح من هنا." }, { status: 403 });
   }
 
   const { id } = await context.params;
   if (!z.string().uuid().safeParse(id).success) {
-    return Response.json({ error: "معرّف غير صالح." }, { status: 400 });
+    return Response.json({ error: "البيانات مش مظبوطة. حدّث الصفحة وجرّب تاني." }, { status: 400 });
   }
 
   let student;
@@ -67,18 +67,18 @@ export async function POST(
   } catch (error) {
     const response = studentAuthErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
-    return Response.json({ error: "البيانات غير صالحة." }, { status: 400 });
+    return Response.json({ error: "البيانات ناقصة أو مش مظبوطة. راجعها وجرّب تاني." }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -92,7 +92,7 @@ export async function POST(
     .maybeSingle();
 
   if (!session) {
-    return Response.json({ error: "الكويز غير موجود." }, { status: 404 });
+    return Response.json({ error: "الكويز ده مش موجود." }, { status: 404 });
   }
 
   const limitMs = session.time_limit_minutes * 60_000;
@@ -106,7 +106,7 @@ export async function POST(
         .eq("id", session.id)
         .eq("status", "ready");
       if (error) {
-        return Response.json({ error: "تعذر بدء الكويز." }, { status: 500 });
+        return Response.json({ error: "مقدرناش نبدأ الكويز. جرّب تاني." }, { status: 500 });
       }
       return Response.json({
         ok: true,
@@ -129,7 +129,7 @@ export async function POST(
     }
 
     return Response.json(
-      { error: "لا يمكن بدء هذا الكويز.", status: session.status },
+      { error: "مش قادرين نبدأ الكويز ده.", status: session.status },
       { status: 409 }
     );
   }
@@ -159,7 +159,7 @@ export async function POST(
       .eq("user_id", student.userId);
 
     if (markError) {
-      return Response.json({ error: "تعذر حفظ التقييم." }, { status: 500 });
+      return Response.json({ error: "مقدرناش نحفظ التقييم. جرّب تاني." }, { status: 500 });
     }
 
     // نفس قائمة المراجعة: سؤال مكتوب فيه نقطة ناقصة يدخل الطابور زي أي خطأ.
@@ -228,7 +228,7 @@ export async function POST(
 
   // submit
   if (session.status !== "in_progress" || !session.started_at) {
-    return Response.json({ error: "لا يمكن تسليم هذا الكويز.", status: session.status }, { status: 409 });
+    return Response.json({ error: "مش قادرين نسلّم الكويز ده.", status: session.status }, { status: 409 });
   }
 
   const deadline = new Date(session.started_at).getTime() + limitMs;
@@ -241,7 +241,7 @@ export async function POST(
     .maybeSingle();
 
   if (!keyRow) {
-    return Response.json({ error: "تعذر تصحيح الكويز." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نصحح الكويز. جرّب تاني." }, { status: 500 });
   }
 
   const key = keyRow.answer_key as AnswerKeyItem[];
@@ -280,7 +280,7 @@ export async function POST(
     .eq("status", "in_progress");
 
   if (updateError) {
-    return Response.json({ error: "تعذر حفظ النتيجة." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نحفظ النتيجة. جرّب تاني." }, { status: 500 });
   }
 
   // كل سؤال أخطأ فيه الطالب يدخل قائمة المراجعة فورًا، ثم يتباعد حسب إجاباته.

@@ -34,7 +34,7 @@ export async function GET() {
   } catch (error) {
     const response = studentAuthErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   const admin = createAdminClient();
@@ -47,7 +47,7 @@ export async function GET() {
     .limit(DUE_LIMIT);
 
   if (error) {
-    return Response.json({ error: "تعذر تحميل أسئلة المراجعة." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نحمّل أسئلة المراجعة. جرّب تاني." }, { status: 500 });
   }
 
   const { count } = await admin
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = studentAuthErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   if (!(await allowRequest("student-review", student.userId, 60, 40))) {
@@ -78,12 +78,12 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = answerSchema.safeParse(body);
   if (!parsed.success) {
-    return Response.json({ error: "البيانات غير صالحة." }, { status: 400 });
+    return Response.json({ error: "البيانات ناقصة أو مش مظبوطة. راجعها وجرّب تاني." }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -95,10 +95,10 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (error) {
-    return Response.json({ error: "تعذر التحقق من السؤال." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نتأكد من السؤال. جرّب تاني." }, { status: 500 });
   }
   if (!row) {
-    return Response.json({ error: "السؤال غير موجود." }, { status: 404 });
+    return Response.json({ error: "السؤال ده مش موجود." }, { status: 404 });
   }
 
   const isWritten = (row.format ?? "mcq") !== "mcq";

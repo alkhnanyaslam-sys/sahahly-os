@@ -17,14 +17,14 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = paymentRequestSchema.safeParse(body);
@@ -48,10 +48,10 @@ export async function POST(request: Request) {
     }>();
 
   if (studentError) {
-    return Response.json({ error: "تعذر التحقق من الطالب." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نتأكد من الطالب." }, { status: 500 });
   }
   if (!student) {
-    return Response.json({ error: "لم يتم العثور على الطالب." }, { status: 404 });
+    return Response.json({ error: "مفيش طالب بالبيانات دي." }, { status: 404 });
   }
 
   // الربط الصريح أولًا، وبعده مطابقة الرقم: رقم الطالب أو رقم ولي الأمر.
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
       .eq("id", existing.id)
       .eq("teacher_id", auth.teacherId);
     if (error) {
-      return Response.json({ error: "تعذر إرسال طلب الدفع." }, { status: 500 });
+      return Response.json({ error: "مقدرناش نبعت طلب الدفع. جرّب تاني." }, { status: 500 });
     }
     return Response.json(
       { ok: true, payment_id: existing.id, portal_linked: Boolean(portalUserId) },
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
     .single<{ id: string }>();
 
   if (error || !created) {
-    return Response.json({ error: "تعذر إرسال طلب الدفع." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نبعت طلب الدفع. جرّب تاني." }, { status: 500 });
   }
 
   return Response.json(

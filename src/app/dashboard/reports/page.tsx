@@ -174,7 +174,7 @@ export default async function StudentReportsPage({
     <div className="space-y-6">
       <PageHeader
         title="التقارير الشهرية"
-        subtitle="ملخص الحضور والغياب وأحدث أوراق الإجابة المسجلة لكل طالب."
+        subtitle="حضور كل طالب الشهر ده، ونسبة حضوره، وآخر ورقة سلّمها. تقدر تطبع الكشف وتديه لولي الأمر."
       />
 
       <StudentReports

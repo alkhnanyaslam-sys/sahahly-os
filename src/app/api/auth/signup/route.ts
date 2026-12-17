@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = signupSchema.safeParse(body);
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
 
   const normalizedPhone = normalizeEgyptPhone(phone);
   if (!normalizedPhone) {
-    return Response.json({ error: "رقم الهاتف غير صالح." }, { status: 400 });
+    return Response.json({ error: "رقم الهاتف مش صح. اكتبه بالأرقام زي 01012345678." }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -58,12 +58,12 @@ export async function POST(request: Request) {
     const message = createError?.message?.toLowerCase() ?? "";
     if (message.includes("already") || message.includes("registered")) {
       return Response.json(
-        { error: "هذا البريد الإلكتروني مسجّل بالفعل." },
+        { error: "البريد ده متسجل قبل كده. ادخل بحسابك أو جرّب بريد تاني." },
         { status: 409 }
       );
     }
     return Response.json(
-      { error: "تعذر إنشاء الحساب. حاول مرة أخرى." },
+      { error: "مقدرناش نعمل الحساب. جرّب تاني." },
       { status: 500 }
     );
   }
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
   if (insertError) {
     await admin.auth.admin.deleteUser(created.user.id);
     return Response.json(
-      { error: "تعذر إنشاء سجل المدرس. حاول مرة أخرى." },
+      { error: "مقدرناش نعمل سجل المدرس. جرّب تاني." },
       { status: 500 }
     );
   }

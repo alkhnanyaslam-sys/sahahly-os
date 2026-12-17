@@ -70,7 +70,7 @@ export default function SummaryGeneratorForm({
       const body = (await response.json().catch(() => ({}))) as { error?: string; id?: string };
 
       if (!response.ok || !body.id) {
-        setError(body.error ?? "تعذر عمل الملخص. حاول مرة أخرى.");
+        setError(body.error ?? "مقدرناش نعمل الملخص. جرّب تاني.");
         setPaymentNeeded(response.status === 402);
         setGenerating(false);
         return;

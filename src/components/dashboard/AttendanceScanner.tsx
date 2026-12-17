@@ -117,7 +117,7 @@ export default function AttendanceScanner({
       if (!response.ok || !body.student || !body.payment) {
         setOutcome({
           kind: "error",
-          message: body.error ?? "تعذر تسجيل الحضور. حاول مرة أخرى.",
+          message: body.error ?? "مقدرناش نسجّل الحضور. جرّب تاني.",
           at: Date.now(),
         });
         return;

@@ -34,7 +34,7 @@ export async function PATCH(
   context: { params: Promise<{ teacherId: string }> }
 ) {
   if (!hasSameOrigin(request)) {
-    return errorResponse("الطلب غير مسموح.", 403);
+    return errorResponse("الالطلب ده مش مسموح من هنا.", 403);
   }
 
   const { teacherId } = await context.params;
@@ -43,13 +43,13 @@ export async function PATCH(
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > 1024) return errorResponse("الطلب غير صالح.", 400);
+  if (contentLength > 1024) return errorResponse("الطلب مش مظبوط. جرّب تاني.", 400);
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return errorResponse("الطلب غير صالح.", 400);
+    return errorResponse("الطلب مش مظبوط. جرّب تاني.", 400);
   }
 
   const subscriptionStatus = body && typeof body === "object"

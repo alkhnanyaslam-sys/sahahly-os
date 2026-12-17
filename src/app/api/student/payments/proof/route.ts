@@ -41,7 +41,7 @@ function sameOrigin(request: Request): boolean {
  */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) {
-    return Response.json({ error: "طلب غير مسموح." }, { status: 403 });
+    return Response.json({ error: "الطلب ده مش مسموح من هنا." }, { status: 403 });
   }
 
   let student;
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = studentAuthErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   if (!(await allowRequest("student-payment-proof", student.userId, 86_400, DAILY_UPLOADS))) {
@@ -61,19 +61,19 @@ export async function POST(request: Request) {
   try {
     form = await request.formData();
   } catch {
-    return Response.json({ error: "الطلب غير صالح." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const paymentId = String(form.get("payment_id") ?? "").trim();
   const file = form.get("file");
   if (!paymentId) {
-    return Response.json({ error: "الطلب غير صالح." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
   if (!(file instanceof File)) {
     return Response.json({ error: "ارفع صورة إثبات التحويل أو ملف PDF." }, { status: 400 });
   }
   if (file.size > MAX_BYTES) {
-    return Response.json({ error: "الملف أكبر من 15 ميجابايت." }, { status: 413 });
+    return Response.json({ error: "الملف أكبر من 15 ميجابايت. صغّره وجرّب تاني." }, { status: 413 });
   }
 
   const admin = createAdminClient();
@@ -142,7 +142,7 @@ export async function POST(request: Request) {
     .upload(path, buffer, { contentType: signature.mime, upsert: false });
 
   if (uploadError) {
-    return Response.json({ error: "تعذر رفع الإثبات." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نرفع الإثبات. جرّب تاني." }, { status: 500 });
   }
 
   if (row.proof_path) {
@@ -161,7 +161,7 @@ export async function POST(request: Request) {
 
   if (updateError) {
     await admin.storage.from(BUCKET).remove([path]);
-    return Response.json({ error: "تعذر حفظ الإثبات." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نحفظ الإثبات. جرّب تاني." }, { status: 500 });
   }
 
   return Response.json({ ok: true, payment_id: row.id, mime: signature.mime }, { status: 201 });

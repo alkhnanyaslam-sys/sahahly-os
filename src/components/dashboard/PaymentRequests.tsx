@@ -110,11 +110,11 @@ export default function PaymentRequests({
 
     const value = Number(amount.replace(",", ".").replace(/[0-9]/g, (d) => String("0123456789".indexOf(d))));
     if (!studentId) {
-      setError("اختر الطالب.");
+      setError("اختار الطالب.");
       return;
     }
     if (!Number.isFinite(value) || value <= 0) {
-      setError("أدخل مبلغًا أكبر من صفر.");
+      setError("اكتب مبلغ أكبر من صفر.");
       return;
     }
 
@@ -132,7 +132,7 @@ export default function PaymentRequests({
       });
 
       if (!response.ok) {
-        setError(await readError(response, "تعذر إرسال طلب الدفع."));
+        setError(await readError(response, "مقدرناش نبعت طلب الدفع. جرّب تاني."));
         return;
       }
 
@@ -146,7 +146,7 @@ export default function PaymentRequests({
       setNote("");
       router.refresh();
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مش قادرين نوصل للسيرفر. جرّب تاني.");
     } finally {
       setBusy(false);
     }
@@ -163,7 +163,7 @@ export default function PaymentRequests({
         body: JSON.stringify({ payment_id: row.id, action }),
       });
       if (!response.ok) {
-        setError(await readError(response, "تعذر تنفيذ الطلب."));
+        setError(await readError(response, "مقدرناش ننفّذ الطلب. جرّب تاني."));
         return;
       }
       setFeedback(
@@ -190,7 +190,7 @@ export default function PaymentRequests({
         body: JSON.stringify({ student_id: row.studentId, portal_user_id: portalUserId }),
       });
       if (!response.ok) {
-        setError(await readError(response, "تعذر حفظ الربط."));
+        setError(await readError(response, "مقدرناش نحفظ الربط. جرّب تاني."));
         return;
       }
       setFeedback(
@@ -214,7 +214,7 @@ export default function PaymentRequests({
             حالة السداد — {formatMonthLabel(summary.month)}
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-6 text-ink-muted">
-            نفس أرقام الرئيسية: اللي سدّد بالكامل، واللي دفع جزء، واللي لسه ما دفعش.
+            أرقام الشهر ده، نفس اللي في الرئيسية.
           </p>
         </div>
         <dl className="grid grid-cols-2 gap-3 px-5 py-4 sm:grid-cols-4">
@@ -237,7 +237,7 @@ export default function PaymentRequests({
             </dd>
           </div>
           <div className="rounded-xl bg-surface-muted px-3 py-2">
-            <dt className="text-xs font-semibold text-ink-soft">المحصّل هذا الشهر</dt>
+            <dt className="text-xs font-semibold text-ink-soft">المحصّل الشهر ده</dt>
             <dd className="mt-0.5 text-base font-bold text-ink">{formatEGP(summary.total)}</dd>
           </div>
         </dl>
@@ -247,7 +247,7 @@ export default function PaymentRequests({
         <div className="border-b border-line px-5 py-4">
           <h2 className="text-lg font-bold text-ink">طلب دفع جديد</h2>
           <p className="mt-1 max-w-2xl text-xs leading-6 text-ink-muted">
-            الطلب بيوصل للطالب في حسابه على البوابة، ويفضل الاشتراك غير مدفوع لحد ما تراجع الإثبات وتأكد الاستلام.
+            اختار الطالب والشهر والمبلغ، وابعت الطلب.
           </p>
         </div>
         <form onSubmit={sendRequest} className="grid gap-3 px-5 py-4 md:grid-cols-4">
@@ -481,7 +481,7 @@ export default function PaymentRequests({
           </div>
         ) : (
           <p className="px-5 py-10 text-center text-sm text-ink-muted">
-            مفيش طلبات دفع لسه. ابعت أول طلب من النموذج اللي فوق. الطالب بيرفع صورة التحويل من حسابه على البوابة، والطلب بيفضل مستني لحد ما تراجعها وتأكّد الاستلام.
+            مفيش طلبات دفع لسه. ابعت أول طلب من النموذج اللي فوق: الطالب هيشوفه في حسابه على البوابة ويرفع صورة التحويل من عنده، والطلب بيفضل مستني لحد ما تراجع الصورة وتأكّد إن الفلوس وصلت.
           </p>
         )}
       </section>

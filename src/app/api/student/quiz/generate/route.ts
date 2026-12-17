@@ -40,7 +40,7 @@ function sameOrigin(request: Request): boolean {
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) {
-    return Response.json({ error: "طلب غير مسموح." }, { status: 403 });
+    return Response.json({ error: "الطلب ده مش مسموح من هنا." }, { status: 403 });
   }
 
   let student;
@@ -49,20 +49,20 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = studentAuthErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: parsed.error.issues[0]?.message ?? "البيانات غير صالحة." },
+      { error: parsed.error.issues[0]?.message ?? "البيانات ناقصة أو مش مظبوطة. راجعها وجرّب تاني." },
       { status: 400 }
     );
   }
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
     .gte("created_at", since.toISOString());
 
   if (countError) {
-    return Response.json({ error: "تعذر التحقق من حد الكويزات." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نتأكد من عدد الكويزات. جرّب تاني." }, { status: 500 });
   }
 
   if ((count ?? 0) >= DAILY_LIMIT) {
@@ -132,7 +132,7 @@ export async function POST(request: Request) {
     .single();
 
   if (insertError || !session) {
-    return Response.json({ error: "تعذر إنشاء الكويز." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نعمل الكويز. جرّب تاني." }, { status: 500 });
   }
 
   try {
@@ -224,7 +224,7 @@ export async function POST(request: Request) {
     const reason = error instanceof Error ? error.message : String(error);
     console.error("quiz generation failed:", reason);
     return Response.json(
-      { error: "تعذر توليد الأسئلة. حاول مرة أخرى.", reason: reason.slice(0, 300) },
+      { error: "مقدرناش نولّد الأسئلة. جرّب تاني.", reason: reason.slice(0, 300) },
       { status: 502 }
     );
   }

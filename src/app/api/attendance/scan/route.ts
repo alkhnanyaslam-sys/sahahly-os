@@ -24,14 +24,14 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = attendanceScanSchema.safeParse(body);
@@ -51,18 +51,18 @@ export async function POST(request: Request) {
 
   if (studentError) {
     return Response.json(
-      { error: "تعذر البحث عن الطالب. حاول مرة أخرى." },
+      { error: "مقدرناش ندور على الطالب. جرّب تاني." },
       { status: 500 }
     );
   }
 
   if (!student) {
-    return Response.json({ error: "كود الطالب غير صحيح." }, { status: 404 });
+    return Response.json({ error: "كود الطالب مش صح. راجعه واكتبه تاني." }, { status: 404 });
   }
 
   if (!student.is_active) {
     return Response.json(
-      { error: "هذا الطالب غير مفعّل. راجع المدرس." },
+      { error: "الطالب ده مش مفعّل. راجع المدرس." },
       { status: 403 }
     );
   }
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (!group) {
-      return Response.json({ error: "المجموعة غير موجودة." }, { status: 404 });
+      return Response.json({ error: "المجموعة دي مش موجودة." }, { status: 404 });
     }
   }
 
@@ -141,7 +141,7 @@ export async function POST(request: Request) {
 
   if (insertError) {
     return Response.json(
-      { error: "تعذر تسجيل الحضور. حاول مرة أخرى." },
+      { error: "مقدرناش نسجّل الحضور. جرّب تاني." },
       { status: 500 }
     );
   }

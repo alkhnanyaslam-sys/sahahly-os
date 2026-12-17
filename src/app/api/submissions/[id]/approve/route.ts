@@ -43,7 +43,7 @@ export async function POST(
 
   const idCheck = uuidSchema.safeParse(id);
   if (!idCheck.success) {
-    return Response.json({ error: "معرّف التسليم غير صالح." }, { status: 400 });
+    return Response.json({ error: "التسليم مش مظبوط. حدّث الصفحة وجرّب تاني." }, { status: 400 });
   }
   const submissionId = idCheck.data;
 
@@ -53,14 +53,14 @@ export async function POST(
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = approveSubmissionSchema.safeParse(body);
@@ -81,13 +81,13 @@ export async function POST(
 
   if (submissionError) {
     return Response.json(
-      { error: "تعذر جلب التسليم. حاول مرة أخرى." },
+      { error: "مقدرناش نجيب التسليم. جرّب تاني." },
       { status: 500 }
     );
   }
 
   if (!submission) {
-    return Response.json({ error: "لم يتم العثور على التسليم." }, { status: 404 });
+    return Response.json({ error: "مفيش تسليم بالبيانات دي." }, { status: 404 });
   }
 
   const { data: assessment } = await admin
@@ -97,19 +97,19 @@ export async function POST(
     .maybeSingle();
 
   if (!assessment || assessment.teacher_id !== auth.teacherId) {
-    return Response.json({ error: "لم يتم العثور على التسليم." }, { status: 404 });
+    return Response.json({ error: "مفيش تسليم بالبيانات دي." }, { status: 404 });
   }
 
   if (submission.status === "pending_ai") {
     return Response.json(
-      { error: "لم ينتهِ التصحيح الآلي لهذا التسليم بعد." },
+      { error: "التصحيح الآلي لسه ما خلصش للتسليم ده." },
       { status: 409 }
     );
   }
 
   if (submission.status === "sent_to_parent") {
     return Response.json(
-      { error: "تم اعتماد وإرسال هذا التسليم من قبل." },
+      { error: "التسليم ده اتعتمد واتبعث قبل كده." },
       { status: 409 }
     );
   }
@@ -122,7 +122,7 @@ export async function POST(
 
   if (gradesError || !grades || grades.length === 0) {
     return Response.json(
-      { error: "لا توجد درجات أسئلة لهذا التسليم." },
+      { error: "مفيش درجات أسئلة للتسليم ده." },
       { status: 409 }
     );
   }
@@ -164,7 +164,7 @@ export async function POST(
 
     if (updateGradeError) {
       return Response.json(
-        { error: "تعذر حفظ تعديلات الدرجات." },
+        { error: "مقدرناش نحفظ تعديلات الدرجات. جرّب تاني." },
         { status: 500 }
       );
     }
@@ -184,7 +184,7 @@ export async function POST(
 
   if (filePaths.length === 0) {
     return Response.json(
-      { error: "لا توجد ملفات أصلية لهذا التسليم." },
+      { error: "مفيش ملفات أصلية للتسليم ده." },
       { status: 409 }
     );
   }
@@ -236,7 +236,7 @@ export async function POST(
 
   if (uploadError) {
     return Response.json(
-      { error: "تعذر رفع ملف PDF النهائي." },
+      { error: "مقدرناش نرفع ملف الـPDF النهائي. جرّب تاني." },
       { status: 500 }
     );
   }
@@ -260,7 +260,7 @@ export async function POST(
 
   if (approveError) {
     return Response.json(
-      { error: "تعذر تحديث حالة التسليم." },
+      { error: "مقدرناش نحدّث حالة التسليم. جرّب تاني." },
       { status: 500 }
     );
   }

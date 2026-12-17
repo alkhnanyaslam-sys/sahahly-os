@@ -23,7 +23,7 @@ async function authorize() {
   } catch (error) {
     const response =
       authErrorResponse(error) ??
-      Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+      Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
     return { auth: null, response };
   }
 }
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = studentSchema.safeParse(body);
@@ -60,14 +60,14 @@ export async function POST(request: Request) {
   const input = parsed.data;
   const parentPhone = normalizeEgyptPhone(input.parent_phone);
   if (!parentPhone) {
-    return Response.json({ error: "رقم ولي الأمر غير صالح." }, { status: 400 });
+    return Response.json({ error: "رقم ولي الأمر مش صح. اكتبه بالأرقام زي 01012345678." }, { status: 400 });
   }
 
   const studentPhone = input.student_phone
     ? normalizeEgyptPhone(input.student_phone)
     : null;
   if (input.student_phone && !studentPhone) {
-    return Response.json({ error: "رقم الطالب غير صالح." }, { status: 400 });
+    return Response.json({ error: "رقم الطالب مش صح. اكتبه بالأرقام زي 01012345678." }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (!group) {
-      return Response.json({ error: "المجموعة غير موجودة." }, { status: 404 });
+      return Response.json({ error: "المجموعة دي مش موجودة." }, { status: 404 });
     }
   }
 
@@ -111,17 +111,17 @@ export async function POST(request: Request) {
     const isDuplicate = error?.code === "23505";
     if (isDuplicate && providedCode) {
       return Response.json(
-        { error: "كود الطالب مستخدم بالفعل." },
+        { error: "الكود ده مستخدم قبل كده. اختار كود تاني." },
         { status: 409 }
       );
     }
     if (!isDuplicate) {
-      return Response.json({ error: "تعذر إضافة الطالب." }, { status: 500 });
+      return Response.json({ error: "مقدرناش نضيف الطالب. جرّب تاني." }, { status: 500 });
     }
   }
 
   return Response.json(
-    { error: "تعذر توليد كود فريد للطالب. حاول مرة أخرى." },
+    { error: "مقدرناش نطلع كود جديد للطالب. جرّب تاني." },
     { status: 500 }
   );
 }
@@ -134,14 +134,14 @@ export async function PATCH(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const idCheck = uuidSchema.safeParse(
     typeof body === "object" && body !== null ? (body as { id?: unknown }).id : undefined
   );
   if (!idCheck.success) {
-    return Response.json({ error: "معرّف الطالب غير صالح." }, { status: 400 });
+    return Response.json({ error: "الطالب مش مظبوط. حدّث الصفحة وجرّب تاني." }, { status: 400 });
   }
 
   const parsed = studentSchema.safeParse(body);
@@ -152,14 +152,14 @@ export async function PATCH(request: Request) {
   const input = parsed.data;
   const parentPhone = normalizeEgyptPhone(input.parent_phone);
   if (!parentPhone) {
-    return Response.json({ error: "رقم ولي الأمر غير صالح." }, { status: 400 });
+    return Response.json({ error: "رقم ولي الأمر مش صح. اكتبه بالأرقام زي 01012345678." }, { status: 400 });
   }
 
   const studentPhone = input.student_phone
     ? normalizeEgyptPhone(input.student_phone)
     : null;
   if (input.student_phone && !studentPhone) {
-    return Response.json({ error: "رقم الطالب غير صالح." }, { status: 400 });
+    return Response.json({ error: "رقم الطالب مش صح. اكتبه بالأرقام زي 01012345678." }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -173,7 +173,7 @@ export async function PATCH(request: Request) {
       .maybeSingle();
 
     if (!group) {
-      return Response.json({ error: "المجموعة غير موجودة." }, { status: 404 });
+      return Response.json({ error: "المجموعة دي مش موجودة." }, { status: 404 });
     }
   }
 
@@ -199,15 +199,15 @@ export async function PATCH(request: Request) {
   if (error) {
     if (error.code === "23505") {
       return Response.json(
-        { error: "كود الطالب مستخدم بالفعل." },
+        { error: "الكود ده مستخدم قبل كده. اختار كود تاني." },
         { status: 409 }
       );
     }
-    return Response.json({ error: "تعذر تعديل بيانات الطالب." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نعدّل بيانات الطالب. جرّب تاني." }, { status: 500 });
   }
 
   if (!data) {
-    return Response.json({ error: "لم يتم العثور على الطالب." }, { status: 404 });
+    return Response.json({ error: "مفيش طالب بالبيانات دي." }, { status: 404 });
   }
 
   return Response.json({ ok: true, student: data }, { status: 200 });
@@ -219,7 +219,7 @@ export async function DELETE(request: Request) {
 
   const idCheck = uuidSchema.safeParse(new URL(request.url).searchParams.get("id"));
   if (!idCheck.success) {
-    return Response.json({ error: "معرّف الطالب غير صالح." }, { status: 400 });
+    return Response.json({ error: "الطالب مش مظبوط. حدّث الصفحة وجرّب تاني." }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -232,11 +232,11 @@ export async function DELETE(request: Request) {
     .maybeSingle();
 
   if (error) {
-    return Response.json({ error: "تعذر إيقاف الطالب." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نوقف الطالب. جرّب تاني." }, { status: 500 });
   }
 
   if (!data) {
-    return Response.json({ error: "لم يتم العثور على الطالب." }, { status: 404 });
+    return Response.json({ error: "مفيش طالب بالبيانات دي." }, { status: 404 });
   }
 
   return Response.json({ ok: true }, { status: 200 });

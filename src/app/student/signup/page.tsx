@@ -244,7 +244,7 @@ export default function StudentSignupPage() {
 
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(body.error ?? "تعذر إنشاء الحساب. حاول مرة أخرى.");
+        setError(body.error ?? "مقدرناش نعمل الحساب. جرّب تاني.");
         setSubmitting(false);
         return;
       }

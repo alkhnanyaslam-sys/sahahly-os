@@ -23,14 +23,14 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = generateExamSchema.safeParse(body);
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       !normalized.startsWith(`${auth.teacherId}/`) ||
       normalized.includes("..")
     ) {
-      return Response.json({ error: "مسار الملف غير صالح." }, { status: 400 });
+      return Response.json({ error: "مسار الملف مش مظبوط. ارفع الملف تاني." }, { status: 400 });
     }
 
     const { data: signed, error: signedError } = await admin.storage
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
 
     if (signedError || !signed?.signedUrl) {
       return Response.json(
-        { error: "تعذر الوصول إلى ملف الامتحان." },
+        { error: "مش قادرين نوصل لملف الامتحان. ارفعه تاني." },
         { status: 404 }
       );
     }
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
       sourceFile = await fetchAsInlineFile(signed.signedUrl);
     } catch {
       return Response.json(
-        { error: "تعذر تحميل ملف الامتحان." },
+        { error: "مقدرناش نحمّل ملف الامتحان. ارفعه تاني." },
         { status: 502 }
       );
     }

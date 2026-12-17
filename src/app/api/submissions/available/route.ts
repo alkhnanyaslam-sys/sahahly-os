@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = availableSchema.safeParse(body);
@@ -41,18 +41,18 @@ export async function POST(request: Request) {
 
   if (studentError) {
     return Response.json(
-      { error: "تعذر التحقق من كود الطالب. حاول مرة أخرى." },
+      { error: "مقدرناش نتأكد من كود الطالب. جرّب تاني." },
       { status: 500 }
     );
   }
 
   if (!student) {
-    return Response.json({ error: "كود الطالب غير صحيح." }, { status: 404 });
+    return Response.json({ error: "كود الطالب مش صح. راجعه واكتبه تاني." }, { status: 404 });
   }
 
   if (!student.is_active) {
     return Response.json(
-      { error: "هذا الحساب غير مفعّل. تواصل مع المدرس." },
+      { error: "حسابك مش مفعّل. كلّم المدرس." },
       { status: 403 }
     );
   }
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
 
   if (assessmentsError) {
     return Response.json(
-      { error: "تعذر جلب الواجبات المتاحة. حاول مرة أخرى." },
+      { error: "مقدرناش نجيب الواجبات المتاحة. جرّب تاني." },
       { status: 500 }
     );
   }
@@ -96,7 +96,7 @@ export async function POST(request: Request) {
 
   if (submittedError) {
     return Response.json(
-      { error: "تعذر جلب بيانات التسليمات. حاول مرة أخرى." },
+      { error: "مقدرناش نجيب بيانات التسليمات. جرّب تاني." },
       { status: 500 }
     );
   }

@@ -19,14 +19,14 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = schema.safeParse(body);
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     .maybeSingle<{ id: string }>();
 
   if (!student) {
-    return Response.json({ error: "لم يتم العثور على الطالب." }, { status: 404 });
+    return Response.json({ error: "مفيش طالب بالبيانات دي." }, { status: 404 });
   }
 
   const sessionDate = todayKey();
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
       .update({ status, scanned_at: new Date().toISOString() })
       .eq("id", existing.id)
       .eq("teacher_id", auth.teacherId);
-    if (error) return Response.json({ error: "تعذر تحديث الحضور." }, { status: 500 });
+    if (error) return Response.json({ error: "مقدرناش نحدّث الحضور. جرّب تاني." }, { status: 500 });
     return Response.json({ ok: true, updated: true, status }, { status: 200 });
   }
 
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
   });
 
   if (error) {
-    return Response.json({ error: "تعذر تسجيل الغياب." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نسجّل الغياب. جرّب تاني." }, { status: 500 });
   }
 
   return Response.json({ ok: true, updated: false, status }, { status: 201 });

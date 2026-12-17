@@ -25,7 +25,7 @@ async function student() {
   } catch (error) {
     const response = studentAuthErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 }
 
@@ -40,12 +40,12 @@ export async function GET() {
     .eq("user_id", who.userId)
     .order("exam_on", { ascending: true });
 
-  if (error) return Response.json({ error: "تعذر تحميل مواعيد الامتحانات." }, { status: 500 });
+  if (error) return Response.json({ error: "مقدرناش نحمّل مواعيد الامتحانات. جرّب تاني." }, { status: 500 });
   return Response.json({ ok: true, exams: data ?? [] });
 }
 
 export async function POST(request: Request) {
-  if (!sameOrigin(request)) return Response.json({ error: "طلب غير مسموح." }, { status: 403 });
+  if (!sameOrigin(request)) return Response.json({ error: "الطلب ده مش مسموح من هنا." }, { status: 403 });
 
   const who = await student();
   if (who instanceof Response) return who;
@@ -54,11 +54,11 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
-    return Response.json({ error: parsed.error.issues[0]?.message ?? "البيانات غير صالحة." }, { status: 400 });
+    return Response.json({ error: parsed.error.issues[0]?.message ?? "البيانات ناقصة أو مش مظبوطة. راجعها وجرّب تاني." }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -71,12 +71,12 @@ export async function POST(request: Request) {
     { onConflict: "user_id,subject,exam_on" }
   );
 
-  if (error) return Response.json({ error: "تعذر حفظ الموعد." }, { status: 500 });
+  if (error) return Response.json({ error: "مقدرناش نحفظ الموعد. جرّب تاني." }, { status: 500 });
   return Response.json({ ok: true });
 }
 
 export async function DELETE(request: Request) {
-  if (!sameOrigin(request)) return Response.json({ error: "طلب غير مسموح." }, { status: 403 });
+  if (!sameOrigin(request)) return Response.json({ error: "الطلب ده مش مسموح من هنا." }, { status: 403 });
 
   const who = await student();
   if (who instanceof Response) return who;
@@ -85,11 +85,11 @@ export async function DELETE(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
-    return Response.json({ error: "البيانات غير صالحة." }, { status: 400 });
+    return Response.json({ error: "البيانات ناقصة أو مش مظبوطة. راجعها وجرّب تاني." }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -100,6 +100,6 @@ export async function DELETE(request: Request) {
     .eq("subject", parsed.data.subject)
     .eq("exam_on", parsed.data.exam_on);
 
-  if (error) return Response.json({ error: "تعذر حذف الموعد." }, { status: 500 });
+  if (error) return Response.json({ error: "مقدرناش نحذف الموعد. جرّب تاني." }, { status: 500 });
   return Response.json({ ok: true });
 }

@@ -22,14 +22,14 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = schema.safeParse(body);
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     .eq("id", auth.teacherId);
 
   if (error) {
-    return Response.json({ error: "تعذر حفظ بيانات التحويل." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نحفظ بيانات التحويل. جرّب تاني." }, { status: 500 });
   }
 
   return Response.json({ ok: true, payment_number: number || null, payment_wallet: wallet || null });

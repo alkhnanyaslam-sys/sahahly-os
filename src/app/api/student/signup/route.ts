@@ -37,7 +37,7 @@ function fail(message: string, status: number) {
 }
 
 export async function POST(request: Request) {
-  if (!sameOrigin(request)) return fail("طلب غير مسموح.", 403);
+  if (!sameOrigin(request)) return fail("الطلب ده مش مسموح من هنا.", 403);
 
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -50,12 +50,12 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return fail("صيغة الطلب غير صالحة.", 400);
+    return fail("الطلب مش مظبوط. جرّب تاني.", 400);
   }
 
   const parsed = signupSchema.safeParse(body);
   if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "البيانات غير صالحة.", 400);
+    return fail(parsed.error.issues[0]?.message ?? "البيانات ناقصة أو مش مظبوطة. راجعها وجرّب تاني.", 400);
   }
   const d = parsed.data;
 
@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     if (msg.includes("already") || msg.includes("registered")) {
       return fail("هذا البريد مسجّل بالفعل.", 409);
     }
-    return fail("تعذر إنشاء الحساب. حاول مرة أخرى.", 500);
+    return fail("مقدرناش نعمل الحساب. جرّب تاني.", 500);
   }
 
   const { error: profileError } = await admin.from("student_profiles").insert({

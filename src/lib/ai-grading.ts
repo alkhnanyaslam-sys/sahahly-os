@@ -80,14 +80,14 @@ export async function runAiGrading(
       .maybeSingle();
 
     if (submissionError || !submission) {
-      throw new Error("لم يتم العثور على التسليم.");
+      throw new Error("مفيش تسليم بالبيانات دي.");
     }
 
     if (submission.status !== "pending_ai") {
       return {
         ok: false,
         submissionId,
-        error: "هذا التسليم ليس في حالة انتظار التصحيح الآلي.",
+        error: "التسليم ده مش مستني تصحيح آلي.",
       };
     }
 

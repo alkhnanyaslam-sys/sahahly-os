@@ -202,7 +202,7 @@ export default function SubmitPage() {
       };
 
       if (!urlResponse.ok || !urlBody.uploads || urlBody.uploads.length !== files.length) {
-        setError(urlBody.error ?? "تعذر تجهيز رفع الملفات. حاول مرة أخرى.");
+        setError(urlBody.error ?? "مقدرناش نجهّز رفع الملفات. جرّب تاني.");
         setUploading(false);
         return;
       }

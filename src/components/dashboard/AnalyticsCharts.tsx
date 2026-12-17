@@ -159,9 +159,9 @@ export default function AnalyticsCharts({
   return (
     <div className="space-y-6">
       <section className="card p-5" aria-label="متوسط الدرجات">
-        <h2 className="text-lg font-bold text-ink">متوسط الدرجات عبر الواجبات</h2>
+        <h2 className="text-lg font-bold text-ink">متوسط الدرجات في الواجبات</h2>
         <p className="mt-1 text-sm text-ink-muted">
-          متوسط درجات الأوراق المعتمدة من الدرجة الكلية، لكل واجب أو امتحان.
+          متوسط درجات الأوراق اللي اعتمدتها، كنسبة من الدرجة الكلية لكل واجب أو امتحان.
         </p>
 
         {lineData.length > 0 ? (
@@ -215,7 +215,7 @@ export default function AnalyticsCharts({
           <div>
             <h2 className="text-lg font-bold text-ink">نقاط الضعف في: {selectedTitle}</h2>
             <p className="mt-1 text-sm text-ink-muted">
-              محسوبة من {countPhrase(approvedCount, PAPERS)} معتمدة.
+              محسوبة على {countPhrase(approvedCount, PAPERS)} اعتمدتها.
             </p>
           </div>
           <div>
@@ -246,7 +246,7 @@ export default function AnalyticsCharts({
         ) : (
           <div className="mt-5 grid gap-6 lg:grid-cols-2">
             <div>
-              <h3 className="mb-3 text-base font-bold text-ink">الدروس الأضعف (نسبة الخطأ)</h3>
+              <h3 className="mb-3 text-base font-bold text-ink">أضعف الدروس (نسبة الغلط)</h3>
               {topicData.length > 0 ? (
                 <div dir="ltr" className="h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%">
@@ -271,7 +271,7 @@ export default function AnalyticsCharts({
                         stroke={GRID}
                       />
                       <Tooltip
-                        formatter={(value: number) => [formatPercentValue(value), "نسبة الخطأ"]}
+                        formatter={(value: number) => [formatPercentValue(value), "نسبة الغلط"]}
                         labelFormatter={(_label, payload) =>
                           payload?.[0]?.payload?.fullName ?? ""
                         }
@@ -290,13 +290,13 @@ export default function AnalyticsCharts({
                 </div>
               ) : (
                 <p className="rounded-lg border border-line bg-surface-muted px-4 py-8 text-center text-sm text-ink-muted">
-                  مفيش دروس عدّت نسبة الخطأ {formatPercentValue(50)}.
+                  مفيش دروس عدّت نسبة الغلط {formatPercentValue(50)}.
                 </p>
               )}
             </div>
 
             <div>
-              <h3 className="mb-3 text-base font-bold text-ink">أسئلة أخطأ فيها أكثر من {formatPercentValue(50)}</h3>
+              <h3 className="mb-3 text-base font-bold text-ink">أسئلة غلط فيها أكتر من {formatPercentValue(50)}</h3>
               {weakQuestions.length > 0 ? (
                 <ul className="space-y-2">
                   {weakQuestions.map((question) => (
@@ -318,8 +318,8 @@ export default function AnalyticsCharts({
                         </p>
                         <p className="text-sm text-ink-soft">
                           {question.total === 1
-                            ? "أخطأ فيه الطالب الوحيد"
-                            : `أخطأ فيه ${formatNumber(question.wrong)} من ${countPhrase(question.total, STUDENTS)}`}{" "}
+                            ? "غلط فيه الطالب الوحيد"
+                            : `غلط فيه ${formatNumber(question.wrong)} من ${countPhrase(question.total, STUDENTS)}`}{" "}
                           ({formatPercentValue(question.wrong_percent)})
                         </p>
                       </div>
@@ -328,7 +328,7 @@ export default function AnalyticsCharts({
                 </ul>
               ) : (
                 <p className="rounded-lg border border-line bg-surface-muted px-4 py-8 text-center text-sm text-ink-muted">
-                  مفيش أسئلة عدّت نسبة الخطأ {formatPercentValue(50)}.
+                  مفيش أسئلة عدّت نسبة الغلط {formatPercentValue(50)}.
                 </p>
               )}
             </div>

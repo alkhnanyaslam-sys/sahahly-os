@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = createSubmissionSchema.safeParse(body);
@@ -42,18 +42,18 @@ export async function POST(request: Request) {
 
   if (studentError) {
     return Response.json(
-      { error: "تعذر التحقق من كود الطالب. حاول مرة أخرى." },
+      { error: "مقدرناش نتأكد من كود الطالب. جرّب تاني." },
       { status: 500 }
     );
   }
 
   if (!student) {
-    return Response.json({ error: "كود الطالب غير صحيح." }, { status: 404 });
+    return Response.json({ error: "كود الطالب مش صح. راجعه واكتبه تاني." }, { status: 404 });
   }
 
   if (!student.is_active) {
     return Response.json(
-      { error: "هذا الحساب غير مفعّل. تواصل مع المدرس." },
+      { error: "حسابك مش مفعّل. كلّم المدرس." },
       { status: 403 }
     );
   }
@@ -66,28 +66,28 @@ export async function POST(request: Request) {
 
   if (assessmentError) {
     return Response.json(
-      { error: "تعذر جلب بيانات الامتحان. حاول مرة أخرى." },
+      { error: "مقدرناش نجيب بيانات الامتحان. جرّب تاني." },
       { status: 500 }
     );
   }
 
   if (!assessment || assessment.teacher_id !== student.teacher_id) {
     return Response.json(
-      { error: "هذا الواجب غير متاح لك." },
+      { error: "الواجب ده مش متاح لك." },
       { status: 404 }
     );
   }
 
   if (assessment.group_id && assessment.group_id !== student.group_id) {
     return Response.json(
-      { error: "هذا الواجب غير متاح لمجموعتك." },
+      { error: "الواجب ده مش لمجموعتك." },
       { status: 403 }
     );
   }
 
   if (assessment.deadline && new Date(assessment.deadline).getTime() < Date.now()) {
     return Response.json(
-      { error: "انتهى موعد تسليم هذا الواجب." },
+      { error: "ميعاد تسليم الواجب ده خلص." },
       { status: 403 }
     );
   }
@@ -102,14 +102,14 @@ export async function POST(request: Request) {
 
   if (existingError) {
     return Response.json(
-      { error: "تعذر التحقق من حالة التسليم. حاول مرة أخرى." },
+      { error: "مقدرناش نتأكد من حالة التسليم. جرّب تاني." },
       { status: 500 }
     );
   }
 
   if (existing) {
     return Response.json(
-      { error: "تم تسليم هذا الواجب من قبل." },
+      { error: "الواجب ده اتسلّم قبل كده." },
       { status: 409 }
     );
   }
@@ -124,7 +124,7 @@ export async function POST(request: Request) {
   });
 
   if (hasInvalidPath) {
-    return Response.json({ error: "مسارات الملفات غير صالحة." }, { status: 400 });
+    return Response.json({ error: "مسارات الملفات مش مظبوطة. ارفع الملفات تاني." }, { status: 400 });
   }
 
   const { data: storedFiles, error: listError } = await admin.storage
@@ -133,7 +133,7 @@ export async function POST(request: Request) {
 
   if (listError) {
     return Response.json(
-      { error: "تعذر التحقق من الملفات المرفوعة. حاول مرة أخرى." },
+      { error: "مقدرناش نتأكد من الملفات اللي رفعتها. ارفعها تاني." },
       { status: 500 }
     );
   }
@@ -163,7 +163,7 @@ export async function POST(request: Request) {
 
   if (insertError || !submission) {
     return Response.json(
-      { error: "تعذر حفظ التسليم. حاول مرة أخرى." },
+      { error: "مقدرناش نحفظ التسليم. جرّب تاني." },
       { status: 500 }
     );
   }

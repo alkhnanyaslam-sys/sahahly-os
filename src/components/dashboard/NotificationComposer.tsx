@@ -108,7 +108,7 @@ export default function NotificationComposer({
       });
       const json = (await response.json()) as { error?: string };
       if (!response.ok) {
-        setError(json.error ?? "تعذر حفظ الإشعار.");
+        setError(json.error ?? "مقدرناش نحفظ الإشعار. جرّب تاني.");
         return;
       }
       setTitle("");

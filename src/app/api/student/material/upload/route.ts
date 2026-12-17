@@ -22,7 +22,7 @@ function sameOrigin(request: Request): boolean {
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) {
-    return Response.json({ error: "طلب غير مسموح." }, { status: 403 });
+    return Response.json({ error: "الطلب ده مش مسموح من هنا." }, { status: 403 });
   }
 
   let student;
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = studentAuthErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   if (!(await allowRequest("student-material-upload", student.userId, 86_400, DAILY_UPLOADS))) {
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   try {
     form = await request.formData();
   } catch {
-    return Response.json({ error: "الطلب غير صالح." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const file = form.get("file");
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "ارفع ملف PDF." }, { status: 400 });
   }
   if (file.size > MAX_BYTES) {
-    return Response.json({ error: "الملف أكبر من 15 ميجابايت." }, { status: 413 });
+    return Response.json({ error: "الملف أكبر من 15 ميجابايت. صغّره وجرّب تاني." }, { status: 413 });
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     .single<{ id: string }>();
 
   if (insertError || !row) {
-    return Response.json({ error: "تعذر حفظ الملف." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نحفظ الملف. جرّب تاني." }, { status: 500 });
   }
   const materialId = row.id;
 
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
 
   if (uploadError) {
     await admin.from("student_materials").delete().eq("id", materialId);
-    return Response.json({ error: "تعذر رفع الملف." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نرفع الملف. جرّب تاني." }, { status: 500 });
   }
 
   await admin.from("student_materials").update({ storage_path: path }).eq("id", materialId);
@@ -153,7 +153,7 @@ export async function POST(request: Request) {
     await admin.from("student_materials").update({ text_state: "failed" }).eq("id", materialId);
     const reason = error instanceof Error ? error.message : String(error);
     return Response.json(
-      { error: "تعذر قراءة الملف.", reason: reason.slice(0, 200) },
+      { error: "مقدرناش نقرا الملف. ارفع نسخة أوضح.", reason: reason.slice(0, 200) },
       { status: 502 }
     );
   }

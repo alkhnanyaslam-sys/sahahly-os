@@ -96,7 +96,7 @@ export default function NewQuizPage() {
       };
 
       if (!response.ok || !body.session_id) {
-        setError(body.error ?? "تعذر إنشاء الكويز. حاول مرة أخرى.");
+        setError(body.error ?? "مقدرناش نعمل الكويز. جرّب تاني. حاول مرة أخرى.");
         setGenerating(false);
         return;
       }

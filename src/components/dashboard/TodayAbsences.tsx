@@ -49,7 +49,7 @@ export default function TodayAbsences({
       });
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(data.error || "تعذر تسجيل الغياب.");
+        setError(data.error || "مقدرناش نسجّل الغياب. جرّب تاني.");
         return;
       }
       setStudentId("");

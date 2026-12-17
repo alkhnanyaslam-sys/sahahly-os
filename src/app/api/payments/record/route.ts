@@ -19,14 +19,14 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = paymentSchema.safeParse(body);
@@ -46,13 +46,13 @@ export async function POST(request: Request) {
 
   if (studentError) {
     return Response.json(
-      { error: "تعذر التحقق من الطالب. حاول مرة أخرى." },
+      { error: "مقدرناش نتأكد من الطالب. جرّب تاني." },
       { status: 500 }
     );
   }
 
   if (!student) {
-    return Response.json({ error: "لم يتم العثور على الطالب." }, { status: 404 });
+    return Response.json({ error: "مفيش طالب بالبيانات دي." }, { status: 404 });
   }
 
   if (status !== "unpaid" && amount <= 0) {
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
 
   if (existingError) {
     return Response.json(
-      { error: "تعذر جلب سجل الدفع. حاول مرة أخرى." },
+      { error: "مقدرناش نجيب سجل الدفع. جرّب تاني." },
       { status: 500 }
     );
   }
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
 
     if (updateError) {
       return Response.json(
-        { error: "تعذر تحديث سجل الدفع." },
+        { error: "مقدرناش نحدّث سجل الدفع. جرّب تاني." },
         { status: 500 }
       );
     }
@@ -115,7 +115,7 @@ export async function POST(request: Request) {
 
   if (insertError || !created) {
     return Response.json(
-      { error: "تعذر تسجيل الدفع. حاول مرة أخرى." },
+      { error: "مقدرناش نسجّل الدفع. جرّب تاني." },
       { status: 500 }
     );
   }

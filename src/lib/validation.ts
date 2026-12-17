@@ -4,7 +4,7 @@ import { z } from "zod";
 /* أنواع أساسية قابلة لإعادة الاستخدام                                  */
 /* ------------------------------------------------------------------ */
 
-export const uuidSchema = z.string().uuid("المعرّف غير صالح.");
+export const uuidSchema = z.string().uuid("الالبيانات مش مظبوطة. حدّث الصفحة وجرّب تاني.");
 
 export const studentCodeSchema = z
   .string()

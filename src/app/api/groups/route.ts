@@ -20,7 +20,7 @@ async function authorize() {
   } catch (error) {
     const response =
       authErrorResponse(error) ??
-      Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+      Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
     return { auth: null, response };
   }
 }
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = groupSchema.safeParse(body);
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     .single();
 
   if (error || !data) {
-    return Response.json({ error: "تعذر إنشاء المجموعة." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نعمل المجموعة. جرّب تاني." }, { status: 500 });
   }
 
   return Response.json({ ok: true, group: data }, { status: 201 });
@@ -68,14 +68,14 @@ export async function PATCH(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const idCheck = uuidSchema.safeParse(
     typeof body === "object" && body !== null ? (body as { id?: unknown }).id : undefined
   );
   if (!idCheck.success) {
-    return Response.json({ error: "معرّف المجموعة غير صالح." }, { status: 400 });
+    return Response.json({ error: "المجموعة مش مظبوطة. حدّث الصفحة وجرّب تاني." }, { status: 400 });
   }
 
   const parsed = groupSchema.safeParse(body);
@@ -97,11 +97,11 @@ export async function PATCH(request: Request) {
     .maybeSingle();
 
   if (error) {
-    return Response.json({ error: "تعذر تعديل المجموعة." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نعدّل المجموعة. جرّب تاني." }, { status: 500 });
   }
 
   if (!data) {
-    return Response.json({ error: "لم يتم العثور على المجموعة." }, { status: 404 });
+    return Response.json({ error: "مفيش مجموعة بالبيانات دي." }, { status: 404 });
   }
 
   return Response.json({ ok: true, group: data }, { status: 200 });
@@ -113,7 +113,7 @@ export async function DELETE(request: Request) {
 
   const idCheck = uuidSchema.safeParse(new URL(request.url).searchParams.get("id"));
   if (!idCheck.success) {
-    return Response.json({ error: "معرّف المجموعة غير صالح." }, { status: 400 });
+    return Response.json({ error: "المجموعة مش مظبوطة. حدّث الصفحة وجرّب تاني." }, { status: 400 });
   }
 
   const admin = createAdminClient();
@@ -126,7 +126,7 @@ export async function DELETE(request: Request) {
     .maybeSingle();
 
   if (!group) {
-    return Response.json({ error: "لم يتم العثور على المجموعة." }, { status: 404 });
+    return Response.json({ error: "مفيش مجموعة بالبيانات دي." }, { status: 404 });
   }
 
   const { error: detachError } = await admin
@@ -136,7 +136,7 @@ export async function DELETE(request: Request) {
     .eq("teacher_id", auth.teacherId);
 
   if (detachError) {
-    return Response.json({ error: "تعذر فك ارتباط الطلاب بالمجموعة." }, { status: 500 });
+    return Response.json({ error: "مقدرناش نفك ارتباط الطلاب بالمجموعة. جرّب تاني." }, { status: 500 });
   }
 
   const { error: deleteError } = await admin
@@ -147,7 +147,7 @@ export async function DELETE(request: Request) {
 
   if (deleteError) {
     return Response.json(
-      { error: "تعذر حذف المجموعة. قد تكون مرتبطة بسجلات أخرى." },
+      { error: "مقدرناش نحذف المجموعة، ممكن تكون مربوطة بسجلات تانية. شيل الارتباط الأول." },
       { status: 409 }
     );
   }

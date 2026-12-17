@@ -53,7 +53,7 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = bodySchema.safeParse(body);
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     } catch (error) {
       const response = authErrorResponse(error);
       if (response) return response;
-      return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+      return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
     }
   }
 
@@ -88,13 +88,13 @@ export async function POST(request: Request) {
 
   if (submissionError) {
     return Response.json(
-      { error: "تعذر جلب التسليم. حاول مرة أخرى." },
+      { error: "مقدرناش نجيب التسليم. جرّب تاني." },
       { status: 500 }
     );
   }
 
   if (!submission) {
-    return Response.json({ error: "لم يتم العثور على التسليم." }, { status: 404 });
+    return Response.json({ error: "مفيش تسليم بالبيانات دي." }, { status: 404 });
   }
 
   if (teacherId) {
@@ -107,13 +107,13 @@ export async function POST(request: Request) {
     const assessment = rawAssessment as AssessmentRow | null;
 
     if (!assessment || assessment.teacher_id !== teacherId) {
-      return Response.json({ error: "لم يتم العثور على التسليم." }, { status: 404 });
+      return Response.json({ error: "مفيش تسليم بالبيانات دي." }, { status: 404 });
     }
   }
 
   if (submission.status === "approved" || submission.status === "sent_to_parent") {
     return Response.json(
-      { error: "لا يمكن إعادة تصحيح تسليم تم اعتماده." },
+      { error: "التسليم ده معتمد، فمينفعش يتصحح تاني." },
       { status: 409 }
     );
   }
@@ -122,7 +122,7 @@ export async function POST(request: Request) {
     const submittedAt = Date.parse(submission.submitted_at);
     if (!Number.isFinite(submittedAt) || Date.now() - submittedAt < MANUAL_RETRY_DELAY_MS) {
       return Response.json(
-        { error: "ما زال التصحيح جارٍ. ستتاح إعادة المحاولة بعد مرور دقيقتين ونصف." },
+        { error: "التصحيح لسه شغال. جرّب تاني بعد دقيقتين ونص." },
         { status: 409 }
       );
     }
@@ -144,7 +144,7 @@ export async function POST(request: Request) {
 
     if (resetError) {
       return Response.json(
-        { error: "تعذر تجهيز التسليم لإعادة التصحيح." },
+        { error: "مقدرناش نجهّز التسليم لإعادة التصحيح. جرّب تاني." },
         { status: 500 }
       );
     }

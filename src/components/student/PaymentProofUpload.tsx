@@ -43,7 +43,7 @@ export default function PaymentProofUpload({
         body: form,
       });
       if (!response.ok) {
-        setError(await readError(response, "تعذر رفع الإثبات."));
+        setError(await readError(response, "مقدرناش نرفع الإثبات. جرّب تاني."));
         return;
       }
       setDone(true);

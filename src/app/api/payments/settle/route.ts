@@ -13,14 +13,14 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
   const parsed = paymentDecisionSchema.safeParse(body);
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     .maybeSingle<{ id: string; status: string }>();
 
   if (!row) {
-    return Response.json({ error: "لم يتم العثور على الطلب." }, { status: 404 });
+    return Response.json({ error: "مفيش طلب بالبيانات دي." }, { status: 404 });
   }
 
   const patch =

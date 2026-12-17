@@ -59,7 +59,7 @@ export default function SignupPage() {
         const body: { error?: string } = await response
           .json()
           .catch(() => ({}));
-        setError(body.error ?? "تعذر إنشاء الحساب. حاول مرة أخرى.");
+        setError(body.error ?? "مقدرناش نعمل الحساب. جرّب تاني.");
         setLoading(false);
         return;
       }

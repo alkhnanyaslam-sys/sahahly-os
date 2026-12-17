@@ -60,7 +60,7 @@ export async function GET(request: Request) {
     tracks.error
   ) {
     return Response.json(
-      { error: "تعذر تحميل الخيارات. حاول مرة أخرى." },
+      { error: "مقدرناش نحمّل الخيارات. حدّث الصفحة وجرّب تاني." },
       { status: 500 }
     );
   }

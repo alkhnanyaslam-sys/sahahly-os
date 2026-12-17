@@ -40,7 +40,7 @@ function sameOrigin(request: Request): boolean {
 }
 
 export async function POST(request: Request) {
-  if (!sameOrigin(request)) return Response.json({ error: "طلب غير مسموح." }, { status: 403 });
+  if (!sameOrigin(request)) return Response.json({ error: "الطلب ده مش مسموح من هنا." }, { status: 403 });
 
   let student;
   try {
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const response = studentAuthErrorResponse(error);
     if (response) return response;
-    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
   const trial = trialState(student.createdAt);
@@ -66,11 +66,11 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "الطلب غير صالح." }, { status: 400 });
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
-    return Response.json({ error: parsed.error.issues[0]?.message ?? "البيانات غير صالحة." }, { status: 400 });
+    return Response.json({ error: parsed.error.issues[0]?.message ?? "البيانات ناقصة أو مش مظبوطة. راجعها وجرّب تاني." }, { status: 400 });
   }
   const input = parsed.data;
 
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
       .eq("user_id", student.userId)
       .maybeSingle();
 
-    if (!material) return Response.json({ error: "الملف غير موجود." }, { status: 404 });
+    if (!material) return Response.json({ error: "الملف ده مش موجود." }, { status: 404 });
     if (material.text_state !== "ok" || !material.extracted_text) {
       return Response.json(
         { error: "الملف ده مش مقروء، فمفيش ملخص منه. ارفع نسخة أوضح." },
@@ -167,7 +167,7 @@ export async function POST(request: Request) {
     }
 
     return Response.json(
-      { error: "تعذر عمل الملخص. حاول مرة أخرى.", reason: reason.slice(0, 300) },
+      { error: "مقدرناش نعمل الملخص. جرّب تاني.", reason: reason.slice(0, 300) },
       { status: 502 }
     );
   }
