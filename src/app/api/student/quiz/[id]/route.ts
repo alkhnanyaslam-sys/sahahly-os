@@ -11,19 +11,24 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("start") }),
   z.object({
     action: z.literal("submit"),
-    answers: z.record(z.string(), z.number().int().min(0).max(3)),
+    // اختيار من متعدد = رقم الخيار، والسؤال المكتوب = نص إجابة الطالب.
+    answers: z.record(z.string(), z.union([z.number().int().min(0).max(3), z.string().max(5000)])),
   }),
 ]);
 
 interface PublicQuestion {
   id: number;
+  format?: string;
   question: string;
   options: string[];
 }
 interface AnswerKeyItem {
   id: number;
-  correct_index: number;
+  format?: string;
+  correct_index: number | null;
   explanation: string;
+  model_answer?: string;
+  scoring_points?: string[];
 }
 
 function sameOrigin(request: Request): boolean {
@@ -144,16 +149,23 @@ export async function POST(
   const answers = parsed.data.answers;
 
   let score = 0;
+  let mcqTotal = 0;
   const review = key.map((item) => {
     const chosen = answers[String(item.id)];
-    const correct = chosen === item.correct_index;
+    const isMcq = (item.format ?? "mcq") === "mcq";
+    if (isMcq) mcqTotal += 1;
+    const correct = isMcq && chosen === item.correct_index;
     if (correct) score += 1;
     return {
       id: item.id,
+      format: item.format ?? "mcq",
       chosen: typeof chosen === "number" ? chosen : null,
+      written: typeof chosen === "string" ? chosen : null,
       correct_index: item.correct_index,
-      is_correct: correct,
+      is_correct: isMcq ? correct : null,
       explanation: item.explanation,
+      model_answer: item.model_answer ?? "",
+      scoring_points: item.scoring_points ?? [],
     };
   });
 
@@ -174,7 +186,8 @@ export async function POST(
 
   // كل سؤال أخطأ فيه الطالب يدخل قائمة المراجعة فورًا، ثم يتباعد حسب إجاباته.
   const wrongItems = key.filter(
-    (item) => answers[String(item.id)] !== item.correct_index
+    (item): item is AnswerKeyItem & { correct_index: number } =>
+      (item.format ?? "mcq") === "mcq" && answers[String(item.id)] !== item.correct_index
   );
   if (wrongItems.length > 0) {
     const questionsById = new Map(
@@ -244,6 +257,7 @@ export async function POST(
     late,
     score,
     total: key.length,
+    mcq_total: mcqTotal,
     review,
   });
   }

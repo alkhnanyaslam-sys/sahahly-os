@@ -414,12 +414,35 @@ export async function extractRubric(
 /* توليد أسئلة الكويز                                                    */
 /* ------------------------------------------------------------------ */
 
-const quizQuestionSchema = z.object({
-  question: z.string().min(3),
-  options: z.array(z.string().min(1)).length(4),
-  correct_index: z.number().int().min(0).max(3),
-  explanation: z.string().default(""),
-});
+/**
+ * صيغة السؤال: اختيار من متعدد، أو إجابة مكتوبة يقيسها نموذج إجابة بنقاط.
+ * من 2026/2027 نصف ورقة الثانوية مقالي، فالصيغة ليست تفصيلة عرض.
+ */
+export const QUESTION_FORMATS = ["mcq", "short_answer", "long_answer", "essay"] as const;
+export type QuestionFormat = (typeof QUESTION_FORMATS)[number];
+
+const quizQuestionSchema = z
+  .object({
+    format: z.enum(QUESTION_FORMATS).default("mcq"),
+    question: z.string().min(3),
+    options: z.array(z.string().min(1)).default([]),
+    correct_index: z.number().int().min(0).max(3).nullable().default(null),
+    explanation: z.string().default(""),
+    model_answer: z.string().default(""),
+    scoring_points: z.array(z.string().min(1)).default([]),
+  })
+  .superRefine((value, ctx) => {
+    if (value.format === "mcq") {
+      if (value.options.length !== 4) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "سؤال الاختيار يحتاج ٤ خيارات." });
+      }
+      if (value.correct_index === null) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "سؤال الاختيار يحتاج إجابة صحيحة." });
+      }
+    } else if (!value.model_answer.trim() || value.scoring_points.length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "السؤال المكتوب يحتاج نموذج إجابة ونقاط تصحيح." });
+    }
+  });
 
 const quizResponseSchema = z.object({
   questions: z.array(quizQuestionSchema).min(1),
@@ -435,12 +458,15 @@ const quizJsonSchema = {
       items: {
         type: Type.OBJECT,
         properties: {
+          format: { type: Type.STRING, enum: [...QUESTION_FORMATS] },
           question: { type: Type.STRING },
           options: { type: Type.ARRAY, items: { type: Type.STRING } },
-          correct_index: { type: Type.INTEGER },
+          correct_index: { type: Type.INTEGER, nullable: true },
           explanation: { type: Type.STRING },
+          model_answer: { type: Type.STRING },
+          scoring_points: { type: Type.ARRAY, items: { type: Type.STRING } },
         },
-        required: ["question", "options", "correct_index", "explanation"],
+        required: ["format", "question", "options", "correct_index", "explanation", "model_answer", "scoring_points"],
       },
     },
   },
@@ -454,6 +480,8 @@ export interface GenerateQuizInput {
   questionCount: number;
   languageName: string;
   age: number;
+  /** الصيغ المطلوبة؛ الافتراضي اختيار من متعدد فقط. */
+  formats?: QuestionFormat[];
 }
 
 /**
@@ -464,6 +492,18 @@ export async function generateQuizQuestions(
   input: GenerateQuizInput
 ): Promise<GeneratedQuizQuestions> {
   const ai = getClient();
+  const formats = input.formats && input.formats.length > 0 ? input.formats : (["mcq"] as QuestionFormat[]);
+  const formatsText = formats
+    .map((f) =>
+      f === "mcq"
+        ? "اختيار من متعدد (mcq)"
+        : f === "short_answer"
+          ? "إجابة قصيرة مكتوبة (short_answer)"
+          : f === "long_answer"
+            ? "إجابة طويلة مكتوبة (long_answer)"
+            : "مقالي (essay)"
+    )
+    .join("، ");
   const difficultyText =
     input.difficulty === "easy" ? "سهل (أساسي)" : input.difficulty === "hard" ? "صعب (مستويات عليا)" : "متوسط";
 
@@ -481,11 +521,13 @@ export async function generateQuizQuestions(
               `عدد الأسئلة: ${input.questionCount}. المستوى: ${difficultyText}.`,
               `عمر الطالب: ${input.age} سنة، فاجعل الصياغة مناسبة له.`,
               "القواعد:",
-              "1) كل سؤال له 4 خيارات بالضبط وإجابة صحيحة واحدة فقط.",
-              "2) correct_index رقم من 0 إلى 3 يشير إلى الخيار الصحيح.",
-              "3) وزّع الإجابات الصحيحة بين الأرقام ولا تجعلها كلها في موضع واحد.",
-              "4) explanation: شرح موجز (جملة أو جملتان) لسبب صحة الإجابة.",
-              "5) تأكد من صحة المعلومات والحسابات، ولا تكرر الأسئلة.",
+              `الصيغ المطلوبة: ${formatsText}.`,
+              "1) سؤال الاختيار (mcq): ٤ خيارات بالضبط وإجابة صحيحة واحدة، وcorrect_index من 0 إلى 3.",
+              "2) السؤال المكتوب (short_answer/long_answer/essay): options مصفوفة فاضية، وcorrect_index = null.",
+              "3) لكل سؤال مكتوب: model_answer نص كامل، وscoring_points من ٢ إلى ٥ نقاط قصيرة تُمنح كل واحدة على حدة.",
+              "4) وزّع الإجابات الصحيحة بين الأرقام ولا تجعلها كلها في موضع واحد.",
+              "5) explanation: شرح موجز (جملة أو جملتان) لسبب صحة الإجابة.",
+              "6) تأكد من صحة المعلومات والحسابات، ولا تكرر الأسئلة.",
               "أعد JSON فقط وفق المخطط المحدد.",
             ]
               .filter(Boolean)

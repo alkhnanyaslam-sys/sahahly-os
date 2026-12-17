@@ -134,8 +134,13 @@ export interface QuizQuestion {
 
 export interface QuizAnswerKeyItem {
   id: number;
-  correct_index: number;
+  /** mcq أو إجابة مكتوبة (short_answer / long_answer / essay). */
+  format?: string;
+  /** null للسؤال المكتوب: يُقيَّم على نموذج الإجابة ونقاطه، لا على خيار. */
+  correct_index: number | null;
   explanation: string;
+  model_answer?: string;
+  scoring_points?: string[];
 }
 
 export interface QuizSession {
@@ -149,7 +154,7 @@ export interface QuizSession {
   time_limit_minutes: number;
   status: QuizSessionStatus;
   questions: QuizQuestion[];
-  answers: Record<string, number> | null;
+  answers: Record<string, number | string> | null;
   score: number | null;
   source: "ai" | "mistakes";
   started_at: string | null;

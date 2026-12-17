@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import AppShowcase from "@/components/AppShowcase";
+import { whatsappHref } from "@/lib/wa-link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
   ArrowLeft,
@@ -14,6 +15,7 @@ import {
   Repeat2,
   ScanLine,
   Sparkles,
+  MessageCircle,
   Users,
 } from "lucide-react";
 
@@ -78,7 +80,7 @@ export default function HomeLanding() {
   const initial = reduceMotion ? "visible" : "hidden";
 
   return (
-    <main>
+    <main className="pb-20 lg:pb-0">
       {/* ============ الهيرو: فعل واحد أساسي، وقسم الطلاب جنبه ============ */}
       <section className="aurora relative isolate overflow-hidden border-b border-line/70">
         <div className="mx-auto max-w-page px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-16">
@@ -298,6 +300,17 @@ export default function HomeLanding() {
           >
             جرّب أسبوعًا كاملًا مجانًا
           </Link>
+          <p className="mt-4">
+            <Link
+              href={whatsappHref("teacher")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-emerald-800"
+            >
+              <MessageCircle size={16} aria-hidden="true" />
+              أو اسأل على واتساب قبل ما تسجل
+            </Link>
+          </p>
         </div>
       </motion.section>
     </main>

@@ -18,12 +18,8 @@ export default function Footer() {
   return (
     <footer className="no-print w-full border-t border-line bg-white">
       <div className="mx-auto flex max-w-page flex-col items-center gap-4 px-4 py-6 sm:px-6">
-        <p
-          dir="ltr"
-          lang="en"
-          className="font-latin text-base font-semibold tracking-wide text-ink-soft"
-        >
-          {designer.credit}
+        <p className="text-base font-semibold text-ink-soft">
+          تصميم <span dir="ltr" lang="en" className="font-latin">Eslam Sherif</span>
         </p>
 
         <ul className="flex items-center gap-3" aria-label="روابط التواصل الاجتماعي">
@@ -46,12 +42,9 @@ export default function Footer() {
           })}
         </ul>
 
-        <p
-          dir="ltr"
-          lang="en"
-          className="text-center font-latin text-xs text-ink-muted"
-        >
-          {designer.copyright}
+        <p className="text-center text-xs leading-6 text-ink-muted">
+          © ٢٠٢٦ <span dir="ltr" lang="en" className="font-latin">NAZEMLY OS</span> — جميع الحقوق
+          محفوظة لـ <span dir="ltr" lang="en" className="font-latin">Eslam Sherif</span>
         </p>
       </div>
     </footer>

@@ -68,7 +68,7 @@ export default function AppShowcase() {
           </p>
         </motion.div>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-2">
+        <div className="mt-10 grid gap-10">
           {SHOTS.map((shot, index) => (
             <motion.figure
               key={shot.src}
@@ -92,7 +92,7 @@ export default function AppShowcase() {
                   height={shot.height}
                   alt={`${shot.label} — ${shot.title}`}
                   className="h-auto w-full"
-                  sizes="(min-width: 1024px) 44rem, 100vw"
+                  sizes="(min-width: 1280px) 75rem, 100vw"
                 />
               </div>
               <figcaption className="mt-4">

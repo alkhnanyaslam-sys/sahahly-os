@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { generateQuizQuestions } from "@/lib/gemini";
+import { generateQuizQuestions, QUESTION_FORMATS, type QuestionFormat } from "@/lib/gemini";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 
 export const runtime = "nodejs";
@@ -14,6 +14,7 @@ const bodySchema = z.object({
   difficulty: z.enum(["easy", "medium", "hard"]).default("medium"),
   num_questions: z.number().int().min(3).max(20),
   time_limit_minutes: z.number().int().min(1).max(120),
+  formats: z.array(z.enum(QUESTION_FORMATS)).min(1).optional(),
 });
 
 const LANGUAGE_NAMES: Record<string, string> = {
@@ -104,32 +105,6 @@ export async function POST(request: Request) {
     return Response.json({ error: "تعذر إنشاء الكويز." }, { status: 500 });
   }
 
-  const difficultyText =
-    input.difficulty === "easy"
-      ? "سهل (أساسي)"
-      : input.difficulty === "hard"
-        ? "صعب (مستويات عليا)"
-        : "متوسط";
-
-  const prompt = [
-    `أنت معلم خبير. أنشئ كويز اختيار من متعدد بلغة: ${
-      LANGUAGE_NAMES[student.studyLanguage] ?? "العربية"
-    }.`,
-    `المادة: ${input.subject}.`,
-    input.topic ? `الموضوع/الدرس: ${input.topic}.` : "",
-    `عدد الأسئلة: ${input.num_questions}. المستوى: ${difficultyText}.`,
-    `عمر الطالب: ${student.age} سنة، فاجعل الصياغة مناسبة له.`,
-    "القواعد:",
-    "1) كل سؤال له 4 خيارات بالضبط وإجابة صحيحة واحدة فقط.",
-    "2) correct_index رقم من 0 إلى 3 يشير إلى الخيار الصحيح.",
-    "3) وزّع الإجابات الصحيحة بين الأرقام ولا تجعلها كلها في موضع واحد.",
-    "4) explanation: شرح موجز (جملة أو جملتان) لسبب صحة الإجابة.",
-    "5) تأكد من صحة المعلومات والحسابات، ولا تكرر الأسئلة.",
-    "أعد JSON فقط وفق المخطط.",
-  ]
-    .filter(Boolean)
-    .join("\n");
-
   try {
     const generated = await generateQuizQuestions({
       subject: input.subject,
@@ -138,18 +113,23 @@ export async function POST(request: Request) {
       questionCount: input.num_questions,
       languageName: LANGUAGE_NAMES[student.studyLanguage] ?? "العربية",
       age: student.age,
+      formats: input.formats as QuestionFormat[] | undefined,
     });
     const items = generated.questions;
 
     const publicQuestions = items.map((q, index) => ({
       id: index + 1,
+      format: q.format,
       question: q.question,
       options: q.options,
     }));
     const answerKey = items.map((q, index) => ({
       id: index + 1,
+      format: q.format,
       correct_index: q.correct_index,
       explanation: q.explanation,
+      model_answer: q.model_answer,
+      scoring_points: q.scoring_points,
     }));
 
     const { error: keyError } = await admin
