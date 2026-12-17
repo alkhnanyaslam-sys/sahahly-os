@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   CheckCircle2,
+  FileText,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -16,22 +17,28 @@ import { cn, toArabicDigits } from "@/lib/utils";
 
 interface Question {
   id: number;
+  format?: string;
   question: string;
   options: string[];
 }
 
 interface ReviewItem {
   id: number;
+  format?: string;
   chosen: number | null;
-  correct_index: number;
-  is_correct: boolean;
+  written?: string | null;
+  correct_index: number | null;
+  is_correct: boolean | null;
   explanation: string;
+  model_answer?: string;
+  scoring_points?: string[];
 }
 
 interface Result {
   late: boolean;
   score: number;
   total: number;
+  mcq_total?: number;
   review: ReviewItem[];
 }
 
@@ -52,11 +59,13 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   const [error, setError] = useState<string | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [subject, setSubject] = useState("");
-  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [answers, setAnswers] = useState<Record<string, number | string>>({});
   const [index, setIndex] = useState(0);
   const [remaining, setRemaining] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [hit, setHit] = useState<Record<string, number[]>>({});
+  const [savedMarks, setSavedMarks] = useState<Record<string, boolean>>({});
 
   const endAtRef = useRef<number>(0);
   const submittedRef = useRef(false);
@@ -97,7 +106,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
 
         try {
           const saved = window.localStorage.getItem(storageKey);
-          if (saved) setAnswers(JSON.parse(saved) as Record<string, number>);
+          if (saved) setAnswers(JSON.parse(saved) as Record<string, number | string>);
         } catch {
           // التخزين المحلي غير متاح؛ نتجاهله.
         }
@@ -171,7 +180,49 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
     });
   }
 
-  const answered = useMemo(() => Object.keys(answers).length, [answers]);
+  function writeAnswer(questionId: number, text: string) {
+    setAnswers((prev) => {
+      const next = { ...prev, [String(questionId)]: text };
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // لا شيء.
+      }
+      return next;
+    });
+  }
+
+  function togglePoint(questionId: number, pointIndex: number) {
+    const key = String(questionId);
+    setHit((prev) => {
+      const current = prev[key] ?? [];
+      const next = current.includes(pointIndex)
+        ? current.filter((i) => i !== pointIndex)
+        : [...current, pointIndex];
+      return { ...prev, [key]: next };
+    });
+  }
+
+  async function saveSelfMark(questionId: number, total: number) {
+    const key = String(questionId);
+    const hitPoints = hit[key] ?? [];
+    const missed = Array.from({ length: total }, (_, i) => i).filter((i) => !hitPoints.includes(i));
+    try {
+      const res = await fetch(`/api/student/quiz/${id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "self-mark", question_id: questionId, missed }),
+      });
+      if (res.ok) setSavedMarks((prev) => ({ ...prev, [key]: true }));
+    } catch {
+      // الخطأ بيظهر في زر الحفظ لو فشل.
+    }
+  }
+
+  const answered = useMemo(
+    () => Object.keys(answers).filter((key) => !key.includes(":")).length,
+    [answers]
+  );
 
   if (loading) {
     return (
@@ -214,7 +265,11 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           </p>
           <p className="mt-2 text-5xl font-bold text-sky-700">{toArabicDigits(percent)}%</p>
           <p className="mt-1 text-ink-soft">
-            {toArabicDigits(result.score)} من {toArabicDigits(result.total)} إجابة صحيحة
+            {toArabicDigits(result.score)} من {toArabicDigits(result.mcq_total ?? result.total)} إجابة
+            اختيار من متعدد
+            {result.total > (result.mcq_total ?? result.total)
+              ? ` · و${toArabicDigits(result.total - (result.mcq_total ?? result.total))} سؤال مكتوب تقيّمه بنفسك`
+              : ""}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link href="/student/quiz/new" className="btn-student px-5 py-2.5">
@@ -240,7 +295,9 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                 className="card p-4"
               >
                 <div className="flex items-start gap-2">
-                  {r.is_correct ? (
+                  {r.format && r.format !== "mcq" ? (
+                    <FileText size={20} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
+                  ) : r.is_correct ? (
                     <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-success-600" aria-hidden="true" />
                   ) : (
                     <XCircle size={20} className="mt-0.5 shrink-0 text-danger-600" aria-hidden="true" />
@@ -249,6 +306,57 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                     {toArabicDigits(i + 1)}. {q.question}
                   </p>
                 </div>
+                {r.format && r.format !== "mcq" ? (
+                  <div className="mt-3">
+                    <p className="text-xs font-bold text-ink-muted">إجابتك</p>
+                    <p className="mt-1 whitespace-pre-wrap rounded-lg border border-line px-3 py-2 text-sm leading-7 text-ink-soft">
+                      {r.written && r.written.trim() ? r.written : "لم تكتب إجابة."}
+                    </p>
+
+                    <p className="mt-3 text-xs font-bold text-emerald-800">نموذج الإجابة</p>
+                    <p className="mt-1 whitespace-pre-wrap rounded-lg bg-emerald-50 px-3 py-2 text-sm leading-7 text-ink-soft">
+                      {r.model_answer}
+                    </p>
+
+                    <p className="mt-3 text-xs font-bold text-ink">
+                      علّم النقاط اللي إجابتك غطتها، نقطة نقطة
+                    </p>
+                    <ul className="mt-2 space-y-1.5">
+                      {(r.scoring_points ?? []).map((point, pi) => {
+                        const checked = (hit[String(q.id)] ?? []).includes(pi);
+                        return (
+                          <li key={pi}>
+                            <button
+                              type="button"
+                              onClick={() => togglePoint(q.id, pi)}
+                              aria-pressed={checked}
+                              className={cn(
+                                "flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-right text-sm transition-colors",
+                                checked
+                                  ? "border-success-600 bg-success-50 text-success-700"
+                                  : "border-line bg-white text-ink-soft hover:bg-surface-muted"
+                              )}
+                            >
+                              {checked ? (
+                                <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                              ) : (
+                                <span className="mt-0.5 size-4 shrink-0 rounded-full border border-line" aria-hidden="true" />
+                              )}
+                              <span>{point}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={() => void saveSelfMark(q.id, (r.scoring_points ?? []).length)}
+                      className="btn-student mt-3 w-full py-2.5"
+                    >
+                      {savedMarks[String(q.id)] ? "تم حفظ تقييمك" : "احفظ تقييمي"}
+                    </button>
+                  </div>
+                ) : (
                 <ul className="mt-3 space-y-1.5">
                   {q.options.map((opt, oi) => (
                     <li
@@ -266,7 +374,8 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                     </li>
                   ))}
                 </ul>
-                {r.chosen === null ? (
+                )}
+                {r.chosen === null && (!r.format || r.format === "mcq") ? (
                   <p className="mt-2 text-xs font-semibold text-warning-700">لم تجب عن هذا السؤال.</p>
                 ) : null}
                 {r.explanation ? (
@@ -331,6 +440,20 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             السؤال {toArabicDigits(index + 1)} من {toArabicDigits(questions.length)}
           </p>
           <h1 className="mt-2 text-lg font-bold leading-8 text-ink">{q.question}</h1>
+          {q.format && q.format !== "mcq" ? (
+            <div className="mt-4">
+              <p className="text-xs font-semibold text-emerald-800">
+                سؤال مكتوب — اكتب إجابتك، وبعد التسليم هتشوف نموذج الإجابة وتقيّم نفسك بنقاطه.
+              </p>
+              <textarea
+                value={typeof answers[String(q.id)] === "string" ? (answers[String(q.id)] as string) : ""}
+                onChange={(event) => writeAnswer(q.id, event.target.value)}
+                rows={7}
+                placeholder="اكتب إجابتك هنا..."
+                className="input mt-2 resize-y leading-7"
+              />
+            </div>
+          ) : (
           <div className="mt-4 space-y-2.5">
             {q.options.map((opt, oi) => {
               const selected = answers[String(q.id)] === oi;
@@ -360,6 +483,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
               );
             })}
           </div>
+          )}
         </motion.section>
       </AnimatePresence>
 

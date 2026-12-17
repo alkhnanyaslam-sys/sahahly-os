@@ -10,6 +10,11 @@ const GRACE_MS = 15_000;
 const bodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("start") }),
   z.object({
+    action: z.literal("self-mark"),
+    question_id: z.number().int().min(1),
+    missed: z.array(z.number().int().min(0).max(20)).max(20),
+  }),
+  z.object({
     action: z.literal("submit"),
     // اختيار من متعدد = رقم الخيار، والسؤال المكتوب = نص إجابة الطالب.
     answers: z.record(z.string(), z.union([z.number().int().min(0).max(3), z.string().max(5000)])),
@@ -125,6 +130,29 @@ export async function POST(
       { error: "لا يمكن بدء هذا الكويز.", status: session.status },
       { status: 409 }
     );
+  }
+
+  // تقييم الطالب لنفسه في سؤال مكتوب: يُحفظ مع إجاباته في نفس الصف.
+  if (parsed.data.action === "self-mark") {
+    const { data: row } = await admin
+      .from("quiz_sessions")
+      .select("answers")
+      .eq("id", session.id)
+      .eq("user_id", student.userId)
+      .maybeSingle();
+
+    const existing = (row?.answers ?? {}) as Record<string, number | string>;
+    const key = `self:${parsed.data.question_id}`;
+    const { error: markError } = await admin
+      .from("quiz_sessions")
+      .update({ answers: { ...existing, [key]: JSON.stringify(parsed.data.missed) } })
+      .eq("id", session.id)
+      .eq("user_id", student.userId);
+
+    if (markError) {
+      return Response.json({ error: "تعذر حفظ التقييم." }, { status: 500 });
+    }
+    return Response.json({ ok: true, missed: parsed.data.missed });
   }
 
   // submit
