@@ -12,6 +12,7 @@ import {
   UserRoundX,
 } from "lucide-react";
 import type { AttendanceStatus } from "@/types/database";
+import { formatNumber, formatPercentValue, formatShortDate } from "@/lib/utils";
 
 type AttendanceCounts = Record<AttendanceStatus, number>;
 
@@ -42,18 +43,6 @@ interface StudentReportsProps {
   };
 }
 
-function arabicNumber(value: number) {
-  return new Intl.NumberFormat("ar-EG").format(value);
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("ar-EG", {
-    day: "numeric",
-    month: "short",
-    timeZone: "Africa/Cairo",
-  }).format(new Date(value));
-}
-
 function attendanceRate(row: StudentReportRow) {
   if (row.totalSessions === 0) return null;
   const attended = row.attendance.present + row.attendance.late + row.attendance.makeup_session;
@@ -81,10 +70,10 @@ export default function StudentReports({
   return (
     <>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="ملخص الشهر">
-        <SummaryCard icon={UserRound} label="إجمالي الطلاب" value={arabicNumber(totals.students)} tone="sky" />
-        <SummaryCard icon={CheckCircle2} label="حالات الحضور المسجلة" value={arabicNumber(totals.present)} tone="green" />
-        <SummaryCard icon={UserRoundX} label="حالات الغياب المسجلة" value={arabicNumber(totals.absent)} tone="rose" />
-        <SummaryCard icon={FileText} label="أوراق إجابة هذا الشهر" value={arabicNumber(totals.papers)} tone="violet" />
+        <SummaryCard icon={UserRound} label="إجمالي الطلاب" value={formatNumber(totals.students)} tone="sky" />
+        <SummaryCard icon={CheckCircle2} label="حالات الحضور المسجلة" value={formatNumber(totals.present)} tone="green" />
+        <SummaryCard icon={UserRoundX} label="حالات الغياب المسجلة" value={formatNumber(totals.absent)} tone="rose" />
+        <SummaryCard icon={FileText} label="أوراق إجابة هذا الشهر" value={formatNumber(totals.papers)} tone="violet" />
       </section>
 
       <section className="card overflow-hidden">
@@ -114,7 +103,7 @@ export default function StudentReports({
             />
           </label>
           <p className="text-xs text-ink-muted">
-            {arabicNumber(filteredRows.length)} من {arabicNumber(rows.length)} طالب · {currentMonthLabel}
+            {formatNumber(filteredRows.length)} من {formatNumber(rows.length)} طالب · {currentMonthLabel}
           </p>
         </div>
 
@@ -144,10 +133,10 @@ export default function StudentReports({
                           {!row.isActive ? " · غير نشط" : ""}
                         </span>
                       </td>
-                      <td className="font-semibold text-success-700">{arabicNumber(row.attendance.present)}</td>
-                      <td className="font-semibold text-danger-700">{arabicNumber(row.attendance.absent)}</td>
-                      <td>{arabicNumber(row.attendance.late)}</td>
-                      <td>{arabicNumber(row.attendance.makeup_session)}</td>
+                      <td className="font-semibold text-success-700">{formatNumber(row.attendance.present)}</td>
+                      <td className="font-semibold text-danger-700">{formatNumber(row.attendance.absent)}</td>
+                      <td>{formatNumber(row.attendance.late)}</td>
+                      <td>{formatNumber(row.attendance.makeup_session)}</td>
                       <td>
                         {rate === null ? (
                           <span className="text-xs text-ink-muted">لا توجد سجلات</span>
@@ -157,7 +146,7 @@ export default function StudentReports({
                               <span className="block h-full rounded-full bg-sky-600" style={{ width: `${rate}%` }} />
                             </span>
                             <span className="text-xs font-semibold text-ink-soft">
-                              {arabicNumber(rate)}٪
+                              {formatPercentValue(rate)}
                             </span>
                           </span>
                         )}
@@ -178,7 +167,7 @@ export default function StudentReports({
                             ) : (
                               <span className="text-sm font-semibold text-ink-soft">{row.paper.title}</span>
                             )}
-                            <span className="text-xs text-ink-muted">{formatDate(row.paper.submittedAt)}</span>
+                            <span className="text-xs text-ink-muted">{formatShortDate(row.paper.submittedAt)}</span>
                           </div>
                         ) : (
                           <span className="text-xs text-ink-muted">لا توجد ورقة هذا الشهر</span>

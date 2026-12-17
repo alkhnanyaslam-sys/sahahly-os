@@ -11,7 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { cn, toArabicDigits } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 
 interface ExamQuestion {
   number: number;
@@ -295,7 +295,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               disabled={loading}
             />
             <p className="mt-1 text-xs text-ink-muted">
-              {toArabicDigits(sourceText.length)} / {toArabicDigits(MAX_TEXT_LENGTH)} حرف
+              {formatNumber(sourceText.length)} / {formatNumber(MAX_TEXT_LENGTH)} حرف
             </p>
           </div>
 
@@ -428,7 +428,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
 
           <div className="space-y-4 p-5">
             <p className="text-sm font-semibold text-ink-soft">
-              الدرجة الكلية للنموذج: {toArabicDigits(totalMarks(activeModel))}
+              الدرجة الكلية للنموذج: {formatNumber(totalMarks(activeModel))}
             </p>
 
             {activeModel.questions.map((question) => (
@@ -438,9 +438,9 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               >
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="font-bold text-sky-700">
-                    السؤال {toArabicDigits(question.number)}
+                    السؤال {formatNumber(question.number)}
                   </h3>
-                  <span className="badge-sky">{toArabicDigits(question.marks)} درجة</span>
+                  <span className="badge-sky">{formatNumber(question.marks)} درجة</span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-ink">{question.text}</p>
 

@@ -9,7 +9,7 @@ import {
   Loader2,
   Wallet,
 } from "lucide-react";
-import { cn, currentMonthKey } from "@/lib/utils";
+import { cn, currentMonthKey, formatNumber } from "@/lib/utils";
 
 export interface AttendanceGroupOption {
   id: string;
@@ -458,7 +458,7 @@ export default function AttendanceScanner({
         <div className="card">
           <div className="flex items-center justify-between border-b border-line px-5 py-3">
             <h2 className="text-base font-bold text-ink">آخر من سُجّل حضورهم</h2>
-            <span className="badge-sky">اليوم: {todayCount}</span>
+            <span className="badge-sky">اليوم: {formatNumber(todayCount)}</span>
           </div>
           {recent.length > 0 ? (
             <ul className="divide-y divide-line">

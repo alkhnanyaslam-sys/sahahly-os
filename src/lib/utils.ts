@@ -80,6 +80,62 @@ export function todayKey(date: Date = new Date()): string {
   }).format(date);
 }
 
+/* ------------------------------------------------------------------ */
+/* تنسيق موحّد للأرقام والتواريخ — تُستخدم في كل الشاشات                */
+/* ------------------------------------------------------------------ */
+
+const AR_LOCALE = "ar-EG";
+const CAIRO_TIME_ZONE = "Africa/Cairo";
+
+/**
+ * أي عدد يظهر في الواجهة: فواصل آلاف وأرقام عربية.
+ * formatNumber(1250) -> ١٬٢٥٠
+ */
+export function formatNumber(
+  value: number,
+  options?: { maximumFractionDigits?: number }
+): string {
+  if (!Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat(AR_LOCALE, {
+    maximumFractionDigits: options?.maximumFractionDigits ?? 0,
+  }).format(value);
+}
+
+/** نسبة مئوية جاهزة للعرض: 50 -> ٥٠٪ */
+export function formatPercentValue(value: number): string {
+  if (!Number.isFinite(value)) return "—";
+  return `${formatNumber(value, { maximumFractionDigits: 1 })}٪`;
+}
+
+/** درجة أو متوسط: خانة عشرية واحدة عند الحاجة، وشرطة عند غياب القيمة. */
+export function formatScore(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  return formatNumber(value, { maximumFractionDigits: 1 });
+}
+
+/** مفتاح شهر YYYY-MM إلى اسم الشهر: 2026-12 -> ديسمبر ٢٠٢٦ */
+export function formatMonthLabel(monthKey: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
+  if (!match) return monthKey;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
+  return new Intl.DateTimeFormat(AR_LOCALE, {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+/** تاريخ قصير: ٢٠ ديسمبر */
+export function formatShortDate(date: string | Date): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat(AR_LOCALE, {
+    day: "numeric",
+    month: "short",
+    timeZone: CAIRO_TIME_ZONE,
+  }).format(d);
+}
+
 /**
  * تنظيف رقم هاتف مصري وتحويله لصيغة دولية بدون علامة + (مثال: 201012345678).
  * يعيد null إذا كان الرقم غير صالح.

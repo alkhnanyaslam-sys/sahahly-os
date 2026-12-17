@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Activity, Clock3, Fingerprint, Globe2, ShieldAlert } from "lucide-react";
 import { requireSuperAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
+import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "الأمان والسجل",
@@ -16,16 +17,6 @@ type LoginAuditRow = {
   ip_address: string | null;
   user_agent: string | null;
 };
-
-function formatDateTime(value: string): string {
-  const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) return "—";
-
-  return new Intl.DateTimeFormat("ar-EG", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(timestamp);
-}
 
 function browserLabel(userAgent: string | null): string {
   if (!userAgent) return "متصفح غير معروف";
@@ -139,7 +130,7 @@ export default async function OwnerSecurityPage() {
         />
         <Metric
           label="محاولات دخول فاشلة"
-          value={failureResult.error ? "—" : (failureResult.count ?? 0).toLocaleString("ar-EG")}
+          value={failureResult.error ? "—" : formatNumber(failureResult.count ?? 0)}
           detail="خلال آخر 15 دقيقة"
           icon={Activity}
         />
@@ -181,7 +172,7 @@ export default async function OwnerSecurityPage() {
                             : "bg-[#fff1f0] text-[#a3322b]"
                         }`}>{label}</span>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-[#52647c]">{formatDateTime(event.created_at)}</td>
+                      <td className="whitespace-nowrap px-4 py-4 text-[#52647c]">{formatDateTimeAr(event.created_at)}</td>
                       <td dir="ltr" className="px-4 py-4 text-left font-mono text-xs text-[#52647c]">{event.ip_address || "—"}</td>
                       <td className="px-5 py-4">
                         <span className="inline-flex items-center gap-2 text-[#52647c]">

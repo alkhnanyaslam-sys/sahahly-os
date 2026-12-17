@@ -14,7 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { AlertTriangle } from "lucide-react";
-import { toArabicDigits } from "@/lib/utils";
+import { formatNumber, formatPercentValue } from "@/lib/utils";
 
 export interface AssessmentAveragePoint {
   id: string;
@@ -98,12 +98,12 @@ export default function AnalyticsCharts({
                 <XAxis dataKey="name" tick={{ fill: AXIS, fontSize: 12 }} stroke={GRID} />
                 <YAxis
                   domain={[0, 100]}
-                  unit="%"
+                  unit="٪"
                   tick={{ fill: AXIS, fontSize: 12 }}
                   stroke={GRID}
                 />
                 <Tooltip
-                  formatter={(value: number) => [`${value}%`, "المتوسط"]}
+                  formatter={(value: number) => [formatPercentValue(value), "المتوسط"]}
                   labelFormatter={(_label, payload) =>
                     payload?.[0]?.payload?.fullTitle ?? ""
                   }
@@ -132,7 +132,7 @@ export default function AnalyticsCharts({
           <div>
             <h2 className="text-lg font-bold text-ink">نقاط الضعف في: {selectedTitle}</h2>
             <p className="mt-1 text-sm text-ink-muted">
-              محسوبة من {toArabicDigits(approvedCount)} ورقة معتمدة.
+              محسوبة من {formatNumber(approvedCount)} ورقة معتمدة.
             </p>
           </div>
           <div>
@@ -176,7 +176,7 @@ export default function AnalyticsCharts({
                       <XAxis
                         type="number"
                         domain={[0, 100]}
-                        unit="%"
+                        unit="٪"
                         tick={{ fill: AXIS, fontSize: 12 }}
                         stroke={GRID}
                       />
@@ -188,7 +188,7 @@ export default function AnalyticsCharts({
                         stroke={GRID}
                       />
                       <Tooltip
-                        formatter={(value: number) => [`${value}%`, "نسبة الخطأ"]}
+                        formatter={(value: number) => [formatPercentValue(value), "نسبة الخطأ"]}
                         labelFormatter={(_label, payload) =>
                           payload?.[0]?.payload?.fullName ?? ""
                         }
@@ -207,13 +207,13 @@ export default function AnalyticsCharts({
                 </div>
               ) : (
                 <p className="rounded-lg border border-line bg-surface-muted px-4 py-8 text-center text-sm text-ink-muted">
-                  لا توجد دروس تجاوزت نسبة الخطأ فيها 50%.
+                  لا توجد دروس تجاوزت نسبة الخطأ فيها {formatPercentValue(50)}.
                 </p>
               )}
             </div>
 
             <div>
-              <h3 className="mb-3 text-base font-bold text-ink">أسئلة أخطأ فيها أكثر من 50%</h3>
+              <h3 className="mb-3 text-base font-bold text-ink">أسئلة أخطأ فيها أكثر من {formatPercentValue(50)}</h3>
               {weakQuestions.length > 0 ? (
                 <ul className="space-y-2">
                   {weakQuestions.map((question) => (
@@ -228,15 +228,15 @@ export default function AnalyticsCharts({
                       />
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-ink">
-                          السؤال {toArabicDigits(question.question_number)}
+                          السؤال {formatNumber(question.question_number)}
                           {question.topic ? (
                             <span className="font-semibold text-ink-soft"> · {question.topic}</span>
                           ) : null}
                         </p>
                         <p className="text-sm text-ink-soft">
-                          أخطأ فيه {toArabicDigits(question.wrong)} من{" "}
-                          {toArabicDigits(question.total)} طالب (
-                          {toArabicDigits(question.wrong_percent)}%)
+                          أخطأ فيه {formatNumber(question.wrong)} من{" "}
+                          {formatNumber(question.total)} طالب (
+                          {formatPercentValue(question.wrong_percent)})
                         </p>
                       </div>
                     </li>
@@ -244,7 +244,7 @@ export default function AnalyticsCharts({
                 </ul>
               ) : (
                 <p className="rounded-lg border border-line bg-surface-muted px-4 py-8 text-center text-sm text-ink-muted">
-                  لا توجد أسئلة تجاوزت نسبة الخطأ فيها 50%.
+                  لا توجد أسئلة تجاوزت نسبة الخطأ فيها {formatPercentValue(50)}.
                 </p>
               )}
             </div>

@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
-import { currentMonthKey, toArabicDigits } from "@/lib/utils";
+import { currentMonthKey, formatMonthLabel } from "@/lib/utils";
 import { monthKeySchema } from "@/lib/validation";
 import StudentReports, {
   type StudentReportRow,
@@ -26,15 +26,6 @@ function getMonthRange(month: string) {
   const start = new Date(Date.UTC(year, monthNumber - 1, 1));
   const end = new Date(Date.UTC(year, monthNumber, 1));
   return { start: start.toISOString(), end: end.toISOString() };
-}
-
-function formatMonth(month: string) {
-  const date = new Date(`${month}-01T00:00:00.000Z`);
-  return new Intl.DateTimeFormat("ar-EG", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
 }
 
 export default async function StudentReportsPage({
@@ -205,7 +196,7 @@ export default async function StudentReportsPage({
 
       <StudentReports
         month={month}
-        monthLabel={formatMonth(month)}
+        monthLabel={formatMonthLabel(month)}
         rows={rows}
         totals={{
           students: rows.length,
@@ -213,7 +204,7 @@ export default async function StudentReportsPage({
           absent: totalAbsent,
           papers: paperCount,
         }}
-        currentMonthLabel={toArabicDigits(month)}
+        currentMonthLabel={formatMonthLabel(month)}
       />
     </div>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Activity, FileCheck2, Users, GraduationCap } from "lucide-react";
 import { requireSuperAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
+import { formatDateAr, formatNumber } from "@/lib/utils";
 import { TeacherTable } from "./teacher-table";
 
 export const metadata: Metadata = {
@@ -9,13 +10,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-function formatDate(value: string): string {
-  const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) return "—";
-
-  return new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" }).format(timestamp);
-}
 
 function MetricCard({
   label,
@@ -71,7 +65,7 @@ export default async function OwnerDashboardPage() {
     subject: teacher.subject,
     phone: teacher.phone,
     subscriptionStatus: teacher.subscription_status,
-    createdAtLabel: formatDate(teacher.created_at),
+    createdAtLabel: formatDateAr(teacher.created_at),
   }));
 
   return (
@@ -102,19 +96,19 @@ export default async function OwnerDashboardPage() {
       <section aria-label="مؤشرات المنصة" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <MetricCard
           label="المدرسون"
-          value={teachersCount.error ? "—" : (teachersCount.count ?? 0).toLocaleString("ar-EG")}
+          value={teachersCount.error ? "—" : formatNumber(teachersCount.count ?? 0)}
           detail="إجمالي حسابات المدرسين"
           icon={Users}
         />
         <MetricCard
           label="الطلاب"
-          value={studentsCount.error ? "—" : (studentsCount.count ?? 0).toLocaleString("ar-EG")}
+          value={studentsCount.error ? "—" : formatNumber(studentsCount.count ?? 0)}
           detail="إجمالي سجلات الطلاب"
           icon={GraduationCap}
         />
         <MetricCard
           label="أوراق التصحيح"
-          value={submissionsCount.error ? "—" : (submissionsCount.count ?? 0).toLocaleString("ar-EG")}
+          value={submissionsCount.error ? "—" : formatNumber(submissionsCount.count ?? 0)}
           detail="إجمالي عمليات التسليم"
           icon={FileCheck2}
         />

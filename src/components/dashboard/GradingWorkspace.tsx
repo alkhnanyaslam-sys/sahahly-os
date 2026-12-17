@@ -11,7 +11,7 @@ import {
   Loader2,
   Send,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatNumber, formatScore } from "@/lib/utils";
 import type { BoundingBox, SubmissionStatus } from "@/types/database";
 
 export interface WorkspaceGrade {
@@ -247,8 +247,8 @@ export default function GradingWorkspace({
           <div className="text-center">
             <p className="text-xs font-semibold text-ink-muted">الدرجة</p>
             <p className="text-2xl font-bold text-sky-700">
-              {displayTotal}
-              <span className="text-base font-semibold text-ink-muted"> / {totalMarks}</span>
+              {formatScore(displayTotal)}
+              <span className="text-base font-semibold text-ink-muted"> / {formatNumber(totalMarks)}</span>
             </p>
           </div>
         </div>
@@ -271,7 +271,7 @@ export default function GradingWorkspace({
                   <ChevronRight size={16} aria-hidden="true" />
                 </button>
                 <span className="text-sm font-semibold text-ink-soft">
-                  {pageIndex + 1} / {pages.length}
+                  {formatNumber(pageIndex + 1)} / {formatNumber(pages.length)}
                 </span>
                 <button
                   type="button"
@@ -316,7 +316,7 @@ export default function GradingWorkspace({
                       key={grade.question_number}
                       type="button"
                       onClick={() => setActiveQuestion(grade.question_number)}
-                      aria-label={`السؤال ${grade.question_number}`}
+                      aria-label={`السؤال ${formatNumber(grade.question_number)}`}
                       className={cn(
                         "absolute rounded-md border-2 transition-shadow",
                         color.box,
@@ -336,7 +336,7 @@ export default function GradingWorkspace({
                         )}
                       >
                         {awarded >= grade.max_mark ? "✓" : awarded <= 0 ? "✗" : "~"}{" "}
-                        {awarded}/{grade.max_mark}
+                        {formatScore(awarded)}/{formatNumber(grade.max_mark)}
                       </span>
                     </button>
                   );
@@ -535,7 +535,7 @@ const QuestionGradeCard = memo(function QuestionGradeCard({
               invalid ? "border-danger-600 focus:border-danger-600" : ""
             )}
           />
-          <span className="text-sm font-semibold text-ink-muted">/ {grade.max_mark}</span>
+          <span className="text-sm font-semibold text-ink-muted">/ {formatNumber(grade.max_mark)}</span>
         </div>
       </div>
 

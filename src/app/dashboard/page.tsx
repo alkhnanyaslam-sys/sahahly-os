@@ -8,7 +8,14 @@ import {
 } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hasPermission, requirePermission } from "@/lib/auth";
-import { currentMonthKey, formatEGP, formatDateTimeAr } from "@/lib/utils";
+import {
+  currentMonthKey,
+  formatDateTimeAr,
+  formatEGP,
+  formatMonthLabel,
+  formatNumber,
+  formatScore,
+} from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -133,7 +140,7 @@ export default async function DashboardPage() {
           <KpiCard
             icon={Users}
             label="الطلاب النشطون"
-            value={String(studentsCount)}
+            value={formatNumber(studentsCount)}
           />
         ) : null}
         {canReview ? (
@@ -147,7 +154,7 @@ export default async function DashboardPage() {
           <KpiCard
             icon={GraduationCap}
             label="متوسط درجات آخر امتحان"
-            value={averageScore !== null ? String(averageScore) : "—"}
+            value={formatScore(averageScore)}
             hint={latestAssessment?.title}
           />
         ) : null}
@@ -156,7 +163,7 @@ export default async function DashboardPage() {
             icon={Wallet}
             label="تحصيل الشهر الحالي"
             value={formatEGP(monthlyTotal)}
-            hint={`شهر ${month}`}
+            hint={formatMonthLabel(month)}
           />
         ) : null}
       </section>
@@ -192,7 +199,7 @@ export default async function DashboardPage() {
                         {studentNames.get(item.student_id) ?? "—"}
                       </td>
                       <td>{assessmentTitles.get(item.assessment_id) ?? "—"}</td>
-                      <td>{item.ai_score ?? "—"}</td>
+                      <td>{formatScore(item.ai_score)}</td>
                       <td>{formatDateTimeAr(item.submitted_at)}</td>
                       <td className="text-left">
                         <Link

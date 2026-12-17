@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
-import { percent } from "@/lib/utils";
+import { formatPercentValue, percent } from "@/lib/utils";
 import AnalyticsCharts, {
   type AssessmentAveragePoint,
   type WeakQuestion,
@@ -168,7 +168,7 @@ export default async function AnalyticsPage({
         <h1 className="text-2xl font-bold text-ink">تحليل نقاط الضعف</h1>
         <p className="mt-1 text-sm text-ink-muted">
           يعتمد التحليل على الأوراق المعتمدة فقط. السؤال يُعد ضعيفًا إذا أخطأ فيه أكثر من{" "}
-          {WEAKNESS_THRESHOLD_PERCENT}% من الطلاب.
+          {formatPercentValue(WEAKNESS_THRESHOLD_PERCENT)} من الطلاب.
         </p>
       </header>
 
