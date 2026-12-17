@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
 import { summarizeMaterial } from "@/lib/gemini";
+import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -80,9 +81,9 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true, summary });
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+    logAiError("material-summary", error);
     return Response.json(
-      { error: "مقدرناش نعمل الملخص. جرّب تاني.", reason: reason.slice(0, 200) },
+      { error: "مقدرناش نعمل الملخص. جرّب تاني.", code: aiErrorCode(error) },
       { status: 502 }
     );
   }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BookOpenCheck, Loader2, Printer, Sparkles } from "lucide-react";
+import { friendlyClientError } from "@/lib/ai-errors";
 
 export default function MaterialSummaryActions({
   materialId,
@@ -29,7 +30,7 @@ export default function MaterialSummaryActions({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(json?.reason ?? json?.error ?? "مقدرناش نعمل الملخص.");
+        setError(friendlyClientError(json?.reason ?? json?.error, "مقدرناش نعمل الملخص. جرّب تاني."));
         return;
       }
       router.refresh();
@@ -57,7 +58,7 @@ export default function MaterialSummaryActions({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(json?.reason ?? json?.error ?? "مقدرناش نجهّز الأسئلة.");
+        setError(friendlyClientError(json?.reason ?? json?.error, "مقدرناش نجهّز الأسئلة. جرّب تاني."));
         return;
       }
       router.push(`/student/quiz/${json.session_id}`);

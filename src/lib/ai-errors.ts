@@ -1,0 +1,85 @@
+/**
+ * رسالة الخطأ التي يراها المستخدم حين تفشل خدمة الموديل.
+ *
+ * الأخطاء الراجعة من خدمة الموديل نصوص إنجليزية فيها JSON وكود حالة
+ * (مثل `{"code":503,"status":"UNAVAILABLE"}`). هذه النصوص تُسجَّل في اللوج
+ * فقط، والمستخدم يقرأ جملة عربية قصيرة تقول له ماذا يفعل.
+ *
+ * الملف لا يستورد شيئًا من السيرفر، فيصلح للاستخدام في المتصفح أيضًا
+ * كخط دفاع ثانٍ أمام أي رد تقني يصل من الشبكة.
+ */
+
+export type AiErrorCode = "busy" | "rate" | "timeout" | "unknown";
+
+const MESSAGES: Record<AiErrorCode, string> = {
+  busy: "السيرفر مشغول شوية دلوقتي، جرّب تاني بعد دقيقة.",
+  rate: "الخدمة مشغولة ومش قادرة تستقبل طلبات دلوقتي. جرّب تاني بعد شوية.",
+  timeout: "الخدمة واخدة وقت أكتر من المتوقع. جرّب تاني.",
+  unknown: "حصلت مشكلة، جرّب تاني.",
+};
+
+/** نص الخطأ كما هو: رسالة الخطأ فقط، بلا stack (الـ stack إنجليزي دائمًا). */
+function rawText(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error) ?? String(error);
+  } catch {
+    return String(error);
+  }
+}
+
+/** التصنيف من نص الخطأ الخام، لا من نوعه. */
+export function aiErrorCode(error: unknown): AiErrorCode {
+  const raw = rawText(error).toLowerCase();
+  if (/503|unavailable|high demand|overloaded|over capacity|spikes in demand|service unavailable/.test(raw)) {
+    return "busy";
+  }
+  if (/429|resource_exhausted|quota|rate limit|too many requests/.test(raw)) return "rate";
+  if (/504|deadline|timeout|timed out|etimedout|aborted|abort/.test(raw)) return "timeout";
+  return "unknown";
+}
+
+/** هل النص جملة عربية كتبناها نحن، أم رسالة تقنية من خدمة خارجية؟ */
+function isOurOwnSentence(text: string): boolean {
+  if (!/[\u0600-\u06FF]/.test(text)) return false;
+  if (/[{}<>[\]"]/.test(text)) return false;
+  if (/[A-Za-z]{4,}/.test(text)) return false;
+  return text.trim().length > 0 && text.trim().length <= 160;
+}
+
+/**
+ * الرسالة التي تُعرض للمستخدم. أي نص تقني لا يخرج من هنا أبدًا،
+ * ورسالتنا العربية (لو كانت هي سبب الفشل) تخرج كما هي.
+ */
+export function aiErrorMessage(error: unknown, fallback?: string): string {
+  const raw = rawText(error);
+  if (isOurOwnSentence(raw)) return raw.trim();
+  const code = aiErrorCode(error);
+  if (code !== "unknown") return MESSAGES[code];
+  return fallback ?? MESSAGES.unknown;
+}
+
+/** هل النص الذي وصل من الشبكة تقني ويجب ألا يُعرض؟ */
+export function looksTechnical(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  if (/[{}]/.test(trimmed)) return true;
+  if (/"(code|status|message|error)"\s*:/.test(trimmed)) return true;
+  const latin = trimmed.match(/[A-Za-z]/g)?.length ?? 0;
+  const arabic = trimmed.match(/[\u0600-\u06FF]/g)?.length ?? 0;
+  return latin > arabic;
+}
+
+/** نص الشبكة كما يظهر للمستخدم: عربي إن كان عربيًا، وإلا رسالة عامة. */
+export function friendlyClientError(text: string | undefined | null, fallback: string): string {
+  if (!text || looksTechnical(text)) return fallback;
+  return text;
+}
+
+/** تسجيل الخطأ الحقيقي في اللوج فقط. */
+export function logAiError(scope: string, error: unknown): void {
+  const detail =
+    error instanceof Error && error.stack ? error.stack : rawText(error);
+  console.error(`[ai:${scope}]`, detail.slice(0, 2000));
+}

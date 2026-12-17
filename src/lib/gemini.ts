@@ -47,7 +47,7 @@ function parseJson<Schema extends z.ZodTypeAny>(
   schema: Schema
 ): z.output<Schema> {
   if (!text) {
-    throw new Error("لم يرجع نموذج الذكاء الاصطناعي أي رد.");
+    throw new Error("الخدمة مرجّعتش رد. جرّب تاني.");
   }
   const cleaned = text
     .trim()

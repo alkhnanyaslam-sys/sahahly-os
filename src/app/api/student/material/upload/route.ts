@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
 import { readMaterialPdf } from "@/lib/gemini";
+import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -151,9 +152,9 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     await admin.from("student_materials").update({ text_state: "failed" }).eq("id", materialId);
-    const reason = error instanceof Error ? error.message : String(error);
+    logAiError("material-upload", error);
     return Response.json(
-      { error: "مقدرناش نقرا الملف. ارفع نسخة أوضح.", reason: reason.slice(0, 200) },
+      { error: "مقدرناش نقرا الملف. ارفع نسخة أوضح.", code: aiErrorCode(error) },
       { status: 502 }
     );
   }

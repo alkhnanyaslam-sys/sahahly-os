@@ -4,6 +4,7 @@ import { generateQuizQuestions, QUESTION_FORMATS, type QuestionFormat } from "@/
 import { verifyQuizQuestions } from "@/lib/quiz-verify";
 import { trialState } from "@/lib/student-trial";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
+import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -220,11 +221,10 @@ export async function POST(request: Request) {
       .from("quiz_sessions")
       .update({ status: "failed" })
       .eq("id", session.id);
-    // السبب الحقيقي يُسجَّل ويُعاد مختصرًا، لأن 502 العام يمنع أي تشخيص.
-    const reason = error instanceof Error ? error.message : String(error);
-    console.error("quiz generation failed:", reason);
+    // السبب الحقيقي في اللوج فقط؛ الرد للمستخدم جملة عربية بلا أي كود.
+    logAiError("quiz-generate", error);
     return Response.json(
-      { error: "مقدرناش نولّد الأسئلة. جرّب تاني.", reason: reason.slice(0, 300) },
+      { error: "مقدرناش نولّد الأسئلة. جرّب تاني.", code: aiErrorCode(error) },
       { status: 502 }
     );
   }

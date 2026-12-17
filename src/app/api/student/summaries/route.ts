@@ -6,6 +6,7 @@ import { trialState } from "@/lib/student-trial";
 import { generateSummary, SummaryRejectedError } from "@/lib/gemini";
 import { groundQuotes } from "@/lib/summary-ground";
 import { STUDENT_SUMMARY_KINDS } from "@/lib/summary-kinds";
+import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -154,20 +155,20 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true, id: row.id }, { status: 201 });
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+    logAiError("student-summary", error);
 
     // فشل التوليد ما ياخدش من رصيد الطالب. الاستثناء الوحيد: الملخص رجع
     // واترفض عندنا (JSON غلط أو ناقص) — الرد هنا معناه إن الإجابة نفسها
     // مش مقبولة، وردّ الرصيد كان هيخلي المحاولة تتكرر ببلاش لحد ما تعدّي.
     if (!(error instanceof SummaryRejectedError)) {
       const refunded = await refundRequest("student-summary", student.userId, 86_400);
-      console.warn("summary generation failed, allowance refunded:", refunded, reason.slice(0, 120));
+      console.warn("summary generation failed, allowance refunded:", refunded);
     } else {
-      console.warn("summary rejected by quality check, allowance kept:", reason.slice(0, 120));
+      console.warn("summary rejected by quality check, allowance kept.");
     }
 
     return Response.json(
-      { error: "مقدرناش نعمل الملخص. جرّب تاني.", reason: reason.slice(0, 300) },
+      { error: "مقدرناش نعمل الملخص. جرّب تاني.", code: aiErrorCode(error) },
       { status: 502 }
     );
   }

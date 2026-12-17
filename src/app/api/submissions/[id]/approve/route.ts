@@ -11,6 +11,7 @@ import {
   type PdfSourcePage,
 } from "@/lib/pdf-grader";
 import type { BoundingBox } from "@/types/database";
+import { aiErrorMessage, logAiError } from "@/lib/ai-errors";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -221,9 +222,11 @@ export async function POST(
       totalMarks: assessment.total_marks,
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "مقدرناش نطلّع ملف PDF.";
-    return Response.json({ error: message }, { status: 500 });
+    logAiError("approve-pdf", error);
+    return Response.json(
+      { error: aiErrorMessage(error, "مقدرناش نطلّع ملف PDF. جرّب تاني.") },
+      { status: 500 }
+    );
   }
 
   const pdfPath = `${auth.teacherId}/${submissionId}.pdf`;

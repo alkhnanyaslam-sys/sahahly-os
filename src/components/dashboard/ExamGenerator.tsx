@@ -7,11 +7,13 @@ import {
   ImagePlus,
   Loader2,
   Printer,
+  RotateCcw,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn, formatNumber } from "@/lib/utils";
+import { friendlyClientError } from "@/lib/ai-errors";
 
 interface ExamQuestion {
   number: number;
@@ -158,7 +160,7 @@ ${body}
 
 async function readError(response: Response, fallback: string): Promise<string> {
   const body = (await response.json().catch(() => ({}))) as { error?: string };
-  return body.error ?? fallback;
+  return friendlyClientError(body.error, fallback);
 }
 
 export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
@@ -340,13 +342,22 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
           </div>
 
           {error ? (
-            <p
+            <div
               role="alert"
-              className="flex items-start gap-2 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+              className="flex flex-wrap items-center gap-2 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
             >
-              <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <span>{error}</span>
-            </p>
+              <AlertCircle size={16} className="shrink-0" aria-hidden="true" />
+              <span className="flex-1">{error}</span>
+              <button
+                type="button"
+                onClick={() => void handleGenerate()}
+                disabled={loading}
+                className="btn-secondary shrink-0 px-2.5 py-1.5 text-xs"
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                جرّب تاني
+              </button>
+            </div>
           ) : null}
 
           <button

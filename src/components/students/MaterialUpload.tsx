@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2, Upload } from "lucide-react";
+import { friendlyClientError } from "@/lib/ai-errors";
 
 export default function MaterialUpload() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function MaterialUpload() {
       const res = await fetch("/api/student/material/upload", { method: "POST", body });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(json?.reason ?? json?.error ?? "مقدرناش نرفع الملف. جرّب تاني.");
+        setError(friendlyClientError(json?.reason ?? json?.error, "مقدرناش نرفع الملف. جرّب تاني."));
         return;
       }
       setOk(`تم رفع ${file.name} — ${json.pages ?? 0} صفحة، ${json.characters ?? 0} حرف مقروء.`);

@@ -3,6 +3,7 @@ import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { fetchAsInlineFile, generateSummary } from "@/lib/gemini";
 import { groundQuotes } from "@/lib/summary-ground";
 import { firstZodError, generateSummarySchema } from "@/lib/validation";
+import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -128,10 +129,9 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true, id: row.id }, { status: 201 });
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    console.error("teacher summary generation failed:", reason);
+    logAiError("teacher-summaries", error);
     return Response.json(
-      { error: "مقدرناش نعمل الملخص. جرّب تاني.", reason: reason.slice(0, 300) },
+      { error: "مقدرناش نعمل الملخص. جرّب تاني.", code: aiErrorCode(error) },
       { status: 502 }
     );
   }

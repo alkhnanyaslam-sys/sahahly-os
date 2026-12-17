@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { fetchAsInlineFile, generateParallelExams } from "@/lib/gemini";
 import { firstZodError, generateExamSchema } from "@/lib/validation";
+import { aiErrorCode, aiErrorMessage, logAiError } from "@/lib/ai-errors";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -97,8 +98,13 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true, exams }, { status: 200 });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "مقدرناش نطلّع النماذج الموازية.";
-    return Response.json({ error: message }, { status: 502 });
+    logAiError("generate-exam", error);
+    return Response.json(
+      {
+        error: aiErrorMessage(error, "مقدرناش نطلّع النماذج. جرّب تاني."),
+        code: aiErrorCode(error),
+      },
+      { status: 502 }
+    );
   }
 }

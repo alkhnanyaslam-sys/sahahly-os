@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, FileUp, Link2, Loader2, Sparkles, TextCursorInput } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { friendlyClientError } from "@/lib/ai-errors";
 
 const SOURCE_BUCKET = "mark-schemes";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -134,7 +135,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
       });
       const body = (await response.json().catch(() => ({}))) as { error?: string; id?: string };
       if (!response.ok || !body.id) {
-        setError(body.error ?? "مقدرناش نعمل الملخص. جرّب تاني.");
+        setError(friendlyClientError(body.error, "مقدرناش نعمل الملخص. جرّب تاني."));
         return;
       }
       router.push(`/dashboard/summaries/${body.id}`);
