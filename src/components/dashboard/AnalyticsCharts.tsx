@@ -167,13 +167,16 @@ export default function AnalyticsCharts({
         {lineData.length > 0 ? (
           <div dir="ltr" className="mt-4 h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={lineData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+              <LineChart data={lineData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
                 <CartesianGrid stroke={GRID} strokeDasharray="3 3" />
                 <XAxis
                   dataKey="name"
                   tick={<AxisTickX perLine={26} />}
                   height={52}
                   interval={0}
+                  // الهامش الداخلي بيبعد أول وآخر نقطة عن حد الرسم، فالتسمية
+                  // المركزية بتفضل جوه الـSVG بدل ما تتقص من بره.
+                  padding={{ left: 72, right: 72 }}
                   stroke={GRID}
                 />
                 <YAxis
