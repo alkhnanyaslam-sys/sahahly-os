@@ -4,6 +4,7 @@ import "./globals.css";
 import ChromeGate from "@/components/ChromeGate";
 import { siteConfig } from "@/config/site";
 import CopyGuard from "@/components/CopyGuard";
+import TelegramBanner from "@/components/TelegramBanner";
 import WhatsAppCta from "@/components/WhatsAppCta";
 
 const cairo = Cairo({
@@ -89,6 +90,7 @@ export default function RootLayout({
         />
       </head>
       <body className="flex min-h-screen flex-col bg-surface-muted text-ink">
+        <TelegramBanner />
         <CopyGuard />
         <ChromeGate>{children}</ChromeGate>
         <WhatsAppCta />
