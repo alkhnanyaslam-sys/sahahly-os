@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { PRINT_TOKENS } from "@/config/palette";
+import { formatExamCheckLine } from "@/lib/exam-check-line";
 import {
   AlertCircle,
   FileText,
@@ -783,13 +784,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
             ) : null}
 
             {exams?.check_stats ? (
-              <p className="text-xs text-ink-muted">
-                الفحص الحسابي: {formatNumber(exams.check_stats.checked)} سؤال اتفحص،{" "}
-                {formatNumber(exams.check_stats.passed)} عدّى،{" "}
-                {formatNumber(exams.check_stats.regenerated)} محاولة إعادة توليد،{" "}
-                {formatNumber(exams.check_stats.filtered)} مستبعد،{" "}
-                {formatNumber(exams.check_stats.unchecked)} مش متحقق حسابيًا.
-              </p>
+              <p className="text-xs text-ink-muted">{formatExamCheckLine(exams.check_stats)}</p>
             ) : null}
 
             <p className="text-sm font-semibold text-ink-soft">
