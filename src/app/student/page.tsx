@@ -9,6 +9,7 @@ import { formatDateTimeAr, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
 import { subjectLabel } from "@/lib/utils";
 import StudentBell from "@/components/student/StudentBell";
+import TelegramCta from "@/components/TelegramCta";
 
 export const dynamic = "force-dynamic";
 
@@ -100,7 +101,11 @@ export default async function StudentHomePage() {
         </Link>
       </div>
 
-      <StudentSections className="mt-5" />
+      <div className="mt-3">
+        <TelegramCta variant="strip" />
+      </div>
+
+      <StudentSections className="mt-4" />
 
       <section className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 lg:w-1/2" aria-label="إحصائياتك">
         <article className="card p-3 sm:p-4">

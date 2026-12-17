@@ -92,6 +92,22 @@ export async function markAllReadForStudent(userId: string): Promise<void> {
     );
 }
 
+/** رقم المدرس واسمه، لزر واتساب على كل إشعار. */
+export async function teacherContactFor(
+  userId: string
+): Promise<{ name: string; phone: string } | null> {
+  const recipient = await recipientFor(userId);
+  if (!recipient) return null;
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("teachers")
+    .select("name, phone")
+    .eq("id", recipient.teacherId)
+    .maybeSingle();
+  if (!data) return null;
+  return { name: (data.name as string) ?? "", phone: ((data.phone as string) ?? "").trim() };
+}
+
 export interface SentNotification {
   id: string;
   title: string;

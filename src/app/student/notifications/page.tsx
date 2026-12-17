@@ -1,5 +1,5 @@
 import { requireStudent } from "@/lib/student-auth";
-import { notificationsForStudent } from "@/lib/notifications";
+import { notificationsForStudent, teacherContactFor } from "@/lib/notifications";
 import NotificationList from "@/components/student/NotificationList";
 import StudentSections from "@/components/student/StudentSections";
 import StudentSignOut from "@/components/student/StudentSignOut";
@@ -9,7 +9,10 @@ export const dynamic = "force-dynamic";
 
 export default async function StudentNotificationsPage() {
   const student = await requireStudent();
-  const items = await notificationsForStudent(student.userId);
+  const [items, teacher] = await Promise.all([
+    notificationsForStudent(student.userId),
+    teacherContactFor(student.userId),
+  ]);
 
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
@@ -27,7 +30,7 @@ export default async function StudentNotificationsPage() {
       <StudentSections variant="bar" />
 
       <div className="mt-5">
-        <NotificationList items={items} />
+        <NotificationList items={items} teacher={teacher} />
       </div>
     </main>
   );

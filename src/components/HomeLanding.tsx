@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import AppShowcase from "@/components/AppShowcase";
+import TelegramCta from "@/components/TelegramCta";
 import { whatsappHref } from "@/lib/wa-link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
@@ -159,6 +160,10 @@ export default function HomeLanding() {
             <motion.p variants={reveal} className="mt-4 text-sm font-semibold text-ink-soft">
               أول أسبوع مجاني بالكامل · من غير بطاقة ولا التزام
             </motion.p>
+
+            <motion.div variants={reveal} className="mt-4">
+              <TelegramCta variant="strip" />
+            </motion.div>
           </motion.div>
         </div>
       </section>
