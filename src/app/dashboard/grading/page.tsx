@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/auth";
 import { formatDateTimeAr } from "@/lib/utils";
 import RetryGradingButton from "@/components/dashboard/RetryGradingButton";
 import type { SubmissionStatus } from "@/types/database";
+import PageHeader from "@/components/dashboard/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -82,12 +83,10 @@ export default async function GradingQueuePage({
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-ink">مراجعة التصحيح</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          راجع الأوراق التي صححها الذكاء الاصطناعي وعدّل الدرجات قبل اعتمادها.
-        </p>
-      </header>
+      <PageHeader
+        title="مراجعة التصحيح"
+        subtitle="راجع الأوراق التي صححها الذكاء الاصطناعي وعدّل الدرجات قبل اعتمادها."
+      />
 
       <nav aria-label="تصفية الأوراق" className="flex flex-wrap gap-2">
         {FILTERS.map((item) => {

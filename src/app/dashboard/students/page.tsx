@@ -5,6 +5,7 @@ import StudentsManager, {
   type ManagerGroup,
   type ManagerStudent,
 } from "@/components/dashboard/StudentsManager";
+import PageHeader from "@/components/dashboard/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -80,13 +81,10 @@ export default async function StudentsPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-ink">الطلاب والمجموعات</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          أضف المجموعات والطلاب، استورد القوائم من Excel، واطبع بطاقات الـ QR وتابع
-          اشتراكات الشهر.
-        </p>
-      </header>
+      <PageHeader
+        title="الطلاب والمجموعات"
+        subtitle="أضف المجموعات والطلاب، استورد القوائم من Excel، واطبع بطاقات الـ QR وتابع اشتراكات الشهر."
+      />
 
       <StudentsManager
         groups={groups}

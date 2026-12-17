@@ -4,6 +4,7 @@ import AssessmentsManager, {
   type ManagerAssessment,
   type ManagerAssessmentGroup,
 } from "@/components/dashboard/AssessmentsManager";
+import PageHeader from "@/components/dashboard/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -81,13 +82,10 @@ export default async function AssessmentsPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-ink">الواجبات والامتحانات</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          أنشئ واجبًا أو اختبارًا، وارفع نموذج الإجابة ليعتمد عليه التصحيح الآلي، ثم شارك
-          الطلاب بوابة التسليم.
-        </p>
-      </header>
+      <PageHeader
+        title="الواجبات والامتحانات"
+        subtitle="أنشئ واجبًا أو اختبارًا، وارفع نموذج الإجابة ليعتمد عليه التصحيح الآلي، ثم شارك الطلاب بوابة التسليم."
+      />
 
       <AssessmentsManager
         teacherId={teacherId}

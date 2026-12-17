@@ -4,6 +4,7 @@ import { todayKey } from "@/lib/utils";
 import AttendanceScanner, {
   type AttendanceGroupOption,
 } from "@/components/dashboard/AttendanceScanner";
+import PageHeader from "@/components/dashboard/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -33,12 +34,10 @@ export default async function AttendancePage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-ink">الحضور والغياب</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          امسح كود الطالب بالكاميرا أو بقارئ الباركود، أو اكتبه يدويًا.
-        </p>
-      </header>
+      <PageHeader
+        title="الحضور والغياب"
+        subtitle="امسح كود الطالب بالكاميرا أو بقارئ الباركود، أو اكتبه يدويًا."
+      />
 
       <AttendanceScanner groups={options} initialTodayCount={todayCount ?? 0} />
     </div>

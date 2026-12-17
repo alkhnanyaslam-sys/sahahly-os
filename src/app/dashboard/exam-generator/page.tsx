@@ -1,5 +1,6 @@
 import { requirePermission } from "@/lib/auth";
 import ExamGenerator from "@/components/dashboard/ExamGenerator";
+import PageHeader from "@/components/dashboard/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -8,13 +9,10 @@ export default async function ExamGeneratorPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-ink">مولد الامتحانات الموازية</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          ضع نص امتحان أو صورته لتحصل على 3 نماذج موازية (أ، ب، ج) بأرقام وصياغة مختلفة مع
-          نماذج الإجابة جاهزة للطباعة.
-        </p>
-      </header>
+      <PageHeader
+        title="مولد الامتحانات الموازية"
+        subtitle="ضع نص امتحان أو صورته لتحصل على ٣ نماذج موازية (أ، ب، ج) بأرقام وصياغة مختلفة مع نماذج الإجابة جاهزة للطباعة."
+      />
 
       <ExamGenerator teacherId={auth.teacherId} />
     </div>
