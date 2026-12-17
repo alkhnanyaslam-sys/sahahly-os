@@ -25,7 +25,7 @@ export default function CopyNumber({ value }: { value: string }) {
     <button
       type="button"
       onClick={copy}
-      className="mt-1 inline-flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-base font-bold text-ink"
+      className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-base font-bold text-ink"
       aria-label={`انسخ رقم التحويل ${value}`}
     >
       <span dir="ltr" className="font-latin tracking-wide">{value}</span>
