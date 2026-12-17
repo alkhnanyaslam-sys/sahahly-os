@@ -182,7 +182,7 @@ export default async function MaterialSummaryPage({
               الملخص مكتوب من نص الملف اللي رفعته. راجعه قبل ما تعتمد عليه في المذاكرة.
             </footer>
 
-            <MaterialSummaryActions materialId={String(row.id)} hasSummary />
+            <MaterialSummaryActions materialId={String(row.id)} hasSummary subject={summary?.title} />
           </>
         )}
       </article>
