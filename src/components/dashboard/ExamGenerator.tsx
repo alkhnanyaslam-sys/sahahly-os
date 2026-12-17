@@ -134,6 +134,8 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
 <meta charset="utf-8" />
 <title>${title}</title>
 <style>
+  /* الورق في مصر A4، وبدون السطر ده المتصفح بيطبع Letter فيتقص الكشف. */
+  @page { size: A4; margin: 12mm; }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 16px; font-family: Cairo, Tajawal, Arial, sans-serif; color: #0f172a; line-height: 1.8; }
   .page { page-break-after: always; break-after: page; padding: 8px 4px; }
