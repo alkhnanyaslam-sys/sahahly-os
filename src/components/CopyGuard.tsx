@@ -4,14 +4,15 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 /**
- * مانع النسخ البسيط: على الصفحات العامة وصفحات الطالب فقط.
+ * مانع النسخ البسيط: على الصفحات العامة، وصفحات الطالب، ولوحة المدرس.
  * الغرض إن حد ما يقدرش يحدد نص ويسحبه بسهولة، مش حماية حقيقية:
  * النص لسه نص حقيقي في الصفحة، وأي حد يقدر يقرأ مصدر الصفحة أو يصوّر الشاشة.
- * لوحة المدرس مستثناة، لأن المدرس محتاج ينسخ اسم طالب أو رقم تليفون.
+ * الحقول وأي عنصر معلّم بـ data-copyable (زي زر نسخ رقم التحويل) بيفضلوا
+ * شغالين، فالكتابة واللزق في الفورمات والنسخ المقصود ما اتكسروش.
  */
 const PROTECTED_PREFIXES = ["/student"];
 const PROTECTED_EXACT = ["/", "/faq", "/login", "/signup", "/forgot-password", "/trial-ended"];
-const EXCLUDED_PREFIXES = ["/dashboard", "/owner", "/api"];
+const EXCLUDED_PREFIXES = ["/owner", "/api"];
 
 function isProtected(pathname: string): boolean {
   if (EXCLUDED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return false;
