@@ -239,9 +239,22 @@ const examModelSchema = z.object({
   questions: z.array(examQuestionSchema).min(1),
 });
 
+/**
+ * ترويسة ورقة الامتحان كما هي في الأصل: اسم المدرسة، الصف، المادة، الزمن، التاريخ.
+ * كل حقل نص حر، وفاضي لو الأصل مش كاتبه، عشان ما نخترعش بيانات على الورقة.
+ */
+const examHeaderSchema = z.object({
+  school: z.string().default(""),
+  class_name: z.string().default(""),
+  subject: z.string().default(""),
+  duration: z.string().default(""),
+  date: z.string().default(""),
+});
+
 const generatedExamsSchema = z.object({
   title: z.string().default(""),
   coverage_note: z.string().default(""),
+  header: examHeaderSchema.default({}),
   models: z.array(examModelSchema).min(1),
 });
 
@@ -252,6 +265,17 @@ const examResponseSchema = {
   properties: {
     title: { type: Type.STRING },
     coverage_note: { type: Type.STRING },
+    header: {
+      type: Type.OBJECT,
+      properties: {
+        school: { type: Type.STRING },
+        class_name: { type: Type.STRING },
+        subject: { type: Type.STRING },
+        duration: { type: Type.STRING },
+        date: { type: Type.STRING },
+      },
+      required: ["school", "class_name", "subject", "duration", "date"],
+    },
     models: {
       type: Type.ARRAY,
       items: {
@@ -277,7 +301,7 @@ const examResponseSchema = {
       },
     },
   },
-  required: ["title", "coverage_note", "models"],
+  required: ["title", "coverage_note", "header", "models"],
 };
 
 export interface GenerateExamInput {
@@ -318,6 +342,7 @@ export async function generateParallelExams(
     "10) الأس يتكتب بالشكل المطبوع المرتفع مش بعلامة ^: م²، ن²، v²، 10³. لو الأس مالوش شكل مرتفع، سيبه بالعلامة ^ وسيبه للعرض.",
     "11) كل سؤال لازم ينتهي بطلب مباشر للطالب، إما فعل أمر (احسب، أوجد، استنتج، قارن، اذكر، بيّن) أو استفهام (فما هي، كم، ما مقدار). وممنوع تحويل المطلوب لحسابه إلى جملة غرض متعلقة بالجسم المتحرك: «لاحتساب سرعته» و«بغرض حساب» و«لكي نحسب» مرفوضة. الصح: «... لمدة 3 ثوانٍ. فما هي السرعة النهائية والإزاحة المقطوعة؟»",
     "12) حافظ على أسئلة الامتحان الأصلي زي ما هي: نفس الأسئلة، ونفس ترتيبها، ونفس عددها، ونفس درجاتها. اللي يتغيّر هو الأرقام والصياغة بس. التنويع مكانه بين النماذج التلاتة (أ، ب، ج) مش جوه النموذج الواحد. ولو سؤال في الأصل بيطلب حاجتين (مثلًا السرعة النهائية والإزاحة)، كل نموذج لازم يطلب الحاجتين مع بعض: ممنوع تقسيم سؤال واحد لسؤالين، وممنوع إسقاط جزء من المطلوب، وممنوع تحويل سؤال لمهارة تانية.",
+    "13) ترويسة الورقة: انقل بيانات ترويسة الامتحان الأصلي زي ما هي بالحرف من غير أي تعديل ولا إضافة: اسم المدرسة، الصف (زي «الصف الأول الثانوي»)، المادة، الزمن (زي «45 دقيقة»)، التاريخ. لو حقل مش مكتوب في الأصل سيب قيمته نص فاضي، وممنوع تخترع مدرسة أو صف أو زمن أو تاريخ مش موجود في النص. لو المادة مكتوبة في الترويسة اكتبها في subject زي ما هي، والزمن زي ما هو بوحدته.",
     "أعد الرد بصيغة JSON فقط وفق المخطط المحدد.",
   ]
     .filter(Boolean)

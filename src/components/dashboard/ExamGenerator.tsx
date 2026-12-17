@@ -29,9 +29,18 @@ interface ExamModel {
   questions: ExamQuestion[];
 }
 
+interface ExamHeader {
+  school: string;
+  class_name: string;
+  subject: string;
+  duration: string;
+  date: string;
+}
+
 interface GeneratedExams {
   title: string;
   coverage_note?: string;
+  header?: ExamHeader;
   models: ExamModel[];
 }
 
@@ -64,6 +73,54 @@ function totalMarks(model: ExamModel): number {
   return model.questions.reduce((sum, q) => sum + q.marks, 0);
 }
 
+/**
+ * سطر ترويسة الورقة المطبوعة، بنفس ترتيب ورقة المدرسة:
+ * المدرسة فوق في النص، وبعدها الصف والمادة، وبعدها الزمن والتاريخ والدرجة الكلية.
+ * أي حقل مش موجود في الأصل ما بيطبعش خالص، عشان ما يظهرش على الورق كلام مخترع.
+ */
+function buildPaperHead(
+  header: ExamHeader | undefined,
+  title: string,
+  model: ExamModel,
+  options: { answerKey?: boolean } = {}
+): string {
+  const marks = totalMarks(model);
+  const school = header?.school?.trim() ?? "";
+  const className = header?.class_name?.trim() ?? "";
+  const subject = header?.subject?.trim() ?? "";
+  const duration = header?.duration?.trim() ?? "";
+  const date = header?.date?.trim() ?? "";
+
+  const metaLine = [
+    `النموذج (${escapeHtml(model.label)})`,
+    duration ? `الزمن: ${escapeHtml(duration)}` : "",
+    `الدرجة الكلية: ${marks}`,
+    date ? `التاريخ: ${escapeHtml(date)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  if (options.answerKey) {
+    return `<header class="head">
+          <h1>نموذج الإجابة - ${title}</h1>
+          <p>${metaLine}</p>
+        </header>`;
+  }
+
+  const classLine = [className, subject]
+    .filter(Boolean)
+    .map((part) => `<span>${escapeHtml(part)}</span>`)
+    .join("<span class=\"sep\">|</span>");
+
+  return `<header class="head">
+          ${school ? `<div class="school">${escapeHtml(school)}</div>` : ""}
+          ${classLine ? `<div class="meta">${classLine}</div>` : ""}
+          <h1>${title}</h1>
+          <p>${metaLine}</p>
+          <div class="fields"><span>الاسم: ....................................</span><span>الفصل: ....................</span><span>الدرجة: ........ / ${marks}</span></div>
+        </header>`;
+}
+
 function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
   const title = escapeHtml(exams.title || "امتحان");
 
@@ -84,11 +141,7 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
 
       return `
       <section class="page">
-        <header class="head">
-          <h1>${title}</h1>
-          <p>النموذج (${escapeHtml(model.label)}) · الدرجة الكلية: ${totalMarks(model)}</p>
-          <div class="fields"><span>الاسم: ....................................</span><span>الدرجة: ........ / ${totalMarks(model)}</span></div>
-        </header>
+        ${buildPaperHead(exams.header, title, model)}
         ${questions}
       </section>`;
     })
@@ -116,10 +169,7 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
 
       return `
       <section class="page">
-        <header class="head">
-          <h1>نموذج الإجابة - ${title}</h1>
-          <p>النموذج (${escapeHtml(model.label)}) · الدرجة الكلية: ${totalMarks(model)}</p>
-        </header>
+        ${buildPaperHead(exams.header, title, model, { answerKey: true })}
         ${answers}
       </section>`;
     })
@@ -143,7 +193,10 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
   .head { border-bottom: 2px solid #0284c7; padding-bottom: 8px; margin-bottom: 14px; }
   .head h1 { margin: 0; font-size: 20px; color: #0369a1; }
   .head p { margin: 2px 0 0; font-size: 13px; color: #334155; }
-  .fields { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; }
+  .head .school { text-align: center; font-size: 15px; font-weight: 700; color: #0f172a; }
+  .head .meta { display: flex; justify-content: center; gap: 8px; font-size: 13px; color: #334155; margin-top: 2px; }
+  .head .meta .sep { color: #94a3b8; }
+  .fields { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 13px; }
   .q { margin-bottom: 14px; break-inside: avoid; page-break-inside: avoid; }
   .q-head { display: flex; gap: 8px; align-items: baseline; font-weight: 700; }
   .q-num { color: #0369a1; }
@@ -277,6 +330,17 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
   }
 
   const activeModel = exams?.models[activeIndex];
+  const headerParts = exams?.header
+    ? [
+        exams.header.school,
+        exams.header.class_name,
+        exams.header.subject,
+        exams.header.duration ? `الزمن: ${exams.header.duration}` : "",
+        exams.header.date ? `التاريخ: ${exams.header.date}` : "",
+      ]
+        .map((part) => part?.trim())
+        .filter((part): part is string => Boolean(part))
+    : [];
 
   return (
     <div className="space-y-6">
@@ -452,6 +516,13 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
           </div>
 
           <div className="space-y-4 p-5">
+            {headerParts.length ? (
+              <p className="rounded-lg border border-line bg-surface-muted px-3 py-2 text-sm text-ink-soft">
+                <span className="font-semibold text-ink">ترويسة الورقة: </span>
+                {headerParts.join(" · ")}
+              </p>
+            ) : null}
+
             <p className="text-sm font-semibold text-ink-soft">
               الدرجة الكلية للنموذج: {formatNumber(totalMarks(activeModel))}
             </p>
