@@ -50,7 +50,7 @@ function stateOf(row: PaymentRequestRow): State {
 const STATE_LABELS: Record<State, { label: string; className: string }> = {
   awaiting: { label: "مستني إثبات", className: "badge-warning" },
   review: { label: "إثبات مستني مراجعة", className: "badge-sky" },
-  settled: { label: "تم الاستلام", className: "badge-success" },
+  settled: { label: "الفلوس وصلت", className: "badge-success" },
 };
 
 async function readError(response: Response, fallback: string): Promise<string> {
@@ -457,7 +457,7 @@ export default function PaymentRequests({
                                 onClick={() => decide(row, "settle")}
                               >
                                 <Wallet size={14} aria-hidden="true" />
-                                تم الاستلام
+                                الفلوس وصلت
                               </button>
                               <button
                                 type="button"

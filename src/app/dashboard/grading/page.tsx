@@ -13,7 +13,7 @@ type FilterKey = "needs_review" | "pending_ai" | "approved" | "all";
 const FILTERS: { key: FilterKey; label: string }[] = [
   { key: "needs_review", label: "بانتظار المراجعة" },
   { key: "pending_ai", label: "بيتصحح آليًا" },
-  { key: "approved", label: "تم الاعتماد" },
+  { key: "approved", label: "اللي اتعتمد" },
   { key: "all", label: "الكل" },
 ];
 

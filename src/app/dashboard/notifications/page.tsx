@@ -44,7 +44,7 @@ export default async function NotificationsPage() {
     <div className="space-y-6">
       <PageHeader
         title="الإشعارات"
-        subtitle="إشعاراتك لطلابك. تظهر لهم أول ما يفتحوا المنصة، وواتساب هنا رابط جاهز فقط."
+        subtitle="إشعاراتك بتوصل لطلابك جوه المنصة أول ما يفتحوا. ولو عايز توصّلهم على واتساب، الرسالة هنا جاهزة للنسخ."
       />
       <NotificationComposer
         studentCount={(students ?? []).length}
