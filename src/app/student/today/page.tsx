@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpenCheck, GraduationCap, Sparkles } from "lucide-react";
+import { BookOpenCheck, CalendarDays, GraduationCap, Sparkles } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatScore } from "@/lib/utils";
@@ -85,10 +85,16 @@ export default async function StudentTodayPage() {
                   ? "اعمل كويز على درس جديد، وأي سؤال تغلط فيه هيرجع لك هنا في وقته."
                   : "اختار مادة ودرس، والنظام يجهّز لك أسئلة قصيرة. أول ما تغلط في سؤال، هيتحفظ ويرجع لك للمراجعة."}
               </p>
-              <Link href="/student/quiz/new" className="btn-student mt-4 w-full py-3">
-                <BookOpenCheck size={16} aria-hidden="true" />
-                ابدأ كويز جديد
-              </Link>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <Link href="/student/quiz/new" className="btn-student flex-1 py-3">
+                  <BookOpenCheck size={16} aria-hidden="true" />
+                  ابدأ كويز جديد
+                </Link>
+                <Link href="/student/camp" className="btn-secondary flex-1 py-3">
+                  <CalendarDays size={16} aria-hidden="true" />
+                  اعمل خطة لحد الامتحان
+                </Link>
+              </div>
             </section>
           )}
         </div>

@@ -248,6 +248,13 @@ type TableDef<Row, Required extends keyof Row = never> = {
   Relationships: [];
 };
 
+export interface StudentExamDate {
+  user_id: string;
+  subject: string;
+  exam_on: string;
+  created_at?: string;
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -261,6 +268,7 @@ export interface Database {
       subjects: TableDef<Subject, "language">;
       education_grades: TableDef<EducationGrade>;
       education_tracks: TableDef<EducationTrack>;
+      student_exam_dates: TableDef<StudentExamDate, "user_id" | "subject" | "exam_on">;
       student_mistakes: TableDef<StudentMistake, "user_id" | "subject" | "question" | "options" | "correct_index" | "question_hash">;
       student_profiles: TableDef<
         StudentProfile,
