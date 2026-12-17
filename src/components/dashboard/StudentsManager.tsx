@@ -36,6 +36,8 @@ export interface ManagerStudent {
   is_active: boolean;
   payment_status: PaymentStatus;
   payment_amount: number;
+  /** حضور اليوم إن سُجّل، وnull لو لسه. */
+  attendance_today: string | null;
 }
 
 interface StudentsManagerProps {
@@ -913,10 +915,10 @@ export default function StudentsManager({
               <thead>
                 <tr>
                   <th>الطالب</th>
-                  <th>الكود</th>
                   <th>المجموعة</th>
-                  <th>هاتف ولي الأمر</th>
+                  <th>حضور اليوم</th>
                   <th>اشتراك {month}</th>
+                  <th>هاتف ولي الأمر</th>
                   <th />
                 </tr>
               </thead>
@@ -926,23 +928,37 @@ export default function StudentsManager({
                   return (
                     <tr key={student.id} className={student.is_active ? "" : "opacity-60"}>
                       <td>
-                        <span className="block font-semibold text-ink">{student.name}</span>
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sm font-bold text-sky-700 ring-1 ring-inset ring-sky-100"
+                          >
+                            {student.name.trim().charAt(0)}
+                          </span>
+                          <div className="min-w-0">
+                            <span className="block font-semibold text-ink">{student.name}</span>
+                            <span dir="ltr" className="font-latin text-[11px] tracking-wider text-ink-muted">
+                              {student.student_code}
+                            </span>
+                          </div>
+                        </div>
                         {!student.is_active ? (
                           <span className="badge-warning mt-1">موقوف</span>
                         ) : null}
                       </td>
                       <td>
-                        <span dir="ltr" className="font-latin text-xs tracking-wider">
-                          {student.student_code}
-                        </span>
-                      </td>
-                      <td>
                         {student.group_id ? groupNameById.get(student.group_id) ?? "—" : "—"}
                       </td>
                       <td>
-                        <span dir="ltr" className="font-latin text-xs">
-                          {student.parent_phone}
-                        </span>
+                        {student.attendance_today === "present" ? (
+                          <span className="badge-success">حضر</span>
+                        ) : student.attendance_today === "absent" ? (
+                          <span className="badge-danger">غاب</span>
+                        ) : student.attendance_today === "late" ? (
+                          <span className="badge-warning">متأخر</span>
+                        ) : (
+                          <span className="text-xs text-ink-muted">لسه</span>
+                        )}
                       </td>
                       <td>
                         <span className={payment.className}>{payment.label}</span>

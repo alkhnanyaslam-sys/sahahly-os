@@ -16,7 +16,9 @@ export default async function StudentsPage() {
   const teacherId = auth.teacherId;
   const month = currentMonthKey();
 
-  const [groupsResult, studentsResult, paymentsResult] = await Promise.all([
+  const todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
+
+  const [groupsResult, studentsResult, paymentsResult, attendanceResult] = await Promise.all([
     admin
       .from("groups")
       .select("id, name, grade_level, schedule_info")
@@ -35,7 +37,16 @@ export default async function StudentsPage() {
       .select("student_id, amount, status")
       .eq("teacher_id", teacherId)
       .eq("month", month),
+    admin
+      .from("attendance")
+      .select("student_id, status")
+      .eq("teacher_id", teacherId)
+      .eq("session_date", todayKey),
   ]);
+
+  const attendanceToday = new Map(
+    (attendanceResult.data ?? []).map((row) => [row.student_id, row.status as string])
+  );
 
   const paymentByStudent = new Map(
     (paymentsResult.data ?? []).map((row) => [
@@ -63,6 +74,7 @@ export default async function StudentsPage() {
       is_active: student.is_active,
       payment_status: payment?.status ?? "unpaid",
       payment_amount: payment?.amount ?? 0,
+      attendance_today: attendanceToday.get(student.id) ?? null,
     };
   });
 
