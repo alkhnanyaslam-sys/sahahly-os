@@ -66,7 +66,7 @@ export default async function StudentTodayPage() {
                   عندك {dueLabel} من أخطائك محتاج مراجعة
                 </p>
                 <p className="mt-1 text-sm leading-7 text-ink-soft">
-                  راجعهم الآن قبل أي درس جديد. الخطأ اللي بترجع له بيثبت، واللي بتسيبه بيرجع تاني.
+                  راجع اللي مستحق قبل أي درس جديد. الخطأ اللي بترجع له بيثبت، واللي بتسيبه بيرجع تاني.
                 </p>
               </section>
               <ReviewCard initialDue={due} />

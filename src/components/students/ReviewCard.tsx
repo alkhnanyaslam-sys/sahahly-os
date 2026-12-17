@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Loader2, RotateCcw, XCircle } from "lucide-react";
+import { formatScore } from "@/lib/utils";
 
 interface Question {
   id: string;
@@ -83,7 +84,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold text-ink">مراجعة أخطائك</h2>
         <span className="rounded-pill bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">
-          {due} للمراجعة
+          {formatScore(due)} للمراجعة
         </span>
       </div>
 
