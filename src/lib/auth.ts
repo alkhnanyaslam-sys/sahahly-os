@@ -304,6 +304,18 @@ export async function requireSuperAdmin(): Promise<PlatformAdminContext> {
   return platformAdmin;
 }
 
+/**
+ * API guard for work that creates something new: an ended trial or an expired
+ * plan keeps the account readable, so writes are refused with a clear reason.
+ */
+export async function requireFullAccessApi(): Promise<AuthContext> {
+  const context = await requireApiAuth("dashboard.view");
+  if (context.readOnly) {
+    throw new ApiAuthError(403, "التجربة خلصت أو الاشتراك انتهى. الحساب شغال للقراءة بس، وكلّمنا على واتساب للتجديد.");
+  }
+  return context;
+}
+
 /** API guard. Returns the same non-enumerating denial for missing and non-owner sessions. */
 export async function requireApiSuperAdmin(): Promise<PlatformAdminContext> {
   const platformAdmin = await getPlatformAdmin();
@@ -317,6 +329,36 @@ export async function requireApiSuperAdmin(): Promise<PlatformAdminContext> {
  * للصفحات (Server Components): يحوّل إلى /login إذا لم يكن المستخدم مسجّلًا.
  */
 /**
+ * هل الحساب موقوف من الإدارة؟ بنستخدمها عشان نوديه لصفحة «موقوف»
+ * بدل صفحة الدخول، فالسبب يبان له بدل ما يفتكر إن كلمة السر غلط.
+ */
+const getSuspendedState = cache(async (): Promise<boolean> => {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+
+  const admin = createAdminClient();
+  const { data: teacher } = await admin
+    .from("teachers")
+    .select("is_suspended, subscription_status")
+    .eq("id", user.id)
+    .maybeSingle<{ is_suspended: boolean | null; subscription_status: string | null }>();
+
+  if (teacher?.is_suspended || teacher?.subscription_status === "expired") return true;
+
+  const { data: entitlement } = await admin
+    .from("account_entitlements")
+    .select("status")
+    .eq("kind", "teacher")
+    .eq("subject_id", user.id)
+    .maybeSingle<{ status: string }>();
+
+  return entitlement?.status === "stopped";
+});
+
+/**
  * للصفحات اللي بتعمل شغل جديد (مولدات، رفع، إنشاء): التجربة خلصت أو الاشتراك
  * انتهى يبقى الحساب مقروء، فنرجّعه للوحة مع بانر التجديد.
  */
@@ -329,6 +371,7 @@ export async function requireFullAccess(): Promise<AuthContext> {
 export async function requireAuth(): Promise<AuthContext> {
   const context = await getAuthContext();
   if (!context) {
+    if (await getSuspendedState()) redirect("/suspended");
     redirect("/login");
   }
   if (context.trialEnded) {

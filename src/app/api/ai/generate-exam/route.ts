@@ -27,6 +27,11 @@ export async function POST(request: Request) {
     return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
+  if (auth.readOnly) {
+    return Response.json({ error: "التجربة خلصت أو الاشتراك انتهى. الحساب شغال للقراءة بس، وكلّمنا على واتساب للتجديد." }, { status: 403 });
+  }
+
+
   let body: unknown;
   try {
     body = await request.json();

@@ -97,6 +97,11 @@ export async function POST(request: Request) {
   const { auth, response } = await authorize();
   if (!auth) return response;
 
+  if (auth.readOnly) {
+    return Response.json({ error: "التجربة خلصت أو الاشتراك انتهى. الحساب شغال للقراءة بس، وكلّمنا على واتساب للتجديد." }, { status: 403 });
+  }
+
+
   let body: unknown;
   try {
     body = await request.json();

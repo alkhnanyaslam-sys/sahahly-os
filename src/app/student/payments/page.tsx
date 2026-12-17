@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, MessageCircle } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import PaymentProofUpload from "@/components/student/PaymentProofUpload";
-import CopyNumber from "@/components/student/CopyNumber";
+import { activationHref } from "@/lib/wa-link";
+import { priceSentence } from "@/lib/pricing";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import { studentDraft } from "@/lib/whatsapp-link";
 import StudentSections from "@/components/student/StudentSections";
@@ -205,51 +206,25 @@ export default async function StudentPaymentsPage() {
                   </div>
                 ) : null}
 
-                {!settled && transfer && transfer.number ? (
+                {!settled ? (
                   <div className="mt-3 rounded-xl border border-line bg-surface-muted px-3 py-3">
-                    <p className="text-xs font-semibold text-ink-soft">حوّل المبلغ على</p>
-                    <CopyNumber value={transfer.number} />
-                    {transfer.wallet ? (
-                      <p className="mt-1.5 text-xs font-semibold text-ink">{transfer.wallet}</p>
-                    ) : null}
-                    {code ? (
-                      <p className="mt-2 text-xs leading-6 text-ink-muted">
-                        واكتب في ملاحظة التحويل كود الطالب{" "}
-                        <span dir="ltr" className="font-latin font-semibold text-ink">
-                          {code}
-                        </span>
-                      </p>
-                    ) : null}
-                    <div className="mt-3">
-                      <WhatsAppAction
-                        phone={transfer.phone || transfer.number}
-                        message={studentDraft({
-                          studentName: student.fullName,
-                          studentCode: code,
-                          monthLabel: formatMonthLabel(request.month),
-                          amountLabel: `${formatNumber(Number(request.amount ?? 0))} جنيه`,
-                        })}
-                        label="كلّم المدرس على واتساب"
-                        reason="رقم المدرس مش متاح"
-                      />
-                    </div>
-                  </div>
-                ) : null}
-
-                {!settled && !(transfer && transfer.number) ? (
-                  <div className="mt-3 space-y-2">
-                    <p className="text-xs leading-6 text-ink-muted">لو مش عارف رقم التحويل، كلّم المدرس.</p>
-                    <WhatsAppAction
-                      phone={transfer?.phone}
-                      message={studentDraft({
-                        studentName: student.fullName,
-                        studentCode: code,
-                        monthLabel: formatMonthLabel(request.month),
-                        amountLabel: `${formatNumber(Number(request.amount ?? 0))} جنيه`,
+                    <p className="text-xs leading-6 text-ink-soft">
+                      الاشتراك بيتفق عليه على واتساب. مفيش رقم تحويل ولا دفع على الموقع.
+                    </p>
+                    <a
+                      href={activationHref({
+                        kind: "student",
+                        name: student.fullName,
+                        state: proofSent ? "الطلب مستني مراجعة" : "مطلوب منك",
+                        priceSentence: priceSentence("student", null),
                       })}
-                      label="كلّم المدرس على واتساب"
-                      reason="رقم المدرس مش متاح"
-                    />
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-pill bg-whatsapp px-4 py-2 text-sm font-bold text-white shadow-pop hover:bg-whatsapp-hover"
+                    >
+                      <MessageCircle size={16} aria-hidden="true" />
+                      اشترك — كلّمنا على واتساب
+                    </a>
                   </div>
                 ) : null}
 
