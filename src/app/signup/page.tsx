@@ -9,6 +9,7 @@ import { firstZodError, signupSchema } from "@/lib/validation";
 import { siteConfig } from "@/config/site";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
+import { subjectLabel } from "@/lib/utils";
 
 interface SignupFormState {
   name: string;
@@ -129,7 +130,7 @@ export default function SignupPage() {
               type="text"
               className="input"
               placeholder="مثال: الرياضيات"
-              value={form.subject}
+              value={subjectLabel(form.subject)}
               onChange={(e) => update("subject", e.target.value)}
               disabled={loading}
               required

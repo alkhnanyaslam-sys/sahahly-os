@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Upload } from "lucide-react";
+import { Paperclip, Upload } from "lucide-react";
 
 async function readError(response: Response, fallback: string): Promise<string> {
   try {
@@ -67,9 +67,21 @@ export default function PaymentProofUpload({
         id={`proof-${paymentId}`}
         type="file"
         accept="image/jpeg,image/png,image/webp,application/pdf"
-        className="mt-2 block w-full text-xs text-ink-soft file:mr-3 file:rounded-lg file:border-0 file:bg-surface-muted file:px-3 file:py-2 file:text-xs file:font-semibold file:text-ink"
+        className="sr-only"
         onChange={(event) => setFile(event.target.files?.[0] ?? null)}
       />
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <label
+          htmlFor={`proof-${paymentId}`}
+          className="btn-secondary cursor-pointer px-3 py-2 text-xs"
+        >
+          <Paperclip size={14} aria-hidden="true" />
+          اختار ملف
+        </label>
+        <span className="text-xs text-ink-muted">
+          {file ? file.name : "مفيش ملف مختار — صورة أو PDF"}
+        </span>
+      </div>
       <button
         type="button"
         onClick={upload}

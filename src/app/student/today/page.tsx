@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BookOpenCheck, CalendarDays, FileText, GraduationCap, Sparkles, Wallet } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
-import { formatDateAr, formatScore } from "@/lib/utils";
+import { formatDateAr, formatScore, subjectLabel, dueReviewSentence } from "@/lib/utils";
 import ReviewCard from "@/components/students/ReviewCard";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
@@ -30,15 +30,15 @@ export default async function StudentTodayPage() {
       .from("quiz_sessions")
       .select("id, subject, score, status, created_at, num_questions")
       .eq("user_id", student.userId)
-      .in("status", ["submitted", "expired"])
+      .eq("status", "submitted")
+      .not("score", "is", null)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
   ]);
 
   const due = dueResult.count ?? 0;
-  const dueLabel =
-    due === 1 ? "سؤال واحد" : due === 2 ? "سؤالين" : due <= 10 ? `${formatScore(due)} أسئلة` : `${formatScore(due)} سؤالًا`;
+  const dueLabel = dueReviewSentence(due);
   const lastQuiz = lastQuizResult.data;
   const hasDue = due > 0;
 
@@ -46,7 +46,7 @@ export default async function StudentTodayPage() {
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-4xl lg:px-8">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-ink-muted">{formatDateAr(new Date())}</p>
+          
           <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">
             أهلًا، {student.fullName}
           </h1>
@@ -66,7 +66,7 @@ export default async function StudentTodayPage() {
                   أذاكر إيه النهاردة
                 </p>
                 <p className="mt-2 text-xl font-bold leading-snug text-ink">
-                  عندك {dueLabel} من أخطائك محتاج مراجعة
+                  {dueLabel}
                 </p>
                 <p className="mt-1 text-sm leading-7 text-ink-soft">
                   راجع اللي مستحق قبل أي درس جديد. الخطأ اللي بترجع له بيثبت، واللي بتسيبه بيرجع تاني.
@@ -116,7 +116,7 @@ export default async function StudentTodayPage() {
           {lastQuiz ? (
             <section className="rounded-card border border-line bg-white p-5">
               <h2 className="text-base font-bold text-ink">أنا واقف فين</h2>
-              <p className="mt-3 text-sm font-semibold text-ink">{lastQuiz.subject}</p>
+              <p className="mt-3 text-sm font-semibold text-ink">{subjectLabel(lastQuiz.subject)}</p>
               <p className="mt-1 text-2xl font-bold text-sky-700">
                 {formatScore(lastQuiz.score)} من {formatScore(lastQuiz.num_questions)}
               </p>

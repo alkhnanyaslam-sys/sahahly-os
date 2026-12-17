@@ -6,6 +6,7 @@ import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
 import { formatDateTimeAr, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
+import { subjectLabel } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -133,7 +134,7 @@ export default async function StudentHomePage() {
                   >
                     <div className="min-w-0">
                       <p className="font-semibold text-ink">
-                        {s.subject}
+                        {subjectLabel(s.subject)}
                         {s.topic ? ` · ${s.topic}` : ""}
                       </p>
                       <p className="text-xs text-ink-muted">{formatDateTimeAr(s.created_at)}</p>

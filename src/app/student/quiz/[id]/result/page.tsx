@@ -7,6 +7,7 @@ import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import StudentSections from "@/components/student/StudentSections";
 import { isolateNotation } from "@/lib/text-dir";
+import { subjectLabel } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +68,7 @@ export default async function QuizResultPage({
       <StudentSections variant="bar" className="mt-0" />
       <div className="card p-6 text-center">
         <p className="text-sm font-semibold text-ink-muted">
-          نتيجتك في {session.subject}
+          نتيجتك في {subjectLabel(session.subject)}
           {session.topic ? ` · ${session.topic}` : ""}
           {session.status === "expired" ? " (انتهى الوقت)" : ""}
         </p>

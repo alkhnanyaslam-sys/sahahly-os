@@ -8,6 +8,7 @@ import { buildCampPlan, type CampTopic } from "@/lib/camp";
 import ExamDateForm from "@/components/students/ExamDateForm";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
+import { subjectLabel } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "المعسكر" };
 export const dynamic = "force-dynamic";
@@ -124,9 +125,9 @@ export default async function CampPage() {
 
       <div className="mt-4 space-y-4">
         {upcoming.map((plan) => (
-          <section key={plan.subject} className="rounded-card border border-line bg-white p-5">
+          <section key={subjectLabel(plan.subject)} className="rounded-card border border-line bg-white p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-bold text-ink">{plan.subject}</h2>
+              <h2 className="text-lg font-bold text-ink">{subjectLabel(plan.subject)}</h2>
               <p className="text-xs font-semibold text-ink-muted">
                 {formatDateAr(plan.examOn)}
                 {plan.state === "exam-today" ? " · الامتحان النهاردة" : ` · باقي ${formatScore(plan.daysLeft)} يوم`}
@@ -144,12 +145,12 @@ export default async function CampPage() {
                   البيانات مش كفاية لخطة
                 </p>
                 <p className="mt-1 text-sm leading-7 text-ink-soft">
-                  عندك {formatScore(plan.daysLeft)} يوم، لكن لسه مفيش عندنا أخطاء كفاية في {plan.subject} عشان
+                  عندك {formatScore(plan.daysLeft)} يوم، لكن لسه مفيش عندنا أخطاء كفاية في {subjectLabel(plan.subject)} عشان
                   نعرف تراجع إيه. اعمل كويز قصير، وبعدها الخطة تتبني على أخطائك الحقيقية.
                 </p>
                 <Link href="/student/quiz/new" className="btn-student mt-3 px-5 py-2.5">
                   <BookOpenCheck size={16} aria-hidden="true" />
-                  ابدأ كويز في {plan.subject}
+                  ابدأ كويز في {subjectLabel(plan.subject)}
                 </Link>
               </div>
             ) : (
@@ -193,9 +194,9 @@ export default async function CampPage() {
             <h2 className="text-sm font-bold text-ink">امتحانات فاتت</h2>
             <ul className="mt-2 space-y-1">
               {past.map((plan) => (
-                <li key={`${plan.subject}-${plan.examOn}`} className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+                <li key={`${subjectLabel(plan.subject)}-${plan.examOn}`} className="flex items-center justify-between gap-2 text-xs text-ink-muted">
                   <span>
-                    {plan.subject} · {formatDateAr(plan.examOn)}
+                    {subjectLabel(plan.subject)} · {formatDateAr(plan.examOn)}
                   </span>
                   <span>خلص</span>
                 </li>

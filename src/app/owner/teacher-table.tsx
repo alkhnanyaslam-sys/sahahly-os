@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { LoaderCircle, Search, ShieldAlert, ShieldCheck } from "lucide-react";
+import { subjectLabel } from "@/lib/utils";
 
 type OwnerTeacher = {
   id: string;
@@ -116,7 +117,7 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
                 <tr key={teacher.id} className="transition-colors hover:bg-[#fafcff]">
                   <td className="px-5 py-4">
                     <span className="block font-bold text-[#21334d]">{teacher.name}</span>
-                    <span className="mt-0.5 block text-xs text-[#7a8aa0]">{teacher.subject}</span>
+                    <span className="mt-0.5 block text-xs text-[#7a8aa0]">{subjectLabel(teacher.subject)}</span>
                   </td>
                   <td dir="ltr" className="px-4 py-4 text-left font-medium text-[#53657d]">{teacher.phone}</td>
                   <td className="px-4 py-4">

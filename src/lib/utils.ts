@@ -193,3 +193,45 @@ export function chunk<T>(items: T[], size: number): T[][] {
   }
   return result;
     }
+
+/* ------------------------------------------------------------------ */
+/* أسماء المواد بالعربية                                                */
+/* ------------------------------------------------------------------ */
+
+/** أسماء المواد كما تصل من قاعدة البيانات أو من إدخال الطالب، بالعربية دائمًا. */
+const SUBJECT_AR: Record<string, string> = {
+  physics: "فيزياء",
+  math: "رياضيات",
+  mathematics: "رياضيات",
+  maths: "رياضيات",
+  chemistry: "كيمياء",
+  biology: "أحياء",
+  science: "علوم",
+  english: "إنجليزي",
+  arabic: "عربي",
+  "social studies": "دراسات",
+  history: "تاريخ",
+  geography: "جغرافيا",
+  philosophy: "فلسفة",
+  geology: "جيولوجيا",
+};
+
+export function subjectLabel(name: string | null | undefined): string {
+  const raw = (name ?? "").trim();
+  if (!raw) return "";
+  const mapped = SUBJECT_AR[raw.toLowerCase()];
+  return mapped ?? raw;
+}
+
+/**
+ * جملة عدد الأسئلة المستحقة للمراجعة، صحيحة في كل المدى:
+ * 1 → «عندك سؤال واحد محتاج مراجعة»، 2 → «سؤالين محتاجين»،
+ * 3..10 → «5 أسئلة محتاجة»، 11+ → «11 سؤالًا محتاجًا».
+ */
+export function dueReviewSentence(count: number): string {
+  if (count <= 0) return "مفيش أسئلة مستحقة للمراجعة";
+  if (count === 1) return "عندك سؤال واحد محتاج مراجعة";
+  if (count === 2) return "عندك سؤالين محتاجين مراجعة";
+  if (count <= 10) return `عندك ${count} أسئلة محتاجة مراجعة`;
+  return `عندك ${count} سؤالًا محتاجًا للمراجعة`;
+}

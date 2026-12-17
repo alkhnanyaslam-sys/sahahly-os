@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, Loader2, RotateCcw, XCircle } from "lucide
 import { formatScore } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import { isolateNotation } from "@/lib/text-dir";
+import { subjectLabel } from "@/lib/utils";
 
 interface Question {
   id: string;
@@ -148,7 +149,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
       ) : question ? (
         <div className="mt-3">
           <p className="text-xs font-semibold text-ink-muted">
-            {question.subject}
+            {subjectLabel(question.subject)}
             {question.topic ? ` · ${question.topic}` : ""}
           </p>
           <p className={`mt-2 text-sm font-semibold leading-7 text-ink ${bidi(question.question).align}`} dir={bidi(question.question).dir}>

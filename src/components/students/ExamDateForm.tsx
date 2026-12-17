@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, Loader2, Trash2 } from "lucide-react";
 import { toArabicDigits } from "@/lib/utils";
+import { subjectLabel } from "@/lib/utils";
 
 interface ExamRow {
   subject: string;
@@ -148,14 +149,14 @@ export default function ExamDateForm({
         <ul className="mt-3 flex flex-wrap gap-2">
           {exams.map((row) => (
             <li
-              key={`${row.subject}-${row.exam_on}`}
+              key={`${subjectLabel(row.subject)}-${row.exam_on}`}
               className="flex items-center gap-2 rounded-pill border border-sky-200 bg-sky-50/70 px-3 py-1.5 text-xs font-semibold text-sky-900"
             >
-              {row.subject} · {row.exam_on}
+              {subjectLabel(row.subject)} · {row.exam_on}
               <button
                 type="button"
                 onClick={() => void remove(row)}
-                aria-label={`حذف موعد ${row.subject}`}
+                aria-label={`حذف موعد ${subjectLabel(row.subject)}`}
                 className="text-sky-700 hover:text-danger-700"
               >
                 <Trash2 size={13} aria-hidden="true" />
