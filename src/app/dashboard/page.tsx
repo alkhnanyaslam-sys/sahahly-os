@@ -256,6 +256,8 @@ export default async function DashboardPage() {
           )}
         </section>
       ) : null}
+
+      <QuickActions />
     </div>
   );
-                         }
+}
