@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileText, Link2, Send, Wallet, X } from "lucide-react";
 import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
@@ -29,6 +30,7 @@ export interface PaymentRequestRow {
   proofUrl: string | null;
   proofUploadedAt: string | null;
   settledAt: string | null;
+  decisionNote: string | null;
   linkedName: string | null;
 }
 
@@ -98,6 +100,9 @@ export default function PaymentRequests({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  // الرفض لازم سبب مكتوب: المدرس بيكتبه في نفس الصف، والطالب بيشوفه.
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
 
   const months = monthOptions.some((option) => option.value === month)
     ? monthOptions
@@ -152,7 +157,7 @@ export default function PaymentRequests({
     }
   }
 
-  async function decide(row: PaymentRequestRow, action: "settle" | "cancel") {
+  async function decide(row: PaymentRequestRow, action: "settle" | "cancel", reason?: string) {
     setError(null);
     setFeedback(null);
     setBusy(true);
@@ -160,7 +165,7 @@ export default function PaymentRequests({
       const response = await fetch("/api/payments/settle", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payment_id: row.id, action }),
+        body: JSON.stringify({ payment_id: row.id, action, reason }),
       });
       if (!response.ok) {
         setError(await readError(response, "مقدرناش ننفّذ الطلب. جرّب تاني."));
@@ -169,8 +174,10 @@ export default function PaymentRequests({
       setFeedback(
         action === "settle"
           ? `تم تسجيل استلام ${formatEGP(row.amount)} من ${row.studentName}.`
-          : `تم إلغاء طلب ${row.studentName}.`
+          : `تم رفض طلب ${row.studentName}، والسبب اتسجل.`
       );
+      setRejectingId(null);
+      setRejectReason("");
       router.refresh();
     } catch {
       setError("مفيش اتصال. جرّب تاني.");
@@ -416,6 +423,14 @@ export default function PaymentRequests({
                       </td>
                       <td>
                         {row.proofUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={row.proofUrl}
+                            alt={`إثبات تحويل ${row.studentName}`}
+                            className="mb-1.5 h-16 w-16 rounded-lg border border-line object-cover"
+                          />
+                        ) : null}
+                        {row.proofUrl ? (
                           <a
                             href={row.proofUrl}
                             target="_blank"
@@ -448,7 +463,15 @@ export default function PaymentRequests({
                               studentCode: row.studentCode,
                             })}
                           />
-                          {state === "settled" ? null : (
+                          {state === "settled" ? (
+                            <Link
+                              href={`/dashboard/payments/${row.id}/receipt`}
+                              className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 hover:underline"
+                            >
+                              <FileText size={14} aria-hidden="true" />
+                              الإيصال
+                            </Link>
+                          ) : (
                             <>
                               <button
                                 type="button"
@@ -463,15 +486,62 @@ export default function PaymentRequests({
                                 type="button"
                                 className="btn-secondary px-2.5 py-1.5"
                                 disabled={busy}
-                                onClick={() => decide(row, "cancel")}
-                                aria-label={`إلغاء طلب ${row.studentName}`}
+                                onClick={() => {
+                                  setRejectingId(row.id);
+                                  setRejectReason("");
+                                }}
+                                aria-label={`رفض طلب ${row.studentName}`}
                               >
                                 <X size={14} aria-hidden="true" />
-                                إلغاء
+                                رفض
                               </button>
                             </>
                           )}
                         </div>
+                        {rejectingId === row.id ? (
+                          <div className="mt-2 rounded-xl border border-line bg-surface-muted p-2 text-right">
+                            <label
+                              htmlFor={`reason-${row.id}`}
+                              className="text-[11px] font-bold text-ink-soft"
+                            >
+                              سبب الرفض (الطالب هيشوفه)
+                            </label>
+                            <textarea
+                              id={`reason-${row.id}`}
+                              value={rejectReason}
+                              onChange={(event) => setRejectReason(event.target.value)}
+                              rows={2}
+                              maxLength={300}
+                              className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1.5 text-xs text-ink"
+                              placeholder="مثال: الصورة مش واضحة، أو المبلغ أقل من المطلوب"
+                            />
+                            <div className="mt-1.5 flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                className="btn-secondary px-2.5 py-1.5"
+                                onClick={() => {
+                                  setRejectingId(null);
+                                  setRejectReason("");
+                                }}
+                              >
+                                تراجع
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-primary px-2.5 py-1.5"
+                                disabled={busy || rejectReason.trim().length < 3}
+                                onClick={() => decide(row, "cancel", rejectReason.trim())}
+                              >
+                                أرسل الرفض
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
+                        {row.decisionNote && row.status !== "paid" ? (
+                          <p className="mt-1.5 text-[11px] font-semibold text-danger-700">
+                            سبب الرفض: {row.decisionNote}
+                          </p>
+                        ) : null}
                       </td>
                     </tr>
                   );

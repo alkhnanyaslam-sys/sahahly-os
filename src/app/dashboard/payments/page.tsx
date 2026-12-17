@@ -26,6 +26,7 @@ interface PaymentRow {
   proof_size: number | null;
   proof_uploaded_at: string | null;
   settled_at: string | null;
+  decision_note: string | null;
   portal_user_id: string | null;
 }
 
@@ -66,7 +67,7 @@ export default async function PaymentsPage() {
     admin
       .from("payments")
       .select(
-        "id, student_id, month, amount, status, requested_at, requested_note, proof_path, proof_mime, proof_size, proof_uploaded_at, settled_at, portal_user_id"
+        "id, student_id, month, amount, status, requested_at, requested_note, proof_path, proof_mime, proof_size, proof_uploaded_at, settled_at, decision_note, portal_user_id"
       )
       .eq("teacher_id", auth.teacherId)
       .not("requested_at", "is", null)
@@ -160,6 +161,7 @@ export default async function PaymentsPage() {
       requestedAt: row.requested_at,
       note: row.requested_note,
       proofUrl: row.proof_path ? signedByPath.get(row.proof_path) ?? null : null,
+      decisionNote: row.decision_note,
       proofUploadedAt: row.proof_uploaded_at,
       settledAt: row.settled_at,
       linkedName: linkedId ? accountNameById.get(linkedId) ?? "حساب بوابة" : null,

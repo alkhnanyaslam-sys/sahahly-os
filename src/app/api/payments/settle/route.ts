@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
   }
 
-  const { payment_id, action } = parsed.data;
+  const { payment_id, action, reason } = parsed.data;
   const admin = createAdminClient();
   const now = new Date().toISOString();
 
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
   const patch =
     action === "settle"
-      ? { status: "paid" as const, paid_at: now, settled_at: now }
+      ? { status: "paid" as const, paid_at: now, settled_at: now, decision_note: null }
       : {
           requested_at: null,
           requested_note: null,
@@ -56,6 +56,7 @@ export async function POST(request: Request) {
           settled_at: null,
           status: "unpaid" as const,
           paid_at: null,
+          decision_note: reason ?? null,
         };
 
   const { error } = await admin

@@ -29,6 +29,7 @@ interface StudentPaymentRow {
   requested_note: string | null;
   proof_uploaded_at: string | null;
   settled_at: string | null;
+  decision_note: string | null;
 }
 
 /**
@@ -80,7 +81,7 @@ export default async function StudentPaymentsPage() {
   const { data } = await admin
     .from("payments")
     .select(
-      "id, teacher_id, student_id, month, amount, status, requested_at, requested_note, proof_uploaded_at, settled_at"
+      "id, teacher_id, student_id, month, amount, status, requested_at, requested_note, proof_uploaded_at, settled_at, decision_note"
     )
     .or(ownerFilter)
     .not("requested_at", "is", null)
@@ -174,6 +175,8 @@ export default async function StudentPaymentsPage() {
                     </span>
                   ) : proofSent ? (
                     <span className="badge-sky">إثباتك وصل</span>
+                  ) : request.decision_note ? (
+                    <span className="badge-danger">الطلب اترفض</span>
                   ) : (
                     <span className="badge-warning">مطلوب منك</span>
                   )}
@@ -189,6 +192,16 @@ export default async function StudentPaymentsPage() {
                     <p>إثبات التحويل وصل ومستني مراجعة المدرس</p>
                     {request.proof_uploaded_at ? <p>{formatDateAr(request.proof_uploaded_at)}</p> : null}
                     <p>تقدر ترفع إثبات تاني لو غلطت</p>
+                  </div>
+                ) : null}
+
+                {!settled && !proofSent && request.decision_note ? (
+                  <div className="mt-3 rounded-xl border border-danger-100 bg-danger-50 px-3 py-2.5">
+                    <p className="text-xs font-bold text-danger-700">المدرس رفض الطلب</p>
+                    <p className="mt-1 text-xs leading-6 text-ink-soft">{request.decision_note}</p>
+                    <p className="mt-1 text-[11px] leading-6 text-ink-muted">
+                      راجع الصورة والمبلغ، وارفع إثبات جديد.
+                    </p>
                   </div>
                 ) : null}
 

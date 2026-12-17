@@ -247,9 +247,16 @@ export const paymentRequestSchema = z.object({
 
 export type PaymentRequestInput = z.infer<typeof paymentRequestSchema>;
 
-export const paymentDecisionSchema = z.object({
-  payment_id: uuidSchema,
-  action: z.enum(["settle", "cancel"]),
-});
+export const paymentDecisionSchema = z
+  .object({
+    payment_id: uuidSchema,
+    action: z.enum(["settle", "cancel"]),
+    /** سبب الرفض: مطلوب لما المدرس يرفض، والطالب بيشوفه في صفحته. */
+    reason: z.string().trim().max(300).optional(),
+  })
+  .refine((value) => value.action !== "cancel" || Boolean(value.reason && value.reason.length >= 3), {
+    message: "اكتب سبب الرفض عشان الطالب يعرف يعمل إيه.",
+    path: ["reason"],
+  });
 
 export type PaymentDecisionInput = z.infer<typeof paymentDecisionSchema>;
