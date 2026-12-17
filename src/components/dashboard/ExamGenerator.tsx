@@ -111,28 +111,41 @@ function splitExtraLines(header: ExamHeader | undefined): { top: string[]; end: 
  * معاه وبتتقلب مرايا. عشان كده كل مقطع عربي بيتحط جوه bdi اتجاهه rtl، فالكلمات العربية
  * تفضل مقروءة، وترتيب المعادلة نفسها يبقى من الشمال لليمين.
  */
-const ARABIC_RUN = /[\u0621-\u064A][\u0621-\u064A\u064B-\u0652\u0660-\u0669\u060C]*(?:\s+[\u0621-\u064A][\u0621-\u064A\u064B-\u0652\u0660-\u0669\u060C]*)*/g;
-
-function splitBidiRuns(line: string): Array<{ text: string; rtl: boolean }> {
+/**
+ * تقسيم السطر لمقاطع: الكلمات العربية (حرفين أو أكتر) بتفضل مقطع واحد اتجاهه rtl
+ * عشان تفضل مقروءة، وأي حاجة تانية (أرقام، عمليات، ومتغيرات عربية من حرف واحد
+ * زي ع و ف و ج و ن) بتفضل في سياق من الشمال لليمين. من غير التفصيلة دي،
+ * «2 ج ف» بتتقلب لـ «ج ف 2» و«ع0» بتطلع «0ع».
+ */
+export function splitBidiRuns(line: string): Array<{ text: string; rtl: boolean }> {
+  const tokens = line.split(/(\s+)/).filter((token) => token.length > 0);
   const runs: Array<{ text: string; rtl: boolean }> = [];
-  const re = new RegExp(ARABIC_RUN.source, "g");
-  let last = 0;
-  let match: RegExpExecArray | null;
+  const isWord = (token: string) => (token.match(/[\u0621-\u064A]/g) ?? []).length >= 2;
 
-  while ((match = re.exec(line)) !== null) {
-    if (match.index > last) {
-      runs.push({ text: line.slice(last, match.index), rtl: false });
+  let buffer = "";
+  const flush = () => {
+    if (!buffer) return;
+    runs.push({ text: buffer, rtl: buffer.trim().length > 0 && isWord(buffer) });
+    buffer = "";
+  };
+
+  for (const token of tokens) {
+    if (/^\s+$/.test(token)) {
+      if (buffer) buffer += token;
+      else runs.push({ text: token, rtl: false });
+      continue;
     }
-    const matched = match[0];
-    const trimmed = matched.replace(/\s+$/, "");
-    runs.push({ text: trimmed, rtl: true });
-    if (trimmed.length < matched.length) {
-      runs.push({ text: matched.slice(trimmed.length), rtl: false });
+
+    if (isWord(token)) {
+      buffer += token;
+      continue;
     }
-    last = match.index + matched.length;
+
+    flush();
+    runs.push({ text: token, rtl: false });
   }
 
-  if (last < line.length) runs.push({ text: line.slice(last), rtl: false });
+  flush();
   return runs;
 }
 
@@ -150,11 +163,15 @@ function stepLinesHtml(steps: string): string {
     .filter(Boolean)
     .map((line) => {
       const html = splitBidiRuns(escapeHtml(line))
-        .map((run) =>
-          run.rtl
-            ? `<bdi dir="rtl">${toPrintSuperscript(run.text)}</bdi>`
-            : toPrintSuperscript(run.text)
-        )
+        .map((run) => {
+          // الكلمات العربية بعرضها الطبيعي من اليمين، والمتغير العربي اللي حرف واحد
+          // بيتعزل في مقطع من الشمال لليمين عشان ما يقلبش المعادلة معاه.
+          if (run.rtl) return `<bdi dir="rtl">${toPrintSuperscript(run.text)}</bdi>`;
+          if (/[\u0621-\u064A]/.test(run.text)) {
+            return `<bdi dir="ltr">${toPrintSuperscript(run.text)}</bdi>`;
+          }
+          return toPrintSuperscript(run.text);
+        })
         .join("");
       return `<div class="step">${html}</div>`;
     })
@@ -803,6 +820,10 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                               {splitBidiRuns(line).map((run, runIndex) =>
                                 run.rtl ? (
                                   <bdi key={runIndex} dir="rtl">
+                                    {superscript(run.text)}
+                                  </bdi>
+                                ) : /[\u0621-\u064A]/.test(run.text) ? (
+                                  <bdi key={runIndex} dir="ltr">
                                     {superscript(run.text)}
                                   </bdi>
                                 ) : (
