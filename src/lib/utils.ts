@@ -14,6 +14,16 @@ export function toArabicDigits(value: string | number): string {
 }
 
 /**
+ * نسبة مئوية بالعربية: رقم عربي-هندي وعلامة النسبة العربية (٪) معًا.
+ * استخدام علامة % اللاتينية داخل نص عربي يقلب الترتيب ويضع علامة غريبة،
+ * فكل نسبة في الواجهة تمر من هنا.
+ */
+export function formatPercentAr(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return "—";
+  return `${toArabicDigits(Math.round(value))}\u066A`;
+}
+
+/**
  * تنسيق مبلغ مالي بالجنيه المصري.
  */
 export function formatEGP(amount: number): string {

@@ -14,7 +14,7 @@ import {
   Loader2,
   XCircle,
 } from "lucide-react";
-import { cn, toArabicDigits } from "@/lib/utils";
+import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
 
 interface Question {
   id: number;
@@ -49,7 +49,7 @@ function formatClock(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const m = Math.floor(total / 60);
   const s = total % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return `${toArabicDigits(String(m).padStart(2, "0"))}:${toArabicDigits(String(s).padStart(2, "0"))}`;
 }
 
 export default function QuizPage({ params }: { params: Promise<{ id: string }> }) {
@@ -268,7 +268,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             نتيجتك في {subject}
             {result.late ? " (انتهى الوقت)" : ""}
           </p>
-          <p className="mt-2 text-5xl font-bold text-sky-700">{toArabicDigits(percent)}%</p>
+          <p className="mt-2 text-5xl font-bold text-sky-700">{formatPercentAr(percent)}</p>
           <p className="mt-1 text-ink-soft">
             {toArabicDigits(result.score)} من {toArabicDigits(result.mcq_total ?? result.total)} إجابة
             اختيار من متعدد
@@ -422,7 +422,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
         </div>
         <div
           className={cn(
-            "flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-latin text-lg font-bold tabular-nums",
+            "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-lg font-bold",
             urgent ? "bg-danger-50 text-danger-700" : "bg-sky-50 text-sky-700"
           )}
           role="timer"

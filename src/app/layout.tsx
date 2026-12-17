@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cairo, Inter } from "next/font/google";
 import "./globals.css";
-import Footer from "@/components/Footer";
+import ChromeGate from "@/components/ChromeGate";
 import { siteConfig } from "@/config/site";
 
 const cairo = Cairo({
@@ -61,8 +61,7 @@ export default function RootLayout({
         />
       </head>
       <body className="flex min-h-screen flex-col bg-surface-muted text-ink">
-        <div className="flex-1">{children}</div>
-        <Footer />
+        <ChromeGate>{children}</ChromeGate>
       </body>
     </html>
   );

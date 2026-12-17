@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
-import { cn, toArabicDigits } from "@/lib/utils";
+import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +67,7 @@ export default async function QuizResultPage({
           {session.topic ? ` · ${session.topic}` : ""}
           {session.status === "expired" ? " (انتهى الوقت)" : ""}
         </p>
-        <p className="mt-2 text-5xl font-bold text-sky-700">{toArabicDigits(percent)}%</p>
+        <p className="mt-2 text-5xl font-bold text-sky-700">{formatPercentAr(percent)}</p>
         <p className="mt-1 text-ink-soft">
           {toArabicDigits(score)} من {toArabicDigits(total)} إجابة صحيحة
         </p>

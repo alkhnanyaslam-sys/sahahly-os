@@ -3,7 +3,7 @@ import { GraduationCap, PlayCircle, Target, Trophy } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import StudentSignOut from "@/components/student/StudentSignOut";
-import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
+import { formatDateTimeAr, formatPercentAr, toArabicDigits } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -82,7 +82,7 @@ export default async function StudentHomePage() {
             <Trophy size={18} className="text-sky-600" aria-hidden="true" />
           </div>
           <p className="mt-2 text-3xl font-bold text-ink">
-            {avg !== null ? `${toArabicDigits(avg)}%` : "—"}
+            {formatPercentAr(avg)}
           </p>
         </article>
         <article className="card p-4">
@@ -91,7 +91,7 @@ export default async function StudentHomePage() {
             <Trophy size={18} className="text-sky-600" aria-hidden="true" />
           </div>
           <p className="mt-2 text-3xl font-bold text-ink">
-            {best !== null ? `${toArabicDigits(best)}%` : "—"}
+            {formatPercentAr(best)}
           </p>
         </article>
       </section>
