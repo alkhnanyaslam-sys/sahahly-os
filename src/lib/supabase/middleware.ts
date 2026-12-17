@@ -5,7 +5,6 @@ import { OWNER_EMAIL } from "@/lib/owner-email";
 import type { Database } from "@/types/database";
 
 const PROTECTED_PREFIX = "/dashboard";
-const AUTH_PAGES = ["/login", "/signup"];
 
 /**
  * تجديد جلسة Supabase في كل طلب، وحماية مسارات لوحة التحكم.
@@ -101,12 +100,9 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && AUTH_PAGES.includes(pathname)) {
-    const dashboardUrl = request.nextUrl.clone();
-    dashboardUrl.pathname = "/dashboard";
-    dashboardUrl.search = "";
-    return NextResponse.redirect(dashboardUrl);
-  }
+  // لا تحويل من صفحات الدخول بناءً على وجود كوكي: الجلسة قد تكون منتهية أو
+  // لحساب غير مدرس، وكان ذلك يصنع حلقة تحويل بين /login و/dashboard.
+  // الصفحة نفسها تقرر على السيرفر بعد التحقق الحقيقي من الجلسة.
 
   return response;
 }
