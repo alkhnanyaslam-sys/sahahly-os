@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthContext } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import SignOutNotice from "./sign-out-notice";
 import { siteConfig } from "@/config/site";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
@@ -16,6 +18,13 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage() {
   const context = await getAuthContext();
   if (context) redirect("/dashboard");
+
+  // جلسة قائمة لكن صاحبها مش مدرس (طالب مثلًا): نعرض الفورم ومعه مخرج واضح.
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const otherSessionEmail = user?.email ?? null;
 
   return (
     <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-12">
@@ -36,6 +45,8 @@ export default async function LoginPage() {
         <p className="mt-1 text-center text-sm text-ink-muted">
           ادخل بحساب المدرس أو المساعد للوصول إلى لوحة التحكم.
         </p>
+
+        {otherSessionEmail ? <SignOutNotice email={otherSessionEmail} /> : null}
 
         <LoginForm />
 

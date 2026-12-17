@@ -1,0 +1,40 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { LogOut, Loader2 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+
+/** جلسة قائمة لحساب غير مدرس: نوضّح ونعطي مخرجًا بدل ما نلفّ المستخدم. */
+export default function SignOutNotice({ email }: { email: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  async function signOut() {
+    setBusy(true);
+    try {
+      await createClient().auth.signOut();
+    } finally {
+      router.refresh();
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-7 text-amber-900">
+      <p>
+        إنت مسجّل الآن بحساب <span dir="ltr" className="font-latin">{email}</span>، والحساب ده مش حساب
+        مدرس أو مساعد. دي صفحة دخول المدرس.
+      </p>
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        disabled={busy}
+        className="btn-secondary mt-2 w-full py-2"
+      >
+        {busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <LogOut size={15} aria-hidden="true" />}
+        اخرج من الحساب الحالي
+      </button>
+    </div>
+  );
+}
