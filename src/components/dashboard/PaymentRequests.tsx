@@ -63,12 +63,14 @@ export default function PaymentRequests({
   monthOptions,
   accounts,
   rows,
+  counts,
 }: {
   students: PickerStudent[];
   defaultMonth: string;
   monthOptions: { value: string; label: string }[];
   accounts: PortalAccount[];
   rows: PaymentRequestRow[];
+  counts: { awaiting: number; review: number; settled: number; total: number };
 }) {
   const router = useRouter();
   const [studentId, setStudentId] = useState(students[0]?.id ?? "");
@@ -78,10 +80,6 @@ export default function PaymentRequests({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
-
-  const awaitingCount = rows.filter((row) => stateOf(row) === "awaiting").length;
-  const reviewCount = rows.filter((row) => stateOf(row) === "review").length;
-  const settledCount = rows.filter((row) => stateOf(row) === "settled").length;
 
   const months = monthOptions.some((option) => option.value === month)
     ? monthOptions
@@ -276,9 +274,12 @@ export default function PaymentRequests({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
           <h2 className="text-lg font-bold text-ink">الطلبات</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="badge-warning">{formatNumber(awaitingCount)} مستني إثبات</span>
-            <span className="badge-sky">{formatNumber(reviewCount)} مستني مراجعة</span>
-            <span className="badge-success">{formatNumber(settledCount)} تم استلامها</span>
+            <span className="text-xs font-semibold text-ink-muted">
+              {formatNumber(counts.total)} طلب
+            </span>
+            <span className="badge-warning">{formatNumber(counts.awaiting)} مستني إثبات</span>
+            <span className="badge-sky">{formatNumber(counts.review)} مستني مراجعة</span>
+            <span className="badge-success">{formatNumber(counts.settled)} تم استلامها</span>
           </div>
         </div>
 

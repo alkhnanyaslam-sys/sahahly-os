@@ -121,6 +121,13 @@ export default async function PaymentsPage() {
     };
   });
 
+  const counts = {
+    awaiting: rows.filter((row) => !row.settledAt && !row.proofUploadedAt).length,
+    review: rows.filter((row) => !row.settledAt && Boolean(row.proofUploadedAt)).length,
+    settled: rows.filter((row) => Boolean(row.settledAt)).length,
+    total: rows.length,
+  };
+
   const pickerStudents = students
     .filter((student) => student.is_active)
     .map((student) => ({
@@ -144,6 +151,7 @@ export default async function PaymentsPage() {
         monthOptions={monthOptions(currentMonthKey())}
         accounts={accounts}
         rows={rows}
+        counts={counts}
       />
     </div>
   );

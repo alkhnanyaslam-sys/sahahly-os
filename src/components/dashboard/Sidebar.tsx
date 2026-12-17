@@ -164,12 +164,14 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
                         )}
                       >
                         <Icon size={18} aria-hidden="true" />
-                        <span className="flex-1">{item.label}</span>
-                        {badge > 0 ? (
-                          <span className="rounded-pill bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                            {toArabicDigits(badge)}
-                          </span>
-                        ) : null}
+                        <span className="flex items-center gap-1.5">
+                          <span>{item.label}</span>
+                          {badge > 0 ? (
+                            <span className="rounded-pill bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800">
+                              {toArabicDigits(badge)}
+                            </span>
+                          ) : null}
+                        </span>
                       </Link>
                     </li>
                   );
