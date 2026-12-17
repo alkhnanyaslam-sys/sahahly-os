@@ -33,7 +33,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
       aria-label={isDark ? "تفعيل الوضع النهاري" : "تفعيل الوضع الليلي"}
       aria-pressed={isDark}
       title={isDark ? "الوضع النهاري" : "الوضع الليلي"}
-      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-surface-muted ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-surface-muted ${className}`}
     >
       {isDark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
       <span>{isDark ? "الوضع النهاري" : "الوضع الليلي"}</span>

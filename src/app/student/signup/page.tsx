@@ -651,7 +651,7 @@ export default function StudentSignupPage() {
       {!done ? (
         <p className="mt-5 text-center text-sm text-ink-muted">
           لديك حساب؟{" "}
-          <Link href="/student/login" className="font-semibold text-sky-600 hover:text-sky-700">
+          <Link href="/student/login" className="tap font-semibold text-sky-600 hover:text-sky-700">
             تسجيل الدخول
           </Link>
         </p>
