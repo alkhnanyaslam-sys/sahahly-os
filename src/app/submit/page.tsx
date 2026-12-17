@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import WhatsAppCta from "@/components/WhatsAppCta";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   AlertCircle,
@@ -509,7 +510,8 @@ export default function SubmitPage() {
           </div>
         ) : null}
       </div>
-    </main>
+    <WhatsAppCta variant="student" />
+      </main>
   );
 }
 
