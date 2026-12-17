@@ -163,6 +163,7 @@
     select,
     textarea {
       font-size: 16px;
+      min-height: 44px;
     }
 
     input[type="file"] {
