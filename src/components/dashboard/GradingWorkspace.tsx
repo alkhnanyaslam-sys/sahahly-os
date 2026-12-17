@@ -403,7 +403,7 @@ export default function GradingWorkspace({
               </p>
             ) : null}
 
-            {notice && canApprove ? (
+            {parentPhone ? (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-ink-soft">بلّغ ولي الأمر:</span>
                 <WhatsAppAction
