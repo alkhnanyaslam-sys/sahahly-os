@@ -23,7 +23,7 @@ function StudentLoginForm() {
     setError(null);
 
     if (!/^\S+@\S+\.\S+$/.test(email.trim()) || password.length < 6) {
-      setError("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+      setError("الإيميل أو كلمة السر مش صح.");
       return;
     }
 
@@ -36,7 +36,7 @@ function StudentLoginForm() {
       });
 
       if (signInError || !data.user) {
-        setError("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+        setError("الإيميل أو كلمة السر مش صح.");
         setLoading(false);
         return;
       }
@@ -49,7 +49,7 @@ function StudentLoginForm() {
 
       if (!profile) {
         await supabase.auth.signOut();
-        setError("هذا الحساب ليس حساب طالب. استخدم بوابة المدرسين.");
+        setError("الحساب ده مش حساب طالب. استخدم بوابة المدرسين.");
         setLoading(false);
         return;
       }
@@ -59,7 +59,7 @@ function StudentLoginForm() {
       router.replace(target);
       router.refresh();
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
       setLoading(false);
     }
   }
@@ -68,7 +68,7 @@ function StudentLoginForm() {
     <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
       <div>
         <label htmlFor="student-email" className="label">
-          البريد الإلكتروني
+          الإيميل
         </label>
         <input
           id="student-email"
@@ -84,7 +84,7 @@ function StudentLoginForm() {
 
       <div>
         <label htmlFor="student-password" className="label">
-          كلمة المرور
+          كلمة السر
         </label>
         <input
           id="student-password"
@@ -112,7 +112,7 @@ function StudentLoginForm() {
         {loading ? (
           <>
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            جارٍ الدخول...
+            بيدخل...
           </>
         ) : (
           "تسجيل الدخول"
@@ -171,7 +171,7 @@ export default function StudentLoginPage() {
 
         <p className="mt-2 text-center text-sm text-ink-muted">
           <Link href="/forgot-password" className="tap font-semibold text-sky-600 hover:text-sky-700">
-            نسيت كلمة المرور؟
+            نسيت كلمة السر؟
           </Link>
         </p>
       </motion.div>

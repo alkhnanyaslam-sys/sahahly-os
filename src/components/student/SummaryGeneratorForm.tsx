@@ -43,7 +43,7 @@ export default function SummaryGeneratorForm({
     setPaymentNeeded(false);
 
     if (!subject) {
-      setError("اختر المادة.");
+      setError("اختار المادة.");
       return;
     }
     if (source === "material" && !materialId) {
@@ -78,7 +78,7 @@ export default function SummaryGeneratorForm({
 
       router.push(`/student/summaries/${body.id}`);
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
       setGenerating(false);
     }
   }
@@ -94,8 +94,8 @@ export default function SummaryGeneratorForm({
           >
             <Sparkles size={30} aria-hidden="true" />
           </motion.span>
-          <p className="mt-4 text-lg font-bold text-ink">جارٍ تجهيز الملخص...</p>
-          <p className="mt-1 text-sm text-ink-muted">قد يستغرق الأمر حتى نصف دقيقة.</p>
+          <p className="mt-4 text-lg font-bold text-ink">بنجهّز الملخص...</p>
+          <p className="mt-1 text-sm text-ink-muted">ممكن ياخد لحد نص دقيقة.</p>
         </div>
       </div>
     );

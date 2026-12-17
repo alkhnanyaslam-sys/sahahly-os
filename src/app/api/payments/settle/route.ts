@@ -66,7 +66,7 @@ export async function POST(request: Request) {
 
   if (error) {
     return Response.json(
-      { error: action === "settle" ? "تعذر تأكيد الاستلام." : "تعذر إلغاء الطلب." },
+      { error: action === "settle" ? "مقدرناش نأكد الاستلام." : "مقدرناش نلغي الطلب." },
       { status: 500 }
     );
   }

@@ -63,8 +63,8 @@ export default function ResetPasswordPage() {
       if (updateError) {
         setError(
           updateError.message.toLowerCase().includes("should be different")
-            ? "كلمة المرور الجديدة يجب أن تختلف عن القديمة."
-            : "تعذّر تغيير كلمة المرور. اطلب رابطًا جديدًا وحاول مرة أخرى."
+            ? "كلمة السر الجديدة لازم تكون مختلفة عن القديمة."
+            : "مقدرناش نغيّر كلمة السر. اطلب رابط جديد وجرّب تاني."
         );
         setLoading(false);
         return;
@@ -74,7 +74,7 @@ export default function ResetPasswordPage() {
       router.replace("/login?reset=1");
       router.refresh();
     } catch {
-      setError("حدث خطأ غير متوقع. حاول مرة أخرى.");
+      setError("حصل خطأ مش متوقع. جرّب تاني.");
       setLoading(false);
     }
   }
@@ -94,12 +94,12 @@ export default function ResetPasswordPage() {
           <ThemeToggle className="px-2" />
         </div>
 
-        <h1 className="mt-6 text-center text-2xl font-bold text-ink">كلمة مرور جديدة</h1>
+        <h1 className="mt-6 text-center text-2xl font-bold text-ink">كلمة سر جديدة</h1>
 
         {stage === "checking" ? (
           <p className="mt-6 flex items-center justify-center gap-2 text-sm text-ink-muted" role="status">
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            جارٍ التحقق من الرابط...
+            بيتأكد من الرابط...
           </p>
         ) : null}
 
@@ -110,7 +110,7 @@ export default function ResetPasswordPage() {
               className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm leading-7 text-danger-700"
             >
               هذا الرابط منتهي الصلاحية أو استُخدم من قبل. اطلب رابطًا جديدًا لإعادة تعيين
-              كلمة المرور.
+              كلمة السر.
             </p>
             <Link href="/forgot-password" className="btn-primary w-full py-3">
               اطلب رابطًا جديدًا
@@ -122,7 +122,7 @@ export default function ResetPasswordPage() {
           <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
             <div>
               <label htmlFor="password" className="label">
-                كلمة المرور الجديدة
+                كلمة السر الجديدة
               </label>
               <input
                 id="password"
@@ -135,12 +135,12 @@ export default function ResetPasswordPage() {
                 disabled={loading}
                 required
               />
-              <p className="mt-1 text-xs text-ink-muted">8 أحرف على الأقل.</p>
+              <p className="mt-1 text-xs text-ink-muted">8 حروف على الأقل.</p>
             </div>
 
             <div>
               <label htmlFor="confirm-password" className="label">
-                تأكيد كلمة المرور
+                تأكيد كلمة السر
               </label>
               <input
                 id="confirm-password"
@@ -168,10 +168,10 @@ export default function ResetPasswordPage() {
               {loading ? (
                 <>
                   <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                  جارٍ الحفظ...
+                  بيتحفظ...
                 </>
               ) : (
-                "احفظ كلمة المرور الجديدة"
+                "احفظ كلمة السر الجديدة"
               )}
             </button>
           </form>

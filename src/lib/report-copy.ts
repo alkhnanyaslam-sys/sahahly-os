@@ -55,7 +55,7 @@ export const REPORT_DOCUMENT = {
     paper: "آخر ورقة إجابة",
   },
   inactive: "غير نشط",
-  noRecords: "لا توجد سجلات",
+  noRecords: "مفيش سجلات",
   noPaper: "لم يسلّم ورقة هذا الشهر",
   footer: "هذا الكشف صادر من منصة Nazemly OS، ويُعد للاطلاع فقط.",
 } as const;

@@ -224,7 +224,7 @@ export default function AssessmentsManager({
     setModalError(null);
 
     if (!(picked.type in SCHEME_TYPES)) {
-      setModalError("صيغة الملف غير مدعومة. الصيغ المقبولة: JPG, PNG, WEBP, PDF.");
+      setModalError("صيغة الملف مش مدعومة. الصيغ اللي بنقبلها: JPG, PNG, WEBP, PDF.");
       return;
     }
     if (picked.size > MAX_FILE_SIZE) {
@@ -264,7 +264,7 @@ export default function AssessmentsManager({
             upsert: false,
           });
         if (uploadError) {
-          setModalError("تعذر رفع نموذج الإجابة. حاول مرة أخرى.");
+          setModalError("مقدرناش نرفع نموذج الإجابة. جرّب تاني.");
           return;
         }
         schemePath = path;
@@ -286,7 +286,7 @@ export default function AssessmentsManager({
       });
 
       if (!response.ok) {
-        setModalError(await readError(response, "تعذر حفظ الواجب."));
+        setModalError(await readError(response, "مقدرناش نحفظ الواجب."));
         return;
       }
 
@@ -299,7 +299,7 @@ export default function AssessmentsManager({
       closeModal();
       router.refresh();
     } catch {
-      setModalError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setModalError("مفيش اتصال. جرّب تاني.");
     } finally {
       setBusy(false);
     }
@@ -323,7 +323,7 @@ export default function AssessmentsManager({
         { method: "DELETE" }
       );
       if (!response.ok) {
-        setFeedback({ kind: "error", text: await readError(response, "تعذر حذف الواجب.") });
+        setFeedback({ kind: "error", text: await readError(response, "مقدرناش نحذف الواجب.") });
         return;
       }
       const body = (await response.json().catch(() => ({}))) as {
@@ -334,14 +334,14 @@ export default function AssessmentsManager({
       setFeedback({
         kind: body.file_cleanup_warning ? "error" : "success",
         text: body.file_cleanup_warning
-          ? "تم حذف الواجب والتسليمات، لكن تعذر تنظيف بعض الملفات المخزنة."
+          ? "الواجب والتسليمات اتمسحوا، بس مقدرناش ننضّف بعض الملفات المخزنة."
           : body.deleted_submissions
             ? `تم حذف الواجب و${toArabicDigits(body.deleted_submissions)} تسليمًا مرتبطًا به.`
             : "تم حذف الواجب.",
       });
       router.refresh();
     } catch {
-      setFeedback({ kind: "error", text: "تعذر الاتصال بالخادم. حاول مرة أخرى." });
+      setFeedback({ kind: "error", text: "مفيش اتصال. جرّب تاني." });
     } finally {
       setBusy(false);
     }
@@ -353,7 +353,7 @@ export default function AssessmentsManager({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      setFeedback({ kind: "error", text: "تعذر نسخ الرابط. انسخه يدويًا من شريط العنوان." });
+      setFeedback({ kind: "error", text: "مقدرناش ننسخ الرابط. انسخه بإيدك من شريط العنوان." });
     }
   }
 
@@ -396,7 +396,7 @@ export default function AssessmentsManager({
           </p>
         </div>
         <button type="button" className="btn-secondary px-3 py-2" onClick={() => void copySubmitLink()}>
-          {copied ? "تم النسخ ✓" : "نسخ رابط /submit"}
+          {copied ? "اتنسخ ✓" : "نسخ رابط /submit"}
         </button>
       </section>
 
@@ -460,7 +460,7 @@ export default function AssessmentsManager({
                               مرفوع
                             </span>
                             <span className={assessment.has_rubric ? "badge-success" : "badge-warning"}>
-                              {assessment.has_rubric ? "تم تحليله" : "قيد التحليل"}
+                              {assessment.has_rubric ? "اتحلّل" : "بيتحلّل"}
                             </span>
                           </span>
                         ) : (
@@ -655,7 +655,7 @@ export default function AssessmentsManager({
                   className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-sky-200 bg-sky-50 px-4 py-4 text-sm font-semibold text-sky-700 hover:bg-sky-100"
                 >
                   <Paperclip size={16} aria-hidden="true" />
-                  {form.remove_scheme ? "اختر نموذجًا جديدًا (أو احفظ لإزالته)" : "ارفع نموذج الإجابة"}
+                  {form.remove_scheme ? "اختار نموذج جديد (أو احفظ عشان تشيله)" : "ارفع نموذج الإجابة"}
                 </button>
               )}
               <p className="mt-1.5 text-xs text-ink-muted">
@@ -678,7 +678,7 @@ export default function AssessmentsManager({
                 {busy ? (
                   <>
                     <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                    جارٍ الحفظ...
+                    بيتحفظ...
                   </>
                 ) : (
                   "حفظ"

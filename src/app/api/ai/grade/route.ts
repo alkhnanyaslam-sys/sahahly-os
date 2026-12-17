@@ -154,7 +154,7 @@ export async function POST(request: Request) {
 
   if (!result.ok) {
     return Response.json(
-      { error: result.error ?? "فشل التصحيح الآلي." },
+      { error: result.error ?? "مقدرناش نصحح الورقة آليًا." },
       { status: 502 }
     );
   }

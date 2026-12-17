@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 const bodySchema = z.object({
   subject: z.string().trim().min(2).max(60),
-  exam_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "التاريخ غير صالح."),
+  exam_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "التاريخ مش مظبوط."),
 });
 
 function sameOrigin(request: Request): boolean {

@@ -35,7 +35,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
       router.replace("/owner/login");
       router.refresh();
     } catch {
-      setSignOutError("تعذّر إنهاء الجلسة. حاول مرة أخرى.");
+      setSignOutError("مقدرناش ننهي الجلسة. جرّب تاني.");
       setIsSigningOut(false);
     }
   }
@@ -90,7 +90,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
                 className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-[#dce6f2] bg-[#ffffff] px-3 py-2 text-sm font-bold text-[#42536d] transition-colors hover:border-[#c4d2e4] hover:bg-[#f8faff] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <LogOut size={16} aria-hidden="true" />
-                <span>{isSigningOut ? "جارٍ الخروج" : "تسجيل الخروج"}</span>
+                <span>{isSigningOut ? "بيخرج" : "تسجيل الخروج"}</span>
               </button>
             </div>
           )}

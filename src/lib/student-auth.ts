@@ -62,7 +62,7 @@ export async function requireStudent(): Promise<StudentContext> {
 export class StudentAuthError extends Error {
   status = 401 as const;
   constructor() {
-    super("يجب تسجيل الدخول أولًا.");
+    super("لازم تسجّل دخول الأول.");
     this.name = "StudentAuthError";
   }
 }

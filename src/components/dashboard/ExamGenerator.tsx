@@ -180,7 +180,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
     if (!picked) return;
 
     if (!(picked.type in ACCEPTED_TYPES)) {
-      setError("صيغة الملف غير مدعومة. الصيغ المقبولة: JPG, PNG, WEBP, PDF.");
+      setError("صيغة الملف مش مدعومة. الصيغ اللي بنقبلها: JPG, PNG, WEBP, PDF.");
       return;
     }
     if (picked.size > MAX_FILE_SIZE) {
@@ -220,7 +220,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
           .upload(sourcePath, file, { contentType: file.type, upsert: false });
 
         if (uploadError) {
-          setError("تعذر رفع ملف الامتحان. حاول مرة أخرى.");
+          setError("مقدرناش نرفع ملف الامتحان. جرّب تاني.");
           return;
         }
       }
@@ -237,13 +237,13 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
       });
 
       if (!response.ok) {
-        setError(await readError(response, "فشل توليد النماذج. حاول مرة أخرى."));
+        setError(await readError(response, "مقدرناش نطلّع النماذج. جرّب تاني."));
         return;
       }
 
       const body = (await response.json()) as { exams?: GeneratedExams };
       if (!body.exams || body.exams.models.length === 0) {
-        setError("لم يرجع النظام أي نماذج. حاول مرة أخرى.");
+        setError("النظام مرجّعش نماذج. جرّب تاني.");
         return;
       }
 
@@ -251,7 +251,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
       setActiveIndex(0);
       setShowAnswers(false);
     } catch {
-      setError("حدث خطأ في الاتصال. تأكد من الإنترنت وحاول مرة أخرى.");
+      setError("مفيش اتصال. اتأكد من النت وجرّب تاني.");
     } finally {
       setLoading(false);
       setStage(null);
@@ -333,7 +333,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-sky-200 bg-sky-50 px-4 py-6 text-sky-700 transition-colors hover:bg-sky-100"
               >
                 <ImagePlus size={26} aria-hidden="true" />
-                <span className="text-sm font-semibold">اضغط لرفع صورة أو PDF</span>
+                <span className="text-sm font-semibold">دوس ترفع صورة أو PDF</span>
                 <span className="text-xs text-ink-muted">JPG / PNG / WEBP / PDF — حتى 10 ميجابايت</span>
               </button>
             )}
@@ -358,7 +358,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
             {loading ? (
               <>
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                {stage === "upload" ? "جارٍ رفع الملف..." : "جارٍ توليد النماذج (قد يستغرق دقيقة)..."}
+                {stage === "upload" ? "بيرفع الملف..." : "بنطلّع النماذج (ممكن ياخد دقيقة)..."}
               </>
             ) : (
               <>

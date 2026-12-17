@@ -70,7 +70,7 @@ export default async function QuizResultPage({
         <p className="text-sm font-semibold text-ink-muted">
           نتيجتك في {subjectLabel(session.subject)}
           {session.topic ? ` · ${session.topic}` : ""}
-          {session.status === "expired" ? " (انتهى الوقت)" : ""}
+          {session.status === "expired" ? " (الوقت خلص)" : ""}
         </p>
         <p className="mt-2 text-5xl font-bold text-sky-700">{formatPercentAr(percent)}</p>
         <p className="mt-1 text-ink-soft">

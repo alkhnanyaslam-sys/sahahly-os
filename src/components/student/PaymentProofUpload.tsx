@@ -51,7 +51,7 @@ export default function PaymentProofUpload({
       if (inputRef.current) inputRef.current.value = "";
       router.refresh();
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
     } finally {
       setBusy(false);
     }

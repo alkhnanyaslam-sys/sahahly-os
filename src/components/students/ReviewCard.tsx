@@ -55,13 +55,13 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
     try {
       const res = await fetch("/api/student/review", { cache: "no-store" });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error ?? "تعذر التحميل.");
+      if (!res.ok) throw new Error(json?.error ?? "مقدرناش نحمّله.");
       setDue(json.due ?? 0);
       const next = (json.questions ?? [])[0] ?? null;
       setQuestion(next);
       setDone(!next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذر التحميل.");
+      setError(e instanceof Error ? e.message : "مقدرناش نحمّله.");
     } finally {
       setLoading(false);
     }
@@ -82,10 +82,10 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
         body: JSON.stringify({ question_id: question.id, chosen_index: index }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error ?? "تعذر تسجيل الإجابة.");
+      if (!res.ok) throw new Error(json?.error ?? "مقدرناش نسجّل إجابتك.");
       setResult(json);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذر تسجيل الإجابة.");
+      setError(e instanceof Error ? e.message : "مقدرناش نسجّل إجابتك.");
       setChosen(null);
     } finally {
       setLoading(false);
@@ -103,10 +103,10 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
         body: JSON.stringify({ question_id: question.id, hit_points: hitPoints }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json?.error ?? "تعذر تسجيل التقييم.");
+      if (!res.ok) throw new Error(json?.error ?? "مقدرناش نسجّل تقييمك.");
       setResult(json);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذر تسجيل التقييم.");
+      setError(e instanceof Error ? e.message : "مقدرناش نسجّل تقييمك.");
     } finally {
       setLoading(false);
     }
@@ -151,7 +151,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
       ) : loading && !question ? (
         <p className="mt-3 flex items-center gap-2 text-sm text-ink-muted">
           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-          جارٍ التحميل...
+          بيتحمّل...
         </p>
       ) : question ? (
         <div className="mt-3">

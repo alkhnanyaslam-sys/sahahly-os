@@ -152,7 +152,7 @@ export async function POST(request: Request) {
     if (row.group_name) {
       const found = groupByName.get(row.group_name.trim().toLowerCase());
       if (!found) {
-        errors.push({ row: rowNumber, error: `المجموعة "${row.group_name}" غير موجودة.` });
+        errors.push({ row: rowNumber, error: `المجموعة "${row.group_name}" مش موجودة.` });
         return;
       }
       groupId = found;
@@ -210,7 +210,7 @@ export async function POST(request: Request) {
           error:
             rowError.code === "23505"
               ? "الكود مستخدم بالفعل."
-              : "تعذر حفظ هذا الصف.",
+              : "مقدرناش نحفظ الصف ده.",
         });
       } else {
         imported += 1;

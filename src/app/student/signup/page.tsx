@@ -146,7 +146,7 @@ export default function StudentSignupPage() {
         const data = (await response.json()) as Options;
         if (!cancelled) setOptions(data);
       } catch {
-        if (!cancelled) setOptionsError("تعذر تحميل الخيارات. أعد تحميل الصفحة.");
+        if (!cancelled) setOptionsError("مقدرناش نحمّل الخيارات. حدّث الصفحة.");
       } finally {
         if (!cancelled) setLoadingOptions(false);
       }
@@ -189,10 +189,10 @@ export default function StudentSignupPage() {
   function validateStep(): string | null {
     if (step === 0) {
       const n = Number(age);
-      if (!Number.isInteger(n) || n < 5 || n > 80) return "اكتب عمرًا بين 5 و80 سنة.";
+      if (!Number.isInteger(n) || n < 5 || n > 80) return "اكتب سنك بين 5 و80.";
     }
-    if (step === 1 && !language) return "اختر لغة الدراسة.";
-    if (step === 2 && !subjectId) return "اختر المادة.";
+    if (step === 1 && !language) return "اختار لغة الدراسة.";
+    if (step === 2 && !subjectId) return "اختار المادة.";
     return null;
   }
 
@@ -211,14 +211,14 @@ export default function StudentSignupPage() {
     setError(null);
 
     if (fullName.trim().length < 2) return setError("اكتب اسمك.");
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("البريد الإلكتروني غير صالح.");
-    if (whatsapp.replace(/[^\d]/g, "").length < 8) return setError("رقم الواتساب غير صالح.");
-    if (!country) return setError("اختر الدولة.");
-    if (password.length < 8) return setError("كلمة المرور 8 أحرف على الأقل.");
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("الإيميل مش مظبوط.");
+    if (whatsapp.replace(/[^\d]/g, "").length < 8) return setError("رقم الواتساب مش مظبوط.");
+    if (!country) return setError("اختار الدولة.");
+    if (password.length < 8) return setError("كلمة السر 8 حروف على الأقل.");
     if (showEducation) {
-      if (!stageId) return setError("اختر المرحلة الدراسية.");
-      if (!gradeId) return setError("اختر الصف.");
-      if (selectedGrade?.has_tracks && !trackId) return setError("اختر الشعبة.");
+      if (!stageId) return setError("اختار المرحلة الدراسية.");
+      if (!gradeId) return setError("اختار الصف.");
+      if (selectedGrade?.has_tracks && !trackId) return setError("اختار الشعبة.");
     }
 
     setSubmitting(true);
@@ -258,7 +258,7 @@ export default function StudentSignupPage() {
       setDone(true);
       setSubmitting(false);
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
       setSubmitting(false);
     }
   }
@@ -294,8 +294,8 @@ export default function StudentSignupPage() {
             >
               <CheckCircle2 size={36} aria-hidden="true" />
             </motion.span>
-            <h1 className="mt-4 text-xl font-bold text-ink">أهلًا بك يا {fullName.split(" ")[0]}!</h1>
-            <p className="mt-2 text-sm text-ink-soft">تم إنشاء حسابك بنجاح. جهّز نفسك لأول كويز.</p>
+            <h1 className="mt-4 text-xl font-bold text-ink">أهلًا بيك يا {fullName.split(" ")[0]}!</h1>
+            <p className="mt-2 text-sm text-ink-soft">حسابك جاهز. يلا نبدأ أول كويز.</p>
             <button
               type="button"
               onClick={() => router.replace("/student")}
@@ -307,7 +307,7 @@ export default function StudentSignupPage() {
         ) : loadingOptions ? (
           <div className="flex items-center justify-center gap-2 py-16 text-ink-muted">
             <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-            جارٍ التحميل...
+            بيتحمّل...
           </div>
         ) : optionsError ? (
           <p role="alert" className="py-10 text-center text-sm text-danger-700">
@@ -344,7 +344,7 @@ export default function StudentSignupPage() {
                 {step === 0 ? (
                   <div>
                     <h1 className="text-2xl font-bold text-ink">كم عمرك؟</h1>
-                    <p className="mt-1 text-sm text-ink-muted">نستخدمه لاختيار مستوى الأسئلة المناسب.</p>
+                    <p className="mt-1 text-sm text-ink-muted">بنستخدمه عشان نختار مستوى الأسئلة اللي يناسبك.</p>
                     <label htmlFor="age" className="sr-only">
                       العمر
                     </label>
@@ -373,7 +373,7 @@ export default function StudentSignupPage() {
                 {step === 1 ? (
                   <div>
                     <h1 className="text-2xl font-bold text-ink">بأي لغة تدرس؟</h1>
-                    <p className="mt-1 text-sm text-ink-muted">المواد هتظهر لك باللغة دي.</p>
+                    <p className="mt-1 text-sm text-ink-muted">المواد هتظهر باللغة دي.</p>
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
                       {LANGUAGES.map((lang) => (
                         <motion.button
@@ -401,8 +401,8 @@ export default function StudentSignupPage() {
 
                 {step === 2 ? (
                   <div>
-                    <h1 className="text-2xl font-bold text-ink">اختر المادة</h1>
-                    <p className="mt-1 text-sm text-ink-muted">هنجهز لك كويزات في المادة دي.</p>
+                    <h1 className="text-2xl font-bold text-ink">اختار المادة</h1>
+                    <p className="mt-1 text-sm text-ink-muted">هنجهز كويزات في المادة دي.</p>
                     {subjectsForLanguage.length === 0 ? (
                       <p className="mt-5 rounded-lg border border-line bg-surface-muted px-4 py-8 text-center text-sm text-ink-muted">
                         مفيش مواد متاحة باللغة دي دلوقتي. ارجع واختار لغة تانية.
@@ -456,7 +456,7 @@ export default function StudentSignupPage() {
 
                     <div>
                       <label htmlFor="student-email" className="label">
-                        البريد الإلكتروني
+                        الإيميل
                       </label>
                       <input
                         id="student-email"
@@ -589,7 +589,7 @@ export default function StudentSignupPage() {
 
                     <div>
                       <label htmlFor="student-password" className="label">
-                        كلمة المرور
+                        كلمة السر
                       </label>
                       <input
                         id="student-password"
@@ -601,7 +601,7 @@ export default function StudentSignupPage() {
                         onChange={(e) => setPassword(e.target.value)}
                         disabled={submitting}
                       />
-                      <p className="mt-1 text-xs text-ink-muted">8 أحرف على الأقل.</p>
+                      <p className="mt-1 text-xs text-ink-muted">8 حروف على الأقل.</p>
                     </div>
 
                     {error ? <ErrorBox message={error} /> : null}
@@ -610,10 +610,10 @@ export default function StudentSignupPage() {
                       {submitting ? (
                         <>
                           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                          جارٍ إنشاء الحساب...
+                          بيعمل الحساب...
                         </>
                       ) : (
-                        "إنشاء الحساب"
+                        "اعمل الحساب"
                       )}
                     </button>
                   </form>

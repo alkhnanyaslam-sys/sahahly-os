@@ -170,7 +170,7 @@ export default async function StudentPaymentsPage() {
                   {settled ? (
                     <span className="badge-success inline-flex items-center gap-1">
                       <CheckCircle2 size={13} aria-hidden="true" />
-                      تم الاستلام
+                      الفلوس وصلت
                     </span>
                   ) : proofSent ? (
                     <span className="badge-sky">إثباتك وصل</span>
@@ -181,7 +181,7 @@ export default async function StudentPaymentsPage() {
 
                 {settled ? (
                   <div className="mt-3 space-y-0.5 text-xs leading-6 text-ink-muted">
-                    <p>المدرس أكد استلام المبلغ</p>
+                    <p>المدرس أكد إنه استلم المبلغ</p>
                     {request.settled_at ? <p>{formatDateAr(request.settled_at)}</p> : null}
                   </div>
                 ) : proofSent ? (

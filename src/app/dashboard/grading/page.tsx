@@ -12,13 +12,13 @@ type FilterKey = "needs_review" | "pending_ai" | "approved" | "all";
 
 const FILTERS: { key: FilterKey; label: string }[] = [
   { key: "needs_review", label: "بانتظار المراجعة" },
-  { key: "pending_ai", label: "قيد التصحيح الآلي" },
+  { key: "pending_ai", label: "بيتصحح آليًا" },
   { key: "approved", label: "تم الاعتماد" },
   { key: "all", label: "الكل" },
 ];
 
 const STATUS_BADGES: Record<SubmissionStatus, { label: string; className: string }> = {
-  pending_ai: { label: "قيد التصحيح الآلي", className: "badge-warning" },
+  pending_ai: { label: "بيتصحح آليًا", className: "badge-warning" },
   needs_review: { label: "بانتظار المراجعة", className: "badge-sky" },
   approved: { label: "معتمد", className: "badge-success" },
   sent_to_parent: { label: "أُرسل لولي الأمر", className: "badge-success" },

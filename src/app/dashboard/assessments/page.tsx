@@ -47,7 +47,7 @@ export default async function AssessmentsPage() {
         .range(offset, offset + submissionPageSize - 1);
 
       if (submissionError) {
-        throw new Error("تعذر تحميل أعداد التسليمات المرتبطة بالواجبات.");
+        throw new Error("مقدرناش نحمّل أعداد التسليمات.");
       }
 
       for (const row of submissionRows ?? []) {

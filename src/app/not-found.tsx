@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Home, LayoutDashboard, SearchX } from "lucide-react";
 
 export const metadata = {
-  title: "الصفحة غير موجودة",
+  title: "الصفحة مش موجودة",
 };
 
 export default function NotFound() {
@@ -15,11 +15,11 @@ export default function NotFound() {
         404
       </p>
       <h1 className="mt-2 text-2xl font-bold text-ink sm:text-3xl">
-        الصفحة التي تبحث عنها غير موجودة
+        الصفحة اللي بتدور عليها مش موجودة
       </h1>
       <p className="mt-3 max-w-md text-sm leading-7 text-ink-soft">
-        قد يكون الرابط قديمًا أو به خطأ في الكتابة. ارجع إلى الصفحة الرئيسية، أو افتح لوحة
-        التحكم إذا كنت مسجلًا للدخول.
+        ممكن الرابط يكون قديم أو فيه غلطة في الكتابة. ارجع للصفحة الرئيسية، أو افتح لوحة
+        التحكم لو مسجّل دخول.
       </p>
       <div className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
         <Link href="/" className="btn-primary w-full px-6 py-3 sm:w-auto">

@@ -57,12 +57,12 @@ export default function ExamDateForm({
         body: JSON.stringify({ subject: subject.trim(), exam_on: examOn }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error ?? "تعذر الحفظ.");
+      if (!res.ok) throw new Error(json?.error ?? "مقدرناش نحفظ.");
       setSubject("");
       setExamOn("");
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذر الحفظ.");
+      setError(e instanceof Error ? e.message : "مقدرناش نحفظ.");
     } finally {
       setSaving(false);
     }

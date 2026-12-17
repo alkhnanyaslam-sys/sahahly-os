@@ -39,7 +39,7 @@ export async function PATCH(
 
   const { teacherId } = await context.params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(teacherId)) {
-    return errorResponse("المدرّس غير موجود.", 404);
+    return errorResponse("المدرّس مش موجود.", 404);
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? 0);
@@ -59,14 +59,14 @@ export async function PATCH(
     typeof subscriptionStatus !== "string"
     || !subscriptionStatuses.includes(subscriptionStatus as SubscriptionStatus)
   ) {
-    return errorResponse("حالة الاشتراك غير صالحة.", 400);
+    return errorResponse("حالة الاشتراك مش مظبوطة.", 400);
   }
 
   try {
     await requireApiSuperAdmin();
   } catch (error) {
     if (error instanceof ApiAuthError) {
-      return errorResponse("غير موجود.", 404);
+      return errorResponse("الصفحة مش موجودة.", 404);
     }
     return errorResponse("غير مصرح بتنفيذ هذا الإجراء.", 403);
   }
@@ -80,8 +80,8 @@ export async function PATCH(
       .select("id, name, subscription_status")
       .maybeSingle();
 
-    if (error) return errorResponse("تعذّر تحديث الاشتراك. حاول مرة أخرى.", 503);
-    if (!data) return errorResponse("المدرّس غير موجود.", 404);
+    if (error) return errorResponse("مقدرناش نحدّث الاشتراك. جرّب تاني.", 503);
+    if (!data) return errorResponse("المدرّس مش موجود.", 404);
 
     return NextResponse.json(
       {
@@ -94,6 +94,6 @@ export async function PATCH(
       { status: 200, headers: RESPONSE_HEADERS }
     );
   } catch {
-    return errorResponse("تعذّر تحديث الاشتراك. حاول مرة أخرى.", 500);
+    return errorResponse("مقدرناش نحدّث الاشتراك. جرّب تاني.", 500);
   }
 }

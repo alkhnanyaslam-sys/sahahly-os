@@ -139,7 +139,7 @@ export default async function OwnerSecurityPage() {
       <section className="overflow-hidden rounded-2xl border border-[#dce6f2] bg-[#ffffff] shadow-[0_8px_28px_rgba(22,54,98,0.04)]">
         <div className="border-b border-[#e8eef6] px-5 py-5">
           <h2 className="text-lg font-extrabold text-[#15243b]">سجل دخول المالك</h2>
-          <p className="mt-1 text-sm text-[#718198]">آخر عشر محاولات مسجلة، دون تخزين البريد أو كلمة المرور.</p>
+          <p className="mt-1 text-sm text-[#718198]">آخر عشر محاولات مسجلة، دون تخزين البريد أو كلمة السر.</p>
         </div>
 
         {loginEvents.length > 0 ? (
@@ -188,7 +188,7 @@ export default async function OwnerSecurityPage() {
           </div>
         ) : (
           <p className="px-5 py-12 text-center text-sm text-[#718198]">
-            {auditResult.error ? "السجل غير متاح حاليًا." : "لا توجد محاولات دخول مسجلة بعد."}
+            {auditResult.error ? "السجل غير متاح حاليًا." : "مفيش محاولات دخول مسجّلة لسه."}
           </p>
         )}
       </section>

@@ -14,12 +14,12 @@ import TelegramCta from "@/components/TelegramCta";
 export const dynamic = "force-dynamic";
 
 const STATUS_LABELS: Record<string, { label: string; className: string }> = {
-  generating: { label: "قيد التجهيز", className: "badge-warning" },
+  generating: { label: "بيتجهز", className: "badge-warning" },
   ready: { label: "جاهز", className: "badge-sky" },
-  in_progress: { label: "قيد الحل", className: "badge-sky" },
-  submitted: { label: "تم التسليم", className: "badge-success" },
-  expired: { label: "انتهى الوقت", className: "badge-danger" },
-  failed: { label: "فشل", className: "badge-danger" },
+  in_progress: { label: "بتحل", className: "badge-sky" },
+  submitted: { label: "اتسلّم", className: "badge-success" },
+  expired: { label: "الوقت خلص", className: "badge-danger" },
+  failed: { label: "ما نفعش", className: "badge-danger" },
 };
 
 export default async function StudentHomePage() {
@@ -135,7 +135,7 @@ export default async function StudentHomePage() {
         <div>
           <h2 className="text-lg font-bold text-ink">ابدأ كويز جديد</h2>
           <p className="mt-1 text-sm text-ink-soft">
-            اختر المادة والموضوع والوقت، ونجهز لك الأسئلة فورًا.
+            اختار المادة والموضوع والوقت، ونجهّز الأسئلة على طول.
           </p>
         </div>
         <Link href="/student/quiz/new" className="btn-student px-6 py-3">

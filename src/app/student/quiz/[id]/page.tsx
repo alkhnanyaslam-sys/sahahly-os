@@ -100,7 +100,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           setError(
             body.status === "submitted" || body.status === "expired"
               ? "الكويز ده اتسلّم قبل كده."
-              : body.error ?? "تعذر فتح الكويز."
+              : body.error ?? "مقدرناش نفتح الكويز."
           );
           return;
         }
@@ -117,7 +117,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           // التخزين المحلي غير متاح؛ نتجاهله.
         }
       } catch {
-        if (!cancelled) setError("تعذر الاتصال بالخادم.");
+        if (!cancelled) setError("مفيش اتصال.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -142,7 +142,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
       };
       if (!response.ok) {
         submittedRef.current = false;
-        setError(body.error ?? "تعذر تسليم الكويز.");
+        setError(body.error ?? "مقدرناش نسلّم الكويز.");
         setSubmitting(false);
         return;
       }
@@ -154,7 +154,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
       setResult(body);
     } catch {
       submittedRef.current = false;
-      setError("تعذر الاتصال بالخادم. حاول التسليم مرة أخرى.");
+      setError("مفيش اتصال. جرّب تسلّم تاني.");
     } finally {
       setSubmitting(false);
     }
@@ -237,7 +237,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
     return (
       <main className="flex min-h-[60vh] items-center justify-center gap-2 text-ink-muted">
         <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-        جارٍ فتح الكويز...
+        بيفتح الكويز...
       </main>
     );
   }
@@ -270,7 +270,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
         >
           <p className="text-sm font-semibold text-ink-muted">
             نتيجتك في {subject}
-            {result.late ? " (انتهى الوقت)" : ""}
+            {result.late ? " (الوقت خلص)" : ""}
           </p>
           <p className="mt-2 text-5xl font-bold text-sky-700">{formatPercentAr(percent)}</p>
           <p className="mt-1 text-ink-soft">
@@ -319,7 +319,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                   <div className="mt-3">
                     <p className="text-xs font-bold text-ink-muted">إجابتك</p>
                     <p className="mt-1 whitespace-pre-wrap rounded-lg border border-line px-3 py-2 text-sm leading-7 text-ink-soft">
-                      {r.written && r.written.trim() ? r.written : "لم تكتب إجابة."}
+                      {r.written && r.written.trim() ? r.written : "ما كتبتش إجابة."}
                     </p>
 
                     <p className="mt-3 text-xs font-bold text-sky-800">نموذج الإجابة</p>
@@ -365,7 +365,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                       onClick={() => void saveSelfMark(q.id, (r.scoring_points ?? []).length)}
                       className="btn-student mt-3 w-full py-2.5"
                     >
-                      {savedMarks[String(q.id)] ? "تم حفظ تقييمك" : "احفظ تقييمي"}
+                      {savedMarks[String(q.id)] ? "تقييمك اتحفظ" : "احفظ تقييمي"}
                     </button>
                     <button
                       type="button"
@@ -434,7 +434,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             urgent ? "bg-danger-50 text-danger-700" : "bg-sky-50 text-sky-700"
           )}
           role="timer"
-          aria-label="الوقت المتبقي"
+          aria-label="الوقت الباقي"
         >
           <Clock size={18} aria-hidden="true" />
           {formatClock(remaining)}
@@ -540,7 +540,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
               const missing = questions.length - answered;
               if (
                 missing > 0 &&
-                !window.confirm(`لم تجب عن ${countPhrase(missing, QUESTIONS)}. هل تريد التسليم؟`)
+                !window.confirm(`ما جاوبتش على ${countPhrase(missing, QUESTIONS)}. تحب تسلّم؟`)
               ) {
                 return;
               }
@@ -559,7 +559,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
         )}
       </div>
 
-      <div className="mt-5 flex flex-wrap justify-center gap-1.5" aria-label="التنقل بين الأسئلة">
+      <div className="mt-5 flex flex-wrap justify-center gap-1.5" aria-label="روح لأي سؤال">
         {questions.map((item, i) => (
           <button
             key={item.id}

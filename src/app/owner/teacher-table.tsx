@@ -59,7 +59,7 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
       } | null;
 
       if (!response.ok || !result?.teacher?.subscriptionStatus) {
-        setError(result?.error || "تعذّر تحديث الاشتراك.");
+        setError(result?.error || "مقدرناش نحدّث الاشتراك.");
         return;
       }
 
@@ -68,7 +68,7 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
         : item));
       setNotice(`تم تحديث اشتراك ${teacher.name} إلى ${subscriptionLabels[result.teacher.subscriptionStatus]}.`);
     } catch {
-      setError("تعذّر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
     } finally {
       setPendingId(null);
     }
@@ -139,7 +139,7 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
                           <option key={value} value={value}>{label}</option>
                         ))}
                       </select>
-                      {isPending ? <LoaderCircle size={14} className="animate-spin text-[#3768aa]" aria-label="جارٍ تحديث الاشتراك" /> : null}
+                      {isPending ? <LoaderCircle size={14} className="animate-spin text-[#3768aa]" aria-label="بيحدّث الاشتراك" /> : null}
                     </div>
                   </td>
                   <td className="px-4 py-4">
@@ -161,7 +161,7 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
             {filteredTeachers.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-5 py-12 text-center text-sm text-[#718198]">
-                  {teachers.length === 0 ? "لا توجد حسابات مدرسين بعد." : "لا توجد نتائج مطابقة للبحث."}
+                  {teachers.length === 0 ? "مفيش حسابات مدرسين لسه." : "مفيش نتائج مطابقة للبحث."}
                 </td>
               </tr>
             ) : null}

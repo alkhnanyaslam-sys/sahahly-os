@@ -19,7 +19,7 @@ export default async function SettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="الإعدادات"
-        subtitle="بيانات حسابك اللي بتظهر للطالب في مكانها فقط."
+        subtitle="رقم التحويل والمحفظة اللي الطالب بيشوفهم في صفحة الدفع."
       />
       <PaymentDetailsForm
         paymentNumber={teacher?.payment_number ?? ""}

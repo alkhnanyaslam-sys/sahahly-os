@@ -98,7 +98,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, exams }, { status: 200 });
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "فشل توليد النماذج الموازية.";
+      error instanceof Error ? error.message : "مقدرناش نطلّع النماذج الموازية.";
     return Response.json({ error: message }, { status: 502 });
   }
 }

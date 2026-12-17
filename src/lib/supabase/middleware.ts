@@ -71,7 +71,7 @@ export async function updateSession(request: NextRequest) {
     if (!renewedOwnerToken) {
       if (pathname.startsWith("/api/owner/")) {
         return NextResponse.json(
-          { error: "غير موجود" },
+          { error: "الصفحة مش موجودة" },
           { status: 404, headers: { "X-Robots-Tag": "noindex, nofollow" } }
         );
       }

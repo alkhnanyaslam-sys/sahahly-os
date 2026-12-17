@@ -13,10 +13,10 @@ export const metadata: Metadata = { title: "موادي" };
 export const dynamic = "force-dynamic";
 
 const STATE_LABELS: Record<string, { label: string; className: string }> = {
-  pending: { label: "قيد القراءة", className: "badge-sky" },
-  ok: { label: "مقروء", className: "badge-success" },
-  scanned: { label: "مش مقروء", className: "badge-danger" },
-  failed: { label: "فشل", className: "badge-danger" },
+  pending: { label: "بيتقرا", className: "badge-sky" },
+  ok: { label: "اتقرا", className: "badge-success" },
+  scanned: { label: "صور من غير نص", className: "badge-danger" },
+  failed: { label: "ما نفعش", className: "badge-danger" },
 };
 
 export default async function MaterialPage() {

@@ -72,7 +72,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
     event.target.value = "";
     if (!picked) return;
     if (!(picked.type in ACCEPTED_TYPES)) {
-      setError("صيغة الملف غير مدعومة. المقبول: JPG, PNG, WEBP, PDF.");
+      setError("صيغة الملف مش مدعومة. اللي بنقبله: JPG, PNG, WEBP, PDF.");
       return;
     }
     if (picked.size > MAX_FILE_SIZE) {
@@ -115,7 +115,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
           .from(SOURCE_BUCKET)
           .upload(uploadedPath, file, { contentType: file.type, upsert: false });
         if (uploadError) {
-          setError("مقدرناش نرفع الملف. جرّب تاني. حاول مرة أخرى.");
+          setError("مقدرناش نرفع الملف. جرّب تاني.");
           return;
         }
       }
@@ -139,7 +139,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
       }
       router.push(`/dashboard/summaries/${body.id}`);
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
     } finally {
       setLoading(false);
       setStage(null);
@@ -293,7 +293,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
 
       <button type="button" onClick={() => void handleGenerate()} disabled={loading} className="btn-student mt-4 w-full py-3">
         {loading ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Sparkles size={18} aria-hidden="true" />}
-        {stage === "upload" ? "جارٍ رفع الملف..." : stage === "generate" ? "جارٍ تجهيز الملخص (قد يستغرق دقيقة)..." : "جهّز الملخص"}
+        {stage === "upload" ? "بيرفع الملف..." : stage === "generate" ? "بنجهّز الملخص (ممكن ياخد دقيقة)..." : "جهّز الملخص"}
       </button>
     </div>
   );

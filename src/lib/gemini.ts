@@ -291,7 +291,7 @@ export async function generateParallelExams(
   input: GenerateExamInput
 ): Promise<GeneratedExams> {
   if (!input.sourceText?.trim() && !input.sourceFile) {
-    throw new Error("يجب إدخال نص الامتحان أو رفع صورته.");
+    throw new Error("لازم تكتب نص الامتحان أو ترفع صورته.");
   }
 
   const ai = getClient();
@@ -671,7 +671,7 @@ export async function summarizeMaterial(input: {
               "أنت تلخّص مادة مذاكرة لطالب مصري.",
               input.subject ? `المادة: ${input.subject}.` : "",
               "القواعد الصارمة:",
-              "1) استخدم النص المرفق فقط. لا تضف معلومة أو مثالًا أو رقمًا غير موجود فيه.",
+              "1) استخدم النص المرفق فقط. لا تضف معلومة أو مثالًا أو رقمًا مش موجود فيه.",
               "2) لو النص ناقص أو مش واضح في جزء منه، اذكر ذلك في overview بصراحة.",
               input.truncated
                 ? "3) النص المرفق مقتطع من ملف أطول، فاذكر في overview إن الملخص يغطي الجزء المتاح فقط."

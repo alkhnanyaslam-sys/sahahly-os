@@ -155,7 +155,7 @@ export default function AttendanceScanner({
     } catch {
       setOutcome({
         kind: "error",
-        message: "تعذر الاتصال بالخادم. تأكد من الإنترنت.",
+        message: "مفيش اتصال. اتأكد من النت.",
         at: Date.now(),
       });
     } finally {
@@ -204,7 +204,7 @@ export default function AttendanceScanner({
     } catch {
       scannerRef.current = null;
       setCameraOn(false);
-      setCameraError("تعذر فتح الكاميرا. اسمح باستخدام الكاميرا للمتصفح أو استخدم الإدخال اليدوي.");
+      setCameraError("مقدرناش نفتح الكاميرا. اسمح للمتصفح يستخدمها، أو سجّل الحضور بإيدك.");
     }
   }, [submitScan]);
 
@@ -237,7 +237,7 @@ export default function AttendanceScanner({
     if (!Number.isFinite(amount) || amount <= 0) {
       setOutcome({
         ...outcome,
-        detail: "المبلغ غير صالح. أدخل رقمًا أكبر من صفر.",
+        detail: "المبلغ مش مظبوط. اكتب رقم أكبر من صفر.",
         at: Date.now(),
       });
       setPayingId(null);
@@ -260,7 +260,7 @@ export default function AttendanceScanner({
       if (!response.ok) {
         setOutcome({
           ...outcome,
-          detail: body.error ?? "تعذر تسجيل الدفع.",
+          detail: body.error ?? "مقدرناش نسجّل الدفع.",
           at: Date.now(),
         });
         return;
@@ -282,7 +282,7 @@ export default function AttendanceScanner({
     } catch {
       setOutcome({
         ...outcome,
-        detail: "تعذر الاتصال بالخادم أثناء تسجيل الدفع.",
+        detail: "مفيش اتصال وإحنا بنسجّل الدفع. جرّب تاني.",
         at: Date.now(),
       });
     } finally {

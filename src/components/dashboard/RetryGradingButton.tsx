@@ -42,20 +42,20 @@ export default function RetryGradingButton({
       const body = (await response.json().catch(() => ({}))) as { error?: string };
 
       if (!response.ok) {
-        setError(body.error ?? "تعذرت إعادة التصحيح. حاول مرة أخرى.");
+        setError(body.error ?? "مقدرناش نعيد التصحيح. جرّب تاني.");
         setRetrying(false);
         return;
       }
 
       router.refresh();
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
       setRetrying(false);
     }
   }
 
   if (!retryAvailable) {
-    return <span className="text-xs text-ink-muted">جارٍ التصحيح...</span>;
+    return <span className="text-xs text-ink-muted">بيتصحح...</span>;
   }
 
   return (
@@ -71,7 +71,7 @@ export default function RetryGradingButton({
         ) : (
           <RotateCw size={15} aria-hidden="true" />
         )}
-        {retrying ? "جارٍ إعادة التصحيح..." : "إعادة المحاولة"}
+        {retrying ? "بيعيد التصحيح..." : "إعادة المحاولة"}
       </button>
       {error ? (
         <span role="alert" className="max-w-48 text-xs text-danger-700">

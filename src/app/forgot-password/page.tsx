@@ -11,8 +11,8 @@ import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
 
 const LINK_ERRORS: Record<string, string> = {
-  expired: "الرابط منتهي الصلاحية أو استُخدم من قبل. اطلب رابطًا جديدًا.",
-  invalid: "الرابط غير صالح. اطلب رابطًا جديدًا من هنا.",
+  expired: "الرابط ده انتهت صلاحيته أو اتستخدم قبل كده. اطلب رابط جديد.",
+  invalid: "الرابط مش شغال. اطلب رابط جديد من هنا.",
 };
 
 function ForgotPasswordForm() {
@@ -42,7 +42,7 @@ function ForgotPasswordForm() {
       });
       setSent(true);
     } catch {
-      setError("تعذّر إرسال الرابط الآن. حاول مرة أخرى بعد قليل.");
+      setError("مقدرناش نبعت الرابط دلوقتي. جرّب تاني بعد شوية.");
     } finally {
       setLoading(false);
     }
@@ -85,7 +85,7 @@ function ForgotPasswordForm() {
 
       <div>
         <label htmlFor="email" className="label">
-          البريد الإلكتروني
+          الإيميل
         </label>
         <input
           id="email"
@@ -114,10 +114,10 @@ function ForgotPasswordForm() {
         {loading ? (
           <>
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            جارٍ إرسال الرابط...
+            بيبعت الرابط...
           </>
         ) : (
-          "أرسل رابط إعادة التعيين"
+          "ابعت رابط إعادة التعيين"
         )}
       </button>
     </form>
@@ -140,9 +140,9 @@ export default function ForgotPasswordPage() {
           <ThemeToggle className="px-2" />
         </div>
 
-        <h1 className="mt-6 text-center text-2xl font-bold text-ink">نسيت كلمة المرور؟</h1>
+        <h1 className="mt-6 text-center text-2xl font-bold text-ink">نسيت كلمة السر؟</h1>
         <p className="mt-1 text-center text-sm text-ink-muted">
-          أدخل بريدك الإلكتروني وسنرسل لك رابطًا لتعيين كلمة مرور جديدة.
+          أدخل بريدك الإلكتروني وسنرسل لك رابطًا لتعيين كلمة سر جديدة.
         </p>
 
         <Suspense fallback={null}>
@@ -150,7 +150,7 @@ export default function ForgotPasswordPage() {
         </Suspense>
 
         <p className="mt-6 text-center text-sm text-ink-muted">
-          تذكرت كلمة المرور؟{" "}
+          افتكرت كلمة السر؟{" "}
           <Link href="/login" className="font-semibold text-sky-600 hover:text-sky-700">
             رجوع لتسجيل الدخول
           </Link>

@@ -29,12 +29,12 @@ export default function MaterialSummaryActions({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(json?.reason ?? json?.error ?? "تعذر عمل الملخص.");
+        setError(json?.reason ?? json?.error ?? "مقدرناش نعمل الملخص.");
         return;
       }
       router.refresh();
     } catch {
-      setError("تعذر الاتصال بالخادم.");
+      setError("مفيش اتصال.");
     } finally {
       setBusy(false);
     }
@@ -57,12 +57,12 @@ export default function MaterialSummaryActions({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(json?.reason ?? json?.error ?? "تعذر تجهيز الأسئلة.");
+        setError(json?.reason ?? json?.error ?? "مقدرناش نجهّز الأسئلة.");
         return;
       }
       router.push(`/student/quiz/${json.session_id}`);
     } catch {
-      setError("تعذر الاتصال بالخادم.");
+      setError("مفيش اتصال.");
     } finally {
       setQuizBusy(false);
     }

@@ -132,7 +132,7 @@ export async function POST(
   const unknown = edits.find((edit) => !knownNumbers.has(edit.question_number));
   if (unknown) {
     return Response.json(
-      { error: `السؤال رقم ${unknown.question_number} غير موجود في هذا التسليم.` },
+      { error: `السؤال رقم ${unknown.question_number} مش موجود في هذا التسليم.` },
       { status: 400 }
     );
   }
@@ -197,7 +197,7 @@ export async function POST(
         .from(RAW_BUCKET)
         .download(path);
       if (downloadError || !blob) {
-        throw new Error(`تعذر تحميل الملف ${path}.`);
+        throw new Error(`مقدرناش نحمّل الملف ${path}.`);
       }
       sources.push({
         bytes: new Uint8Array(await blob.arrayBuffer()),
@@ -222,7 +222,7 @@ export async function POST(
     });
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "تعذر توليد ملف PDF.";
+      error instanceof Error ? error.message : "مقدرناش نطلّع ملف PDF.";
     return Response.json({ error: message }, { status: 500 });
   }
 

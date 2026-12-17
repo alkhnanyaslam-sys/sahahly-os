@@ -35,7 +35,7 @@ export function OwnerLoginForm() {
         };
         setError(
           response.status === 429
-            ? "محاولات كثيرة. حاول مرة أخرى بعد قليل."
+            ? "محاولات كتير. جرّب تاني بعد شوية."
             : body.error ?? "بيانات الدخول غير صحيحة."
         );
         setLoading(false);
@@ -45,7 +45,7 @@ export function OwnerLoginForm() {
       router.replace("/owner");
       router.refresh();
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
       setLoading(false);
     }
   }
@@ -57,7 +57,7 @@ export function OwnerLoginForm() {
           htmlFor="owner-email"
           className="mb-2 block text-sm font-bold text-[#15243b]"
         >
-          البريد الإلكتروني المعتمد
+          الإيميل المعتمد
         </label>
         <div className="relative">
           <input
@@ -83,7 +83,7 @@ export function OwnerLoginForm() {
           htmlFor="owner-password"
           className="mb-2 block text-sm font-bold text-[#15243b]"
         >
-          كلمة المرور
+          كلمة السر
         </label>
         <div className="relative">
           <input
@@ -122,7 +122,7 @@ export function OwnerLoginForm() {
         {loading ? (
           <>
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            جارٍ التحقق...
+            بيتأكد...
           </>
         ) : (
           "تسجيل الدخول"

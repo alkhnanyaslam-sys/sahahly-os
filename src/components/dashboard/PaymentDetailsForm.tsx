@@ -45,7 +45,7 @@ export default function PaymentDetailsForm({
       setSaved(true);
       router.refresh();
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
     } finally {
       setBusy(false);
     }
@@ -90,7 +90,7 @@ export default function PaymentDetailsForm({
             <Save size={16} aria-hidden="true" />
             احفظ
           </button>
-          {saved ? <span className="text-xs font-semibold text-success-700">تم الحفظ</span> : null}
+          {saved ? <span className="text-xs font-semibold text-success-700">اتحفظ</span> : null}
         </div>
       </form>
       {error ? <p className="px-5 pb-4 text-sm text-danger-700">{error}</p> : null}

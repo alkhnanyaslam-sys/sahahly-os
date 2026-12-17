@@ -78,7 +78,7 @@ export default function SignupPage() {
       router.replace("/dashboard");
       router.refresh();
     } catch {
-      setError("حدث خطأ غير متوقع. حاول مرة أخرى.");
+      setError("حصل خطأ مش متوقع. جرّب تاني.");
       setLoading(false);
     }
   }
@@ -98,7 +98,7 @@ export default function SignupPage() {
           <ThemeToggle className="px-2" />
         </div>
 
-        <h1 className="mt-6 text-center text-2xl font-bold text-ink">إنشاء حساب مدرس</h1>
+        <h1 className="mt-6 text-center text-2xl font-bold text-ink">اعمل حساب مدرس</h1>
         <p className="mt-1 text-center text-sm text-ink-muted">
           ابدأ تجربتك المجانية وأضف مجموعتك الأولى خلال دقائق.
         </p>
@@ -157,7 +157,7 @@ export default function SignupPage() {
 
           <div>
             <label htmlFor="email" className="label">
-              البريد الإلكتروني
+              الإيميل
             </label>
             <input
               id="email"
@@ -175,7 +175,7 @@ export default function SignupPage() {
 
           <div>
             <label htmlFor="password" className="label">
-              كلمة المرور
+              كلمة السر
             </label>
             <input
               id="password"
@@ -188,7 +188,7 @@ export default function SignupPage() {
               disabled={loading}
               required
             />
-            <p className="mt-1 text-xs text-ink-muted">8 أحرف على الأقل.</p>
+            <p className="mt-1 text-xs text-ink-muted">8 حروف على الأقل.</p>
           </div>
 
           {error ? (
@@ -204,10 +204,10 @@ export default function SignupPage() {
             {loading ? (
               <>
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                جارٍ إنشاء الحساب...
+                بيعمل الحساب...
               </>
             ) : (
-              "إنشاء الحساب"
+              "اعمل الحساب"
             )}
           </button>
         </form>

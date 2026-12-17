@@ -24,11 +24,11 @@ const uploadUrlSchema = z.object({
     .array(
       z.object({
         content_type: z.string().refine((value) => value in ALLOWED_EXTENSIONS, {
-          message: "صيغة الملف غير مدعومة. الصيغ المقبولة: JPG, PNG, WEBP, PDF.",
+          message: "صيغة الملف مش مدعومة. الصيغ اللي بنقبلها: JPG, PNG, WEBP, PDF.",
         }),
       })
     )
-    .min(1, "يجب اختيار ملف واحد على الأقل.")
+    .min(1, "لازم تختار ملف واحد على الأقل.")
     .max(MAX_FILES, `الحد الأقصى ${MAX_FILES} ملفًا لكل تسليم.`),
 });
 

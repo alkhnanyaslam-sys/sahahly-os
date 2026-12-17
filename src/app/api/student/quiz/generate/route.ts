@@ -180,7 +180,7 @@ export async function POST(request: Request) {
     items = checked.kept.slice(0, input.num_questions);
     if (items.length < input.num_questions) {
       throw new Error(
-        `تعذر تجهيز ${input.num_questions} سؤالًا بمفاتيح موثوقة (اتجهز ${items.length}).`
+        `مقدرناش نجهّز ${input.num_questions} سؤال بمفاتيح موثوقة (اتجهّز ${items.length}).`
       );
     }
 

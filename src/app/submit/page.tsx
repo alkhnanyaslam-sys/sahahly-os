@@ -57,7 +57,7 @@ async function optimizeImageForGrading(file: File): Promise<File> {
     image.crossOrigin = "anonymous";
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve();
-      image.onerror = () => reject(new Error("تعذر تجهيز الصورة للرفع."));
+      image.onerror = () => reject(new Error("مقدرناش نجهّز الصورة للرفع."));
       image.src = objectUrl;
     });
 
@@ -106,7 +106,7 @@ export default function SubmitPage() {
 
     const code = studentCode.trim();
     if (code.length < 3) {
-      setError("اكتب كود الطالب كما هو مطبوع على بطاقتك.");
+      setError("اكتب كود الطالب زي ما هو مطبوع على بطاقتك.");
       return;
     }
 
@@ -124,7 +124,7 @@ export default function SubmitPage() {
       };
 
       if (!response.ok || !body.student) {
-        setError(body.error ?? "تعذر التحقق من الكود. حاول مرة أخرى.");
+        setError(body.error ?? "مقدرناش نتأكد من الكود. جرّب تاني.");
         return;
       }
 
@@ -134,7 +134,7 @@ export default function SubmitPage() {
       setStudentCode(code);
       setStep("select");
     } catch {
-      setError("تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى.");
+      setError("مفيش اتصال. اتأكد من النت وجرّب تاني.");
     } finally {
       setLoading(false);
     }
@@ -148,7 +148,7 @@ export default function SubmitPage() {
 
     const invalidType = picked.find((file) => !ACCEPTED_TYPES.includes(file.type));
     if (invalidType) {
-      setError(`الملف "${invalidType.name}" غير مدعوم. الصيغ المقبولة: JPG, PNG, WEBP, PDF.`);
+      setError(`الملف "${invalidType.name}" مش مدعوم. الصيغ اللي بنقبلها: JPG, PNG, WEBP, PDF.`);
       return;
     }
 
@@ -160,7 +160,7 @@ export default function SubmitPage() {
 
     const merged = [...files, ...picked];
     if (merged.length > MAX_FILES) {
-      setError(`الحد الأقصى ${countPhrase(MAX_FILES, FILES)} لكل تسليم.`);
+      setError(`أقصى عدد ${countPhrase(MAX_FILES, FILES)} في التسليم الواحد.`);
       return;
     }
     setFiles(merged);
@@ -174,11 +174,11 @@ export default function SubmitPage() {
     setError(null);
 
     if (!selectedId) {
-      setError("اختر الواجب الذي تريد تسليمه.");
+      setError("اختار الواجب اللي هتسلّمه.");
       return;
     }
     if (files.length === 0) {
-      setError("أضف صورة أو ملف PDF واحدًا على الأقل.");
+      setError("زوّد صورة أو ملف PDF واحد على الأقل.");
       return;
     }
 
@@ -222,7 +222,7 @@ export default function SubmitPage() {
           });
 
         if (uploadError) {
-          setError(`فشل رفع الملف "${file.name}". حاول مرة أخرى.`);
+          setError(`الملف "${file.name}" ما اترفعش. جرّب تاني.`);
           setUploading(false);
           return;
         }
@@ -244,14 +244,14 @@ export default function SubmitPage() {
       };
 
       if (!createResponse.ok) {
-        setError(createBody.error ?? "تعذر إتمام التسليم. حاول مرة أخرى.");
+        setError(createBody.error ?? "مقدرناش نخلّص التسليم. جرّب تاني.");
         setUploading(false);
         return;
       }
 
       setStep("done");
     } catch {
-      setError("حدث خطأ أثناء الرفع. تأكد من الإنترنت وحاول مرة أخرى.");
+      setError("حصل خطأ وإحنا بنرفع. اتأكد من النت وجرّب تاني.");
     } finally {
       setUploading(false);
     }
@@ -319,7 +319,7 @@ export default function SubmitPage() {
               {loading ? (
                 <>
                   <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                  جارٍ التحقق...
+                  بيتأكد...
                 </>
               ) : (
                 "متابعة"
@@ -331,7 +331,7 @@ export default function SubmitPage() {
         {step === "select" && student ? (
           <div className="space-y-5">
             <div className="rounded-lg border border-sky-100 bg-sky-50 px-4 py-3">
-              <p className="text-sm text-ink-muted">أهلًا بك</p>
+              <p className="text-sm text-ink-muted">أهلًا بيك</p>
               <p className="text-lg font-bold text-sky-800">{student.name}</p>
               {student.group_name ? (
                 <p className="text-sm text-ink-soft">{student.group_name}</p>
@@ -340,7 +340,7 @@ export default function SubmitPage() {
 
             {assessments.length === 0 ? (
               <div className="rounded-lg border border-line bg-surface-muted px-4 py-6 text-center">
-                <p className="font-semibold text-ink-soft">لا توجد واجبات متاحة للتسليم الآن.</p>
+                <p className="font-semibold text-ink-soft">مفيش واجبات للتسليم دلوقتي.</p>
                 <p className="mt-1 text-sm text-ink-muted">
                   إما أنك سلّمت كل الواجبات أو انتهت مواعيدها.
                 </p>
@@ -348,7 +348,7 @@ export default function SubmitPage() {
             ) : (
               <>
                 <fieldset>
-                  <legend className="label">اختر الواجب</legend>
+                  <legend className="label">اختار الواجب</legend>
                   <div className="space-y-2">
                     {assessments.map((assessment) => (
                       <label
@@ -402,7 +402,7 @@ export default function SubmitPage() {
                     className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-sky-200 bg-sky-50 px-4 py-6 text-sky-700 transition-colors hover:bg-sky-100"
                   >
                     <ImagePlus size={28} aria-hidden="true" />
-                    <span className="text-sm font-semibold">اضغط لالتقاط صورة أو اختيار ملفات</span>
+                    <span className="text-sm font-semibold">دوس تصوّر أو تختار ملفات</span>
                     <span className="text-xs text-ink-muted">
                       JPG / PNG / WEBP / PDF — حتى 10 ميجابايت للملف
                     </span>
@@ -440,7 +440,7 @@ export default function SubmitPage() {
                 {uploading ? (
                   <div aria-live="polite">
                     <div className="mb-1.5 flex items-center justify-between text-sm">
-                      <span className="font-semibold text-ink-soft">جارٍ رفع الحل...</span>
+                      <span className="font-semibold text-ink-soft">بيرفع الحل...</span>
                       <span className="text-ink-muted">{progress}%</span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-sky-100">
@@ -463,7 +463,7 @@ export default function SubmitPage() {
                   {uploading ? (
                     <>
                       <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                      جارٍ الإرسال...
+                      بيبعت...
                     </>
                   ) : (
                     <>
@@ -493,7 +493,7 @@ export default function SubmitPage() {
             <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success-100 text-success-600">
               <CheckCircle2 size={36} aria-hidden="true" />
             </span>
-            <h2 className="mt-4 text-xl font-bold text-ink">تم استلام حلك بنجاح</h2>
+            <h2 className="mt-4 text-xl font-bold text-ink">وصلنا حلك</h2>
             <p className="mt-2 text-sm text-ink-soft">
               سيراجع المدرس حلك وتصلك النتيجة مع ولي الأمر على واتساب بعد التصحيح.
             </p>

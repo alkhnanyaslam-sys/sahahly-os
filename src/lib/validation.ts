@@ -18,16 +18,16 @@ export const egyptPhoneSchema = z
   .trim()
   .regex(
     /^(?:\+?20|0)?1[0125]\d{8}$/,
-    "رقم الهاتف غير صالح (مثال: 01012345678)."
+    "رقم الموبايل مش مظبوط (مثال: 01012345678)."
   );
 
 export const monthKeySchema = z
   .string()
-  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "صيغة الشهر يجب أن تكون YYYY-MM.");
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "صيغة الشهر لازم تكون YYYY-MM.");
 
 export const dateKeySchema = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "صيغة التاريخ يجب أن تكون YYYY-MM-DD.");
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "صيغة التاريخ لازم تكون YYYY-MM-DD.");
 
 /* ------------------------------------------------------------------ */
 /* التسليمات                                                            */
@@ -39,7 +39,7 @@ export const createSubmissionSchema = z.object({
   /** مسارات الملفات داخل حاوية raw-submissions بعد رفعها. */
   file_paths: z
     .array(z.string().min(1).max(512))
-    .min(1, "يجب رفع صورة واحدة على الأقل.")
+    .min(1, "لازم ترفع صورة واحدة على الأقل.")
     .max(20, "الحد الأقصى 20 ملفًا لكل تسليم."),
 });
 
@@ -56,7 +56,7 @@ export const approveQuestionSchema = z.object({
 });
 
 export const approveSubmissionSchema = z.object({
-  questions: z.array(approveQuestionSchema).min(1, "لا توجد أسئلة للاعتماد."),
+  questions: z.array(approveQuestionSchema).min(1, "مفيش أسئلة تعتمدها."),
   feedback_summary: z.string().max(2000).nullable().optional(),
   send_to_parent: z.boolean().optional(),
 });
@@ -162,7 +162,7 @@ export const assessmentSchema = z.object({
   title: z.string().trim().min(2, "العنوان قصير جدًا.").max(150),
   type: z.enum(["homework", "quiz", "mock_exam"]),
   group_id: uuidSchema.nullable().optional(),
-  total_marks: z.number().positive("الدرجة الكلية يجب أن تكون أكبر من صفر."),
+  total_marks: z.number().positive("الدرجة الكلية لازم تكون أكبر من صفر."),
   mark_scheme_url: z.string().max(512).nullable().optional(),
   deadline: z.string().datetime({ offset: true }).nullable().optional(),
 });
@@ -174,26 +174,26 @@ export type AssessmentInput = z.infer<typeof assessmentSchema>;
 /* ------------------------------------------------------------------ */
 
 export const loginSchema = z.object({
-  email: z.string().trim().email("البريد الإلكتروني غير صالح."),
-  password: z.string().min(6, "كلمة المرور 6 أحرف على الأقل."),
+  email: z.string().trim().email("الإيميل مش مظبوط."),
+  password: z.string().min(6, "كلمة السر 6 حروف على الأقل."),
 });
 
 export const signupSchema = z.object({
   name: z.string().trim().min(2, "الاسم قصير جدًا.").max(100),
   subject: z.string().trim().min(2, "المادة مطلوبة.").max(100),
   phone: egyptPhoneSchema,
-  email: z.string().trim().email("البريد الإلكتروني غير صالح."),
-  password: z.string().min(8, "كلمة المرور 8 أحرف على الأقل."),
+  email: z.string().trim().email("الإيميل مش مظبوط."),
+  password: z.string().min(8, "كلمة السر 8 حروف على الأقل."),
 });
 
 export const emailOnlySchema = z.object({
-  email: z.string().trim().email("البريد الإلكتروني غير صالح."),
+  email: z.string().trim().email("الإيميل مش مظبوط."),
 });
 
 export const newPasswordSchema = z
   .object({
-    password: z.string().min(8, "كلمة المرور 8 أحرف على الأقل."),
-    confirmPassword: z.string().min(8, "أعد كتابة كلمة المرور."),
+    password: z.string().min(8, "كلمة السر 8 حروف على الأقل."),
+    confirmPassword: z.string().min(8, "اكتب كلمة السر تاني."),
   })
   .refine((value) => value.password === value.confirmPassword, {
     message: "كلمتا المرور غير متطابقتين.",
@@ -214,7 +214,7 @@ export type SignupInput = z.infer<typeof signupSchema>;
  * يحوّل أول خطأ في نتيجة zod إلى رسالة عربية مناسبة للعرض.
  */
 export function firstZodError(error: z.ZodError): string {
-  return error.issues[0]?.message ?? "البيانات المدخلة غير صالحة.";
+  return error.issues[0]?.message ?? "البيانات اللي دخلتها مش مظبوطة.";
                                       }
 
 /* ------------------------------------------------------------------ */

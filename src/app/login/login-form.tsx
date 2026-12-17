@@ -38,7 +38,7 @@ function LoginForm() {
       });
 
       if (signInError) {
-        setError("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+        setError("الإيميل أو كلمة السر مش صح.");
         setLoading(false);
         return;
       }
@@ -48,7 +48,7 @@ function LoginForm() {
       router.replace(target);
       router.refresh();
     } catch {
-      setError("حدث خطأ غير متوقع. حاول مرة أخرى.");
+      setError("حصل خطأ مش متوقع. جرّب تاني.");
       setLoading(false);
     }
   }
@@ -57,7 +57,7 @@ function LoginForm() {
     <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
       <div>
         <label htmlFor="email" className="label">
-          البريد الإلكتروني
+          الإيميل
         </label>
         <input
           id="email"
@@ -75,7 +75,7 @@ function LoginForm() {
 
       <div>
         <label htmlFor="password" className="label">
-          كلمة المرور
+          كلمة السر
         </label>
         <input
           id="password"
@@ -95,7 +95,7 @@ function LoginForm() {
           role="status"
           className="rounded-lg border border-success-100 bg-success-50 px-3 py-2 text-sm text-success-700"
         >
-          تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.
+          كلمة السر اتغيرت. سجّل دخول بكلمة السر الجديدة.
         </p>
       ) : null}
 
@@ -113,7 +113,7 @@ function LoginForm() {
           href="/forgot-password"
           className="text-sm font-semibold text-sky-600 hover:text-sky-700"
         >
-          نسيت كلمة المرور؟
+          نسيت كلمة السر؟
         </Link>
       </div>
 
@@ -121,7 +121,7 @@ function LoginForm() {
         {loading ? (
           <>
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            جارٍ تسجيل الدخول...
+            بيسجّل الدخول...
           </>
         ) : (
           "تسجيل الدخول"

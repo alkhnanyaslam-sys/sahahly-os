@@ -352,7 +352,7 @@ export default function StudentsManager({
       });
 
       if (!response.ok) {
-        setModalError(await readError(response, "تعذر حفظ المجموعة."));
+        setModalError(await readError(response, "مقدرناش نحفظ المجموعة."));
         return;
       }
 
@@ -366,7 +366,7 @@ export default function StudentsManager({
       closeModals();
       router.refresh();
     } catch {
-      setModalError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setModalError("مفيش اتصال. جرّب تاني.");
     } finally {
       setBusy(false);
     }
@@ -385,7 +385,7 @@ export default function StudentsManager({
         method: "DELETE",
       });
       if (!response.ok) {
-        setFeedback({ kind: "error", text: await readError(response, "تعذر حذف المجموعة.") });
+        setFeedback({ kind: "error", text: await readError(response, "مقدرناش نحذف المجموعة.") });
         return;
       }
       setGroups((prev) => prev.filter((g) => g.id !== group.id));
@@ -396,7 +396,7 @@ export default function StudentsManager({
       setFeedback({ kind: "success", text: "تم حذف المجموعة." });
       router.refresh();
     } catch {
-      setFeedback({ kind: "error", text: "تعذر الاتصال بالخادم. حاول مرة أخرى." });
+      setFeedback({ kind: "error", text: "مفيش اتصال. جرّب تاني." });
     } finally {
       setBusy(false);
     }
@@ -428,7 +428,7 @@ export default function StudentsManager({
       });
 
       if (!response.ok) {
-        setModalError(await readError(response, "تعذر حفظ بيانات الطالب."));
+        setModalError(await readError(response, "مقدرناش نحفظ بيانات الطالب."));
         return;
       }
 
@@ -449,7 +449,7 @@ export default function StudentsManager({
       closeModals();
       router.refresh();
     } catch {
-      setModalError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setModalError("مفيش اتصال. جرّب تاني.");
     } finally {
       setBusy(false);
     }
@@ -477,7 +477,7 @@ export default function StudentsManager({
       setFeedback({ kind: "success", text: "تم إيقاف الطالب." });
       router.refresh();
     } catch {
-      setFeedback({ kind: "error", text: "تعذر الاتصال بالخادم. حاول مرة أخرى." });
+      setFeedback({ kind: "error", text: "مفيش اتصال. جرّب تاني." });
     } finally {
       setBusy(false);
     }
@@ -510,7 +510,7 @@ export default function StudentsManager({
       });
 
       if (!response.ok) {
-        setModalError(await readError(response, "تعذر تسجيل الدفع."));
+        setModalError(await readError(response, "مقدرناش نسجّل الدفع."));
         return;
       }
 
@@ -526,7 +526,7 @@ export default function StudentsManager({
       closeModals();
       router.refresh();
     } catch {
-      setModalError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setModalError("مفيش اتصال. جرّب تاني.");
     } finally {
       setBusy(false);
     }
@@ -542,7 +542,7 @@ export default function StudentsManager({
 
     const lower = file.name.toLowerCase();
     if (![".xlsx", ".csv"].some((ext) => lower.endsWith(ext))) {
-      setFeedback({ kind: "error", text: "الصيغة غير مدعومة. اختر ملف Excel بصيغة XLSX أو CSV." });
+      setFeedback({ kind: "error", text: "الصيغة مش مدعومة. اختار ملف Excel بصيغة XLSX أو CSV." });
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -591,7 +591,7 @@ export default function StudentsManager({
       });
 
       if (!response.ok) {
-        setModalError(await readError(response, "تعذر استيراد الملف."));
+        setModalError(await readError(response, "مقدرناش نستورد الملف."));
         return;
       }
 
@@ -600,7 +600,7 @@ export default function StudentsManager({
       setImportState(null);
       router.refresh();
     } catch {
-      setModalError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setModalError("مفيش اتصال. جرّب تاني.");
     } finally {
       setBusy(false);
     }
@@ -672,7 +672,7 @@ export default function StudentsManager({
       printWindow.document.close();
     } catch {
       printWindow.close();
-      setFeedback({ kind: "error", text: "تعذر توليد بطاقات الـ QR. حاول مرة أخرى." });
+      setFeedback({ kind: "error", text: "مقدرناش نطلّع بطاقات الـ QR. جرّب تاني." });
     } finally {
       setPrintingGroupId(null);
     }
@@ -1341,7 +1341,7 @@ export default function StudentsManager({
                 {busy ? (
                   <>
                     <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                    جارٍ الاستيراد...
+                    بيستورد...
                   </>
                 ) : (
                   "تأكيد الاستيراد"
@@ -1365,7 +1365,7 @@ export default function StudentsManager({
               </div>
               <div className="rounded-lg border border-danger-100 bg-danger-50 p-3 text-center">
                 <p className="text-2xl font-bold text-danger-700">{toArabicDigits(importResult.failed)}</p>
-                <p className="text-xs font-semibold text-danger-700">تعذر استيرادهم</p>
+                <p className="text-xs font-semibold text-danger-700">مش راضيين يتستوردوا</p>
               </div>
             </div>
 

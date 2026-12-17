@@ -330,7 +330,7 @@ export async function requireApiAuth(
 ): Promise<AuthContext> {
   const context = await getAuthContext();
   if (!context) {
-    throw new ApiAuthError(401, "يجب تسجيل الدخول أولًا.");
+    throw new ApiAuthError(401, "لازم تسجّل دخول الأول.");
   }
   if (context.trialEnded) {
     throw new ApiAuthError(403, "انتهت فترة التجربة المجانية. فعّل حسابك للمتابعة.");

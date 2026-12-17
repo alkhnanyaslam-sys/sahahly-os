@@ -184,7 +184,7 @@ export async function POST(request: Request) {
       ok: true,
       submission_id: submissionId,
       student_name: student.name,
-      message: "تم استلام حلك بنجاح.",
+      message: "وصلنا حلك",
     },
     { status: 201 }
   );

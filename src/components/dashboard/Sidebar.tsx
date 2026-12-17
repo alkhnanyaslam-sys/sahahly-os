@@ -215,7 +215,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-soft transition-colors hover:bg-danger-50 hover:text-danger-600"
         >
           <LogOut size={18} aria-hidden="true" />
-          {signingOut ? "جارٍ الخروج..." : "تسجيل الخروج"}
+          {signingOut ? "بيخرج..." : "تسجيل الخروج"}
         </button>
       </div>
     </div>

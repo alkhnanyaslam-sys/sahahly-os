@@ -55,7 +55,7 @@ export default function TodayAbsences({
       setStudentId("");
       router.refresh();
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
     } finally {
       setBusy(false);
     }

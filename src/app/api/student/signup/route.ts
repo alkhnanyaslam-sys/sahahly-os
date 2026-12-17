@@ -12,10 +12,10 @@ const signupSchema = z.object({
   study_language: z.enum(["ar", "en", "fr", "de"]),
   subject_id: uuid,
   full_name: z.string().trim().min(2, "الاسم قصير جدًا.").max(100),
-  email: z.string().trim().toLowerCase().email("البريد الإلكتروني غير صالح.").max(254),
-  password: z.string().min(8, "كلمة المرور 8 أحرف على الأقل.").max(100),
-  whatsapp: z.string().trim().min(8, "رقم الواتساب غير صالح.").max(20),
-  country: z.string().trim().min(2, "اختر الدولة.").max(60),
+  email: z.string().trim().toLowerCase().email("الإيميل مش مظبوط.").max(254),
+  password: z.string().min(8, "كلمة السر 8 حروف على الأقل.").max(100),
+  whatsapp: z.string().trim().min(8, "رقم الواتساب مش مظبوط.").max(20),
+  country: z.string().trim().min(2, "اختار الدولة.").max(60),
   system_id: uuid.nullable().optional(),
   stage_id: uuid.nullable().optional(),
   grade_id: uuid.nullable().optional(),
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
   const digits = d.whatsapp.replace(/[^\d]/g, "");
   const whatsapp = normalizeEgyptPhone(d.whatsapp) ?? digits;
   if (whatsapp.length < 8 || whatsapp.length > 15) {
-    return fail("رقم الواتساب غير صالح.", 400);
+    return fail("رقم الواتساب مش مظبوط.", 400);
   }
 
   const admin = createAdminClient();
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
         .maybeSingle();
       if (!track) return fail("الشعبة المختارة غير صحيحة.", 400);
     } else if (grade.has_tracks) {
-      return fail("اختر الشعبة.", 400);
+      return fail("اختار الشعبة.", 400);
     }
   }
 
@@ -133,7 +133,7 @@ export async function POST(request: Request) {
 
   if (profileError) {
     await admin.auth.admin.deleteUser(created.user.id);
-    return fail("تعذر حفظ بيانات الطالب. حاول مرة أخرى.", 500);
+    return fail("مقدرناش نحفظ بيانات الطالب. جرّب تاني.", 500);
   }
 
   return Response.json({ ok: true }, { status: 201 });

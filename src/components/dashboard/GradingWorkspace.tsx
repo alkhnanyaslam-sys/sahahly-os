@@ -62,7 +62,7 @@ interface ApproveResponse {
 }
 
 const STATUS_LABELS: Record<SubmissionStatus, string> = {
-  pending_ai: "قيد التصحيح الآلي",
+  pending_ai: "بيتصحح آليًا",
   needs_review: "بانتظار المراجعة",
   approved: "معتمد",
   sent_to_parent: "أُرسل لولي الأمر",
@@ -208,23 +208,23 @@ export default function GradingWorkspace({
       const body = (await response.json().catch(() => ({}))) as ApproveResponse;
 
       if (!response.ok) {
-        setError(body.error ?? "تعذر اعتماد الورقة. حاول مرة أخرى.");
+        setError(body.error ?? "مقدرناش نعتمد الورقة. جرّب تاني.");
         setSubmitting(false);
         return;
       }
 
       if (body.whatsapp?.attempted && !body.whatsapp.sent) {
         setNotice(
-          `تم الاعتماد، لكن تعذر إرسال الواتساب: ${body.whatsapp.error ?? "سبب غير معروف"}.`
+          `الورقة اتعتمدت، بس مقدرناش نبعت الواتساب: ${body.whatsapp.error ?? "سبب مش معروف"}.`
         );
       } else {
-        setNotice("تم الاعتماد بنجاح.");
+        setNotice("الورقة اتعتمدت.");
       }
 
       router.refresh();
       setSubmitting(false);
     } catch {
-      setError("حدث خطأ في الاتصال. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
       setSubmitting(false);
     }
   }
@@ -441,7 +441,7 @@ export default function GradingWorkspace({
                   {submitting ? (
                     <>
                       <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                      جارٍ الاعتماد وتوليد الملف...
+                      بيعتمد ويطلّع الملف...
                     </>
                   ) : (
                     <>

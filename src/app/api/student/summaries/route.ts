@@ -19,7 +19,7 @@ const bodySchema = z.object({
   topic: z.string().trim().max(200, "الموضوع طويل.").optional(),
   kind: z.enum(STUDENT_SUMMARY_KINDS, { errorMap: () => ({ message: "اختار نوع الملخص." }) }),
   /** لو موجود، الملخص من نص الملف ده فقط، والاقتباسات تُتحقق منه. */
-  material_id: z.string().uuid("الملف غير صالح.").optional(),
+  material_id: z.string().uuid("الملف مش مظبوط.").optional(),
 });
 
 const LANGUAGE_NAMES: Record<string, string> = {

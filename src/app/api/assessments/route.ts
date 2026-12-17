@@ -45,7 +45,7 @@ async function buildRubric(assessmentId: string, schemePath: string, totalMarks:
       .from(SCHEME_BUCKET)
       .createSignedUrl(schemePath, SIGNED_URL_TTL_SECONDS);
     if (error || !signed?.signedUrl) {
-      throw new Error("تعذر الوصول إلى نموذج الإجابة.");
+      throw new Error("مقدرناش نوصل لنموذج الإجابة.");
     }
 
     const file = await fetchAsInlineFile(signed.signedUrl);

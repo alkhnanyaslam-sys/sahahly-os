@@ -57,7 +57,7 @@ export default function NewQuizPage() {
           if (first) setSubject(first.name);
         }
       } catch {
-        if (!cancelled) setError("تعذر تحميل المواد. أعد تحميل الصفحة.");
+        if (!cancelled) setError("مقدرناش نحمّل المواد. حدّث الصفحة.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -73,7 +73,7 @@ export default function NewQuizPage() {
     setError(null);
 
     if (!subject) {
-      setError("اختر المادة.");
+      setError("اختار المادة.");
       return;
     }
 
@@ -96,14 +96,14 @@ export default function NewQuizPage() {
       };
 
       if (!response.ok || !body.session_id) {
-        setError(body.error ?? "مقدرناش نعمل الكويز. جرّب تاني. حاول مرة أخرى.");
+        setError(body.error ?? "مقدرناش نعمل الكويز. جرّب تاني.");
         setGenerating(false);
         return;
       }
 
       router.push(`/student/quiz/${body.session_id}`);
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
       setGenerating(false);
     }
   }
@@ -125,7 +125,7 @@ export default function NewQuizPage() {
         className="card mt-4 p-5 sm:p-7"
       >
         <h1 className="text-2xl font-bold text-ink">كويز جديد</h1>
-        <p className="mt-1 text-sm text-ink-muted">حدّد ما تريد، ونجهز لك الأسئلة بالذكاء الاصطناعي.</p>
+        <p className="mt-1 text-sm text-ink-muted">حدّد اللي عايزه، وإحنا نجهّز الأسئلة بالذكاء الاصطناعي.</p>
 
         {generating ? (
           <div className="py-14 text-center" role="status" aria-live="polite">
@@ -136,13 +136,13 @@ export default function NewQuizPage() {
             >
               <Sparkles size={30} aria-hidden="true" />
             </motion.span>
-            <p className="mt-4 text-lg font-bold text-ink">جارٍ تجهيز أسئلتك...</p>
-            <p className="mt-1 text-sm text-ink-muted">قد يستغرق الأمر حتى نصف دقيقة.</p>
+            <p className="mt-4 text-lg font-bold text-ink">بنجهّز أسئلتك...</p>
+            <p className="mt-1 text-sm text-ink-muted">ممكن ياخد لحد نص دقيقة.</p>
           </div>
         ) : loading ? (
           <div className="flex items-center justify-center gap-2 py-14 text-ink-muted">
             <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-            جارٍ التحميل...
+            بيتحمّل...
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>

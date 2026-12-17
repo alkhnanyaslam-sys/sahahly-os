@@ -92,7 +92,7 @@ async function appendSource(
     image = await doc.embedJpg(source.bytes);
   } else {
     throw new Error(
-      `صيغة الملف غير مدعومة (${source.mimeType}). الصيغ المقبولة: JPG, PNG, PDF.`
+      `صيغة الملف مش مدعومة (${source.mimeType}). الصيغ اللي بنقبلها: JPG, PNG, PDF.`
     );
   }
 
@@ -265,7 +265,7 @@ export async function renderGradedPdf(
   input: RenderGradedPdfInput
 ): Promise<Uint8Array> {
   if (input.files.length === 0) {
-    throw new Error("لا توجد ملفات لتوليد ملف PDF.");
+    throw new Error("مفيش ملفات نطلّع منها PDF.");
   }
 
   const doc = await PDFDocument.create();

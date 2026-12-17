@@ -26,7 +26,7 @@ export default function MaterialUpload() {
       setOk(`تم رفع ${file.name} — ${json.pages ?? 0} صفحة، ${json.characters ?? 0} حرف مقروء.`);
       router.refresh();
     } catch {
-      setError("تعذر الاتصال بالخادم.");
+      setError("مفيش اتصال.");
     } finally {
       setBusy(false);
     }
@@ -36,7 +36,7 @@ export default function MaterialUpload() {
     <div>
       <label className="btn-student w-full cursor-pointer py-3">
         {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Upload size={16} aria-hidden="true" />}
-        {busy ? "جارٍ القراءة..." : "اختار ملف PDF"}
+        {busy ? "بيتقرا..." : "اختار ملف PDF"}
         <input
           type="file"
           accept="application/pdf"

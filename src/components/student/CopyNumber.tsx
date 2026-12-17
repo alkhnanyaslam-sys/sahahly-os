@@ -35,7 +35,7 @@ export default function CopyNumber({ value }: { value: string }) {
       ) : (
         <Copy size={16} aria-hidden="true" className="text-ink-muted" />
       )}
-      <span className="text-xs font-semibold text-ink-soft">{copied ? "تم النسخ" : "انسخ"}</span>
+      <span className="text-xs font-semibold text-ink-soft">{copied ? "اتنسخ" : "انسخ"}</span>
     </button>
   );
 }

@@ -116,7 +116,7 @@ export default function NotificationComposer({
       setOk("الإشعار محفوظ. الطالب هيشوفه أول ما يفتح المنصة.");
       router.refresh();
     } catch {
-      setError("تعذر الاتصال بالخادم.");
+      setError("مفيش اتصال.");
     } finally {
       setBusy(false);
     }

@@ -26,7 +26,7 @@ export default function DashboardLoading() {
           ))}
         </div>
       </div>
-      <span className="sr-only">جارٍ تحميل الصفحة…</span>
+      <span className="sr-only">بيحمّل الصفحة…</span>
     </div>
   );
 }

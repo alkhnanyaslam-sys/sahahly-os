@@ -173,7 +173,7 @@ export default function PaymentRequests({
       );
       router.refresh();
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
     } finally {
       setBusy(false);
     }
@@ -200,7 +200,7 @@ export default function PaymentRequests({
       );
       router.refresh();
     } catch {
-      setError("تعذر الاتصال بالخادم. حاول مرة أخرى.");
+      setError("مفيش اتصال. جرّب تاني.");
     } finally {
       setBusy(false);
     }

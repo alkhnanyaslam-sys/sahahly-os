@@ -220,7 +220,7 @@ export default function AnalyticsCharts({
           </div>
           <div>
             <label htmlFor="analytics-assessment" className="sr-only">
-              اختر الواجب
+              اختار الواجب
             </label>
             <select
               id="analytics-assessment"
