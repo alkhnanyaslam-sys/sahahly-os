@@ -395,7 +395,7 @@ export default function PaymentRequests({
                             message={paymentDraft({
                               studentName: row.studentName,
                               monthLabel: formatMonthLabel(row.month),
-                              amountLabel: formatEGP(row.amount),
+                              amountLabel: `${formatNumber(row.amount)} جنيه`,
                               transferNumber: transfer.number,
                               wallet: transfer.wallet,
                               studentCode: row.studentCode,
