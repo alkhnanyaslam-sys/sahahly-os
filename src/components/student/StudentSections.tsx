@@ -39,8 +39,8 @@ export default function StudentSections({
 
   if (variant === "bar") {
     return (
-      <nav aria-label="أقسامك" className={cn("-mx-4 mt-4 overflow-x-auto px-4 lg:mx-0 lg:px-0", className)}>
-        <ul className="flex w-max items-center gap-2 lg:w-auto lg:flex-wrap">
+      <nav aria-label="أقسامك" className={className}>
+        <ul className="flex flex-wrap items-center gap-2">
           {STUDENT_SECTIONS.map((section) => {
             const Icon = section.icon;
             const active = isActive(pathname, section.href);

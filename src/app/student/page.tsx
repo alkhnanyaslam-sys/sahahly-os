@@ -63,7 +63,7 @@ export default async function StudentHomePage() {
             <BrandMark className="h-[22px] w-[22px]" />
           </span>
           <div>
-            <h1 className="text-xl font-bold text-ink">أهلًا يا {firstName} 👋</h1>
+            <h1 className="text-xl font-bold text-ink">أهلًا يا {firstName}</h1>
             <p className="text-sm text-ink-muted">جاهز لكويز جديد اليوم؟</p>
           </div>
         </div>
@@ -72,7 +72,7 @@ export default async function StudentHomePage() {
 
       <StudentSections className="mt-5" />
 
-      <section className="mt-4 grid grid-cols-3 gap-2 sm:gap-4" aria-label="إحصائياتك">
+      <section className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 lg:w-1/2" aria-label="إحصائياتك">
         <article className="card p-3 sm:p-4">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-ink-muted sm:text-sm">كويزات مكتملة</p>
