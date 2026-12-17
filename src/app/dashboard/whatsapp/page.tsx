@@ -1,34 +1,10 @@
-import { createAdminClient } from "@/lib/supabase/server";
+import { MessageCircle } from "lucide-react";
 import { requirePermission } from "@/lib/auth";
-import WhatsAppSettings, {
-  type WhatsAppStatus,
-} from "@/components/dashboard/WhatsAppSettings";
 
 export const dynamic = "force-dynamic";
 
 export default async function WhatsAppPage() {
-  const auth = await requirePermission("billing.manage");
-  const admin = createAdminClient();
-
-  const { data } = await admin
-    .from("teacher_whatsapp_settings")
-    .select(
-      "provider, is_enabled, sender_phone, green_id_instance, green_api_token, green_api_url, daily_limit, min_delay_seconds"
-    )
-    .eq("teacher_id", auth.teacherId)
-    .maybeSingle();
-
-  const initial: WhatsAppStatus = {
-    configured: Boolean(data?.green_id_instance && data?.green_api_token),
-    is_enabled: Boolean(data?.is_enabled && data?.provider === "green_api"),
-    id_instance_hint: data?.green_id_instance
-      ? `••••${String(data.green_id_instance).slice(-4)}`
-      : null,
-    sender_phone: data?.sender_phone ?? null,
-    api_url: data?.green_api_url ?? "https://api.green-api.com",
-    daily_limit: data?.daily_limit ?? 300,
-    min_delay_seconds: data?.min_delay_seconds ?? 4,
-  };
+  await requirePermission("billing.manage");
 
   return (
     <div className="space-y-6">
@@ -40,7 +16,21 @@ export default async function WhatsAppPage() {
         </p>
       </header>
 
-      <WhatsAppSettings initial={initial} />
+      <section className="card p-6">
+        <div className="flex items-start gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
+            <MessageCircle size={20} aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-base font-bold text-ink">الشاشة قيد الاستكمال</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-7 text-ink-soft">
+              خادم الإعدادات جاهز على المسار <span dir="ltr">/api/whatsapp/settings</span>،
+              وباقٍ واجهة الإدخال التي تُدخل فيها معرّف الـ Instance والتوكن وتجرّب الربط.
+              لن تُرسل أي رسالة من هذه الشاشة قبل اكتمالها.
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
