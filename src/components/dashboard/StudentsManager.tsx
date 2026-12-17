@@ -362,7 +362,7 @@ export default function StudentsManager({
           ? prev.map((g) => (g.id === body.group.id ? body.group : g))
           : [...prev, body.group].sort((a, b) => a.name.localeCompare(b.name, "ar"))
       );
-      setFeedback({ kind: "success", text: isEdit ? "تم تعديل المجموعة." : "تمت إضافة المجموعة." });
+      setFeedback({ kind: "success", text: isEdit ? "اتعدلت المجموعة." : "اتضافت المجموعة." });
       closeModals();
       router.refresh();
     } catch {
@@ -393,7 +393,7 @@ export default function StudentsManager({
         prev.map((s) => (s.group_id === group.id ? { ...s, group_id: null } : s))
       );
       if (groupFilter === group.id) setGroupFilter("all");
-      setFeedback({ kind: "success", text: "تم حذف المجموعة." });
+      setFeedback({ kind: "success", text: "اتحذفت المجموعة." });
       router.refresh();
     } catch {
       setFeedback({ kind: "error", text: "مفيش اتصال. جرّب تاني." });
@@ -445,7 +445,7 @@ export default function StudentsManager({
           { ...body.student, payment_status: "unpaid" as PaymentStatus, payment_amount: 0 },
         ].sort((a, b) => a.name.localeCompare(b.name, "ar"));
       });
-      setFeedback({ kind: "success", text: isEdit ? "تم تعديل بيانات الطالب." : "تمت إضافة الطالب." });
+      setFeedback({ kind: "success", text: isEdit ? "اتعدلت بيانات الطالب." : "اتضاف الطالب." });
       closeModals();
       router.refresh();
     } catch {
@@ -474,7 +474,7 @@ export default function StudentsManager({
       setStudents((prev) =>
         prev.map((s) => (s.id === student.id ? { ...s, is_active: false } : s))
       );
-      setFeedback({ kind: "success", text: "تم إيقاف الطالب." });
+      setFeedback({ kind: "success", text: "اتوقف الطالب." });
       router.refresh();
     } catch {
       setFeedback({ kind: "error", text: "مفيش اتصال. جرّب تاني." });
@@ -522,7 +522,7 @@ export default function StudentsManager({
             : s
         )
       );
-      setFeedback({ kind: "success", text: "تم تحديث حالة الاشتراك." });
+      setFeedback({ kind: "success", text: "اتحدثت حالة الاشتراك." });
       closeModals();
       router.refresh();
     } catch {

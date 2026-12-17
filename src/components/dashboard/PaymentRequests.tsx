@@ -139,8 +139,8 @@ export default function PaymentRequests({
       const data = (await response.json()) as { portal_linked?: boolean };
       setFeedback(
         data.portal_linked
-          ? "تم إرسال الطلب، والطالب هيشوفه في حسابه."
-          : "تم إرسال الطلب. الطالب مش مربوط بحساب بوابة، اربط حسابه من الجدول تحت وهو هيشوفه."
+          ? "الطلب اتبعت، والطالب هيشوفه في حسابه."
+          : "الطلب اتبعت. الطالب مش مربوط بحساب بوابة، اربط حسابه من الجدول تحت وهو هيشوفه."
       );
       setAmount("");
       setNote("");

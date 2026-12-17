@@ -125,7 +125,7 @@ export default function AttendanceScanner({
 
       const paid = body.payment.is_paid;
       const details: string[] = [];
-      if (body.already_recorded) details.push("تم تسجيل حضوره من قبل اليوم.");
+      if (body.already_recorded) details.push("حضوره متسجل النهاردة قبل كده.");
       if (body.is_makeup) details.push("حصة تعويضية.");
       if (!paid && body.payment.status === "partial") details.push("الاشتراك مدفوع جزئيًا.");
 
@@ -271,7 +271,7 @@ export default function AttendanceScanner({
         studentId: outcome.studentId,
         studentName: outcome.studentName,
         message: "حاضر - الاشتراك مدفوع",
-        detail: "تم تسجيل الدفع.",
+        detail: "اتسجل الدفع.",
         at: Date.now(),
       });
       setRecent((prev) =>

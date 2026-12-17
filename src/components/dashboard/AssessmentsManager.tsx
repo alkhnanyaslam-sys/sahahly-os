@@ -293,8 +293,8 @@ export default function AssessmentsManager({
       setFeedback({
         kind: "success",
         text: isEdit
-          ? "تم تعديل الواجب."
-          : "تم إنشاء الواجب. شارك الطلاب رابط بوابة التسليم.",
+          ? "اتعدل الواجب."
+          : "الواجب اتعمل. ابعت للطلاب رابط بوابة التسليم.",
       });
       closeModal();
       router.refresh();
@@ -337,7 +337,7 @@ export default function AssessmentsManager({
           ? "الواجب والتسليمات اتمسحوا، بس مقدرناش ننضّف بعض الملفات المخزنة."
           : body.deleted_submissions
             ? `تم حذف الواجب و${toArabicDigits(body.deleted_submissions)} تسليمًا مرتبطًا به.`
-            : "تم حذف الواجب.",
+            : "اتحذف الواجب.",
       });
       router.refresh();
     } catch {
