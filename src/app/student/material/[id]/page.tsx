@@ -110,11 +110,13 @@ export default async function MaterialSummaryPage({
                 <h2 className="text-base font-bold text-ink">أهم النقاط</h2>
                 <ul className="mt-2 space-y-2">
                   {(summary.key_points ?? []).map((point, index) => (
-                    <li key={index} className="flex gap-2 text-sm leading-7 text-ink-soft">
+                    <li
+                      key={index}
+                      dir={bidi(point).dir}
+                      className={`flex gap-2 text-sm leading-7 text-ink-soft ${bidi(point).align}`}
+                    >
                       <span className="mt-2 size-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true" />
-                      <span className={bidi(point).align} dir={bidi(point).dir}>
-                        {point}
-                      </span>
+                      <span>{point}</span>
                     </li>
                   ))}
                 </ul>
@@ -126,19 +128,13 @@ export default async function MaterialSummaryPage({
                 <h2 className="text-base font-bold text-ink">مصطلحات</h2>
                 <dl className="mt-2 divide-y divide-line rounded-xl border border-line">
                   {(summary.definitions ?? []).map((item, index) => (
-                    <div key={index} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-3 py-2">
-                      <dt
-                        className={`text-sm font-bold text-ink ${bidi(item.term).align}`}
-                        dir={bidi(item.term).dir}
-                      >
-                        {item.term}
-                      </dt>
-                      <dd
-                        className={`text-sm leading-7 text-ink-soft ${bidi(item.meaning).align}`}
-                        dir={bidi(item.meaning).dir}
-                      >
-                        {item.meaning}
-                      </dd>
+                    <div
+                      key={index}
+                      dir={bidi(item.term).dir}
+                      className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 px-3 py-2 ${bidi(item.term).align}`}
+                    >
+                      <dt className="text-sm font-bold text-ink">{item.term}</dt>
+                      <dd className="text-sm leading-7 text-ink-soft">{item.meaning}</dd>
                     </div>
                   ))}
                 </dl>
@@ -152,8 +148,8 @@ export default async function MaterialSummaryPage({
                   {(summary.formulas ?? []).map((formula, index) => (
                     <li
                       key={index}
-                      className={`rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink ${bidi(formula).align}`}
                       dir={bidi(formula).dir}
+                      className={`rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink ${bidi(formula).align}`}
                     >
                       {formula}
                     </li>
@@ -167,11 +163,15 @@ export default async function MaterialSummaryPage({
                 <h2 className="text-base font-bold text-ink">قبل الامتحان</h2>
                 <ul className="mt-2 space-y-2">
                   {(summary.exam_tips ?? []).map((tip, index) => (
-                    <li key={index} className="flex gap-2 text-sm leading-7 text-ink-soft">
-                      <span className="shrink-0 font-semibold">{toArabicDigits(index + 1)}.</span>
-                      <span className={bidi(tip).align} dir={bidi(tip).dir}>
-                        {tip}
+                    <li
+                      key={index}
+                      dir={bidi(tip).dir}
+                      className={`flex gap-2 text-sm leading-7 text-ink-soft ${bidi(tip).align}`}
+                    >
+                      <span className="shrink-0 font-semibold">
+                        {bidi(tip).dir === "ltr" ? `${index + 1}.` : `${toArabicDigits(index + 1)}.`}
                       </span>
+                      <span>{tip}</span>
                     </li>
                   ))}
                 </ul>

@@ -482,10 +482,12 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                 <motion.button
                   key={oi}
                   type="button"
+                  dir={bidi(opt).dir}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => choose(q.id, oi)}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-right transition-colors",
+                    "flex w-full items-center gap-3 rounded-xl border px-4 py-3 transition-colors",
+                    bidi(opt).dir === "ltr" ? "text-left" : "text-right",
                     selected
                       ? "border-sky-500 bg-sky-50"
                       : "border-line bg-white hover:bg-surface-muted"

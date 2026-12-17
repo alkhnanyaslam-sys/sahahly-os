@@ -247,9 +247,11 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                 <button
                   key={index}
                   type="button"
+                  dir={bidi(option).dir}
                   onClick={() => answer(index)}
                   disabled={Boolean(result) || loading}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-right text-sm transition-colors ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-sm transition-colors ${
+                    bidi(option).dir === "ltr" ? "text-left" : "text-right"} ${
                     isRight
                       ? "border-success-600 bg-success-50 text-success-700"
                       : isChosen
@@ -257,7 +259,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                         : "border-line bg-white text-ink hover:bg-surface-muted"
                   }`}
                 >
-                  <span className={bidi(option).align} dir={bidi(option).dir}>{option}</span>
+                  <span>{option}</span>
                   {isRight ? <CheckCircle2 size={16} aria-hidden="true" /> : null}
                   {isChosen && !isRight ? <XCircle size={16} aria-hidden="true" /> : null}
                 </button>
