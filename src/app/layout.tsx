@@ -27,6 +27,15 @@ export const metadata: Metadata = {
   applicationName: siteConfig.name,
   authors: [{ name: siteConfig.designer.name }],
   creator: siteConfig.designer.name,
+  icons: {
+    // مقاس ١٦ و٣٢ مش نسخة مصغّرة من العلامة: الشكل المبسّط ده اللي بيقرأ في التاب.
+    icon: [
+      { url: "/brand/favicon-16.png", sizes: "16x16", type: "image/png" },
+      { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/favicon-48.png", sizes: "48x48", type: "image/png" },
+    ],
+    apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     type: "website",
     locale: "ar_EG",
