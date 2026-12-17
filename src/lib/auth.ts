@@ -29,6 +29,8 @@ export interface AuthContext {
   role: AppRole;
   /** معرّف المدرس الذي تتبعه البيانات (المدرس نفسه أو المدرس صاحب المساعد). */
   teacherId: string;
+  /** انتهت فترة التجربة المجانية: الحساب سليم لكن الوصول للوحة متوقف. */
+  trialEnded: boolean;
 }
 
 export interface PlatformAdminContext {
@@ -92,24 +94,38 @@ export function permissionsFor(role: AppRole): readonly Permission[] {
  * البحث يتم بعميل الخدمة لكنه مقيّد حصريًا بمعرّف/بريد المستخدم الموثّق،
  * لذلك لا يتسرّب منه أي سجل يخص شخصًا آخر.
  */
-function isMissingSuspensionColumn(error: { code?: string; message?: string } | null) {
+function isMissingOptionalColumn(error: { code?: string; message?: string } | null) {
   return error?.code === "42703"
     || error?.code === "PGRST204"
-    || Boolean(error?.message && /is_suspended/i.test(error.message) && /column|schema cache/i.test(error.message));
+    || Boolean(error?.message && /is_suspended|trial_ends_at/i.test(error.message) && /column|schema cache/i.test(error.message));
 }
 
-async function isTeacherSuspended(
+interface TeacherAccess {
+  /** لا وصول مطلقًا: موقوف أو اشتراك منتهٍ. */
+  blocked: boolean;
+  /** الوصول متوقف لأن فترة التجربة انتهت (لا لأن الحساب موقوف). */
+  trialEnded: boolean;
+}
+
+/**
+ * حالة وصول المدرس، محسوبة على السيرفر من صف المدرس نفسه.
+ * - blocked: موقوف أو subscription_status = expired.
+ * - trialEnded: الحالة trial وتاريخ trial_ends_at مضى.
+ * إذا كان عمود trial_ends_at غير موجود بعد (الترحيل لم يُطبَّق)، لا يُقفل أحد:
+ * الفشل المفتوح هنا مقصود، لأن القفل الخاطئ يمنع مدرسًا مدفوعًا من العمل.
+ */
+async function getTeacherAccess(
   admin: ReturnType<typeof createAdminClient>,
   teacherId: string
-): Promise<boolean> {
+): Promise<TeacherAccess> {
   const { data, error } = await admin
     .from("teachers")
-    .select("is_suspended, subscription_status")
+    .select("is_suspended, subscription_status, trial_ends_at")
     .eq("id", teacherId)
     .maybeSingle();
 
   if (error) {
-    if (!isMissingSuspensionColumn(error)) return true;
+    if (!isMissingOptionalColumn(error)) return { blocked: true, trialEnded: false };
 
     const fallback = await admin
       .from("teachers")
@@ -117,14 +133,27 @@ async function isTeacherSuspended(
       .eq("id", teacherId)
       .maybeSingle();
 
-    return Boolean(
-      fallback.error
-      || !fallback.data
-      || fallback.data.subscription_status === "expired"
-    );
+    if (fallback.error || !fallback.data) return { blocked: true, trialEnded: false };
+    return {
+      blocked: fallback.data.subscription_status === "expired",
+      trialEnded: false,
+    };
   }
 
-  return !data || Boolean(data.is_suspended) || data.subscription_status === "expired";
+  if (!data) return { blocked: true, trialEnded: false };
+  if (data.is_suspended || data.subscription_status === "expired") {
+    return { blocked: true, trialEnded: false };
+  }
+
+  const trialEndsAt = data.trial_ends_at ?? null;
+  if (data.subscription_status === "trial" && trialEndsAt) {
+    const endsAt = Date.parse(trialEndsAt);
+    if (Number.isFinite(endsAt) && endsAt <= Date.now()) {
+      return { blocked: false, trialEnded: true };
+    }
+  }
+
+  return { blocked: false, trialEnded: false };
 }
 
 export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
@@ -144,14 +173,18 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (teacher && !(await isTeacherSuspended(admin, teacher.id))) {
-    return {
-      userId: user.id,
-      email: user.email ?? null,
-      name: teacher.name,
-      role: "owner",
-      teacherId: teacher.id,
-    };
+  if (teacher) {
+    const access = await getTeacherAccess(admin, teacher.id);
+    if (!access.blocked) {
+      return {
+        userId: user.id,
+        email: user.email ?? null,
+        name: teacher.name,
+        role: "owner",
+        teacherId: teacher.id,
+        trialEnded: access.trialEnded,
+      };
+    }
   }
 
   const { data: assistantById } = await admin
@@ -160,17 +193,18 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (
-    assistantById
-    && !(await isTeacherSuspended(admin, assistantById.teacher_id))
-  ) {
-    return {
-      userId: user.id,
-      email: user.email ?? null,
-      name: assistantById.name,
-      role: assistantById.role,
-      teacherId: assistantById.teacher_id,
-    };
+  if (assistantById) {
+    const access = await getTeacherAccess(admin, assistantById.teacher_id);
+    if (!access.blocked) {
+      return {
+        userId: user.id,
+        email: user.email ?? null,
+        name: assistantById.name,
+        role: assistantById.role,
+        teacherId: assistantById.teacher_id,
+        trialEnded: access.trialEnded,
+      };
+    }
   }
 
   if (user.email) {
@@ -180,17 +214,18 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
       .eq("email", user.email)
       .maybeSingle();
 
-    if (
-      assistantByEmail
-      && !(await isTeacherSuspended(admin, assistantByEmail.teacher_id))
-    ) {
-      return {
-        userId: user.id,
-        email: user.email,
-        name: assistantByEmail.name,
-        role: assistantByEmail.role,
-        teacherId: assistantByEmail.teacher_id,
-      };
+    if (assistantByEmail) {
+      const access = await getTeacherAccess(admin, assistantByEmail.teacher_id);
+      if (!access.blocked) {
+        return {
+          userId: user.id,
+          email: user.email,
+          name: assistantByEmail.name,
+          role: assistantByEmail.role,
+          teacherId: assistantByEmail.teacher_id,
+          trialEnded: access.trialEnded,
+        };
+      }
     }
   }
 
@@ -254,6 +289,9 @@ export async function requireAuth(): Promise<AuthContext> {
   if (!context) {
     redirect("/login");
   }
+  if (context.trialEnded) {
+    redirect("/trial-ended");
+  }
   return context;
 }
 
@@ -290,6 +328,9 @@ export async function requireApiAuth(
   const context = await getAuthContext();
   if (!context) {
     throw new ApiAuthError(401, "يجب تسجيل الدخول أولًا.");
+  }
+  if (context.trialEnded) {
+    throw new ApiAuthError(403, "انتهت فترة التجربة المجانية. فعّل حسابك للمتابعة.");
   }
   if (permission && !hasPermission(context.role, permission)) {
     throw new ApiAuthError(403, "ليست لديك صلاحية تنفيذ هذا الإجراء.");

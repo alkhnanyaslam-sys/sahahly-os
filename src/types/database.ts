@@ -36,6 +36,7 @@ export interface Teacher {
   phone: string;
   subscription_status: SubscriptionStatus;
   is_suspended?: boolean;
+  trial_ends_at?: string | null;
   created_at: string;
 }
 

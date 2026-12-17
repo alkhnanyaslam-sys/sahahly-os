@@ -4,6 +4,8 @@ import { normalizeEgyptPhone } from "@/lib/utils";
 
 export const runtime = "nodejs";
 
+const TRIAL_DAYS = 7;
+
 /**
  * إنشاء حساب مدرس جديد:
  * 1) ينشئ مستخدم Supabase Auth (بريد مؤكد مسبقًا ليتمكن من الدخول فورًا).
@@ -66,12 +68,16 @@ export async function POST(request: Request) {
     );
   }
 
+  // نهاية التجربة تُحسب على السيرفر وتُحفظ، لا تُشتق من created_at عند القراءة.
+  const trialEndsAt = new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+
   const { error: insertError } = await admin.from("teachers").insert({
     id: created.user.id,
     name,
     subject,
     phone: normalizedPhone,
     subscription_status: "trial",
+    trial_ends_at: trialEndsAt,
   });
 
   if (insertError) {
