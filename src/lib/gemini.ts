@@ -2,6 +2,7 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { z } from "zod";
 import type { AiRubric, BoundingBox } from "@/types/database";
 import { dedupeSummaryLists } from "@/lib/summary-ground";
+import { aiErrorCode } from "@/lib/ai-errors";
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
 
@@ -194,7 +195,7 @@ export async function gradeSubmission(
     parts.push(filePart(page));
   });
 
-  const response = await ai.models.generateContent({
+  const response = await generateContent(ai, {
     model: getModel(),
     contents: [{ role: "user", parts }],
     config: {
@@ -327,7 +328,7 @@ export async function generateParallelExams(
     parts.push(filePart(input.sourceFile));
   }
 
-  const response = await ai.models.generateContent({
+  const response = await generateContent(ai, {
     model: getModel(),
     contents: [{ role: "user", parts }],
     config: {
@@ -386,7 +387,7 @@ export async function extractRubric(
 ): Promise<AiRubric> {
   const ai = getClient();
 
-  const response = await ai.models.generateContent({
+  const response = await generateContent(ai, {
     model: getModel(),
     contents: [
       {
@@ -513,7 +514,7 @@ export async function generateQuizQuestions(
   const difficultyText =
     input.difficulty === "easy" ? "سهل (أساسي)" : input.difficulty === "hard" ? "صعب (مستويات عليا)" : "متوسط";
 
-  const response = await ai.models.generateContent({
+  const response = await generateContent(ai, {
     model: getModel(),
     contents: [
       {
@@ -586,7 +587,7 @@ export type MaterialReadResult = z.output<typeof materialReadSchema>;
  */
 export async function readMaterialPdf(file: InlineFile): Promise<MaterialReadResult> {
   const ai = getClient();
-  const response = await ai.models.generateContent({
+  const response = await generateContent(ai, {
     model: getModel(),
     contents: [
       {
@@ -663,7 +664,7 @@ export async function summarizeMaterial(input: {
   truncated: boolean;
 }): Promise<MaterialSummary> {
   const ai = getClient();
-  const response = await ai.models.generateContent({
+  const response = await generateContent(ai, {
     model: getModel(),
     contents: [
       {
@@ -848,19 +849,34 @@ const KIND_RULES: Record<SummaryKindId, string[]> = {
   ],
 };
 
-/** أخطاء المزوّد المؤقتة فقط: ازدحام أو مهلة. 400 و402 مش منها. */
-const TRANSIENT_PROVIDER_ERROR =
-  /(\b503\b|UNAVAILABLE|overloaded|high demand|timed out|timeout|ETIMEDOUT|ECONNRESET|fetch failed|socket hang up)/i;
+/**
+ * الفواصل بين المحاولات عند عطل مؤقت من المزوّد (ازدحام أو كوتة أو مهلة).
+ * الضغط على الموديل بيعدّي في ثوانٍ، فمحاولة كمان بتنقذ الطلب بدل ما
+ * المدرس ياخد خطأ وهو مستني. الخطأ الحقيقي بيظهر بعد آخر محاولة.
+ */
+const RETRY_DELAYS_MS = [800, 2000];
+
+function isTransientProviderError(error: unknown): boolean {
+  const code = aiErrorCode(error);
+  return code === "busy" || code === "rate" || code === "timeout";
+}
 
 async function withTransientRetry<T>(run: () => Promise<T>): Promise<T> {
-  try {
-    return await run();
-  } catch (error) {
-    const text = error instanceof Error ? error.message : String(error);
-    if (!TRANSIENT_PROVIDER_ERROR.test(text)) throw error;
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    return run();
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await run();
+    } catch (error) {
+      if (!isTransientProviderError(error) || attempt >= RETRY_DELAYS_MS.length) throw error;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+    }
   }
+}
+
+type GenerateContentParams = Parameters<GoogleGenAI["models"]["generateContent"]>[0];
+
+/** نداء واحد للموديل، بإعادات محاولة على الأعطال المؤقتة فقط. */
+async function generateContent(ai: GoogleGenAI, params: GenerateContentParams) {
+  return withTransientRetry(() => ai.models.generateContent(params));
 }
 
 /**
@@ -962,18 +978,15 @@ export async function generateSummary(input: GenerateSummaryInput): Promise<Summ
     parts.push(filePart(input.sourceFile!));
   }
 
-  // إعادة محاولة واحدة على ازدحام المزوّد أو مهلة، وبعدها الخطأ الحقيقي يظهر.
-  const response = await withTransientRetry(() =>
-    ai.models.generateContent({
-      model: getModel(),
-      contents: [{ role: "user", parts }],
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: summaryResponseSchema,
-        temperature: input.kind === "advanced" || input.kind === "detailed" ? 0.2 : 0.35,
-      },
-    })
-  );
+  const response = await generateContent(ai, {
+    model: getModel(),
+    contents: [{ role: "user", parts }],
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: summaryResponseSchema,
+      temperature: input.kind === "advanced" || input.kind === "detailed" ? 0.2 : 0.35,
+    },
+  });
 
   let parsed: SummaryContent;
   try {
