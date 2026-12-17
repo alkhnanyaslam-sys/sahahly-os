@@ -125,7 +125,8 @@ export async function POST(request: Request) {
     const truncated = full.length > TEXT_CAP;
     const textPath = `${student.userId}/${materialId}.txt`;
 
-    await admin.storage
+    // النص الكامل بجوار الملف؛ لو الرفع فشل منسجّلش مسارًا مش موجود.
+    const { error: textUploadError } = await admin.storage
       .from("student-material")
       .upload(textPath, Buffer.from(full, "utf-8"), { contentType: "text/plain", upsert: true });
 
@@ -136,7 +137,7 @@ export async function POST(request: Request) {
         page_count: read.page_count || null,
         extracted_text: stored,
         text_truncated: truncated,
-        text_path: textPath,
+        text_path: textUploadError ? null : textPath,
       })
       .eq("id", materialId);
 
