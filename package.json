@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "NAZEMLY OS - منصة سحابية لإدارة التصحيح الذكي والحضور والاشتراكات للمدرسين والسناتر التعليمية",
-  "author": "Eslam sherif",
+  "author": "Eslam Sherif",
   "license": "UNLICENSED",
   "scripts": {
     "dev": "next dev",

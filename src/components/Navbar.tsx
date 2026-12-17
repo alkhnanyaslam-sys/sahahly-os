@@ -50,7 +50,7 @@ export default function Navbar() {
             تسجيل الدخول
           </Link>
           <Link href="/signup" className="btn-primary">
-            ابدأ تجربتك الآن
+            جرّب أسبوعًا مجانًا
           </Link>
         </div>
 
@@ -93,7 +93,7 @@ export default function Navbar() {
               تسجيل الدخول
             </Link>
             <Link href="/signup" onClick={() => setOpen(false)} className="btn-primary">
-              ابدأ تجربتك الآن
+              جرّب أسبوعًا مجانًا
             </Link>
           </li>
         </ul>

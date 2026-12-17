@@ -32,9 +32,9 @@ export const siteConfig: SiteConfig = {
     "منصة سحابية متكاملة للمدرسين والسناتر التعليمية في مصر: تصحيح ذكي للواجبات والامتحانات، حضور بالـ QR، متابعة الاشتراكات، وتقارير واتساب لأولياء الأمور.",
   url: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   designer: {
-    name: "Eslam sherif",
-    credit: "Designed by Eslam sherif",
-    copyright: "© 2026 NAZEMLY OS. All Rights Reserved to Eslam sherif.",
+    name: "Eslam Sherif",
+    credit: "Designed by Eslam Sherif",
+    copyright: "© 2026 NAZEMLY OS. All Rights Reserved to Eslam Sherif.",
     socials: [
       {
         platform: "github",

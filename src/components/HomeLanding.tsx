@@ -118,7 +118,7 @@ export default function HomeLanding() {
                 href="/signup"
                 className="btn-primary group w-full px-7 py-3.5 text-base shadow-glow transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
               >
-                ابدأ تجربتك الآن
+                جرّب أسبوعًا كاملًا مجانًا
                 <ArrowLeft size={18} aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-x-1" />
               </Link>
               <Link
@@ -129,9 +129,16 @@ export default function HomeLanding() {
               </Link>
             </motion.div>
 
+            <motion.p variants={reveal} className="mt-4 text-sm font-semibold text-ink-soft">
+              أول أسبوع مجاني بالكامل · بدون بطاقة · ولا يُسحب أي مبلغ
+            </motion.p>
+            <motion.p variants={reveal} className="mt-1.5 text-xs leading-6 text-ink-muted">
+              للاستمرار بعد الأسبوع، كلّمنا على واتساب ونتفق معاك. مفيش سعر مسحوب تلقائيًا.
+            </motion.p>
+
             <motion.ul
               variants={reveal}
-              className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-ink-muted"
+              className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-ink-muted"
             >
               <li className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-sky-600" aria-hidden="true" /> تصحيح ذكي</li>
               <li className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-sky-600" aria-hidden="true" /> حضور بالـ QR</li>
@@ -263,13 +270,16 @@ export default function HomeLanding() {
       >
         <div className="mx-auto max-w-page px-4 py-16 text-center sm:px-6 sm:py-20">
           <h2 className="text-2xl font-bold text-ink sm:text-3xl">جاهز توفّر ساعات التصحيح؟</h2>
-          <p className="mt-3 text-ink-muted">أنشئ حسابك وجرّب النظام على أول مجموعة لديك.</p>
+          <p className="mt-3 text-ink-muted">أنشئ حسابك وجرّب النظام على أول مجموعة لديك، أسبوعًا كاملًا مجانًا.</p>
           <Link
             href="/signup"
             className="btn-primary mt-7 px-7 py-3.5 text-base shadow-glow transition-transform duration-200 hover:-translate-y-0.5"
           >
-            ابدأ تجربتك الآن
+            جرّب أسبوعًا كاملًا مجانًا
           </Link>
+          <p className="mt-3 text-xs text-ink-muted">
+            بدون بطاقة ولا بيانات دفع · للاستمرار بعد الأسبوع كلّمنا على واتساب
+          </p>
         </div>
       </motion.section>
     </main>
