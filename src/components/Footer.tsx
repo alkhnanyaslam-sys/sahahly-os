@@ -24,7 +24,7 @@ export default function Footer() {
         </p>
 
         <p className="text-xs text-ink-muted">
-          <Link href="/faq" className="font-semibold hover:text-sky-700">
+          <Link href="/faq" className="tap font-semibold hover:text-sky-700">
             أسئلة شائعة
           </Link>
         </p>
@@ -40,7 +40,7 @@ export default function Footer() {
                   rel="noopener noreferrer"
                   aria-label={social.label}
                   title={social.label}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink-muted transition-colors hover:border-sky-300 hover:bg-sky-50 hover:text-sky-600"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white text-ink-muted transition-colors hover:border-sky-300 hover:bg-sky-50 hover:text-sky-600"
                 >
                   <Icon size={18} aria-hidden="true" />
                 </a>

@@ -192,7 +192,7 @@ export default function FaqPage() {
         </section>
 
         <p className="mt-8">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-sky-700 hover:text-sky-800">
+          <Link href="/" className="tap gap-2 text-sm font-semibold text-sky-700 hover:text-sky-800">
             <ArrowLeft size={16} aria-hidden="true" />
             رجوع للصفحة الرئيسية
           </Link>

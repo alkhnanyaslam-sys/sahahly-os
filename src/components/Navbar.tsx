@@ -21,7 +21,7 @@ export default function Navbar() {
       >
         <Link
           href="/"
-          className="flex items-center gap-2 text-sky-600"
+          className="flex min-h-11 items-center gap-2 text-sky-600"
           onClick={() => setOpen(false)}
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-600 text-white">
