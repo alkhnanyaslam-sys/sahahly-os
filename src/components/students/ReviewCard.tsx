@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, RotateCcw, XCircle } from "lucide-react";
 import { formatScore } from "@/lib/utils";
+import { bidi } from "@/lib/text-dir";
 
 interface Question {
   id: string;
@@ -149,7 +150,9 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
             {question.subject}
             {question.topic ? ` · ${question.topic}` : ""}
           </p>
-          <p className="mt-2 text-sm font-semibold leading-7 text-ink">{question.question}</p>
+          <p className={`mt-2 text-sm font-semibold leading-7 text-ink ${bidi(question.question).align}`} dir={bidi(question.question).dir}>
+            {question.question}
+          </p>
 
           {isWritten ? (
             <div className="mt-3">
@@ -174,7 +177,10 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
               ) : (
                 <div className="mt-3">
                   <p className="text-xs font-bold text-emerald-800">نموذج الإجابة</p>
-                  <p className="mt-1 whitespace-pre-wrap rounded-lg bg-emerald-50 px-3 py-2 text-sm leading-7 text-ink-soft">
+                  <p
+                    className={`mt-1 whitespace-pre-wrap rounded-lg bg-emerald-50 px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(question?.model_answer).align}`}
+                    dir={bidi(question?.model_answer).dir}
+                  >
                     {question?.model_answer}
                   </p>
                   <p className="mt-3 text-xs font-bold text-ink">علّم النقاط اللي إجابتك غطتها</p>
@@ -203,7 +209,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                             ) : (
                               <span className="mt-0.5 size-4 shrink-0 rounded-full border border-line" aria-hidden="true" />
                             )}
-                            <span>{point}</span>
+                            <span className={bidi(point).align} dir={bidi(point).dir}>{point}</span>
                           </button>
                         </li>
                       );
@@ -251,7 +257,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                         : "border-line bg-white text-ink hover:bg-surface-muted"
                   }`}
                 >
-                  <span>{option}</span>
+                  <span className={bidi(option).align} dir={bidi(option).dir}>{option}</span>
                   {isRight ? <CheckCircle2 size={16} aria-hidden="true" /> : null}
                   {isChosen && !isRight ? <XCircle size={16} aria-hidden="true" /> : null}
                 </button>
@@ -266,7 +272,9 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                 {result.correct ? "إجابة صحيحة" : "إجابة غير صحيحة"}
               </p>
               {result.explanation ? (
-                <p className="mt-1 text-sm leading-7 text-ink-soft">{result.explanation}</p>
+                <p className={`mt-1 text-sm leading-7 text-ink-soft ${bidi(result.explanation).align}`} dir={bidi(result.explanation).dir}>
+                  {result.explanation}
+                </p>
               ) : null}
               <button
                 type="button"

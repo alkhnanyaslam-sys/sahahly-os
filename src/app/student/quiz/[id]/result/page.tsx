@@ -4,6 +4,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
+import { bidi } from "@/lib/text-dir";
 
 export const dynamic = "force-dynamic";
 

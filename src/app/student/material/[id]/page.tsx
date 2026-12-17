@@ -5,6 +5,7 @@ import { ArrowRight, FileText } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
+import { bidi } from "@/lib/text-dir";
 import BrandMark from "@/components/BrandMark";
 import { siteConfig } from "@/config/site";
 import MaterialSummaryActions from "@/components/students/MaterialSummaryActions";
@@ -68,7 +69,10 @@ export default async function MaterialSummaryPage({
           <p className="text-xs font-semibold text-ink-muted">ملخص مادة</p>
         </header>
 
-        <h1 className="mt-5 text-2xl font-bold leading-snug text-ink">
+        <h1
+          className="mt-5 text-2xl font-bold leading-snug text-ink"
+          dir={bidi(summary?.title || row.file_name).dir}
+        >
           {summary?.title || row.file_name}
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
@@ -93,7 +97,12 @@ export default async function MaterialSummaryPage({
         ) : (
           <>
             {summary.overview ? (
-              <p className="mt-5 text-sm leading-8 text-ink-soft">{summary.overview}</p>
+              <p
+                className={`mt-5 text-sm leading-8 text-ink-soft ${bidi(summary.overview).align}`}
+                dir={bidi(summary.overview).dir}
+              >
+                {summary.overview}
+              </p>
             ) : null}
 
             {(summary.key_points ?? []).length > 0 ? (
@@ -103,7 +112,9 @@ export default async function MaterialSummaryPage({
                   {(summary.key_points ?? []).map((point, index) => (
                     <li key={index} className="flex gap-2 text-sm leading-7 text-ink-soft">
                       <span className="mt-2 size-1.5 shrink-0 rounded-full bg-emerald-600" aria-hidden="true" />
-                      <span>{point}</span>
+                      <span className={bidi(point).align} dir={bidi(point).dir}>
+                        {point}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -115,9 +126,19 @@ export default async function MaterialSummaryPage({
                 <h2 className="text-base font-bold text-ink">مصطلحات</h2>
                 <dl className="mt-2 divide-y divide-line rounded-xl border border-line">
                   {(summary.definitions ?? []).map((item, index) => (
-                    <div key={index} className="px-3 py-2.5">
-                      <dt className="text-sm font-bold text-ink">{item.term}</dt>
-                      <dd className="mt-0.5 text-sm leading-7 text-ink-soft">{item.meaning}</dd>
+                    <div key={index} className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-3 py-2">
+                      <dt
+                        className={`text-sm font-bold text-ink ${bidi(item.term).align}`}
+                        dir={bidi(item.term).dir}
+                      >
+                        {item.term}
+                      </dt>
+                      <dd
+                        className={`text-sm leading-7 text-ink-soft ${bidi(item.meaning).align}`}
+                        dir={bidi(item.meaning).dir}
+                      >
+                        {item.meaning}
+                      </dd>
                     </div>
                   ))}
                 </dl>
@@ -129,7 +150,11 @@ export default async function MaterialSummaryPage({
                 <h2 className="text-base font-bold text-ink">قوانين</h2>
                 <ul className="mt-2 space-y-1.5">
                   {(summary.formulas ?? []).map((formula, index) => (
-                    <li key={index} className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink">
+                    <li
+                      key={index}
+                      className={`rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink ${bidi(formula).align}`}
+                      dir={bidi(formula).dir}
+                    >
                       {formula}
                     </li>
                   ))}
@@ -142,8 +167,11 @@ export default async function MaterialSummaryPage({
                 <h2 className="text-base font-bold text-ink">قبل الامتحان</h2>
                 <ul className="mt-2 space-y-2">
                   {(summary.exam_tips ?? []).map((tip, index) => (
-                    <li key={index} className="text-sm leading-7 text-ink-soft">
-                      {toArabicDigits(index + 1)}. {tip}
+                    <li key={index} className="flex gap-2 text-sm leading-7 text-ink-soft">
+                      <span className="shrink-0 font-semibold">{toArabicDigits(index + 1)}.</span>
+                      <span className={bidi(tip).align} dir={bidi(tip).dir}>
+                        {tip}
+                      </span>
                     </li>
                   ))}
                 </ul>

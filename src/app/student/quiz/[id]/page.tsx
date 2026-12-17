@@ -15,6 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
+import { bidi } from "@/lib/text-dir";
 
 interface Question {
   id: number;
@@ -319,7 +320,10 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                     </p>
 
                     <p className="mt-3 text-xs font-bold text-emerald-800">نموذج الإجابة</p>
-                    <p className="mt-1 whitespace-pre-wrap rounded-lg bg-emerald-50 px-3 py-2 text-sm leading-7 text-ink-soft">
+                    <p
+                      className={`mt-1 whitespace-pre-wrap rounded-lg bg-emerald-50 px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(r.model_answer).align}`}
+                      dir={bidi(r.model_answer).dir}
+                    >
                       {r.model_answer}
                     </p>
 
@@ -347,7 +351,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                               ) : (
                                 <span className="mt-0.5 size-4 shrink-0 rounded-full border border-line" aria-hidden="true" />
                               )}
-                              <span>{point}</span>
+                              <span className={bidi(point).align} dir={bidi(point).dir}>{point}</span>
                             </button>
                           </li>
                         );
@@ -384,7 +388,8 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                             : "border-line text-ink-soft"
                       )}
                     >
-                      <span className="font-bold">{LETTERS[oi]}.</span> {opt}
+                      <span className="font-bold">{LETTERS[oi]}.</span>{" "}
+                      <span className={bidi(opt).align} dir={bidi(opt).dir}>{opt}</span>
                     </li>
                   ))}
                 </ul>
@@ -453,7 +458,9 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           <p className="text-xs font-semibold text-ink-muted">
             السؤال {toArabicDigits(index + 1)} من {toArabicDigits(questions.length)}
           </p>
-          <h1 className="mt-2 text-lg font-bold leading-8 text-ink">{q.question}</h1>
+          <h1 className={`mt-2 text-lg font-bold leading-8 text-ink ${bidi(q.question).align}`} dir={bidi(q.question).dir}>
+            {q.question}
+          </h1>
           {q.format && q.format !== "mcq" ? (
             <div className="mt-4">
               <p className="text-xs font-semibold text-emerald-800">
@@ -492,7 +499,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                   >
                     {LETTERS[oi]}
                   </span>
-                  <span className="text-sm text-ink">{opt}</span>
+                  <span className={`text-sm text-ink ${bidi(opt).align}`} dir={bidi(opt).dir}>{opt}</span>
                 </motion.button>
               );
             })}
