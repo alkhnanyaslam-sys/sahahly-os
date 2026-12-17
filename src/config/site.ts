@@ -62,6 +62,7 @@ export const siteConfig: SiteConfig = {
     { label: "المميزات", href: "/#features" },
     { label: "قسم خاص للطلاب", href: "/#students" },
     { label: "كيف يعمل النظام", href: "/#how-it-works" },
+    { label: "أسئلة شائعة", href: "/faq" },
     { label: "تسجيل الدخول", href: "/login" },
   ],
 };

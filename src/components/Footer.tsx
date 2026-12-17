@@ -1,4 +1,5 @@
 import type { ComponentType, SVGProps } from "react";
+import Link from "next/link";
 import { Github, Linkedin, Facebook, MessageCircle, Send } from "lucide-react";
 import { siteConfig, type SocialPlatform } from "@/config/site";
 
@@ -20,6 +21,12 @@ export default function Footer() {
       <div className="mx-auto flex max-w-page flex-col items-center gap-4 px-4 py-6 sm:px-6">
         <p className="text-base font-semibold text-ink-soft">
           تصميم <span dir="ltr" lang="en" className="font-latin">Eslam Sherif</span>
+        </p>
+
+        <p className="text-xs text-ink-muted">
+          <Link href="/faq" className="font-semibold hover:text-sky-700">
+            أسئلة شائعة
+          </Link>
         </p>
 
         <ul className="flex items-center gap-3" aria-label="روابط التواصل الاجتماعي">
