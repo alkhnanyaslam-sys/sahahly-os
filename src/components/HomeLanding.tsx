@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import AppShowcase from "@/components/AppShowcase";
 import { whatsappHref } from "@/lib/wa-link";
-import { toArabicDigits } from "@/lib/utils";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
   ArrowLeft,
@@ -72,67 +70,23 @@ const STEPS = [
   { icon: CheckCircle2, title: "أنت تعتمد", description: "تعدّل أي درجة أو تعليق، وبعدها تظهر النتيجة." },
 ];
 
-
-const STUDENT_JOURNEY = [
+const STUDENT_POINTS = [
   {
-    title: "حساب لنفسه",
-    caption: "يعمل حسابه في دقيقة، من غير كود من السنتر ولا ولي أمر.",
-    image: "/student-shots/1-account.png",
-    width: 390,
-    height: 844,
+    icon: BookOpenCheck,
+    title: "تعرف تذاكر إيه النهاردة",
+    description: "شاشة واحدة تقول لك ابدأ بإيه، من غير ما تلف على المنهج كله.",
   },
   {
-    title: "اليوم",
-    caption: "أول ما يدخل، شاشة واحدة تقول له النهاردة عليه إيه.",
-    image: "/student-shots/2-today.png",
-    width: 390,
-    height: 844,
+    icon: Repeat2,
+    title: "أخطاؤك ترجع لك في وقتها",
+    description: "كل سؤال تغلط فيه يتحفظ، ويرجع لك بعد يوم، وبعدها تلاتة، وبعدها أسبوع، لحد ما يثبت.",
   },
   {
+    icon: Sparkles,
     title: "كويز على أي درس",
-    caption: "يختار المادة والدرس، يجاوب في الوقت، ويشوف الدرجة والشرح في نفس اللحظة.",
-    image: "/student-shots/3-quiz.png",
-    width: 390,
-    height: 844,
-  },
-  {
-    title: "الأخطاء ترجع له",
-    caption:
-      "كل سؤال يغلط فيه يرجع له على جدول مراجعة: بعد يوم، وبعد ٣ أيام، وبعد أسبوع، وبعد أسبوعين، وبعد شهر.",
-    image: "/student-shots/4-mistakes.png",
-    width: 390,
-    height: 844,
-  },
-  {
-    title: "مذكرته PDF وملخصها",
-    caption: "يرفع مذكرته PDF، ويطلع له ملخص منظم للملف.",
-    image: "/student-shots/5-summary.png",
-    width: 390,
-    height: 844,
-  },
-  {
-    title: "أسئلة من نفس الملف",
-    caption: "ويعمل على نفس الملف اختبار يقيس فهمه منه، بدل ما يذاكر ويقفل.",
-    image: "/student-shots/6-from-file.png",
-    width: 390,
-    height: 844,
-  },
-  {
-    title: "معسكر ما قبل الامتحان",
-    caption: "يدخل مواعيد امتحاناته، ويطلع له خطة لحد الامتحان.",
-    image: "/student-shots/7-camp.png",
-    width: 390,
-    height: 844,
-  },
-  {
-    title: "اشتراكه وإثبات التحويل",
-    caption: "يشوف المبلغ المطلوب، يحوّل للمدرس، ويرفع صورة التحويل، ويتابع لحد ما يتأكد الاستلام.",
-    image: "/student-shots/8-payments.png",
-    width: 390,
-    height: 844,
+    description: "تختار المادة والدرس، وتجاوب، وتشوف الدرجة والشرح في نفس اللحظة.",
   },
 ];
-
 
 const reveal: Variants = {
   hidden: { opacity: 0, y: 18 },
@@ -290,71 +244,59 @@ export default function HomeLanding() {
 
       <AppShowcase />
 
-      {/* ============ قسم الطالب: رحلة من أول ما يعمل حسابه ============ */}
+      {/* ============ قسم الطلاب ============ */}
       <section id="students" className="scroll-mt-24 border-y border-emerald-100 bg-emerald-50/50">
         <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-16">
-          <motion.header
+          <motion.div
             className="max-w-2xl"
             initial={initial}
             whileInView="visible"
             viewport={{ once: true, amount: 0.4 }}
             variants={reveal}
           >
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">قسم الطالب</p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">وللطالب شاشته</p>
             <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
-              شاشته هو، من أول ما يعمل حسابه
+              الطالب بيدخل بحسابه، ويذاكر لوحده
             </h2>
             <p className="mt-3 text-ink-muted">
-              كل حاجة تحت دي شغالة النهاردة على حسابه، من غير كود من السنتر ولا ولي أمر.
+              مش محتاج ولي أمر ولا كود من السنتر. يعمل حسابه، ويبدأ من أول درس.
             </p>
-          </motion.header>
+          </motion.div>
 
-          <ol className="mt-10 space-y-10 sm:mt-12 sm:space-y-14">
-            {STUDENT_JOURNEY.map((step, index) => (
-              <motion.li
-                key={step.title}
-                className="grid items-start gap-5 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] md:gap-10"
-                initial={initial}
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.2 }}
-                variants={reveal}
-              >
-                <div className={index % 2 === 1 ? "md:order-2" : ""}>
-                  <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-[1.75rem] border border-emerald-200/70 bg-white">
-                    <Image
-                      src={step.image}
-                      alt={`شاشة ${step.title} في حساب الطالب`}
-                      width={step.width}
-                      height={step.height}
-                      sizes="(max-width: 768px) 100vw, 300px"
-                      className="h-auto w-full"
-                    />
-                  </div>
-                </div>
-                <div className={index % 2 === 1 ? "md:order-1" : ""}>
-                  <span className="text-xs font-bold text-emerald-800">
-                    الخطوة {toArabicDigits(index + 1)}
+          <motion.div
+            className="mt-9 grid gap-4 sm:grid-cols-3"
+            initial={initial}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.15 }}
+            variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.07 } } }}
+          >
+            {STUDENT_POINTS.map((point) => {
+              const Icon = point.icon;
+              return (
+                <motion.article key={point.title} variants={reveal} className="rounded-card border border-emerald-200/70 bg-white p-5">
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                    <Icon size={19} aria-hidden="true" />
                   </span>
-                  <h3 className="mt-2 text-xl font-bold text-ink">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-7 text-ink-soft">{step.caption}</p>
-                </div>
-              </motion.li>
-            ))}
-          </ol>
+                  <h3 className="mt-3 text-sm font-bold text-ink">{point.title}</h3>
+                  <p className="mt-1.5 text-xs leading-6 text-ink-soft">{point.description}</p>
+                </motion.article>
+              );
+            })}
+          </motion.div>
 
-          <div className="mt-10 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+          <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
             <Link href="/student/signup" className="btn-student px-7 py-3.5 text-base">
               اعمل حساب طالب
             </Link>
             <Link
               href="/student/login"
-              className="tap text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline sm:px-2"
+              className="text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline sm:px-2"
             >
               عندك حساب؟ ادخل من هنا
             </Link>
           </div>
-          <p className="mt-4 max-w-2xl text-xs leading-6 text-ink-muted">
-            الصور من النسخة المنشورة نفسها بحساب طالب حقيقي، واللي لسه مش شغال بنقول عليه إنه مش شغال.
+          <p className="mt-3 text-xs leading-6 text-ink-muted">
+            حساب الطالب مجاني للاستخدام، والاشتراك مع السنتر بيتفق عليه مع السنتر نفسه على واتساب. مفيش دفع على الموقع.
           </p>
         </div>
       </section>
