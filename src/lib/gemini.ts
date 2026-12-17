@@ -927,7 +927,7 @@ export async function generateSummary(input: GenerateSummaryInput): Promise<Summ
   });
 
   const content = parseJson(response.text, summaryContentSchema);
-  assertSummaryComplete(content, input.kind);
+  assertSummaryComplete(content, input.kind, hasText || hasFile);
   return content;
 }
 
@@ -935,7 +935,11 @@ export async function generateSummary(input: GenerateSummaryInput): Promise<Summ
  * ملخص ناقص أحسن منه ملخص فاضي: لو النوع مطلبش حاجة معينة، التوليد فشل
  * ونقول للطالب يحاول تاني، بدل ما نسلّم صفحة فيها عنوان ومفيش تحته حاجة.
  */
-function assertSummaryComplete(content: SummaryContent, kind: SummaryKindId): void {
+function assertSummaryComplete(
+  content: SummaryContent,
+  kind: SummaryKindId,
+  hasSource: boolean
+): void {
   const need = (ok: boolean, message: string) => {
     if (!ok) throw new Error(message);
   };
@@ -943,11 +947,13 @@ function assertSummaryComplete(content: SummaryContent, kind: SummaryKindId): vo
   if (kind === "quick") return;
   need(content.key_points.length >= 5, "الملخص رجع من غير نقاط كفاية.");
   if (kind === "simple") {
-    need(content.definitions.length >= 2, "الملخص البسيط رجع من غير مصطلحات.");
+    // مع ملف، المصطلحات تيجي من الملف فقط: ملف صفحة واحدة فيه قانونان
+    // مبيعرفش يعرّف ثلاثة مصطلحات، ورفضه هنا كان بيرفض ملخصًا سليمًا.
+    if (!hasSource) need(content.definitions.length >= 2, "الملخص البسيط رجع من غير مصطلحات.");
     return;
   }
   need(content.sections.length >= 3, "الملخص رجع من غير أقسام كفاية.");
-  need(content.definitions.length >= 3, "الملخص رجع من غير مصطلحات كفاية.");
+  if (!hasSource) need(content.definitions.length >= 3, "الملخص رجع من غير مصطلحات كفاية.");
   if (kind === "advanced") {
     need(content.teaching_plan.length >= 3, "الملخص المتقدم رجع من غير خطة شرح.");
     need(content.marking_notes.length >= 2, "الملخص المتقدم رجع من غير ملاحظات تصحيح.");
