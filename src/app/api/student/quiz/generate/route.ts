@@ -1,6 +1,6 @@
-import { generateText, Output } from "ai";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
+import { generateQuizQuestions } from "@/lib/gemini";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 
 export const runtime = "nodejs";
@@ -22,19 +22,6 @@ const LANGUAGE_NAMES: Record<string, string> = {
   fr: "Français",
   de: "Deutsch",
 };
-
-const questionSchema = z.object({
-  question: z.string().min(3),
-  options: z.array(z.string().min(1)).length(4),
-  correct_index: z.number().int().min(0).max(3),
-  explanation: z.string().default(""),
-});
-
-function generatedSchema(questionCount: number) {
-  return z.object({
-    questions: z.array(questionSchema).length(questionCount),
-  });
-}
 
 function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
@@ -144,11 +131,13 @@ export async function POST(request: Request) {
     .join("\n");
 
   try {
-    const { output: generated } = await generateText({
-      model: "google/gemini-3.8-flash",
-      output: Output.object({ schema: generatedSchema(input.num_questions) }),
-      prompt,
-      temperature: 0.7,
+    const generated = await generateQuizQuestions({
+      subject: input.subject,
+      topic: input.topic ?? null,
+      difficulty: input.difficulty,
+      questionCount: input.num_questions,
+      languageName: LANGUAGE_NAMES[student.studyLanguage] ?? "العربية",
+      age: student.age,
     });
     const items = generated.questions;
 
@@ -179,13 +168,16 @@ export async function POST(request: Request) {
     if (updateError) throw new Error("update");
 
     return Response.json({ ok: true, session_id: session.id }, { status: 201 });
-  } catch {
+  } catch (error) {
     await admin
       .from("quiz_sessions")
       .update({ status: "failed" })
       .eq("id", session.id);
+    // السبب الحقيقي يُسجَّل ويُعاد مختصرًا، لأن 502 العام يمنع أي تشخيص.
+    const reason = error instanceof Error ? error.message : String(error);
+    console.error("quiz generation failed:", reason);
     return Response.json(
-      { error: "تعذر توليد الأسئلة. حاول مرة أخرى." },
+      { error: "تعذر توليد الأسئلة. حاول مرة أخرى.", reason: reason.slice(0, 300) },
       { status: 502 }
     );
   }

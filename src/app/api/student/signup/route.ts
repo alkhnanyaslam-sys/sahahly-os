@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { normalizeEgyptPhone } from "@/lib/utils";
+import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -21,19 +22,6 @@ const signupSchema = z.object({
   track_id: uuid.nullable().optional(),
 });
 
-// حد بسيط في الذاكرة لكل IP (يكفي كبداية، ولا يغني عن حد دائم لاحقًا)
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 5;
-const hits = new Map<string, number[]>();
-
-function tooMany(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > MAX_PER_WINDOW;
-}
-
 function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return false;
@@ -53,7 +41,10 @@ export async function POST(request: Request) {
 
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (tooMany(ip)) return fail("محاولات كثيرة. حاول لاحقًا.", 429);
+  // حدّ دائم في قاعدة البيانات: 5 محاولات لكل IP كل 10 دقائق.
+  if (!(await allowRequest("student-signup", ip, 10 * 60, 5))) {
+    return fail("محاولات كثيرة. حاول لاحقًا.", 429);
+  }
 
   let body: unknown;
   try {

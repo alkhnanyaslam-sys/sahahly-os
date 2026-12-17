@@ -409,3 +409,97 @@ export async function extractRubric(
 
   return parseJson(response.text, rubricSchema);
 }
+
+/* ------------------------------------------------------------------ */
+/* توليد أسئلة الكويز                                                    */
+/* ------------------------------------------------------------------ */
+
+const quizQuestionSchema = z.object({
+  question: z.string().min(3),
+  options: z.array(z.string().min(1)).length(4),
+  correct_index: z.number().int().min(0).max(3),
+  explanation: z.string().default(""),
+});
+
+const quizResponseSchema = z.object({
+  questions: z.array(quizQuestionSchema).min(1),
+});
+
+export type GeneratedQuizQuestions = z.output<typeof quizResponseSchema>;
+
+const quizJsonSchema = {
+  type: Type.OBJECT,
+  properties: {
+    questions: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          question: { type: Type.STRING },
+          options: { type: Type.ARRAY, items: { type: Type.STRING } },
+          correct_index: { type: Type.INTEGER },
+          explanation: { type: Type.STRING },
+        },
+        required: ["question", "options", "correct_index", "explanation"],
+      },
+    },
+  },
+  required: ["questions"],
+};
+
+export interface GenerateQuizInput {
+  subject: string;
+  topic?: string | null;
+  difficulty: "easy" | "medium" | "hard";
+  questionCount: number;
+  languageName: string;
+  age: number;
+}
+
+/**
+ * يولّد أسئلة اختيار من متعدد لنفس مفتاح GEMINI_API_KEY الذي يستخدمه التصحيح،
+ * بدلًا من الاعتماد على مزوّد آخر غير مضبوط في هذا المشروع.
+ */
+export async function generateQuizQuestions(
+  input: GenerateQuizInput
+): Promise<GeneratedQuizQuestions> {
+  const ai = getClient();
+  const difficultyText =
+    input.difficulty === "easy" ? "سهل (أساسي)" : input.difficulty === "hard" ? "صعب (مستويات عليا)" : "متوسط";
+
+  const response = await ai.models.generateContent({
+    model: getModel(),
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: [
+              `أنت معلم خبير. أنشئ كويز اختيار من متعدد بلغة: ${input.languageName}.`,
+              `المادة: ${input.subject}.`,
+              input.topic ? `الموضوع/الدرس: ${input.topic}.` : "",
+              `عدد الأسئلة: ${input.questionCount}. المستوى: ${difficultyText}.`,
+              `عمر الطالب: ${input.age} سنة، فاجعل الصياغة مناسبة له.`,
+              "القواعد:",
+              "1) كل سؤال له 4 خيارات بالضبط وإجابة صحيحة واحدة فقط.",
+              "2) correct_index رقم من 0 إلى 3 يشير إلى الخيار الصحيح.",
+              "3) وزّع الإجابات الصحيحة بين الأرقام ولا تجعلها كلها في موضع واحد.",
+              "4) explanation: شرح موجز (جملة أو جملتان) لسبب صحة الإجابة.",
+              "5) تأكد من صحة المعلومات والحسابات، ولا تكرر الأسئلة.",
+              "أعد JSON فقط وفق المخطط المحدد.",
+            ]
+              .filter(Boolean)
+              .join("\n"),
+          },
+        ],
+      },
+    ],
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: quizJsonSchema,
+      temperature: 0.7,
+    },
+  });
+
+  return parseJson(response.text, quizResponseSchema);
+}

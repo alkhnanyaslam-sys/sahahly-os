@@ -70,6 +70,23 @@ export interface Student {
   created_at: string;
 }
 
+export interface StudentMistake {
+  id: string;
+  user_id: string;
+  subject: string;
+  topic: string | null;
+  question: string;
+  options: unknown;
+  correct_index: number;
+  explanation: string;
+  times_wrong: number;
+  times_right: number;
+  last_wrong_at: string;
+  last_seen_at: string;
+  question_hash: string;
+  created_at: string;
+}
+
 export interface Subject {
   id: string;
   language: string;
@@ -239,6 +256,7 @@ export interface Database {
       subjects: TableDef<Subject, "language">;
       education_grades: TableDef<EducationGrade>;
       education_tracks: TableDef<EducationTrack>;
+      student_mistakes: TableDef<StudentMistake, "user_id" | "subject" | "question" | "options" | "correct_index" | "question_hash">;
       student_profiles: TableDef<
         StudentProfile,
         | "user_id"
