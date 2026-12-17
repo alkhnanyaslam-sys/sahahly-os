@@ -136,6 +136,10 @@
     @apply btn bg-emerald-600 text-white hover:bg-emerald-700;
   }
 
+  .btn-student-quiet {
+    @apply btn border border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50;
+  }
+
   .btn-secondary {
     @apply btn border border-line bg-white text-ink-soft hover:bg-surface-muted;
   }

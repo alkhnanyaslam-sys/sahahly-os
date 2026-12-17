@@ -120,7 +120,7 @@ export default function HomeLanding() {
               </Link>
               <Link
                 href="#students"
-                className="btn-student w-full px-7 py-3.5 text-base transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
+                className="btn-student-quiet w-full px-7 py-3.5 text-base transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
               >
                 <BookOpenCheck size={18} aria-hidden="true" />
                 قسم خاص للطلاب
@@ -225,11 +225,14 @@ export default function HomeLanding() {
           </motion.div>
 
           <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-            <Link href="/student/login" className="btn-student px-7 py-3.5 text-base">
-              ادخل قسم الطلاب
-            </Link>
-            <Link href="/student/signup" className="btn-secondary px-7 py-3.5 text-base">
+            <Link href="/student/signup" className="btn-student px-7 py-3.5 text-base">
               اعمل حساب طالب
+            </Link>
+            <Link
+              href="/student/login"
+              className="text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline sm:px-2"
+            >
+              عندك حساب؟ ادخل من هنا
             </Link>
           </div>
           <p className="mt-3 text-xs leading-6 text-ink-muted">
