@@ -9,6 +9,7 @@ import { siteConfig } from "@/config/site";
 import { cn, toArabicDigits } from "@/lib/utils";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
+import BrandLockup from "@/components/BrandLockup";
 
 export interface SidebarItem {
   href: string;
@@ -153,9 +154,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
         <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-600 text-white">
           <BrandMark className="h-[20px] w-[20px]" />
         </span>
-        <span dir="ltr" lang="en" className="font-latin text-lg font-bold">
-          {siteConfig.name}
-        </span>
+        <BrandLockup />
       </Link>
 
       <nav aria-label="قائمة لوحة التحكم" className="flex-1 overflow-y-auto px-3 py-4">
@@ -226,9 +225,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
       <div className="no-print sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-white px-4 lg:hidden">
         <Link href="/dashboard" className="flex items-center gap-2 text-sky-600">
           <BrandMark className="h-[22px] w-[22px]" />
-          <span dir="ltr" lang="en" className="font-latin text-base font-bold">
-            {siteConfig.name}
-          </span>
+          <BrandLockup />
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle className="px-2" />

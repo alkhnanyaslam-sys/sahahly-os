@@ -23,14 +23,14 @@ function MetricCard({
   icon: typeof Users;
 }) {
   return (
-    <article className="rounded-2xl border border-[#dce6f2] bg-[#ffffff] p-5 shadow-[0_8px_28px_rgba(22,54,98,0.04)]">
+    <article className="rounded-2xl border border-owner-line bg-white p-5 shadow-owner-card">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-bold text-[#6e8098]">{label}</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-[#15243b]">{value}</p>
-          <p className="mt-1.5 text-xs text-[#8291a5]">{detail}</p>
+          <p className="text-sm font-bold text-owner-muted">{label}</p>
+          <p className="mt-3 text-3xl font-extrabold tracking-tight text-owner-ink">{value}</p>
+          <p className="mt-1.5 text-xs text-owner-muted">{detail}</p>
         </div>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eaf2ff] text-[#174ea6]">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-owner-brand-tint text-owner-brand">
           <Icon size={21} aria-hidden="true" />
         </span>
       </div>
@@ -72,23 +72,23 @@ export default async function OwnerDashboardPage() {
     <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="inline-flex items-center gap-2 text-sm font-bold text-[#3768aa]">
+          <p className="inline-flex items-center gap-2 text-sm font-bold text-owner-brand-mid">
             <Activity size={16} aria-hidden="true" />
             مركز إدارة المنصة
           </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#15243b]">نظرة عامة</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#718198]">
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-owner-ink">نظرة عامة</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-owner-muted">
             متابعة مؤشرات المنصة وتحديث اشتراكات المدرسين؛ الاشتراك المنتهي يوقف وصول الحساب.
           </p>
         </div>
-        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#d9e6f7] bg-[#f3f7ff] px-3.5 py-2 text-xs font-bold text-[#315d9b]">
-          <span className="h-2 w-2 rounded-full bg-[#2b9b61]" aria-hidden="true" />
+        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-owner-brand-line bg-owner-brand-tint-soft px-3.5 py-2 text-xs font-bold text-owner-brand-mid">
+          <span className="h-2 w-2 rounded-full bg-owner-success-dot" aria-hidden="true" />
           لوحة المالك
         </span>
       </section>
 
       {hasDataError ? (
-        <div role="status" className="rounded-xl border border-[#f0d8ae] bg-[#fffaf0] px-4 py-3 text-sm leading-6 text-[#77551c]">
+        <div role="status" className="rounded-xl border border-owner-warning-line bg-owner-warning-tint px-4 py-3 text-sm leading-6 text-owner-warning">
           تعذّر تحميل بعض البيانات. تأكد من إعداد جداول بوابة المالك وترحيلات قاعدة البيانات المطلوبة.
         </div>
       ) : null}

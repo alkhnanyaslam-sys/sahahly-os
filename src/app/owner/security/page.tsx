@@ -39,14 +39,14 @@ function Metric({
   icon: typeof Clock3;
 }) {
   return (
-    <article className="rounded-2xl border border-[#dce6f2] bg-[#ffffff] p-5">
+    <article className="rounded-2xl border border-owner-line bg-white p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-[#6e8098]">{label}</p>
-          <p className="mt-3 text-xl font-extrabold text-[#15243b]">{value}</p>
-          <p className="mt-1 text-xs text-[#8291a5]">{detail}</p>
+          <p className="text-sm font-bold text-owner-muted">{label}</p>
+          <p className="mt-3 text-xl font-extrabold text-owner-ink">{value}</p>
+          <p className="mt-1 text-xs text-owner-muted">{detail}</p>
         </div>
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf2ff] text-[#174ea6]">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-owner-brand-tint text-owner-brand">
           <Icon size={19} aria-hidden="true" />
         </span>
       </div>
@@ -94,23 +94,23 @@ export default async function OwnerSecurityPage() {
   return (
     <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
       <section>
-        <p className="inline-flex items-center gap-2 text-sm font-bold text-[#3768aa]">
+        <p className="inline-flex items-center gap-2 text-sm font-bold text-owner-brand-mid">
           <ShieldAlert size={16} aria-hidden="true" />
           مركز الحماية
         </p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#15243b]">الأمان والسجل</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#718198]">
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-owner-ink">الأمان والسجل</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-owner-muted">
           إعدادات جلسة المالك ومحاولات الدخول الأخيرة، مع عنوان الشبكة والمتصفح.
         </p>
       </section>
 
       {hasDataError ? (
-        <div role="status" className="rounded-xl border border-[#f0d8ae] bg-[#fffaf0] px-4 py-3 text-sm leading-6 text-[#77551c]">
+        <div role="status" className="rounded-xl border border-owner-warning-line bg-owner-warning-tint px-4 py-3 text-sm leading-6 text-owner-warning">
           تعذّر تحميل بعض سجلات الأمان. تأكد من إعداد ترحيلات بوابة المالك.
         </div>
       ) : null}
       {settings?.require_owner_mfa ? (
-        <div role="alert" className="rounded-xl border border-[#f0d8ae] bg-[#fffaf0] px-4 py-3 text-sm leading-6 text-[#77551c]">
+        <div role="alert" className="rounded-xl border border-owner-warning-line bg-owner-warning-tint px-4 py-3 text-sm leading-6 text-owner-warning">
           سياسة التحقق متعدد العوامل مفعّلة. تسجيل الدخول مرفوض حتى تكتمل خطوة التحقق الإضافية.
         </div>
       ) : null}
@@ -136,17 +136,17 @@ export default async function OwnerSecurityPage() {
         />
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-[#dce6f2] bg-[#ffffff] shadow-[0_8px_28px_rgba(22,54,98,0.04)]">
-        <div className="border-b border-[#e8eef6] px-5 py-5">
-          <h2 className="text-lg font-extrabold text-[#15243b]">سجل دخول المالك</h2>
-          <p className="mt-1 text-sm text-[#718198]">آخر عشر محاولات مسجلة، دون تخزين البريد أو كلمة السر.</p>
+      <section className="overflow-hidden rounded-2xl border border-owner-line bg-white shadow-owner-card">
+        <div className="border-b border-owner-line-soft px-5 py-5">
+          <h2 className="text-lg font-extrabold text-owner-ink">سجل دخول المالك</h2>
+          <p className="mt-1 text-sm text-owner-muted">آخر عشر محاولات مسجلة، دون تخزين البريد أو كلمة السر.</p>
         </div>
 
         {loginEvents.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] border-collapse text-right text-sm">
               <caption className="sr-only">سجل محاولات دخول المالك مع الوقت وعنوان الشبكة والمتصفح</caption>
-              <thead className="bg-[#f7f9fc] text-xs font-bold text-[#61728a]">
+              <thead className="bg-owner-surface-muted text-xs font-bold text-owner-body">
                 <tr>
                   <th scope="col" className="px-5 py-3.5">النتيجة</th>
                   <th scope="col" className="px-4 py-3.5">الوقت</th>
@@ -154,7 +154,7 @@ export default async function OwnerSecurityPage() {
                   <th scope="col" className="px-5 py-3.5">المتصفح</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#edf1f6]">
+              <tbody className="divide-y divide-owner-line-faint">
                 {loginEvents.map((event) => {
                   const isSuccess = event.outcome === "success";
                   const label = isSuccess
@@ -164,19 +164,19 @@ export default async function OwnerSecurityPage() {
                       : "دخول مرفوض";
 
                   return (
-                    <tr key={event.id} className="hover:bg-[#fafcff]">
+                    <tr key={event.id} className="hover:bg-owner-surface-tint">
                       <td className="px-5 py-4">
                         <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${
                           isSuccess
-                            ? "bg-[#edf9f1] text-[#17603a]"
-                            : "bg-[#fff1f0] text-[#a3322b]"
+                            ? "bg-owner-success-tint text-owner-success"
+                            : "bg-owner-danger-tint text-owner-danger"
                         }`}>{label}</span>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-[#52647c]">{formatDateTimeAr(event.created_at)}</td>
-                      <td dir="ltr" className="px-4 py-4 text-left font-mono text-xs text-[#52647c]">{event.ip_address || "—"}</td>
+                      <td className="whitespace-nowrap px-4 py-4 text-owner-body">{formatDateTimeAr(event.created_at)}</td>
+                      <td dir="ltr" className="px-4 py-4 text-left font-mono text-xs text-owner-body">{event.ip_address || "—"}</td>
                       <td className="px-5 py-4">
-                        <span className="inline-flex items-center gap-2 text-[#52647c]">
-                          <Globe2 size={15} aria-hidden="true" className="text-[#8291a5]" />
+                        <span className="inline-flex items-center gap-2 text-owner-body">
+                          <Globe2 size={15} aria-hidden="true" className="text-owner-muted" />
                           {browserLabel(event.user_agent)}
                         </span>
                       </td>
@@ -187,7 +187,7 @@ export default async function OwnerSecurityPage() {
             </table>
           </div>
         ) : (
-          <p className="px-5 py-12 text-center text-sm text-[#718198]">
+          <p className="px-5 py-12 text-center text-sm text-owner-muted">
             {auditResult.error ? "السجل غير متاح حاليًا." : "مفيش محاولات دخول مسجّلة لسه."}
           </p>
         )}

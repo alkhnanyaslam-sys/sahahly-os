@@ -1,6 +1,7 @@
 "use client";
 
 import { countPhrase, STUDENTS } from "@/lib/arabic-count";
+import { PRINT_TOKENS } from "@/config/palette";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -650,14 +651,14 @@ export default function StudentsManager({
 <title>بطاقات ${escapeHtml(group.name)}</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; font-family: Cairo, Tajawal, Arial, sans-serif; color: #0f172a; }
+  body { margin: 0; padding: 16px; font-family: Cairo, Tajawal, Arial, sans-serif; color: ${PRINT_TOKENS.ink}; }
   h1 { font-size: 16px; margin: 0 0 12px; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .card { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+  .card { border: 1px solid ${PRINT_TOKENS.line}; border-radius: 8px; padding: 10px; text-align: center; break-inside: avoid; page-break-inside: avoid; }
   .card img { width: 130px; height: 130px; display: block; margin: 6px auto; }
-  .group { font-size: 11px; color: #0369a1; font-weight: 700; }
+  .group { font-size: 11px; color: ${PRINT_TOKENS.brandDeep}; font-weight: 700; }
   .name { font-size: 14px; font-weight: 700; margin-top: 2px; }
-  .code { font-size: 13px; letter-spacing: 2px; direction: ltr; color: #334155; margin-top: 2px; }
+  .code { font-size: 13px; letter-spacing: 2px; direction: ltr; color: ${PRINT_TOKENS.body}; margin-top: 2px; }
   @media print { body { padding: 0; } h1 { display: none; } }
 </style>
 </head>

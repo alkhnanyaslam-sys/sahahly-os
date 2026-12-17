@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { PRINT_TOKENS } from "@/config/palette";
 import {
   AlertCircle,
   FileText,
@@ -320,26 +321,26 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
   /* الورق في مصر A4، وبدون السطر ده المتصفح بيطبع Letter فيتقص الكشف. */
   @page { size: A4; margin: 12mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; font-family: Cairo, Tajawal, Arial, sans-serif; color: #0f172a; line-height: 1.8; }
+  body { margin: 0; padding: 16px; font-family: Cairo, Tajawal, Arial, sans-serif; color: ${PRINT_TOKENS.ink}; line-height: 1.8; }
   .page { page-break-after: always; break-after: page; padding: 8px 4px; }
   .page:last-child { page-break-after: auto; break-after: auto; }
-  .head { border-bottom: 2px solid #0284c7; padding-bottom: 8px; margin-bottom: 14px; }
-  .head h1 { margin: 0; font-size: 20px; color: #0369a1; }
-  .head p { margin: 2px 0 0; font-size: 13px; color: #334155; }
-  .head .school { text-align: center; font-size: 15px; font-weight: 700; color: #0f172a; }
-  .head .term { text-align: center; font-size: 13px; color: #334155; margin-top: 1px; }
-  .head .meta { display: flex; justify-content: center; gap: 8px; font-size: 13px; color: #334155; margin-top: 2px; }
-  .head .meta .sep { color: #94a3b8; }
+  .head { border-bottom: 2px solid ${PRINT_TOKENS.brand}; padding-bottom: 8px; margin-bottom: 14px; }
+  .head h1 { margin: 0; font-size: 20px; color: ${PRINT_TOKENS.brandDeep}; }
+  .head p { margin: 2px 0 0; font-size: 13px; color: ${PRINT_TOKENS.body}; }
+  .head .school { text-align: center; font-size: 15px; font-weight: 700; color: ${PRINT_TOKENS.ink}; }
+  .head .term { text-align: center; font-size: 13px; color: ${PRINT_TOKENS.body}; margin-top: 1px; }
+  .head .meta { display: flex; justify-content: center; gap: 8px; font-size: 13px; color: ${PRINT_TOKENS.body}; margin-top: 2px; }
+  .head .meta .sep { color: ${PRINT_TOKENS.faint}; }
   .fields { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 13px; }
   .q { margin-bottom: 14px; break-inside: avoid; page-break-inside: avoid; }
   .q-head { display: flex; gap: 8px; align-items: baseline; font-weight: 700; }
-  .q-num { color: #0369a1; }
-  .q-marks { font-size: 12px; color: #64748b; font-weight: 600; }
+  .q-num { color: ${PRINT_TOKENS.brandDeep}; }
+  .q-marks { font-size: 12px; color: ${PRINT_TOKENS.muted}; font-weight: 600; }
   .q-text, .ans { white-space: pre-wrap; unicode-bidi: plaintext; font-size: 14px; margin-top: 2px; }
-  .steps { color: #334155; font-size: 14px; margin-top: 2px; }
-  .extra { margin: 0 0 12px; font-size: 13px; color: #334155; }
-  .end { margin-top: 18px; text-align: center; font-size: 13px; font-weight: 700; color: #334155; }
-  .excluded { margin-top: 14px; font-size: 12px; color: #b91c1c; }
+  .steps { color: ${PRINT_TOKENS.body}; font-size: 14px; margin-top: 2px; }
+  .extra { margin: 0 0 12px; font-size: 13px; color: ${PRINT_TOKENS.body}; }
+  .end { margin-top: 18px; text-align: center; font-size: 13px; font-weight: 700; color: ${PRINT_TOKENS.body}; }
+  .excluded { margin-top: 14px; font-size: 12px; color: ${PRINT_TOKENS.danger}; }
   /* المعادلة من الشمال لليمين حتى لو أول حرف فيها عربي، زي الكتب المدرسية. */
   /* كل سطر معادلة سطر flex من الشمال لليمين، وكل عنصر صندوق لوحده،
      فمفيش bidi بيقلب ترتيب المعادلة. المحاذاة يمين زي باقي الورقة. */

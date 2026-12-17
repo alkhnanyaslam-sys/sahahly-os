@@ -7,6 +7,7 @@ import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
+import BrandLockup from "@/components/BrandLockup";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -27,9 +28,7 @@ export default function Navbar() {
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-600 text-white">
             <BrandMark className="h-[20px] w-[20px]" />
           </span>
-          <span dir="ltr" lang="en" className="font-latin text-lg font-bold">
-            {siteConfig.name}
-          </span>
+          <BrandLockup />
         </Link>
 
         <ul className="hidden items-center gap-6 md:flex">

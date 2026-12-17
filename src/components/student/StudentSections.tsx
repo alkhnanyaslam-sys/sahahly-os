@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FileText, PlayCircle, RotateCcw, Sunrise, Tent, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SECTION_PALETTE } from "@/config/palette";
 
 /**
  * تنقّل الطالب بين أقسامه.
@@ -20,17 +21,17 @@ import { cn } from "@/lib/utils";
  */
 export const STUDENT_SECTIONS = [
   { href: "/student/today", label: "النهاردة", art: "/brand/sections/today.svg", hint: "خطتك وأخطاؤك", icon: Sunrise,
-    color: { strong: "#B8701E", deep: "#8C5617", mid: "#F5CFA3", tint: "#FEF5EC" } },
+    color: SECTION_PALETTE.amber },
   { href: "/student/today#review", label: "أخطائي", art: "/brand/sections/mistakes.svg", hint: "راجع غلطاتك", icon: RotateCcw,
-    color: { strong: "#B81E2B", deep: "#8C1721", mid: "#F5A3AA", tint: "#FEECED" } },
+    color: SECTION_PALETTE.rose },
   { href: "/student/material", label: "موادي", art: "/brand/sections/materials.svg", hint: "ملفاتك وملخصاتك", icon: FileText,
-    color: { strong: "#1E85B8", deep: "#17658C", mid: "#A3DAF5", tint: "#ECF8FE" } },
+    color: SECTION_PALETTE.cyan },
   { href: "/student/payments", label: "المدفوعات", art: "/brand/sections/payments.svg", hint: "اشتراك الشهر", icon: Wallet,
-    color: { strong: "#1EB885", deep: "#178C65", mid: "#A3F5DA", tint: "#ECFEF8" } },
+    color: SECTION_PALETTE.emerald },
   { href: "/student/camp", label: "المعسكر", art: "/brand/sections/camp.svg", hint: "خطة الامتحان", icon: Tent,
-    color: { strong: "#921EB8", deep: "#6F178C", mid: "#E0A3F5", tint: "#F9ECFE" } },
+    color: SECTION_PALETTE.violet },
   { href: "/student/quiz/new", label: "كويز جديد", art: "/brand/sections/quiz.svg", hint: "أسئلة في دقائق", icon: PlayCircle,
-    color: { strong: "#1E45B8", deep: "#17348C", mid: "#A3B8F5", tint: "#ECF0FE" } },
+    color: SECTION_PALETTE.indigo },
 ] as const;
 
 /**

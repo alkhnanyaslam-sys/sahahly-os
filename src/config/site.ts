@@ -27,7 +27,7 @@ export interface SiteConfig {
  */
 export const siteConfig: SiteConfig = {
   name: "NAZEMLY OS",
-  nameAr: "NAZEMLY OS",
+  nameAr: "نظملي",
   description:
     "منصة واحدة للمدرس والسنتر والطالب في مصر: تصحيح الورق بخط اليد سؤالًا بسؤال، حضور بالكود، اشتراك الشهر على شاشة واحدة، وحساب للطالب يراجع أخطاءه ويذاكر بكويزات.",
   url: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",

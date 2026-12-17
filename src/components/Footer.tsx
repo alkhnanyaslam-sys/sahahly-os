@@ -18,7 +18,7 @@ export default function Footer() {
 
   return (
     <footer className="no-print w-full border-t border-line bg-white">
-      <div className="mx-auto flex max-w-page flex-col items-center gap-4 px-4 pb-20 pt-6 sm:px-6 sm:pb-8">
+      <div className="mx-auto flex max-w-page flex-col items-center gap-4 px-4 pb-24 pt-6 sm:px-6 sm:pb-8">
         <p className="text-base font-semibold text-ink-soft">
           تصميم <span dir="ltr" lang="en" className="font-latin">Eslam Sherif</span>
         </p>
