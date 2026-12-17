@@ -112,14 +112,24 @@ function Text({ value, className = "" }: { value: string; className?: string }) 
 
 const ARABIC_CHAR = /[\u0600-\u06FF]/;
 
-/** يفصل المعادلة عن شرطها العربي: «v = u + at» ثم «بشرط ثبوت التسارع». */
+/**
+ * يفصل المعادلة عن شرطها العربي: «v = u + at» ثم «(بشرط ثبوت التسارع)».
+ *
+ * القوس لازم يروح مع الشرط مش مع المعادلة: القوس جوه نص لاتيني بيتعرض في
+ * اتجاهه، وجوه نص عربي بيتعكس، فلو القوس الفاتح فضل مع المعادلة والقافل مع
+ * الشرط بيطلع الاتنين في نفس الاتجاه ويقرأوا مقلوبين.
+ */
 function splitFormula(value: string): { math: string; note: string } {
   const index = value.search(ARABIC_CHAR);
   if (index <= 0) return { math: value.trim(), note: "" };
-  return {
-    math: value.slice(0, index).trim().replace(/[،,;؛]\s*$/, ""),
-    note: value.slice(index).trim(),
-  };
+  let math = value.slice(0, index).trim().replace(/[،,;؛]\s*$/, "");
+  let note = value.slice(index).trim();
+  const opener = math.match(/[(\[«"']$/);
+  if (opener) {
+    note = opener[0] + note;
+    math = math.slice(0, -1).trim();
+  }
+  return { math, note };
 }
 
 /**
@@ -135,7 +145,11 @@ function FormulaLine({ value }: { value: string }) {
       <span dir="ltr" style={{ unicodeBidi: "isolate" }} className="font-latin">
         {math || value}
       </span>
-      {note ? <span className="ms-2 text-xs text-ink-muted">{note}</span> : null}
+      {note ? (
+        <span dir="rtl" className="ms-2 text-xs text-ink-muted">
+          {note}
+        </span>
+      ) : null}
     </span>
   );
 }

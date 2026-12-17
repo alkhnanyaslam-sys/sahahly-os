@@ -95,6 +95,7 @@ export async function POST(request: Request) {
   try {
     const generated = await generateSummary({
       kind: "advanced",
+      sourceKind,
       subject: finalSubject,
       topic,
       sourceText: source_text?.trim() || null,

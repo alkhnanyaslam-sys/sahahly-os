@@ -874,6 +874,8 @@ export class SummaryRejectedError extends Error {
 
 export interface GenerateSummaryInput {
   kind: SummaryKindId;
+  /** نوع المصدر كما يراه المستخدم: ملف رفعه، نص لصقه، أو مفيش مصدر. */
+  sourceKind?: "file" | "text" | "none";
   subject: string;
   topic?: string | null;
   /** نص الملف المستخرج. لو موجود، الملخص منه فقط والاقتباسات تُتحقق منه. */
@@ -900,16 +902,24 @@ export async function generateSummary(input: GenerateSummaryInput): Promise<Summ
   const ai = getClient();
   const languageName = input.languageName ?? "العربية";
 
+  const sourceKind = input.sourceKind ?? (hasFile ? "file" : hasText ? "text" : "none");
+  const sourceWord = sourceKind === "file" ? "الملف" : "النص";
+
   const sourceRules = hasText
     ? [
-        "المصدر: النص المرفق من ملف المادة. كل حاجة في الملخص لازم تكون موجودة فيه.",
+        sourceKind === "file"
+          ? "المصدر: ملف رفعه المستخدم، فقول «الملف» مش «النص المرفق»."
+          : "المصدر: نص لصقه المستخدم بنفسه، فقول «النص» أو «النص اللي لصقته». ممنوع تقول «النص المرفق» أو «الملف المرفق» — مفيش حاجة اترفعت.",
+        `المصدر: ${sourceWord} اللي المستخدم وفّره. كل حاجة في الملخص لازم تكون موجودة فيه.`,
         "لكل قسم في sections اكتب quote: جملة منقولة حرفيًا من النص، من 5 إلى 20 كلمة، بنفس الكلمات والترتيب. ممنوع تغيير كلمة أو إضافة تشكيل مش موجود.",
         input.truncated
           ? "النص المرفق مقتطع من ملف أطول، فاذكر في intro إن الملخص يغطي الجزء المتاح فقط."
           : "",
       ]
     : [
-        "مافيش نص مقروء مرفق مع الطلب. لو فيه ملف مرفق فاعتمد عليه، وإلا فالملخص من معرفة عامة في المادة.",
+        sourceKind === "file"
+          ? "مافيش نص مستخرج، لكن فيه ملف مرفوع. اعتمد عليه، ومتقولش إن المستخدم لصق نصًا."
+          : "مافيش مصدر مع الطلب. الملخص من معرفة عامة في المادة، ومتقولش إن فيه ملفًا أو نصًا مرفقًا.",
         "متكتبش quote في أي قسم، ومتذكرش رقم صفحة ولا اسم كتاب ولا فصل، لأن مفيش مصدر تقتبس منه.",
       ];
 

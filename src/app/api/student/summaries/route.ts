@@ -121,6 +121,7 @@ export async function POST(request: Request) {
   try {
     const generated = await generateSummary({
       kind: input.kind,
+      sourceKind: sourceKind === "material" ? "file" : "none",
       subject: input.subject,
       topic,
       sourceText,
