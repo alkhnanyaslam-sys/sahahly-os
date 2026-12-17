@@ -31,6 +31,7 @@ interface ExamModel {
 
 interface ExamHeader {
   school: string;
+  term: string;
   class_name: string;
   subject: string;
   duration: string;
@@ -74,6 +75,20 @@ function totalMarks(model: ExamModel): number {
 }
 
 /**
+ * سطور خطوات الحل بتتطبع من الشمال لليمين، لأن ده اتجاه المعادلات في الكتب المدرسية
+ * المصرية: المتغير الأول على الشمال والأس بيطلع فوق ويمين الأساس. المحاذاة تفضل يمين
+ * زي باقي الورقة، والاتجاه بس اللي بيتغير.
+ */
+function stepLinesHtml(steps: string): string {
+  return steps
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => `<div class="step">${toPrintSuperscript(escapeHtml(line))}</div>`)
+    .join("");
+}
+
+/**
  * سطر ترويسة الورقة المطبوعة، بنفس ترتيب ورقة المدرسة:
  * المدرسة فوق في النص، وبعدها الصف والمادة، وبعدها الزمن والتاريخ والدرجة الكلية.
  * أي حقل مش موجود في الأصل ما بيطبعش خالص، عشان ما يظهرش على الورق كلام مخترع.
@@ -86,6 +101,7 @@ function buildPaperHead(
 ): string {
   const marks = totalMarks(model);
   const school = header?.school?.trim() ?? "";
+  const term = header?.term?.trim() ?? "";
   const className = header?.class_name?.trim() ?? "";
   const subject = header?.subject?.trim() ?? "";
   const duration = header?.duration?.trim() ?? "";
@@ -114,6 +130,7 @@ function buildPaperHead(
 
   return `<header class="head">
           ${school ? `<div class="school">${escapeHtml(school)}</div>` : ""}
+          ${term ? `<div class="term">${escapeHtml(term)}</div>` : ""}
           ${classLine ? `<div class="meta">${classLine}</div>` : ""}
           <h1>${title}</h1>
           <p>${metaLine}</p>
@@ -160,7 +177,7 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
           <div class="ans"><strong>الإجابة:</strong> ${toPrintSuperscript(escapeHtml(q.answer))}</div>
           ${
             q.solution_steps.trim()
-              ? `<div class="steps"><strong>خطوات الحل:</strong> ${toPrintSuperscript(escapeHtml(q.solution_steps))}</div>`
+              ? `<div class="steps"><strong>خطوات الحل:</strong>${stepLinesHtml(q.solution_steps)}</div>`
               : ""
           }
         </div>`
@@ -194,6 +211,7 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
   .head h1 { margin: 0; font-size: 20px; color: #0369a1; }
   .head p { margin: 2px 0 0; font-size: 13px; color: #334155; }
   .head .school { text-align: center; font-size: 15px; font-weight: 700; color: #0f172a; }
+  .head .term { text-align: center; font-size: 13px; color: #334155; margin-top: 1px; }
   .head .meta { display: flex; justify-content: center; gap: 8px; font-size: 13px; color: #334155; margin-top: 2px; }
   .head .meta .sep { color: #94a3b8; }
   .fields { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 13px; }
@@ -201,8 +219,10 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
   .q-head { display: flex; gap: 8px; align-items: baseline; font-weight: 700; }
   .q-num { color: #0369a1; }
   .q-marks { font-size: 12px; color: #64748b; font-weight: 600; }
-  .q-text, .ans, .steps { white-space: pre-wrap; unicode-bidi: plaintext; font-size: 14px; margin-top: 2px; }
-  .steps { color: #334155; }
+  .q-text, .ans { white-space: pre-wrap; unicode-bidi: plaintext; font-size: 14px; margin-top: 2px; }
+  .steps { color: #334155; font-size: 14px; margin-top: 2px; }
+  /* المعادلة من الشمال لليمين حتى لو أول حرف فيها عربي، زي الكتب المدرسية. */
+  .steps .step { direction: ltr; unicode-bidi: isolate; text-align: right; white-space: pre-wrap; }
   @media print { body { padding: 0; } }
 </style>
 </head>
@@ -333,6 +353,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
   const headerParts = exams?.header
     ? [
         exams.header.school,
+        exams.header.term,
         exams.header.class_name,
         exams.header.subject,
         exams.header.duration ? `الزمن: ${exams.header.duration}` : "",
@@ -546,9 +567,18 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                       <strong>الإجابة:</strong> {superscript(question.answer)}
                     </p>
                     {question.solution_steps.trim() ? (
-                      <p className="whitespace-pre-wrap text-ink-soft [unicode-bidi:plaintext]">
-                        <strong>خطوات الحل:</strong> {superscript(question.solution_steps)}
-                      </p>
+                      <div className="whitespace-pre-wrap text-ink-soft">
+                        <strong>خطوات الحل:</strong>
+                        {question.solution_steps
+                          .split(/\r?\n/)
+                          .map((line) => line.trim())
+                          .filter(Boolean)
+                          .map((line, index) => (
+                            <div key={index} dir="ltr" className="text-right">
+                              {superscript(line)}
+                            </div>
+                          ))}
+                      </div>
                     ) : null}
                   </div>
                 ) : null}
