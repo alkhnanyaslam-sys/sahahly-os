@@ -44,7 +44,7 @@ export default async function NotificationsPage() {
     <div className="space-y-6">
       <PageHeader
         title="الإشعارات"
-        subtitle="إشعارات داخلية لطلبته. تظهر للطالب أول ما يفتح المنصة، وواتساب هنا رابط جاهز فقط."
+        subtitle="إشعاراتك لطلابك. تظهر لهم أول ما يفتحوا المنصة، وواتساب هنا رابط جاهز فقط."
       />
       <NotificationComposer
         groups={(groups ?? []).map((group) => ({ id: group.id as string, name: group.name as string }))}

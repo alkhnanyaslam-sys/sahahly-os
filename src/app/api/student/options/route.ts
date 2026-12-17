@@ -5,7 +5,19 @@ export const revalidate = 300;
 
 const LANGUAGES = ["ar", "en", "fr", "de"] as const;
 
+async function currentProfileSubject(): Promise<string | null> {
+  try {
+    const { getStudentContext } = await import("@/lib/student-auth");
+    const context = await getStudentContext();
+    return context?.subjectId ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(request: Request) {
+  // مادة الطالب المحفوظة من التسجيل، ليبدأ النموذج عليها بدل أول مادة في القائمة.
+  const profileSubjectId = await currentProfileSubject();
   const language = new URL(request.url).searchParams.get("language");
   const admin = createAdminClient();
 
@@ -54,6 +66,7 @@ export async function GET(request: Request) {
   }
 
   return Response.json({
+    profile_subject_id: profileSubjectId,
     subjects: subjects.data ?? [],
     systems: systems.data ?? [],
     stages: stages.data ?? [],

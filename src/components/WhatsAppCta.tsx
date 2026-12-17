@@ -14,6 +14,8 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
   const pathname = usePathname();
   // الطالب بيشوف رسالة الطالب، والباقي بيشوف رسالة المدرس.
   const resolved: WhatsAppVariant = variant ?? (pathname?.startsWith("/student") ? "student" : "teacher");
+  // داخل لوحة المدرس لا معنى لدعوة اشتراك: المدرس هو من يُدفع له.
+  const onDashboard = pathname?.startsWith("/dashboard") ?? false;
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -22,6 +24,8 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
   }, []);
 
   const href = whatsappHref(resolved);
+
+  if (onDashboard) return null;
 
   return (
     <a
@@ -34,7 +38,7 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
       }`}
     >
       <MessageCircle size={20} aria-hidden="true" />
-      <span className="hidden sm:inline">اشترك أو اسأل على واتساب</span>
+      <span className="hidden sm:inline">{resolved === "student" ? "اسأل على واتساب" : "كلّمنا على واتساب"}</span>
     </a>
   );
 }

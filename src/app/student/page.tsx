@@ -101,11 +101,7 @@ export default async function StudentHomePage() {
         </Link>
       </div>
 
-      <div className="mt-3">
-        <TelegramCta variant="strip" />
-      </div>
-
-      <StudentSections className="mt-4" />
+      <StudentSections className="mt-5" />
 
       <section className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 lg:w-1/2" aria-label="إحصائياتك">
         <article className="card p-3 sm:p-4">
@@ -135,7 +131,7 @@ export default async function StudentHomePage() {
         </article>
       </section>
 
-      <section className="mt-6 card flex flex-wrap items-center justify-between gap-4 bg-sky-50 p-5">
+      <section className="mt-5 card flex flex-wrap items-center justify-between gap-4 bg-sky-50 p-5">
         <div>
           <h2 className="text-lg font-bold text-ink">ابدأ كويز جديد</h2>
           <p className="mt-1 text-sm text-ink-soft">
@@ -147,6 +143,10 @@ export default async function StudentHomePage() {
           ابدأ الآن
         </Link>
       </section>
+
+      <div className="mt-4">
+        <TelegramCta variant="strip" />
+      </div>
 
       <section className="card mt-6" aria-label="آخر الكويزات">
         <div className="border-b border-line px-5 py-4">

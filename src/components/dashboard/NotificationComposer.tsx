@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { BellPlus, Loader2, MessageCircle } from "lucide-react";
+import { BellPlus, Check, Copy, ExternalLink, Loader2, MessageCircle } from "lucide-react";
 import { whatsappUrl } from "@/lib/whatsapp-link";
 
 interface GroupOption {
@@ -46,6 +46,37 @@ export default function NotificationComposer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
+  // الاختيار لكل إشعار على حدة. واتساب لا يسمح بإرسال جماعي من رابط،
+  // فالاختيار هنا يعني: انسخ النص مرة، وافتح محادثة طالب واحد، وكمّل من القائمة.
+  const [selected, setSelected] = useState<Record<string, string[]>>({});
+  const [copied, setCopied] = useState<string | null>(null);
+
+  function toggle(notificationId: string, phone: string) {
+    setSelected((prev) => {
+      const current = prev[notificationId] ?? [];
+      const next = current.includes(phone)
+        ? current.filter((item) => item !== phone)
+        : [...current, phone];
+      return { ...prev, [notificationId]: next };
+    });
+  }
+
+  function selectAll(notificationId: string, phones: string[]) {
+    setSelected((prev) => {
+      const current = prev[notificationId] ?? [];
+      return { ...prev, [notificationId]: current.length === phones.length ? [] : phones };
+    });
+  }
+
+  async function copyMessage(item: SentItem) {
+    try {
+      await navigator.clipboard.writeText(`${item.title}\n\n${item.body}`);
+      setCopied(item.id);
+      setTimeout(() => setCopied(null), 2500);
+    } catch {
+      setCopied(null);
+    }
+  }
 
   async function send() {
     setBusy(true);
@@ -170,19 +201,81 @@ export default function NotificationComposer({
                 </div>
                 <p className="mt-1 text-sm leading-7 text-ink-soft">{item.body}</p>
                 {recipients[item.id]?.length ? (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {recipients[item.id]!.map((student) => (
-                      <a
-                        key={`${item.id}-${student.phone}`}
-                        href={whatsappUrl(student.phone, `${item.title}\n\n${item.body}`) ?? "#"}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="tap gap-1 rounded-pill border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"
+                  <div className="mt-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => selectAll(item.id, recipients[item.id]!.map((s) => s.phone))}
+                        className="rounded-pill border border-line bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink-soft"
                       >
-                        <MessageCircle size={13} aria-hidden="true" />
-                        {student.name}
-                      </a>
-                    ))}
+                        تحديد الكل
+                      </button>
+                      <span className="text-xs text-ink-muted">
+                        محدد {selected[item.id]?.length ?? 0} من {recipients[item.id]!.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void copyMessage(item)}
+                        className="rounded-pill border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink-soft"
+                      >
+                        <Copy size={12} className="inline" aria-hidden="true" /> انسخ الرسالة
+                      </button>
+                      {selected[item.id]?.length ? (
+                        <a
+                          href={
+                            whatsappUrl(
+                              selected[item.id]![0]!,
+                              `${item.title}\n\n${item.body}`
+                            ) ?? "#"
+                          }
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded-pill bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
+                        >
+                          افتح واتساب أول طالب
+                        </a>
+                      ) : null}
+                      {copied === item.id ? (
+                        <span className="text-xs font-semibold text-success-700">النص اتنسخ</span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1.5 text-[11px] leading-5 text-ink-muted">
+                      واتساب يفتح محادثة واحدة في كل مرة، فلا يوجد إرسال جماعي من هنا. انسخ النص وكمّل
+                      بالترتيب، أو اعمل قائمة بث على تليفونك مرة واحدة.
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {recipients[item.id]!.map((student) => {
+                        const isSelected = (selected[item.id] ?? []).includes(student.phone);
+                        return (
+                          <span
+                            key={`${item.id}-${student.phone}`}
+                            className={`flex items-center gap-1 rounded-pill border px-2.5 py-1 text-xs font-semibold ${
+                              isSelected
+                                ? "border-emerald-300 bg-emerald-100 text-emerald-900"
+                                : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => toggle(item.id, student.phone)}
+                              className="flex items-center gap-1"
+                            >
+                              {isSelected ? <Check size={12} aria-hidden="true" /> : <MessageCircle size={12} aria-hidden="true" />}
+                              {student.name}
+                            </button>
+                            <a
+                              href={whatsappUrl(student.phone, `${item.title}\n\n${item.body}`) ?? "#"}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={`افتح واتساب ${student.name}`}
+                              className="opacity-70"
+                            >
+                              <ExternalLink size={12} aria-hidden="true" />
+                            </a>
+                          </span>
+                        );
+                      })}
+                    </div>
                   </div>
                 ) : null}
               </li>

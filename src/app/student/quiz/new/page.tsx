@@ -41,10 +41,18 @@ export default function NewQuizPage() {
       try {
         const response = await fetch("/api/student/options");
         if (!response.ok) throw new Error("failed");
-        const data = (await response.json()) as { subjects: Subject[] };
+        const data = (await response.json()) as {
+          subjects: Subject[];
+          profile_subject_id?: string | null;
+        };
         if (!cancelled) {
           setSubjects(data.subjects);
-          if (data.subjects[0]) setSubject(data.subjects[0].name);
+          // المادة اللي اختارها وقت التسجيل، لا أول مادة في القائمة.
+          const own = data.profile_subject_id
+            ? data.subjects.find((item) => item.id === data.profile_subject_id)
+            : undefined;
+          const first = own ?? data.subjects[0];
+          if (first) setSubject(first.name);
         }
       } catch {
         if (!cancelled) setError("تعذر تحميل المواد. أعد تحميل الصفحة.");
