@@ -18,6 +18,8 @@ export interface ManagerGroup {
   name: string;
   grade_level: string;
   schedule_info: string | null;
+  weekday: number | null;
+  starts_at: string | null;
 }
 
 export interface ManagerStudent {
@@ -46,6 +48,8 @@ interface GroupForm {
   name: string;
   grade_level: string;
   schedule_info: string;
+  weekday: string;
+  starts_at: string;
 }
 
 interface StudentForm {
@@ -80,7 +84,7 @@ interface ImportResult {
 
 type Feedback = { kind: "success" | "error"; text: string } | null;
 
-const EMPTY_GROUP: GroupForm = { name: "", grade_level: "", schedule_info: "" };
+const EMPTY_GROUP: GroupForm = { name: "", grade_level: "", schedule_info: "", weekday: "", starts_at: "" };
 const EMPTY_STUDENT: StudentForm = {
   name: "",
   student_code: "",
@@ -349,6 +353,8 @@ export default function StudentsManager({
           name: groupForm.name,
           grade_level: groupForm.grade_level,
           schedule_info: groupForm.schedule_info.trim() || null,
+          weekday: groupForm.weekday === "" ? null : Number(groupForm.weekday),
+          starts_at: groupForm.starts_at.trim() || null,
         }),
       });
 
@@ -792,6 +798,8 @@ export default function StudentsManager({
                         name: group.name,
                         grade_level: group.grade_level,
                         schedule_info: group.schedule_info ?? "",
+                        weekday: group.weekday === null || group.weekday === undefined ? "" : String(group.weekday),
+                        starts_at: group.starts_at ?? "",
                       });
                     }}
                     aria-label={`تعديل ${group.name}`}
@@ -1092,6 +1100,43 @@ export default function StudentsManager({
                 onChange={(e) => setGroupForm({ ...groupForm, schedule_info: e.target.value })}
                 disabled={busy}
               />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="group-weekday" className="label">
+                  يوم المجموعة (اختياري)
+                </label>
+                <select
+                  id="group-weekday"
+                  className="input"
+                  value={groupForm.weekday}
+                  onChange={(e) => setGroupForm({ ...groupForm, weekday: e.target.value })}
+                  disabled={busy}
+                >
+                  <option value="">مفيش ميعاد</option>
+                  <option value="0">السبت</option>
+                  <option value="1">الأحد</option>
+                  <option value="2">الاثنين</option>
+                  <option value="3">الثلاثاء</option>
+                  <option value="4">الأربعاء</option>
+                  <option value="5">الخميس</option>
+                  <option value="6">الجمعة</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="group-starts" className="label">
+                  وقت البداية (اختياري)
+                </label>
+                <input
+                  id="group-starts"
+                  type="time"
+                  dir="ltr"
+                  className="input"
+                  value={groupForm.starts_at}
+                  onChange={(e) => setGroupForm({ ...groupForm, starts_at: e.target.value })}
+                  disabled={busy}
+                />
+              </div>
             </div>
             {modalError ? <ModalError message={modalError} /> : null}
             <div className="flex gap-2">

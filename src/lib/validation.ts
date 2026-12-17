@@ -147,6 +147,9 @@ export const groupSchema = z.object({
   name: z.string().trim().min(2, "اسم المجموعة قصير جدًا.").max(100),
   grade_level: z.string().trim().min(1, "المرحلة الدراسية مطلوبة.").max(100),
   schedule_info: z.string().trim().max(300).nullable().optional(),
+  /** ميعاد المجموعة: اختياري، وبيتبعت عليه تنبيه للمدرس قبلها بساعة. */
+  weekday: z.coerce.number().int().min(0).max(6).nullable().optional(),
+  starts_at: z.string().trim().regex(/^\d{2}:\d{2}$/, "اكتب الوقت زي 17:30.").nullable().optional(),
 });
 
 export type GroupInput = z.infer<typeof groupSchema>;

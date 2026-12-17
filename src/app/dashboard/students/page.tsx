@@ -22,7 +22,7 @@ export default async function StudentsPage() {
   const [groupsResult, studentsResult, paymentsResult, attendanceResult] = await Promise.all([
     admin
       .from("groups")
-      .select("id, name, grade_level, schedule_info")
+      .select("id, name, grade_level, schedule_info, weekday, starts_at")
       .eq("teacher_id", teacherId)
       .order("name", { ascending: true }),
     admin
@@ -61,6 +61,8 @@ export default async function StudentsPage() {
     name: group.name,
     grade_level: group.grade_level,
     schedule_info: group.schedule_info,
+    weekday: typeof group.weekday === "number" ? group.weekday : null,
+    starts_at: typeof group.starts_at === "string" ? group.starts_at : null,
   }));
 
   const students: ManagerStudent[] = (studentsResult.data ?? []).map((student) => {

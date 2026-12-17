@@ -54,8 +54,10 @@ export async function POST(request: Request) {
       name: parsed.data.name,
       grade_level: parsed.data.grade_level,
       schedule_info: parsed.data.schedule_info || null,
+      weekday: parsed.data.weekday ?? null,
+      starts_at: parsed.data.starts_at || null,
     })
-    .select("id, name, grade_level, schedule_info")
+    .select("id, name, grade_level, schedule_info, weekday, starts_at")
     .single();
 
   if (error || !data) {
@@ -95,10 +97,12 @@ export async function PATCH(request: Request) {
       name: parsed.data.name,
       grade_level: parsed.data.grade_level,
       schedule_info: parsed.data.schedule_info || null,
+      weekday: parsed.data.weekday ?? null,
+      starts_at: parsed.data.starts_at || null,
     })
     .eq("id", idCheck.data)
     .eq("teacher_id", auth.teacherId)
-    .select("id, name, grade_level, schedule_info")
+    .select("id, name, grade_level, schedule_info, weekday, starts_at")
     .maybeSingle();
 
   if (error) {
