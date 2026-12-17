@@ -3,25 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import {
-  BarChart3,
-  ClipboardCheck,
-  ClipboardList,
-  FileCheck2,
-  FileStack,
-  GraduationCap,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  QrCode,
-  Users,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import {BarChart3, ClipboardCheck, ClipboardList, FileCheck2, FileStack, LayoutDashboard, LogOut, Menu, QrCode, Users, X, type LucideIcon} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import ThemeToggle from "@/components/ThemeToggle";
+import BrandMark from "@/components/BrandMark";
 
 export interface SidebarItem {
   href: string;
@@ -124,7 +111,7 @@ export default function Sidebar({ userName, roleLabel, permissions }: SidebarPro
         className="flex items-center gap-2 border-b border-line px-5 py-4 text-sky-600"
       >
         <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-600 text-white">
-          <GraduationCap size={20} aria-hidden="true" />
+          <BrandMark className="h-[20px] w-[20px]" />
         </span>
         <span dir="ltr" lang="en" className="font-latin text-lg font-bold">
           {siteConfig.name}
@@ -181,7 +168,7 @@ export default function Sidebar({ userName, roleLabel, permissions }: SidebarPro
     <>
       <div className="no-print sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-white px-4 lg:hidden">
         <Link href="/dashboard" className="flex items-center gap-2 text-sky-600">
-          <GraduationCap size={22} aria-hidden="true" />
+          <BrandMark className="h-[22px] w-[22px]" />
           <span dir="ltr" lang="en" className="font-latin text-base font-bold">
             {siteConfig.name}
           </span>
