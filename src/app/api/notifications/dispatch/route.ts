@@ -12,15 +12,33 @@ export const maxDuration = 60;
  * كل تنبيه له `dedupe_key` فريد، فلو الحصة اتأجلت أو الوقت اتغيّر بيتحسب مفتاح
  * جديد، ولو الرسالة اتبعتت خلاص مش بتتبعت تاني.
  */
-const CAIRO_OFFSET_MINUTES = 120; // مصر UTC+2 (بدون توقيت صيفي حاليًا)
-const MORNING_HOUR = 7;
+const MORNING_START_MINUTES = 7 * 60;
+const MORNING_WINDOW_MINUTES = 20;
 
+const CAIRO_WEEKDAY: Record<string, number> = { Sat: 0, Sun: 1, Mon: 2, Tue: 3, Wed: 4, Thu: 5, Fri: 6 };
+
+/**
+ * الوقت الحالي بتوقيت القاهرة عبر Intl، مش بإزاحة ثابتة:
+ * مصر عندها توقيت صيفي، والإزاحة الثابتة بتزح المواعيد ساعة نص السنة.
+ */
 function cairoNow(now: Date) {
-  const shifted = new Date(now.getTime() + CAIRO_OFFSET_MINUTES * 60_000);
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Cairo",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  const hour = Number(get("hour")) % 24;
   return {
-    weekday: (shifted.getUTCDay() + 1) % 7, // السبت = 0
-    minutes: shifted.getUTCHours() * 60 + shifted.getUTCMinutes(),
-    dateKey: shifted.toISOString().slice(0, 10),
+    weekday: CAIRO_WEEKDAY[get("weekday")] ?? 0, // السبت = 0
+    minutes: hour * 60 + Number(get("minute")),
+    dateKey: `${get("year")}-${get("month")}-${get("day")}`,
   };
 }
 
@@ -180,7 +198,10 @@ export async function POST(request: Request) {
     });
   }
 
-  if (cairo.minutes >= MORNING_HOUR * 60 && cairo.minutes < MORNING_HOUR * 60 + 10) {
+  if (
+    cairo.minutes >= MORNING_START_MINUTES &&
+    cairo.minutes < MORNING_START_MINUTES + MORNING_WINDOW_MINUTES
+  ) {
     const today = ((scheduledGroups ?? []) as { id: string; teacher_id: string; name: string; weekday: number; starts_at: string }[])
       .filter((group) => group.weekday === cairo.weekday)
       .sort((a, b) => minutesOf(a.starts_at) - minutesOf(b.starts_at));
