@@ -113,8 +113,8 @@ export default function StudentReports({
               </span>
             </label>
           </div>
-          <form action="/dashboard/reports" method="get" className="flex items-end gap-2 md:col-span-2">
-            <label htmlFor="report-month" className="flex-1 text-xs font-semibold text-ink-soft">
+          <form action="/dashboard/reports" method="get" className="contents">
+            <label htmlFor="report-month" className="text-xs font-semibold text-ink-soft">
               الشهر
               <input
                 id="report-month"
@@ -124,7 +124,10 @@ export default function StudentReports({
                 defaultValue={month}
               />
             </label>
-            <button type="submit" className="btn-secondary shrink-0">عرض الشهر</button>
+            <div className="flex flex-col justify-end">
+              <span className="invisible text-xs font-semibold" aria-hidden="true">الشهر</span>
+              <button type="submit" className="btn-secondary mt-1 w-full">عرض الشهر</button>
+            </div>
           </form>
         </FilterBar>
 
