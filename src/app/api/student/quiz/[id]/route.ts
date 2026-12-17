@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
@@ -169,6 +170,69 @@ export async function POST(
 
   if (updateError) {
     return Response.json({ error: "تعذر حفظ النتيجة." }, { status: 500 });
+  }
+
+  // كل سؤال أخطأ فيه الطالب يدخل قائمة المراجعة فورًا، ثم يتباعد حسب إجاباته.
+  const wrongItems = key.filter(
+    (item) => answers[String(item.id)] !== item.correct_index
+  );
+  if (wrongItems.length > 0) {
+    const questionsById = new Map(
+      (session.questions as PublicQuestion[]).map((q) => [q.id, q])
+    );
+    const nowIso = new Date().toISOString();
+    const rows = wrongItems
+      .map((item) => {
+        const q = questionsById.get(item.id);
+        const question = (q?.question ?? "").trim();
+        return {
+          user_id: student.userId,
+          subject: session.subject,
+          topic: session.topic ?? null,
+          question,
+          options: q?.options ?? [],
+          correct_index: item.correct_index,
+          explanation: item.explanation ?? "",
+          question_hash: createHash("sha256").update(question).digest("hex"),
+          last_wrong_at: nowIso,
+          last_seen_at: nowIso,
+        };
+      })
+      .filter((row) => row.question.length > 0);
+
+    if (rows.length > 0) {
+      const hashes = rows.map((row) => row.question_hash);
+      const { data: existingRows } = await admin
+        .from("student_mistakes")
+        .select("id, question_hash, times_wrong")
+        .eq("user_id", student.userId)
+        .in("question_hash", hashes);
+      const existingByHash = new Map(
+        (existingRows ?? []).map((row) => [row.question_hash, row])
+      );
+
+      const toInsert = rows.filter((row) => !existingByHash.has(row.question_hash));
+      const toBump = rows.filter((row) => existingByHash.has(row.question_hash));
+
+      if (toInsert.length > 0) {
+        await admin.from("student_mistakes").insert(toInsert);
+      }
+      await Promise.all(
+        toBump.map((row) => {
+          const existing = existingByHash.get(row.question_hash);
+          return admin
+            .from("student_mistakes")
+            .update({
+              times_wrong: (existing?.times_wrong ?? 0) + 1,
+              times_right: 0,
+              last_wrong_at: nowIso,
+              last_seen_at: nowIso,
+            })
+            .eq("id", existing?.id ?? "")
+            .eq("user_id", student.userId);
+        })
+      );
+    }
   }
 
   return Response.json({
