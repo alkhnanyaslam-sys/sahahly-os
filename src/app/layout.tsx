@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   authors: [{ name: siteConfig.designer.name }],
   creator: siteConfig.designer.name,
   icons: {
-    // مقاس ١٦ و٣٢ مش نسخة مصغّرة من العلامة: الشكل المبسّط ده اللي بيقرأ في التاب.
+    // مقاس 16 و32 مش نسخة مصغّرة من العلامة: الشكل المبسّط ده اللي بيقرأ في التاب.
     icon: [
       { url: "/brand/favicon-16.png", sizes: "16x16", type: "image/png" },
       { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },

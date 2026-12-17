@@ -7,7 +7,7 @@ export interface TrendPoint {
 }
 
 /**
- * شكل الحضور في آخر ٧ أيام كخط صغير مرسوم بـ SVG.
+ * شكل الحضور في آخر 7 أيام كخط صغير مرسوم بـ SVG.
  * لو مفيش بيانات كفاية، الصفحة تقول كده بدل ما ترسم خطًا فاضيًا.
  */
 export default function AttendanceTrend({ points }: { points: TrendPoint[] }) {
@@ -15,7 +15,7 @@ export default function AttendanceTrend({ points }: { points: TrendPoint[] }) {
   if (daysWithData.length < 2) {
     return (
       <section className="rounded-card border border-line bg-white p-5 shadow-card">
-        <h2 className="text-sm font-semibold text-ink-muted">حضور آخر ٧ أيام</h2>
+        <h2 className="text-sm font-semibold text-ink-muted">حضور آخر 7 أيام</h2>
         <p className="mt-3 text-sm leading-7 text-ink-soft">
           لسه مفيش حضور مسجّل كفاية لرسم شكل. أول ما تسجّل حضور يومين، الخط يظهر هنا.
         </p>
@@ -37,7 +37,7 @@ export default function AttendanceTrend({ points }: { points: TrendPoint[] }) {
   return (
     <section className="rounded-card border border-line bg-white p-5 shadow-card">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold text-ink-muted">حضور آخر ٧ أيام</h2>
+        <h2 className="text-sm font-semibold text-ink-muted">حضور آخر 7 أيام</h2>
         <p className="text-xs text-ink-muted">
           {toArabicDigits(daysWithData.length)} يوم فيه تسجيل
         </p>

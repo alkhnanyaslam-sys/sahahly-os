@@ -50,7 +50,7 @@ function attendanceRate(row: StudentReportRow) {
   return Math.round((attended / row.totalSessions) * 100);
 }
 
-/** آخر ١٢ شهرًا بصيغة YYYY-MM، الأحدث أولًا — قائمة عربية بدل حقل الشهر الأصلي. */
+/** آخر 12 شهرًا بصيغة YYYY-MM، الأحدث أولًا — قائمة عربية بدل حقل الشهر الأصلي. */
 function monthChoices(current: string): string[] {
   const [year, month] = current.split("-").map(Number);
   const out: string[] = [];

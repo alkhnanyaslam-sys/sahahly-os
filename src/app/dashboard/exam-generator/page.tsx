@@ -11,7 +11,7 @@ export default async function ExamGeneratorPage() {
     <div className="space-y-6">
       <PageHeader
         title="مولد الامتحانات الموازية"
-        subtitle="ضع نص امتحان أو صورته لتحصل على ٣ نماذج موازية (أ، ب، ج) بأرقام وصياغة مختلفة مع نماذج الإجابة جاهزة للطباعة."
+        subtitle="ضع نص امتحان أو صورته لتحصل على 3 نماذج موازية (أ، ب، ج) بأرقام وصياغة مختلفة مع نماذج الإجابة جاهزة للطباعة."
       />
 
       <ExamGenerator teacherId={auth.teacherId} />

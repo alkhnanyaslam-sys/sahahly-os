@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "ارفع صورة إثبات التحويل أو ملف PDF." }, { status: 400 });
   }
   if (file.size > MAX_BYTES) {
-    return Response.json({ error: "الملف أكبر من ١٥ ميجابايت." }, { status: 413 });
+    return Response.json({ error: "الملف أكبر من 15 ميجابايت." }, { status: 413 });
   }
 
   const admin = createAdminClient();

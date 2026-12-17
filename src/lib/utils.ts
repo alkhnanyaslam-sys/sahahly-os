@@ -6,11 +6,21 @@ export function cn(...inputs: ClassValue[]): string {
 }
 
 /**
- * تحويل الأرقام الإنجليزية إلى أرقام عربية-هندية للعرض.
+ * اتفاق الأرقام في كل الواجهة — مكان واحد، والقاعدة سارية على كل شاشة:
+ *
+ *  - كل رقم في الواجهة يُكتب بأرقام لاتينية (0-9): العدّادات، الدرجات،
+ *    النسب، التواريخ، أرقام الأسئلة، المبالغ.
+ *  - النص عربي كما هو؛ الأرقام وحدها لاتينية.
+ *  - السبب: المعادلات تُقرأ من اليسار لليمين، والصفر العربي-الهندي (0) يُقرأ
+ *    كنقطة، والنسبة «90%» تُقرأ رقمًا لا علامةً معلّقة.
+ *  - لا نخلط نظامين في شاشة واحدة، ولا نضع علامة النسبة العربية (٪) بعد
+ *    أرقام لاتينية.
+ *
+ * الدالة باقية باسمها لأنها تُستدعى في مواضع كثيرة، لكنها لم تعد تحوّل شيئًا.
+ * @deprecated استخدم القيمة كما هي أو formatNumber.
  */
 export function toArabicDigits(value: string | number): string {
-  const map = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
-  return String(value).replace(/\d/g, (d) => map[Number(d)] ?? d);
+  return String(value);
 }
 
 /**
@@ -20,14 +30,14 @@ export function toArabicDigits(value: string | number): string {
  */
 export function formatPercentAr(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
-  return `${toArabicDigits(Math.round(value))}\u066A`;
+  return `${Math.round(value)}%`;
 }
 
 /**
  * تنسيق مبلغ مالي بالجنيه المصري.
  */
 export function formatEGP(amount: number): string {
-  return new Intl.NumberFormat("ar-EG", {
+  return new Intl.NumberFormat(LATIN_NUMBERS, {
     style: "currency",
     currency: "EGP",
     maximumFractionDigits: 0,
@@ -35,12 +45,12 @@ export function formatEGP(amount: number): string {
 }
 
 /**
- * تنسيق تاريخ بالعربية (مثال: ٢٠ نوفمبر ٢٠٢٦).
+ * تنسيق تاريخ بالعربية (مثال: 20 نوفمبر 2026).
  */
 export function formatDateAr(date: string | Date): string {
   const d = typeof date === "string" ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("ar-EG", {
+  return new Intl.DateTimeFormat(LATIN_NUMBERS, {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -54,7 +64,7 @@ export function formatDateAr(date: string | Date): string {
 export function formatDateTimeAr(date: string | Date): string {
   const d = typeof date === "string" ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("ar-EG", {
+  return new Intl.DateTimeFormat(LATIN_NUMBERS, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -95,26 +105,28 @@ export function todayKey(date: Date = new Date()): string {
 /* ------------------------------------------------------------------ */
 
 const AR_LOCALE = "ar-EG";
+/** نفس اللغة، لكن الأرقام لاتينية — اتفاق الواجهة كلها. */
+const LATIN_NUMBERS = "ar-EG-u-nu-latn";
 const CAIRO_TIME_ZONE = "Africa/Cairo";
 
 /**
  * أي عدد يظهر في الواجهة: فواصل آلاف وأرقام عربية.
- * formatNumber(1250) -> ١٬٢٥٠
+ * formatNumber(1250) -> 1٬250
  */
 export function formatNumber(
   value: number,
   options?: { maximumFractionDigits?: number }
 ): string {
   if (!Number.isFinite(value)) return "—";
-  return new Intl.NumberFormat(AR_LOCALE, {
+  return new Intl.NumberFormat(LATIN_NUMBERS, {
     maximumFractionDigits: options?.maximumFractionDigits ?? 0,
   }).format(value);
 }
 
-/** نسبة مئوية جاهزة للعرض: 50 -> ٥٠٪ */
+/** نسبة مئوية جاهزة للعرض: 50 -> 50٪ */
 export function formatPercentValue(value: number): string {
   if (!Number.isFinite(value)) return "—";
-  return `${formatNumber(value, { maximumFractionDigits: 1 })}٪`;
+  return `${formatNumber(value, { maximumFractionDigits: 1 })}%`;
 }
 
 /** درجة أو متوسط: خانة عشرية واحدة عند الحاجة، وشرطة عند غياب القيمة. */
@@ -123,28 +135,28 @@ export function formatScore(value: number | null | undefined): string {
   return formatNumber(value, { maximumFractionDigits: 1 });
 }
 
-/** مفتاح شهر YYYY-MM إلى اسم الشهر: 2026-12 -> ديسمبر ٢٠٢٦ */
+/** مفتاح شهر YYYY-MM إلى اسم الشهر: 2026-12 -> ديسمبر 2026 */
 export function formatMonthLabel(monthKey: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
   if (!match) return monthKey;
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
   // الشهر ثم السنة صراحةً: التنسيق الافتراضي قد يقلب الترتيب حسب المتصفح.
-  const monthName = new Intl.DateTimeFormat(AR_LOCALE, {
+  const monthName = new Intl.DateTimeFormat(LATIN_NUMBERS, {
     month: "long",
     timeZone: "UTC",
   }).format(date);
-  const year = new Intl.DateTimeFormat(AR_LOCALE, {
+  const year = new Intl.DateTimeFormat(LATIN_NUMBERS, {
     year: "numeric",
     timeZone: "UTC",
   }).format(date);
   return `${monthName} ${year}`;
 }
 
-/** تاريخ قصير: ٢٠ ديسمبر */
+/** تاريخ قصير: 20 ديسمبر */
 export function formatShortDate(date: string | Date): string {
   const d = typeof date === "string" ? new Date(date) : date;
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat(AR_LOCALE, {
+  return new Intl.DateTimeFormat(LATIN_NUMBERS, {
     day: "numeric",
     month: "short",
     timeZone: CAIRO_TIME_ZONE,

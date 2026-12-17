@@ -96,7 +96,7 @@ export default function PaymentRequests({
     setError(null);
     setFeedback(null);
 
-    const value = Number(amount.replace(",", ".").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
+    const value = Number(amount.replace(",", ".").replace(/[0-9]/g, (d) => String("0123456789".indexOf(d))));
     if (!studentId) {
       setError("اختر الطالب.");
       return;
@@ -243,7 +243,7 @@ export default function PaymentRequests({
               className="input mt-1 w-full text-right"
               dir="rtl"
               inputMode="decimal"
-              placeholder="مثال: ٤٥٠"
+              placeholder="مثال: 450"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
             />

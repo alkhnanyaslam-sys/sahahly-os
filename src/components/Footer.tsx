@@ -50,7 +50,7 @@ export default function Footer() {
         </ul>
 
         <p className="text-center text-xs leading-6 text-ink-muted">
-          © ٢٠٢٦ <span dir="ltr" lang="en" className="font-latin">NAZEMLY OS</span> — جميع الحقوق
+          © 2026 <span dir="ltr" lang="en" className="font-latin">NAZEMLY OS</span> — جميع الحقوق
           محفوظة لـ <span dir="ltr" lang="en" className="font-latin">Eslam Sherif</span>
         </p>
       </div>

@@ -21,10 +21,11 @@ export interface VerifiableQuestion {
   explanation: string;
 }
 
-const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+const AR_DIGITS = "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
 
 function toLatinDigits(value: string): string {
-  return value.replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)));
+  // النموذج قد يكتب أرقامًا عربية-هندية داخل الشرح؛ نحوّلها قبل أي حساب.
+  return value.replace(/[\u0660-\u0669]/g, (d) => String(AR_DIGITS.indexOf(d)));
 }
 
 function normalizeMath(value: string): string {
@@ -74,7 +75,7 @@ export function deterministicProblems(item: VerifiableQuestion): string[] {
   const problems: string[] = [];
   const options = (item.options ?? []).map((o) => (o ?? "").trim());
 
-  if (options.length !== 4) problems.push(`عدد الخيارات ${options.length} لا ٤`);
+  if (options.length !== 4) problems.push(`عدد الخيارات ${options.length} لا 4`);
   if (new Set(options).size !== options.length) problems.push("خيارات مكررة");
   if (options.some((o) => o.length === 0)) problems.push("خيار فاضي");
 

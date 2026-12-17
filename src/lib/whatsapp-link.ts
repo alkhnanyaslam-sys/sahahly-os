@@ -10,11 +10,11 @@ export function normalizeWhatsAppNumber(raw: string | null | undefined): string 
   if (!digits) return null;
   if (digits.startsWith("00")) digits = digits.slice(2);
 
-  // مصري محلي: 01xxxxxxxxx (١١ رقم)
+  // مصري محلي: 01xxxxxxxxx (11 رقم)
   if (/^01\d{9}$/.test(digits)) return `20${digits.slice(1)}`;
-  // مصري بدون الصفر: 1xxxxxxxxx (١٠ أرقام)
+  // مصري بدون الصفر: 1xxxxxxxxx (10 أرقام)
   if (/^1\d{9}$/.test(digits)) return `20${digits}`;
-  // دولي مصري: 20 1xxxxxxxxx (١٢ رقم)
+  // دولي مصري: 20 1xxxxxxxxx (12 رقم)
   if (/^201\d{9}$/.test(digits)) return digits;
   // دولي عام
   if (/^\d{8,15}$/.test(digits)) return digits;

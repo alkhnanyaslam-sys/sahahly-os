@@ -52,7 +52,7 @@ export default async function MaterialPage() {
           ملف جديد
         </h2>
         <p className="mt-1 text-xs leading-6 text-ink-soft">
-          حد ١٥ ميجابايت، و٣ ملفات في اليوم.
+          حد 15 ميجابايت، و3 ملفات في اليوم.
         </p>
         <div className="mt-3">
           <MaterialUpload />

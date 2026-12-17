@@ -434,7 +434,7 @@ const quizQuestionSchema = z
   .superRefine((value, ctx) => {
     if (value.format === "mcq") {
       if (value.options.length !== 4) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "سؤال الاختيار يحتاج ٤ خيارات." });
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "سؤال الاختيار يحتاج 4 خيارات." });
       }
       if (value.correct_index === null) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: "سؤال الاختيار يحتاج إجابة صحيحة." });
@@ -527,9 +527,9 @@ export async function generateQuizQuestions(
               `عمر الطالب: ${input.age} سنة، فاجعل الصياغة مناسبة له.`,
               "القواعد:",
               `الصيغ المطلوبة: ${formatsText}.`,
-              "1) سؤال الاختيار (mcq): ٤ خيارات بالضبط وإجابة صحيحة واحدة، وcorrect_index من 0 إلى 3.",
+              "1) سؤال الاختيار (mcq): 4 خيارات بالضبط وإجابة صحيحة واحدة، وcorrect_index من 0 إلى 3.",
               "2) السؤال المكتوب (short_answer/long_answer/essay): options مصفوفة فاضية، وcorrect_index = null.",
-              "3) لكل سؤال مكتوب: model_answer نص كامل، وscoring_points من ٢ إلى ٥ نقاط قصيرة تُمنح كل واحدة على حدة.",
+              "3) لكل سؤال مكتوب: model_answer نص كامل، وscoring_points من 2 إلى 5 نقاط قصيرة تُمنح كل واحدة على حدة.",
               "4) وزّع الإجابات الصحيحة بين الأرقام ولا تجعلها كلها في موضع واحد.",
               "5) explanation: شرح موجز (جملة أو جملتان) لسبب صحة الإجابة.",
               "6) تأكد من صحة المعلومات والحسابات، ولا تكرر الأسئلة.",
@@ -675,10 +675,10 @@ export async function summarizeMaterial(input: {
               input.truncated
                 ? "3) النص المرفق مقتطع من ملف أطول، فاذكر في overview إن الملخص يغطي الجزء المتاح فقط."
                 : "",
-              "4) key_points: من ٥ إلى ١٠ نقاط، كل نقطة جملة واحدة قصيرة.",
+              "4) key_points: من 5 إلى 10 نقاط، كل نقطة جملة واحدة قصيرة.",
               "5) definitions: المصطلحات اللي النص يعرّفها فقط، بالمعنى الوارد فيه.",
               "6) formulas: القوانين أو المعادلات كما وردت نصًا.",
-              "7) exam_tips: من ٢ إلى ٤ ملاحظات مبنية على النص، لا نصائح عامة.",
+              "7) exam_tips: من 2 إلى 4 ملاحظات مبنية على النص، لا نصائح عامة.",
               "8) اللغة عربية واضحة كما يكتب مدرس، لا ترجمة حرفية.",
               "أعد JSON فقط وفق المخطط.",
             ]

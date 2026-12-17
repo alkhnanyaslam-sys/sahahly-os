@@ -53,7 +53,7 @@ const SCANNER_ELEMENT_ID = "attendance-qr-reader";
 const DUPLICATE_WINDOW_MS = 3000;
 
 function timeLabel(date: Date): string {
-  return new Intl.DateTimeFormat("ar-EG", {
+  return new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
     hour: "2-digit",
     minute: "2-digit",
     timeZone: "Africa/Cairo",

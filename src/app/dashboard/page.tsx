@@ -117,7 +117,7 @@ export default async function DashboardPage() {
     const key = day.toISOString().slice(0, 10);
     const rows = (attendanceRows ?? []).filter((row) => String(row.session_date).slice(0, 10) === key);
     return {
-      label: new Intl.DateTimeFormat("ar-EG", { weekday: "short", timeZone: "Africa/Cairo" }).format(day),
+      label: new Intl.DateTimeFormat("ar-EG-u-nu-latn", { weekday: "short", timeZone: "Africa/Cairo" }).format(day),
       present: rows.filter((row) => row.status === "present").length,
       total: rows.length,
     };
