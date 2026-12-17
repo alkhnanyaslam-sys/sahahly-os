@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
+import { trialSentence, trialState } from "@/lib/student-trial";
 import { formatDateTimeAr, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
 import { subjectLabel } from "@/lib/utils";
@@ -55,6 +56,7 @@ export default async function StudentHomePage() {
       : null;
 
   const firstName = student.fullName.split(" ")[0];
+  const trial = trialState(student.createdAt);
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
@@ -70,6 +72,29 @@ export default async function StudentHomePage() {
         </div>
         <StudentSignOut />
       </header>
+
+      <div
+        className={`mt-4 rounded-card border px-4 py-3 text-sm ${
+          trial.expired
+            ? "border-amber-200 bg-amber-50 text-amber-900"
+            : "border-sky-100 bg-sky-50/60 text-sky-900"
+        }`}
+      >
+        <p className="font-semibold">{trialSentence(trial)}</p>
+        {trial.expired ? (
+          <p className="mt-1 text-xs leading-6">
+            حسابك شغال، وكل حاجة اتحفظت. عشان تبدأ كويزات جديدة، حوّل اشتراك الشهر على رقم المدرس وارفع صورة
+            التحويل — من صفحة المدفوعات.
+          </p>
+        ) : (
+          <p className="mt-1 text-xs leading-6">
+            تجربتك بلا دفع ولا بطاقة. لو حبيت تكمل بعدها، الاشتراك بيتحول للمدرس مباشرة من صفحة المدفوعات.
+          </p>
+        )}
+        <Link href="/student/payments" className="mt-2 inline-flex text-xs font-bold text-sky-700 underline">
+          صفحة المدفوعات
+        </Link>
+      </div>
 
       <StudentSections className="mt-5" />
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { generateQuizQuestions, QUESTION_FORMATS, type QuestionFormat } from "@/lib/gemini";
 import { verifyQuizQuestions } from "@/lib/quiz-verify";
+import { trialState } from "@/lib/student-trial";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 
 export const runtime = "nodejs";
@@ -66,6 +67,17 @@ export async function POST(request: Request) {
     );
   }
   const input = parsed.data;
+
+  const trial = trialState(student.createdAt);
+  if (trial.expired) {
+    return Response.json(
+      {
+        error:
+          "تجربتك المجانية خلصت. اشترك من صفحة المدفوعات — حوّل المبلغ على رقم المدرس وارفع صورة التحويل — وبعد ما يتأكد الاشتراك تقدر تبدأ كويزات تاني.",
+      },
+      { status: 402 }
+    );
+  }
 
   const admin = createAdminClient();
 

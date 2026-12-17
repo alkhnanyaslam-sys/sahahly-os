@@ -12,6 +12,8 @@ export interface StudentContext {
   subjectId: string | null;
   whatsapp: string;
   gradeId: string | null;
+  /** بداية التجربة المجانية: تاريخ إنشاء الحساب. */
+  createdAt: string;
 }
 
 export const getStudentContext = cache(
@@ -28,7 +30,7 @@ export const getStudentContext = cache(
     const { data: profile } = await admin
       .from("student_profiles")
       .select(
-        "user_id, full_name, age, country, study_language, subject_id, whatsapp, grade_id"
+        "user_id, full_name, age, country, study_language, subject_id, whatsapp, grade_id, created_at"
       )
       .eq("user_id", user.id)
       .maybeSingle();
@@ -45,6 +47,7 @@ export const getStudentContext = cache(
       subjectId: profile.subject_id,
       whatsapp: profile.whatsapp,
       gradeId: profile.grade_id,
+      createdAt: profile.created_at as string,
     };
   }
 );
