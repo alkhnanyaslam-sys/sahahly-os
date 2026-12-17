@@ -60,11 +60,13 @@ const config: Config = {
         latin: ["var(--font-inter)", "system-ui", "sans-serif"],
       },
       borderRadius: {
-        card: "0.75rem",
+        card: "1rem",
+        pill: "999px",
       },
       boxShadow: {
-        card: "0 1px 2px 0 rgba(15, 23, 42, 0.04)",
-        pop: "0 4px 12px -2px rgba(15, 23, 42, 0.08)",
+        card: "0 1px 2px 0 rgba(15, 23, 42, 0.04), 0 12px 32px -24px rgba(15, 23, 42, 0.18)",
+        pop: "0 8px 28px -12px rgba(15, 23, 42, 0.16)",
+        glow: "0 24px 80px -32px rgba(2, 132, 199, 0.45)",
       },
       maxWidth: {
         page: "80rem",

@@ -143,9 +143,9 @@ export default function Sidebar({ userName, roleLabel, permissions }: SidebarPro
                   onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors",
+                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-150",
                     active
-                      ? "bg-sky-100 text-sky-700"
+                      ? "bg-sky-50 text-sky-700 shadow-[inset_0_0_0_1px_rgba(2,132,199,0.14)]"
                       : "text-ink-soft hover:bg-surface-muted hover:text-ink"
                   )}
                 >

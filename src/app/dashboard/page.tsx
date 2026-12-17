@@ -52,29 +52,19 @@ export default async function DashboardPage() {
   const canSeeStudents = hasPermission(auth.role, "students.manage");
   const canSeeAnalytics = hasPermission(auth.role, "analytics.view");
 
-  const { data: assessments } = await admin
-    .from("assessments")
-    .select("id, title, created_at")
-    .eq("teacher_id", teacherId)
-    .order("created_at", { ascending: false });
-
-  const assessmentIds = (assessments ?? []).map((a) => a.id);
-  const latestAssessment = assessments?.[0] ?? null;
-
-  const [activeStudents, pendingReview, payments, latestScores] = await Promise.all([
+  // الموجة الأولى: ما لا يعتمد على غيره، كله بالتوازي.
+  const [assessmentsResult, activeStudents, payments] = await Promise.all([
+    admin
+      .from("assessments")
+      .select("id, title, created_at")
+      .eq("teacher_id", teacherId)
+      .order("created_at", { ascending: false }),
     canSeeStudents
       ? admin
           .from("students")
           .select("id", { count: "exact", head: true })
           .eq("teacher_id", teacherId)
           .eq("is_active", true)
-      : Promise.resolve(null),
-    canReview && assessmentIds.length > 0
-      ? admin
-          .from("submissions")
-          .select("id", { count: "exact", head: true })
-          .in("assessment_id", assessmentIds)
-          .eq("status", "needs_review")
       : Promise.resolve(null),
     canSeePayments
       ? admin
@@ -84,6 +74,21 @@ export default async function DashboardPage() {
           .eq("month", month)
           .in("status", ["paid", "partial"])
       : Promise.resolve(null),
+  ]);
+
+  const assessments = assessmentsResult.data;
+  const assessmentIds = (assessments ?? []).map((a) => a.id);
+  const latestAssessment = assessments?.[0] ?? null;
+
+  // الموجة الثانية: كلها تحتاج معرّفات الامتحانات، فتُطلق معًا.
+  const [pendingReview, latestScores, queue] = await Promise.all([
+    canReview && assessmentIds.length > 0
+      ? admin
+          .from("submissions")
+          .select("id", { count: "exact", head: true })
+          .in("assessment_id", assessmentIds)
+          .eq("status", "needs_review")
+      : Promise.resolve(null),
     canSeeAnalytics && latestAssessment
       ? admin
           .from("submissions")
@@ -91,6 +96,15 @@ export default async function DashboardPage() {
           .eq("assessment_id", latestAssessment.id)
           .in("status", ["approved", "sent_to_parent"])
       : Promise.resolve(null),
+    canReview && assessmentIds.length > 0
+      ? admin
+          .from("submissions")
+          .select("id, assessment_id, student_id, ai_score, submitted_at")
+          .in("assessment_id", assessmentIds)
+          .eq("status", "needs_review")
+          .order("submitted_at", { ascending: true })
+          .limit(5)
+      : Promise.resolve({ data: null }),
   ]);
 
   const studentsCount = activeStudents?.count ?? 0;
@@ -108,18 +122,8 @@ export default async function DashboardPage() {
       ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10
       : null;
 
-  const { data: queue } =
-    canReview && assessmentIds.length > 0
-      ? await admin
-          .from("submissions")
-          .select("id, assessment_id, student_id, ai_score, submitted_at")
-          .in("assessment_id", assessmentIds)
-          .eq("status", "needs_review")
-          .order("submitted_at", { ascending: true })
-          .limit(5)
-      : { data: null };
-
-  const studentIds = Array.from(new Set((queue ?? []).map((s) => s.student_id)));
+  const queueRows = queue?.data ?? null;
+  const studentIds = Array.from(new Set((queueRows ?? []).map((s) => s.student_id)));
   const { data: queueStudents } =
     studentIds.length > 0
       ? await admin.from("students").select("id, name").in("id", studentIds)
@@ -180,7 +184,7 @@ export default async function DashboardPage() {
             </Link>
           </div>
 
-          {queue && queue.length > 0 ? (
+          {queueRows && queueRows.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="table-clean">
                 <thead>
@@ -193,7 +197,7 @@ export default async function DashboardPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {queue.map((item) => (
+                  {queueRows.map((item) => (
                     <tr key={item.id}>
                       <td className="font-semibold text-ink">
                         {studentNames.get(item.student_id) ?? "—"}
