@@ -78,13 +78,51 @@ function totalMarks(model: ExamModel): number {
  * سطور خطوات الحل بتتطبع من الشمال لليمين، لأن ده اتجاه المعادلات في الكتب المدرسية
  * المصرية: المتغير الأول على الشمال والأس بيطلع فوق ويمين الأساس. المحاذاة تفضل يمين
  * زي باقي الورقة، والاتجاه بس اللي بيتغير.
+ *
+ * اتجاه السطر لوحده مش كفاية: لو السطر بيبدأ بحرف عربي، الحرف ده بيسحب المعادلة كلها
+ * معاه وبتتقلب مرايا. عشان كده كل مقطع عربي بيتحط جوه bdi اتجاهه rtl، فالكلمات العربية
+ * تفضل مقروءة، وترتيب المعادلة نفسها يبقى من الشمال لليمين.
  */
+const ARABIC_RUN = /[\u0621-\u064A][\u0621-\u064A\u064B-\u0652\u0660-\u0669\u060C]*(?:\s+[\u0621-\u064A][\u0621-\u064A\u064B-\u0652\u0660-\u0669\u060C]*)*/g;
+
+function splitBidiRuns(line: string): Array<{ text: string; rtl: boolean }> {
+  const runs: Array<{ text: string; rtl: boolean }> = [];
+  const re = new RegExp(ARABIC_RUN.source, "g");
+  let last = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = re.exec(line)) !== null) {
+    if (match.index > last) {
+      runs.push({ text: line.slice(last, match.index), rtl: false });
+    }
+    const matched = match[0];
+    const trimmed = matched.replace(/\s+$/, "");
+    runs.push({ text: trimmed, rtl: true });
+    if (trimmed.length < matched.length) {
+      runs.push({ text: matched.slice(trimmed.length), rtl: false });
+    }
+    last = match.index + matched.length;
+  }
+
+  if (last < line.length) runs.push({ text: line.slice(last), rtl: false });
+  return runs;
+}
+
 function stepLinesHtml(steps: string): string {
   return steps
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean)
-    .map((line) => `<div class="step">${toPrintSuperscript(escapeHtml(line))}</div>`)
+    .map((line) => {
+      const html = splitBidiRuns(escapeHtml(line))
+        .map((run) =>
+          run.rtl
+            ? `<bdi dir="rtl">${toPrintSuperscript(run.text)}</bdi>`
+            : toPrintSuperscript(run.text)
+        )
+        .join("");
+      return `<div class="step">${html}</div>`;
+    })
     .join("");
 }
 
@@ -222,7 +260,7 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
   .q-text, .ans { white-space: pre-wrap; unicode-bidi: plaintext; font-size: 14px; margin-top: 2px; }
   .steps { color: #334155; font-size: 14px; margin-top: 2px; }
   /* المعادلة من الشمال لليمين حتى لو أول حرف فيها عربي، زي الكتب المدرسية. */
-  .steps .step { direction: ltr; unicode-bidi: isolate; text-align: right; white-space: pre-wrap; }
+  .steps .step { direction: ltr; text-align: right; white-space: pre-wrap; }
   @media print { body { padding: 0; } }
 </style>
 </head>
@@ -575,7 +613,15 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                           .filter(Boolean)
                           .map((line, index) => (
                             <div key={index} dir="ltr" className="text-right">
-                              {superscript(line)}
+                              {splitBidiRuns(line).map((run, runIndex) =>
+                                run.rtl ? (
+                                  <bdi key={runIndex} dir="rtl">
+                                    {superscript(run.text)}
+                                  </bdi>
+                                ) : (
+                                  <span key={runIndex}>{superscript(run.text)}</span>
+                                )
+                              )}
                             </div>
                           ))}
                       </div>
