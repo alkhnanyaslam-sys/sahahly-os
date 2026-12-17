@@ -33,17 +33,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   }
 
   const admin = createAdminClient();
-  const { data: invite } = await admin
-    .from("group_invites")
+  const invites = admin.from("group_invites") as any;
+  const requests = admin.from("enrollment_requests") as any;
+  const { data: invite } = await invites
     .select("id, teacher_id, group_id, is_open, expires_at")
     .eq("token", token)
-    .maybeSingle<{
-      id: string;
-      teacher_id: string;
-      group_id: string | null;
-      is_open: boolean;
-      expires_at: string | null;
-    }>();
+    .maybeSingle();
 
   if (!invite) {
     return Response.json({ error: "اللينك ده مش شغال. خد لينك جديد من المدرس." }, { status: 404 });
@@ -56,7 +51,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   }
 
   const input = parsed.data;
-  const { error } = await admin.from("enrollment_requests").insert({
+  const { error } = await requests.insert({
     invite_id: invite.id,
     teacher_id: invite.teacher_id,
     group_id: invite.group_id,

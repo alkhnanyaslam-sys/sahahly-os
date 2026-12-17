@@ -1,0 +1,97 @@
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/server";
+import { authErrorResponse, requireApiAuth } from "@/lib/auth";
+import { firstZodError } from "@/lib/validation";
+
+export const runtime = "nodejs";
+
+const bodySchema = z
+  .object({
+    request_id: z.string().uuid("البيانات مش مظبوطة. حدّث الصفحة وجرّب تاني."),
+    action: z.enum(["approve", "reject"]),
+    reason: z.string().trim().max(300).optional(),
+  })
+  .refine((v) => v.action !== "reject" || Boolean(v.reason && v.reason.length >= 3), {
+    message: "اكتب سبب الرفض عشان الطالب يعرف.",
+    path: ["reason"],
+  });
+
+function randomCode(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 6; i += 1) out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  return out;
+}
+
+/** قرار المدرس على طلب تقديم: قبول بيعمل صف طالب بكود، ورفض بسبب مكتوب. */
+export async function POST(request: Request) {
+  let auth;
+  try {
+    auth = await requireApiAuth("students.manage");
+  } catch (error) {
+    const response = authErrorResponse(error);
+    if (response) return response;
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
+  }
+
+  const parsed = bodySchema.safeParse(body);
+  if (!parsed.success) {
+    return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
+  }
+  const { request_id, action, reason } = parsed.data;
+  const admin = createAdminClient();
+  // الجدولين دول لسه مش في الأنواع المولّدة من Supabase، فبنكتب عليهم بصلاحية السيرفر.
+  const requests = admin.from("enrollment_requests") as any;
+
+  const { data: row } = await requests
+    .select("id, teacher_id, group_id, full_name, student_phone, parent_phone, status")
+    .eq("id", request_id)
+    .eq("teacher_id", auth.teacherId)
+    .maybeSingle();
+
+  if (!row) return Response.json({ error: "مفيش طلب بالبيانات دي." }, { status: 404 });
+  if (row.status !== "pending") {
+    return Response.json({ error: "الطلب ده اتقرر فيه خلاص." }, { status: 409 });
+  }
+
+  const now = new Date().toISOString();
+
+  if (action === "reject") {
+    const { error } = await requests
+      .update({ status: "rejected", decision_note: reason ?? null, decided_at: now })
+      .eq("id", row.id);
+    if (error) return Response.json({ error: "مقدرناش نسجّل الرفض. جرّب تاني." }, { status: 500 });
+    return Response.json({ ok: true, action });
+  }
+
+  let created = false;
+  for (let attempt = 0; attempt < 6 && !created; attempt += 1) {
+    const { error } = await admin.from("students").insert({
+      teacher_id: auth.teacherId,
+      group_id: row.group_id,
+      student_code: randomCode(),
+      name: row.full_name,
+      student_phone: row.student_phone,
+      parent_phone: row.parent_phone,
+      is_active: true,
+    });
+    if (!error) created = true;
+  }
+
+  if (!created) {
+    return Response.json({ error: "مقدرناش نضيف الطالب. جرّب تاني." }, { status: 500 });
+  }
+
+  await requests
+    .update({ status: "approved", decision_note: null, decided_at: now })
+    .eq("id", row.id);
+
+  return Response.json({ ok: true, action });
+}
