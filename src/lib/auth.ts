@@ -19,6 +19,7 @@ export type Permission =
   | "payments.manage"
   | "analytics.view"
   | "exam_generator.use"
+  | "summaries.use"
   | "assistants.manage"
   | "billing.manage";
 
@@ -49,6 +50,7 @@ const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
     "payments.manage",
     "analytics.view",
     "exam_generator.use",
+    "summaries.use",
     "assistants.manage",
     "billing.manage",
   ],
@@ -62,6 +64,7 @@ const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
     "payments.manage",
     "analytics.view",
     "exam_generator.use",
+    "summaries.use",
   ],
   grader: [
     "dashboard.view",

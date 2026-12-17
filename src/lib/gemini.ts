@@ -698,3 +698,258 @@ export async function summarizeMaterial(input: {
 
   return parseJson(response.text, materialSummarySchema);
 }
+
+/* ------------------------------------------------------------------ */
+/* الملخصات: سريع / بسيط / مفصل للطالب، ومتقدم للمدرس                  */
+/* ------------------------------------------------------------------ */
+
+export const SUMMARY_KIND_IDS = ["quick", "simple", "detailed", "advanced"] as const;
+export type SummaryKindId = (typeof SUMMARY_KIND_IDS)[number];
+
+const summarySectionSchema = z.object({
+  heading: z.string().min(2),
+  body: z.string().min(10),
+  /** اقتباس حرفي من نص الملف؛ يُتحقق منه حتميًا قبل العرض. */
+  quote: z.string().default(""),
+});
+
+const summaryContentSchema = z.object({
+  title: z.string().min(2),
+  intro: z.string().min(10),
+  sections: z.array(summarySectionSchema).default([]),
+  key_points: z.array(z.string().min(2)).default([]),
+  definitions: z
+    .array(z.object({ term: z.string().min(1), meaning: z.string().min(1) }))
+    .default([]),
+  formulas: z.array(z.string()).default([]),
+  examples: z
+    .array(z.object({ title: z.string().default(""), steps: z.array(z.string()).default([]) }))
+    .default([]),
+  mistakes: z.array(z.string()).default([]),
+  exam_tips: z.array(z.string()).default([]),
+  teaching_plan: z.array(z.string()).default([]),
+  marking_notes: z.array(z.string()).default([]),
+});
+
+export type SummaryContent = z.output<typeof summaryContentSchema>;
+
+const summaryResponseSchema = {
+  type: Type.OBJECT,
+  properties: {
+    title: { type: Type.STRING },
+    intro: { type: Type.STRING },
+    sections: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          heading: { type: Type.STRING },
+          body: { type: Type.STRING },
+          quote: { type: Type.STRING },
+        },
+        required: ["heading", "body", "quote"],
+      },
+    },
+    key_points: { type: Type.ARRAY, items: { type: Type.STRING } },
+    definitions: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: { term: { type: Type.STRING }, meaning: { type: Type.STRING } },
+        required: ["term", "meaning"],
+      },
+    },
+    formulas: { type: Type.ARRAY, items: { type: Type.STRING } },
+    examples: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          title: { type: Type.STRING },
+          steps: { type: Type.ARRAY, items: { type: Type.STRING } },
+        },
+        required: ["title", "steps"],
+      },
+    },
+    mistakes: { type: Type.ARRAY, items: { type: Type.STRING } },
+    exam_tips: { type: Type.ARRAY, items: { type: Type.STRING } },
+    teaching_plan: { type: Type.ARRAY, items: { type: Type.STRING } },
+    marking_notes: { type: Type.ARRAY, items: { type: Type.STRING } },
+  },
+  required: [
+    "title",
+    "intro",
+    "sections",
+    "key_points",
+    "definitions",
+    "formulas",
+    "examples",
+    "mistakes",
+    "exam_tips",
+    "teaching_plan",
+    "marking_notes",
+  ],
+};
+
+/**
+ * قواعد كل نوع. الفرق ليس عدد الكلمات: كل نوع بيقول إيه اللي يتشال
+ * وإيه اللي يزيد، عشان «سريع» يفضل صفحة و«مفصل» يبقى مراجعة كاملة.
+ */
+const KIND_RULES: Record<SummaryKindId, string[]> = {
+  quick: [
+    "النوع: سريع. الطالب عنده دقايق قبل الحصة.",
+    "intro: من جملتين إلى ثلاث، تقول الدرس ده إيه في سطرين.",
+    "key_points: من 5 إلى 7 نقاط، كل نقطة سطر واحد.",
+    "sections: سيبها مصفوفة فاضية.",
+    "definitions: أهم 2 إلى 3 مصطلحات فقط.",
+    "formulas: القوانين اللي لازم تفضل في الدماغ، لو فيه.",
+    "examples و mistakes: سيبهم فاضيين.",
+    "exam_tips: سيبها فاضية.",
+  ],
+  simple: [
+    "النوع: بسيط. الطالب حاسس إن الدرس مش داخل دماغه.",
+    "اكتب بجمل قصيرة، وفسّر كل فكرة بكلام يومي مفهوم.",
+    "intro: من 3 إلى 4 جمل تقول الفكرة الكبيرة.",
+    "sections: من 2 إلى 3 أقسام، كل قسم فكرة واحدة.",
+    "key_points: من 6 إلى 8.",
+    "definitions: من 3 إلى 5 بتعريف سهل.",
+    "examples: مثال واحد محلول خطوة بخطوة.",
+    "mistakes: سيبها فاضية.",
+    "exam_tips: من 2 إلى 3.",
+  ],
+  detailed: [
+    "النوع: مفصل. الطالب بيراجع الدرس كله.",
+    "intro: من 3 إلى 4 جمل.",
+    "sections: من 4 إلى 6 أقسام، كل قسم من 100 إلى 180 كلمة، بترتيب يبني بعضه على بعض.",
+    "key_points: من 8 إلى 12.",
+    "definitions: كل مصطلح في الدرس.",
+    "formulas: كل قانون، وشرط استخدامه لو له شرط.",
+    "examples: من مثال إلى مثالين محلولين بالخطوات.",
+    "mistakes: من 3 إلى 5 أخطاء شائعة وسبب كل خطأ.",
+    "exam_tips: من 3 إلى 5.",
+  ],
+  advanced: [
+    "النوع: متقدم للمدرس، مش للطالب.",
+    "اكتب بدقة: كل تعريف بصيغته الكاملة، وكل قانون بشروطه وحدوده.",
+    "intro: من 4 إلى 6 جمل: إيه المادة، وإيه اللي الملخص بيغطيه، وإيه اللي بره تغطيته.",
+    "sections: من 5 إلى 8 أقسام، كل قسم من 150 إلى 250 كلمة، فيها الشروط والاستثناءات والحالات الخاصة.",
+    "key_points: من 10 إلى 15.",
+    "definitions: التعريفات الدقيقة كما في المادة.",
+    "formulas: كل قانون مع شروطه ومتى لا ينطبق.",
+    "examples: من 2 إلى 3 أمثلة محلولة كاملة.",
+    "mistakes: أخطاء الطلاب الشائعة وسبب كل خطأ.",
+    "exam_tips: من 4 إلى 6.",
+    "teaching_plan: من 4 إلى 6 خطوات لشرح الموضوع في الحصة، بالترتيب.",
+    "marking_notes: من 3 إلى 6 نقاط تقول إيه اللي يفرق بين إجابة كاملة وإجابة ناقصة في التصحيح.",
+  ],
+};
+
+export interface GenerateSummaryInput {
+  kind: SummaryKindId;
+  subject: string;
+  topic?: string | null;
+  /** نص الملف المستخرج. لو موجود، الملخص منه فقط والاقتباسات تُتحقق منه. */
+  sourceText?: string | null;
+  /** ملف يُرسل للنموذج مباشرة (مدرس). لا اقتباسات معه لأننا لا نملك نصه. */
+  sourceFile?: InlineFile | null;
+  /** النص مقصوص من ملف أطول. */
+  truncated?: boolean;
+  languageName?: string;
+  age?: number;
+}
+
+/**
+ * يولّد ملخصًا واحدًا بنوعه. لا يخترع مصدرًا: إما نص مرفق أو ملف مرفق،
+ * وإلا يقول بصراحة إن الملخص من معرفة عامة.
+ */
+export async function generateSummary(input: GenerateSummaryInput): Promise<SummaryContent> {
+  const hasText = Boolean(input.sourceText?.trim());
+  const hasFile = Boolean(input.sourceFile);
+  if (!hasText && !hasFile && input.kind === "advanced") {
+    throw new Error("الملخص المتقدم بيحتاج مادة مرفوعة.");
+  }
+
+  const ai = getClient();
+  const languageName = input.languageName ?? "العربية";
+
+  const sourceRules = hasText
+    ? [
+        "المصدر: النص المرفق من ملف المادة. كل حاجة في الملخص لازم تكون موجودة فيه.",
+        "لكل قسم في sections اكتب quote: جملة منقولة حرفيًا من النص، من 5 إلى 20 كلمة، بنفس الكلمات والترتيب. ممنوع تغيير كلمة أو إضافة تشكيل مش موجود.",
+        input.truncated
+          ? "النص المرفق مقتطع من ملف أطول، فاذكر في intro إن الملخص يغطي الجزء المتاح فقط."
+          : "",
+      ]
+    : [
+        "مافيش نص مقروء مرفق مع الطلب. لو فيه ملف مرفق فاعتمد عليه، وإلا فالملخص من معرفة عامة في المادة.",
+        "متكتبش quote في أي قسم، ومتذكرش رقم صفحة ولا اسم كتاب ولا فصل، لأن مفيش مصدر تقتبس منه.",
+      ];
+
+  const instructions = [
+    input.kind === "advanced"
+      ? "أنت بتجهز ملخصًا متقدمًا لمدرس في مصر، للتحضير والتصحيح."
+      : "أنت بتلخّص مادة مذاكرة لطالب في الثانوية في مصر.",
+    `المادة: ${input.subject}.`,
+    input.topic ? `الموضوع/الدرس: ${input.topic}.` : "",
+    `لغة الكتابة: ${languageName}.`,
+    input.age ? `عمر الطالب: ${input.age} سنة.` : "",
+    ...KIND_RULES[input.kind],
+    ...sourceRules.filter(Boolean),
+    "قواعد عامة:",
+    "1) التزم بالموضوع المطلوب فقط، ومتوسّعش لمواضيع تانية.",
+    "2) اللغة عربية واضحة كما يكتب مدرس، مش ترجمة حرفية.",
+    "3) تأكد من صحة أي حساب أو قانون قبل ما تكتبه.",
+    "4) لو النص المرفق ميديش معلومة عن جزء من الموضوع، قول كده في intro بدل ما تخترع.",
+    "5) كل الحقول موجودة في الرد؛ اللي مش مطلوب في النوع ده يبقى مصفوفة فاضية.",
+    "أعد JSON فقط وفق المخطط المحدد.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const parts: Array<
+    { text: string } | { inlineData: { mimeType: string; data: string } }
+  > = [{ text: instructions }];
+
+  if (hasText) parts.push({ text: `نص المادة:\n${input.sourceText!.trim()}` });
+  if (hasFile) {
+    parts.push({ text: "ملف المادة المرفق:" });
+    parts.push(filePart(input.sourceFile!));
+  }
+
+  const response = await ai.models.generateContent({
+    model: getModel(),
+    contents: [{ role: "user", parts }],
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: summaryResponseSchema,
+      temperature: input.kind === "advanced" || input.kind === "detailed" ? 0.2 : 0.35,
+    },
+  });
+
+  const content = parseJson(response.text, summaryContentSchema);
+  assertSummaryComplete(content, input.kind);
+  return content;
+}
+
+/**
+ * ملخص ناقص أحسن منه ملخص فاضي: لو النوع مطلبش حاجة معينة، التوليد فشل
+ * ونقول للطالب يحاول تاني، بدل ما نسلّم صفحة فيها عنوان ومفيش تحته حاجة.
+ */
+function assertSummaryComplete(content: SummaryContent, kind: SummaryKindId): void {
+  const need = (ok: boolean, message: string) => {
+    if (!ok) throw new Error(message);
+  };
+  need(content.key_points.length >= 4, "الملخص رجع من غير نقاط كفاية.");
+  if (kind === "quick") return;
+  need(content.key_points.length >= 5, "الملخص رجع من غير نقاط كفاية.");
+  if (kind === "simple") {
+    need(content.definitions.length >= 2, "الملخص البسيط رجع من غير مصطلحات.");
+    return;
+  }
+  need(content.sections.length >= 3, "الملخص رجع من غير أقسام كفاية.");
+  need(content.definitions.length >= 3, "الملخص رجع من غير مصطلحات كفاية.");
+  if (kind === "advanced") {
+    need(content.teaching_plan.length >= 3, "الملخص المتقدم رجع من غير خطة شرح.");
+    need(content.marking_notes.length >= 2, "الملخص المتقدم رجع من غير ملاحظات تصحيح.");
+  }
+}

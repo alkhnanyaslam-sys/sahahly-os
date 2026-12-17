@@ -289,6 +289,33 @@ export interface StudentMaterial {
   created_at?: string;
 }
 
+export interface StudentSummary {
+  id?: string;
+  user_id: string;
+  subject: string;
+  topic?: string | null;
+  kind: "quick" | "simple" | "detailed";
+  source_kind: "material" | "topic";
+  source_material_id?: string | null;
+  source_label: string;
+  content: Record<string, unknown>;
+  verified_quotes?: number;
+  dropped_quotes?: number;
+  created_at?: string;
+}
+
+export interface TeacherSummary {
+  id?: string;
+  teacher_id: string;
+  subject: string;
+  topic: string;
+  kind: "advanced";
+  source_kind: "file" | "text";
+  source_label: string;
+  content: Record<string, unknown>;
+  created_at?: string;
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -304,6 +331,14 @@ export interface Database {
       education_tracks: TableDef<EducationTrack>;
       student_exam_dates: TableDef<StudentExamDate, "user_id" | "subject" | "exam_on">;
       student_materials: TableDef<StudentMaterial, "user_id" | "storage_path" | "file_name" | "byte_size">;
+      student_summaries: TableDef<
+        StudentSummary,
+        "user_id" | "subject" | "kind" | "source_kind" | "source_label" | "content"
+      >;
+      teacher_summaries: TableDef<
+        TeacherSummary,
+        "teacher_id" | "subject" | "topic" | "source_kind" | "source_label" | "content"
+      >;
       student_mistakes: TableDef<StudentMistake, "user_id" | "subject" | "question" | "options" | "correct_index" | "question_hash">;
       student_profiles: TableDef<
         StudentProfile,

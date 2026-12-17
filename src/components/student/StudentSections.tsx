@@ -33,10 +33,21 @@ export const STUDENT_SECTIONS = [
     color: { strong: "#1E45B8", deep: "#17348C", mid: "#A3B8F5", tint: "#ECF0FE" } },
 ] as const;
 
+/**
+ * مولد الملخصات جوّه «موادي» مش صندوق سابع: الستة متوازنين في الشبكة،
+ * فصفحات الملخصات بتضلّي «موادي» مضيئة عشان الطالب يعرف هو فين.
+ */
+const SECTION_EXTRAS: Record<string, readonly string[]> = {
+  "/student/material": ["/student/summaries"],
+};
+
 function isActive(pathname: string, href: string): boolean {
   const base = href.split("#")[0]!;
   if (base === "/student/today") return pathname === "/student/today" && !href.includes("#");
-  return pathname === base || pathname.startsWith(`${base}/`);
+  if (pathname === base || pathname.startsWith(`${base}/`)) return true;
+  return (SECTION_EXTRAS[base] ?? []).some(
+    (extra) => pathname === extra || pathname.startsWith(`${extra}/`)
+  );
 }
 
 export default function StudentSections({

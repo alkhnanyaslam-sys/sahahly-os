@@ -1,0 +1,336 @@
+import type { ReactNode } from "react";
+import { AlertTriangle, FileText, Info, Quote } from "lucide-react";
+import { bidi, isolateNotation } from "@/lib/text-dir";
+import { toArabicDigits } from "@/lib/utils";
+import PrintButton from "@/components/PrintButton";
+import { kindLabel } from "@/lib/summary-kinds";
+
+/**
+ * عرض الملخص: نفس الشكل للطالب والمدرس، والفرق في الأقسام اللي كل واحد بيشوفها.
+ * كل كتلة تسأل عن اتجاه نصها هي (bidi)، والتعبيرات الرياضية معزولة (isolateNotation)
+ * عشان (2، 3) ما تتقلبش في جملة عربية.
+ */
+
+export interface SummarySectionShape {
+  heading: string;
+  body: string;
+  quote?: string;
+  quote_verified?: boolean;
+}
+
+export interface SummaryContentShape {
+  title: string;
+  intro: string;
+  sections: SummarySectionShape[];
+  key_points: string[];
+  definitions: { term: string; meaning: string }[];
+  formulas: string[];
+  examples: { title: string; steps: string[] }[];
+  mistakes: string[];
+  exam_tips: string[];
+  teaching_plan: string[];
+  marking_notes: string[];
+}
+
+function strings(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    : [];
+}
+
+function sectionList(value: unknown): SummarySectionShape[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const heading = typeof row.heading === "string" ? row.heading : "";
+    const body = typeof row.body === "string" ? row.body : "";
+    if (!heading || !body) return [];
+    const quote = typeof row.quote === "string" && row.quote.trim() ? row.quote.trim() : undefined;
+    return [{ heading, body, quote, quote_verified: row.quote_verified === true }];
+  });
+}
+
+/** المحتوى مخزّن JSON؛ الشكل هنا هو الحارس، فصفحة قديمة أو ناقصة لا تكسر الصفحة. */
+export function parseSummaryContent(raw: unknown): SummaryContentShape | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const title = typeof row.title === "string" ? row.title.trim() : "";
+  const intro = typeof row.intro === "string" ? row.intro.trim() : "";
+  if (!title && !intro) return null;
+
+  const definitions = Array.isArray(row.definitions)
+    ? row.definitions.flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const entry = item as Record<string, unknown>;
+        const term = typeof entry.term === "string" ? entry.term.trim() : "";
+        const meaning = typeof entry.meaning === "string" ? entry.meaning.trim() : "";
+        return term && meaning ? [{ term, meaning }] : [];
+      })
+    : [];
+
+  const examples = Array.isArray(row.examples)
+    ? row.examples.flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
+        const entry = item as Record<string, unknown>;
+        const steps = strings(entry.steps);
+        if (steps.length === 0) return [];
+        return [{ title: typeof entry.title === "string" ? entry.title.trim() : "", steps }];
+      })
+    : [];
+
+  return {
+    title: title || "ملخص",
+    intro,
+    sections: sectionList(row.sections),
+    key_points: strings(row.key_points),
+    definitions,
+    formulas: strings(row.formulas),
+    examples,
+    mistakes: strings(row.mistakes),
+    exam_tips: strings(row.exam_tips),
+    teaching_plan: strings(row.teaching_plan),
+    marking_notes: strings(row.marking_notes),
+  };
+}
+
+function Text({ value, className = "" }: { value: string; className?: string }) {
+  const dir = bidi(value);
+  return (
+    <span dir={dir.dir} className={`${dir.align} ${className}`}>
+      {isolateNotation(value)}
+    </span>
+  );
+}
+
+function List({ items, ordered = false }: { items: string[]; ordered?: boolean }) {
+  return (
+    <ol className="mt-2 list-none space-y-2">
+      {items.map((item, index) => (
+        <li key={index} className="flex gap-2 text-sm leading-7 text-ink-soft">
+          {ordered ? (
+            <span className="shrink-0 text-xs font-bold text-sky-800">
+              {toArabicDigits(index + 1)}.
+            </span>
+          ) : (
+            <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-sky-600" aria-hidden="true" />
+          )}
+          <Text value={item} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Heading({ children }: { children: ReactNode }) {
+  return <h2 className="text-base font-bold text-ink">{children}</h2>;
+}
+
+export default function SummaryArticle({
+  content,
+  kind,
+  sourceKind,
+  sourceLabel,
+  truncated = false,
+  verifiedQuotes = 0,
+  droppedQuotes = 0,
+  audience = "student",
+}: {
+  content: SummaryContentShape;
+  kind: string;
+  sourceKind: "material" | "topic" | "file" | "text";
+  sourceLabel: string;
+  truncated?: boolean;
+  verifiedQuotes?: number;
+  droppedQuotes?: number;
+  audience?: "student" | "teacher";
+}) {
+  const isTeacher = audience === "teacher";
+
+  return (
+    <article className="rounded-card border border-line bg-white p-6 print:border-0 print:p-0">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-sky-800">
+            ملخص {kindLabel(kind)} · {isTeacher ? "للمدرس" : "للطالب"}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold leading-snug text-ink">
+            <Text value={content.title} />
+          </h1>
+        </div>
+        <div className="no-print">
+          <PrintButton />
+        </div>
+      </header>
+
+      {sourceKind === "topic" ? (
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <p className="flex items-center gap-2 text-sm font-bold text-amber-900">
+            <Info size={16} aria-hidden="true" />
+            ملخص عام من غير مادة مرفوعة
+          </p>
+          <p className="mt-1 text-xs leading-6 text-amber-900">
+            الملخص ده اتكتب من معرفة عامة في المادة، مش من مذكرتك ولا من كتابك، وممكن يختلف عن اللي
+            مدرسك بيشرحه. ارفع ملف المادة من «موادي» واعمل ملخص من الملف، عشان يطلع على اللي بتحضره فعلًا.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-4 rounded-xl border border-line bg-surface-muted px-4 py-3">
+          <p className="flex items-center gap-2 text-xs font-semibold text-ink-soft">
+            <FileText size={14} aria-hidden="true" />
+            المصدر:{" "}
+            <span className="font-bold text-ink">
+              <Text value={sourceLabel} />
+            </span>
+          </p>
+          {sourceKind === "material" && verifiedQuotes > 0 ? (
+            <p className="mt-1 text-xs text-ink-muted">
+              {toArabicDigits(verifiedQuotes)} اقتباس من الملف، متأكدين إنه موجود فيه حرفيًا.
+            </p>
+          ) : null}
+          {droppedQuotes > 0 ? (
+            <p className="mt-1 flex items-start gap-1.5 text-xs text-amber-800">
+              <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+              {toArabicDigits(droppedQuotes)} اقتباس مش موجود في الملف، فاتشال قبل ما يوصلك.
+            </p>
+          ) : null}
+          {truncated ? (
+            <p className="mt-1 text-xs text-amber-800">
+              الملف طويل، والملخص ده بيغطي الجزء الأول منه فقط.
+            </p>
+          ) : null}
+        </div>
+      )}
+
+      {content.intro ? (
+        <p className="mt-5 text-sm leading-8 text-ink-soft">
+          <Text value={content.intro} />
+        </p>
+      ) : null}
+
+      {content.sections.length > 0 ? (
+        <div className="mt-6 space-y-6">
+          {content.sections.map((section, index) => (
+            <section key={index}>
+              <Heading>
+                <Text value={section.heading} />
+              </Heading>
+              <p className="mt-2 text-sm leading-8 text-ink-soft">
+                <Text value={section.body} />
+              </p>
+              {section.quote && section.quote_verified ? (
+                <blockquote className="mt-2 flex gap-2 rounded-lg border-r-4 border-sky-300 bg-sky-50/70 px-3 py-2 text-xs leading-6 text-sky-900">
+                  <Quote size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    من الملف: «<Text value={section.quote} />»
+                  </span>
+                </blockquote>
+              ) : null}
+            </section>
+          ))}
+        </div>
+      ) : null}
+
+      {content.key_points.length > 0 ? (
+        <section className="mt-6">
+          <Heading>أهم النقاط</Heading>
+          <List items={content.key_points} />
+        </section>
+      ) : null}
+
+      {content.definitions.length > 0 ? (
+        <section className="mt-6">
+          <Heading>مصطلحات</Heading>
+          <dl className="mt-2 divide-y divide-line rounded-xl border border-line">
+            {content.definitions.map((item, index) => (
+              <div key={index} className="px-3 py-2">
+                <dt className="text-sm font-bold text-ink">
+                  <Text value={item.term} />
+                </dt>
+                <dd className="mt-0.5 text-sm leading-7 text-ink-soft">
+                  <Text value={item.meaning} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
+      {content.formulas.length > 0 ? (
+        <section className="mt-6">
+          <Heading>قوانين</Heading>
+          <ul className="mt-2 space-y-1.5">
+            {content.formulas.map((formula, index) => (
+              <li key={index} className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink">
+                <Text value={formula} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {content.examples.length > 0 ? (
+        <section className="mt-6">
+          <Heading>أمثلة محلولة</Heading>
+          <div className="mt-2 space-y-3">
+            {content.examples.map((example, index) => (
+              <div key={index} className="rounded-xl border border-line px-3 py-3">
+                {example.title ? (
+                  <p className="text-sm font-bold text-ink">
+                    <Text value={example.title} />
+                  </p>
+                ) : null}
+                <ol className="mt-1 space-y-1.5">
+                  {example.steps.map((step, stepIndex) => (
+                    <li key={stepIndex} className="flex gap-2 text-sm leading-7 text-ink-soft">
+                      <span className="shrink-0 text-xs font-bold text-sky-800" aria-hidden="true">
+                        {toArabicDigits(stepIndex + 1)}.
+                      </span>
+                      <Text value={step} />
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {content.mistakes.length > 0 ? (
+        <section className="mt-6">
+          <Heading>أخطاء شائعة</Heading>
+          <List items={content.mistakes} />
+        </section>
+      ) : null}
+
+      {isTeacher && content.teaching_plan.length > 0 ? (
+        <section className="mt-6">
+          <Heading>خطة الشرح في الحصة</Heading>
+          <List items={content.teaching_plan} ordered />
+        </section>
+      ) : null}
+
+      {isTeacher && content.marking_notes.length > 0 ? (
+        <section className="mt-6">
+          <Heading>نقط التصحيح</Heading>
+          <List items={content.marking_notes} />
+        </section>
+      ) : null}
+
+      {content.exam_tips.length > 0 ? (
+        <section className="mt-6">
+          <Heading>قبل الامتحان</Heading>
+          <List items={content.exam_tips} ordered />
+        </section>
+      ) : null}
+
+      <footer className="mt-8 border-t border-line pt-3 text-xs leading-6 text-ink-muted">
+        {sourceKind === "topic"
+          ? "ملخص عام مكتوب بالذكاء الاصطناعي، مش من مادة مرفوعة ولا من كتابك. راجعه مع مذكرتك قبل ما تعتمد عليه."
+          : isTeacher
+            ? "ملخص مكتوب بالذكاء الاصطناعي من المصدر ده. راجعه على المصدر نفسه قبل ما تعتمد عليه في التحضير."
+            : "ملخص مكتوب بالذكاء الاصطناعي من الملف ده. راجعه على الملف نفسه قبل ما تعتمد عليه في المذاكرة."}
+      </footer>
+    </article>
+  );
+}

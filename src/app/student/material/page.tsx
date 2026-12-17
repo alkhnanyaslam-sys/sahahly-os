@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileText, Upload } from "lucide-react";
+import { FileText, Sparkles, Upload } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
@@ -49,6 +49,24 @@ export default async function MaterialPage() {
       </header>
 
       <StudentSections variant="bar" />
+
+      <section className="mt-5 rounded-card border border-line bg-white p-5">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+          <Sparkles size={16} className="text-sky-700" aria-hidden="true" />
+          ملخص جاهز
+        </h2>
+        <p className="mt-1 text-xs leading-6 text-ink-soft">
+          سريع، بسيط، أو مفصل — من ملف من ملفاتك، أو ملخص عام لو لسه مرفعتش المادة.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href="/student/summaries/new" className="btn-student px-4 py-2">
+            اعمل ملخص
+          </Link>
+          <Link href="/student/summaries" className="btn-secondary px-4 py-2">
+            ملخصاتي
+          </Link>
+        </div>
+      </section>
 
       <section className="mt-5 rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
         <h2 className="flex items-center gap-2 text-sm font-bold text-sky-900">

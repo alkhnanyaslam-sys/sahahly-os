@@ -1,0 +1,158 @@
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/server";
+import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
+import { allowRequest } from "@/lib/rate-limit";
+import { trialState } from "@/lib/student-trial";
+import { generateSummary } from "@/lib/gemini";
+import { groundQuotes } from "@/lib/summary-ground";
+import { STUDENT_SUMMARY_KINDS } from "@/lib/summary-kinds";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const DAILY_LIMIT = 5;
+
+const bodySchema = z.object({
+  subject: z.string().trim().min(2, "اكتب المادة.").max(100, "اسم المادة طويل."),
+  topic: z.string().trim().max(200, "الموضوع طويل.").optional(),
+  kind: z.enum(STUDENT_SUMMARY_KINDS, { errorMap: () => ({ message: "اختار نوع الملخص." }) }),
+  /** لو موجود، الملخص من نص الملف ده فقط، والاقتباسات تُتحقق منه. */
+  material_id: z.string().uuid("الملف غير صالح.").optional(),
+});
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  ar: "العربية",
+  en: "English",
+  fr: "Français",
+  de: "Deutsch",
+};
+
+function sameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
+export async function POST(request: Request) {
+  if (!sameOrigin(request)) return Response.json({ error: "طلب غير مسموح." }, { status: 403 });
+
+  let student;
+  try {
+    student = await requireApiStudent();
+  } catch (error) {
+    const response = studentAuthErrorResponse(error);
+    if (response) return response;
+    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+  }
+
+  const trial = trialState(student.createdAt);
+  if (trial.expired) {
+    return Response.json(
+      {
+        error:
+          "تجربتك المجانية خلصت. اشترك من صفحة المدفوعات — حوّل المبلغ على رقم المدرس وارفع صورة التحويل — وبعد ما يتأكد الاشتراك تقدر تعمل ملخصات تاني.",
+      },
+      { status: 402 }
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "الطلب غير صالح." }, { status: 400 });
+  }
+  const parsed = bodySchema.safeParse(body);
+  if (!parsed.success) {
+    return Response.json({ error: parsed.error.issues[0]?.message ?? "البيانات غير صالحة." }, { status: 400 });
+  }
+  const input = parsed.data;
+
+  const admin = createAdminClient();
+
+  let sourceText: string | null = null;
+  let sourceLabel = "ملخص عام من غير مادة مرفوعة";
+  let sourceKind: "material" | "topic" = "topic";
+  let truncated = false;
+
+  if (input.material_id) {
+    const { data: material } = await admin
+      .from("student_materials")
+      .select("id, file_name, page_count, extracted_text, text_truncated, text_state")
+      .eq("id", input.material_id)
+      .eq("user_id", student.userId)
+      .maybeSingle();
+
+    if (!material) return Response.json({ error: "الملف غير موجود." }, { status: 404 });
+    if (material.text_state !== "ok" || !material.extracted_text) {
+      return Response.json(
+        { error: "الملف ده مش مقروء، فمفيش ملخص منه. ارفع نسخة أوضح." },
+        { status: 422 }
+      );
+    }
+
+    sourceText = String(material.extracted_text);
+    sourceLabel = String(material.file_name);
+    sourceKind = "material";
+    truncated = Boolean(material.text_truncated);
+  }
+
+  const topic = input.topic?.trim() || null;
+  if (!sourceText && !topic) {
+    return Response.json({ error: "اكتب الدرس أو الموضوع، أو اختار ملفًا من ملفاتك." }, { status: 400 });
+  }
+
+  // الحد اليومي بعد التحقق: محاولة ناقصة أو ملف غير مقروء ما تاخدش من رصيد الطالب.
+  if (!(await allowRequest("student-summary", student.userId, 86_400, DAILY_LIMIT))) {
+    return Response.json(
+      { error: `الحد اليومي ${DAILY_LIMIT} ملخصات. جرّب بكرة.` },
+      { status: 429 }
+    );
+  }
+
+  try {
+    const generated = await generateSummary({
+      kind: input.kind,
+      subject: input.subject,
+      topic,
+      sourceText,
+      truncated,
+      languageName: LANGUAGE_NAMES[student.studyLanguage] ?? "العربية",
+      age: student.age,
+    });
+
+    const grounded = groundQuotes(generated, sourceText);
+
+    const { data: row, error: insertError } = await admin
+      .from("student_summaries")
+      .insert({
+        user_id: student.userId,
+        subject: input.subject,
+        topic,
+        kind: input.kind,
+        source_kind: sourceKind,
+        source_material_id: input.material_id ?? null,
+        source_label: sourceLabel,
+        content: grounded.content as unknown as Record<string, unknown>,
+        verified_quotes: grounded.verified,
+        dropped_quotes: grounded.dropped,
+      })
+      .select("id")
+      .single<{ id: string }>();
+
+    if (insertError || !row) throw new Error("insert");
+
+    return Response.json({ ok: true, id: row.id }, { status: 201 });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.error("summary generation failed:", reason);
+    return Response.json(
+      { error: "تعذر عمل الملخص. حاول مرة أخرى.", reason: reason.slice(0, 300) },
+      { status: 502 }
+    );
+  }
+}

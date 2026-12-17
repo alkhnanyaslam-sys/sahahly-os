@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import {BarChart3, ClipboardCheck, ClipboardList, FileCheck2, FileStack, LayoutDashboard, LogOut, Menu, QrCode, Settings, Users, Wallet, X, type LucideIcon, Bell } from "lucide-react";
+import {BarChart3, ClipboardCheck, ClipboardList, FileCheck2, FileStack, LayoutDashboard, LogOut, Menu, NotebookPen, QrCode, Settings, Users, Wallet, X, type LucideIcon, Bell } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { siteConfig } from "@/config/site";
 import { cn, toArabicDigits } from "@/lib/utils";
@@ -99,6 +99,13 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     label: "مولد الامتحانات",
     icon: FileStack,
     permission: "exam_generator.use",
+    section: "الأدوات",
+  },
+  {
+    href: "/dashboard/summaries",
+    label: "مولد الملخصات",
+    icon: NotebookPen,
+    permission: "summaries.use",
     section: "الأدوات",
   },
 ];

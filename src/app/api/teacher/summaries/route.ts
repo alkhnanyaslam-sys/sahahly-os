@@ -1,0 +1,131 @@
+import { createAdminClient } from "@/lib/supabase/server";
+import { authErrorResponse, requireApiAuth } from "@/lib/auth";
+import { fetchAsInlineFile, generateSummary } from "@/lib/gemini";
+import { groundQuotes } from "@/lib/summary-ground";
+import { firstZodError, generateSummarySchema } from "@/lib/validation";
+
+export const runtime = "nodejs";
+export const maxDuration = 120;
+
+const SOURCE_BUCKET = "mark-schemes";
+const SIGNED_URL_TTL_SECONDS = 60 * 5;
+
+function baseName(path: string): string {
+  const parts = path.split("/").filter(Boolean);
+  return parts[parts.length - 1] ?? path;
+}
+
+/**
+ * الملخص المتقدم للمدرس.
+ *
+ * لا يُبنى بلا مصدر: نص يلصقه، أو ملف موجود أصلًا على المنصة (نموذج إجابة
+ * واجب، أو ملف رفعه لمولد الامتحانات). ملخص «دقيق» بلا مادة تحته هو نفس
+ * المقال العام اللي المفروض نتجنبه، فبنرفض بدل ما نسلّمه.
+ */
+export async function POST(request: Request) {
+  let auth;
+  try {
+    auth = await requireApiAuth("summaries.use");
+  } catch (error) {
+    const response = authErrorResponse(error);
+    if (response) return response;
+    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+  }
+
+  const parsed = generateSummarySchema.safeParse(body);
+  if (!parsed.success) return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
+
+  const { topic, subject, source_text, source_file_path } = parsed.data;
+
+  if (!source_text?.trim() && !source_file_path) {
+    return Response.json(
+      {
+        error:
+          "الملخص المتقدم بيتبني على المادة نفسها. الزق نص الموضوع، أو اختار ملفًا من ملفاتك على المنصة.",
+      },
+      { status: 400 }
+    );
+  }
+
+  const admin = createAdminClient();
+  const { data: teacher } = await admin
+    .from("teachers")
+    .select("subject")
+    .eq("id", auth.teacherId)
+    .maybeSingle<{ subject: string | null }>();
+
+  const finalSubject = subject?.trim() || teacher?.subject?.trim() || "عام";
+
+  let sourceFile = null;
+  let sourceLabel = "نص لصقته";
+  let sourceKind: "file" | "text" = "text";
+
+  if (!source_text?.trim()) {
+    const normalized = (source_file_path ?? "").replace(/^\/+/, "");
+    if (!normalized.startsWith(`${auth.teacherId}/`) || normalized.includes("..")) {
+      return Response.json({ error: "مسار الملف غير صالح." }, { status: 400 });
+    }
+
+    const { data: signed, error: signedError } = await admin.storage
+      .from(SOURCE_BUCKET)
+      .createSignedUrl(normalized, SIGNED_URL_TTL_SECONDS);
+
+    if (signedError || !signed?.signedUrl) {
+      return Response.json({ error: "تعذر الوصول إلى الملف." }, { status: 404 });
+    }
+
+    try {
+      sourceFile = await fetchAsInlineFile(signed.signedUrl);
+    } catch {
+      return Response.json({ error: "تعذر تحميل الملف." }, { status: 502 });
+    }
+
+    sourceKind = "file";
+    sourceLabel = baseName(normalized);
+  }
+
+  try {
+    const generated = await generateSummary({
+      kind: "advanced",
+      subject: finalSubject,
+      topic,
+      sourceText: source_text?.trim() || null,
+      sourceFile,
+    });
+
+    // الاقتباس بيتعرض فقط لو اتأكد من نص. مع ملف مفيش نص عندنا، فمفيش اقتباسات.
+    const grounded = groundQuotes(generated, source_text?.trim() || null);
+
+    const { data: row, error: insertError } = await admin
+      .from("teacher_summaries")
+      .insert({
+        teacher_id: auth.teacherId,
+        subject: finalSubject,
+        topic,
+        kind: "advanced",
+        source_kind: sourceKind,
+        source_label: sourceLabel,
+        content: grounded.content as unknown as Record<string, unknown>,
+      })
+      .select("id")
+      .single<{ id: string }>();
+
+    if (insertError || !row) throw new Error("insert");
+
+    return Response.json({ ok: true, id: row.id }, { status: 201 });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.error("teacher summary generation failed:", reason);
+    return Response.json(
+      { error: "تعذر عمل الملخص. حاول مرة أخرى.", reason: reason.slice(0, 300) },
+      { status: 502 }
+    );
+  }
+}
