@@ -29,8 +29,23 @@ function minutesOf(time: string): number {
   return (hour ?? 0) * 60 + (minute ?? 0);
 }
 
-function authorised(request: Request): boolean {
-  const secret = process.env.PUSH_CRON_SECRET ?? process.env.CRON_SECRET ?? "";
+/**
+ * السر بيُقرأ من متغير البيئة الأول، ولو مش موجود من `platform_settings.cron_secret`
+ * (الجدول عليه RLS من غير أي policy عامة، والقراءة بالسيرفر بس).
+ */
+async function cronSecret(admin: ReturnType<typeof createAdminClient>): Promise<string> {
+  const fromEnv = process.env.PUSH_CRON_SECRET ?? process.env.CRON_SECRET ?? "";
+  if (fromEnv) return fromEnv;
+  const { data } = await admin
+    .from("platform_settings")
+    .select("cron_secret")
+    .limit(1)
+    .maybeSingle<{ cron_secret: string | null }>();
+  return data?.cron_secret ?? "";
+}
+
+async function authorised(request: Request, admin: ReturnType<typeof createAdminClient>): Promise<boolean> {
+  const secret = await cronSecret(admin);
   if (!secret) return false;
   const header = request.headers.get("x-cron-secret") ?? "";
   const auth = request.headers.get("authorization") ?? "";
@@ -38,11 +53,11 @@ function authorised(request: Request): boolean {
 }
 
 export async function POST(request: Request) {
-  if (!authorised(request)) {
+  const admin = createAdminClient();
+  if (!(await authorised(request, admin))) {
     return Response.json({ error: "غير مصرح." }, { status: 403 });
   }
 
-  const admin = createAdminClient();
   // eslint-disable-next-line
   const notifications = admin.from("notifications") as any;
   const now = new Date();
