@@ -11,6 +11,8 @@ import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import { studentDraft } from "@/lib/whatsapp-link";
 
 export const metadata: Metadata = { title: "المدفوعات" };
+
+// زر واتساب للمدرس: نفس الرقم اللي الطالب بيحوّل عليه، والرسالة بتتكتب في واتساب مش من الموقع.
 export const dynamic = "force-dynamic";
 
 interface StudentPaymentRow {
