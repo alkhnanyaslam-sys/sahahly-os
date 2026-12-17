@@ -5,69 +5,67 @@ import AppShowcase from "@/components/AppShowcase";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
   ArrowLeft,
-  Bot,
+  BookOpenCheck,
   CheckCircle2,
   ClipboardCheck,
   FileUp,
   Gauge,
-  LineChart,
-  ListChecks,
   QrCode,
+  Repeat2,
   ScanLine,
   Sparkles,
-  Wallet,
+  Users,
 } from "lucide-react";
 
 const CAPABILITIES = [
   {
-    icon: Bot,
+    icon: ClipboardCheck,
     title: "تصحيح ذكي للورق بخط اليد",
-    description: "يقرأ حل الطالب ويقارنه بنموذج إجابتك سؤالًا بسؤال، ويكتب الدرجة والتعليق.",
+    description: "النظام يقرأ حل الطالب ويقارنه بنموذج إجابتك سؤالًا بسؤال، ويكتب الدرجة والتعليق.",
     outcome: "بدل ساعتين تصحيح، دقائق مراجعة.",
   },
   {
-    icon: ClipboardCheck,
-    title: "مراجعة على شاشة واحدة",
-    description: "ورقة الطالب بجوار الأسئلة ودرجاتها، تعدّل أي درجة أو تعليق قبل الاعتماد.",
-    outcome: "أنت صاحب القرار النهائي في كل درجة.",
-  },
-  {
     icon: QrCode,
-    title: "حضور بالـ QR",
-    description: "امسح كود الطالب عند الدخول فيظهر الحضور، وحالة سداد الشهر، في نفس اللحظة.",
-    outcome: "لا كشك في باب السنتر ولا ورق حضور.",
-  },
-  {
-    icon: Wallet,
-    title: "متابعة الاشتراكات الشهرية",
-    description: "سداد كامل أو جزئي أو متأخر لكل طالب ولكل شهر، مع إجمالي تحصيل الشهر.",
-    outcome: "تعرف متأخراتك في نظرة واحدة.",
-  },
-  {
-    icon: ListChecks,
-    title: "بوابة الطالب بالكود",
-    description: "الطالب يسلّم واجبه بصور أو PDF بكوده فقط، بدون إنشاء حساب، وتظهر له نتيجة الكويز.",
-    outcome: "تسليم من الموبايل في أقل من دقيقة.",
+    title: "حضور واشتراكات على نفس الشاشة",
+    description: "امسح كود الطالب عند الدخول فيظهر الحضور وحالة سداد الشهر في نفس اللحظة.",
+    outcome: "تعرف متأخرات الشهر في نظرة واحدة.",
   },
   {
     icon: Gauge,
-    title: "مولد الامتحانات ونماذج الإجابة",
-    description: "من نص أو صورة امتحان، يولّد النظام عدة نماذج ونموذج إجابة جاهزًا للطباعة.",
-    outcome: "امتحان كامل بدون كتابة سؤال واحد.",
+    title: "امتحانات ونماذج إجابة جاهزة",
+    description: "من نص امتحان أو صورته، يطلع لك أكثر من نموذج ونموذج إجابة معاه.",
+    outcome: "امتحان كامل من غير ما تكتب سؤال.",
+  },
+  {
+    icon: Users,
+    title: "أدوار لكل واحد في السنتر",
+    description: "مدرس ومساعد ومصحح واستقبال، كل واحد يشوف اللي يخصه بس.",
+    outcome: "كل واحد يشتغل من غير ما يدخل في شغل التاني.",
   },
 ];
 
-const MEASURES = [
-  { value: "٤ أدوار", label: "مدرس ومساعد ومصحح واستقبال، لكل دوره وصلاحياته" },
-  { value: "٣ حاويات", label: "أوراق الإجابات خاصة، تُقرأ بروابط موقّتة فقط" },
-  { value: "٠ ورق", label: "حضور واشتراكات وتقارير على النظام نفسه" },
+const STEPS = [
+  { icon: FileUp, title: "الطالب يسلّم", description: "يرفع صور الحل من الموبايل." },
+  { icon: ScanLine, title: "النظام يصحّح", description: "يستخرج الأسئلة ويقارنها بنموذج إجابتك." },
+  { icon: CheckCircle2, title: "أنت تعتمد", description: "تعدّل أي درجة أو تعليق، وبعدها تظهر النتيجة." },
 ];
 
-const STEPS = [
-  { icon: FileUp, title: "الطالب يسلّم", description: "يدخل كوده ويرفع صور الحل من الموبايل." },
-  { icon: ScanLine, title: "النظام يصحّح", description: "يستخرج الأسئلة ويقارنها بنموذج الإجابة." },
-  { icon: ClipboardCheck, title: "أنت تراجع", description: "تعدّل أي درجة أو تعليق في ثوانٍ." },
-  { icon: CheckCircle2, title: "تعتمد وتُرسل", description: "يُحفظ ملف PDF نهائي وتُسجّل النتيجة." },
+const STUDENT_POINTS = [
+  {
+    icon: BookOpenCheck,
+    title: "تعرف تذاكر إيه النهاردة",
+    description: "شاشة واحدة تقول لك ابدأ بإيه، من غير ما تلف على المنهج كله.",
+  },
+  {
+    icon: Repeat2,
+    title: "أخطاؤك ترجع لك في وقتها",
+    description: "كل سؤال تغلط فيه يتحفظ، ويرجع لك بعد يوم، وبعدها تلاتة، وبعدها أسبوع، لحد ما يثبت.",
+  },
+  {
+    icon: Sparkles,
+    title: "كويز على أي درس",
+    description: "تختار المادة والدرس، وتجاوب، وتشوف الدرجة والشرح في نفس اللحظة.",
+  },
 ];
 
 const reveal: Variants = {
@@ -81,9 +79,9 @@ export default function HomeLanding() {
 
   return (
     <main>
-      {/* ============ الهيرو ============ */}
+      {/* ============ الهيرو: فعل واحد أساسي، وقسم الطلاب جنبه ============ */}
       <section className="aurora relative isolate overflow-hidden border-b border-line/70">
-        <div className="mx-auto max-w-page px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20">
+        <div className="mx-auto max-w-page px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-16">
           <motion.div
             className="mx-auto max-w-3xl text-center"
             initial={initial}
@@ -109,8 +107,7 @@ export default function HomeLanding() {
             </motion.h1>
 
             <motion.p variants={reveal} className="mx-auto mt-5 max-w-2xl text-base leading-8 text-ink-soft sm:text-lg">
-              منصة واحدة تدير لك التصحيح بخط اليد، والحضور والغياب، ومتابعة الاشتراكات الشهرية،
-              في مكان واحد بسيط يوفّر وقتك ووقت مساعديك.
+              تصحيح بخط اليد، وحضور بالكود، واشتراكات الشهر، في مكان واحد بدل أربع دفاتر.
             </motion.p>
 
             <motion.div variants={reveal} className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -122,36 +119,24 @@ export default function HomeLanding() {
                 <ArrowLeft size={18} aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-x-1" />
               </Link>
               <Link
-                href="/submit"
-                className="btn-secondary w-full px-7 py-3.5 text-base transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
+                href="#students"
+                className="btn-student w-full px-7 py-3.5 text-base transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
               >
-                تسليم واجب (للطلاب)
+                <BookOpenCheck size={18} aria-hidden="true" />
+                قسم خاص للطلاب
               </Link>
             </motion.div>
 
             <motion.p variants={reveal} className="mt-4 text-sm font-semibold text-ink-soft">
-              أول أسبوع مجاني بالكامل · بدون بطاقة · ولا يُسحب أي مبلغ
+              أول أسبوع مجاني بالكامل · من غير بطاقة · ولا مبلغ بيتسحب
             </motion.p>
-            <motion.p variants={reveal} className="mt-1.5 text-xs leading-6 text-ink-muted">
-              للاستمرار بعد الأسبوع، كلّمنا على واتساب ونتفق معاك. مفيش سعر مسحوب تلقائيًا.
-            </motion.p>
-
-            <motion.ul
-              variants={reveal}
-              className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-ink-muted"
-            >
-              <li className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-sky-600" aria-hidden="true" /> تصحيح ذكي</li>
-              <li className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-sky-600" aria-hidden="true" /> حضور بالـ QR</li>
-              <li className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-sky-600" aria-hidden="true" /> اشتراكات شهرية</li>
-              <li className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-sky-600" aria-hidden="true" /> تقارير جاهزة</li>
-            </motion.ul>
           </motion.div>
         </div>
       </section>
 
       {/* ============ ما تحصل عليه ============ */}
       <section id="features" className="scroll-mt-24">
-        <div className="mx-auto max-w-page px-4 py-16 sm:px-6 sm:py-20">
+        <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-16">
           <motion.div
             className="max-w-2xl"
             initial={initial}
@@ -159,17 +144,15 @@ export default function HomeLanding() {
             viewport={{ once: true, amount: 0.4 }}
             variants={reveal}
           >
-            <p className="eyebrow">ما تحصل عليه</p>
+            <p className="eyebrow">للمدرس والسنتر</p>
             <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
-              كل ما يحتاجه السنتر، مبني على ما تفعله فعلًا كل يوم
+              أربع حاجات بتاخد من يومك أكتر من غيرها
             </h2>
-            <p className="mt-3 text-ink-muted">
-              لا ميزات على الورق: كل واحدة هنا تعمل داخل النظام اليوم.
-            </p>
+            <p className="mt-3 text-ink-muted">كل واحدة هنا شغالة جوه النظام النهاردة، مش وعد.</p>
           </motion.div>
 
           <motion.div
-            className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            className="mt-9 grid gap-4 sm:grid-cols-2"
             initial={initial}
             whileInView="visible"
             viewport={{ once: true, amount: 0.15 }}
@@ -181,7 +164,7 @@ export default function HomeLanding() {
                 <motion.article
                   key={item.title}
                   variants={reveal}
-                  className="card group relative overflow-hidden p-6 transition-all duration-200 hover:-translate-y-1 hover:shadow-pop"
+                  className="card p-6 transition-transform duration-200 hover:-translate-y-1"
                 >
                   <span className="flex size-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-100">
                     <Icon size={21} aria-hidden="true" />
@@ -196,29 +179,68 @@ export default function HomeLanding() {
               );
             })}
           </motion.div>
-
-          <motion.dl
-            className="mt-8 grid gap-4 rounded-card border border-line/80 bg-white/70 p-6 sm:grid-cols-3"
-            initial={initial}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.3 }}
-            variants={reveal}
-          >
-            {MEASURES.map((m) => (
-              <div key={m.label}>
-                <dt className="text-xl font-bold text-ink">{m.value}</dt>
-                <dd className="mt-1 text-xs leading-6 text-ink-muted">{m.label}</dd>
-              </div>
-            ))}
-          </motion.dl>
         </div>
       </section>
 
       <AppShowcase />
 
+      {/* ============ قسم الطلاب ============ */}
+      <section id="students" className="scroll-mt-24 border-y border-emerald-100 bg-emerald-50/50">
+        <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-16">
+          <motion.div
+            className="max-w-2xl"
+            initial={initial}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.4 }}
+            variants={reveal}
+          >
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">قسم خاص للطلاب</p>
+            <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
+              الطالب بيدخل بحسابه، ويذاكر لوحده
+            </h2>
+            <p className="mt-3 text-ink-muted">
+              مش محتاج ولي أمر ولا كود من السنتر. يعمل حسابه، ويبدأ من أول درس.
+            </p>
+          </motion.div>
+
+          <motion.div
+            className="mt-9 grid gap-4 sm:grid-cols-3"
+            initial={initial}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.15 }}
+            variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.07 } } }}
+          >
+            {STUDENT_POINTS.map((point) => {
+              const Icon = point.icon;
+              return (
+                <motion.article key={point.title} variants={reveal} className="rounded-card border border-emerald-200/70 bg-white p-5">
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                    <Icon size={19} aria-hidden="true" />
+                  </span>
+                  <h3 className="mt-3 text-sm font-bold text-ink">{point.title}</h3>
+                  <p className="mt-1.5 text-xs leading-6 text-ink-soft">{point.description}</p>
+                </motion.article>
+              );
+            })}
+          </motion.div>
+
+          <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+            <Link href="/student/login" className="btn-student px-7 py-3.5 text-base">
+              ادخل قسم الطلاب
+            </Link>
+            <Link href="/student/signup" className="btn-secondary px-7 py-3.5 text-base">
+              اعمل حساب طالب
+            </Link>
+          </div>
+          <p className="mt-3 text-xs leading-6 text-ink-muted">
+            حساب الطالب مجاني للاستخدام، والاشتراك مع السنتر بيتفق عليه مع السنتر نفسه على واتساب. مفيش دفع على الموقع.
+          </p>
+        </div>
+      </section>
+
       {/* ============ كيف يعمل ============ */}
-      <section id="how-it-works" className="scroll-mt-24 border-y border-line/70 bg-white">
-        <div className="mx-auto max-w-page px-4 py-16 sm:px-6 sm:py-20">
+      <section id="how-it-works" className="scroll-mt-24">
+        <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-16">
           <motion.div
             className="max-w-2xl"
             initial={initial}
@@ -227,11 +249,11 @@ export default function HomeLanding() {
             variants={reveal}
           >
             <p className="eyebrow">كيف يعمل</p>
-            <h2 className="mt-3 text-2xl font-bold text-ink sm:text-3xl">أربع خطوات من التسليم إلى النتيجة</h2>
+            <h2 className="mt-3 text-2xl font-bold text-ink sm:text-3xl">من التسليم للنتيجة في تلات خطوات</h2>
           </motion.div>
 
           <motion.ol
-            className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            className="mt-9 grid gap-4 sm:grid-cols-3"
             initial={initial}
             whileInView="visible"
             viewport={{ once: true, amount: 0.2 }}
@@ -240,7 +262,7 @@ export default function HomeLanding() {
             {STEPS.map((step, index) => {
               const Icon = step.icon;
               return (
-                <motion.li key={step.title} variants={reveal} className="relative rounded-card bg-surface-muted p-5">
+                <motion.li key={step.title} variants={reveal} className="rounded-card bg-surface-muted p-5">
                   <div className="flex items-center gap-3">
                     <span className="flex size-8 items-center justify-center rounded-full bg-sky-600 text-xs font-bold text-white">
                       {index + 1}
@@ -253,33 +275,26 @@ export default function HomeLanding() {
               );
             })}
           </motion.ol>
-
-          <p className="mt-8 flex items-start gap-2 text-xs leading-6 text-ink-muted">
-            <LineChart size={15} className="mt-0.5 shrink-0 text-sky-600" aria-hidden="true" />
-            وبعد الاعتماد تظهر الدرجات في التقارير الشهرية وتحليل نقاط الضعف، فتقرأ أين يتعثر الطلاب قبل الحصة القادمة.
-          </p>
         </div>
       </section>
 
       {/* ============ الإغلاق ============ */}
       <motion.section
+        className="border-t border-line/70 bg-white"
         initial={initial}
         whileInView="visible"
         viewport={{ once: true, amount: 0.4 }}
         variants={reveal}
       >
-        <div className="mx-auto max-w-page px-4 py-16 text-center sm:px-6 sm:py-20">
-          <h2 className="text-2xl font-bold text-ink sm:text-3xl">جاهز توفّر ساعات التصحيح؟</h2>
-          <p className="mt-3 text-ink-muted">أنشئ حسابك وجرّب النظام على أول مجموعة لديك، أسبوعًا كاملًا مجانًا.</p>
+        <div className="mx-auto max-w-page px-4 py-14 text-center sm:px-6 sm:py-16">
+          <h2 className="text-2xl font-bold text-ink sm:text-3xl">جرّبه على أول مجموعة عندك</h2>
+          <p className="mt-3 text-ink-muted">أسبوع كامل على حسابك، وبعديه تكمّل لو عجبك.</p>
           <Link
             href="/signup"
             className="btn-primary mt-7 px-7 py-3.5 text-base shadow-glow transition-transform duration-200 hover:-translate-y-0.5"
           >
             جرّب أسبوعًا كاملًا مجانًا
           </Link>
-          <p className="mt-3 text-xs text-ink-muted">
-            بدون بطاقة ولا بيانات دفع · للاستمرار بعد الأسبوع كلّمنا على واتساب
-          </p>
         </div>
       </motion.section>
     </main>

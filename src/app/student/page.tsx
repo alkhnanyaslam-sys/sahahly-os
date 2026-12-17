@@ -103,7 +103,7 @@ export default async function StudentHomePage() {
             اختر المادة والموضوع والوقت، ونجهز لك الأسئلة فورًا.
           </p>
         </div>
-        <Link href="/student/quiz/new" className="btn-primary px-6 py-3">
+        <Link href="/student/quiz/new" className="btn-student px-6 py-3">
           <PlayCircle size={18} aria-hidden="true" />
           ابدأ الآن
         </Link>

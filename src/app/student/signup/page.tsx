@@ -305,7 +305,7 @@ export default function StudentSignupPage() {
             <button
               type="button"
               onClick={() => router.replace("/student")}
-              className="btn-primary mt-6 px-8 py-3"
+              className="btn-student mt-6 px-8 py-3"
             >
               ادخل لوحتك
             </button>
@@ -612,7 +612,7 @@ export default function StudentSignupPage() {
 
                     {error ? <ErrorBox message={error} /> : null}
 
-                    <button type="submit" className="btn-primary w-full py-3" disabled={submitting}>
+                    <button type="submit" className="btn-student w-full py-3" disabled={submitting}>
                       {submitting ? (
                         <>
                           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -644,7 +644,7 @@ export default function StudentSignupPage() {
                 السابق
               </button>
               {step < 3 ? (
-                <button type="button" onClick={next} className="btn-primary px-6 py-2">
+                <button type="button" onClick={next} className="btn-student px-6 py-2">
                   التالي
                   <ArrowLeft size={16} aria-hidden="true" />
                 </button>

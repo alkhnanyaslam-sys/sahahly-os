@@ -132,6 +132,10 @@
     @apply btn bg-sky-600 text-white hover:bg-sky-700;
   }
 
+  .btn-student {
+    @apply btn bg-emerald-600 text-white hover:bg-emerald-700;
+  }
+
   .btn-secondary {
     @apply btn border border-line bg-white text-ink-soft hover:bg-surface-muted;
   }

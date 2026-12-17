@@ -192,7 +192,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </p>
-        <Link href="/student" className="btn-primary mt-5 px-6 py-2.5">
+        <Link href="/student" className="btn-student mt-5 px-6 py-2.5">
           العودة للوحة
         </Link>
       </main>
@@ -217,7 +217,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             {toArabicDigits(result.score)} من {toArabicDigits(result.total)} إجابة صحيحة
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Link href="/student/quiz/new" className="btn-primary px-5 py-2.5">
+            <Link href="/student/quiz/new" className="btn-student px-5 py-2.5">
               كويز جديد
             </Link>
             <Link href="/student" className="btn-secondary px-5 py-2.5">
@@ -378,7 +378,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           <button
             type="button"
             onClick={() => setIndex((i) => Math.min(questions.length - 1, i + 1))}
-            className="btn-primary px-5 py-2"
+            className="btn-student px-5 py-2"
           >
             التالي
             <ChevronLeft size={16} aria-hidden="true" />

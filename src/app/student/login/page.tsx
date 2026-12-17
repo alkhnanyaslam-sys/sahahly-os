@@ -108,7 +108,7 @@ function StudentLoginForm() {
         </p>
       ) : null}
 
-      <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
+      <button type="submit" className="btn-student w-full py-3" disabled={loading}>
         {loading ? (
           <>
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />

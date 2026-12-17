@@ -72,7 +72,7 @@ export default async function QuizResultPage({
           {toArabicDigits(score)} من {toArabicDigits(total)} إجابة صحيحة
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <Link href="/student/quiz/new" className="btn-primary px-5 py-2.5">
+          <Link href="/student/quiz/new" className="btn-student px-5 py-2.5">
             كويز جديد
           </Link>
           <Link href="/student" className="btn-secondary px-5 py-2.5">

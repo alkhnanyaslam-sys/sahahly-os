@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Loader2, RotateCcw, XCircle } from "lucide-react";
 
@@ -81,7 +82,9 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
     <section className="rounded-card border border-line bg-white p-5 shadow-card">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold text-ink">مراجعة أخطائك</h2>
-        <span className="badge-sky">{due} مستحق</span>
+        <span className="rounded-pill bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">
+          {due} مستحق
+        </span>
       </div>
 
       {error ? (
@@ -90,10 +93,16 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
         </p>
       ) : null}
 
-      {due === 0 || done ? (
-        <p className="mt-3 text-sm leading-7 text-ink-soft">
-          لا توجد أسئلة مستحقة الآن. كل سؤال تخطئ فيه يُحفظ هنا ويعود إليك في وقته.
-        </p>
+      {done ? (
+        <div className="mt-3">
+          <p className="text-sm leading-7 text-ink-soft">
+            خلصت أخطاء النهاردة. أي سؤال تغلط فيه بعد كده هيرجع لك هنا في وقته.
+          </p>
+          <Link href="/student/quiz/new" className="btn-student mt-3 w-full py-2.5">
+            <RotateCcw size={15} aria-hidden="true" />
+            كويز جديد على درس تاني
+          </Link>
+        </div>
       ) : loading && !question ? (
         <p className="mt-3 flex items-center gap-2 text-sm text-ink-muted">
           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -144,7 +153,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
               <button
                 type="button"
                 onClick={() => void loadNext()}
-                className="btn-primary mt-3 w-full py-2.5"
+                className="btn-student mt-3 w-full py-2.5"
               >
                 <RotateCcw size={15} aria-hidden="true" />
                 السؤال التالي

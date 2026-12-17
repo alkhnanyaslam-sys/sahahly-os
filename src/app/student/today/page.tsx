@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpenCheck, CalendarClock, GraduationCap, Sparkles } from "lucide-react";
+import { BookOpenCheck, GraduationCap, Sparkles } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatScore } from "@/lib/utils";
@@ -11,8 +11,8 @@ export const metadata: Metadata = { title: "النهاردة" };
 export const dynamic = "force-dynamic";
 
 /**
- * شاشة الطالب الأولى: "أذاكر إيه النهاردة" و"أنا واقف فين".
- * كل سطر هنا مسنود على صف موجود فعلًا؛ ما لا يوجد بياناته لا يُعرض فارغًا.
+ * شاشة الطالب الأولى: شيء واحد أفعله الآن، ثم موقفي في سطر.
+ * لو مفيش أخطاء مستحقة، الشاشة تعرض الخطوة الجاية بدل ثلاث بطاقات فاضية.
  */
 export default async function StudentTodayPage() {
   const student = await requireStudent();
@@ -37,9 +37,10 @@ export default async function StudentTodayPage() {
 
   const due = dueResult.count ?? 0;
   const lastQuiz = lastQuizResult.data;
+  const hasDue = due > 0;
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6">
+    <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-4xl lg:px-8">
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-ink-muted">{formatDateAr(new Date())}</p>
@@ -50,68 +51,76 @@ export default async function StudentTodayPage() {
         <StudentSignOut />
       </header>
 
-      <section className="mt-6 rounded-card border border-emerald-200/70 bg-emerald-50/60 p-5">
-        <p className="flex items-center gap-2 text-xs font-bold text-emerald-800">
-          <Sparkles size={14} aria-hidden="true" />
-          أذاكر إيه النهاردة
-        </p>
-        <p className="mt-2 text-xl font-bold text-ink">
-          {due > 0 ? `${due} سؤال من أخطائك مستحق للمراجعة` : "لا شيء مستحق الآن"}
-        </p>
-        <p className="mt-1 text-sm leading-7 text-ink-soft">
-          {due > 0
-            ? "ابدأ بها قبل أي حاجة جديدة: الخطأ الذي عدت إليه يُثبت، والذي نسيته يعود."
-            : "كل سؤال تخطئ فيه يُحفظ ويُعاد عليك في وقته. ذاكر درسًا جديدًا وابدأ كويزًا."}
-        </p>
-        {due === 0 ? (
-          <Link href="/student/quiz/new" className="btn-primary mt-4 w-full py-3">
-            <BookOpenCheck size={16} aria-hidden="true" />
-            ابدأ كويز جديد
-          </Link>
-        ) : null}
-      </section>
+      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start">
+        <div className="space-y-4">
+          {hasDue ? (
+            <>
+              <section className="rounded-card border border-emerald-200/70 bg-emerald-50/60 p-5">
+                <p className="flex items-center gap-2 text-xs font-bold text-emerald-800">
+                  <Sparkles size={14} aria-hidden="true" />
+                  أذاكر إيه النهاردة
+                </p>
+                <p className="mt-2 text-xl font-bold leading-snug text-ink">
+                  عندك {formatScore(due)} سؤال من أخطائك محتاج مراجعة
+                </p>
+                <p className="mt-1 text-sm leading-7 text-ink-soft">
+                  راجعهم الآن قبل أي درس جديد. الخطأ اللي بترجع له بيثبت، واللي بتسيبه بيرجع تاني.
+                </p>
+              </section>
+              <ReviewCard initialDue={due} />
+            </>
+          ) : (
+            <section className="rounded-card border border-emerald-200/70 bg-emerald-50/60 p-5">
+              <p className="flex items-center gap-2 text-xs font-bold text-emerald-800">
+                <Sparkles size={14} aria-hidden="true" />
+                أذاكر إيه النهاردة
+              </p>
+              <p className="mt-2 text-xl font-bold leading-snug text-ink">
+                {lastQuiz ? "مفيش أخطاء مستحقة النهاردة" : "ابدأ بأول كويز ليك"}
+              </p>
+              <p className="mt-1 text-sm leading-7 text-ink-soft">
+                {lastQuiz
+                  ? "اعمل كويز على درس جديد، وأي سؤال تغلط فيه هيرجع لك هنا في وقته."
+                  : "اختار مادة ودرس، والنظام يجهّز لك أسئلة قصيرة. أول ما تغلط في سؤال، هيتحفظ ويرجع لك للمراجعة."}
+              </p>
+              <Link href="/student/quiz/new" className="btn-student mt-4 w-full py-3">
+                <BookOpenCheck size={16} aria-hidden="true" />
+                ابدأ كويز جديد
+              </Link>
+            </section>
+          )}
+        </div>
 
-      <div className="mt-4">
-        <ReviewCard initialDue={due} />
-      </div>
+        <aside className="space-y-4">
+          {lastQuiz ? (
+            <section className="rounded-card border border-line bg-white p-5">
+              <h2 className="text-base font-bold text-ink">أنا واقف فين</h2>
+              <p className="mt-3 text-sm font-semibold text-ink">{lastQuiz.subject}</p>
+              <p className="mt-1 text-2xl font-bold text-emerald-700">
+                {formatScore(lastQuiz.score)} من {formatScore(lastQuiz.num_questions)}
+              </p>
+              <p className="mt-1 text-xs text-ink-muted">{formatDateAr(lastQuiz.created_at)}</p>
+              {hasDue ? (
+                <Link
+                  href="/student/quiz/new"
+                  className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+                >
+                  <BookOpenCheck size={15} aria-hidden="true" />
+                  ابدأ كويز جديد
+                </Link>
+              ) : null}
+            </section>
+          ) : null}
 
-      <section className="mt-4 rounded-card border border-line bg-white p-5">
-        <h2 className="text-base font-bold text-ink">أنا واقف فين</h2>
-        {lastQuiz ? (
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-ink">{lastQuiz.subject}</p>
-              <p className="mt-0.5 text-xs text-ink-muted">{formatDateAr(lastQuiz.created_at)}</p>
-            </div>
-            <p className="text-lg font-bold text-sky-700">
-              {formatScore(lastQuiz.score)}
-              <span className="text-xs font-semibold text-ink-muted">
-                {" "}
-                / {lastQuiz.num_questions}
-              </span>
-            </p>
-          </div>
-        ) : (
-          <p className="mt-3 text-sm leading-7 text-ink-soft">
-            لم تُكمل كويزًا بعد. نتيجتك الأولى ستظهر هنا، ومعها نقاط ضعفك.
+          <p className="flex items-start gap-2 rounded-card bg-surface-muted p-4 text-xs leading-6 text-ink-muted">
+            <GraduationCap size={15} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
+            <span>
+              حسابك مستقل، وكل اللي بتراجعه هنا بيخصك لوحدك. ربط السنتر لسه مش متاح، ولما يفتح هتشوف
+              درجاتك وحضورك واشتراكك هنا.
+            </span>
           </p>
-        )}
-      </section>
-
-      <section className="mt-4 rounded-card border border-line bg-white p-5">
-        <h2 className="flex items-center gap-2 text-base font-bold text-ink">
-          <GraduationCap size={17} className="text-sky-600" aria-hidden="true" />
-          سنترك
-        </h2>
-        <p className="mt-2 text-sm leading-7 text-ink-soft">
-          حسابك مستقل الآن: كل ما تراجعه هنا يخصك أنت. لو سنترك يعمل على المنصة، اربطه
-          بكود السنتر وتظهر درجاتك وحضورك واشتراكك بجوار هذا.
-        </p>
-        <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
-          <CalendarClock size={13} aria-hidden="true" />
-          ربط السنتر قادم قريبًا
-        </p>
-      </section>
+        </aside>
+      </div>
     </main>
   );
 }

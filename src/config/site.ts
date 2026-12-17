@@ -60,8 +60,8 @@ export const siteConfig: SiteConfig = {
   },
   navLinks: [
     { label: "المميزات", href: "/#features" },
+    { label: "قسم خاص للطلاب", href: "/#students" },
     { label: "كيف يعمل النظام", href: "/#how-it-works" },
-    { label: "بوابة الطلاب", href: "/submit" },
     { label: "تسجيل الدخول", href: "/login" },
   ],
 };
