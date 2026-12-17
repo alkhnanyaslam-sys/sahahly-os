@@ -169,28 +169,32 @@ export default async function DashboardPage() {
             icon={GraduationCap}
             label="متوسط درجات آخر امتحان"
             value={formatScore(averageScore)}
-            caption={latestAssessment?.title ?? "لسه مفيش امتحان معتمد"}
+            caption={
+              averageScore === null
+                ? "لسه مفيش امتحان معتمد، فأول ما تعتمد امتحان يظهر متوسطه هنا."
+                : `متوسط درجات الطلاب في «${latestAssessment?.title ?? "آخر امتحان"}»`
+            }
             tint="violet"
           />
         ) : null}
         {canSeePayments ? (
           <KpiCard
             icon={Wallet}
-            label="تحصيل الشهر الحالي"
-            value={formatEGP(monthlyTotal)}
-            caption={formatMonthLabel(month)}
+            label="طلاب عليهم متأخرات"
+            value={formatNumber(unpaidRows + partialRows)}
+            caption={`من ${toArabicDigits(paymentRows)} سجل دفع في ${formatMonthLabel(month)}`}
             tint="emerald"
-            state={unpaidRows > 0 ? "wait" : "ok"}
+            state={unpaidRows + partialRows > 0 ? "wait" : "ok"}
             stateLabel={
-              unpaidRows > 0
-                ? `${toArabicDigits(unpaidRows)} طالب لسه ما دفعوش`
-                : "الكل سدّد"
+              unpaidRows + partialRows > 0
+                ? "محتاجين متابعة منك"
+                : "مفيش متأخرات الشهر ده"
             }
           />
         ) : null}
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
+      <section className="grid items-start gap-4 lg:grid-cols-2">
         {canSeePayments ? (
           <CollectionRing
             paidCount={paidRows}

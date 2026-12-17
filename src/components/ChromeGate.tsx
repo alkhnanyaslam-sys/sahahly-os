@@ -9,12 +9,20 @@ import Footer from "@/components/Footer";
  */
 export default function ChromeGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isStudentArea = pathname === "/student" || pathname.startsWith("/student/");
+  // الطالب والمدير والمدرس داخل النظام: مفيش تذييل تسويقي تحت شاشة شغل.
+  const isAppArea =
+    pathname === "/student" ||
+    pathname.startsWith("/student/") ||
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname === "/owner" ||
+    pathname.startsWith("/owner/") ||
+    pathname === "/trial-ended";
 
   return (
     <>
       <div className="flex-1">{children}</div>
-      {isStudentArea ? null : <Footer />}
+      {isAppArea ? null : <Footer />}
     </>
   );
 }
