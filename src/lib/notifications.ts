@@ -41,14 +41,17 @@ export async function notificationsForStudent(userId: string): Promise<StudentNo
 
   let query = admin
     .from("notifications")
-    .select("id, title, body, created_at, audience, group_id")
+    .select("id, title, body, created_at, audience, group_id, kind")
     .eq("teacher_id", recipient.teacherId)
     .order("created_at", { ascending: false })
     .limit(50);
 
+  // إشعارات المجموعة للجميع، وإشعارات موجّهة للطالب نفسه (تنبيه حصته).
   query = recipient.groupId
-    ? query.or(`audience.eq.all,and(audience.eq.group,group_id.eq.${recipient.groupId})`)
-    : query.eq("audience", "all");
+    ? query.or(
+        `audience.eq.all,and(audience.eq.group,group_id.eq.${recipient.groupId}),audience_user_id.eq.${userId}`
+      )
+    : query.or(`audience.eq.all,audience_user_id.eq.${userId}`);
 
   const { data: rows, error } = await query;
   if (error || !rows) return [];
@@ -149,7 +152,7 @@ export async function sentNotifications(teacherId: string): Promise<SentNotifica
     id: row.id as string,
     title: row.title as string,
     body: row.body as string,
-    audience: row.audience as "all" | "group",
+    audience: row.audience === "group" ? "group" : "all",
     groupName: row.group_id ? groupNames.get(row.group_id as string) ?? null : null,
     createdAt: row.created_at as string,
     readCount: readCounts.get(row.id as string) ?? 0,
