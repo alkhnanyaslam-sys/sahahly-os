@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import LessonsManager, { type LessonRow } from "@/components/student/LessonsManager";
+import PushToggle from "@/components/PushToggle";
 
 export const metadata: Metadata = { title: "دروسي" };
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function StudentLessonsPage() {
           سجّل دروسك وميعادها، وهيظهر لك تنبيه قبل الحصة بساعة وقبلها ١٠ دقايق.
         </p>
       </section>
+      <PushToggle />
       <LessonsManager initialLessons={(lessons as LessonRow[]).sort((a, b) => a.weekday - b.weekday)} />
     </main>
   );
