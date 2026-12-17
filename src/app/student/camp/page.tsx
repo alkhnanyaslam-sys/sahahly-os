@@ -78,7 +78,7 @@ export default async function CampPage() {
     )
     .sort((a, b) => a.daysLeft - b.daysLeft);
 
-  const upcoming = plans.filter((p) => p.state === "plan" || p.state === "exam-today");
+  const upcoming = plans.filter((p) => p.state !== "exam-passed");
   const past = plans.filter((p) => p.state === "exam-passed");
 
   return (
@@ -159,9 +159,11 @@ export default async function CampPage() {
                       </span>
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-ink-muted">{formatDateAr(day.date)}</p>
-                        <p className="mt-0.5 text-sm font-semibold leading-6 text-ink">
-                          {day.topics.join(" · ")}
-                        </p>
+                        {day.topics.length > 0 ? (
+                          <p className="mt-0.5 text-sm font-semibold leading-6 text-ink">
+                            {day.topics.join(" · ")}
+                          </p>
+                        ) : null}
                         {day.note ? <p className="mt-0.5 text-xs text-ink-muted">{day.note}</p> : null}
                       </div>
                     </li>

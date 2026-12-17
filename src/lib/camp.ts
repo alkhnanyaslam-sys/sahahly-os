@@ -78,18 +78,15 @@ export function buildCampPlan(input: {
 
   const totalDays = Math.min(daysLeft, MAX_DAYS_SHOWN);
   const days: CampDay[] = [];
-  let cursor = 0;
+  const queue = ranked.map((t) => t.topic);
 
   for (let i = 0; i < totalDays; i += 1) {
     const date = new Date(start.getTime() + i * 86_400_000);
     const dayTopics: string[] = [];
 
-    for (let slot = 0; slot < MAX_TOPICS_PER_DAY; slot += 1) {
-      if (ranked.length === 0) break;
-      // لو الأيام أقل من المواضيع، نجمّع موضوعين في اليوم؛ لو أكتر، نوزّع بالترتيب.
-      const topic = ranked[cursor % ranked.length];
-      cursor += 1;
-      if (!dayTopics.includes(topic.topic)) dayTopics.push(topic.topic);
+    while (dayTopics.length < MAX_TOPICS_PER_DAY && queue.length > 0) {
+      const next = queue.shift();
+      if (next && !dayTopics.includes(next)) dayTopics.push(next);
     }
 
     const isLastDay = i === totalDays - 1;
@@ -97,7 +94,11 @@ export function buildCampPlan(input: {
       dayNumber: i + 1,
       date: dayKey(date),
       topics: dayTopics,
-      note: isLastDay && daysLeft > MAX_DAYS_SHOWN ? "وبعدها مراجعة سريعة لحد الامتحان" : undefined,
+      note: dayTopics.length === 0
+        ? "مراجعة عامة، أو كويز جديد على درس لسه مامتحنتهوش"
+        : isLastDay && daysLeft > MAX_DAYS_SHOWN
+          ? "وبعدها مراجعة سريعة لحد الامتحان"
+          : undefined,
     });
   }
 
