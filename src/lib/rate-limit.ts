@@ -37,3 +37,34 @@ export async function allowRequest(
 export function clientKey(request: Request): string {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 }
+
+/**
+ * يرجّع محاولة اتخصمت من العدّاد. يُستدعى فقط لما التوليد نفسه يفشل،
+ * فمفيش سبب إن فشل مزوّد ياخد من رصيد الطالب اليومي.
+ *
+ * حساب النافذة جوه الدالة في قاعدة البيانات، نفس معادلة bump_rate_limit بالحرف،
+ * والتحديث جملة واحدة على الصف: مفيش مهمة تعويض بتشتغل بعدين وتخمّن.
+ */
+export async function refundRequest(
+  bucket: string,
+  key: string,
+  windowSeconds: number
+): Promise<boolean> {
+  try {
+    const admin = createAdminClient();
+    const client = admin as unknown as {
+      rpc: (
+        fn: "refund_rate_limit",
+        args: { p_bucket: string; p_key: string; p_window_seconds: number }
+      ) => Promise<{ data: unknown; error: { message?: string } | null }>;
+    };
+    const { error } = await client.rpc("refund_rate_limit", {
+      p_bucket: bucket,
+      p_key: key,
+      p_window_seconds: windowSeconds,
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}

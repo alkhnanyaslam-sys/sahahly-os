@@ -860,6 +860,18 @@ async function withTransientRetry<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * الملخص رجع، لكن مش بالمستوى المطلوب (JSON غلط أو ناقص).
+ * النوع ده مقصود ما يترجّعش للطالب رصيده: إعادة المحاولة عليه معناها
+ * إن أي إجابة وحشة تتكرر ببلاش لحد ما تطلع مقبولة.
+ */
+export class SummaryRejectedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SummaryRejectedError";
+  }
+}
+
 export interface GenerateSummaryInput {
   kind: SummaryKindId;
   subject: string;
@@ -950,9 +962,19 @@ export async function generateSummary(input: GenerateSummaryInput): Promise<Summ
     })
   );
 
-  const parsed = parseJson(response.text, summaryContentSchema);
+  let parsed: SummaryContent;
+  try {
+    parsed = parseJson(response.text, summaryContentSchema);
+  } catch (error) {
+    throw new SummaryRejectedError(error instanceof Error ? error.message : String(error));
+  }
+
   const content = dedupeSummaryLists(parsed);
-  assertSummaryComplete(content, input.kind, hasText || hasFile);
+  try {
+    assertSummaryComplete(content, input.kind, hasText || hasFile);
+  } catch (error) {
+    throw new SummaryRejectedError(error instanceof Error ? error.message : String(error));
+  }
   return content;
 }
 
