@@ -12,6 +12,7 @@ import {
   GraduationCap,
   Loader2,
 } from "lucide-react";
+import { siteConfig } from "@/config/site";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -279,7 +280,7 @@ export default function StudentSignupPage() {
           <GraduationCap size={22} aria-hidden="true" />
         </span>
         <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
-          Sahahly OS
+          {siteConfig.name}
         </span>
       </Link>
 

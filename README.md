@@ -1,4 +1,4 @@
-# Sahahly OS
+# NAZEMLY OS
 
 منصة سحابية (EdTech SaaS) لإدارة العملية التعليمية للمدرسين والسناتر في مصر: تصحيح ذكي للواجبات والامتحانات المكتوبة بخط اليد (Google Gemini Vision) مع مراجعة بشرية سريعة، حضور بالـ QR، متابعة الاشتراكات الشهرية، وتقارير واتساب تلقائية لأولياء الأمور.
 
@@ -87,4 +87,4 @@ pnpm run dev
 
 ---
 
-© 2026 Sahahly OS. All Rights Reserved to Eslam sherif.
+© 2026 NAZEMLY OS. All Rights Reserved to Eslam sherif.

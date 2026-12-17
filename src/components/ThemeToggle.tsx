@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
-const THEME_CHANGE_EVENT = "sahahly:theme-change";
+const THEME_CHANGE_EVENT = "nazemly:theme-change";
 
 function readDarkMode() {
   return document.documentElement.classList.contains("dark");
@@ -22,7 +22,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
   function toggleTheme() {
     const nextIsDark = !readDarkMode();
     document.documentElement.classList.toggle("dark", nextIsDark);
-    document.cookie = `sahahly-theme=${nextIsDark ? "dark" : "light"}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    document.cookie = `nazemly-theme=${nextIsDark ? "dark" : "light"}; Path=/; Max-Age=31536000; SameSite=Lax`;
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }
 

@@ -1,5 +1,5 @@
 const OWNER_SESSION_TTL_SECONDS = 12 * 60 * 60;
-export const OWNER_SESSION_COOKIE = "sahahly-owner-session";
+export const OWNER_SESSION_COOKIE = "nazemly-owner-session";
 
 function encodeBase64Url(bytes: Uint8Array): string {
   let binary = "";

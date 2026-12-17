@@ -56,7 +56,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try { if (document.cookie.split('; ').includes('sahahly-theme=dark')) document.documentElement.classList.add('dark'); } catch {}",
+              "try { if (document.cookie.split('; ').includes('nazemly-theme=dark')) document.documentElement.classList.add('dark'); } catch {}",
           }}
         />
       </head>

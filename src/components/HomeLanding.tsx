@@ -105,7 +105,7 @@ export default function HomeLanding() {
               <span className="text-sky-600"> وأرسل النتيجة لولي الأمر تلقائيًا</span>
             </motion.h1>
             <motion.p variants={reveal} className="mt-5 text-base text-ink-soft sm:text-lg">
-              ساحلي أو إس يدير لك التصحيح بخط اليد، والحضور والغياب، ومتابعة الاشتراكات الشهرية،
+              منصة واحدة تدير لك التصحيح بخط اليد، والحضور والغياب، ومتابعة الاشتراكات الشهرية،
               في مكان واحد بسيط يوفّر وقتك ووقت مساعديك.
             </motion.p>
             <motion.div variants={reveal} className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

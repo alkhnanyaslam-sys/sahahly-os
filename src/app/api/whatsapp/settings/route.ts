@@ -234,7 +234,7 @@ export async function POST(request: Request) {
 
   const result = await sendWhatsAppText({
     to: parsed.data.to,
-    message: "رسالة تجريبية من منصة ساحلي ✅ الربط يعمل بنجاح.",
+    message: "رسالة تجريبية من منصة NAZEMLY OS ✅ الربط يعمل بنجاح.",
     teacherId: auth.teacherId,
   });
 

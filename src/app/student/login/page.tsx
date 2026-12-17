@@ -5,6 +5,7 @@ import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { AlertCircle, GraduationCap, Loader2 } from "lucide-react";
+import { siteConfig } from "@/config/site";
 import { createClient } from "@/lib/supabase/client";
 
 function StudentLoginForm() {
@@ -147,7 +148,7 @@ export default function StudentLoginPage() {
             <GraduationCap size={22} aria-hidden="true" />
           </span>
           <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
-            Sahahly OS
+            {siteConfig.name}
           </span>
         </Link>
 
@@ -166,6 +167,7 @@ export default function StudentLoginPage() {
             أنشئ حساب طالب
           </Link>
         </p>
+
       </motion.div>
     </main>
   );

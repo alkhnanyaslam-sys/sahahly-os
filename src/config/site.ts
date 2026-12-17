@@ -26,15 +26,15 @@ export interface SiteConfig {
  * وستتحدث تلقائيًا في تذييل جميع الصفحات.
  */
 export const siteConfig: SiteConfig = {
-  name: "Sahahly OS",
-  nameAr: "ساحلي أو إس",
+  name: "NAZEMLY OS",
+  nameAr: "NAZEMLY OS",
   description:
     "منصة سحابية متكاملة للمدرسين والسناتر التعليمية في مصر: تصحيح ذكي للواجبات والامتحانات، حضور بالـ QR، متابعة الاشتراكات، وتقارير واتساب لأولياء الأمور.",
   url: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   designer: {
     name: "Eslam sherif",
     credit: "Designed by Eslam sherif",
-    copyright: "© 2026 Sahahly OS. All Rights Reserved to Eslam sherif.",
+    copyright: "© 2026 NAZEMLY OS. All Rights Reserved to Eslam sherif.",
     socials: [
       {
         platform: "github",

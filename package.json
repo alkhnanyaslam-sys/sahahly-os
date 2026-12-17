@@ -1,8 +1,8 @@
 {
-  "name": "sahahly-os",
+  "name": "nazemly-os",
   "version": "1.0.0",
   "private": true,
-  "description": "Sahahly OS - منصة سحابية لإدارة التصحيح الذكي والحضور والاشتراكات للمدرسين والسناتر التعليمية",
+  "description": "NAZEMLY OS - منصة سحابية لإدارة التصحيح الذكي والحضور والاشتراكات للمدرسين والسناتر التعليمية",
   "author": "Eslam sherif",
   "license": "UNLICENSED",
   "scripts": {
