@@ -204,3 +204,23 @@ export type SignupInput = z.infer<typeof signupSchema>;
 export function firstZodError(error: z.ZodError): string {
   return error.issues[0]?.message ?? "البيانات المدخلة غير صالحة.";
                                       }
+
+/* ------------------------------------------------------------------ */
+/* طلب دفع وإثبات تحويل                                                */
+/* ------------------------------------------------------------------ */
+
+export const paymentRequestSchema = z.object({
+  student_id: uuidSchema,
+  month: monthKeySchema,
+  amount: z.number().positive("أدخل مبلغًا أكبر من صفر."),
+  note: z.string().trim().max(200, "الملاحظة طويلة.").optional(),
+});
+
+export type PaymentRequestInput = z.infer<typeof paymentRequestSchema>;
+
+export const paymentDecisionSchema = z.object({
+  payment_id: uuidSchema,
+  action: z.enum(["settle", "cancel"]),
+});
+
+export type PaymentDecisionInput = z.infer<typeof paymentDecisionSchema>;

@@ -1,0 +1,75 @@
+import { createAdminClient } from "@/lib/supabase/server";
+import { authErrorResponse, requireApiAuth } from "@/lib/auth";
+import { firstZodError, paymentDecisionSchema } from "@/lib/validation";
+
+export const runtime = "nodejs";
+export const maxDuration = 30;
+
+/** تأكيد استلام المبلغ، أو إلغاء الطلب. الحالة نفسها هي مصدر الحقيقة للشارة. */
+export async function POST(request: Request) {
+  let auth;
+  try {
+    auth = await requireApiAuth("payments.manage");
+  } catch (error) {
+    const response = authErrorResponse(error);
+    if (response) return response;
+    return Response.json({ error: "تعذر التحقق من الهوية." }, { status: 500 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "صيغة الطلب غير صالحة." }, { status: 400 });
+  }
+
+  const parsed = paymentDecisionSchema.safeParse(body);
+  if (!parsed.success) {
+    return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
+  }
+
+  const { payment_id, action } = parsed.data;
+  const admin = createAdminClient();
+  const now = new Date().toISOString();
+
+  const { data: row } = await admin
+    .from("payments")
+    .select("id, status")
+    .eq("id", payment_id)
+    .eq("teacher_id", auth.teacherId)
+    .maybeSingle<{ id: string; status: string }>();
+
+  if (!row) {
+    return Response.json({ error: "لم يتم العثور على الطلب." }, { status: 404 });
+  }
+
+  const patch =
+    action === "settle"
+      ? { status: "paid" as const, paid_at: now, settled_at: now }
+      : {
+          requested_at: null,
+          requested_note: null,
+          proof_path: null,
+          proof_mime: null,
+          proof_size: null,
+          proof_uploaded_at: null,
+          settled_at: null,
+          status: "unpaid" as const,
+          paid_at: null,
+        };
+
+  const { error } = await admin
+    .from("payments")
+    .update(patch)
+    .eq("id", payment_id)
+    .eq("teacher_id", auth.teacherId);
+
+  if (error) {
+    return Response.json(
+      { error: action === "settle" ? "تعذر تأكيد الاستلام." : "تعذر إلغاء الطلب." },
+      { status: 500 }
+    );
+  }
+
+  return Response.json({ ok: true, action, payment_id }, { status: 200 });
+}
