@@ -8,10 +8,12 @@ import {
   LogOut,
   ShieldCheck,
   ShieldEllipsis,
+  Users,
 } from "lucide-react";
 
 const navigation = [
   { href: "/owner", label: "نظرة عامة", icon: LayoutDashboard },
+  { href: "/owner/accounts", label: "الحسابات والتفعيل", icon: Users },
   { href: "/owner/security", label: "الأمان والسجل", icon: ShieldEllipsis },
 ];
 
