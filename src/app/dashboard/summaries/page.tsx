@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requirePermission } from "@/lib/auth";
+import { requireFullAccess, requirePermission } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
@@ -21,6 +21,7 @@ interface Row {
 }
 
 export default async function TeacherSummariesPage() {
+  await requireFullAccess();
   const auth = await requirePermission("summaries.use");
   const admin = createAdminClient();
 

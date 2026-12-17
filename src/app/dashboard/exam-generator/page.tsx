@@ -1,10 +1,11 @@
-import { requirePermission } from "@/lib/auth";
+import { requireFullAccess, requirePermission } from "@/lib/auth";
 import ExamGenerator from "@/components/dashboard/ExamGenerator";
 import PageHeader from "@/components/dashboard/PageHeader";
 
 export const dynamic = "force-dynamic";
 
 export default async function ExamGeneratorPage() {
+  await requireFullAccess();
   const auth = await requirePermission("exam_generator.use");
 
   return (

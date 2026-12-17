@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Sidebar from "@/components/dashboard/Sidebar";
 import { permissionsFor, requirePermission, type AppRole } from "@/lib/auth";
+import SubscriptionBanner from "@/components/dashboard/SubscriptionBanner";
 import { createAdminClient } from "@/lib/supabase/server";
 import { currentMonthKey } from "@/lib/utils";
 
@@ -46,16 +47,25 @@ export default async function DashboardLayout({
   if (unpaid?.count) badges["/dashboard/students"] = unpaid.count;
 
   return (
-    <div className="flex min-h-[calc(100vh-10rem)] flex-col bg-surface-muted lg:flex-row">
+    <div className="flex min-h-[calc(100vh-10rem)] flex-col bg-surface-muted">
+      {auth.readOnly ? (
+        <SubscriptionBanner
+          kind="teacher"
+          name={auth.name}
+          state={auth.trialEnded ? "فترة التجربة خلصت" : "الاشتراك انتهى"}
+        />
+      ) : null}
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <Sidebar
         userName={auth.name}
         roleLabel={ROLE_LABELS[auth.role]}
         permissions={permissions}
         badges={badges}
       />
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mx-auto w-full max-w-page">{children}</div>
-      </main>
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-page">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }

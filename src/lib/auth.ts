@@ -32,6 +32,11 @@ export interface AuthContext {
   teacherId: string;
   /** انتهت فترة التجربة المجانية: الحساب سليم لكن الوصول للوحة متوقف. */
   trialEnded: boolean;
+  /**
+   * الحساب مقروء بس: التجربة خلصت أو الاشتراك انتهى، فبيشوف بياناته
+   * لكن المولدات والرفع والإنشاء اتقفلوا لحد ما يجدّد.
+   */
+  readOnly: boolean;
 }
 
 export interface PlatformAdminContext {
@@ -108,6 +113,8 @@ interface TeacherAccess {
   blocked: boolean;
   /** الوصول متوقف لأن فترة التجربة انتهت (لا لأن الحساب موقوف). */
   trialEnded: boolean;
+  /** الحساب مقروء بس: يشوف بياناته، والمولدات والرفع والإنشاء مقفولين. */
+  readOnly: boolean;
 }
 
 /**
@@ -128,7 +135,7 @@ async function getTeacherAccess(
     .maybeSingle();
 
   if (error) {
-    if (!isMissingOptionalColumn(error)) return { blocked: true, trialEnded: false };
+    if (!isMissingOptionalColumn(error)) return { blocked: true, trialEnded: false, readOnly: false };
 
     const fallback = await admin
       .from("teachers")
@@ -136,27 +143,46 @@ async function getTeacherAccess(
       .eq("id", teacherId)
       .maybeSingle();
 
-    if (fallback.error || !fallback.data) return { blocked: true, trialEnded: false };
+    if (fallback.error || !fallback.data) return { blocked: true, trialEnded: false, readOnly: false };
     return {
       blocked: fallback.data.subscription_status === "expired",
       trialEnded: false,
+      readOnly: false,
     };
   }
 
-  if (!data) return { blocked: true, trialEnded: false };
+  if (!data) return { blocked: true, trialEnded: false, readOnly: false };
   if (data.is_suspended || data.subscription_status === "expired") {
-    return { blocked: true, trialEnded: false };
+    return { blocked: true, trialEnded: false, readOnly: false };
+  }
+
+  // استحقاق مكتوب من لوحة المالك: هو اللي بيحدد مفعّل/منتهي/موقوف.
+  const { data: entitlement } = await admin
+    .from("account_entitlements")
+    .select("status, ends_at")
+    .eq("kind", "teacher")
+    .eq("subject_id", teacherId)
+    .maybeSingle<{ status: string; ends_at: string | null }>();
+
+  if (entitlement?.status === "stopped") {
+    return { blocked: true, trialEnded: false, readOnly: false };
+  }
+
+  if (entitlement) {
+    const endsAt = entitlement.ends_at ? Date.parse(entitlement.ends_at) : Number.NaN;
+    const live = entitlement.status === "active" && (!entitlement.ends_at || (Number.isFinite(endsAt) && endsAt > Date.now()));
+    return { blocked: false, trialEnded: false, readOnly: !live };
   }
 
   const trialEndsAt = data.trial_ends_at ?? null;
   if (data.subscription_status === "trial" && trialEndsAt) {
     const endsAt = Date.parse(trialEndsAt);
     if (Number.isFinite(endsAt) && endsAt <= Date.now()) {
-      return { blocked: false, trialEnded: true };
+      return { blocked: false, trialEnded: true, readOnly: true };
     }
   }
 
-  return { blocked: false, trialEnded: false };
+  return { blocked: false, trialEnded: false, readOnly: false };
 }
 
 export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
@@ -186,6 +212,7 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
         role: "owner",
         teacherId: teacher.id,
         trialEnded: access.trialEnded,
+        readOnly: access.readOnly,
       };
     }
   }
@@ -206,6 +233,7 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
         role: assistantById.role,
         teacherId: assistantById.teacher_id,
         trialEnded: access.trialEnded,
+        readOnly: access.readOnly,
       };
     }
   }
@@ -227,6 +255,7 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
           role: assistantByEmail.role,
           teacherId: assistantByEmail.teacher_id,
           trialEnded: access.trialEnded,
+          readOnly: access.readOnly,
         };
       }
     }
@@ -287,6 +316,16 @@ export async function requireApiSuperAdmin(): Promise<PlatformAdminContext> {
 /**
  * للصفحات (Server Components): يحوّل إلى /login إذا لم يكن المستخدم مسجّلًا.
  */
+/**
+ * للصفحات اللي بتعمل شغل جديد (مولدات، رفع، إنشاء): التجربة خلصت أو الاشتراك
+ * انتهى يبقى الحساب مقروء، فنرجّعه للوحة مع بانر التجديد.
+ */
+export async function requireFullAccess(): Promise<AuthContext> {
+  const context = await requireAuth();
+  if (context.readOnly) redirect("/dashboard?locked=1");
+  return context;
+}
+
 export async function requireAuth(): Promise<AuthContext> {
   const context = await getAuthContext();
   if (!context) {
