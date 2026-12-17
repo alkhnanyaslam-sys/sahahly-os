@@ -1,0 +1,160 @@
+"use client";
+
+import Link from "next/link";
+import { Suspense, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { GraduationCap, Loader2, MailCheck } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { emailOnlySchema, firstZodError } from "@/lib/validation";
+import { siteConfig } from "@/config/site";
+import ThemeToggle from "@/components/ThemeToggle";
+
+const LINK_ERRORS: Record<string, string> = {
+  expired: "الرابط منتهي الصلاحية أو استُخدم من قبل. اطلب رابطًا جديدًا.",
+  invalid: "الرابط غير صالح. اطلب رابطًا جديدًا من هنا.",
+};
+
+function ForgotPasswordForm() {
+  const searchParams = useSearchParams();
+  const linkError = LINK_ERRORS[searchParams.get("error") ?? ""] ?? null;
+
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+
+    const parsed = emailOnlySchema.safeParse({ email });
+    if (!parsed.success) {
+      setError(firstZodError(parsed.error));
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+        redirectTo: `${window.location.origin}/auth/confirm`,
+      });
+      setSent(true);
+    } catch {
+      setError("تعذّر إرسال الرابط الآن. حاول مرة أخرى بعد قليل.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <div className="mt-6 space-y-4" role="status">
+        <div className="flex items-start gap-3 rounded-lg border border-success-100 bg-success-50 px-4 py-3">
+          <MailCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-success-700" />
+          <p className="text-sm leading-7 text-success-700">
+            إذا كان هذا البريد مسجلًا لدينا فسيصلك رابط إعادة التعيين خلال دقائق. راجع صندوق
+            الوارد والبريد غير المرغوب فيه.
+          </p>
+        </div>
+        <p className="text-center text-sm text-ink-muted">
+          لم يصلك شيء؟{" "}
+          <button
+            type="button"
+            onClick={() => setSent(false)}
+            className="font-semibold text-sky-600 hover:text-sky-700"
+          >
+            جرّب بريدًا آخر
+          </button>
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+      {linkError ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+        >
+          {linkError}
+        </p>
+      ) : null}
+
+      <div>
+        <label htmlFor="email" className="label">
+          البريد الإلكتروني
+        </label>
+        <input
+          id="email"
+          type="email"
+          dir="ltr"
+          autoComplete="email"
+          className="input text-left"
+          placeholder="name@example.com"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          disabled={loading}
+          required
+        />
+      </div>
+
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+        >
+          {error}
+        </p>
+      ) : null}
+
+      <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
+        {loading ? (
+          <>
+            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            جارٍ إرسال الرابط...
+          </>
+        ) : (
+          "أرسل رابط إعادة التعيين"
+        )}
+      </button>
+    </form>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-12">
+      <div className="card w-full max-w-md p-6 sm:p-8">
+        <div className="flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2 text-sky-600">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-white">
+              <GraduationCap size={22} aria-hidden="true" />
+            </span>
+            <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
+              {siteConfig.name}
+            </span>
+          </Link>
+          <ThemeToggle className="px-2" />
+        </div>
+
+        <h1 className="mt-6 text-center text-2xl font-bold text-ink">نسيت كلمة المرور؟</h1>
+        <p className="mt-1 text-center text-sm text-ink-muted">
+          أدخل بريدك الإلكتروني وسنرسل لك رابطًا لتعيين كلمة مرور جديدة.
+        </p>
+
+        <Suspense fallback={null}>
+          <ForgotPasswordForm />
+        </Suspense>
+
+        <p className="mt-6 text-center text-sm text-ink-muted">
+          تذكرت كلمة المرور؟{" "}
+          <Link href="/login" className="font-semibold text-sky-600 hover:text-sky-700">
+            رجوع لتسجيل الدخول
+          </Link>
+        </p>
+      </div>
+    </main>
+  );
+}

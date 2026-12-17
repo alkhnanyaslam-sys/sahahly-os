@@ -16,6 +16,7 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const passwordWasReset = searchParams.get("reset") === "1";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,6 +89,15 @@ function LoginForm() {
         />
       </div>
 
+      {passwordWasReset ? (
+        <p
+          role="status"
+          className="rounded-lg border border-success-100 bg-success-50 px-3 py-2 text-sm text-success-700"
+        >
+          تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.
+        </p>
+      ) : null}
+
       {error ? (
         <p
           role="alert"
@@ -96,6 +106,15 @@ function LoginForm() {
           {error}
         </p>
       ) : null}
+
+      <div className="text-center">
+        <Link
+          href="/forgot-password"
+          className="text-sm font-semibold text-sky-600 hover:text-sky-700"
+        >
+          نسيت كلمة المرور؟
+        </Link>
+      </div>
 
       <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
         {loading ? (

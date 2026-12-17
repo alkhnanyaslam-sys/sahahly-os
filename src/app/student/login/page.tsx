@@ -168,6 +168,11 @@ export default function StudentLoginPage() {
           </Link>
         </p>
 
+        <p className="mt-2 text-center text-sm text-ink-muted">
+          <Link href="/forgot-password" className="font-semibold text-sky-600 hover:text-sky-700">
+            نسيت كلمة المرور؟
+          </Link>
+        </p>
       </motion.div>
     </main>
   );

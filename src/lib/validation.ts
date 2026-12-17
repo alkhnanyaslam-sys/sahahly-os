@@ -174,6 +174,23 @@ export const signupSchema = z.object({
   password: z.string().min(8, "كلمة المرور 8 أحرف على الأقل."),
 });
 
+export const emailOnlySchema = z.object({
+  email: z.string().trim().email("البريد الإلكتروني غير صالح."),
+});
+
+export const newPasswordSchema = z
+  .object({
+    password: z.string().min(8, "كلمة المرور 8 أحرف على الأقل."),
+    confirmPassword: z.string().min(8, "أعد كتابة كلمة المرور."),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    message: "كلمتا المرور غير متطابقتين.",
+    path: ["confirmPassword"],
+  });
+
+export type EmailOnlyInput = z.infer<typeof emailOnlySchema>;
+export type NewPasswordInput = z.infer<typeof newPasswordSchema>;
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type SignupInput = z.infer<typeof signupSchema>;
 

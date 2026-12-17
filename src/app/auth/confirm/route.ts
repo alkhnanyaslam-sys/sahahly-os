@@ -1,0 +1,52 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/**
+ * نقطة الوصول لروابط البريد (إعادة تعيين كلمة المرور حاليًا).
+ * تدعم الصيغتين:
+ * - token_hash + type=recovery (قالب البريد المخصص في Supabase)
+ * - code (صيغة PKCE الافتراضية)
+ * ثم تحوّل إلى صفحة كتابة كلمة المرور الجديدة بجلسة صالحة.
+ */
+function safeNext(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/reset-password";
+  return raw;
+}
+
+export async function GET(request: NextRequest) {
+  const { searchParams, origin } = request.nextUrl;
+  const tokenHash = searchParams.get("token_hash");
+  const type = searchParams.get("type");
+  const code = searchParams.get("code");
+  const next = safeNext(searchParams.get("next"));
+
+  const supabase = await createClient();
+
+  if (tokenHash && type === "recovery") {
+    const { error } = await supabase.auth.verifyOtp({
+      type: "recovery",
+      token_hash: tokenHash,
+    });
+
+    if (error) {
+      return NextResponse.redirect(new URL("/forgot-password?error=expired", origin));
+    }
+
+    return NextResponse.redirect(new URL(next, origin));
+  }
+
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+
+    if (error) {
+      return NextResponse.redirect(new URL("/forgot-password?error=expired", origin));
+    }
+
+    return NextResponse.redirect(new URL(next, origin));
+  }
+
+  return NextResponse.redirect(new URL("/forgot-password?error=invalid", origin));
+}
