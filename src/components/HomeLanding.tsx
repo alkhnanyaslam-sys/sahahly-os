@@ -216,7 +216,7 @@ export default function HomeLanding() {
               </p>
             </motion.div>
             <motion.div
-              className="mx-auto w-full max-w-[340px]"
+              className="mx-auto w-full max-w-[320px]"
               initial={initial}
               whileInView="visible"
               viewport={{ once: true, amount: 0.3 }}
@@ -261,7 +261,7 @@ export default function HomeLanding() {
       {/* ============ قسم الطالب ============ */}
       <section id="students" className="scroll-mt-24 border-y border-line bg-surface-muted">
         <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-16">
-          <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,260px)]">
+          <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
             <motion.div initial={initial} whileInView="visible" viewport={{ once: true, amount: 0.4 }} variants={reveal}>
               <p className="eyebrow">قسم الطالب</p>
               <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
@@ -272,7 +272,7 @@ export default function HomeLanding() {
               </p>
             </motion.div>
             <motion.div
-              className="mx-auto w-full max-w-[240px]"
+              className="mx-auto w-full max-w-[320px]"
               initial={initial}
               whileInView="visible"
               viewport={{ once: true, amount: 0.3 }}
@@ -281,8 +281,8 @@ export default function HomeLanding() {
               <Image
                 src="/brand/section-student.svg"
                 alt=""
-                width={480}
-                height={520}
+                width={640}
+                height={400}
                 className="h-auto w-full"
                 aria-hidden="true"
               />

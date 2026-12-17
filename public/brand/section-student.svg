@@ -1,27 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 520" role="img" aria-label="موبايل ومذكرة وسهم مراجعة: طالب بيذاكر لوحده">
-  <rect width="480" height="520" fill="#F0F9FF"/>
-  <circle cx="150" cy="128" r="104" fill="#E0F2FE"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="موبايل ومذكرة: شاشة الطالب ومذكرته">
+  <rect width="640" height="400" fill="#F0F9FF"/>
+  <circle cx="196" cy="120" r="96" fill="#E0F2FE"/>
   <!-- phone -->
-  <rect x="112" y="76" width="184" height="330" rx="30" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="4"/>
-  <rect x="164" y="94" width="80" height="10" rx="5" fill="#BAE6FD"/>
-  <rect x="136" y="128" width="136" height="72" rx="14" fill="#E0F2FE"/>
-  <rect x="154" y="148" width="72" height="10" rx="5" fill="#7DD3FC"/>
-  <rect x="154" y="168" width="48" height="10" rx="5" fill="#BAE6FD"/>
-  <circle cx="292" cy="146" r="17" fill="#0284C7"/>
-  <path d="M284 146l6 6 11-12" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="136" y="222" width="136" height="12" rx="6" fill="#BAE6FD"/>
-  <rect x="136" y="248" width="100" height="12" rx="6" fill="#BAE6FD"/>
-  <rect x="136" y="274" width="118" height="12" rx="6" fill="#BAE6FD"/>
-  <rect x="136" y="322" width="136" height="44" rx="16" fill="#0284C7"/>
+  <rect x="150" y="52" width="180" height="296" rx="28" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="4"/>
+  <rect x="202" y="68" width="76" height="9" rx="4.5" fill="#BAE6FD"/>
+  <rect x="174" y="98" width="132" height="66" rx="14" fill="#E0F2FE"/>
+  <rect x="192" y="118" width="70" height="10" rx="5" fill="#7DD3FC"/>
+  <rect x="192" y="138" width="46" height="10" rx="5" fill="#BAE6FD"/>
+  <circle cx="290" cy="116" r="16" fill="#0284C7"/>
+  <path d="M282 116l6 6 11-12" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="174" y="186" width="132" height="11" rx="5.5" fill="#BAE6FD"/>
+  <rect x="174" y="210" width="98" height="11" rx="5.5" fill="#BAE6FD"/>
+  <rect x="174" y="234" width="116" height="11" rx="5.5" fill="#BAE6FD"/>
+  <rect x="174" y="286" width="132" height="40" rx="15" fill="#0284C7"/>
   <!-- notebook -->
-  <rect x="300" y="300" width="132" height="146" rx="12" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="4" transform="rotate(7 366 373)"/>
-  <g fill="#BAE6FD" transform="rotate(7 366 373)">
-    <rect x="322" y="336" width="88" height="10" rx="5"/>
-    <rect x="322" y="360" width="66" height="10" rx="5"/>
-    <rect x="322" y="384" width="78" height="10" rx="5"/>
-    <rect x="322" y="408" width="50" height="10" rx="5"/>
+  <rect x="386" y="150" width="150" height="180" rx="14" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="4" transform="rotate(6 461 240)"/>
+  <g fill="#BAE6FD" transform="rotate(6 461 240)">
+    <rect x="412" y="192" width="98" height="11" rx="5.5"/>
+    <rect x="412" y="218" width="74" height="11" rx="5.5"/>
+    <rect x="412" y="244" width="86" height="11" rx="5.5"/>
+    <rect x="412" y="270" width="56" height="11" rx="5.5"/>
   </g>
-  <!-- repeat arrow: a clean circle, nothing behind it -->
-  <path d="M148 392a44 44 0 1 0 14 31" fill="none" stroke="#0284C7" stroke-width="6" stroke-linecap="round"/>
-  <path d="M170 424l-8 24-22-12z" fill="#0284C7"/>
+  <!-- desk line, matching the teacher canvas -->
+  <rect x="72" y="356" width="496" height="9" rx="4.5" fill="#BAE6FD"/>
 </svg>
