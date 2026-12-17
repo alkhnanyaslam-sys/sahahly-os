@@ -7,6 +7,48 @@ import type { Database } from "@/types/database";
 const PROTECTED_PREFIX = "/dashboard";
 
 /**
+ * قفل الاشتراك: بعد ما التجربة أو الاشتراك يخلص، لوحة المدرس بتتحوّل لصفحة
+ * اشتراك واحدة فيها السعر وزر واتساب. الحساب الموقوف بيروح لصفحة «موقوف».
+ * الحسابات اللي لسه في التجربة أو مفعّلة بتعدي عادي.
+ */
+const LOCK_EXEMPT = ["/dashboard/settings", "/subscription", "/suspended"];
+
+async function teacherLockState(userId: string): Promise<"open" | "locked" | "suspended"> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return "open";
+
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+  try {
+    const [teacherRes, entitlementRes] = await Promise.all([
+      fetch(`${url}/rest/v1/teachers?id=eq.${userId}&select=is_suspended,subscription_status,trial_ends_at`, { headers, cache: "no-store" }),
+      fetch(`${url}/rest/v1/account_entitlements?kind=eq.teacher&subject_id=eq.${userId}&select=status,ends_at`, { headers, cache: "no-store" }),
+    ]);
+    const teacher = ((await teacherRes.json()) as Array<{ is_suspended: boolean | null; subscription_status: string | null; trial_ends_at: string | null }>)[0];
+    if (!teacher) return "open";
+    if (teacher.is_suspended) return "suspended";
+
+    const entitlement = ((await entitlementRes.json()) as Array<{ status: string; ends_at: string | null }>)[0];
+    if (entitlement) {
+      if (entitlement.status === "stopped") return "suspended";
+      if (entitlement.ends_at && Date.parse(entitlement.ends_at) <= Date.now()) return "locked";
+      return "open";
+    }
+
+    if (teacher.subscription_status === "expired") return "locked";
+    if (teacher.subscription_status === "trial" && teacher.trial_ends_at) {
+      const ends = Date.parse(teacher.trial_ends_at);
+      if (Number.isFinite(ends) && ends <= Date.now()) return "locked";
+    }
+    return "open";
+  } catch {
+    // فشل مفتوح: القفل الخاطئ يمنع مدرسًا مدفوعًا من الشغل.
+    return "open";
+  }
+}
+
+
+/**
  * تجديد جلسة Supabase في كل طلب، وحماية مسارات لوحة التحكم.
  * - المستخدم غير المسجّل الذي يفتح /dashboard يُحوَّل إلى /login.
  * - المستخدم المسجّل الذي يفتح /login أو /signup يُحوَّل إلى /dashboard.
@@ -52,6 +94,22 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  if (user && pathname.startsWith("/dashboard") && !LOCK_EXEMPT.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    const state = await teacherLockState(user.id);
+    if (state === "suspended") {
+      const target = request.nextUrl.clone();
+      target.pathname = "/suspended";
+      target.search = "";
+      return NextResponse.redirect(target);
+    }
+    if (state === "locked") {
+      const target = request.nextUrl.clone();
+      target.pathname = "/subscription";
+      target.search = "";
+      return NextResponse.redirect(target);
+    }
+  }
 
   const isOwnerLoginRoute = pathname === "/owner/login";
   const isPublicOwnerApi = pathname === "/api/owner/login";

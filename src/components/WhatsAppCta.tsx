@@ -17,10 +17,24 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
   // داخل لوحة المدرس لا معنى لدعوة اشتراك: المدرس هو من يُدفع له.
   const onDashboard = pathname?.startsWith("/dashboard") ?? false;
   const [visible, setVisible] = useState(false);
+  // بيختفي لما الفوتر يبان، فمش بيقف فوق أي محتوى في آخر الصفحة.
+  const [overFooter, setOverFooter] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setVisible(true), 600);
-    return () => clearTimeout(timer);
+    const footer = document.querySelector("footer");
+    let observer: IntersectionObserver | null = null;
+    if (footer && "IntersectionObserver" in window) {
+      observer = new IntersectionObserver(
+        (entries) => setOverFooter(entries.some((entry) => entry.isIntersecting)),
+        { rootMargin: "0px 0px -40px 0px" }
+      );
+      observer.observe(footer);
+    }
+    return () => {
+      clearTimeout(timer);
+      observer?.disconnect();
+    };
   }, []);
 
   const href = whatsappHref(resolved);
@@ -34,8 +48,8 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
       rel="noopener noreferrer"
       aria-label="تواصل معنا على واتساب للاشتراك"
       title="كلّمنا على واتساب"
-      className={`no-print fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-40 inline-flex h-12 w-12 items-center justify-center rounded-pill bg-whatsapp text-white shadow-pop transition-all duration-300 hover:bg-whatsapp-hover hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-whatsapp-deep sm:bottom-5 sm:left-5 sm:h-14 sm:w-14 ${
-        visible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
+      className={`no-print fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-40 inline-flex h-12 w-12 items-center justify-center rounded-pill bg-whatsapp text-white shadow-pop transition-all duration-300 hover:bg-whatsapp-hover hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-whatsapp-deep sm:bottom-4 sm:left-4 sm:h-12 sm:w-12 ${
+        visible && !overFooter ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
       }`}
     >
       <MessageCircle size={20} aria-hidden="true" />
