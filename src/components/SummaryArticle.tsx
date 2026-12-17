@@ -128,16 +128,14 @@ function splitFormula(value: string): { math: string; note: string } {
  */
 function FormulaLine({ value }: { value: string }) {
   const { math, note } = splitFormula(value);
+  // سطر واحد باتجاه عربي: المعادلة كتلة معزولة تبدأ من اليمين، والشرط بعدها
+  // شمالها. الاتجاه على السطر مش على الـ flex، عشان الترتيب ما يتقلبش مع المتصفح.
   return (
-    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <span dir="ltr" style={{ unicodeBidi: "isolate" }} className="font-latin text-sm text-ink">
+    <span dir="rtl" className="text-sm leading-7 text-ink">
+      <span dir="ltr" style={{ unicodeBidi: "isolate" }} className="font-latin">
         {math || value}
       </span>
-      {note ? (
-        <span dir="rtl" className="text-xs leading-6 text-ink-muted">
-          {note}
-        </span>
-      ) : null}
+      {note ? <span className="ms-2 text-xs text-ink-muted">{note}</span> : null}
     </span>
   );
 }
