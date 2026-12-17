@@ -6,8 +6,13 @@ import { allowRequest } from "@/lib/rate-limit";
 export const runtime = "nodejs";
 
 const DUE_LIMIT = 5;
-/** تباعد المراجعة: يوم عن كل إجابة صحيحة، بحد أقصى ٣٠ يومًا. */
-const MAX_SPACING_DAYS = 30;
+/**
+ * سلّم التباعد الثابت: يوم، ٣، ٧، ١٤، ٣٠. الطالب يصعد درجة مع كل إجابة صحيحة،
+ * وينزل درجة واحدة مع الخطأ، ويعود للدرجة الأولى فقط لو أخطأ مرتين متتاليتين.
+ * times_right = الدرجة التي وصل إليها (٠ إلى ٥)، times_wrong = أخطاء متتالية.
+ */
+const SPACING_LADDER_DAYS = [1, 3, 7, 14, 30] as const;
+const MAX_STEP = SPACING_LADDER_DAYS.length;
 
 const answerSchema = z.object({
   question_id: z.string().uuid(),
@@ -90,22 +95,26 @@ export async function POST(request: Request) {
   }
 
   const correct = parsed.data.chosen_index === row.correct_index;
+  const step = row.times_right ?? 0;
+  const consecutiveWrong = row.times_wrong ?? 0;
+
+  const nextStep = correct
+    ? Math.min(MAX_STEP, step + 1)
+    : consecutiveWrong > 0
+      ? 0
+      : Math.max(0, step - 1);
   const spacingDays = correct
-    ? Math.min(MAX_SPACING_DAYS, Math.max(1, (row.times_right ?? 0) + 1))
+    ? SPACING_LADDER_DAYS[Math.max(0, nextStep - 1)]
     : 0;
   const nextSeen = new Date(Date.now() + spacingDays * 24 * 60 * 60 * 1000);
 
   await admin
     .from("student_mistakes")
-    .update(
-      correct
-        ? { times_right: (row.times_right ?? 0) + 1, last_seen_at: nextSeen.toISOString() }
-        : {
-            times_wrong: (row.times_wrong ?? 0) + 1,
-            times_right: 0,
-            last_seen_at: new Date().toISOString(),
-          }
-    )
+    .update({
+      times_right: nextStep,
+      times_wrong: correct ? 0 : consecutiveWrong + 1,
+      last_seen_at: nextSeen.toISOString(),
+    })
     .eq("id", row.id)
     .eq("user_id", student.userId);
 

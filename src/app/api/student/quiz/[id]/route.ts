@@ -204,7 +204,7 @@ export async function POST(
       const hashes = rows.map((row) => row.question_hash);
       const { data: existingRows } = await admin
         .from("student_mistakes")
-        .select("id, question_hash, times_wrong")
+        .select("id, question_hash, times_right, times_wrong")
         .eq("user_id", student.userId)
         .in("question_hash", hashes);
       const existingByHash = new Map(
@@ -224,7 +224,11 @@ export async function POST(
             .from("student_mistakes")
             .update({
               times_wrong: (existing?.times_wrong ?? 0) + 1,
-              times_right: 0,
+              // خطأ في كويز جديد: ينزل درجة واحدة، وللدرجة الأولى فقط لو تكرر الخطأ.
+              times_right:
+                (existing?.times_wrong ?? 0) > 0
+                  ? 0
+                  : Math.max(0, (existing?.times_right ?? 0) - 1),
               last_wrong_at: nowIso,
               last_seen_at: nowIso,
             })
