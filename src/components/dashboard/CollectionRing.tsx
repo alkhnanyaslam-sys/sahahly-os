@@ -52,7 +52,7 @@ export default function CollectionRing({
         <div className="min-w-0">
           <p className="text-2xl font-bold text-ink">{formatEGP(collected)}</p>
           <p className="mt-1 text-xs leading-6 text-ink-muted">
-            محصّل هذا الشهر من {toArabicDigits(paidCount)} طالب سدّدوا بالكامل
+            محصّل هذا الشهر من {toArabicDigits(paidCount)} {paidCount <= 10 ? "طلاب" : "طالبًا"} سدّدوا بالكامل
             {partialCount > 0 ? `، و${toArabicDigits(partialCount)} سداد جزئي` : ""}
             {unpaidCount > 0 ? `، و${toArabicDigits(unpaidCount)} لسه ما دفعوا حاجة` : ""}.
           </p>

@@ -1,5 +1,7 @@
 "use client";
 
+import { countPhrase, QUESTIONS } from "@/lib/arabic-count";
+
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -211,7 +213,7 @@ export default function NewQuizPage() {
                 >
                   {COUNTS.map((n) => (
                     <option key={n} value={n}>
-                      {n} سؤال
+                      {countPhrase(n, QUESTIONS)}
                     </option>
                   ))}
                 </select>

@@ -1,5 +1,7 @@
 "use client";
 
+import { countPhrase, QUESTIONS } from "@/lib/arabic-count";
+
 import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -275,7 +277,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             {toArabicDigits(result.score)} من {toArabicDigits(result.mcq_total ?? result.total)} إجابة
             اختيار من متعدد
             {result.total > (result.mcq_total ?? result.total)
-              ? ` · و${toArabicDigits(result.total - (result.mcq_total ?? result.total))} سؤال مكتوب تقيّمه بنفسك`
+              ? ` · و${countPhrase(result.total - (result.mcq_total ?? result.total), QUESTIONS)} مكتوب تقيّمه بنفسك`
               : ""}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -538,7 +540,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
               const missing = questions.length - answered;
               if (
                 missing > 0 &&
-                !window.confirm(`لم تجب عن ${missing} سؤال. هل تريد التسليم؟`)
+                !window.confirm(`لم تجب عن ${countPhrase(missing, QUESTIONS)}. هل تريد التسليم؟`)
               ) {
                 return;
               }

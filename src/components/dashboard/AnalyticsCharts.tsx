@@ -1,5 +1,7 @@
 "use client";
 
+import { countPhrase, PAPERS, STUDENTS } from "@/lib/arabic-count";
+
 import { useRouter } from "next/navigation";
 import {
   Bar,
@@ -52,8 +54,80 @@ const SKY_300 = "#7DD3FC";
 const GRID = "#E2E8F0";
 const AXIS = "#64748B";
 
-function shorten(text: string, max = 14): string {
-  return text.length > max ? `${text.slice(0, max)}…` : text;
+/**
+ * تقسيم الاسم على سطرين بدل قصّه بـ«…»: عنوان الواجب واسم الدرس
+ * أطول من إنهم يفضلوا كلمة ناقصة على المحور.
+ */
+function wrapLines(text: string, perLine: number, maxLines = 2): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word;
+    if (!current || next.length <= perLine) {
+      current = next;
+      continue;
+    }
+    lines.push(current);
+    current = word;
+  }
+  if (current) lines.push(current);
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  kept[maxLines - 1] = `${kept[maxLines - 1]}…`;
+  return kept;
+}
+
+interface TickProps {
+  x?: number;
+  y?: number;
+  payload?: { value?: string | number };
+  perLine?: number;
+}
+
+/** تسمية محور أفقي: سطرين تحت النقطة. */
+function AxisTickX({ x = 0, y = 0, payload, perLine = 26 }: TickProps) {
+  const lines = wrapLines(String(payload?.value ?? ""), perLine);
+  return (
+    <g transform={`translate(${x},${y})`}>
+      {lines.map((line, index) => (
+        <text
+          key={index}
+          x={0}
+          y={0}
+          dy={13 + index * 13}
+          textAnchor="middle"
+          fill={AXIS}
+          fontSize={11}
+        >
+          {line}
+        </text>
+      ))}
+    </g>
+  );
+}
+
+/** تسمية محور رأسي: سطرين جنب العمود، محاذاة لليمين. */
+function AxisTickY({ x = 0, y = 0, payload, perLine = 22 }: TickProps) {
+  const lines = wrapLines(String(payload?.value ?? ""), perLine);
+  const offset = lines.length > 1 ? -6 : 0;
+  return (
+    <g transform={`translate(${x},${y})`}>
+      {lines.map((line, index) => (
+        <text
+          key={index}
+          x={-4}
+          y={0}
+          dy={4 + offset + index * 13}
+          textAnchor="end"
+          fill={AXIS}
+          fontSize={11}
+        >
+          {line}
+        </text>
+      ))}
+    </g>
+  );
 }
 
 export default function AnalyticsCharts({
@@ -70,14 +144,14 @@ export default function AnalyticsCharts({
   const lineData = averages
     .filter((point) => point.average_percent !== null)
     .map((point) => ({
-      name: shorten(point.title),
+      name: point.title,
       fullTitle: point.title,
       average: point.average_percent as number,
       submissions: point.submissions,
     }));
 
   const topicData = weakTopics.slice(0, 8).map((topic) => ({
-    name: shorten(topic.topic, 18),
+    name: topic.topic,
     fullName: topic.topic,
     wrong: topic.wrong_percent,
   }));
@@ -95,7 +169,13 @@ export default function AnalyticsCharts({
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={lineData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
                 <CartesianGrid stroke={GRID} strokeDasharray="3 3" />
-                <XAxis dataKey="name" tick={{ fill: AXIS, fontSize: 12 }} stroke={GRID} />
+                <XAxis
+                  dataKey="name"
+                  tick={<AxisTickX perLine={26} />}
+                  height={52}
+                  interval={0}
+                  stroke={GRID}
+                />
                 <YAxis
                   domain={[0, 100]}
                   unit="٪"
@@ -132,7 +212,7 @@ export default function AnalyticsCharts({
           <div>
             <h2 className="text-lg font-bold text-ink">نقاط الضعف في: {selectedTitle}</h2>
             <p className="mt-1 text-sm text-ink-muted">
-              محسوبة من {formatNumber(approvedCount)} ورقة معتمدة.
+              محسوبة من {countPhrase(approvedCount, PAPERS)} معتمدة.
             </p>
           </div>
           <div>
@@ -183,8 +263,8 @@ export default function AnalyticsCharts({
                       <YAxis
                         type="category"
                         dataKey="name"
-                        width={110}
-                        tick={{ fill: AXIS, fontSize: 12 }}
+                        width={190}
+                        tick={<AxisTickY perLine={24} />}
                         stroke={GRID}
                       />
                       <Tooltip
@@ -234,9 +314,10 @@ export default function AnalyticsCharts({
                           ) : null}
                         </p>
                         <p className="text-sm text-ink-soft">
-                          أخطأ فيه {formatNumber(question.wrong)} من{" "}
-                          {formatNumber(question.total)} طالب (
-                          {formatPercentValue(question.wrong_percent)})
+                          {question.total === 1
+                            ? "أخطأ فيه الطالب الوحيد"
+                            : `أخطأ فيه ${formatNumber(question.wrong)} من ${countPhrase(question.total, STUDENTS)}`}{" "}
+                          ({formatPercentValue(question.wrong_percent)})
                         </p>
                       </div>
                     </li>

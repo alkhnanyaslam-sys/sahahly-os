@@ -1,5 +1,7 @@
 "use client";
 
+import { countPhrase, FILES } from "@/lib/arabic-count";
+
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {AlertCircle, CheckCircle2, FileText, ImagePlus, Loader2, Trash2, UploadCloud} from "lucide-react";
@@ -158,7 +160,7 @@ export default function SubmitPage() {
 
     const merged = [...files, ...picked];
     if (merged.length > MAX_FILES) {
-      setError(`الحد الأقصى ${MAX_FILES} ملفًا لكل تسليم.`);
+      setError(`الحد الأقصى ${countPhrase(MAX_FILES, FILES)} لكل تسليم.`);
       return;
     }
     setFiles(merged);

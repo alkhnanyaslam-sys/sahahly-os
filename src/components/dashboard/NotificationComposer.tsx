@@ -1,5 +1,7 @@
 "use client";
 
+import { countPhrase, STUDENTS } from "@/lib/arabic-count";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BellPlus, Check, Copy, ExternalLink, Loader2, MessageCircle } from "lucide-react";
@@ -164,7 +166,7 @@ export default function NotificationComposer({
               >
                 <span className="text-sm font-bold">كل الطلبة</span>
                 <span className="rounded-pill bg-white px-2 py-0.5 text-xs font-bold text-sky-800">
-                  {studentCount} طالب
+                  {countPhrase(studentCount, STUDENTS)}
                 </span>
               </button>
               <button
@@ -210,7 +212,7 @@ export default function NotificationComposer({
               className="btn-primary px-5 py-2.5"
             >
               {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <BellPlus size={16} aria-hidden="true" />}
-              {audience === "all" ? `ابعت لـ ${studentCount} طالب` : "ابعت للمجموعة"}
+              {audience === "all" ? `ابعت لـ ${countPhrase(studentCount, STUDENTS)}` : "ابعت للمجموعة"}
             </button>
           </div>
           {error ? <p role="alert" className="text-xs font-semibold text-danger-700">{error}</p> : null}

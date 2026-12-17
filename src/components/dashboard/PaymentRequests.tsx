@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Link2, Send, Wallet, X } from "lucide-react";
 import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
+import { countPhrase, STUDENTS } from "@/lib/arabic-count";
 import { paymentDraft } from "@/lib/whatsapp-link";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 
@@ -61,6 +62,14 @@ async function readError(response: Response, fallback: string): Promise<string> 
   }
 }
 
+export interface MonthSummary {
+  month: string;
+  paid: number;
+  partial: number;
+  unpaid: number;
+  total: number;
+}
+
 export default function PaymentRequests({
   students,
   defaultMonth,
@@ -69,6 +78,7 @@ export default function PaymentRequests({
   rows,
   counts,
   transfer,
+  summary,
 }: {
   students: PickerStudent[];
   defaultMonth: string;
@@ -77,6 +87,8 @@ export default function PaymentRequests({
   rows: PaymentRequestRow[];
   counts: { awaiting: number; review: number; settled: number; total: number };
   transfer: { number: string; wallet: string };
+  /** حالة السداد الفعلية للشهر، من نفس جدول المدفوعات اللي لوحة التحكم بتقرأ منه. */
+  summary: MonthSummary;
 }) {
   const router = useRouter();
   const [studentId, setStudentId] = useState(students[0]?.id ?? "");
@@ -196,6 +208,41 @@ export default function PaymentRequests({
 
   return (
     <>
+      <section className="card overflow-hidden" aria-label="حالة السداد">
+        <div className="border-b border-line px-5 py-4">
+          <h2 className="text-lg font-bold text-ink">
+            حالة السداد — {formatMonthLabel(summary.month)}
+          </h2>
+          <p className="mt-1 max-w-2xl text-xs leading-6 text-ink-muted">
+            نفس أرقام لوحة التحكم: الطالب اللي سدّد بالكامل، واللي دفع جزء، واللي لسه ما دفعش.
+          </p>
+        </div>
+        <dl className="grid grid-cols-2 gap-3 px-5 py-4 sm:grid-cols-4">
+          <div className="rounded-xl bg-surface-muted px-3 py-2">
+            <dt className="text-xs font-semibold text-ink-soft">مدفوع بالكامل</dt>
+            <dd className="mt-0.5 text-base font-bold text-ink">
+              {countPhrase(summary.paid, STUDENTS)}
+            </dd>
+          </div>
+          <div className="rounded-xl bg-surface-muted px-3 py-2">
+            <dt className="text-xs font-semibold text-ink-soft">دفع جزء</dt>
+            <dd className="mt-0.5 text-base font-bold text-ink">
+              {countPhrase(summary.partial, STUDENTS)}
+            </dd>
+          </div>
+          <div className="rounded-xl bg-surface-muted px-3 py-2">
+            <dt className="text-xs font-semibold text-ink-soft">لسه ما دفعش</dt>
+            <dd className="mt-0.5 text-base font-bold text-ink">
+              {countPhrase(summary.unpaid, STUDENTS)}
+            </dd>
+          </div>
+          <div className="rounded-xl bg-surface-muted px-3 py-2">
+            <dt className="text-xs font-semibold text-ink-soft">المحصّل هذا الشهر</dt>
+            <dd className="mt-0.5 text-base font-bold text-ink">{formatEGP(summary.total)}</dd>
+          </div>
+        </dl>
+      </section>
+
       <section className="card overflow-hidden">
         <div className="border-b border-line px-5 py-4">
           <h2 className="text-lg font-bold text-ink">طلب دفع جديد</h2>

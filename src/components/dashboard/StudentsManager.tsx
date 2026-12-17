@@ -1,5 +1,7 @@
 "use client";
 
+import { countPhrase, STUDENTS } from "@/lib/arabic-count";
+
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, Pencil, Plus, Printer, Search, Trash2, UserX, Wallet, X, Users } from "lucide-react";
@@ -712,7 +714,7 @@ export default function StudentsManager({
           icon={Users}
           label="الطلاب النشطون"
           value={toArabicDigits(summary.active)}
-          caption={`من ${toArabicDigits(students.length)} طالب مسجّل`}
+          caption={`من ${countPhrase(students.length, STUDENTS)} مسجّل`}
           tint="sky"
         />
         <KpiCard
@@ -762,7 +764,7 @@ export default function StudentsManager({
                   <p className="text-xs text-ink-muted">
                     {group.grade_level}
                     {group.schedule_info ? ` · ${group.schedule_info}` : ""}
-                    {` · ${toArabicDigits(countsByGroup.get(group.id) ?? 0)} طالب`}
+                    {` · ${countPhrase(countsByGroup.get(group.id) ?? 0, STUDENTS)}`}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

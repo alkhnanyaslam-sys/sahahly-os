@@ -55,7 +55,8 @@ export default async function PaymentsPage() {
   const auth = await requirePermission("payments.manage");
   const admin = createAdminClient();
 
-  const [studentsResult, requestsResult, accountsResult] = await Promise.all([
+  const month = currentMonthKey();
+  const [studentsResult, requestsResult, accountsResult, monthPaymentsResult] = await Promise.all([
     admin
       .from("students")
       .select("id, name, student_code, is_active, portal_user_id, student_phone, parent_phone")
@@ -76,6 +77,12 @@ export default async function PaymentsPage() {
       .select("user_id, full_name, whatsapp")
       .order("full_name", { ascending: true })
       .limit(500),
+    // نفس مصدر لوحة التحكم: صفوف الشهر الحالي كلها، مش طلبات الدفع بس.
+    admin
+      .from("payments")
+      .select("student_id, amount, status")
+      .eq("teacher_id", auth.teacherId)
+      .eq("month", month),
   ]);
 
   const students = (studentsResult.data ?? []) as RosterStudent[];
@@ -91,6 +98,30 @@ export default async function PaymentsPage() {
   };
   const studentById = new Map(students.map((student) => [student.id, student]));
   const requests = (requestsResult.data ?? []) as PaymentRow[];
+
+  // تعريف واحد للمتأخرات زي لوحة التحكم: طالب نشط ليس له سداد كامل هذا الشهر.
+  const monthPayments = (monthPaymentsResult.data ?? []) as {
+    student_id: string;
+    amount: number;
+    status: string;
+  }[];
+  const activeIds = students.filter((student) => student.is_active).map((student) => student.id);
+  const fullyPaid = new Set(
+    monthPayments.filter((row) => row.status === "paid").map((row) => row.student_id)
+  );
+  const partial = new Set(
+    monthPayments.filter((row) => row.status === "partial").map((row) => row.student_id)
+  );
+  const owing = activeIds.filter((id) => !fullyPaid.has(id)).length;
+  const summary = {
+    month,
+    paid: activeIds.length - owing,
+    partial: partial.size,
+    unpaid: Math.max(0, owing - partial.size),
+    total: monthPayments
+      .filter((row) => row.status === "paid" || row.status === "partial")
+      .reduce((sum, row) => sum + Number(row.amount ?? 0), 0),
+  };
 
   const accounts: PortalAccount[] = (accountsResult.data ?? []).map((row) => ({
     id: row.user_id as string,
@@ -166,6 +197,7 @@ export default async function PaymentsPage() {
         accounts={accounts}
         rows={rows}
         counts={counts}
+        summary={summary}
         transfer={transfer}
       />
     </div>

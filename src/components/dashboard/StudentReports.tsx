@@ -1,5 +1,7 @@
 "use client";
 
+import { countPhrase, STUDENTS } from "@/lib/arabic-count";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -99,7 +101,7 @@ export default function StudentReports({
           </div>
           <div className="flex items-center gap-3">
             <p className="text-xs text-ink-muted">
-              {formatNumber(filteredRows.length)} من {formatNumber(rows.length)} طالب · {currentMonthLabel}
+              {formatNumber(filteredRows.length)} من {countPhrase(rows.length, STUDENTS)} · {currentMonthLabel}
             </p>
             <button type="button" onClick={() => window.print()} className="btn-secondary no-print shrink-0">
               <Printer size={16} aria-hidden="true" />

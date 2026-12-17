@@ -1,3 +1,4 @@
+import { countPhrase, STUDENTS } from "@/lib/arabic-count";
 import Link from "next/link";
 import { ClipboardCheck, GraduationCap, Users, Wallet } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
@@ -201,7 +202,7 @@ export default async function DashboardPage() {
             icon={Wallet}
             label="طلاب عليهم باقي"
             value={formatNumber(owingStudents)}
-            caption={`من ${formatNumber(studentsCount)} طالب نشط في ${formatMonthLabel(month)}`}
+            caption={`من ${countPhrase(studentsCount, STUDENTS)} في ${formatMonthLabel(month)}`}
             tint="emerald"
             state={owingStudents > 0 ? "wait" : "ok"}
             stateLabel={
