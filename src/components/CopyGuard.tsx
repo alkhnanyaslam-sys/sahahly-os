@@ -61,12 +61,23 @@ export default function CopyGuard() {
       if (event.target instanceof HTMLImageElement) event.preventDefault();
     };
 
+    // الصور ما تتسحبش بره الصفحة، سواء بالسحب أو من قائمة المتصفح.
+    const hardenImages = () => {
+      document.querySelectorAll("img").forEach((image) => {
+        image.draggable = false;
+      });
+    };
+    hardenImages();
+    const observer = new MutationObserver(hardenImages);
+    observer.observe(document.body, { childList: true, subtree: true });
+
     document.addEventListener("contextmenu", onContextMenu);
     document.addEventListener("copy", onCopyOrCut);
     document.addEventListener("cut", onCopyOrCut);
     document.addEventListener("dragstart", blockDrag);
 
     return () => {
+      observer.disconnect();
       document.removeEventListener("contextmenu", onContextMenu);
       document.removeEventListener("copy", onCopyOrCut);
       document.removeEventListener("cut", onCopyOrCut);
