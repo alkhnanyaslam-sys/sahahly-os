@@ -311,3 +311,23 @@ html.dark .bg-warning-100 {
     page-break-inside: avoid;
   }
     }
+
+/* مانع النسخ على الصفحات العامة وصفحات الطالب فقط (data-copy-guard تُضاف من المكوّن).
+   مش حماية: النص لسه نص حقيقي، ومصدر الصفحة مفتوح لأي حد. */
+html[data-copy-guard="on"] body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html[data-copy-guard="on"] body input,
+html[data-copy-guard="on"] body textarea,
+html[data-copy-guard="on"] body select,
+html[data-copy-guard="on"] body [contenteditable="true"],
+html[data-copy-guard="on"] body [data-copyable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+html[data-copy-guard="on"] img {
+  -webkit-user-drag: none;
+}

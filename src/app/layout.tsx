@@ -3,6 +3,7 @@ import { Cairo, Inter } from "next/font/google";
 import "./globals.css";
 import ChromeGate from "@/components/ChromeGate";
 import { siteConfig } from "@/config/site";
+import CopyGuard from "@/components/CopyGuard";
 
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
@@ -70,6 +71,7 @@ export default function RootLayout({
         />
       </head>
       <body className="flex min-h-screen flex-col bg-surface-muted text-ink">
+        <CopyGuard />
         <ChromeGate>{children}</ChromeGate>
       </body>
     </html>
