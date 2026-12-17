@@ -97,19 +97,21 @@ export default function StudentReports({
         </div>
 
         <FilterBar columns={4} className="no-print bg-surface-muted">
-          <div className="relative md:col-span-2">
-            <label htmlFor="report-search" className="sr-only">
-              ابحث باسم الطالب أو الكود
+          <div className="md:col-span-2">
+            <label htmlFor="report-search" className="text-xs font-semibold text-ink-soft">
+              بحث
+              <span className="relative mt-1 block">
+                <Search size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+                <input
+                  id="report-search"
+                  className="input w-full pr-9"
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="ابحث باسم الطالب أو الكود"
+                />
+              </span>
             </label>
-            <Search size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-            <input
-              id="report-search"
-              className="input pr-9"
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="ابحث باسم الطالب أو الكود"
-            />
           </div>
           <form action="/dashboard/reports" method="get" className="flex items-end gap-2 md:col-span-2">
             <label htmlFor="report-month" className="flex-1 text-xs font-semibold text-ink-soft">
