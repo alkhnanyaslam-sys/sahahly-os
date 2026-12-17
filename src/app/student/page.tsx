@@ -8,6 +8,7 @@ import { trialSentence, trialState } from "@/lib/student-trial";
 import { formatDateTimeAr, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
 import { subjectLabel } from "@/lib/utils";
+import StudentBell from "@/components/student/StudentBell";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +71,10 @@ export default async function StudentHomePage() {
             <p className="text-sm text-ink-muted">جاهز لكويز جديد اليوم؟</p>
           </div>
         </div>
-        <StudentSignOut />
+        <div className="flex items-center gap-2">
+          <StudentBell userId={student.userId} />
+          <StudentSignOut />
+        </div>
       </header>
 
       <div

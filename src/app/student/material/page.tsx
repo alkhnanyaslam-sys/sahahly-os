@@ -7,6 +7,7 @@ import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
 import MaterialUpload from "@/components/students/MaterialUpload";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
+import StudentBell from "@/components/student/StudentBell";
 
 export const metadata: Metadata = { title: "موادي" };
 export const dynamic = "force-dynamic";
@@ -41,7 +42,10 @@ export default async function MaterialPage() {
             PDF من المدرس أو من نوتك. لو الملف صور ممسوحة مش واضحة، هنقولك بصراحة بدل ما نطلع ملخصًا غلط.
           </p>
         </div>
-        <StudentSignOut />
+        <div className="flex items-center gap-2">
+          <StudentBell userId={student.userId} />
+          <StudentSignOut />
+        </div>
       </header>
 
       <StudentSections variant="bar" />

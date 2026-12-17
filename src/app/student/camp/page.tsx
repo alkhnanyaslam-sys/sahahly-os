@@ -9,6 +9,7 @@ import ExamDateForm from "@/components/students/ExamDateForm";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
 import { subjectLabel } from "@/lib/utils";
+import StudentBell from "@/components/student/StudentBell";
 
 export const metadata: Metadata = { title: "المعسكر" };
 export const dynamic = "force-dynamic";
@@ -92,7 +93,10 @@ export default async function CampPage() {
             خطتك لحد الامتحان
           </h1>
         </div>
-        <StudentSignOut />
+        <div className="flex items-center gap-2">
+          <StudentBell userId={student.userId} />
+          <StudentSignOut />
+        </div>
       </header>
 
       <StudentSections variant="bar" />

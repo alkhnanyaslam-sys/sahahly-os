@@ -251,6 +251,22 @@ type TableDef<Row, Required extends keyof Row = never> = {
   Relationships: [];
 };
 
+export interface Notification {
+  id?: string;
+  teacher_id: string;
+  title: string;
+  body: string;
+  audience: "all" | "group";
+  group_id?: string | null;
+  created_at?: string;
+}
+
+export interface NotificationRead {
+  notification_id: string;
+  user_id: string;
+  read_at?: string;
+}
+
 export interface StudentExamDate {
   user_id: string;
   subject: string;
@@ -330,6 +346,11 @@ export interface Database {
         Payment,
         "teacher_id" | "student_id" | "month" | "amount" | "status"
       >;
+      notifications: TableDef<
+        Notification,
+        "teacher_id" | "title" | "body"
+      >;
+      notification_reads: TableDef<NotificationRead, "notification_id" | "user_id">;
       whatsapp_logs: TableDef<
         WhatsAppLog,
         "teacher_id" | "recipient_phone" | "message_type" | "payload"

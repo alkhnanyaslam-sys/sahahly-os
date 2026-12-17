@@ -7,6 +7,7 @@ import { formatDateAr, formatScore, subjectLabel, dueReviewSentence } from "@/li
 import ReviewCard from "@/components/students/ReviewCard";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
+import StudentBell from "@/components/student/StudentBell";
 
 export const metadata: Metadata = { title: "النهاردة" };
 export const dynamic = "force-dynamic";
@@ -51,7 +52,10 @@ export default async function StudentTodayPage() {
             أهلًا يا {student.fullName.split(" ")[0]}
           </h1>
         </div>
-        <StudentSignOut />
+        <div className="flex items-center gap-2">
+          <StudentBell userId={student.userId} />
+          <StudentSignOut />
+        </div>
       </header>
 
       <StudentSections variant="bar" />

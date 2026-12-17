@@ -11,6 +11,7 @@ import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import { studentDraft } from "@/lib/whatsapp-link";
 import StudentSections from "@/components/student/StudentSections";
 import { subscriptionPriceSentence, trialSentence, trialState } from "@/lib/student-trial";
+import StudentBell from "@/components/student/StudentBell";
 
 export const metadata: Metadata = { title: "المدفوعات" };
 
@@ -124,7 +125,10 @@ export default async function StudentPaymentsPage() {
           <p className="text-xs font-semibold text-ink-muted">حسابك</p>
           <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">المدفوعات</h1>
         </div>
-        <StudentSignOut />
+        <div className="flex items-center gap-2">
+          <StudentBell userId={student.userId} />
+          <StudentSignOut />
+        </div>
       </header>
 
       <StudentSections variant="bar" />
