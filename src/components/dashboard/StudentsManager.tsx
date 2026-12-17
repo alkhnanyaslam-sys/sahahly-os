@@ -723,12 +723,12 @@ export default function StudentsManager({
           tint="emerald"
           state={summary.unpaid > 0 ? "wait" : "ok"}
           stateLabel={
-            summary.unpaid > 0 ? `${toArabicDigits(summary.unpaid)} لسه ما دفعوش` : "الكل سدّد"
+            summary.unpaid > 0 ? `${toArabicDigits(summary.unpaid)} عليهم باقي` : "الكل سدّد"
           }
         />
         <KpiCard
           icon={AlertCircle}
-          label="لم يسدّدوا بعد"
+          label="عليهم باقي"
           value={toArabicDigits(summary.unpaid)}
           caption={`في ${formatMonthLabel(month)}`}
           tint="amber"

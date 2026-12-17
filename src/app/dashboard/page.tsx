@@ -40,17 +40,16 @@ export default async function DashboardPage() {
     canSeeStudents
       ? admin
           .from("students")
-          .select("id", { count: "exact", head: true })
+          .select("id")
           .eq("teacher_id", teacherId)
           .eq("is_active", true)
       : Promise.resolve(null),
     canSeePayments
       ? admin
           .from("payments")
-          .select("amount, status")
+          .select("student_id, amount, status")
           .eq("teacher_id", teacherId)
           .eq("month", month)
-          .in("status", ["paid", "partial"])
       : Promise.resolve(null),
   ]);
 
@@ -85,17 +84,27 @@ export default async function DashboardPage() {
       : Promise.resolve({ data: null }),
   ]);
 
-  const studentsCount = activeStudents?.count ?? 0;
+  const activeIds = (activeStudents?.data ?? []).map((row) => row.id as string);
+  const studentsCount = activeIds.length;
   const pendingCount = pendingReview?.count ?? 0;
-  const monthlyTotal = (payments?.data ?? []).reduce(
-    (sum, row) => sum + Number(row.amount),
-    0
-  );
-  const allPayments = (payments?.data ?? []) as { amount: number; status: string }[];
+  const allPayments = (payments?.data ?? []) as {
+    student_id: string;
+    amount: number;
+    status: string;
+  }[];
+  // المحصّل فعليًا: ما دُفع كاملًا أو جزئيًا.
+  const monthlyTotal = allPayments
+    .filter((row) => row.status === "paid" || row.status === "partial")
+    .reduce((sum, row) => sum + Number(row.amount), 0);
   const paidRows = allPayments.filter((row) => row.status === "paid").length;
   const partialRows = allPayments.filter((row) => row.status === "partial").length;
-  const unpaidRows = allPayments.filter((row) => row.status === "unpaid").length;
   const paymentRows = allPayments.length;
+  // تعريف واحد للمتأخرات في كل الشاشات: طالب نشط ليس له سداد كامل هذا الشهر،
+  // سواء دفع جزءًا أو لم يُسجَّل له سجل بعد.
+  const fullyPaidStudents = new Set(
+    allPayments.filter((row) => row.status === "paid").map((row) => row.student_id)
+  );
+  const owingStudents = activeIds.filter((id) => !fullyPaidStudents.has(id)).length;
 
   const scores = (latestScores?.data ?? [])
     .map((row) => row.final_score)
@@ -184,15 +193,15 @@ export default async function DashboardPage() {
         {canSeePayments ? (
           <KpiCard
             icon={Wallet}
-            label="طلاب عليهم متأخرات"
-            value={formatNumber(unpaidRows + partialRows)}
-            caption={`من ${toArabicDigits(paymentRows)} سجل دفع في ${formatMonthLabel(month)}`}
+            label="طلاب عليهم باقي"
+            value={formatNumber(owingStudents)}
+            caption={`من ${formatNumber(studentsCount)} طالب نشط في ${formatMonthLabel(month)}`}
             tint="emerald"
-            state={unpaidRows + partialRows > 0 ? "wait" : "ok"}
+            state={owingStudents > 0 ? "wait" : "ok"}
             stateLabel={
-              unpaidRows + partialRows > 0
-                ? "محتاجين متابعة منك"
-                : "مفيش متأخرات الشهر ده"
+              owingStudents > 0
+                ? "لم يسدّدوا الشهر بالكامل"
+                : "الكل سدّد الشهر بالكامل"
             }
           />
         ) : null}
@@ -205,7 +214,7 @@ export default async function DashboardPage() {
             totalCount={paymentRows}
             collected={monthlyTotal}
             partialCount={partialRows}
-            unpaidCount={unpaidRows}
+            unpaidCount={owingStudents}
           />
         ) : null}
         {canSeeStudents ? <AttendanceTrend points={trendPoints} /> : null}
