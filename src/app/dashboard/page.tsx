@@ -138,7 +138,7 @@ export default async function DashboardPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-ink">أهلًا، {auth.name}</h1>
-          <p className="mt-1 text-sm text-ink-muted">نظرة سريعة على سنترك النهاردة.</p>
+          <p className="mt-1 text-sm text-ink-muted">نظرة سريعة على يومك.</p>
         </div>
         <p className="text-xs font-semibold text-ink-muted">{formatMonthLabel(month)}</p>
       </header>
@@ -157,7 +157,7 @@ export default async function DashboardPage() {
           <KpiCard
             icon={ClipboardCheck}
             label="أوراق بانتظار المراجعة"
-            value={String(pendingCount)}
+            value={toArabicDigits(pendingCount)}
             caption="مصححة بالذكاء الاصطناعي وتنتظر اعتمادك"
             tint="amber"
             state={pendingCount > 0 ? "wait" : "ok"}

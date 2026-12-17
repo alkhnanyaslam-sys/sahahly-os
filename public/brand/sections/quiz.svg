@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="كويز جديد">
+  <rect width="640" height="400" fill="#FFFFFF"/>
+  <circle cx="196" cy="120" r="96" fill="#ECF0FD"/>
+  <rect x="140" y="104" width="228" height="204" rx="18" fill="#FFFFFF" stroke="#B0C1F2" stroke-width="4"/>
+  <rect x="166" y="132" width="176" height="34" rx="9" fill="#ECF0FD" stroke="#B0C1F2" stroke-width="3"/>
+  <rect x="178" y="144" width="66" height="10" rx="5" fill="#B0C1F2"/>
+  <rect x="166" y="180" width="176" height="34" rx="9" fill="#2548B1"/>
+  <path d="M320 197 l7 8 13-15" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="178" y="192" width="90" height="10" rx="5" fill="#FFFFFF" opacity="0.85"/>
+  <rect x="166" y="228" width="176" height="34" rx="9" fill="#ECF0FD" stroke="#B0C1F2" stroke-width="3"/>
+  <rect x="178" y="240" width="66" height="10" rx="5" fill="#B0C1F2"/>
+  <rect x="166" y="272" width="176" height="34" rx="9" fill="#ECF0FD" stroke="#B0C1F2" stroke-width="3"/>
+  <rect x="178" y="284" width="90" height="10" rx="5" fill="#B0C1F2"/>
+  <circle cx="436" cy="112" r="44" fill="#FFFFFF" stroke="#2548B1" stroke-width="4"/>
+  <path d="M436 112V88M436 112l16 10" stroke="#2548B1" stroke-width="4" stroke-linecap="round"/>
+  <rect x="72" y="356" width="496" height="9" rx="4.5" fill="#B0C1F2"/>
+</svg>

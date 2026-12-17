@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="المدفوعات">
+  <rect width="640" height="400" fill="#FFFFFF"/>
+  <circle cx="196" cy="120" r="96" fill="#ECFDF8"/>
+  <path d="M176 74h156v214l-26-14-26 14-26-14-26 14-26-14-26 14z" fill="#FFFFFF" stroke="#25B182" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="200" y="120" width="104" height="10" rx="5.0" fill="None"/>
+  <rect x="200" y="152" width="72" height="10" rx="5.0" fill="#B0F2DC"/>
+  <rect x="200" y="182" width="92" height="10" rx="5.0" fill="#B0F2DC"/>
+  <rect x="200" y="220" width="112" height="12" rx="6" fill="#25B182"/>
+  <ellipse cx="416" cy="262" rx="58" ry="20" fill="#25B182" stroke="#25B182" stroke-width="4"/>
+  <ellipse cx="416" cy="232" rx="58" ry="20" fill="#FFFFFF" stroke="#25B182" stroke-width="4"/>
+  <ellipse cx="416" cy="202" rx="58" ry="20" fill="#FFFFFF" stroke="#25B182" stroke-width="4"/>
+  <rect x="72" y="356" width="496" height="9" rx="4.5" fill="#B0F2DC"/>
+</svg>

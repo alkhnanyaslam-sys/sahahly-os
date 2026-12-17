@@ -128,11 +128,16 @@ export function formatMonthLabel(monthKey: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
   if (!match) return monthKey;
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
-  return new Intl.DateTimeFormat(AR_LOCALE, {
+  // الشهر ثم السنة صراحةً: التنسيق الافتراضي قد يقلب الترتيب حسب المتصفح.
+  const monthName = new Intl.DateTimeFormat(AR_LOCALE, {
     month: "long",
+    timeZone: "UTC",
+  }).format(date);
+  const year = new Intl.DateTimeFormat(AR_LOCALE, {
     year: "numeric",
     timeZone: "UTC",
   }).format(date);
+  return `${monthName} ${year}`;
 }
 
 /** تاريخ قصير: ٢٠ ديسمبر */

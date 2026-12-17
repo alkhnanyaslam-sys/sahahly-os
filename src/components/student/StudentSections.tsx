@@ -13,13 +13,23 @@ import { cn } from "@/lib/utils";
  * وشريط رفيع في بقية صفحات الطالب.
  */
 
+/**
+ * لون لكل قسم: نفس التشبّع ونفس الإضاءة، فالستة يقرأون كعائلة واحدة،
+ * واللون ثابت في الشبكة والشريط وصفحة القسم نفسها.
+ */
 export const STUDENT_SECTIONS = [
-  { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك", icon: Sunrise },
-  { href: "/student/today#review", label: "أخطائي", hint: "راجع غلطاتك", icon: RotateCcw },
-  { href: "/student/material", label: "موادي", hint: "ملفاتك وملخصاتك", icon: FileText },
-  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر", icon: Wallet },
-  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان", icon: Tent },
-  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق", icon: PlayCircle },
+  { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك", icon: Sunrise,
+    color: { strong: "#B8701E", deep: "#8C5617", mid: "#F5CFA3", tint: "#FEF5EC" } },
+  { href: "/student/today#review", label: "أخطائي", hint: "راجع غلطاتك", icon: RotateCcw,
+    color: { strong: "#B81E2B", deep: "#8C1721", mid: "#F5A3AA", tint: "#FEECED" } },
+  { href: "/student/material", label: "موادي", hint: "ملفاتك وملخصاتك", icon: FileText,
+    color: { strong: "#1E85B8", deep: "#17658C", mid: "#A3DAF5", tint: "#ECF8FE" } },
+  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر", icon: Wallet,
+    color: { strong: "#1EB885", deep: "#178C65", mid: "#A3F5DA", tint: "#ECFEF8" } },
+  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان", icon: Tent,
+    color: { strong: "#921EB8", deep: "#6F178C", mid: "#E0A3F5", tint: "#F9ECFE" } },
+  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق", icon: PlayCircle,
+    color: { strong: "#1E45B8", deep: "#17348C", mid: "#A3B8F5", tint: "#ECF0FE" } },
 ] as const;
 
 function isActive(pathname: string, href: string): boolean {
@@ -51,12 +61,15 @@ export default function StudentSections({
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex min-h-11 items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition-colors",
-                    active
-                      ? "border-sky-200 bg-sky-50 text-sky-800"
-                      : "border-line bg-surface text-ink-soft hover:text-ink"
+                    active ? "" : "border-line bg-surface text-ink-soft hover:text-ink"
                   )}
+                  style={
+                    active
+                      ? { backgroundColor: section.color.tint, borderColor: section.color.mid, color: section.color.deep }
+                      : undefined
+                  }
                 >
-                  <Icon size={18} className={active ? "text-sky-600" : "text-ink-muted"} aria-hidden="true" />
+                  <Icon size={18} style={{ color: active ? section.color.strong : undefined }} className={active ? "" : "text-ink-muted"} aria-hidden="true" />
                   {section.label}
                 </Link>
               </li>
@@ -83,7 +96,14 @@ export default function StudentSections({
                   active ? "ring-1 ring-inset ring-sky-200" : "hover:bg-surface-muted"
                 )}
               >
-                <span className="flex size-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-100">
+                <span
+                  className="flex size-11 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: section.color.tint,
+                    color: section.color.strong,
+                    boxShadow: `inset 0 0 0 1px ${section.color.mid}`,
+                  }}
+                >
                   <Icon size={21} aria-hidden="true" />
                 </span>
                 <span className="text-sm font-bold leading-tight text-ink">{section.label}</span>
