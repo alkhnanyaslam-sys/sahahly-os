@@ -18,6 +18,9 @@ interface Row {
   source_kind: "file" | "text";
   source_label: string;
   content: unknown;
+  verified_quotes: number;
+  dropped_quotes: number;
+  source_short: boolean;
   created_at: string | null;
 }
 
@@ -28,7 +31,9 @@ export default async function TeacherSummaryPage({ params }: { params: Promise<{
 
   const { data } = await admin
     .from("teacher_summaries")
-    .select("id, subject, topic, kind, source_kind, source_label, content, created_at")
+    .select(
+      "id, subject, topic, kind, source_kind, source_label, content, verified_quotes, dropped_quotes, source_short, created_at"
+    )
     .eq("id", id)
     .eq("teacher_id", auth.teacherId)
     .maybeSingle();
@@ -57,6 +62,9 @@ export default async function TeacherSummaryPage({ params }: { params: Promise<{
             audience="teacher"
             sourceKind={row.source_kind}
             sourceLabel={row.source_label}
+            verifiedQuotes={row.verified_quotes}
+            droppedQuotes={row.dropped_quotes}
+            shortSource={row.source_short}
           />
         ) : (
           <div className="rounded-card border border-line bg-white p-6">

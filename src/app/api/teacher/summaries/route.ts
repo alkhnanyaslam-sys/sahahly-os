@@ -114,6 +114,8 @@ export async function POST(request: Request) {
         source_kind: sourceKind,
         source_label: sourceLabel,
         content: grounded.content as unknown as Record<string, unknown>,
+        verified_quotes: grounded.verified,
+        dropped_quotes: grounded.dropped,
         source_short:
           sourceKind === "text" &&
           (source_text ?? "").split(/\s+/).filter(Boolean).length < SHORT_SOURCE_WORDS,

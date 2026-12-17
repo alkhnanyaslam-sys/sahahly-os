@@ -97,8 +97,47 @@ export function parseSummaryContent(raw: unknown): SummaryContentShape | null {
 function Text({ value, className = "" }: { value: string; className?: string }) {
   const dir = bidi(value);
   return (
-    <span dir={dir.dir} className={`${dir.align} ${className}`}>
+    <span
+      dir={dir.dir}
+      // العزل على العنصر نفسه: النص اللاتيني أو الرياضي جوه جملة عربية
+      // بيتفرّق على المتصفح لو ورث اتجاه الفقرة، فالعلامات المحايدة (+ ½ =)
+      // بتقفز لآخر السطر وتبقى المعادلة غلط على الشاشة.
+      style={dir.dir === "ltr" ? { unicodeBidi: "isolate" } : undefined}
+      className={`${dir.align} ${className}`}
+    >
       {isolateNotation(value)}
+    </span>
+  );
+}
+
+const ARABIC_CHAR = /[\u0600-\u06FF]/;
+
+/** يفصل المعادلة عن شرطها العربي: «v = u + at» ثم «بشرط ثبوت التسارع». */
+function splitFormula(value: string): { math: string; note: string } {
+  const index = value.search(ARABIC_CHAR);
+  if (index <= 0) return { math: value.trim(), note: "" };
+  return {
+    math: value.slice(0, index).trim().replace(/[،,;؛]\s*$/, ""),
+    note: value.slice(index).trim(),
+  };
+}
+
+/**
+ * سطر قانون: المعادلة وحدة LTR معزولة، والشرط العربي كتلة RTL جنبها.
+ * من غير كده المعادلة بتتقطع على الشاشة ولو الـ HTML سليم.
+ */
+function FormulaLine({ value }: { value: string }) {
+  const { math, note } = splitFormula(value);
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+      <span dir="ltr" style={{ unicodeBidi: "isolate" }} className="font-latin text-sm text-ink">
+        {math || value}
+      </span>
+      {note ? (
+        <span dir="rtl" className="text-xs leading-6 text-ink-muted">
+          {note}
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -186,9 +225,12 @@ export default function SummaryArticle({
               <Text value={sourceLabel} />
             </span>
           </p>
-          {sourceKind === "material" && verifiedQuotes > 0 ? (
+          {verifiedQuotes > 0 ? (
             <p className="mt-1 text-xs text-ink-muted">
-              {toArabicDigits(verifiedQuotes)} اقتباس من الملف، متأكدين إنه موجود فيه حرفيًا.
+              {toArabicDigits(verifiedQuotes)}{" "}
+              {sourceKind === "text"
+                ? "اقتباس من النص، متأكدين إنه موجود فيه حرفيًا."
+                : "اقتباس من الملف، متأكدين إنه موجود فيه حرفيًا."}
             </p>
           ) : null}
           {droppedQuotes > 0 ? (
@@ -230,7 +272,8 @@ export default function SummaryArticle({
                 <blockquote className="mt-2 flex gap-2 rounded-lg border-r-4 border-sky-300 bg-sky-50/70 px-3 py-2 text-xs leading-6 text-sky-900">
                   <Quote size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
                   <span>
-                    من الملف: «<Text value={section.quote} />»
+                    {sourceKind === "text" ? "من النص اللي لصقته: «" : "من الملف: «"}
+                    <Text value={section.quote} />»
                   </span>
                 </blockquote>
               ) : null}
@@ -269,8 +312,8 @@ export default function SummaryArticle({
           <Heading>قوانين</Heading>
           <ul className="mt-2 space-y-1.5">
             {content.formulas.map((formula, index) => (
-              <li key={index} className="rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink">
-                <Text value={formula} />
+              <li key={index} className="rounded-lg bg-surface-muted px-3 py-2">
+                <FormulaLine value={formula} />
               </li>
             ))}
           </ul>
