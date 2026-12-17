@@ -35,6 +35,8 @@ interface RosterStudent {
   student_code: string;
   is_active: boolean;
   portal_user_id: string | null;
+  student_phone: string | null;
+  parent_phone: string | null;
 }
 
 /** شهور بالعربي حول الشهر الحالي، بدل حقل الشهر الإنجليزي الافتراضي. */
@@ -56,7 +58,7 @@ export default async function PaymentsPage() {
   const [studentsResult, requestsResult, accountsResult] = await Promise.all([
     admin
       .from("students")
-      .select("id, name, student_code, is_active, portal_user_id")
+      .select("id, name, student_code, is_active, portal_user_id, student_phone, parent_phone")
       .eq("teacher_id", auth.teacherId)
       .order("name", { ascending: true })
       .limit(2000),
@@ -77,6 +79,16 @@ export default async function PaymentsPage() {
   ]);
 
   const students = (studentsResult.data ?? []) as RosterStudent[];
+
+  const { data: teacher } = await admin
+    .from("teachers")
+    .select("payment_number, payment_wallet")
+    .eq("id", auth.teacherId)
+    .maybeSingle<{ payment_number: string | null; payment_wallet: string | null }>();
+  const transfer = {
+    number: (teacher?.payment_number ?? "").trim(),
+    wallet: (teacher?.payment_wallet ?? "").trim(),
+  };
   const studentById = new Map(students.map((student) => [student.id, student]));
   const requests = (requestsResult.data ?? []) as PaymentRow[];
 
@@ -109,6 +121,8 @@ export default async function PaymentsPage() {
       studentId: row.student_id,
       studentName: student?.name ?? "طالب محذوف",
       studentCode: student?.student_code ?? "",
+      parentPhone: student?.parent_phone ?? null,
+      studentPhone: student?.student_phone ?? null,
       month: row.month,
       amount: Number(row.amount ?? 0),
       status: row.status as PaymentRequestRow["status"],
@@ -152,6 +166,7 @@ export default async function PaymentsPage() {
         accounts={accounts}
         rows={rows}
         counts={counts}
+        transfer={transfer}
       />
     </div>
   );

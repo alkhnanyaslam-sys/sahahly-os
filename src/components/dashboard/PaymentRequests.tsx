@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Link2, Send, Wallet, X } from "lucide-react";
 import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
+import { paymentDraft } from "@/lib/whatsapp-link";
+import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 
 export interface PortalAccount {
   id: string;
@@ -16,6 +18,8 @@ export interface PaymentRequestRow {
   studentId: string;
   studentName: string;
   studentCode: string;
+  parentPhone: string | null;
+  studentPhone: string | null;
   month: string;
   amount: number;
   status: "paid" | "partial" | "unpaid";
@@ -64,6 +68,7 @@ export default function PaymentRequests({
   accounts,
   rows,
   counts,
+  transfer,
 }: {
   students: PickerStudent[];
   defaultMonth: string;
@@ -71,6 +76,7 @@ export default function PaymentRequests({
   accounts: PortalAccount[];
   rows: PaymentRequestRow[];
   counts: { awaiting: number; review: number; settled: number; total: number };
+  transfer: { number: string; wallet: string };
 }) {
   const router = useRouter();
   const [studentId, setStudentId] = useState(students[0]?.id ?? "");
@@ -382,31 +388,43 @@ export default function PaymentRequests({
                         ) : null}
                       </td>
                       <td>
-                        {state === "settled" ? (
-                          <span className="text-xs text-ink-muted">—</span>
-                        ) : (
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              className="btn-primary px-2.5 py-1.5"
-                              disabled={busy}
-                              onClick={() => decide(row, "settle")}
-                            >
-                              <Wallet size={14} aria-hidden="true" />
-                              تم الاستلام
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-secondary px-2.5 py-1.5"
-                              disabled={busy}
-                              onClick={() => decide(row, "cancel")}
-                              aria-label={`إلغاء طلب ${row.studentName}`}
-                            >
-                              <X size={14} aria-hidden="true" />
-                              إلغاء
-                            </button>
-                          </div>
-                        )}
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          <WhatsAppAction
+                            phone={row.parentPhone ?? row.studentPhone}
+                            compact
+                            message={paymentDraft({
+                              studentName: row.studentName,
+                              monthLabel: formatMonthLabel(row.month),
+                              amountLabel: formatEGP(row.amount),
+                              transferNumber: transfer.number,
+                              wallet: transfer.wallet,
+                              studentCode: row.studentCode,
+                            })}
+                          />
+                          {state === "settled" ? null : (
+                            <>
+                              <button
+                                type="button"
+                                className="btn-primary px-2.5 py-1.5"
+                                disabled={busy}
+                                onClick={() => decide(row, "settle")}
+                              >
+                                <Wallet size={14} aria-hidden="true" />
+                                تم الاستلام
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-secondary px-2.5 py-1.5"
+                                disabled={busy}
+                                onClick={() => decide(row, "cancel")}
+                                aria-label={`إلغاء طلب ${row.studentName}`}
+                              >
+                                <X size={14} aria-hidden="true" />
+                                إلغاء
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

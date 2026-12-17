@@ -1,0 +1,51 @@
+import { MessageCircle } from "lucide-react";
+import { whatsappUrl } from "@/lib/whatsapp-link";
+
+/**
+ * إجراء واتساب واحد: رابط جاهز لو الرقم صالح، وزر معطّل بسبب واضح لو مش صالح.
+ * مفيش أي إرسال من الموقع: الرابط بيفتح واتساب على نص مكتوب.
+ */
+export default function WhatsAppAction({
+  phone,
+  message,
+  label = "واتساب",
+  reason = "مفيش رقم واتساب صالح لولي الأمر",
+  compact = false,
+}: {
+  phone: string | null | undefined;
+  message: string;
+  label?: string;
+  reason?: string;
+  compact?: boolean;
+}) {
+  const href = whatsappUrl(phone, message);
+
+  if (!href) {
+    return (
+      <span
+        className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink-muted opacity-60"
+        title={reason}
+        aria-disabled="true"
+      >
+        <MessageCircle size={14} aria-hidden="true" />
+        {label}
+      </span>
+    );
+  }
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={
+        compact
+          ? "inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+          : "inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
+      }
+    >
+      <MessageCircle size={compact ? 14 : 16} aria-hidden="true" />
+      {label}
+    </a>
+  );
+}

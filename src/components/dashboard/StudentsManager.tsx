@@ -7,6 +7,8 @@ import { cn, formatEGP, formatMonthLabel, toArabicDigits } from "@/lib/utils";
 import type { PaymentStatus } from "@/types/database";
 import KpiCard from "@/components/dashboard/KpiCard";
 import FilterBar from "@/components/dashboard/FilterBar";
+import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
+import { generalDraft } from "@/lib/whatsapp-link";
 
 export interface ManagerGroup {
   id: string;
@@ -992,6 +994,11 @@ export default function StudentsManager({
                               دفع
                             </button>
                           ) : null}
+                          <WhatsAppAction
+                            phone={student.parent_phone}
+                            compact
+                            message={generalDraft({ studentName: student.name })}
+                          />
                           <button
                             type="button"
                             className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-soft hover:bg-surface-muted"
