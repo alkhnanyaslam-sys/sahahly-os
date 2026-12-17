@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FileText, PlayCircle, RotateCcw, Sunrise, Tent, Wallet } from "lucide-react";
@@ -18,17 +19,17 @@ import { cn } from "@/lib/utils";
  * واللون ثابت في الشبكة والشريط وصفحة القسم نفسها.
  */
 export const STUDENT_SECTIONS = [
-  { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك", icon: Sunrise,
+  { href: "/student/today", label: "النهاردة", art: "/brand/sections/today.svg", hint: "خطتك وأخطاؤك", icon: Sunrise,
     color: { strong: "#B8701E", deep: "#8C5617", mid: "#F5CFA3", tint: "#FEF5EC" } },
-  { href: "/student/today#review", label: "أخطائي", hint: "راجع غلطاتك", icon: RotateCcw,
+  { href: "/student/today#review", label: "أخطائي", art: "/brand/sections/mistakes.svg", hint: "راجع غلطاتك", icon: RotateCcw,
     color: { strong: "#B81E2B", deep: "#8C1721", mid: "#F5A3AA", tint: "#FEECED" } },
-  { href: "/student/material", label: "موادي", hint: "ملفاتك وملخصاتك", icon: FileText,
+  { href: "/student/material", label: "موادي", art: "/brand/sections/materials.svg", hint: "ملفاتك وملخصاتك", icon: FileText,
     color: { strong: "#1E85B8", deep: "#17658C", mid: "#A3DAF5", tint: "#ECF8FE" } },
-  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر", icon: Wallet,
+  { href: "/student/payments", label: "المدفوعات", art: "/brand/sections/payments.svg", hint: "اشتراك الشهر", icon: Wallet,
     color: { strong: "#1EB885", deep: "#178C65", mid: "#A3F5DA", tint: "#ECFEF8" } },
-  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان", icon: Tent,
+  { href: "/student/camp", label: "المعسكر", art: "/brand/sections/camp.svg", hint: "خطة الامتحان", icon: Tent,
     color: { strong: "#921EB8", deep: "#6F178C", mid: "#E0A3F5", tint: "#F9ECFE" } },
-  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق", icon: PlayCircle,
+  { href: "/student/quiz/new", label: "كويز جديد", art: "/brand/sections/quiz.svg", hint: "أسئلة في دقائق", icon: PlayCircle,
     color: { strong: "#1E45B8", deep: "#17348C", mid: "#A3B8F5", tint: "#ECF0FE" } },
 ] as const;
 
@@ -92,21 +93,23 @@ export default function StudentSections({
                 href={section.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "card flex h-full flex-col gap-2 p-3 transition-colors lg:p-4",
+                  "card flex h-full flex-col gap-1.5 p-2 transition-colors lg:p-3",
                   active ? "ring-1 ring-inset ring-sky-200" : "hover:bg-surface-muted"
                 )}
               >
-                <span
-                  className="flex size-11 items-center justify-center rounded-xl"
-                  style={{
-                    backgroundColor: section.color.tint,
-                    color: section.color.strong,
-                    boxShadow: `inset 0 0 0 1px ${section.color.mid}`,
-                  }}
-                >
-                  <Icon size={21} aria-hidden="true" />
+                <Image
+                  src={section.art}
+                  alt=""
+                  width={640}
+                  height={400}
+                  aria-hidden="true"
+                  className="h-auto w-full rounded-lg"
+                  style={{ backgroundColor: section.color.tint }}
+                />
+                <span className="mt-1 flex items-center gap-1.5">
+                  <Icon size={14} style={{ color: section.color.strong }} aria-hidden="true" />
+                  <span className="text-sm font-bold leading-tight text-ink">{section.label}</span>
                 </span>
-                <span className="text-sm font-bold leading-tight text-ink">{section.label}</span>
                 <span className="hidden text-xs leading-5 text-ink-muted sm:block">{section.hint}</span>
               </Link>
             </li>

@@ -318,7 +318,7 @@ export default function PaymentRequests({
                         ) : null}
                         <details className="mt-1">
                           <summary className="cursor-pointer text-[11px] font-semibold text-sky-700">
-                            {row.linkedName ? `مربوط بحساب ${row.linkedName}` : "مش مربوط بحساب بوابة — اربط"}
+                            {row.linkedName ? `بوابة الطالب: ${row.linkedName}` : "مش مربوط بحساب بوابة — اربط"}
                           </summary>
                           <div className="mt-1.5 space-y-1.5">
                             {row.linkedName ? (

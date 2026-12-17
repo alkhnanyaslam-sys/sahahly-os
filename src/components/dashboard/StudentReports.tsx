@@ -12,7 +12,7 @@ import {
   UserRoundX,
 } from "lucide-react";
 import type { AttendanceStatus } from "@/types/database";
-import { formatNumber, formatPercentValue, formatShortDate } from "@/lib/utils";
+import { formatNumber, formatPercentValue, formatShortDate, formatMonthLabel } from "@/lib/utils";
 import FilterBar from "@/components/dashboard/FilterBar";
 
 type AttendanceCounts = Record<AttendanceStatus, number>;
@@ -50,6 +50,17 @@ function attendanceRate(row: StudentReportRow) {
   return Math.round((attended / row.totalSessions) * 100);
 }
 
+/** آخر ١٢ شهرًا بصيغة YYYY-MM، الأحدث أولًا — قائمة عربية بدل حقل الشهر الأصلي. */
+function monthChoices(current: string): string[] {
+  const [year, month] = current.split("-").map(Number);
+  const out: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(Date.UTC(year!, (month ?? 1) - 1 - i, 1));
+    out.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
+  }
+  return out;
+}
+
 export default function StudentReports({
   month,
   monthLabel,
@@ -57,6 +68,7 @@ export default function StudentReports({
   rows,
   totals,
 }: StudentReportsProps) {
+  const monthChoicesList = monthChoices(month);
   const [search, setSearch] = useState("");
   const filteredRows = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("ar");
@@ -116,15 +128,20 @@ export default function StudentReports({
           <form action="/dashboard/reports" method="get" className="flex items-end gap-2 md:col-span-2">
             <label htmlFor="report-month" className="flex-1 text-xs font-semibold text-ink-soft">
               الشهر
-              <input
+              <select
                 id="report-month"
                 className="input mt-1 w-full"
-                type="month"
                 name="month"
                 defaultValue={month}
-              />
+              >
+                {monthChoicesList.map((value) => (
+                  <option key={value} value={value}>
+                    {formatMonthLabel(value)}
+                  </option>
+                ))}
+              </select>
             </label>
-            <button type="submit" className="btn-secondary shrink-0">عرض الشهر</button>
+            <button type="submit" className="btn-secondary shrink-0">اعرض الشهر</button>
           </form>
         </FilterBar>
 

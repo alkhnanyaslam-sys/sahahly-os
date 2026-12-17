@@ -3,10 +3,30 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, Loader2, Trash2 } from "lucide-react";
+import { toArabicDigits } from "@/lib/utils";
 
 interface ExamRow {
   subject: string;
   exam_on: string;
+}
+
+const MONTH_NAMES = [
+  "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+  "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
+];
+
+/** يركّب YYYY-MM-DD من ثلاثة اختيارات، ويبدأ من تاريخ اليوم لو لسه فاضي. */
+function joinDate(current: string, part: "day" | "month" | "year", value: string): string {
+  const today = new Date();
+  const fallback = [
+    String(today.getFullYear()),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ];
+  const parts = current ? current.split("-") : fallback;
+  const index = part === "year" ? 0 : part === "month" ? 1 : 2;
+  parts[index] = value || fallback[index]!;
+  return parts.join("-");
 }
 
 export default function ExamDateForm({
@@ -76,13 +96,42 @@ export default function ExamDateForm({
             <option key={s} value={s} />
           ))}
         </datalist>
-        <input
-          type="date"
-          value={examOn}
-          onChange={(e) => setExamOn(e.target.value)}
-          className="input sm:max-w-[11rem]"
-          aria-label="تاريخ الامتحان"
-        />
+        <fieldset className="flex items-center gap-1.5" aria-label="تاريخ الامتحان">
+          <select
+            aria-label="اليوم"
+            className="input w-[4.6rem] px-2"
+            value={examOn ? examOn.split("-")[2] ?? "" : ""}
+            onChange={(e) => setExamOn(joinDate(examOn, "day", e.target.value))}
+          >
+            <option value="">يوم</option>
+            {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")).map((d) => (
+              <option key={d} value={d}>{toArabicDigits(Number(d))}</option>
+            ))}
+          </select>
+          <select
+            aria-label="الشهر"
+            className="input w-[6.2rem] px-2"
+            value={examOn ? examOn.split("-")[1] ?? "" : ""}
+            onChange={(e) => setExamOn(joinDate(examOn, "month", e.target.value))}
+          >
+            <option value="">شهر</option>
+            {MONTH_NAMES.map((name, i) => (
+              <option key={name} value={String(i + 1).padStart(2, "0")}>{name}</option>
+            ))}
+          </select>
+          <select
+            aria-label="السنة"
+            className="input w-[5.6rem] px-2"
+            value={examOn ? examOn.split("-")[0] ?? "" : ""}
+            onChange={(e) => setExamOn(joinDate(examOn, "year", e.target.value))}
+          >
+            <option value="">سنة</option>
+            {[0, 1, 2].map((offset) => {
+              const y = String(new Date().getFullYear() + offset);
+              return <option key={y} value={y}>{toArabicDigits(Number(y))}</option>;
+            })}
+          </select>
+        </fieldset>
         <button type="button" onClick={() => void save()} disabled={saving} className="btn-student px-5 py-2.5">
           {saving ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <CalendarPlus size={16} aria-hidden="true" />}
           احفظ الموعد
