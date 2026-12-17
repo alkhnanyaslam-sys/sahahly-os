@@ -1,50 +1,35 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import AppShowcase from "@/components/AppShowcase";
 import { whatsappHref } from "@/lib/wa-link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
   ArrowLeft,
+  BarChart3,
   BookOpenCheck,
+  CalendarClock,
   CheckCircle2,
   ClipboardCheck,
+  FileCheck2,
+  FileText,
   FileUp,
-  Gauge,
+  LayoutDashboard,
+  ListChecks,
+  MessageCircle,
   QrCode,
+  Receipt,
   Repeat2,
+  RotateCcw,
   ScanLine,
   Sparkles,
-  MessageCircle,
+  Sunrise,
+  UserPlus,
   Users,
+  Wallet,
 } from "lucide-react";
 
-const CAPABILITIES = [
-  {
-    icon: ClipboardCheck,
-    title: "تصحيح ذكي للورق بخط اليد",
-    description: "النظام يقرأ حل الطالب ويقارنه بنموذج إجابتك سؤالًا بسؤال، ويكتب الدرجة والتعليق.",
-    outcome: "بدل ساعتين تصحيح، دقائق مراجعة.",
-  },
-  {
-    icon: QrCode,
-    title: "حضور واشتراكات على نفس الشاشة",
-    description: "امسح كود الطالب عند الدخول فيظهر الحضور وحالة سداد الشهر في نفس اللحظة.",
-    outcome: "تعرف متأخرات الشهر في نظرة واحدة.",
-  },
-  {
-    icon: Gauge,
-    title: "امتحانات ونماذج إجابة جاهزة",
-    description: "من نص امتحان أو صورته، يطلع لك أكثر من نموذج ونموذج إجابة معاه.",
-    outcome: "امتحان كامل من غير ما تكتب سؤال.",
-  },
-  {
-    icon: Users,
-    title: "أدوار لكل واحد في السنتر",
-    description: "مدرس ومساعد ومصحح واستقبال، كل واحد يشوف اللي يخصه بس.",
-    outcome: "كل واحد يشتغل من غير ما يدخل في شغل التاني.",
-  },
-];
 
 const AUDIENCES = [
   {
@@ -62,6 +47,29 @@ const AUDIENCES = [
     title: "للطالب",
     description: "يعمل حسابه بنفسه، ياخد كويز على أي درس، وأخطاؤه ترجع له على جدول مراجعة مش مرة واحدة.",
   },
+];
+
+
+const TEACHER_BOXES = [
+  { icon: LayoutDashboard, title: "لوحة اليوم", caption: "طلابه النشطون، وأوراق بانتظار مراجعته، ومتوسط آخر امتحان، وتحصيل الشهر، في شاشة واحدة." },
+  { icon: Users, title: "الطلاب والاشتراكات", caption: "كل طالب وكوده واشتراكه وحضوره في صف واحد، مع استيراد القائمة من Excel أو CSV." },
+  { icon: QrCode, title: "الحضور بالكود", caption: "يمسح كود الطالب عند الدخول، فيظهر حضوره وحالة سداد الشهر في نفس اللحظة." },
+  { icon: ClipboardCheck, title: "التصحيح والاعتماد", caption: "الورقة تتصحح سؤالًا بسؤال، ويعدّل أي درجة أو تعليق قبل ما يعتمدها." },
+  { icon: Receipt, title: "طلبات الدفع", caption: "يطلب المبلغ، الطالب يحوّل ويرفع صورة التحويل، وهو يراجع ويأكد الاستلام." },
+  { icon: FileCheck2, title: "تقارير الشهر", caption: "تقرير لكل طالب: حضوره وغيابه وأحدث ورقة إجابة، جاهز للطباعة." },
+  { icon: BarChart3, title: "تحليل نقاط الضعف", caption: "السؤال اللي الطلاب بيغلطوا فيه، والموضوع اللي محتاج إعادة شرح." },
+  { icon: MessageCircle, title: "واتساب بضغطة", caption: "رسالة جاهزة لولي الأمر أو للطالب، للغياب أو المبلغ أو النتيجة، وهو يبعتها بنفسه." },
+];
+
+const STUDENT_BOXES = [
+  { icon: UserPlus, title: "حساب لنفسه", caption: "يعمل حسابه في دقيقة، من غير كود من السنتر ولا ولي أمر." },
+  { icon: Sunrise, title: "اليوم", caption: "أول ما يدخل، شاشة واحدة تقول له النهاردة عليه إيه." },
+  { icon: ListChecks, title: "كويز على أي درس", caption: "يختار المادة والدرس، يجاوب في الوقت، ويشوف الدرجة والشرح في نفس اللحظة." },
+  { icon: RotateCcw, title: "الأخطاء ترجع له", caption: "كل سؤال يغلط فيه يرجع له على جدول مراجعة: بعد يوم، وبعد ٣ أيام، وبعد أسبوع، وبعد أسبوعين، وبعد شهر." },
+  { icon: FileText, title: "مذكرته PDF وملخصها", caption: "يرفع مذكرته PDF، ويطلع له ملخص منظم للملف." },
+  { icon: Sparkles, title: "أسئلة من نفس الملف", caption: "ويعمل على نفس الملف اختبار يقيس فهمه منه، بدل ما يذاكر ويقفل." },
+  { icon: CalendarClock, title: "معسكر ما قبل الامتحان", caption: "يدخل مواعيد امتحاناته، ويطلع له خطة لحد الامتحان." },
+  { icon: Wallet, title: "اشتراكه وإثبات التحويل", caption: "يشوف المبلغ المطلوب، يحوّل للمدرس، ويرفع صورة التحويل، ويتابع لحد ما يتأكد الاستلام." },
 ];
 
 const STEPS = [
@@ -194,47 +202,53 @@ export default function HomeLanding() {
         </div>
       </section>
 
-      {/* ============ ما تحصل عليه ============ */}
+      {/* ============ قسم المدرس والسنتر ============ */}
       <section id="features" className="scroll-mt-24">
         <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-16">
-          <motion.div
-            className="max-w-2xl"
-            initial={initial}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.4 }}
-            variants={reveal}
-          >
-            <p className="eyebrow">للمدرس والسنتر</p>
-            <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
-              أربع حاجات بتاخد من يومك أكتر من غيرها
-            </h2>
-            <p className="mt-3 text-ink-muted">كل واحدة هنا شغالة جوه النظام النهاردة، مش وعد.</p>
-          </motion.div>
+          <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+            <motion.div initial={initial} whileInView="visible" viewport={{ once: true, amount: 0.4 }} variants={reveal}>
+              <p className="eyebrow">للمدرس والسنتر</p>
+              <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
+                شغله هو كمان، من أول أسبوع في الشهر
+              </h2>
+              <p className="mt-3 max-w-2xl text-ink-muted">
+                كل حاجة تحت دي بتشتغل على بياناته هو، من شاشة واحدة، ومن غير دفاتر.
+              </p>
+            </motion.div>
+            <motion.div
+              className="mx-auto w-full max-w-[340px]"
+              initial={initial}
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.3 }}
+              variants={reveal}
+            >
+              <Image
+                src="/brand/section-teacher.svg"
+                alt=""
+                width={640}
+                height={400}
+                className="h-auto w-full"
+                aria-hidden="true"
+              />
+            </motion.div>
+          </div>
 
           <motion.div
-            className="mt-9 grid gap-4 sm:grid-cols-2"
+            className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
             initial={initial}
             whileInView="visible"
             viewport={{ once: true, amount: 0.15 }}
-            variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.07 } } }}
+            variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.05 } } }}
           >
-            {CAPABILITIES.map((item) => {
-              const Icon = item.icon;
+            {TEACHER_BOXES.map((box) => {
+              const Icon = box.icon;
               return (
-                <motion.article
-                  key={item.title}
-                  variants={reveal}
-                  className="card p-6 transition-transform duration-200 hover:-translate-y-1"
-                >
+                <motion.article key={box.title} variants={reveal} className="card p-5">
                   <span className="flex size-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-100">
-                    <Icon size={21} aria-hidden="true" />
+                    <Icon size={20} aria-hidden="true" />
                   </span>
-                  <h3 className="mt-4 text-base font-bold text-ink">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-7 text-ink-soft">{item.description}</p>
-                  <p className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-sky-700">
-                    <CheckCircle2 size={14} aria-hidden="true" />
-                    {item.outcome}
-                  </p>
+                  <h3 className="mt-4 text-[15px] font-bold text-ink">{box.title}</h3>
+                  <p className="mt-1.5 text-[13px] leading-6 text-ink-soft">{box.caption}</p>
                 </motion.article>
               );
             })}
@@ -244,59 +258,71 @@ export default function HomeLanding() {
 
       <AppShowcase />
 
-      {/* ============ قسم الطلاب ============ */}
-      <section id="students" className="scroll-mt-24 border-y border-emerald-100 bg-emerald-50/50">
+      {/* ============ قسم الطالب ============ */}
+      <section id="students" className="scroll-mt-24 border-y border-line bg-surface-muted">
         <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-16">
-          <motion.div
-            className="max-w-2xl"
-            initial={initial}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.4 }}
-            variants={reveal}
-          >
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">وللطالب شاشته</p>
-            <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
-              الطالب بيدخل بحسابه، ويذاكر لوحده
-            </h2>
-            <p className="mt-3 text-ink-muted">
-              مش محتاج ولي أمر ولا كود من السنتر. يعمل حسابه، ويبدأ من أول درس.
-            </p>
-          </motion.div>
+          <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,260px)]">
+            <motion.div initial={initial} whileInView="visible" viewport={{ once: true, amount: 0.4 }} variants={reveal}>
+              <p className="eyebrow">قسم الطالب</p>
+              <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
+                شاشته هو، من أول ما يعمل حسابه
+              </h2>
+              <p className="mt-3 max-w-2xl text-ink-muted">
+                كل حاجة تحت دي شغالة النهاردة على حسابه، من غير كود من السنتر ولا ولي أمر.
+              </p>
+            </motion.div>
+            <motion.div
+              className="mx-auto w-full max-w-[240px]"
+              initial={initial}
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.3 }}
+              variants={reveal}
+            >
+              <Image
+                src="/brand/section-student.svg"
+                alt=""
+                width={480}
+                height={520}
+                className="h-auto w-full"
+                aria-hidden="true"
+              />
+            </motion.div>
+          </div>
 
           <motion.div
-            className="mt-9 grid gap-4 sm:grid-cols-3"
+            className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
             initial={initial}
             whileInView="visible"
             viewport={{ once: true, amount: 0.15 }}
-            variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.07 } } }}
+            variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.05 } } }}
           >
-            {STUDENT_POINTS.map((point) => {
-              const Icon = point.icon;
+            {STUDENT_BOXES.map((box) => {
+              const Icon = box.icon;
               return (
-                <motion.article key={point.title} variants={reveal} className="rounded-card border border-emerald-200/70 bg-white p-5">
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                    <Icon size={19} aria-hidden="true" />
+                <motion.article key={box.title} variants={reveal} className="card p-5">
+                  <span className="flex size-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-100">
+                    <Icon size={20} aria-hidden="true" />
                   </span>
-                  <h3 className="mt-3 text-sm font-bold text-ink">{point.title}</h3>
-                  <p className="mt-1.5 text-xs leading-6 text-ink-soft">{point.description}</p>
+                  <h3 className="mt-4 text-[15px] font-bold text-ink">{box.title}</h3>
+                  <p className="mt-1.5 text-[13px] leading-6 text-ink-soft">{box.caption}</p>
                 </motion.article>
               );
             })}
           </motion.div>
 
-          <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+          <div className="mt-10 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
             <Link href="/student/signup" className="btn-student px-7 py-3.5 text-base">
               اعمل حساب طالب
             </Link>
             <Link
               href="/student/login"
-              className="text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline sm:px-2"
+              className="tap text-sm font-semibold text-sky-700 underline-offset-4 hover:underline sm:px-2"
             >
               عندك حساب؟ ادخل من هنا
             </Link>
           </div>
-          <p className="mt-3 text-xs leading-6 text-ink-muted">
-            حساب الطالب مجاني للاستخدام، والاشتراك مع السنتر بيتفق عليه مع السنتر نفسه على واتساب. مفيش دفع على الموقع.
+          <p className="mt-4 max-w-2xl text-xs leading-6 text-ink-muted">
+            الصور من النسخة المنشورة نفسها بحساب طالب حقيقي، واللي لسه مش شغال بنقول عليه إنه مش شغال.
           </p>
         </div>
       </section>
@@ -363,7 +389,7 @@ export default function HomeLanding() {
               href={whatsappHref("teacher")}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-emerald-800"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-sky-800"
             >
               <MessageCircle size={16} aria-hidden="true" />
               أو اسأل على واتساب قبل ما تسجل

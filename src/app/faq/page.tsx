@@ -134,7 +134,7 @@ export default function FaqPage() {
           const accent =
             group.icon === "teacher"
               ? "text-sky-700 bg-sky-50 ring-sky-100"
-              : "text-emerald-700 bg-emerald-50 ring-emerald-100";
+              : "text-sky-700 bg-sky-50 ring-sky-100";
           return (
             <section key={group.id} id={group.id} className="mt-10 scroll-mt-24">
               <h2 className="flex items-center gap-2 text-xl font-bold text-ink">

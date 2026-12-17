@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import WhatsAppCta from "@/components/WhatsAppCta";
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -176,7 +175,6 @@ export default function StudentLoginPage() {
           </Link>
         </p>
       </motion.div>
-    <WhatsAppCta variant="student" />
       </main>
   );
   }

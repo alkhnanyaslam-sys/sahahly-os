@@ -57,8 +57,8 @@ export default async function StudentTodayPage() {
         <div className="space-y-4">
           {hasDue ? (
             <>
-              <section className="rounded-card border border-emerald-200/70 bg-emerald-50/60 p-5">
-                <p className="flex items-center gap-2 text-xs font-bold text-emerald-800">
+              <section className="rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
+                <p className="flex items-center gap-2 text-xs font-bold text-sky-800">
                   <Sparkles size={14} aria-hidden="true" />
                   أذاكر إيه النهاردة
                 </p>
@@ -72,8 +72,8 @@ export default async function StudentTodayPage() {
               <ReviewCard initialDue={due} />
             </>
           ) : (
-            <section className="rounded-card border border-emerald-200/70 bg-emerald-50/60 p-5">
-              <p className="flex items-center gap-2 text-xs font-bold text-emerald-800">
+            <section className="rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
+              <p className="flex items-center gap-2 text-xs font-bold text-sky-800">
                 <Sparkles size={14} aria-hidden="true" />
                 أذاكر إيه النهاردة
               </p>
@@ -112,14 +112,14 @@ export default async function StudentTodayPage() {
             <section className="rounded-card border border-line bg-white p-5">
               <h2 className="text-base font-bold text-ink">أنا واقف فين</h2>
               <p className="mt-3 text-sm font-semibold text-ink">{lastQuiz.subject}</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-700">
+              <p className="mt-1 text-2xl font-bold text-sky-700">
                 {formatScore(lastQuiz.score)} من {formatScore(lastQuiz.num_questions)}
               </p>
               <p className="mt-1 text-xs text-ink-muted">{formatDateAr(lastQuiz.created_at)}</p>
               {hasDue ? (
                 <Link
                   href="/student/quiz/new"
-                  className="tap mt-3 gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+                  className="tap mt-3 gap-1.5 text-sm font-semibold text-sky-700 hover:text-sky-800"
                 >
                   <BookOpenCheck size={15} aria-hidden="true" />
                   ابدأ كويز جديد
@@ -129,7 +129,7 @@ export default async function StudentTodayPage() {
           ) : null}
 
           <p className="flex items-start gap-2 rounded-card bg-surface-muted p-4 text-xs leading-6 text-ink-muted">
-            <GraduationCap size={15} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
+            <GraduationCap size={15} className="mt-0.5 shrink-0 text-sky-700" aria-hidden="true" />
             <span>
               حسابك مستقل، وكل اللي بتراجعه هنا بيخصك لوحدك. ربط السنتر لسه مش متاح، ولما يفتح هتشوف
               درجاتك وحضورك واشتراكك هنا.

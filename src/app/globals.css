@@ -133,11 +133,11 @@
   }
 
   .btn-student {
-    @apply btn bg-emerald-600 text-white hover:bg-emerald-700;
+    @apply btn bg-sky-600 text-white hover:bg-sky-700;
   }
 
   .btn-student-quiet {
-    @apply btn border border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50;
+    @apply btn border border-sky-300 bg-white text-sky-800 hover:bg-sky-50;
   }
 
   .btn-secondary {

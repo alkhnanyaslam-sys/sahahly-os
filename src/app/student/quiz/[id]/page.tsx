@@ -302,7 +302,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
               >
                 <div className="flex items-start gap-2">
                   {r.format && r.format !== "mcq" ? (
-                    <FileText size={20} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
+                    <FileText size={20} className="mt-0.5 shrink-0 text-sky-700" aria-hidden="true" />
                   ) : r.is_correct ? (
                     <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-success-600" aria-hidden="true" />
                   ) : (
@@ -319,9 +319,9 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                       {r.written && r.written.trim() ? r.written : "لم تكتب إجابة."}
                     </p>
 
-                    <p className="mt-3 text-xs font-bold text-emerald-800">نموذج الإجابة</p>
+                    <p className="mt-3 text-xs font-bold text-sky-800">نموذج الإجابة</p>
                     <p
-                      className={`mt-1 whitespace-pre-wrap rounded-lg bg-emerald-50 px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(r.model_answer).align}`}
+                      className={`mt-1 whitespace-pre-wrap rounded-lg bg-sky-50 px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(r.model_answer).align}`}
                       dir={bidi(r.model_answer).dir}
                     >
                       {r.model_answer}
@@ -463,7 +463,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           </h1>
           {q.format && q.format !== "mcq" ? (
             <div className="mt-4">
-              <p className="text-xs font-semibold text-emerald-800">
+              <p className="text-xs font-semibold text-sky-800">
                 سؤال مكتوب — اكتب إجابتك، وبعد التسليم هتشوف نموذج الإجابة وتقيّم نفسك بنقاطه.
               </p>
               <textarea

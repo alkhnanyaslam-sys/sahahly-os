@@ -85,7 +85,7 @@ export default async function CampPage() {
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-4xl lg:px-8">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-emerald-800">المعسكر</p>
+          <p className="text-xs font-semibold text-sky-800">المعسكر</p>
           <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">
             خطتك لحد الامتحان
           </h1>
@@ -93,8 +93,8 @@ export default async function CampPage() {
         <StudentSignOut />
       </header>
 
-      <section className="mt-5 rounded-card border border-emerald-200/70 bg-emerald-50/60 p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-emerald-900">
+      <section className="mt-5 rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-sky-900">
           <CalendarDays size={16} aria-hidden="true" />
           مواعيد امتحاناتك
         </h2>
@@ -109,7 +109,7 @@ export default async function CampPage() {
       {upcoming.length === 0 && past.length === 0 ? (
         <section className="mt-4 rounded-card border border-line bg-white p-5">
           <h2 className="flex items-center gap-2 text-base font-bold text-ink">
-            <Tent size={17} className="text-emerald-700" aria-hidden="true" />
+            <Tent size={17} className="text-sky-700" aria-hidden="true" />
             لسه مفيش خطة
           </h2>
           <p className="mt-2 text-sm leading-7 text-ink-soft">
@@ -154,7 +154,7 @@ export default async function CampPage() {
                 <ol className="mt-4 space-y-2">
                   {plan.days.map((day) => (
                     <li key={day.date} className="flex gap-3 rounded-xl bg-surface-muted p-3">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sky-600 text-xs font-bold text-white">
                         {formatScore(day.dayNumber)}
                       </span>
                       <div className="min-w-0">

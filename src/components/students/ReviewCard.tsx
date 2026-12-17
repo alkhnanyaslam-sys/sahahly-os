@@ -118,7 +118,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
     <section className="rounded-card border border-line bg-white p-5 shadow-card">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold text-ink">مراجعة أخطائك</h2>
-        <span className="rounded-pill bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">
+        <span className="rounded-pill bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-800">
           {formatScore(due)} للمراجعة
         </span>
       </div>
@@ -176,9 +176,9 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                 </button>
               ) : (
                 <div className="mt-3">
-                  <p className="text-xs font-bold text-emerald-800">نموذج الإجابة</p>
+                  <p className="text-xs font-bold text-sky-800">نموذج الإجابة</p>
                   <p
-                    className={`mt-1 whitespace-pre-wrap rounded-lg bg-emerald-50 px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(question?.model_answer).align}`}
+                    className={`mt-1 whitespace-pre-wrap rounded-lg bg-sky-50 px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(question?.model_answer).align}`}
                     dir={bidi(question?.model_answer).dir}
                   >
                     {question?.model_answer}

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import WhatsAppCta from "@/components/WhatsAppCta";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {AlertCircle, CheckCircle2, FileText, ImagePlus, Loader2, Trash2, UploadCloud} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -502,7 +501,6 @@ export default function SubmitPage() {
           </div>
         ) : null}
       </div>
-    <WhatsAppCta variant="student" />
       </main>
   );
 }

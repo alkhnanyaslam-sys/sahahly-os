@@ -49,7 +49,7 @@ export default function MaterialUpload() {
         />
       </label>
 
-      {ok ? <p className="mt-2 text-xs font-semibold text-emerald-800">{ok}</p> : null}
+      {ok ? <p className="mt-2 text-xs font-semibold text-sky-800">{ok}</p> : null}
       {error ? (
         <p role="alert" className="mt-2 flex items-start gap-1.5 rounded-lg bg-danger-50 px-3 py-2 text-xs leading-6 text-danger-700">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />

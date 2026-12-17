@@ -34,7 +34,7 @@ export default async function MaterialPage() {
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-emerald-800">موادي</p>
+          <p className="text-xs font-semibold text-sky-800">موادي</p>
           <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">ارفع مذكرتك وذاكر منها</h1>
           <p className="mt-1 text-sm leading-6 text-ink-soft">
             PDF من المدرس أو من نوتك. لو الملف صور ممسوحة مش واضحة، هنقولك بصراحة بدل ما نطلع ملخصًا غلط.
@@ -43,8 +43,8 @@ export default async function MaterialPage() {
         <StudentSignOut />
       </header>
 
-      <section className="mt-5 rounded-card border border-emerald-200/70 bg-emerald-50/60 p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-emerald-900">
+      <section className="mt-5 rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-sky-900">
           <Upload size={16} aria-hidden="true" />
           ملف جديد
         </h2>
