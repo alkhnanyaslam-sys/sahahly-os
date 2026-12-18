@@ -9,12 +9,15 @@
  * كخط دفاع ثانٍ أمام أي رد تقني يصل من الشبكة.
  */
 
-export type AiErrorCode = "busy" | "rate" | "timeout" | "unknown";
+export type AiErrorCode = "busy" | "rate" | "timeout" | "model" | "auth" | "unknown";
 
 const MESSAGES: Record<AiErrorCode, string> = {
   busy: "السيرفر مشغول شوية دلوقتي، جرّب تاني بعد دقيقة.",
   rate: "الخدمة مشغولة ومش قادرة تستقبل طلبات دلوقتي. جرّب تاني بعد شوية.",
   timeout: "الخدمة واخدة وقت أكتر من المتوقع. جرّب تاني.",
+  // أعطال عندنا إحنا، مش عند المستخدم: موديل جوجل وقفته أو المفتاح اتلغى.
+  model: "موديل الذكاء الاصطناعي اتوقف أو اتغير عندنا. المشكلة مش من عندك، وجاري إصلاحها.",
+  auth: "مفتاح خدمة الذكاء الاصطناعي مش مقبول. المشكلة مش من عندك، وجاري إصلاحها.",
   unknown: "حصلت مشكلة، جرّب تاني.",
 };
 
@@ -32,11 +35,19 @@ function rawText(error: unknown): string {
 /** التصنيف من نص الخطأ الخام، لا من نوعه. */
 export function aiErrorCode(error: unknown): AiErrorCode {
   const raw = rawText(error).toLowerCase();
+  // الموديل نفسه: جوجل وقفته أو مش موجود في هذا الإصدار من الـ API.
+  if (/404|not_found|no longer available|is not supported for generatecontent|model[^\n]{0,40}not found/.test(raw)) {
+    return "model";
+  }
+  // المفتاح: مرفوض أو مش متاح.
+  if (/401|403|api_key_invalid|api key not valid|invalid api key|permission_denied|unauthenticated/.test(raw)) {
+    return "auth";
+  }
+  if (/429|resource_exhausted|quota|rate limit|too many requests/.test(raw)) return "rate";
   if (/503|unavailable|high demand|overloaded|over capacity|spikes in demand|service unavailable/.test(raw)) {
     return "busy";
   }
-  if (/429|resource_exhausted|quota|rate limit|too many requests/.test(raw)) return "rate";
-  if (/504|deadline|timeout|timed out|etimedout|aborted|abort/.test(raw)) return "timeout";
+  if (/504|deadline_exceeded|deadline|timeout|timed out|etimedout|aborted|abort/.test(raw)) return "timeout";
   return "unknown";
 }
 

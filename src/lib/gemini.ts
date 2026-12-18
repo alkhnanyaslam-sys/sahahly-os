@@ -5,7 +5,17 @@ import { dedupeSummaryLists } from "@/lib/summary-ground";
 import { aiErrorCode } from "@/lib/ai-errors";
 import { checkQuestion, normalizeExamNotation, type CheckStatus } from "@/lib/exam-check";
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+/**
+ * الموديل الأساسي. جوجل بتوقف الموديلات القديمة نهائيًا (404 NOT_FOUND)، فالتثبيت
+ * على موديل واحد معناه إن المولد كله يقف في يوم من غير ما حد يلمس الكود.
+ */
+const DEFAULT_MODEL = "gemini-3.1-flash-lite";
+
+/** موديلات بديلة تُجرَّب بالترتيب لو الأساسي رجع عطلًا مؤقتًا أو اتوقف. */
+const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
+
+/** موديلات جوجل وقفتها: متغير البيئة مش مسموح يرجّعنا لها. */
+const RETIRED_MODELS = new Set(["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]);
 
 function getClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -16,7 +26,18 @@ function getClient(): GoogleGenAI {
 }
 
 function getModel(): string {
-  return process.env.GEMINI_MODEL || DEFAULT_MODEL;
+  const env = (process.env.GEMINI_MODEL ?? "").trim();
+  if (!env) return DEFAULT_MODEL;
+  if (RETIRED_MODELS.has(env)) {
+    console.warn(`[gemini] GEMINI_MODEL=${env} موديل متوقف، تم تجاهله واستخدام ${DEFAULT_MODEL}`);
+    return DEFAULT_MODEL;
+  }
+  return env;
+}
+
+/** سلسلة الموديلات: الأساسي ثم البدائل، بلا تكرار. */
+function modelChain(): string[] {
+  return Array.from(new Set([getModel(), ...FALLBACK_MODELS]));
 }
 
 /** ملف يُرسل للنموذج: إما صورة أو PDF بصيغة base64. */
@@ -1101,9 +1122,38 @@ async function withTransientRetry<T>(run: () => Promise<T>): Promise<T> {
 
 type GenerateContentParams = Parameters<GoogleGenAI["models"]["generateContent"]>[0];
 
-/** نداء واحد للموديل، بإعادات محاولة على الأعطال المؤقتة فقط. */
+/** الموديل نفسه مش موجود أو جوجل وقفته: نجرب اللي بعده في السلسلة. */
+function isModelUnavailable(error: unknown): boolean {
+  const raw = (error instanceof Error ? error.message : String(error)).toLowerCase();
+  return /404|not_found|not found|no longer available|is not supported for generatecontent/.test(raw);
+}
+
+/**
+ * نداء واحد للموديل، بإعادات محاولة على الأعطال المؤقتة فقط.
+ * لو الأساسي رجع عطلًا ممكن يتخطى (موديل متوقف، ضغط، حدود، مهلة) بنجرب اللي بعده،
+ * ونسجل اسم الموديل اللي رد فعلًا عشان نعرف من اللوج مين شغال.
+ */
 async function generateContent(ai: GoogleGenAI, params: GenerateContentParams) {
-  return withTransientRetry(() => ai.models.generateContent(params));
+  const chain = modelChain();
+  let lastError: unknown = null;
+
+  for (const model of chain) {
+    try {
+      const result = await withTransientRetry(() => ai.models.generateContent({ ...params, model }));
+      if (model !== chain[0]) console.info(`[gemini] answered by fallback model ${model}`);
+      return result;
+    } catch (error) {
+      lastError = error;
+      const raw = error instanceof Error ? error.message : String(error);
+      console.error(`[gemini] ${model} failed: ${raw}`);
+      const code = aiErrorCode(error);
+      const retryable =
+        code === "busy" || code === "rate" || code === "timeout" || isModelUnavailable(error);
+      if (!retryable) throw error;
+    }
+  }
+
+  throw lastError ?? new Error("كل موديلات الذكاء الاصطناعي فشلت.");
 }
 
 /**
