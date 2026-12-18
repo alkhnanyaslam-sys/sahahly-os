@@ -3,7 +3,7 @@ import { getAuthContext } from "@/lib/auth";
 import { generateParallelExams } from "@/lib/gemini";
 
 export const runtime = "nodejs";
-export const maxDuration = 300;
+export const maxDuration = 60;
 
 /**
  * أداة داخلية للمقارنة بين موديلات جوجل على نفس نص الامتحان ونفس التعليمات.
