@@ -356,8 +356,8 @@ export default function HomeLanding() {
                   shot={item.shot}
                   title={item.title}
                   caption={item.caption}
-                  sizes="(min-width: 1024px) 480px, (min-width: 640px) 420px, 78vw"
-                  className="w-[78vw] shrink-0 snap-start sm:w-[420px] lg:w-[480px]"
+                  sizes="(min-width: 1024px) 384px, (min-width: 640px) 420px, 78vw"
+                  className="w-[78vw] shrink-0 snap-start sm:w-[420px] lg:w-[384px]"
                 />
               ))}
             </div>
