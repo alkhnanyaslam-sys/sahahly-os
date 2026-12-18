@@ -5,7 +5,6 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
 import StudentSignOut from "@/components/student/StudentSignOut";
-import PaymentProofUpload from "@/components/student/PaymentProofUpload";
 import { activationHref } from "@/lib/wa-link";
 import { priceSentence } from "@/lib/pricing";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
@@ -179,7 +178,7 @@ export default async function StudentPaymentsPage() {
                   ) : request.decision_note ? (
                     <span className="badge-danger">الطلب اترفض</span>
                   ) : (
-                    <span className="badge-warning">مطلوب منك</span>
+                    <span className="badge-warning">مستني التفعيل</span>
                   )}
                 </div>
 
@@ -190,9 +189,8 @@ export default async function StudentPaymentsPage() {
                   </div>
                 ) : proofSent ? (
                   <div className="mt-3 space-y-0.5 text-xs leading-6 text-ink-muted">
-                    <p>إثباتك وصل ومستني مراجعة المنصة</p>
+                    <p>طلبك اتسجل ومستني تفعيل المنصة</p>
                     {request.proof_uploaded_at ? <p>{formatDateAr(request.proof_uploaded_at)}</p> : null}
-                    <p>تقدر ترفع إثبات تاني لو غلطت</p>
                   </div>
                 ) : null}
 
@@ -201,7 +199,7 @@ export default async function StudentPaymentsPage() {
                     <p className="text-xs font-bold text-danger-700">الطلب اترفض</p>
                     <p className="mt-1 text-xs leading-6 text-ink-soft">{request.decision_note}</p>
                     <p className="mt-1 text-[11px] leading-6 text-ink-muted">
-                      راجع الصورة والمبلغ، وارفع إثبات جديد.
+                      كلّمنا على واتساب لو محتاج تراجع الطلب.
                     </p>
                   </div>
                 ) : null}
@@ -216,7 +214,7 @@ export default async function StudentPaymentsPage() {
                       href={activationHref({
                         kind: "student",
                         name: student.fullName,
-                        state: proofSent ? "الطلب مستني مراجعة" : "مطلوب منك",
+                        state: proofSent ? "الطلب مستني مراجعة" : "مستني التفعيل",
                         priceSentence: priceSentence("student", null),
                       })}
                       target="_blank"
@@ -229,7 +227,6 @@ export default async function StudentPaymentsPage() {
                   </div>
                 ) : null}
 
-                {!settled ? <PaymentProofUpload paymentId={request.id} alreadySent={proofSent} /> : null}
               </section>
             );
           })}

@@ -9,7 +9,6 @@ import { formatDateTimeAr, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
 import { subjectLabel } from "@/lib/utils";
 import StudentBell from "@/components/student/StudentBell";
-import TelegramCta from "@/components/TelegramCta";
 
 export const dynamic = "force-dynamic";
 
@@ -139,10 +138,6 @@ export default async function StudentHomePage() {
           ابدأ الآن
         </Link>
       </section>
-
-      <div className="mt-4">
-        <TelegramCta variant="strip" />
-      </div>
 
       <section className="card mt-6 overflow-hidden" aria-label="آخر الكويزات">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
