@@ -95,6 +95,19 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // الحساب اللي بريده لسه مش متأكد ممنوع من أي مساحة محمية.
+  if (user && !user.email_confirmed_at) {
+    const isStudentArea = pathname.startsWith("/student");
+    const isLoginish = pathname === "/student/login" || pathname === "/student/signup" || pathname === "/login" || pathname === "/signup";
+    const isProtected = pathname.startsWith("/dashboard") || pathname.startsWith("/owner") || isStudentArea;
+    if (isProtected && !isLoginish && pathname !== "/owner/login") {
+      const confirmUrl = request.nextUrl.clone();
+      confirmUrl.pathname = isStudentArea ? "/student/login" : "/login";
+      confirmUrl.search = "?unconfirmed=1";
+      return NextResponse.redirect(confirmUrl);
+    }
+  }
+
   if (user && pathname.startsWith("/dashboard") && !LOCK_EXEMPT.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     const state = await teacherLockState(user.id);
     if (state === "suspended") {

@@ -25,6 +25,8 @@ export const getStudentContext = cache(
     } = await supabase.auth.getUser();
 
     if (error || !user) return null;
+    // الحساب مش بيتفعّل قبل ما صاحبه يدخل كود تأكيد البريد.
+    if (!user.email_confirmed_at) return null;
 
     const admin = createAdminClient();
     const { data: profile } = await admin

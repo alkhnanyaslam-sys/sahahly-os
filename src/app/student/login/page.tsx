@@ -12,7 +12,11 @@ function StudentLoginForm() {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    searchParams.get("unconfirmed") === "1"
+      ? "بريدك لسه مش متأكد. افتح الكود اللي بعتناه على بريدك وادخله، وبعد كده ادخل من هنا."
+      : null
+  );
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -39,6 +43,13 @@ function StudentLoginForm() {
             ? "بريدك لسه مش متأكد. افتح الكود اللي بعتناه وادخله، أو سجّل بنفس البريد تاني عشان نبعت كود جديد."
             : "الإيميل أو كلمة السر مش صح."
         );
+        setLoading(false);
+        return;
+      }
+
+      if (!data.user.email_confirmed_at) {
+        await supabase.auth.signOut();
+        setError("بريدك لسه مش متأكد. افتح الكود اللي بعتناه على بريدك وادخله، وبعد كده ادخل من هنا.");
         setLoading(false);
         return;
       }

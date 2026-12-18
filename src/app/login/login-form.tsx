@@ -15,7 +15,11 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    searchParams.get("unconfirmed") === "1"
+      ? "بريدك لسه مش متأكد. افتح الكود اللي بعتناه على بريدك وادخله، وبعد كده ادخل من هنا."
+      : null
+  );
   const [loading, setLoading] = useState(false);
   const passwordWasReset = searchParams.get("reset") === "1";
 
@@ -32,7 +36,7 @@ function LoginForm() {
     setLoading(true);
     try {
       const supabase = createClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
         email: parsed.data.email,
         password: parsed.data.password,
       });
@@ -43,6 +47,14 @@ function LoginForm() {
             ? "بريدك لسه مش متأكد. افتح الكود اللي بعتناه وادخله، أو اعمل حساب جديد بنفس البريد تاني عشان نبعت كود جديد."
             : "الإيميل أو كلمة السر مش صح."
         );
+        setLoading(false);
+        return;
+      }
+
+      // بوابة إضافية على العميل: الحساب غير المؤكد مايفضلش داخل بجلسة.
+      if (signInData?.user && !signInData.user.email_confirmed_at) {
+        await supabase.auth.signOut();
+        setError("بريدك لسه مش متأكد. افتح الكود اللي بعتناه على بريدك وادخله، وبعد كده ادخل من هنا.");
         setLoading(false);
         return;
       }
