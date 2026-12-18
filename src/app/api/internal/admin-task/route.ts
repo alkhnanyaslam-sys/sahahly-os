@@ -10,6 +10,7 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("delete-teacher"),
     email: z.string().email(),
+    phone: z.string().min(6).max(20),
     confirm_name: z.string().min(2),
   }),
   z.object({ action: z.literal("reset-owner-password"), password: z.string().min(12).max(100) }),
@@ -39,10 +40,12 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
 
   if (parsed.data.action === "delete-teacher") {
+    // الرقم بيتحفظ في قاعدة البيانات بصيغة دولية، فبنجرّب الصيغتين.
+    const digits = parsed.data.phone.replace(/[^\d]/g, "").replace(/^0+/, "");
     const { data: teacher, error } = await admin
       .from("teachers")
       .select("id, name, phone")
-      .eq("phone", "01000000123")
+      .or(`phone.eq.${parsed.data.phone},phone.eq.+20${digits},phone.eq.0020${digits}`)
       .maybeSingle();
 
     if (error) return Response.json({ error: error.message }, { status: 500 });
