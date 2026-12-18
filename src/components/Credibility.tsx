@@ -62,15 +62,17 @@ export default function Credibility({ initial = "hidden" }: { initial?: string }
                 className="h-full w-full object-cover object-top opacity-45"
                 sizes="(min-width: 1024px) 640px, 100vw"
               />
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-b from-transparent via-surface/40 to-surface/80 px-6 text-center">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface text-ink-muted shadow-card">
-                  <Video size={20} aria-hidden="true" />
-                </span>
-                <p className="text-sm font-bold text-ink">الفيديو التوضيحي · {DEMO_VIDEO.duration}</p>
-                <span className="badge-quiet inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold">
-                  <Clock3 size={12} aria-hidden="true" />
-                  قيد التسجيل
-                </span>
+              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-surface/55 via-surface/75 to-surface/90 px-6">
+                <div className="flex flex-col items-center gap-2 rounded-panel border border-line bg-surface/95 px-6 py-5 text-center shadow-raised backdrop-blur-sm">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface-muted text-ink-muted">
+                    <Video size={19} aria-hidden="true" />
+                  </span>
+                  <p className="text-sm font-bold text-ink">الفيديو التوضيحي · {DEMO_VIDEO.duration}</p>
+                  <span className="badge-quiet inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold">
+                    <Clock3 size={12} aria-hidden="true" />
+                    قيد التسجيل
+                  </span>
+                </div>
               </div>
             </div>
             <figcaption className="border-t border-line px-5 py-4 text-caption leading-7 text-ink-soft">
@@ -94,6 +96,18 @@ export default function Credibility({ initial = "hidden" }: { initial?: string }
 
             {TESTIMONIALS.length === 0 ? (
               <>
+                <div aria-hidden="true" className="flex flex-col gap-3">
+                  {[0, 1].map((i) => (
+                    <div key={i} className="rounded-panel border border-line bg-surface-muted p-4">
+                      <div className="h-2.5 w-full rounded-full bg-line-strong/60" />
+                      <div className="mt-2 h-2.5 w-4/5 rounded-full bg-line-strong/40" />
+                      <div className="mt-3 flex items-center gap-2">
+                        <span className="size-6 rounded-full bg-line-strong/40" />
+                        <span className="h-2 w-24 rounded-full bg-line-strong/40" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
                 <p className="text-caption leading-7 text-ink-soft">
                   المكان ده محجوز لأول مدرسين يستخدموا النظام فعلاً. مفيش رأي واحد هنا مكتوب باسم
                   مستعار ولا بتقييم نجوم متألف — أول ما يبقى عندنا رأي حقيقي بموافقة صاحبه، بينزل هنا.
