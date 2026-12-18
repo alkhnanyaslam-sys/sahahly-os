@@ -1,7 +1,10 @@
+import nodemailer from "nodemailer";
+
 /**
  * إرسال البريد المعاملاتي (كود تأكيد البريد).
- * يدعم Resend أو Brevo عبر متغيرات البيئة، ولو مفيش مزوّد مضبوط بيرفض الإرسال
- * بدل ما يعدي بصمت — عشان مفيش حساب يفضل معلّق من غير ما يوصله كود.
+ * يدعم SMTP مباشرة (Gmail مثلًا)، أو Resend، أو Brevo — أول مزوّد مضبوط في
+ * متغيرات البيئة هو اللي بيشتغل. لو مفيش مزوّد، بيرفض الإرسال بدل ما يعدي
+ * بصمت، عشان مفيش حساب يفضل معلّق من غير ما يوصله كود.
  */
 export interface Mail {
   to: string;
@@ -11,15 +14,38 @@ export interface Mail {
 }
 
 export function mailerConfigured(): boolean {
+  const from = process.env.MAIL_FROM || process.env.SMTP_USER;
   return Boolean(
-    process.env.MAIL_FROM &&
-      (process.env.RESEND_API_KEY || process.env.BREVO_API_KEY)
+    from &&
+      (process.env.SMTP_HOST || process.env.RESEND_API_KEY || process.env.BREVO_API_KEY)
   );
 }
 
 export async function sendMail(mail: Mail): Promise<void> {
-  const from = process.env.MAIL_FROM;
+  // جوجل بتعيد كتابة المرسل ليكون نفس الحساب اللي بيسجل الدخول، فبنستخدمه افتراضيًا.
+  const from = process.env.MAIL_FROM || process.env.SMTP_USER;
   if (!from) throw new Error("MAIL_FROM مش مضبوط.");
+
+  if (process.env.SMTP_HOST) {
+    const port = Number(process.env.SMTP_PORT ?? 465);
+    const transport = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port,
+      secure: port === 465,
+      auth: {
+        user: process.env.SMTP_USER ?? from,
+        pass: process.env.SMTP_PASS ?? "",
+      },
+    });
+    await transport.sendMail({
+      from,
+      to: mail.to,
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
+    });
+    return;
+  }
 
   if (process.env.RESEND_API_KEY) {
     const response = await fetch("https://api.resend.com/emails", {
