@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import AppShowcase from "@/components/AppShowcase";
+import ShotFrame, { type Shot } from "@/components/ShotFrame";
 import LandingFaq from "@/components/LandingFaq";
 import { whatsappHref } from "@/lib/wa-link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
@@ -51,6 +52,50 @@ const AUDIENCES = [
 ];
 
 const TRUST = ["أسبوع كامل مجاني", "من غير بطاقة", "بيشتغل من الموبايل"];
+
+const EXAM_SHOT: Shot = {
+  src: "/showcase/exam-generator.png",
+  width: 1280,
+  height: 760,
+  label: "مولّد الامتحانات · نظملي",
+  alt: "شاشة مولّد الامتحانات بتلات نماذج وسطر الفحص الحسابي للأسئلة",
+};
+
+const STUDENT_SHOTS: { shot: Shot; title: string; caption: string }[] = [
+  {
+    shot: {
+      src: "/showcase/student-home.png",
+      width: 1065,
+      height: 664,
+      label: "شاشة الطالب · نظملي",
+      alt: "الصفحة الرئيسية لحساب طالب: أقسامه ودرجاته",
+    },
+    title: "شاشته من أول ما يعمل حسابه",
+    caption: "ستة أقسام واضحة، ومتوسط درجاته وأفضل نتيجة، وكل حاجة بنقرة واحدة.",
+  },
+  {
+    shot: {
+      src: "/showcase/student-today.png",
+      width: 1065,
+      height: 670,
+      label: "النهاردة · نظملي",
+      alt: "شاشة النهاردة عند الطالب: أسئلة محتاجة مراجعة وسؤال من درس قديم",
+    },
+    title: "النهاردة: إيه اللي محتاج يذاكره فعلًا",
+    caption: "النظام بيقول له 14 سؤالًا محتاجين مراجعة، ويرجّعه للدرس اللي بيتلخبط فيه، مش بس النتيجة.",
+  },
+  {
+    shot: {
+      src: "/showcase/student-quiz.png",
+      width: 815,
+      height: 759,
+      label: "نتيجة كويز · نظملي",
+      alt: "شاشة نتيجة كويز عند الطالب مع مراجعة الإجابات والإجابة الصح معلّمة",
+    },
+    title: "كويز على أي درس، ونتيجته في ثانية",
+    caption: "67% و«2 من 3 إجابة صحيحة»، والإجابة الصح معلّمة، والأخطاء تدخل جدول المراجعة لوحدها.",
+  },
+];
 
 const TEACHER_BOXES = [
   { icon: LayoutDashboard, title: "لوحة اليوم", caption: "طلابه النشطون، وأوراق بانتظار مراجعته، ومتوسط آخر امتحان، وتحصيل الشهر، في شاشة واحدة." },
@@ -236,16 +281,6 @@ export default function HomeLanding() {
               <p className="mt-3 text-body text-ink-soft">
                 كل حاجة تحت دي بتشتغل على بياناته هو، من شاشة واحدة، ومن غير دفاتر.
               </p>
-              <div className="mt-6 max-w-[280px]">
-                <Image
-                  src="/brand/section-teacher.svg"
-                  alt=""
-                  width={640}
-                  height={400}
-                  className="h-auto w-full"
-                  aria-hidden="true"
-                />
-              </div>
               <Link href="/signup" className="link-quiet mt-5">
                 ابدأ الأسبوع المجاني
                 <ArrowLeft size={15} aria-hidden="true" />
@@ -279,6 +314,15 @@ export default function HomeLanding() {
               })}
             </motion.div>
           </div>
+
+          <div className="mt-14">
+            <ShotFrame
+              shot={EXAM_SHOT}
+              title="مولّد الامتحانات: تلات نماذج في نفس اللحظة"
+              caption="نفس المادة، تلات نماذج (أ، ب، ج) بأرقام مختلفة، وسطر فحص بيقول له كل سؤال: عدّى الحساب، ولا محتاج شرح، ولا مستبعد — قبل الطباعة."
+              sizes="(min-width: 1280px) 1120px, 100vw"
+            />
+          </div>
         </div>
       </section>
 
@@ -301,17 +345,22 @@ export default function HomeLanding() {
                 كل حاجة تحت دي شغالة النهاردة على حسابه، من غير كود من السنتر ولا ولي أمر.
               </p>
             </div>
-            <div className="hidden w-[190px] shrink-0 sm:block">
-              <Image
-                src="/brand/section-student.svg"
-                alt=""
-                width={640}
-                height={400}
-                className="h-auto w-full"
-                aria-hidden="true"
-              />
-            </div>
           </motion.div>
+
+          <div className="-mx-4 mt-10 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+            <div className="flex snap-x snap-mandatory gap-5">
+              {STUDENT_SHOTS.map((item) => (
+                <ShotFrame
+                  key={item.shot.src}
+                  shot={item.shot}
+                  title={item.title}
+                  caption={item.caption}
+                  sizes="(min-width: 1024px) 480px, (min-width: 640px) 420px, 85vw"
+                  className="w-[85vw] shrink-0 snap-start sm:w-[420px] lg:w-[480px]"
+                />
+              ))}
+            </div>
+          </div>
 
           <motion.div
             className="mt-10 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4"
