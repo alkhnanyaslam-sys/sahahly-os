@@ -18,12 +18,53 @@ export default function ResetPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // لينك قديم أو منتهي: نقولها بصراحة بدل «مفيش جلسة» الغامضة.
+  const [linkExpired, setLinkExpired] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
     let cancelled = false;
 
+    /**
+     * قالب الإيميل الافتراضي في Supabase (خطة مجانية) بيرجّع التوكن في الهاش
+     * (`#access_token=...&type=recovery`) مش بمسار `/auth/confirm`. فبنتعامل مع
+     * الشكلين هنا: الهاش (implicit) والكود (PKCE)، والمسار القديم ما اتلمسش.
+     */
+    async function consumeLink(): Promise<boolean> {
+      const hash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
+      if (hash) {
+        const params = new URLSearchParams(hash);
+        const accessToken = params.get("access_token");
+        const refreshToken = params.get("refresh_token");
+        const errorCode = params.get("error_code") ?? params.get("error");
+        if (errorCode) {
+          setLinkExpired(true);
+          window.history.replaceState({}, "", window.location.pathname);
+          return false;
+        }
+        if (accessToken && refreshToken) {
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          window.history.replaceState({}, "", window.location.pathname);
+          return !sessionError;
+        }
+      }
+
+      const code = new URLSearchParams(window.location.search).get("code");
+      if (code) {
+        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+        window.history.replaceState({}, "", window.location.pathname);
+        return !exchangeError;
+      }
+
+      return false;
+    }
+
     async function check() {
+      await consumeLink();
+      if (cancelled) return;
       // رابط البريد قد يصل بصيغة تُعالَج في المتصفح، فنمنحها فرصة قصيرة قبل الحكم.
       for (let attempt = 0; attempt < 3; attempt += 1) {
         const { data } = await supabase.auth.getUser();
@@ -109,8 +150,9 @@ export default function ResetPasswordPage() {
               role="alert"
               className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm leading-7 text-danger-700"
             >
-              هذا الرابط منتهي الصلاحية أو استُخدم من قبل. اطلب رابطًا جديدًا لإعادة تعيين
-              كلمة السر.
+              {linkExpired
+                ? "اللينك ده انتهت مدته أو اتستخدم قبل كده. اطلب لينك جديد."
+                : "مفيش جلسة مفتوحة من اللينك ده. اطلب لينك جديد وافتحه من نفس المتصفح."}
             </p>
             <Link href="/forgot-password" className="btn-primary w-full py-3">
               اطلب رابطًا جديدًا
