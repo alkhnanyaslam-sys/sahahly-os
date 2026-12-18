@@ -24,6 +24,7 @@ export default function ShotFrame({
   sizes,
   className = "",
   priority = false,
+  fade = false,
 }: {
   shot: Shot;
   title: string;
@@ -31,6 +32,7 @@ export default function ShotFrame({
   sizes: string;
   className?: string;
   priority?: boolean;
+  fade?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
 
@@ -49,7 +51,7 @@ export default function ShotFrame({
           <span className="size-2 rounded-full bg-line-strong" />
           <span className="mr-auto text-[11px] font-semibold text-ink-muted">{shot.label}</span>
         </div>
-        <div className="overflow-hidden rounded-[0.875rem] border border-line bg-surface-muted">
+        <div className="relative overflow-hidden rounded-[0.875rem] border border-line bg-surface-muted">
           <Image
             src={shot.src}
             width={shot.width}
@@ -59,6 +61,12 @@ export default function ShotFrame({
             priority={priority}
             className="h-auto w-full"
           />
+          {fade ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-surface via-surface/85 to-transparent"
+            />
+          ) : null}
         </div>
       </div>
       <figcaption className="mt-4">

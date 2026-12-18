@@ -56,7 +56,7 @@ export default async function StudentHomePage() {
         )
       : null;
 
-  const firstName = student.fullName.split(" ")[0];
+  const displayName = student.fullName.trim();
   const trial = trialState(student.createdAt);
 
   return (
@@ -67,7 +67,7 @@ export default async function StudentHomePage() {
             <BrandMark className="h-[22px] w-[22px]" />
           </span>
           <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-ink">أهلًا يا {firstName}</h1>
+            <h1 className="text-xl font-extrabold tracking-tight text-ink">أهلًا يا {displayName}</h1>
             <p className="text-caption text-ink-muted">جاهز لكويز جديد اليوم؟</p>
           </div>
         </div>

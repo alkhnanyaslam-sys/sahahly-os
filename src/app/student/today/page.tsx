@@ -79,7 +79,7 @@ export default async function StudentTodayPage() {
             {formatDateAr(new Date().toISOString())}
           </p>
           <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink">
-            أهلًا يا {student.fullName.split(" ")[0]}
+            أهلًا يا {student.fullName.trim()}
           </h1>
         </div>
         <div className="flex items-center gap-2">
