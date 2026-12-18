@@ -37,11 +37,12 @@ export function formatPercentAr(value: number | null | undefined): string {
  * تنسيق مبلغ مالي بالجنيه المصري.
  */
 export function formatEGP(amount: number): string {
-  return new Intl.NumberFormat(LATIN_NUMBERS, {
-    style: "currency",
-    currency: "EGP",
+  // الرقم وبعده مسافة ثم الوحدة: صيغة العملة الجاهزة في Intl بتحط مسافة غير فاصلة
+  // ضيقة جدًا، فالمبلغ كان بيطلع ملزوق في «ج.م.». بنبنيها هنا عشان المسافة تبان.
+  const value = new Intl.NumberFormat(LATIN_NUMBERS, {
     maximumFractionDigits: 0,
   }).format(amount);
+  return `\u200f${value}\u00a0\u2009ج.م.\u200f`;
 }
 
 /**

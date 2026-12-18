@@ -16,7 +16,6 @@ import {
   formatScore,
   toArabicDigits,
 } from "@/lib/utils";
-import TelegramCta from "@/components/TelegramCta";
 
 export const dynamic = "force-dynamic";
 
@@ -160,7 +159,6 @@ export default async function DashboardPage() {
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">أهلًا، {auth.name}</h1>
           <p className="mt-1.5 text-body text-ink-muted">نظرة سريعة على يومك.</p>
         </div>
-        <TelegramCta variant="strip" />
       </header>
 
       <section aria-label="مؤشرات الأداء" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
