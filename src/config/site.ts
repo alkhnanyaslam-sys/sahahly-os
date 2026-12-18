@@ -60,7 +60,7 @@ export const siteConfig: SiteConfig = {
   },
   navLinks: [
     { label: "المميزات", href: "/#features" },
-    { label: "للمدرس", href: "/#features" },
+    { label: "الأسعار", href: "/#pricing" },
     { label: "للسنتر", href: "/#audiences" },
     { label: "للطالب", href: "/#students" },
     { label: "أسئلة شائعة", href: "/faq" },

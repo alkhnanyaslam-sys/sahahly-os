@@ -20,6 +20,11 @@ const PRODUCT_LINKS = [
   { label: "أسئلة شائعة", href: "/faq" },
 ];
 
+const LEGAL_LINKS = [
+  { label: "سياسة الخصوصية", href: "/privacy" },
+  { label: "شروط الاستخدام", href: "/terms" },
+];
+
 const ACCESS_LINKS = [
   { label: "تسجيل دخول المدرس", href: "/login" },
   { label: "دخول الطالب", href: "/student/login" },
@@ -116,7 +121,22 @@ export default function Footer() {
           </ul>
         </div>
 
-        <p className="mt-6 text-center text-xs leading-6 text-ink-muted sm:text-right">
+        <nav aria-label="روابط قانونية" className="mt-6">
+          <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:justify-start">
+            {LEGAL_LINKS.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className="text-caption font-semibold text-ink-soft transition-colors duration-200 ease-smooth hover:text-sky-700"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <p className="mt-4 text-center text-xs leading-6 text-ink-muted sm:text-right">
           © 2026 <span dir="ltr" lang="en" className="font-latin">NAZEMLY OS</span> — جميع الحقوق محفوظة لـ{" "}
           <span dir="ltr" lang="en" className="font-latin">Eslam Sherif</span>
         </p>
