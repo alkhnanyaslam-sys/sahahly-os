@@ -138,7 +138,7 @@ export async function POST(request: Request) {
     const where = lesson.place ? ` في ${lesson.place}` : "";
     const time = lesson.starts_at.slice(0, 5);
 
-    if (delta === 60) {
+    if (delta >= 57 && delta <= 63) {
       await push({
         key: `lesson-soon:${lesson.id}:${cairo.dateKey}:60`,
         teacherId: lesson.teacher_id,
@@ -149,7 +149,7 @@ export async function POST(request: Request) {
         dueAt: now,
       });
     }
-    if (delta === 10) {
+    if (delta >= 7 && delta <= 13) {
       await push({
         key: `lesson-soon:${lesson.id}:${cairo.dateKey}:10`,
         teacherId: lesson.teacher_id,
@@ -179,7 +179,8 @@ export async function POST(request: Request) {
   }[]) {
     if (group.weekday !== cairo.weekday) continue;
     const delta = minutesOf(group.starts_at) - cairo.minutes;
-    if (delta !== 60) continue;
+    // نافذة ±3 دقايق: الكرون بيشتغل كل ٥ دقايق، فالمطابقة الدقيقة بتفلت أغلب المواعيد.
+    if (delta < 57 || delta > 63) continue;
 
     const { count } = await admin
       .from("students")

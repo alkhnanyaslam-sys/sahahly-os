@@ -48,5 +48,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(next, origin));
   }
 
-  return NextResponse.redirect(new URL("/forgot-password?error=invalid", origin));
+  // القالب الافتراضي بيرجّع التوكن في الهاش (مبيوصلش للسيرفر)، فبنحوّله لصفحة كلمة السر
+  // الجديدة اللي بتقرا الهاش، ولو الرابط تالف هي اللي بتقول إنه منتهي.
+  return NextResponse.redirect(new URL("/reset-password", origin));
 }

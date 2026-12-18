@@ -38,7 +38,9 @@ function ForgotPasswordForm() {
     try {
       const supabase = createClient();
       await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-        redirectTo: `${window.location.origin}/auth/confirm`,
+        // القالب الافتراضي (خطة مجانية) بيرجّع التوكن في الهاش، والهاش مبيوصلش للسيرفر،
+        // فبنودّي الرابط على صفحة كلمة السر الجديدة اللي بتقرا الهاش بنفسها.
+        redirectTo: `${window.location.origin}/reset-password`,
       });
       setSent(true);
     } catch {
