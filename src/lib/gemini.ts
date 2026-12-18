@@ -372,7 +372,7 @@ export interface GenerateExamInput {
  */
 export async function generateParallelExams(
   input: GenerateExamInput
-): Promise<GeneratedExams> {
+): Promise<GeneratedExamsResult> {
   if (!input.sourceText?.trim() && !input.sourceFile) {
     throw new Error("لازم تكتب نص الامتحان أو ترفع صورته.");
   }
@@ -420,15 +420,22 @@ export async function generateParallelExams(
 
   const startedAt = Date.now();
 
-  const response = await generateContent(ai, {
-    model: input.modelOverride ?? getModel(),
-    contents: [{ role: "user", parts }],
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: examResponseSchema,
-      temperature: 0.7,
+  let answeredModel = "";
+  const response = await generateContent(
+    ai,
+    {
+      model: input.modelOverride ?? getModel(),
+      contents: [{ role: "user", parts }],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: examResponseSchema,
+        temperature: 0.7,
+      },
     },
-  });
+    (model) => {
+      answeredModel = model;
+    }
+  );
 
   input.onUsage?.({
     prompt: response.usageMetadata?.promptTokenCount ?? 0,
@@ -438,12 +445,14 @@ export async function generateParallelExams(
 
   const parsed = parseJson(response.text, generatedExamsSchema);
 
-  return verifyGeneratedExams(parsed, {
+  const verified = await verifyGeneratedExams(parsed, {
     sourceText: input.sourceText,
     sourceFile: input.sourceFile,
     subject: input.subject,
     startedAt,
   });
+
+  return { ...verified, model_used: answeredModel || getModel() };
 }
 
 /* ------------------------------------------------------------------ */
@@ -465,6 +474,8 @@ export interface ExamCheckStats {
 }
 
 export interface GeneratedExamsResult {
+  /** الموديل اللي رد فعلًا (ممكن يكون بديل لو الأساسي وقع). */
+  model_used?: string;
   title: string;
   coverage_note: string;
   header: z.output<typeof examHeaderSchema>;
@@ -1165,7 +1176,11 @@ function isModelUnavailable(error: unknown): boolean {
  * لو الأساسي رجع عطلًا ممكن يتخطى (موديل متوقف، ضغط، حدود، مهلة) بنجرب اللي بعده،
  * ونسجل اسم الموديل اللي رد فعلًا عشان نعرف من اللوج مين شغال.
  */
-async function generateContent(ai: GoogleGenAI, params: GenerateContentParams) {
+async function generateContent(
+  ai: GoogleGenAI,
+  params: GenerateContentParams,
+  onModelUsed?: (model: string) => void
+) {
   // موديل محدّد صراحةً (مقارنة موديلات): نادِه لوحده، والفشل يظهر لصاحبه
   // بدل ما موديل تاني يرد بدلًا منه من غير ما حد يعرف.
   const requested = (params.model ?? "").trim();
@@ -1176,6 +1191,7 @@ async function generateContent(ai: GoogleGenAI, params: GenerateContentParams) {
     try {
       const result = await withTransientRetry(() => ai.models.generateContent({ ...params, model }));
       if (model !== chain[0]) console.info(`[gemini] answered by fallback model ${model}`);
+      onModelUsed?.(model);
       return result;
     } catch (error) {
       lastError = error;
