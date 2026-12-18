@@ -322,6 +322,28 @@ function solveLine(
   if (parts.length < 2) return { ok: true };
 
   const sides = parts.map((part) => parseSide(part));
+
+  // سلسلة زي «ع = 0 + 4(3) = 12»: الرقم الأخير هو القيمة، والأطراف الوسطى
+  // خطوات حساب مش تعريفات. من غير القاعدة دي، الطرف الوسطي اللي فيه نفس
+  // المتغير بيتفسّر كتعريف تاني ويطلع تناقض وهمي ويستبعد السؤال.
+  if (sides.length >= 3) {
+    const head = sides[0];
+    if (head?.varName && Math.abs(head.a - 1) < 1e-12 && Math.abs(head.b) < 1e-12) {
+      const numeric = [...sides].reverse().find((side) => side && !side.varName);
+      if (numeric) {
+        const known = values.get(head.varName);
+        if (known !== undefined && !nearly(known, numeric.b)) {
+          return {
+            ok: false,
+            note: `«${head.varName}» طلع ${formatNumber(known)} في سطر، و${formatNumber(numeric.b)} في سطر تاني`,
+          };
+        }
+        values.set(head.varName, numeric.b);
+        return { ok: true, note: "solved" };
+      }
+    }
+  }
+
   let solvedAny = false;
 
   for (let index = 0; index + 1 < sides.length; index += 1) {
@@ -329,6 +351,8 @@ function solveLine(
     const right = sides[index + 1];
     if (!left || !right) continue;
     if (left.varName && right.varName && left.varName !== right.varName) continue;
+    // نفس المتغير على الطرفين = متطابقة، مش تعريف. حلّها بيدي قيمة وهمية.
+    if (left.varName && right.varName && left.varName === right.varName) continue;
 
     const diff = add(left, right, -1);
     if (!diff) continue;
