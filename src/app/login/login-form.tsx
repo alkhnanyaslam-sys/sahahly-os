@@ -38,7 +38,11 @@ function LoginForm() {
       });
 
       if (signInError) {
-        setError("الإيميل أو كلمة السر مش صح.");
+        setError(
+          signInError.message.toLowerCase().includes("not confirmed")
+            ? "بريدك لسه مش متأكد. افتح الكود اللي بعتناه وادخله، أو اعمل حساب جديد بنفس البريد تاني عشان نبعت كود جديد."
+            : "الإيميل أو كلمة السر مش صح."
+        );
         setLoading(false);
         return;
       }

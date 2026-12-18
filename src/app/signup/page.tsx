@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { firstZodError, signupSchema } from "@/lib/validation";
 import ThemeToggle from "@/components/ThemeToggle";
 import AuthShell from "@/components/AuthShell";
+import VerifyEmailStep from "@/components/VerifyEmailStep";
 import { subjectLabel } from "@/lib/utils";
 
 interface SignupFormState {
@@ -31,6 +32,7 @@ export default function SignupPage() {
   const [form, setForm] = useState<SignupFormState>(INITIAL_STATE);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [verifyToken, setVerifyToken] = useState<string | null>(null);
 
   function update<K extends keyof SignupFormState>(key: K, value: SignupFormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -54,11 +56,18 @@ export default function SignupPage() {
         body: JSON.stringify(parsed.data),
       });
 
+      const result: { error?: string; needs_verification?: boolean; verify_token?: string } =
+        await response.json().catch(() => ({}));
+
       if (!response.ok) {
-        const body: { error?: string } = await response
-          .json()
-          .catch(() => ({}));
-        setError(body.error ?? "مقدرناش نعمل الحساب. جرّب تاني.");
+        setError(result.error ?? "مقدرناش نعمل الحساب. جرّب تاني.");
+        setLoading(false);
+        return;
+      }
+
+      // الحساب اتعمل بس لسه محتاج كود التأكيد على البريد.
+      if (result.needs_verification && result.verify_token) {
+        setVerifyToken(result.verify_token);
         setLoading(false);
         return;
       }
@@ -97,6 +106,14 @@ export default function SignupPage() {
         </>
       }
     >
+        {verifyToken ? (
+          <VerifyEmailStep
+            email={form.email.trim()}
+            token={verifyToken}
+            password={form.password}
+            next="/dashboard"
+          />
+        ) : (
         <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
           <div>
             <label htmlFor="name" className="label">
@@ -205,6 +222,7 @@ export default function SignupPage() {
             )}
           </button>
         </form>
+        )}
     </AuthShell>
   );
               }

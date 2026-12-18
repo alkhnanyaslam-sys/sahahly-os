@@ -2,6 +2,13 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { normalizeEgyptPhone } from "@/lib/utils";
 import { allowRequest } from "@/lib/rate-limit";
+import {
+  freshState,
+  generateCode,
+  sendCodeMail,
+  signVerifyToken,
+  verificationEnabled,
+} from "@/lib/verification";
 
 export const runtime = "nodejs";
 
@@ -101,11 +108,14 @@ export async function POST(request: Request) {
     }
   }
 
+  const needsVerification = verificationEnabled();
+
   const { data: created, error: createError } =
     await admin.auth.admin.createUser({
       email: d.email,
       password: d.password,
-      email_confirm: true,
+      // لو التحقق بالبريد شغال، الحساب يفضل غير مؤكد لحد ما يدخل الكود.
+      email_confirm: !needsVerification,
       user_metadata: { name: d.full_name, role: "student" },
     });
 

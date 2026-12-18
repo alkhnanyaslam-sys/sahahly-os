@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
 import BrandLockup from "@/components/BrandLockup";
+import VerifyEmailStep from "@/components/VerifyEmailStep";
 
 interface Subject {
   id: string;
@@ -114,6 +115,7 @@ export default function StudentSignupPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [verifyToken, setVerifyToken] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
@@ -221,9 +223,21 @@ export default function StudentSignupPage() {
         }),
       });
 
+      const result = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        needs_verification?: boolean;
+        verify_token?: string;
+      };
+
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(body.error ?? "مقدرناش نعمل الحساب. جرّب تاني.");
+        setError(result.error ?? "مقدرناش نعمل الحساب. جرّب تاني.");
+        setSubmitting(false);
+        return;
+      }
+
+      // الحساب اتعمل بس لسه محتاج كود التأكيد على البريد.
+      if (result.needs_verification && result.verify_token) {
+        setVerifyToken(result.verify_token);
         setSubmitting(false);
         return;
       }
@@ -279,6 +293,14 @@ export default function StudentSignupPage() {
               ادخل لوحتك
             </button>
           </motion.div>
+        ) : verifyToken ? (
+          <VerifyEmailStep
+            email={email.trim()}
+            token={verifyToken}
+            password={password}
+            next="/student"
+            buttonClassName="btn-student"
+          />
         ) : loadingOptions ? (
           <div className="flex items-center justify-center gap-2 py-16 text-ink-muted">
             <Loader2 size={18} className="animate-spin" aria-hidden="true" />

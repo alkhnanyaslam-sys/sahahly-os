@@ -34,7 +34,11 @@ function StudentLoginForm() {
       });
 
       if (signInError || !data.user) {
-        setError("الإيميل أو كلمة السر مش صح.");
+        setError(
+          signInError?.message.toLowerCase().includes("not confirmed")
+            ? "بريدك لسه مش متأكد. افتح الكود اللي بعتناه وادخله، أو سجّل بنفس البريد تاني عشان نبعت كود جديد."
+            : "الإيميل أو كلمة السر مش صح."
+        );
         setLoading(false);
         return;
       }

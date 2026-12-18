@@ -1,6 +1,13 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { firstZodError, signupSchema } from "@/lib/validation";
 import { normalizeEgyptPhone } from "@/lib/utils";
+import {
+  freshState,
+  generateCode,
+  sendCodeMail,
+  signVerifyToken,
+  verificationEnabled,
+} from "@/lib/verification";
 
 export const runtime = "nodejs";
 
@@ -47,10 +54,13 @@ export async function POST(request: Request) {
     );
   }
 
+  const needsVerification = verificationEnabled();
+
   const { data: created, error: createError } = await admin.auth.admin.createUser({
     email,
     password,
-    email_confirm: true,
+    // لو التحقق بالبريد شغال، الحساب يفضل غير مؤكد لحد ما يدخل الكود.
+    email_confirm: !needsVerification,
     user_metadata: { name, role: "teacher" },
   });
 
@@ -88,5 +98,28 @@ export async function POST(request: Request) {
     );
   }
 
-  return Response.json({ ok: true }, { status: 201 });
+  if (!needsVerification) {
+    return Response.json({ ok: true }, { status: 201 });
+  }
+
+  const code = generateCode();
+  try {
+    await sendCodeMail(email, code, name);
+  } catch {
+    await admin.auth.admin.deleteUser(created.user.id);
+    return Response.json(
+      { error: "مقدرناش نبعت كود التأكيد على البريد ده. جرّب تاني بعد شوية." },
+      { status: 502 }
+    );
+  }
+
+  const state = freshState(code, created.user.id);
+  await admin.auth.admin.updateUserById(created.user.id, {
+    app_metadata: { ...(created.user.app_metadata ?? {}), verify: state },
+  });
+
+  return Response.json(
+    { ok: true, needs_verification: true, email, verify_token: signVerifyToken(created.user.id) },
+    { status: 201 }
+  );
 }
