@@ -16,7 +16,7 @@ import StudentBell from "@/components/student/StudentBell";
 
 export const metadata: Metadata = { title: "المدفوعات" };
 
-// زر واتساب للمدرس: نفس الرقم اللي الطالب بيحوّل عليه، والرسالة بتتكتب في واتساب مش من الموقع.
+// زر واتساب التفعيل: الاشتراك بيتفق عليه مع المنصة، والرسالة بتتكتب في واتساب مش من الموقع.
 export const dynamic = "force-dynamic";
 
 interface StudentPaymentRow {
@@ -147,8 +147,8 @@ export default async function StudentPaymentsPage() {
       </div>
 
       <p className="mt-4 rounded-card border border-line bg-surface-muted px-4 py-3.5 text-caption leading-7 text-ink-soft">
-        الدفع بيتم مباشرة للمدرس: تحوّل المبلغ على رقمه، وبعدها ترفع صورة التحويل هنا. الموقع مش بيخصم
-        أي مبلغ ومش بياخد بيانات كارت.
+        الاشتراك للمنصة، مش للمدرس: بتفتح واتساب برسالة جاهزة، والمنصة بتفعّل حسابك بعد الاتفاق. مفيش
+        بوابة دفع على الموقع، ومفيش سحب تلقائي، ومفيش بيانات كارت.
       </p>
 
       {requests.length ? (
@@ -185,12 +185,12 @@ export default async function StudentPaymentsPage() {
 
                 {settled ? (
                   <div className="mt-3 space-y-0.5 text-xs leading-6 text-ink-muted">
-                    <p>المدرس أكد إنه استلم المبلغ</p>
+                    <p>الاشتراك اتفعّل من إدارة المنصة</p>
                     {request.settled_at ? <p>{formatDateAr(request.settled_at)}</p> : null}
                   </div>
                 ) : proofSent ? (
                   <div className="mt-3 space-y-0.5 text-xs leading-6 text-ink-muted">
-                    <p>إثبات التحويل وصل ومستني مراجعة المدرس</p>
+                    <p>إثباتك وصل ومستني مراجعة المنصة</p>
                     {request.proof_uploaded_at ? <p>{formatDateAr(request.proof_uploaded_at)}</p> : null}
                     <p>تقدر ترفع إثبات تاني لو غلطت</p>
                   </div>
@@ -198,7 +198,7 @@ export default async function StudentPaymentsPage() {
 
                 {!settled && !proofSent && request.decision_note ? (
                   <div className="mt-3 rounded-xl border border-danger-100 bg-danger-50 px-3 py-2.5">
-                    <p className="text-xs font-bold text-danger-700">المدرس رفض الطلب</p>
+                    <p className="text-xs font-bold text-danger-700">الطلب اترفض</p>
                     <p className="mt-1 text-xs leading-6 text-ink-soft">{request.decision_note}</p>
                     <p className="mt-1 text-[11px] leading-6 text-ink-muted">
                       راجع الصورة والمبلغ، وارفع إثبات جديد.
@@ -209,7 +209,8 @@ export default async function StudentPaymentsPage() {
                 {!settled ? (
                   <div className="mt-3 rounded-xl border border-line bg-surface-muted px-3 py-3">
                     <p className="text-xs leading-6 text-ink-soft">
-                      الاشتراك بيتفق عليه على واتساب. مفيش رقم تحويل ولا دفع على الموقع.
+                      الاشتراك بيتفق عليه مع المنصة على واتساب، والتفعيل من لوحة الإدارة. مفيش رقم تحويل
+                      ولا دفع على الموقع.
                     </p>
                     <a
                       href={activationHref({

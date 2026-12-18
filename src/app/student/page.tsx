@@ -89,8 +89,8 @@ export default async function StudentHomePage() {
           <p className="font-bold">{trialSentence(trial)}</p>
           <p className="mt-1 text-caption leading-6 text-ink-soft">
             {trial.expired
-              ? "حسابك شغال، وكل حاجة اتحفظت. عشان تبدأ كويزات جديدة، حوّل اشتراك الشهر على رقم المدرس وارفع صورة التحويل."
-              : "تجربتك بلا دفع ولا بطاقة. لو حبيت تكمل بعدها، الاشتراك بيتحول للمدرس مباشرة."}
+              ? "حسابك شغال، وكل حاجة اتحفظت. عشان تبدأ كويزات جديدة، اشترك من صفحة المدفوعات، والمنصة بتفعّل حسابك على واتساب."
+              : "تجربتك بلا دفع ولا بطاقة. لو حبيت تكمل بعدها، اشتراكك بيتفعّل من المنصة على واتساب."}
           </p>
         </div>
         <Link href="/student/payments" className="link-quiet shrink-0">

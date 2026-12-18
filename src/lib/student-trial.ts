@@ -13,10 +13,10 @@ export const TRIAL_DAYS = 7;
  */
 export const SUBSCRIPTION_PRICE_EGP: number | null = null;
 
-/** جملة السعر: رقم إن عُرف، أو إحالة صريحة للمدرس إن لم يُعرف. */
+/** جملة السعر: رقم إن عُرف، أو إحالة صريحة للمنصة إن لم يُعرف. */
 export function subscriptionPriceSentence(): string {
   if (SUBSCRIPTION_PRICE_EGP === null) {
-    return "سعر الاشتراك الشهري بيتحدد مع المدرس على واتساب.";
+    return "سعر اشتراك الطالب بيتحدد مع إدارة المنصة على واتساب.";
   }
   return `الاشتراك الشهري ${SUBSCRIPTION_PRICE_EGP} جنيه.`;
 }

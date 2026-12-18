@@ -15,7 +15,8 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
   // الطالب بيشوف رسالة الطالب، والباقي بيشوف رسالة المدرس.
   const resolved: WhatsAppVariant = variant ?? (pathname?.startsWith("/student") ? "student" : "teacher");
   // داخل لوحة المدرس لا معنى لدعوة اشتراك: المدرس هو من يُدفع له.
-  const onDashboard = pathname?.startsWith("/dashboard") ?? false;
+  const onDashboard =
+    (pathname?.startsWith("/dashboard") ?? false) || (pathname?.startsWith("/owner") ?? false);
   const [visible, setVisible] = useState(false);
   // بيختفي لما الفوتر يبان، فمش بيقف فوق أي محتوى في آخر الصفحة.
   const [overFooter, setOverFooter] = useState(false);

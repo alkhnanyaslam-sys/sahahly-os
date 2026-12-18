@@ -4,7 +4,6 @@ import Link from "next/link";
 import Image from "next/image";
 import AppShowcase from "@/components/AppShowcase";
 import LandingFaq from "@/components/LandingFaq";
-import TelegramCta from "@/components/TelegramCta";
 import { whatsappHref } from "@/lib/wa-link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
@@ -150,10 +149,6 @@ export default function HomeLanding() {
                 </li>
               ))}
             </motion.ul>
-
-            <motion.div variants={reveal} className="mt-6">
-              <TelegramCta variant="strip" />
-            </motion.div>
           </motion.div>
 
           <motion.figure
