@@ -234,7 +234,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
                   </optgroup>
                 ) : null}
                 {lists.files.length > 0 ? (
-                  <optgroup label="ملفات رفعتها لمولد الامتحانات">
+                  <optgroup label="ملفات رفعتها لمولّد الامتحانات">
                     {lists.files.map((item) => (
                       <option key={item.path} value={item.path}>
                         {item.label}

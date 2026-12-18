@@ -22,7 +22,7 @@ export default function SubscriptionBanner({
     <div className="no-print border-b border-warning-100 bg-warning-50">
       <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <p className="text-sm font-semibold text-warning-700">
-          {state}. حسابك شغال للقراءة بس، والمولدات والرفع اتقفلوا لحد ما تجدّد.
+          {state}. حسابك شغال للقراءة بس، والمولّدات والرفع اتقفلوا لحد ما تجدّد.
           <span className="mt-0.5 block text-xs font-normal text-ink-soft">{sentence}</span>
         </p>
         <a

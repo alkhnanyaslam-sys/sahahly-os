@@ -8,7 +8,7 @@ import { kindLabel } from "@/lib/summary-kinds";
 import PageHeader from "@/components/dashboard/PageHeader";
 import TeacherSummaryGenerator from "@/components/dashboard/TeacherSummaryGenerator";
 
-export const metadata: Metadata = { title: "مولد الملخصات" };
+export const metadata: Metadata = { title: "مولّد الملخصات" };
 export const dynamic = "force-dynamic";
 
 interface Row {
@@ -40,7 +40,7 @@ export default async function TeacherSummariesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="مولد الملخصات"
+        title="مولّد الملخصات"
         subtitle="ملخص متقدم ودقيق مبني على مادتك: من ملف عندك على المنصة، أو نص تلصقه، أو ملف ترفعه. ومعه خطة شرح ونقط تصحيح."
       />
 

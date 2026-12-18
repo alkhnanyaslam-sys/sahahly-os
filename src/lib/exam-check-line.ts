@@ -1,5 +1,5 @@
 /**
- * سطر الفحص الحسابي اللي بيتعرض تحت النموذج في مولد الامتحانات.
+ * سطر الفحص الحسابي اللي بيتعرض تحت النموذج في مولّد الامتحانات.
  *
  * الفحص بيدور على خطوات حل يحلها ويتحقق منها. امتحان مفيهوش خطوات حل
  * (زي ورقة أسئلة بس) مش بيتفحص، والسطر بيقول كده بصراحة بدل ما يعرض
@@ -38,6 +38,24 @@ function counted(
   return `${num(n)} ${forms.many}`;
 }
 
+/**
+ * الأرقام من حالة كل سؤال نفسه، مش من عدادات بتتحرك لوحدها: السطر لازم
+ * يطابق الشارات اللي المدرس شايفها على الأسئلة، وإلا بيقول «كله عدّى»
+ * وفيه سؤال معلّم «مش متحقق حسابيًا».
+ */
+export function statsFromQuestions(
+  questions: Array<{ check_status?: string }>,
+  regenerated = 0
+): ExamCheckStatsLike {
+  return {
+    checked: questions.length,
+    passed: questions.filter((question) => question.check_status === "ok").length,
+    regenerated,
+    filtered: questions.filter((question) => question.check_status === "needs_review").length,
+    unchecked: questions.filter((question) => question.check_status === "unchecked").length,
+  };
+}
+
 export function formatExamCheckLine(stats: ExamCheckStatsLike): string {
   const verified = Math.max(0, stats.checked - stats.unchecked);
   if (verified === 0) {
@@ -53,6 +71,10 @@ export function formatExamCheckLine(stats: ExamCheckStatsLike): string {
   });
 
   const parts = [questions, `${num(stats.passed)} عدّى`];
+
+  // الأسئلة اللي الفحص الحسابي ما قدرش يتحقق منها بتتقال صريح: «راجع»،
+  // وإلا السطر بيتقري «كله عدّى» وفيه سؤال معلّم إنه محتاج مراجعة.
+  if (stats.unchecked > 0) parts.push(`${num(stats.unchecked)} راجع`);
 
   // إعادة التوليد مش بتتكتب وهي صفر: سطر فيه أصفار المدرس بيتعلم يتجاهله.
   if (stats.regenerated > 0) {

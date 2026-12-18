@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { PRINT_TOKENS } from "@/config/palette";
-import { formatExamCheckLine } from "@/lib/exam-check-line";
+import { formatExamCheckLine, statsFromQuestions } from "@/lib/exam-check-line";
 import {
   AlertCircle,
   FileText,
@@ -601,7 +601,10 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               disabled={loading}
             />
             <p className="mt-1 text-xs text-ink-muted">
-              {formatNumber(sourceText.length)} / {formatNumber(MAX_TEXT_LENGTH)} حرف
+              <span dir="ltr">
+                {formatNumber(sourceText.length)} / {formatNumber(MAX_TEXT_LENGTH)}
+              </span>{" "}
+              حرف
             </p>
           </div>
 
@@ -783,8 +786,15 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               </div>
             ) : null}
 
-            {exams?.check_stats ? (
-              <p className="text-xs text-ink-muted">{formatExamCheckLine(exams.check_stats)}</p>
+            {exams ? (
+              <p className="text-xs text-ink-muted">
+                {formatExamCheckLine(
+                  statsFromQuestions(
+                    exams.models.flatMap((model) => model.questions),
+                    exams.check_stats?.regenerated ?? 0
+                  )
+                )}
+              </p>
             ) : null}
 
             <p className="text-sm font-semibold text-ink-soft">

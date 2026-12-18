@@ -47,7 +47,7 @@ export default async function TeacherSummaryPage({ params }: { params: Promise<{
       <div className="no-print">
         <Link href="/dashboard/summaries" className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700">
           <ArrowRight size={15} aria-hidden="true" />
-          رجوع لمولد الملخصات
+          رجوع لمولّد الملخصات
         </Link>
         <p className="mt-2 text-xs text-ink-muted">
           {row.subject} · {row.topic} · {formatDateTimeAr(row.created_at ?? new Date())}

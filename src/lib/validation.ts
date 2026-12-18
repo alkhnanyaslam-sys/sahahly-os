@@ -116,7 +116,7 @@ export const generateSummarySchema = z.object({
   /** مادة المدرس؛ لو فاضية ناخدها من ملفه. */
   subject: z.string().trim().max(100).optional(),
   source_text: z.string().trim().max(20000).optional(),
-  /** ملف موجود أصلًا على المنصة: نموذج إجابة واجب، أو ملف رفعه لمولد الامتحانات. */
+  /** ملف موجود أصلًا على المنصة: نموذج إجابة واجب، أو ملف رفعه لمولّد الامتحانات. */
   source_file_path: z.string().min(1).max(512).optional(),
 });
 

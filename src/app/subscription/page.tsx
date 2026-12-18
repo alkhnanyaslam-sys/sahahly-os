@@ -26,7 +26,7 @@ export default async function SubscriptionPage() {
         <TimerOff size={30} className="mx-auto text-warning-600" aria-hidden="true" />
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">اشتراكك محتاج تجديد</h1>
         <p className="mt-3 text-sm leading-7 text-ink-soft">
-          {state}. عشان تكمّل شغلك على المنصة — الطلاب، الحضور، التصحيح، المولدات — جدّد الاشتراك.
+          {state}. عشان تكمّل شغلك على المنصة — الطلاب، الحضور، التصحيح، المولّدات — جدّد الاشتراك.
           الاشتراك بيتفق عليه على واتساب، ومفيش دفع على الموقع.
         </p>
         <p className="mt-4 rounded-xl border border-line bg-surface-muted px-4 py-3 text-sm font-bold text-ink">
