@@ -436,6 +436,7 @@ export interface ExamCheckStats {
   regenerated: number;
   filtered: number;
   unchecked: number;
+  conceptual: number;
 }
 
 export interface GeneratedExamsResult {
@@ -547,6 +548,7 @@ async function verifyGeneratedExams(
     regenerated: 0,
     filtered: 0,
     unchecked: 0,
+    conceptual: 0,
   };
 
   const models: GeneratedExamsResult["models"] = [];
@@ -568,9 +570,10 @@ async function verifyGeneratedExams(
               ? "conceptual"
               : "ok";
 
-      // سؤال الشرح مفيهوش أرقام تتفحص، فهو مش معلّق ومش مشكوك فيه.
+      // سؤال الشرح مفيهوش أرقام تتفحص، فبيتعدّ لوحده ومش «عدّى».
       if (status === "mismatch") stats.filtered += 1;
       else if (status === "unchecked") stats.unchecked += 1;
+      else if (status === "conceptual") stats.conceptual += 1;
       else stats.passed += 1;
 
       questions.push({

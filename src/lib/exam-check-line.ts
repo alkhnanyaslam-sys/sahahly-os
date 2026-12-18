@@ -14,6 +14,8 @@ export interface ExamCheckStatsLike {
   regenerated: number;
   filtered: number;
   unchecked: number;
+  /** أسئلة شرح مفيهاش أرقام تتفحص. بتتقال لوحدها، مش بتتحسب «عدّى». */
+  conceptual?: number;
 }
 
 const LATIN = "ar-EG-u-nu-latn";
@@ -49,20 +51,19 @@ export function statsFromQuestions(
 ): ExamCheckStatsLike {
   return {
     checked: questions.length,
-    // سؤال الشرح (مفيهوش أرقام) معتبرش معلق: مفيش فيه حاجة تتفحص، فبيتحسب مع اللي عدّى.
-    passed: questions.filter(
-      (question) => question.check_status === "ok" || question.check_status === "conceptual"
-    ).length,
+    passed: questions.filter((question) => question.check_status === "ok").length,
     regenerated,
     filtered: questions.filter((question) => question.check_status === "needs_review").length,
     unchecked: questions.filter((question) => question.check_status === "unchecked").length,
+    conceptual: questions.filter((question) => question.check_status === "conceptual").length,
   };
 }
 
 export function formatExamCheckLine(stats: ExamCheckStatsLike): string {
   // المجموع من نفس الأرقام اللي بتتعرض: عدّى + راجع + مستبعد، مفيش رقم بيعد
   // حاجة تانية فالسطر ما يتناقضش مع الشارات اللي على الأسئلة.
-  const total = stats.passed + stats.unchecked + stats.filtered;
+  const conceptual = stats.conceptual ?? 0;
+  const total = stats.passed + conceptual + stats.unchecked + stats.filtered;
   if (total === 0) {
     return "الفحص الحسابي مش بيتطبق على الامتحان ده: مفيهوش خطوات حل";
   }
@@ -75,7 +76,10 @@ export function formatExamCheckLine(stats: ExamCheckStatsLike): string {
     many: "سؤالًا",
   });
 
-  const parts = [questions, `${num(stats.passed)} عدّى`];
+  const parts = [`${questions}:`, `${num(stats.passed)} عدّى`];
+
+  // سؤال الشرح بيتقال لوحده: «عدّى» معناها إن الفحص شاف أرقام ووافق عليها.
+  if (conceptual > 0) parts.push(`${num(conceptual)} شرح`);
 
   // الأسئلة اللي الفحص الحسابي ما قدرش يتحقق منها بتتقال صريح: «راجع»،
   // وإلا السطر بيتقري «كله عدّى» وفيه سؤال معلّم إنه محتاج مراجعة.

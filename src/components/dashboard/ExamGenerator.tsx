@@ -53,6 +53,7 @@ interface ExamCheckStats {
   regenerated: number;
   filtered: number;
   unchecked: number;
+  conceptual: number;
 }
 
 interface GeneratedExams {
@@ -491,6 +492,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
       regenerated: initial.check_stats?.regenerated ?? 0,
       filtered: initial.check_stats?.filtered ?? 0,
       unchecked: initial.check_stats?.unchecked ?? 0,
+      conceptual: initial.check_stats?.conceptual ?? 0,
     };
 
     for (const model of models) {
@@ -538,7 +540,8 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
 
         if (before.check_status === "needs_review" && question.check_status !== "needs_review") {
           stats.filtered = Math.max(0, stats.filtered - 1);
-          if (question.check_status === "ok" || question.check_status === "conceptual") stats.passed += 1;
+          if (question.check_status === "ok") stats.passed += 1;
+          else if (question.check_status === "conceptual") stats.conceptual += 1;
           else stats.unchecked += 1;
         }
 
