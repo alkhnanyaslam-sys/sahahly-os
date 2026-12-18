@@ -19,7 +19,7 @@ import { friendlyClientError } from "@/lib/ai-errors";
 import { superscript, toPrintSuperscript } from "@/lib/superscript";
 import { checkQuestion } from "@/lib/exam-check";
 
-type CheckStatus = "ok" | "unchecked" | "needs_review";
+type CheckStatus = "ok" | "unchecked" | "needs_review" | "conceptual";
 
 interface ExamQuestion {
   number: number;
@@ -538,7 +538,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
 
         if (before.check_status === "needs_review" && question.check_status !== "needs_review") {
           stats.filtered = Math.max(0, stats.filtered - 1);
-          if (question.check_status === "ok") stats.passed += 1;
+          if (question.check_status === "ok" || question.check_status === "conceptual") stats.passed += 1;
           else stats.unchecked += 1;
         }
 
@@ -801,6 +801,15 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               الدرجة الكلية للنموذج: {formatNumber(totalMarks(printableQuestions(activeModel)))}
             </p>
 
+            {/* الأسئلة اللي الفحص ما قدرش يتحقق منها بتفضل في الورقة (مش مثبت إنها
+                غلط)، فالسطر بيقول للمدرس بصراحة إنها محتاجة عينه قبل الطباعة. */}
+            {activeModel.questions.some((question) => question.check_status === "unchecked") ? (
+              <p className="rounded-card border border-warning-200 bg-warning-50 px-3 py-2 text-xs leading-6 text-warning-800">
+                فيه أسئلة في النموذج ده الفحص الحسابي ما قدرش يتحقق من أرقامها، وهي مطبوعة
+                بدرجاتها. راجعها قبل ما تطبع.
+              </p>
+            ) : null}
+
             {activeModel.questions.map((question) => (
               <article
                 key={question.number}
@@ -819,9 +828,14 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                         محتاج مراجعة — مش هيتطبع
                       </span>
                     ) : null}
+                    {question.check_status === "conceptual" ? (
+                      <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink-muted">
+                        سؤال شرح — مفيش أرقام للفحص
+                      </span>
+                    ) : null}
                     {question.check_status === "unchecked" ? (
                       <span className="rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold text-warning-700">
-                        مش متحقق حسابيًا — راجعه
+                        مش متحقق حسابيًا — راجعه قبل الطباعة
                       </span>
                     ) : null}
                     <span className="badge-sky">{formatNumber(question.marks)} درجة</span>

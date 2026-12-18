@@ -49,7 +49,10 @@ export function statsFromQuestions(
 ): ExamCheckStatsLike {
   return {
     checked: questions.length,
-    passed: questions.filter((question) => question.check_status === "ok").length,
+    // سؤال الشرح (مفيهوش أرقام) معتبرش معلق: مفيش فيه حاجة تتفحص، فبيتحسب مع اللي عدّى.
+    passed: questions.filter(
+      (question) => question.check_status === "ok" || question.check_status === "conceptual"
+    ).length,
     regenerated,
     filtered: questions.filter((question) => question.check_status === "needs_review").length,
     unchecked: questions.filter((question) => question.check_status === "unchecked").length,
@@ -57,12 +60,14 @@ export function statsFromQuestions(
 }
 
 export function formatExamCheckLine(stats: ExamCheckStatsLike): string {
-  const verified = Math.max(0, stats.checked - stats.unchecked);
-  if (verified === 0) {
+  // المجموع من نفس الأرقام اللي بتتعرض: عدّى + راجع + مستبعد، مفيش رقم بيعد
+  // حاجة تانية فالسطر ما يتناقضش مع الشارات اللي على الأسئلة.
+  const total = stats.passed + stats.unchecked + stats.filtered;
+  if (total === 0) {
     return "الفحص الحسابي مش بيتطبق على الامتحان ده: مفيهوش خطوات حل";
   }
 
-  const questions = counted(verified, {
+  const questions = counted(total, {
     zero: "سؤال",
     one: "سؤال واحد",
     two: "سؤالان",

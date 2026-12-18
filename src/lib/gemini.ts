@@ -426,7 +426,7 @@ export async function generateParallelExams(
 /* ------------------------------------------------------------------ */
 
 export type ExamQuestionResult = z.output<typeof examQuestionSchema> & {
-  check_status: "ok" | "unchecked" | "needs_review";
+  check_status: "ok" | "unchecked" | "needs_review" | "conceptual";
   check_note: string;
 };
 
@@ -564,8 +564,11 @@ async function verifyGeneratedExams(
           ? "mismatch"
           : check.status === "unchecked"
             ? "unchecked"
-            : "ok";
+            : check.status === "conceptual"
+              ? "conceptual"
+              : "ok";
 
+      // سؤال الشرح مفيهوش أرقام تتفحص، فهو مش معلّق ومش مشكوك فيه.
       if (status === "mismatch") stats.filtered += 1;
       else if (status === "unchecked") stats.unchecked += 1;
       else stats.passed += 1;

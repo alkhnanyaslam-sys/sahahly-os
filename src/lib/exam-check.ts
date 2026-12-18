@@ -11,7 +11,7 @@
  * إلا لما الحساب نفسه يتناقض.
  */
 
-export type CheckStatus = "ok" | "mismatch" | "unchecked";
+export type CheckStatus = "ok" | "mismatch" | "unchecked" | "conceptual";
 
 export interface QuestionCheck {
   status: CheckStatus;
@@ -357,6 +357,21 @@ function solveLine(
     solvedAny = true;
   }
 
+  // سلسلة زي «ع = ع0 + ج ن = 0 + 2 × 6 = 12»: الجزء الأول متغير لوحده والطرف
+  // الأخير رقم صافي، فالرقم ده هو قيمة المتغير. من غير ده الفحص بيرجع «مش
+  // متحقق» لسؤال بسيط زي v = 0 + 2 × 6 = 12، وهو عيب في الفحص مش في السؤال.
+  const head = sides[0];
+  if (head && head.varName && Math.abs(head.a - 1) < 1e-12 && Math.abs(head.b) < 1e-12) {
+    const known = values.get(head.varName);
+    if (known === undefined) {
+      const numeric = [...sides].reverse().find((side) => side && !side.varName);
+      if (numeric) {
+        values.set(head.varName, numeric.b);
+        solvedAny = true;
+      }
+    }
+  }
+
   return { ok: true, note: solvedAny ? "solved" : undefined };
 }
 
@@ -384,6 +399,11 @@ export interface QuestionLike {
  * النواتج اللي الخطوات وصلت لها.
  */
 export function checkQuestion(question: QuestionLike): QuestionCheck {
+  // سؤال شرح/رسم مفيهوش أرقام يتفحص: مش عيب فيه، ومينفعش يتعلّم كإنه مشكوك فيه.
+  if (numbersIn(question.text).length === 0 && numbersIn(question.answer).length === 0) {
+    return { status: "conceptual", note: "", solved: {} };
+  }
+
   const values = new Map<string, number>();
   const lines = question.solution_steps
     // الموديل ساعات بيجمع كل الخطوات في سطر واحد مفصولة بنقطة.
@@ -403,7 +423,8 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
 
   const answerValues = numbersIn(question.answer);
   if (answerValues.length === 0) {
-    return { status: "unchecked", note: "", solved: toObject(values) };
+    // الإجابة نفسها نص/شرح: مفيش رقم يتقارن، فالسؤال شرح مش سؤال غلط.
+    return { status: "conceptual", note: "", solved: toObject(values) };
   }
 
   if (values.size === 0) {
