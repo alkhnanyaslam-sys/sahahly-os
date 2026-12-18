@@ -12,7 +12,7 @@ import ShotFrame, { type Shot } from "@/components/ShotFrame";
 const SHOT: Shot = {
   src: "/showcase/review.png",
   width: 1280,
-  height: 718,
+  height: 780,
   label: "تصحيح ورقة · نظملي",
   alt: "شاشة تصحيح ورقة طالب بعد الاعتماد، وكل إجابة معلّمة على الورقة نفسها",
 };

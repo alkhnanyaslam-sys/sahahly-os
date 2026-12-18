@@ -56,7 +56,7 @@ const TRUST = ["أسبوع كامل مجاني", "من غير بطاقة", "بي
 const EXAM_SHOT: Shot = {
   src: "/showcase/exam-generator.png",
   width: 1280,
-  height: 760,
+  height: 698,
   label: "مولّد الامتحانات · نظملي",
   alt: "شاشة مولّد الامتحانات بتلات نماذج وسطر الفحص الحسابي للأسئلة",
 };
