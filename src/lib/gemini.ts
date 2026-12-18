@@ -361,6 +361,10 @@ export interface GenerateExamInput {
   sourceFile?: InlineFile | null;
   subject?: string;
   modelsCount?: number;
+  /** لتجربة مقارنة الموديلات فقط: يثبّت الموديل بدل سلسلة البدائل. */
+  modelOverride?: string;
+  /** يرجع استهلاك التوكنز للطلب الواحد (لحساب التكلفة في المقارنة). */
+  onUsage?: (usage: { prompt: number; output: number; total: number }) => void;
 }
 
 /**
@@ -417,13 +421,19 @@ export async function generateParallelExams(
   const startedAt = Date.now();
 
   const response = await generateContent(ai, {
-    model: getModel(),
+    model: input.modelOverride ?? getModel(),
     contents: [{ role: "user", parts }],
     config: {
       responseMimeType: "application/json",
       responseSchema: examResponseSchema,
       temperature: 0.7,
     },
+  });
+
+  input.onUsage?.({
+    prompt: response.usageMetadata?.promptTokenCount ?? 0,
+    output: response.usageMetadata?.candidatesTokenCount ?? 0,
+    total: response.usageMetadata?.totalTokenCount ?? 0,
   });
 
   const parsed = parseJson(response.text, generatedExamsSchema);
@@ -1156,7 +1166,10 @@ function isModelUnavailable(error: unknown): boolean {
  * ونسجل اسم الموديل اللي رد فعلًا عشان نعرف من اللوج مين شغال.
  */
 async function generateContent(ai: GoogleGenAI, params: GenerateContentParams) {
-  const chain = modelChain();
+  // موديل محدّد صراحةً (مقارنة موديلات): نادِه لوحده، والفشل يظهر لصاحبه
+  // بدل ما موديل تاني يرد بدلًا منه من غير ما حد يعرف.
+  const requested = (params.model ?? "").trim();
+  const chain = requested ? [requested] : modelChain();
   let lastError: unknown = null;
 
   for (const model of chain) {
