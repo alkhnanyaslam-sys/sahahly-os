@@ -405,7 +405,7 @@ export default function HomeLanding() {
             viewport={{ once: true, amount: 0.4 }}
             variants={reveal}
           >
-            <p className="eyebrow">كيف يعمل</p>
+            <p className="eyebrow">إزاي بيشتغل</p>
             <h2 className="title mt-3">من التسليم للنتيجة في تلات خطوات</h2>
           </motion.div>
 

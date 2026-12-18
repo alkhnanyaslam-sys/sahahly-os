@@ -36,7 +36,7 @@ export default function AppShowcase() {
           variants={reveal}
         >
           <p className="eyebrow">الورقة اللي بتاخد أكبر مساحة هنا</p>
-          <h2 className="title mt-3">الورقة تتصحح، وتتراجع، وتتعتمد — من غير ما تلمسها تاني</h2>
+          <h2 className="title mt-3">الورقة بتتصحح، وبتتراجع، وبتتعتمد — من غير ما تلمسها تاني</h2>
           <p className="mt-3 text-body text-ink-soft">
             كل إجابة صح معلّمة على الورقة نفسها، والدرجة النهائية 20 من 20 معتمدة قبل ما الطالب يشوفها.
             ده الشغل اللي كان بياخد الليل كله.
