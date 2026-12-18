@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpenCheck, CalendarDays, FileText, Sparkles, Wallet } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, CalendarDays, FileText, Sparkles, Wallet } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatScore, subjectLabel, dueReviewSentence } from "@/lib/utils";
@@ -73,33 +73,12 @@ export default async function StudentTodayPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-4xl lg:px-8">
-      <Link
-        href="/student/lessons"
-        className="card mb-4 flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-muted"
-      >
-        <div>
-          <p className="text-[11px] font-bold text-ink-muted">دروس النهاردة</p>
-          {todayLessons.length ? (
-            <p className="mt-0.5 text-sm font-bold text-ink">
-              {todayLessons[0]!.subject} · {todayLessons[0]!.starts_at.slice(0, 5)}
-              {todayLessons[0]!.place ? ` · ${todayLessons[0]!.place}` : ""}
-              {todayLessons.length > 1 ? ` (+${todayLessons.length - 1})` : ""}
-            </p>
-          ) : (
-            <p className="mt-0.5 text-sm font-bold text-ink">
-              {nextLesson
-                ? `مفيش درس النهاردة · الجاي ${nextLesson.subject}`
-                : "مفيش دروس مسجلة"}
-            </p>
-          )}
-        </div>
-        <CalendarDays size={18} className="shrink-0 text-sky-600" aria-hidden="true" />
-      </Link>
-
       <header className="flex items-start justify-between gap-3">
         <div>
-          
-          <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">
+          <p className="text-caption font-semibold text-ink-muted">
+            {formatDateAr(new Date().toISOString())}
+          </p>
+          <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink">
             أهلًا يا {student.fullName.split(" ")[0]}
           </h1>
         </div>
@@ -109,85 +88,108 @@ export default async function StudentTodayPage() {
         </div>
       </header>
 
-      <StudentSections variant="bar" />
+      <StudentSections variant="bar" className="mt-4" />
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start">
         <div className="space-y-4">
-          {hasDue ? (
-            <>
-              <section className="rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
-                <p className="flex items-center gap-2 text-xs font-bold text-sky-800">
-                  <Sparkles size={14} aria-hidden="true" />
-                  أذاكر إيه النهاردة
-                </p>
-                <p className="mt-2 text-xl font-bold leading-snug text-ink">
-                  {dueLabel}
-                </p>
-                <p className="mt-1 text-sm leading-7 text-ink-soft">
-                  راجع اللي مستحق قبل أي درس جديد. الخطأ اللي بترجع له بيثبت، واللي بتسيبه بيرجع تاني.
-                </p>
-              </section>
-              <div id="review" className="scroll-mt-20">
-                <ReviewCard initialDue={due} />
-              </div>
-            </>
-          ) : (
-            <section className="rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
-              <p className="flex items-center gap-2 text-xs font-bold text-sky-800">
-                <Sparkles size={14} aria-hidden="true" />
-                أذاكر إيه النهاردة
-              </p>
-              <p className="mt-2 text-xl font-bold leading-snug text-ink">
-                {lastQuiz ? "مفيش أخطاء مستحقة النهاردة" : "ابدأ بأول كويز ليك"}
-              </p>
-              <p className="mt-1 text-sm leading-7 text-ink-soft">
-                {lastQuiz
+          <section className="panel relative overflow-hidden p-5 sm:p-6">
+            <span aria-hidden="true" className="absolute inset-y-0 right-0 w-1 bg-sky-600" />
+            <p className="flex items-center gap-2 text-xs font-bold text-sky-700">
+              <Sparkles size={14} aria-hidden="true" />
+              أذاكر إيه النهاردة
+            </p>
+            <p className="mt-2 text-xl font-extrabold leading-snug text-ink sm:text-2xl">
+              {hasDue ? dueLabel : lastQuiz ? "مفيش أخطاء مستحقة النهاردة" : "ابدأ بأول كويز ليك"}
+            </p>
+            <p className="mt-2 text-body leading-8 text-ink-soft">
+              {hasDue
+                ? "راجع اللي مستحق قبل أي درس جديد. الخطأ اللي بترجع له بيثبت، واللي بتسيبه بيرجع تاني."
+                : lastQuiz
                   ? "اعمل كويز على درس جديد، وأي سؤال تغلط فيه هيرجع لك هنا في وقته."
                   : "اختار مادة ودرس، والنظام يجهّز لك أسئلة قصيرة. أول ما تغلط في سؤال، هيتحفظ ويرجع لك للمراجعة."}
-              </p>
-              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                <Link href="/student/quiz/new" className="btn-student flex-1 py-3">
+            </p>
+
+            {hasDue ? null : (
+              <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                <Link href="/student/quiz/new" className="btn-student py-3">
                   <BookOpenCheck size={16} aria-hidden="true" />
                   ابدأ كويز جديد
                 </Link>
-                <Link href="/student/camp" className="btn-secondary flex-1 py-3">
+                <Link href="/student/camp" className="btn-secondary py-3">
                   <CalendarDays size={16} aria-hidden="true" />
-                  اعمل خطة لحد الامتحان
+                  خطة لحد الامتحان
                 </Link>
-                <Link href="/student/material" className="btn-secondary flex-1 py-3">
+                <Link href="/student/material" className="btn-secondary py-3">
                   <FileText size={16} aria-hidden="true" />
                   ارفع مذكرة
                 </Link>
-                <Link href="/student/payments" className="btn-secondary flex-1 py-3">
+                <Link href="/student/payments" className="btn-secondary py-3">
                   <Wallet size={16} aria-hidden="true" />
                   المدفوعات
                 </Link>
               </div>
-            </section>
-          )}
+            )}
+          </section>
+
+          {hasDue ? (
+            <div id="review" className="scroll-mt-20">
+              <ReviewCard initialDue={due} />
+            </div>
+          ) : null}
+
+          <Link
+            href="/student/lessons"
+            className="card card-hover flex items-center justify-between gap-3 px-4 py-3.5"
+          >
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink-muted">
+                دروس النهاردة
+              </p>
+              {todayLessons.length ? (
+                <p className="mt-1 text-sm font-bold text-ink">
+                  {todayLessons[0]!.subject} · {todayLessons[0]!.starts_at.slice(0, 5)}
+                  {todayLessons[0]!.place ? ` · ${todayLessons[0]!.place}` : ""}
+                  {todayLessons.length > 1 ? ` (+${todayLessons.length - 1})` : ""}
+                </p>
+              ) : (
+                <p className="mt-1 text-sm font-bold text-ink">
+                  {nextLesson ? `مفيش درس النهاردة · الجاي ${nextLesson.subject}` : "مفيش دروس مسجلة"}
+                </p>
+              )}
+            </div>
+            <span className="tile shrink-0">
+              <CalendarDays size={18} aria-hidden="true" />
+            </span>
+          </Link>
         </div>
 
         <aside className="space-y-4">
           {lastQuiz ? (
-            <section className="rounded-card border border-line bg-white p-5">
-              <h2 className="text-base font-bold text-ink">أنا واقف فين</h2>
+            <section className="card p-5">
+              <h2 className="text-xs font-bold uppercase tracking-[0.1em] text-ink-muted">
+                أنا واقف فين
+              </h2>
               <p className="mt-3 text-sm font-semibold text-ink">{subjectLabel(lastQuiz.subject)}</p>
-              <p className="mt-1 text-2xl font-bold text-sky-700">
-                {formatScore(lastQuiz.score)} من {formatScore(lastQuiz.num_questions)}
+              <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight text-ink">
+                {formatScore(lastQuiz.score)}
+                <span className="text-base font-bold text-ink-muted"> من {formatScore(lastQuiz.num_questions)}</span>
               </p>
-              <p className="mt-1 text-xs text-ink-muted">{formatDateAr(lastQuiz.created_at)}</p>
-              {hasDue ? (
-                <Link
-                  href="/student/quiz/new"
-                  className="tap mt-3 gap-1.5 text-sm font-semibold text-sky-700 hover:text-sky-800"
-                >
-                  <BookOpenCheck size={15} aria-hidden="true" />
-                  ابدأ كويز جديد
-                </Link>
-              ) : null}
+              <p className="mt-2 text-xs text-ink-muted">{formatDateAr(lastQuiz.created_at)}</p>
+              <Link href="/student/quiz/new" className="link-quiet mt-4">
+                ابدأ كويز جديد
+                <ArrowLeft size={15} aria-hidden="true" />
+              </Link>
             </section>
           ) : null}
 
+          {hasDue ? (
+            <section className="card p-5">
+              <h2 className="text-xs font-bold uppercase tracking-[0.1em] text-ink-muted">مراجعة سريعة</h2>
+              <p className="mt-2 text-body leading-7 text-ink-soft">
+                المراجعة أقصر من درس جديد، وبتثبّت اللي فات. ابدأ باللي فوق.
+              </p>
+            </section>
+          ) : null}
         </aside>
       </div>
     </main>

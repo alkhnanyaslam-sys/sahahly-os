@@ -1,5 +1,5 @@
 import Link from "next/link";
-import {PlayCircle, Target, Trophy} from "lucide-react";
+import { ArrowLeft, PlayCircle, Target, Trophy } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import StudentSignOut from "@/components/student/StudentSignOut";
@@ -64,12 +64,12 @@ export default async function StudentHomePage() {
     <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-sky-600 text-white">
+          <span className="flex h-11 w-11 items-center justify-center rounded-control bg-sky-600 text-white shadow-accent">
             <BrandMark className="h-[22px] w-[22px]" />
           </span>
           <div>
-            <h1 className="text-xl font-bold text-ink">أهلًا يا {firstName}</h1>
-            <p className="text-sm text-ink-muted">جاهز لكويز جديد اليوم؟</p>
+            <h1 className="text-xl font-extrabold tracking-tight text-ink">أهلًا يا {firstName}</h1>
+            <p className="text-caption text-ink-muted">جاهز لكويز جديد اليوم؟</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -79,62 +79,58 @@ export default async function StudentHomePage() {
       </header>
 
       <div
-        className={`mt-4 rounded-card border px-4 py-3 text-sm ${
+        className={`mt-4 flex flex-col gap-2 rounded-card border px-4 py-3.5 text-sm sm:flex-row sm:items-center sm:justify-between ${
           trial.expired
-            ? "border-amber-200 bg-amber-50 text-amber-900"
-            : "border-sky-100 bg-sky-50/60 text-sky-900"
+            ? "border-warning-100 bg-warning-50 text-warning-700"
+            : "border-sky-200 bg-sky-50 text-ink"
         }`}
       >
-        <p className="font-semibold">{trialSentence(trial)}</p>
-        {trial.expired ? (
-          <p className="mt-1 text-xs leading-6">
-            حسابك شغال، وكل حاجة اتحفظت. عشان تبدأ كويزات جديدة، حوّل اشتراك الشهر على رقم المدرس وارفع صورة
-            التحويل — من صفحة المدفوعات.
+        <div className="min-w-0">
+          <p className="font-bold">{trialSentence(trial)}</p>
+          <p className="mt-1 text-caption leading-6 text-ink-soft">
+            {trial.expired
+              ? "حسابك شغال، وكل حاجة اتحفظت. عشان تبدأ كويزات جديدة، حوّل اشتراك الشهر على رقم المدرس وارفع صورة التحويل."
+              : "تجربتك بلا دفع ولا بطاقة. لو حبيت تكمل بعدها، الاشتراك بيتحول للمدرس مباشرة."}
           </p>
-        ) : (
-          <p className="mt-1 text-xs leading-6">
-            تجربتك بلا دفع ولا بطاقة. لو حبيت تكمل بعدها، الاشتراك بيتحول للمدرس مباشرة من صفحة المدفوعات.
-          </p>
-        )}
-        <Link href="/student/payments" className="mt-2 inline-flex text-xs font-bold text-sky-700 underline">
+        </div>
+        <Link href="/student/payments" className="link-quiet shrink-0">
           صفحة المدفوعات
+          <ArrowLeft size={15} aria-hidden="true" />
         </Link>
       </div>
 
       <StudentSections className="mt-5" />
 
-      <section className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 lg:w-1/2" aria-label="إحصائياتك">
-        <article className="card p-3 sm:p-4">
+      <section className="mt-4 grid grid-cols-3 gap-2 sm:gap-3" aria-label="إحصائياتك">
+        <article className="card p-3.5 sm:p-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-ink-muted sm:text-sm">كويزات</p>
-            <Target size={18} className="text-sky-600" aria-hidden="true" />
+            <p className="stat-label">كويزات</p>
+            <Target size={17} className="text-ink-muted" aria-hidden="true" />
           </div>
-          <p className="mt-1 text-xl font-bold text-ink sm:mt-2 sm:text-3xl">{finished.length > 0 ? toArabicDigits(finished.length) : "—"}</p>
-        </article>
-        <article className="card p-3 sm:p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-ink-muted sm:text-sm">المتوسط</p>
-            <Trophy size={18} className="text-sky-600" aria-hidden="true" />
-          </div>
-          <p className="mt-1 text-xl font-bold text-ink sm:mt-2 sm:text-3xl">
-            {formatPercentAr(avg)}
+          <p className="stat-value mt-2 text-2xl sm:text-3xl">
+            {finished.length > 0 ? toArabicDigits(finished.length) : "—"}
           </p>
         </article>
-        <article className="card p-3 sm:p-4">
+        <article className="card p-3.5 sm:p-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-ink-muted sm:text-sm">الأفضل</p>
-            <Trophy size={18} className="text-sky-600" aria-hidden="true" />
+            <p className="stat-label">المتوسط</p>
+            <Trophy size={17} className="text-ink-muted" aria-hidden="true" />
           </div>
-          <p className="mt-1 text-xl font-bold text-ink sm:mt-2 sm:text-3xl">
-            {formatPercentAr(best)}
-          </p>
+          <p className="stat-value mt-2 text-2xl sm:text-3xl">{formatPercentAr(avg)}</p>
+        </article>
+        <article className="card p-3.5 sm:p-4">
+          <div className="flex items-center justify-between">
+            <p className="stat-label">الأفضل</p>
+            <Trophy size={17} className="text-ink-muted" aria-hidden="true" />
+          </div>
+          <p className="stat-value mt-2 text-2xl sm:text-3xl">{formatPercentAr(best)}</p>
         </article>
       </section>
 
-      <section className="mt-5 card flex flex-wrap items-center justify-between gap-4 bg-sky-50 p-5">
-        <div>
+      <section className="panel mt-4 flex flex-wrap items-center justify-between gap-4 p-5">
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-ink">ابدأ كويز جديد</h2>
-          <p className="mt-1 text-sm text-ink-soft">
+          <p className="mt-1 text-body text-ink-soft">
             اختار المادة والموضوع والوقت، ونجهّز الأسئلة على طول.
           </p>
         </div>
@@ -148,9 +144,12 @@ export default async function StudentHomePage() {
         <TelegramCta variant="strip" />
       </div>
 
-      <section className="card mt-6" aria-label="آخر الكويزات">
-        <div className="border-b border-line px-5 py-4">
-          <h2 className="text-lg font-bold text-ink">آخر كويزاتك</h2>
+      <section className="card mt-6 overflow-hidden" aria-label="آخر الكويزات">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+          <h2 className="text-base font-bold text-ink">آخر كويزاتك</h2>
+          <span className="text-caption text-ink-muted">
+            {finished.length > 0 ? `${toArabicDigits(finished.length)} منتهية` : "لسه فاضية"}
+          </span>
         </div>
         {list.length > 0 ? (
           <ul className="divide-y divide-line">
@@ -164,7 +163,7 @@ export default async function StudentHomePage() {
                 <li key={s.id}>
                   <Link
                     href={href}
-                    className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 hover:bg-surface-muted"
+                    className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 transition-colors duration-200 ease-smooth hover:bg-surface-muted"
                   >
                     <div className="min-w-0">
                       <p className="font-semibold text-ink">
@@ -175,7 +174,7 @@ export default async function StudentHomePage() {
                     </div>
                     <div className="flex items-center gap-3">
                       {s.status === "submitted" && typeof s.score === "number" ? (
-                        <span className="text-sm font-bold text-sky-700">
+                        <span className="text-sm font-bold text-ink">
                           {toArabicDigits(s.score)} / {toArabicDigits(s.num_questions)}
                         </span>
                       ) : null}
@@ -187,11 +186,15 @@ export default async function StudentHomePage() {
             })}
           </ul>
         ) : (
-          <p className="px-5 py-10 text-center text-sm text-ink-muted">
-            لم تحل أي كويز بعد. ابدأ أول كويز الآن!
-          </p>
+          <div className="px-5 py-12 text-center">
+            <p className="text-2xl" aria-hidden="true">
+              🌱
+            </p>
+            <p className="mt-2 text-sm font-semibold text-ink">لسه مفيش كويزات</p>
+            <p className="mt-1 text-caption text-ink-muted">ابدأ أول كويز، وأول ما تغلط في سؤال هيرجع لك هنا.</p>
+          </div>
         )}
       </section>
     </main>
   );
-                                           }
+}

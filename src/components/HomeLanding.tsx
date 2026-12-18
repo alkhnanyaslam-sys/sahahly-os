@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import AppShowcase from "@/components/AppShowcase";
+import LandingFaq from "@/components/LandingFaq";
 import TelegramCta from "@/components/TelegramCta";
 import { whatsappHref } from "@/lib/wa-link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
@@ -11,6 +12,7 @@ import {
   BarChart3,
   BookOpenCheck,
   CalendarClock,
+  Check,
   CheckCircle2,
   ClipboardCheck,
   FileCheck2,
@@ -31,7 +33,6 @@ import {
   Wallet,
 } from "lucide-react";
 
-
 const AUDIENCES = [
   {
     icon: ClipboardCheck,
@@ -50,6 +51,7 @@ const AUDIENCES = [
   },
 ];
 
+const TRUST = ["أسبوع كامل مجاني", "من غير بطاقة", "بيشتغل من الموبايل"];
 
 const TEACHER_BOXES = [
   { icon: LayoutDashboard, title: "لوحة اليوم", caption: "طلابه النشطون، وأوراق بانتظار مراجعته، ومتوسط آخر امتحان، وتحصيل الشهر، في شاشة واحدة." },
@@ -79,28 +81,15 @@ const STEPS = [
   { icon: CheckCircle2, title: "أنت تعتمد", description: "تعدّل أي درجة أو تعليق، وبعدها تظهر النتيجة." },
 ];
 
-const STUDENT_POINTS = [
-  {
-    icon: BookOpenCheck,
-    title: "تعرف تذاكر إيه النهاردة",
-    description: "شاشة واحدة تقول لك ابدأ بإيه، من غير ما تلف على المنهج كله.",
-  },
-  {
-    icon: Repeat2,
-    title: "أخطاؤك ترجع لك في وقتها",
-    description: "كل سؤال تغلط فيه يتحفظ، ويرجع لك بعد يوم، وبعدها تلاتة، وبعدها أسبوع، لحد ما يثبت.",
-  },
-  {
-    icon: Sparkles,
-    title: "كويز على أي درس",
-    description: "تختار المادة والدرس، وتجاوب، وتشوف الدرجة والشرح في نفس اللحظة.",
-  },
-];
-
 const reveal: Variants = {
-  hidden: { opacity: 0, y: 18 },
+  hidden: { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
 };
+
+const stagger = (step = 0.06): Variants => ({
+  hidden: {},
+  visible: { transition: { staggerChildren: step } },
+});
 
 export default function HomeLanding() {
   const reduceMotion = useReducedMotion();
@@ -108,69 +97,100 @@ export default function HomeLanding() {
 
   return (
     <main className="pb-20 lg:pb-0">
-      {/* ============ الهيرو: فعل واحد أساسي، وقسم الطلاب جنبه ============ */}
-      <section className="aurora relative isolate overflow-hidden border-b border-line/70">
-        <div className="mx-auto max-w-page px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-16">
+      {/* ============ الهيرو ============ */}
+      <section className="aurora grid-lines relative isolate overflow-hidden border-b border-line/70">
+        <div className="mx-auto grid max-w-page items-center gap-10 px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-14 lg:pb-24 lg:pt-20">
           <motion.div
-            className="mx-auto max-w-3xl text-center"
             initial={initial}
             animate="visible"
-            variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.08 } } }}
+            variants={stagger(reduceMotion ? 0 : 0.08)}
+            className="min-w-0"
           >
             <motion.span
               variants={reveal}
-              className="inline-flex items-center gap-2 rounded-pill border border-sky-200/70 bg-white/80 px-4 py-1.5 text-xs font-semibold text-sky-700 backdrop-blur"
+              className="inline-flex items-center gap-2 rounded-pill border border-line bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-soft shadow-card"
             >
-              <Sparkles size={14} aria-hidden="true" />
+              <Sparkles size={14} aria-hidden="true" className="text-sky-600" />
               منصة للمدرس والسنتر والطالب في مصر
             </motion.span>
 
-            <motion.h1
-              variants={reveal}
-              className="mt-6 text-balance text-3xl font-bold leading-[1.25] text-ink sm:text-5xl sm:leading-[1.2]"
-            >
+            <motion.h1 variants={reveal} className="display mt-6 text-ink">
               المدرس يصحّح أسرع، والسنتر يمسك اشتراكاته
-              <span className="mt-2 block bg-gradient-to-l from-sky-600 to-cyan-500 bg-clip-text text-transparent">
-                والطالب يعرف غلطه فين
-              </span>
+              <span className="mt-1.5 block text-sky-700">والطالب يعرف غلطه فين</span>
             </motion.h1>
 
-            <motion.p variants={reveal} className="mx-auto mt-5 max-w-2xl text-base leading-8 text-ink-soft sm:text-lg">
-              ورق الطلبة بيتصحح سؤالًا بسؤال، والحضور بالكود، واشتراك الشهر على شاشة واحدة. والطالب له حسابه:
-              أخطاؤه ترجع له في وقتها، وكويز على أي درس.
+            <motion.p variants={reveal} className="mt-5 max-w-xl text-lead text-ink-soft">
+              ورق الطلبة بيتصحح سؤالًا بسؤال، والحضور بالكود، واشتراك الشهر على شاشة واحدة. والطالب له
+              حسابه: أخطاؤه ترجع له في وقتها، وكويز على أي درس.
             </motion.p>
 
-            <motion.div variants={reveal} className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
-                href="/signup"
-                className="btn-primary group w-full px-7 py-3.5 text-base shadow-glow transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
-              >
+            <motion.div variants={reveal} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Link href="/signup" className="btn-primary group w-full px-6 py-3 text-base sm:w-auto">
                 جرّب أسبوعًا كاملًا مجانًا
-                <ArrowLeft size={18} aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-x-1" />
+                <ArrowLeft
+                  size={18}
+                  aria-hidden="true"
+                  className="transition-transform duration-200 ease-smooth group-hover:-translate-x-1"
+                />
               </Link>
-              <Link
-                href="/student/signup"
-                className="btn-student-quiet w-full px-7 py-3.5 text-base transition-transform duration-200 hover:-translate-y-0.5 sm:w-auto"
-              >
-                <BookOpenCheck size={18} aria-hidden="true" />
+              <Link href="/student/signup" className="btn-secondary w-full px-6 py-3 text-base sm:w-auto">
+                <BookOpenCheck size={18} aria-hidden="true" className="text-sky-600" />
                 اعمل حساب طالب
               </Link>
             </motion.div>
 
-            <motion.p variants={reveal} className="mt-4 text-sm font-semibold text-ink-soft">
-              أول أسبوع مجاني بالكامل · من غير بطاقة ولا التزام
-            </motion.p>
+            <motion.ul
+              variants={reveal}
+              className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-caption font-semibold text-ink-muted"
+            >
+              {TRUST.map((item) => (
+                <li key={item} className="flex items-center gap-1.5">
+                  <Check size={14} aria-hidden="true" className="text-sky-600" />
+                  {item}
+                </li>
+              ))}
+            </motion.ul>
 
-            <motion.div variants={reveal} className="mt-4">
+            <motion.div variants={reveal} className="mt-6">
               <TelegramCta variant="strip" />
             </motion.div>
           </motion.div>
+
+          <motion.figure
+            initial={initial}
+            animate="visible"
+            variants={{
+              hidden: { opacity: 0, y: 24 },
+              visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.1 } },
+            }}
+            className="relative min-w-0"
+          >
+            <div className="panel overflow-hidden p-1.5">
+              <div className="flex items-center gap-1.5 px-2.5 py-2">
+                <span className="size-2 rounded-full bg-line-strong" />
+                <span className="size-2 rounded-full bg-line-strong" />
+                <span className="size-2 rounded-full bg-line-strong" />
+                <span className="mr-auto text-[11px] font-semibold text-ink-muted">لوحة اليوم · نظملي</span>
+              </div>
+              <div className="relative h-[200px] overflow-hidden rounded-[0.875rem] border border-line bg-surface-muted sm:h-[280px]">
+                <Image
+                  src="/showcase/dashboard.png"
+                  width={1440}
+                  height={1000}
+                  alt="شاشة لوحة اليوم في نظام نظملي"
+                  className="absolute left-0 top-0 w-[165%] max-w-none"
+                  sizes="(min-width: 1024px) 820px, 165vw"
+                  priority
+                />
+              </div>
+            </div>
+          </motion.figure>
         </div>
       </section>
 
       {/* ============ تلاتة بيدخلوا على نفس النظام ============ */}
       <section id="audiences" className="scroll-mt-24 border-b border-line/70">
-        <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-16">
+        <div className="mx-auto max-w-page px-4 py-16 sm:px-6 sm:py-20">
           <motion.div
             className="max-w-2xl"
             initial={initial}
@@ -179,27 +199,25 @@ export default function HomeLanding() {
             variants={reveal}
           >
             <p className="eyebrow">تلاتة بيدخلوا على نفس النظام</p>
-            <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
-              وكل واحد بيشوف اللي يخصه
-            </h2>
+            <h2 className="title mt-3">وكل واحد بيشوف اللي يخصه</h2>
           </motion.div>
 
           <motion.div
-            className="mt-9 grid gap-4 sm:grid-cols-3"
+            className="mt-8 grid gap-px overflow-hidden rounded-panel border border-line bg-line sm:grid-cols-3"
             initial={initial}
             whileInView="visible"
-            viewport={{ once: true, amount: 0.15 }}
-            variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.07 } } }}
+            viewport={{ once: true, amount: 0.2 }}
+            variants={stagger(reduceMotion ? 0 : 0.07)}
           >
             {AUDIENCES.map((audience) => {
               const Icon = audience.icon;
               return (
-                <motion.article key={audience.title} variants={reveal} className="card p-6">
-                  <span className="flex size-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-100">
-                    <Icon size={21} aria-hidden="true" />
+                <motion.article key={audience.title} variants={reveal} className="bg-surface p-6">
+                  <span className="tile-accent">
+                    <Icon size={19} aria-hidden="true" />
                   </span>
                   <h3 className="mt-4 text-base font-bold text-ink">{audience.title}</h3>
-                  <p className="mt-2 text-sm leading-7 text-ink-soft">{audience.description}</p>
+                  <p className="mt-1.5 text-body text-ink-soft">{audience.description}</p>
                 </motion.article>
               );
             })}
@@ -209,55 +227,63 @@ export default function HomeLanding() {
 
       {/* ============ قسم المدرس والسنتر ============ */}
       <section id="features" className="scroll-mt-24">
-        <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-16">
-          <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
-            <motion.div initial={initial} whileInView="visible" viewport={{ once: true, amount: 0.4 }} variants={reveal}>
-              <p className="eyebrow">للمدرس والسنتر</p>
-              <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
-                شغله هو كمان، من أول أسبوع في الشهر
-              </h2>
-              <p className="mt-3 max-w-2xl text-ink-muted">
-                كل حاجة تحت دي بتشتغل على بياناته هو، من شاشة واحدة، ومن غير دفاتر.
-              </p>
-            </motion.div>
+        <div className="mx-auto max-w-page px-4 py-16 sm:px-6 sm:py-24">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,330px)_minmax(0,1fr)] lg:gap-16">
             <motion.div
-              className="mx-auto w-full max-w-[320px]"
+              className="lg:sticky lg:top-24 lg:self-start"
               initial={initial}
               whileInView="visible"
               viewport={{ once: true, amount: 0.3 }}
               variants={reveal}
             >
-              <Image
-                src="/brand/section-teacher.svg"
-                alt=""
-                width={640}
-                height={400}
-                className="h-auto w-full"
-                aria-hidden="true"
-              />
+              <p className="eyebrow">للمدرس والسنتر</p>
+              <h2 className="title mt-3">شغله هو كمان، من أول أسبوع في الشهر</h2>
+              <p className="mt-3 text-body text-ink-soft">
+                كل حاجة تحت دي بتشتغل على بياناته هو، من شاشة واحدة، ومن غير دفاتر.
+              </p>
+              <div className="mt-6 max-w-[280px]">
+                <Image
+                  src="/brand/section-teacher.svg"
+                  alt=""
+                  width={640}
+                  height={400}
+                  className="h-auto w-full"
+                  aria-hidden="true"
+                />
+              </div>
+              <Link href="/signup" className="link-quiet mt-5">
+                ابدأ الأسبوع المجاني
+                <ArrowLeft size={15} aria-hidden="true" />
+              </Link>
+            </motion.div>
+
+            <motion.div
+              className="grid gap-x-10 sm:grid-cols-2"
+              initial={initial}
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.1 }}
+              variants={stagger(reduceMotion ? 0 : 0.05)}
+            >
+              {TEACHER_BOXES.map((box) => {
+                const Icon = box.icon;
+                return (
+                  <motion.article
+                    key={box.title}
+                    variants={reveal}
+                    className="flex items-start gap-3.5 border-t border-line py-4"
+                  >
+                    <span className="tile">
+                      <Icon size={18} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-[0.95rem] font-bold text-ink">{box.title}</h3>
+                      <p className="mt-1 text-caption leading-7 text-ink-soft">{box.caption}</p>
+                    </div>
+                  </motion.article>
+                );
+              })}
             </motion.div>
           </div>
-
-          <motion.div
-            className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-            initial={initial}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.15 }}
-            variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.05 } } }}
-          >
-            {TEACHER_BOXES.map((box) => {
-              const Icon = box.icon;
-              return (
-                <motion.article key={box.title} variants={reveal} className="card p-5">
-                  <span className="flex size-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-100">
-                    <Icon size={20} aria-hidden="true" />
-                  </span>
-                  <h3 className="mt-4 text-[15px] font-bold text-ink">{box.title}</h3>
-                  <p className="mt-1.5 text-[13px] leading-6 text-ink-soft">{box.caption}</p>
-                </motion.article>
-              );
-            })}
-          </motion.div>
         </div>
       </section>
 
@@ -265,24 +291,22 @@ export default function HomeLanding() {
 
       {/* ============ قسم الطالب ============ */}
       <section id="students" className="scroll-mt-24 border-y border-line bg-surface-muted">
-        <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-16">
-          <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
-            <motion.div initial={initial} whileInView="visible" viewport={{ once: true, amount: 0.4 }} variants={reveal}>
+        <div className="mx-auto max-w-page px-4 py-16 sm:px-6 sm:py-24">
+          <motion.div
+            className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"
+            initial={initial}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.4 }}
+            variants={reveal}
+          >
+            <div className="max-w-2xl">
               <p className="eyebrow">قسم الطالب</p>
-              <h2 className="mt-3 text-2xl font-bold leading-snug text-ink sm:text-3xl">
-                شاشته هو، من أول ما يعمل حسابه
-              </h2>
-              <p className="mt-3 max-w-2xl text-ink-muted">
+              <h2 className="title mt-3">شاشته هو، من أول ما يعمل حسابه</h2>
+              <p className="mt-3 text-body text-ink-soft">
                 كل حاجة تحت دي شغالة النهاردة على حسابه، من غير كود من السنتر ولا ولي أمر.
               </p>
-            </motion.div>
-            <motion.div
-              className="mx-auto w-full max-w-[320px]"
-              initial={initial}
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.3 }}
-              variants={reveal}
-            >
+            </div>
+            <div className="hidden w-[190px] shrink-0 sm:block">
               <Image
                 src="/brand/section-student.svg"
                 alt=""
@@ -291,50 +315,44 @@ export default function HomeLanding() {
                 className="h-auto w-full"
                 aria-hidden="true"
               />
-            </motion.div>
-          </div>
+            </div>
+          </motion.div>
 
           <motion.div
-            className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+            className="mt-10 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4"
             initial={initial}
             whileInView="visible"
-            viewport={{ once: true, amount: 0.15 }}
-            variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.05 } } }}
+            viewport={{ once: true, amount: 0.1 }}
+            variants={stagger(reduceMotion ? 0 : 0.04)}
           >
             {STUDENT_BOXES.map((box) => {
               const Icon = box.icon;
               return (
-                <motion.article key={box.title} variants={reveal} className="card p-5">
-                  <span className="flex size-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-100">
-                    <Icon size={20} aria-hidden="true" />
+                <motion.article key={box.title} variants={reveal} className="min-w-0">
+                  <span className="tile-accent">
+                    <Icon size={18} aria-hidden="true" />
                   </span>
-                  <h3 className="mt-4 text-[15px] font-bold text-ink">{box.title}</h3>
-                  <p className="mt-1.5 text-[13px] leading-6 text-ink-soft">{box.caption}</p>
+                  <h3 className="mt-3 text-[0.95rem] font-bold text-ink">{box.title}</h3>
+                  <p className="mt-1 text-caption leading-7 text-ink-soft">{box.caption}</p>
                 </motion.article>
               );
             })}
           </motion.div>
 
-          <div className="mt-10 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-            <Link href="/student/signup" className="btn-student px-7 py-3.5 text-base">
+          <div className="mt-10 flex flex-col items-stretch gap-3 border-t border-line pt-8 sm:flex-row sm:items-center">
+            <Link href="/student/signup" className="btn-student px-6 py-3 text-base">
               اعمل حساب طالب
             </Link>
-            <Link
-              href="/student/login"
-              className="tap text-sm font-semibold text-sky-700 underline-offset-4 hover:underline sm:px-2"
-            >
+            <Link href="/student/login" className="link-quiet sm:px-2">
               عندك حساب؟ ادخل من هنا
             </Link>
           </div>
-          <p className="mt-4 max-w-2xl text-xs leading-6 text-ink-muted">
-            الصور من النسخة المنشورة نفسها بحساب طالب حقيقي، واللي لسه مش شغال بنقول عليه إنه مش شغال.
-          </p>
         </div>
       </section>
 
       {/* ============ كيف يعمل ============ */}
       <section id="how-it-works" className="scroll-mt-24">
-        <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-16">
+        <div className="mx-auto max-w-page px-4 py-16 sm:px-6 sm:py-24">
           <motion.div
             className="max-w-2xl"
             initial={initial}
@@ -343,28 +361,28 @@ export default function HomeLanding() {
             variants={reveal}
           >
             <p className="eyebrow">كيف يعمل</p>
-            <h2 className="mt-3 text-2xl font-bold text-ink sm:text-3xl">من التسليم للنتيجة في تلات خطوات</h2>
+            <h2 className="title mt-3">من التسليم للنتيجة في تلات خطوات</h2>
           </motion.div>
 
           <motion.ol
-            className="mt-9 grid gap-4 sm:grid-cols-3"
+            className="mt-9 grid gap-6 sm:grid-cols-3 sm:gap-8"
             initial={initial}
             whileInView="visible"
             viewport={{ once: true, amount: 0.2 }}
-            variants={{ hidden: {}, visible: { transition: { staggerChildren: reduceMotion ? 0 : 0.08 } } }}
+            variants={stagger(reduceMotion ? 0 : 0.07)}
           >
             {STEPS.map((step, index) => {
               const Icon = step.icon;
               return (
-                <motion.li key={step.title} variants={reveal} className="rounded-card bg-surface-muted p-5">
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-8 items-center justify-center rounded-full bg-sky-600 text-xs font-bold text-white">
-                      {index + 1}
+                <motion.li key={step.title} variants={reveal} className="border-t border-line pt-5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-latin text-sm font-bold text-ink-muted">
+                      {String(index + 1).padStart(2, "0")}
                     </span>
                     <Icon size={19} className="text-sky-600" aria-hidden="true" />
                   </div>
-                  <h3 className="mt-4 text-sm font-bold text-ink">{step.title}</h3>
-                  <p className="mt-1.5 text-xs leading-6 text-ink-soft">{step.description}</p>
+                  <h3 className="mt-3 text-[0.95rem] font-bold text-ink">{step.title}</h3>
+                  <p className="mt-1 text-caption leading-7 text-ink-soft">{step.description}</p>
                 </motion.li>
               );
             })}
@@ -372,29 +390,31 @@ export default function HomeLanding() {
         </div>
       </section>
 
+      <LandingFaq />
+
       {/* ============ الإغلاق ============ */}
       <motion.section
-        className="border-t border-line/70 bg-white"
+        className="aurora relative isolate overflow-hidden border-t border-line/70 bg-surface"
         initial={initial}
         whileInView="visible"
         viewport={{ once: true, amount: 0.4 }}
         variants={reveal}
       >
-        <div className="mx-auto max-w-page px-4 py-14 text-center sm:px-6 sm:py-16">
-          <h2 className="text-2xl font-bold text-ink sm:text-3xl">جرّبه على أول مجموعة عندك</h2>
-          <p className="mt-3 text-ink-muted">أسبوع كامل على حسابك، وبعديه تكمّل لو عجبك.</p>
-          <Link
-            href="/signup"
-            className="btn-primary mt-7 px-7 py-3.5 text-base shadow-glow transition-transform duration-200 hover:-translate-y-0.5"
-          >
+        <div className="mx-auto max-w-page px-4 py-16 text-center sm:px-6 sm:py-20">
+          <h2 className="title mx-auto max-w-xl">جرّبه على أول مجموعة عندك</h2>
+          <p className="mx-auto mt-3 max-w-md text-body text-ink-soft">
+            أسبوع كامل على حسابك، وبعديه تكمّل لو عجبك.
+          </p>
+          <Link href="/signup" className="btn-primary mt-7 px-6 py-3 text-base">
             جرّب أسبوعًا كاملًا مجانًا
+            <ArrowLeft size={18} aria-hidden="true" />
           </Link>
-          <p className="mt-4">
+          <p className="mt-5">
             <Link
               href={whatsappHref("teacher")}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft hover:text-sky-800"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-ink-soft underline-offset-4 hover:text-sky-800 hover:underline"
             >
               <MessageCircle size={16} aria-hidden="true" />
               أو اسأل على واتساب قبل ما تسجل

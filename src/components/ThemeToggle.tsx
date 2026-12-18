@@ -9,7 +9,13 @@ function readDarkMode() {
   return document.documentElement.classList.contains("dark");
 }
 
-export default function ThemeToggle({ className = "" }: { className?: string }) {
+export default function ThemeToggle({
+  className = "",
+  hideLabel = false,
+}: {
+  className?: string;
+  hideLabel?: boolean;
+}) {
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
@@ -26,17 +32,19 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }
 
+  const label = isDark ? "الوضع النهاري" : "الوضع الليلي";
+
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={isDark ? "تفعيل الوضع النهاري" : "تفعيل الوضع الليلي"}
+      aria-label={label}
       aria-pressed={isDark}
-      title={isDark ? "الوضع النهاري" : "الوضع الليلي"}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-surface-muted ${className}`}
+      title={label}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-ink-soft transition-colors duration-200 ease-smooth hover:bg-surface-muted hover:text-ink ${className}`}
     >
       {isDark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-      <span>{isDark ? "الوضع النهاري" : "الوضع الليلي"}</span>
+      {hideLabel ? <span className="sr-only">{label}</span> : <span>{label}</span>}
     </button>
   );
 }

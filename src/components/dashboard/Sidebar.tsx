@@ -156,9 +156,9 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
       <Link
         href="/dashboard"
         onClick={() => setOpen(false)}
-        className="flex items-center gap-2 border-b border-line px-5 py-4 text-sky-600"
+        className="flex items-center gap-2.5 border-b border-line px-5 py-4"
       >
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-600 text-white">
+        <span className="flex h-9 w-9 items-center justify-center rounded-[0.625rem] bg-sky-600 text-white">
           <BrandMark className="h-[20px] w-[20px]" />
         </span>
         <BrandLockup />
@@ -184,9 +184,9 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
                         onClick={() => setOpen(false)}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-150",
+                          "flex items-center gap-3 rounded-control px-3 py-2.5 text-sm font-semibold transition-colors duration-200 ease-smooth",
                           active
-                            ? "bg-sky-50 text-sky-700 shadow-[inset_0_0_0_1px_rgba(2,132,199,0.14)]"
+                            ? "bg-sky-50 font-bold text-sky-800 shadow-[inset_0_0_0_1px_rgba(2,132,199,0.16)]"
                             : "text-ink-soft hover:bg-surface-muted hover:text-ink"
                         )}
                       >

@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
-import {AlertCircle, Loader2} from "lucide-react";
-import { siteConfig } from "@/config/site";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import BrandMark from "@/components/BrandMark";
+import AuthShell from "@/components/AuthShell";
 
 function StudentLoginForm() {
   const router = useRouter();
@@ -65,7 +63,7 @@ function StudentLoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
       <div>
         <label htmlFor="student-email" className="label">
           الإيميل
@@ -101,14 +99,14 @@ function StudentLoginForm() {
       {error ? (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+          className="flex items-start gap-2 rounded-control border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700"
         >
           <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </p>
       ) : null}
 
-      <button type="submit" className="btn-student w-full py-3" disabled={loading}>
+      <button type="submit" className="btn-student w-full py-3 text-base" disabled={loading}>
         {loading ? (
           <>
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -118,63 +116,37 @@ function StudentLoginForm() {
           "تسجيل الدخول"
         )}
       </button>
+
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <Link href="/forgot-password" className="text-sm font-semibold text-sky-700 underline-offset-4 hover:underline">
+          نسيت كلمة السر؟
+        </Link>
+        <Link href="/student/signup" className="text-sm font-semibold text-sky-700 underline-offset-4 hover:underline">
+          اعمل حساب طالب
+        </Link>
+      </div>
     </form>
   );
 }
 
 export default function StudentLoginPage() {
   return (
-    <main className="relative mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-md flex-col justify-center px-4 py-10">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <motion.span
-          className="absolute -left-10 top-20 h-52 w-52 rounded-full bg-sky-200/40"
-          animate={{ y: [0, -22, 0] }}
-          transition={{ duration: 13, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <motion.span
-          className="absolute -right-8 bottom-24 h-40 w-40 rounded-full bg-sky-200/40"
-          animate={{ y: [0, 20, 0] }}
-          transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }}
-        />
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="card p-6 sm:p-8"
-      >
-        <Link href="/" className="flex items-center justify-center gap-2 text-sky-600">
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-white">
-            <BrandMark className="h-[22px] w-[22px]" />
-          </span>
-          <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
-            {siteConfig.name}
-          </span>
-        </Link>
-
-        <h1 className="mt-6 text-center text-2xl font-bold text-ink">دخول الطالب</h1>
-        <p className="mt-1 text-center text-sm text-ink-muted">
-          ادخل تكمّل مذاكرتك وتبدأ كويز جديد.
-        </p>
-
-        <Suspense fallback={null}>
-          <StudentLoginForm />
-        </Suspense>
-
-        <p className="mt-6 text-center text-sm text-ink-muted">
-          معندكش حساب؟{" "}
-          <Link href="/student/signup" className="tap font-semibold text-sky-600 hover:text-sky-700">
-            اعمل حساب طالب
+    <AuthShell
+      audience="student"
+      title="دخول الطالب"
+      subtitle="ادخل تكمّل مذاكرتك وتبدأ كويز جديد."
+      footer={
+        <>
+          مدرس أو سنتر؟{" "}
+          <Link href="/login" className="font-semibold text-sky-700 underline-offset-4 hover:underline">
+            بوابة المدرسين
           </Link>
-        </p>
-
-        <p className="mt-2 text-center text-sm text-ink-muted">
-          <Link href="/forgot-password" className="tap font-semibold text-sky-600 hover:text-sky-700">
-            نسيت كلمة السر؟
-          </Link>
-        </p>
-      </motion.div>
-      </main>
+        </>
+      }
+    >
+      <Suspense fallback={null}>
+        <StudentLoginForm />
+      </Suspense>
+    </AuthShell>
   );
-  }
+}

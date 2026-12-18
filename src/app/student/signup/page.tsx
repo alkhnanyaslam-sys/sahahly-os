@@ -5,10 +5,10 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Loader2} from "lucide-react";
-import { siteConfig } from "@/config/site";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
+import BrandLockup from "@/components/BrandLockup";
 
 interface Subject {
   id: string;
@@ -89,27 +89,6 @@ const variants = {
   exit: (dir: number) => ({ opacity: 0, x: dir * 40 }),
 };
 
-function FloatingBubbles() {
-  const bubbles = [
-    { size: 220, left: "6%", top: "12%", dur: 14 },
-    { size: 140, left: "82%", top: "20%", dur: 11 },
-    { size: 180, left: "70%", top: "75%", dur: 16 },
-    { size: 100, left: "12%", top: "78%", dur: 12 },
-  ];
-  return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      {bubbles.map((b, i) => (
-        <motion.span
-          key={i}
-          className="absolute rounded-full bg-sky-200/40"
-          style={{ width: b.size, height: b.size, left: b.left, top: b.top }}
-          animate={{ y: [0, -24, 0], x: [0, 12, 0] }}
-          transition={{ duration: b.dur, repeat: Infinity, ease: "easeInOut" }}
-        />
-      ))}
-    </div>
-  );
-}
 
 export default function StudentSignupPage() {
   const router = useRouter();
@@ -266,16 +245,12 @@ export default function StudentSignupPage() {
   const progress = ((step + 1) / STEP_TITLES.length) * 100;
 
   return (
-    <main className="relative mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-xl flex-col justify-center px-4 py-10">
-      <FloatingBubbles />
-
-      <Link href="/" className="mb-6 flex min-h-11 items-center justify-center gap-2 text-sky-600">
-        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-white">
-          <BrandMark className="h-[22px] w-[22px]" />
+    <main className="relative mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-lg flex-col justify-center px-4 py-10">
+      <Link href="/" className="mb-6 flex min-h-11 items-center justify-center gap-2.5">
+        <span className="flex h-9 w-9 items-center justify-center rounded-[0.625rem] bg-sky-600 text-white">
+          <BrandMark className="h-[20px] w-[20px]" />
         </span>
-        <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
-          {siteConfig.name}
-        </span>
+        <BrandLockup />
       </Link>
 
       <div className="card overflow-hidden p-5 sm:p-7">
@@ -322,7 +297,7 @@ export default function StudentSignupPage() {
                 </span>
                 <span>{STEP_TITLES[step]}</span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-sky-100">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-line">
                 <motion.div
                   className="h-full rounded-full bg-sky-600"
                   animate={{ width: `${progress}%` }}
@@ -664,7 +639,7 @@ function ErrorBox({ message }: { message: string }) {
   return (
     <p
       role="alert"
-      className="flex items-start gap-2 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+      className="flex items-start gap-2 rounded-control border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700"
     >
       <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
       <span>{message}</span>

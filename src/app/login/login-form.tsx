@@ -54,7 +54,7 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
       <div>
         <label htmlFor="email" className="label">
           الإيميل
@@ -93,7 +93,7 @@ function LoginForm() {
       {passwordWasReset ? (
         <p
           role="status"
-          className="rounded-lg border border-success-100 bg-success-50 px-3 py-2 text-sm text-success-700"
+          className="rounded-control border border-success-100 bg-success-50 px-3.5 py-2.5 text-sm text-success-700"
         >
           كلمة السر اتغيرت. سجّل دخول بكلمة السر الجديدة.
         </p>
@@ -102,22 +102,22 @@ function LoginForm() {
       {error ? (
         <p
           role="alert"
-          className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+          className="rounded-control border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700"
         >
           {error}
         </p>
       ) : null}
 
-      <div className="text-center">
+      <div className="flex justify-start">
         <Link
           href="/forgot-password"
-          className="text-sm font-semibold text-sky-600 hover:text-sky-700"
+          className="text-sm font-semibold text-sky-700 underline-offset-4 hover:underline"
         >
           نسيت كلمة السر؟
         </Link>
       </div>
 
-      <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
+      <button type="submit" className="btn-primary w-full py-3 text-base" disabled={loading}>
         {loading ? (
           <>
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />

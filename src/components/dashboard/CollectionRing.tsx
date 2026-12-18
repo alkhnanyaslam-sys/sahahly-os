@@ -24,11 +24,11 @@ export default function CollectionRing({
   const dash = circumference * ratio;
 
   return (
-    <section className="rounded-card border border-line bg-white p-5 shadow-card" aria-label="تحصيل الشهر">
-      <h2 className="text-sm font-semibold text-ink-muted">تحصيل الشهر</h2>
+    <section className="card p-5" aria-label="تحصيل الشهر">
+      <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">تحصيل الشهر</h2>
       <div className="mt-4 flex items-center gap-5">
-        <svg viewBox="0 0 128 128" className="h-32 w-32 shrink-0" role="img" aria-label={`سداد ${percent}٪`}>
-          <circle cx="64" cy="64" r={r} fill="none" stroke="currentColor" className="text-sky-100" strokeWidth="12" />
+        <svg viewBox="0 0 128 128" className="h-28 w-28 shrink-0" role="img" aria-label={`سداد ${percent}٪`}>
+          <circle cx="64" cy="64" r={r} fill="none" stroke="currentColor" className="text-line" strokeWidth="10" />
           <circle
             cx="64"
             cy="64"
@@ -36,22 +36,36 @@ export default function CollectionRing({
             fill="none"
             stroke="currentColor"
             className="text-emerald-600"
-            strokeWidth="12"
+            strokeWidth="10"
             strokeLinecap="round"
             strokeDasharray={`${dash} ${circumference}`}
             transform="rotate(-90 64 64)"
           />
-          <text x="64" y="62" textAnchor="middle" className="fill-ink text-[22px] font-bold" style={{ fontSize: 22 }}>
+          <text
+            x="64"
+            y="62"
+            textAnchor="middle"
+            className="fill-ink"
+            style={{ fontSize: 21, fontWeight: 800 }}
+          >
             {formatPercentAr(percent)}
           </text>
-          <text x="64" y="82" textAnchor="middle" className="fill-current text-[11px]" style={{ fontSize: 11 }}>
+          <text
+            x="64"
+            y="82"
+            textAnchor="middle"
+            className="fill-current text-ink-muted"
+            style={{ fontSize: 10.5 }}
+          >
             سدّدوا بالكامل
           </text>
         </svg>
 
         <div className="min-w-0">
-          <p className="text-2xl font-bold text-ink">{formatEGP(collected)}</p>
-          <p className="mt-1 text-xs leading-6 text-ink-muted">
+          <p className="text-2xl font-extrabold leading-none tracking-tight text-ink">
+            {formatEGP(collected)}
+          </p>
+          <p className="mt-2 text-caption leading-6 text-ink-muted">
             محصّل هذا الشهر من {toArabicDigits(paidCount)} {paidCount <= 10 ? "طلاب" : "طالبًا"} سدّدوا بالكامل
             {partialCount > 0 ? `، و${toArabicDigits(partialCount)} سداد جزئي` : ""}
             {unpaidCount > 0 ? `، و${toArabicDigits(unpaidCount)} لسه ما دفعوا حاجة` : ""}.

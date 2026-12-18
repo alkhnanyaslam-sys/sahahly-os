@@ -6,9 +6,8 @@ import { useRouter } from "next/navigation";
 import {Loader2} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { firstZodError, signupSchema } from "@/lib/validation";
-import { siteConfig } from "@/config/site";
 import ThemeToggle from "@/components/ThemeToggle";
-import BrandMark from "@/components/BrandMark";
+import AuthShell from "@/components/AuthShell";
 import { subjectLabel } from "@/lib/utils";
 
 interface SignupFormState {
@@ -84,26 +83,21 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-12">
-      <div className="card w-full max-w-md p-6 sm:p-8">
-        <div className="flex items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2 text-sky-600">
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-white">
-              <BrandMark className="h-[22px] w-[22px]" />
-            </span>
-            <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
-              {siteConfig.name}
-            </span>
+    <AuthShell
+      audience="teacher"
+      title="اعمل حساب مدرس"
+      subtitle="ابدأ تجربتك المجانية وأضف مجموعتك الأولى خلال دقائق."
+      headerSlot={<ThemeToggle className="w-11 justify-center px-0" hideLabel />}
+      footer={
+        <>
+          لديك حساب بالفعل؟{" "}
+          <Link href="/login" className="font-semibold text-sky-700 underline-offset-4 hover:underline">
+            تسجيل الدخول
           </Link>
-          <ThemeToggle className="px-2" />
-        </div>
-
-        <h1 className="mt-6 text-center text-2xl font-bold text-ink">اعمل حساب مدرس</h1>
-        <p className="mt-1 text-center text-sm text-ink-muted">
-          ابدأ تجربتك المجانية وأضف مجموعتك الأولى خلال دقائق.
-        </p>
-
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+        </>
+      }
+    >
+        <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
           <div>
             <label htmlFor="name" className="label">
               الاسم
@@ -188,7 +182,7 @@ export default function SignupPage() {
               disabled={loading}
               required
             />
-            <p className="mt-1 text-xs text-ink-muted">8 حروف على الأقل.</p>
+            <p className="mt-1.5 text-xs text-ink-muted">8 حروف على الأقل.</p>
           </div>
 
           {error ? (
@@ -200,7 +194,7 @@ export default function SignupPage() {
             </p>
           ) : null}
 
-          <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
+          <button type="submit" className="btn-primary w-full py-3 text-base" disabled={loading}>
             {loading ? (
               <>
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -211,14 +205,6 @@ export default function SignupPage() {
             )}
           </button>
         </form>
-
-        <p className="mt-6 text-center text-sm text-ink-muted">
-          لديك حساب بالفعل؟{" "}
-          <Link href="/login" className="font-semibold text-sky-600 hover:text-sky-700">
-            تسجيل الدخول
-          </Link>
-        </p>
-      </div>
-    </main>
+    </AuthShell>
   );
               }

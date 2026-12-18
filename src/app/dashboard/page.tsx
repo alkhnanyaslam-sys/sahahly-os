@@ -151,16 +151,16 @@ export default async function DashboardPage() {
   const assessmentTitles = new Map((assessments ?? []).map((a) => [a.id, a.title]));
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-ink">أهلًا، {auth.name}</h1>
-          <p className="mt-1 text-sm text-ink-muted">نظرة سريعة على يومك.</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+            {formatMonthLabel(month)}
+          </p>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">أهلًا، {auth.name}</h1>
+          <p className="mt-1.5 text-body text-ink-muted">نظرة سريعة على يومك.</p>
         </div>
-        <div className="flex flex-col items-end gap-2">
-          <p className="text-xs font-semibold text-ink-muted">{formatMonthLabel(month)}</p>
-          <TelegramCta variant="strip" />
-        </div>
+        <TelegramCta variant="strip" />
       </header>
 
       <section aria-label="مؤشرات الأداء" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -170,7 +170,6 @@ export default async function DashboardPage() {
             label="الطلاب النشطون"
             value={formatNumber(studentsCount)}
             caption="حساب شغّال على المنصة"
-            tint="sky"
           />
         ) : null}
         {canReview ? (
@@ -179,7 +178,6 @@ export default async function DashboardPage() {
             label="أوراق بانتظار المراجعة"
             value={toArabicDigits(pendingCount)}
             caption="مصححة بالذكاء الاصطناعي وتنتظر اعتمادك"
-            tint="amber"
             state={pendingCount > 0 ? "wait" : "ok"}
             stateLabel={pendingCount > 0 ? "محتاجة منك قرار" : "مفيش متأخر"}
           />
@@ -198,7 +196,6 @@ export default async function DashboardPage() {
                 ? "لسه مفيش امتحان معتمد، فأول ما تعتمد امتحان يظهر متوسطه هنا."
                 : `متوسط درجات الطلاب في «${latestAssessment?.title ?? "آخر امتحان"}» من ${formatNumber(latestAssessment?.total_marks ?? 0)}`
             }
-            tint="violet"
           />
         ) : null}
         {canSeePayments ? (
@@ -207,7 +204,6 @@ export default async function DashboardPage() {
             label="طلاب عليهم باقي"
             value={formatNumber(owingStudents)}
             caption={`من ${countPhrase(studentsCount, STUDENTS)} في ${formatMonthLabel(month)}`}
-            tint="emerald"
             state={owingStudents > 0 ? "wait" : "ok"}
             stateLabel={
               owingStudents > 0
@@ -234,7 +230,7 @@ export default async function DashboardPage() {
       {canReview ? (
         <section aria-label="أوراق بانتظار المراجعة" className="card">
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <h2 className="text-lg font-bold text-ink">بانتظار مراجعتك</h2>
+            <h2 className="text-base font-bold text-ink">بانتظار مراجعتك</h2>
             <Link
               href="/dashboard/grading"
               className="text-sm font-semibold text-sky-600 hover:text-sky-700"

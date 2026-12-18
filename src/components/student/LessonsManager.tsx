@@ -86,7 +86,7 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
   return (
     <div className="space-y-4">
       {error ? (
-        <p role="alert" className="rounded-xl border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+        <p role="alert" className="rounded-control border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700">
           {error}
         </p>
       ) : null}
@@ -112,7 +112,7 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
                     type="button"
                     onClick={() => remove(lesson.id)}
                     disabled={busy}
-                    className="rounded-lg border border-line px-2 py-1 text-xs font-bold text-danger-700 hover:bg-danger-50"
+                    className="flex size-8 items-center justify-center rounded-lg border border-line text-ink-muted transition-colors duration-200 ease-smooth hover:border-danger-100 hover:bg-danger-50 hover:text-danger-700"
                     aria-label={`احذف درس ${lesson.subject}`}
                   >
                     <Trash2 size={14} aria-hidden="true" />

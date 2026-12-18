@@ -22,8 +22,10 @@ const config: Config = {
           800: "#075985",
           900: "#0C4A6E",
         },
+        /* الأسطح والأحبار: كلها من متغيّر واحد، فتشتغل في الوضعين بلا استثناءات. */
         surface: {
           DEFAULT: "rgb(var(--surface) / <alpha-value>)",
+          raised: "rgb(var(--surface-2) / <alpha-value>)",
           muted: "rgb(var(--surface-muted) / <alpha-value>)",
         },
         line: {
@@ -86,18 +88,47 @@ const config: Config = {
         display: ["var(--font-cairo)", "Tajawal", "system-ui", "sans-serif"],
         latin: ["var(--font-inter)", "system-ui", "sans-serif"],
       },
+      /* سلّم مقاسات واحد: عرض، عنوان قسم، مقدمة، نص، تعليق. */
+      fontSize: {
+        display: ["clamp(2.05rem, 4.4vw, 3.3rem)", { lineHeight: "1.24", letterSpacing: "-0.004em" }],
+        title: ["clamp(1.5rem, 2.4vw, 1.95rem)", { lineHeight: "1.35" }],
+        lead: ["1.0625rem", { lineHeight: "2" }],
+        body: ["0.9375rem", { lineHeight: "1.9" }],
+        caption: ["0.8125rem", { lineHeight: "1.75" }],
+      },
       borderRadius: {
-        card: "1rem",
+        control: "0.75rem",
+        card: "1.125rem",
+        panel: "1.5rem",
         pill: "999px",
       },
       boxShadow: {
-        card: "0 1px 2px 0 rgba(15, 23, 42, 0.04), 0 12px 32px -24px rgba(15, 23, 42, 0.18)",
-        pop: "0 8px 28px -12px rgba(15, 23, 42, 0.16)",
-        glow: "0 24px 80px -32px rgba(2, 132, 199, 0.45)",
-        "owner-card": "0 8px 28px rgba(22, 54, 98, 0.04)",
+        card: "var(--shadow-card)",
+        raised: "var(--shadow-raised)",
+        pop: "var(--shadow-pop)",
+        accent: "var(--shadow-accent)",
+        /* حدّ داخلي أفتح بدرجة على الحافة العلوية: العمق هنا، لا في الهالات. */
+        edge: "inset 0 1px 0 0 var(--card-hi)",
+      },
+      transitionTimingFunction: {
+        smooth: "var(--ease)",
+      },
+      transitionDuration: {
+        120: "120ms",
+        200: "200ms",
+        320: "320ms",
       },
       maxWidth: {
         page: "80rem",
+      },
+      keyframes: {
+        "rise-in": {
+          from: { opacity: "0", transform: "translateY(10px)" },
+          to: { opacity: "1", transform: "none" },
+        },
+      },
+      animation: {
+        "rise-in": "rise-in 420ms var(--ease) both",
       },
     },
   },

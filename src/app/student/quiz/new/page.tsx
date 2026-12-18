@@ -109,7 +109,7 @@ export default function NewQuizPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-6">
+    <main className="mx-auto w-full max-w-xl px-4 py-8">
       <Link
         href="/student"
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-sky-600"
@@ -187,10 +187,10 @@ export default function NewQuizPage() {
                     type="button"
                     onClick={() => setDifficulty(d.value)}
                     className={cn(
-                      "rounded-xl border px-2 py-3 text-center transition-colors",
+                      "rounded-control border px-2 py-3 text-center transition-all duration-200 ease-smooth",
                       difficulty === d.value
-                        ? "border-sky-500 bg-sky-50"
-                        : "border-line bg-white hover:bg-surface-muted"
+                        ? "border-sky-500 bg-sky-50 shadow-[inset_0_1px_0_0_var(--card-hi)]"
+                        : "border-line bg-surface hover:border-line-strong hover:bg-surface-muted"
                     )}
                   >
                     <span className="block text-sm font-bold text-ink">{d.label}</span>
@@ -240,7 +240,7 @@ export default function NewQuizPage() {
             {error ? (
               <p
                 role="alert"
-                className="flex items-start gap-2 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+                className="flex items-start gap-2 rounded-control border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700"
               >
                 <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{error}</span>

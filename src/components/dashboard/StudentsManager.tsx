@@ -722,14 +722,12 @@ export default function StudentsManager({
           label="الطلاب النشطون"
           value={toArabicDigits(summary.active)}
           caption={`من ${countPhrase(students.length, STUDENTS)} مسجّل`}
-          tint="sky"
         />
         <KpiCard
           icon={Wallet}
           label={`مسدّدو اشتراك ${formatMonthLabel(month)}`}
           value={toArabicDigits(summary.paid)}
           caption="دفعوا الشهر بالكامل"
-          tint="emerald"
           state={summary.unpaid > 0 ? "wait" : "ok"}
           stateLabel={
             summary.unpaid > 0 ? `${toArabicDigits(summary.unpaid)} عليهم باقي` : "الكل سدّد"
@@ -740,7 +738,6 @@ export default function StudentsManager({
           label="عليهم باقي"
           value={toArabicDigits(summary.unpaid)}
           caption={`في ${formatMonthLabel(month)}`}
-          tint="amber"
           state={summary.unpaid > 0 ? "wait" : "ok"}
           stateLabel={summary.unpaid > 0 ? "محتاجين متابعة" : "مفيش متأخرات"}
         />

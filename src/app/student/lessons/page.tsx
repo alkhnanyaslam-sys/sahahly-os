@@ -35,8 +35,9 @@ export default async function StudentLessonsPage() {
   return (
     <main className="mx-auto max-w-2xl space-y-5 px-4 py-8 sm:px-6">
       <section>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">دروسي في الأسبوع</h1>
-        <p className="mt-2 text-sm leading-7 text-ink-soft">
+        <p className="eyebrow">جدولك</p>
+        <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">دروسي في الأسبوع</h1>
+        <p className="mt-2 text-body leading-8 text-ink-soft">
           سجّل دروسك وميعادها، وهيظهر لك تنبيه قبل الحصة بساعة وقبلها ١٠ دقايق.
         </p>
       </section>
