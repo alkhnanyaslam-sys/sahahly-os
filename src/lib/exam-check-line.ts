@@ -76,7 +76,7 @@ export function formatExamCheckLine(stats: ExamCheckStatsLike): string {
     many: "سؤالًا",
   });
 
-  const parts = [`${questions}:`, `${num(stats.passed)} عدّى`];
+  const parts = [questions, `${num(stats.passed)} عدّى`];
 
   // سؤال الشرح بيتقال لوحده: «عدّى» معناها إن الفحص شاف أرقام ووافق عليها.
   if (conceptual > 0) parts.push(`${num(conceptual)} شرح`);
@@ -100,5 +100,5 @@ export function formatExamCheckLine(stats: ExamCheckStatsLike): string {
 
   parts.push(`${num(stats.filtered)} مستبعد`);
 
-  return `الفحص الحسابي: ${parts.join("، ")}`;
+  return `الفحص الحسابي — ${parts.join("، ")}`;
 }
