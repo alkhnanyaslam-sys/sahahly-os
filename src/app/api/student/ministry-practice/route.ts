@@ -1,0 +1,144 @@
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/server";
+import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
+import { studentPlanFor } from "@/lib/student-plan";
+import { packageAllowed, packageOffMessage } from "@/lib/packages";
+
+export const runtime = "nodejs";
+
+/**
+ * «تدريب على أسئلة الوزارة» — وضع الإجابة المكتوبة.
+ *
+ * أسئلة الوزارة المنقولة زي ما هي مالهاش مفتاح مطبوع. اللي اتفق عليه
+ * اتنين موديلات من عيلتين مختلفتين دخل الجولة المصححة، واللي اختلفوا عليه
+ * بييجي هنا: الطالب يكتب إجابته، وبعدها يشوف الإجابة المرجّحة، ومعاها
+ * تنبيه إن فيه خلاف لو فيه. مفيش درجة، ومفيش حكم غلط/صح، ومفيش حذف لأي سؤال.
+ */
+
+const querySchema = z.object({
+  subject: z.string().trim().min(2).max(100),
+});
+
+const submitSchema = z.object({
+  question_id: z.string().uuid(),
+  answer_text: z.string().trim().min(1).max(4000),
+});
+
+interface PracticeRow {
+  id: string;
+  subject: string;
+  question: string;
+  options: unknown;
+  stage: string | null;
+  year: number | null;
+  derived_index: number | null;
+  derived_agrees: boolean | null;
+  derived_dispute_note: string | null;
+}
+
+function optionsOf(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string");
+}
+
+/** GET: أسئلة مادة للتدريب المكتوب، من غير أي مفتاح في الرد. */
+export async function GET(request: Request) {
+  let student;
+  try {
+    student = await requireApiStudent();
+  } catch (error) {
+    const response = studentAuthErrorResponse(error);
+    if (response) return response;
+    return Response.json({ error: "مش عارفين نتأكد من حسابك." }, { status: 500 });
+  }
+
+  const url = new URL(request.url);
+  const parsed = querySchema.safeParse({ subject: url.searchParams.get("subject") ?? "" });
+  if (!parsed.success) return Response.json({ error: "اختار مادة الأول." }, { status: 400 });
+
+  const plan = await studentPlanFor(student.userId);
+  if (!(await packageAllowed("student", plan.plan, student.userId))) {
+    return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
+  }
+
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("question_bank")
+    .select("id, subject, question, options, stage, year")
+    .eq("subject", parsed.data.subject)
+    .is("correct_index", null)
+    .not("derived_index", "is", null)
+    .limit(60);
+
+  if (error) return Response.json({ error: "مقدرناش نجيب الأسئلة دلوقتي." }, { status: 500 });
+
+  const questions = ((data ?? []) as { id: string; subject: string; question: string; options: unknown; stage: string | null; year: number | null }[])
+    .map((row) => ({
+      id: row.id,
+      question: row.question,
+      options: optionsOf(row.options),
+      stage: row.stage,
+      year: row.year,
+    }))
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 10);
+
+  return Response.json({ questions });
+}
+
+/** POST: تسجيل إجابة الطالب، وبعدها بس نرجّع الإجابة المرجّحة وحالة الخلاف. */
+export async function POST(request: Request) {
+  let student;
+  try {
+    student = await requireApiStudent();
+  } catch (error) {
+    const response = studentAuthErrorResponse(error);
+    if (response) return response;
+    return Response.json({ error: "مش عارفين نتأكد من حسابك." }, { status: 500 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "الطلب مش مظبوط." }, { status: 400 });
+  }
+  const parsed = submitSchema.safeParse(body);
+  if (!parsed.success) return Response.json({ error: "اكتب إجابتك الأول." }, { status: 400 });
+
+  const plan = await studentPlanFor(student.userId);
+  if (!(await packageAllowed("student", plan.plan, student.userId))) {
+    return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
+  }
+
+  const admin = createAdminClient();
+  const { data: row, error } = await admin
+    .from("question_bank")
+    .select("id, subject, question, options, stage, year, derived_index, derived_agrees, derived_dispute_note")
+    .eq("id", parsed.data.question_id)
+    .maybeSingle();
+
+  if (error || !row) return Response.json({ error: "السؤال مش موجود." }, { status: 404 });
+
+  const question = row as PracticeRow;
+  const options = optionsOf(question.options);
+  const derived =
+    typeof question.derived_index === "number" && options[question.derived_index]
+      ? options[question.derived_index]
+      : null;
+
+  // eslint-disable-next-line
+  await (admin.from("ministry_practice_answers") as any).insert({
+    user_id: student.userId,
+    question_id: question.id,
+    subject: question.subject,
+    answer_text: parsed.data.answer_text,
+  });
+
+  return Response.json({
+    agreed: question.derived_agrees === true,
+    disputed: question.derived_agrees === false,
+    probable_answer: derived,
+    dispute_note: question.derived_agrees === false ? question.derived_dispute_note : null,
+  });
+}

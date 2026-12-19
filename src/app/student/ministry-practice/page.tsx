@@ -1,0 +1,46 @@
+import type { Metadata } from "next";
+import { createAdminClient } from "@/lib/supabase/server";
+import { requireStudent } from "@/lib/student-auth";
+import MinistryPracticeClient from "@/components/student/MinistryPracticeClient";
+
+export const metadata: Metadata = { title: "تدريب على أسئلة الوزارة" };
+export const dynamic = "force-dynamic";
+
+export default async function MinistryPracticePage() {
+  await requireStudent();
+  const admin = createAdminClient();
+
+  // المواد اللي فيها أسئلة وزارة بلا مفتاح مطبوع — دي اللي بتتدرب هنا.
+  const { data } = await admin
+    .from("question_bank")
+    .select("subject")
+    .is("correct_index", null)
+    .not("derived_index", "is", null)
+    .limit(2000);
+
+  const counts = new Map<string, number>();
+  for (const row of (data ?? []) as { subject: string }[]) {
+    counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);
+  }
+  const subjects = [...counts.entries()]
+    .map(([subject, count]) => ({ subject, count }))
+    .sort((a, b) => b.count - a.count);
+
+  return (
+    <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+      <header>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">تدريب على أسئلة الوزارة</h1>
+        <p className="mt-1 text-sm leading-7 text-ink-soft">
+          أسئلة من امتحانات الوزارة بلا مفتاح مطبوع: تكتب إجابتك، وتشوف الإجابة المرجّحة، وتراجعها بنفسك.
+        </p>
+      </header>
+      {subjects.length === 0 ? (
+        <p className="rounded-panel border border-line bg-surface p-4 text-sm leading-8 text-ink-soft">
+          لسه مفيش أسئلة وزارة جاهزة للتدريب المكتوب. جرّب تاني بعد شوية.
+        </p>
+      ) : (
+        <MinistryPracticeClient subjects={subjects} />
+      )}
+    </main>
+  );
+}
