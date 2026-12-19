@@ -38,11 +38,28 @@ function StudentLoginForm() {
       });
 
       if (signInError || !data.user) {
-        setError(
-          signInError?.message.toLowerCase().includes("not confirmed")
-            ? "بريدك لسه مش متأكد. افتح الكود اللي بعتناه وادخله، أو سجّل بنفس البريد تاني عشان نبعت كود جديد."
-            : "الإيميل أو كلمة السر مش صح."
-        );
+        // حساب قديم بريده مش متأكد: كلمة السر الصح بتأكّده وبتدخّله،
+        // بدل ما يتقفل بره حسابه ومفيش كود بيوصله أصلاً.
+        if (signInError?.message.toLowerCase().includes("not confirmed")) {
+          const confirmed = await fetch("/api/student/confirm-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email.trim(), password }),
+          }).catch(() => null);
+
+          if (confirmed?.ok) {
+            const retry = await supabase.auth.signInWithPassword({
+              email: email.trim(),
+              password,
+            });
+            if (!retry.error && retry.data.user) {
+              router.replace(searchParams.get("next") ?? "/student");
+              router.refresh();
+              return;
+            }
+          }
+        }
+        setError("الإيميل أو كلمة السر مش صح.");
         setLoading(false);
         return;
       }
