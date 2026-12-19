@@ -40,10 +40,34 @@ const TRUST = [
  * بأسمائها لحد ما نجيب علامة رسمية نظيفة لكل واحد.
  */
 const CONTENT_REFERENCES = [
-  { name: "وزارة التربية والتعليم والتعليم الفني", caption: "مناهج ومقررات دراسية رسمية", mark: null },
-  { name: "بنك المعرفة المصري", caption: "مصادر تعليمية وتقييم حديث", mark: null },
-  { name: "المركز القومي للامتحانات والتقويم التربوي", caption: "مواصفات الورقة الامتحانية", mark: null },
-  { name: "بوابة التعليم الإلكتروني", caption: "الكتب الدراسية الرسمية", mark: null },
+  {
+    name: "وزارة التربية والتعليم والتعليم الفني",
+    caption: "مناهج ومقررات دراسية رسمية",
+    mark: "/references/ministry.jpg",
+    width: 400,
+    height: 399,
+  },
+  {
+    name: "بنك المعرفة المصري",
+    caption: "مصادر تعليمية وتقييم حديث",
+    mark: "/references/knowledge-bank.jpg",
+    width: 517,
+    height: 385,
+  },
+  {
+    name: "المركز القومي للامتحانات والتقويم التربوي",
+    caption: "مواصفات الورقة الامتحانية",
+    mark: "/references/ncees.jpg",
+    width: 421,
+    height: 394,
+  },
+  {
+    name: "بوابة التعليم الإلكتروني",
+    caption: "الكتب الدراسية الرسمية",
+    mark: "/references/econtent.jpg",
+    width: 320,
+    height: 320,
+  },
 ] as const;
 
 const TEACHER_FEATURES = [
@@ -342,7 +366,22 @@ export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: st
             <ul className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-4">
               {CONTENT_REFERENCES.map((ref) => (
                 <li key={ref.name} className="flex flex-col items-center text-center">
-                  <p className="text-[13px] font-bold leading-6 text-ink">{ref.name}</p>
+                  {/* الترويسة: أربع بلاكات بنفس الارتفاع، والعرض على نسبة العلامة
+                      نفسها، وخلفية بيضاء عشان علامة الوزارة الغامقة ماتقعش غلط
+                      جنب التلاتة الفاتحة. مفيش فلتر ولا تكبير فوق المصدر. */}
+                  <span className="flex h-16 w-full items-center justify-center rounded-xl bg-white px-2 py-2 sm:h-20">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={ref.mark}
+                      alt={ref.name}
+                      width={ref.width}
+                      height={ref.height}
+                      loading="lazy"
+                      decoding="async"
+                      className="max-h-full w-auto object-contain"
+                    />
+                  </span>
+                  <p className="mt-2 text-[13px] font-bold leading-6 text-ink">{ref.name}</p>
                   <p className="mt-1 text-xs leading-6 text-ink-muted">{ref.caption}</p>
                 </li>
               ))}
