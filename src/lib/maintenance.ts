@@ -9,6 +9,8 @@ import { createAdminClient } from "@/lib/supabase/server";
  */
 
 const RAW_BUCKET = "raw-submissions";
+/** مخازن مفاتيحها معرّف مدرس: لو المدرس نفسه اتمسح، ملفاته بقت يتيمة. */
+const TEACHER_BUCKETS = ["mark-schemes", "graded-pdfs", "paper-transcripts", "payment-proofs"];
 const STALE_AFTER_MINUTES = 15;
 const ORPHAN_AFTER_HOURS = 24;
 
@@ -87,4 +89,58 @@ export async function removeOrphanUploads(): Promise<OrphanSweep> {
   }
 
   return { scanned, removed, keptReferenced };
+}
+
+
+export interface OwnerlessSweep {
+  removed: string[];
+  scanned: number;
+}
+
+/**
+ * ملفات مالكها مش موجود خلاص: مجلد طالب مش في جدول الطلاب، أو مجلد مدرس مش في
+ * جدول المدرسين. دي بتتمسح فورًا، مش بعد يوم، لأن مفيش حساب هيرجع يفتحها.
+ */
+export async function removeOwnerlessFiles(): Promise<OwnerlessSweep> {
+  const admin = createAdminClient();
+  const removed: string[] = [];
+  let scanned = 0;
+
+  const { data: studentRows } = await admin.from("students").select("id");
+  const studentIds = new Set((studentRows ?? []).map((r) => (r as { id: string }).id));
+
+  const { data: teacherRows } = await admin.from("teachers").select("id");
+  const teacherIds = new Set((teacherRows ?? []).map((r) => (r as { id: string }).id));
+
+  const buckets = [RAW_BUCKET, ...TEACHER_BUCKETS];
+  for (const bucket of buckets) {
+    const known = bucket === RAW_BUCKET ? studentIds : teacherIds;
+    const { data: folders } = await admin.storage.from(bucket).list("", { limit: 1000 });
+    for (const folder of folders ?? []) {
+      const ownerId = folder.name;
+      if (!ownerId) continue;
+      if (known.has(ownerId)) continue;
+      scanned += 1;
+      const { data: inner } = await admin.storage.from(bucket).list(ownerId, { limit: 1000 });
+      const paths: string[] = [];
+      for (const item of inner ?? []) {
+        if (item.id === null || item.name === ".emptyFolderPlaceholder") {
+          // مجلد جوه مجلد: {student}/{assessment}/{file}
+          const { data: files } = await admin.storage
+            .from(bucket)
+            .list(`${ownerId}/${item.name}`, { limit: 1000 });
+          for (const file of files ?? []) {
+            if (file.id) paths.push(`${ownerId}/${item.name}/${file.name}`);
+          }
+          continue;
+        }
+        paths.push(`${ownerId}/${item.name}`);
+      }
+      if (paths.length === 0) continue;
+      const { error } = await admin.storage.from(bucket).remove(paths);
+      if (!error) removed.push(...paths.map((path) => `${bucket}/${path}`));
+    }
+  }
+
+  return { removed, scanned };
 }

@@ -10,6 +10,7 @@ import Credibility from "@/components/Credibility";
 import { whatsappHref } from "@/lib/wa-link";
 import { TEACHER_PLANS, STUDENT_PLANS, TEACHER_PLAN_NOTE, STUDENT_PLAN_NOTE } from "@/lib/plans";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
+import ExplainerVideo from "@/components/ExplainerVideo";
 import {
   ArrowLeft,
   BarChart3,
@@ -239,6 +240,25 @@ export default function HomeLanding() {
               </div>
             </div>
           </motion.figure>
+        </div>
+      </section>
+
+      {/* ============ الفيديو التوضيحي: أول حاجة الزائر يشوفها بعد المقدمة ============ */}
+      <section id="explainer" className="scroll-mt-24 border-b border-line/70 bg-surface">
+        <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-20">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-caption font-bold uppercase tracking-[0.18em] text-sky-700">شوف النظام شغال</p>
+            <h2 className="mt-3 text-balance text-2xl font-extrabold text-ink sm:text-3xl">
+              من ورقة الطالب للدرجة، في نصف دقيقة
+            </h2>
+          </div>
+          <div className="mx-auto mt-8 max-w-4xl">
+            <ExplainerVideo />
+          </div>
+          <p className="mx-auto mt-4 max-w-3xl text-center text-caption leading-7 text-ink-soft">
+            الفيديو من النظام نفسه، بكل شاشاته. شغّل الصوت لو حابب تسمع الشرح، أو سيبها مكتومة
+            والكابشنز مكتوبة جوه الفيديو.
+          </p>
         </div>
       </section>
 

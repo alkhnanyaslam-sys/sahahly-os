@@ -1,5 +1,5 @@
 import { runDatabaseBackup, latestBackup, verifyBackup } from "@/lib/db-backup";
-import { sweepStaleSubmissions, removeOrphanUploads } from "@/lib/maintenance";
+import { sweepStaleSubmissions, removeOrphanUploads, removeOwnerlessFiles } from "@/lib/maintenance";
 import { sendMail, mailerConfigured } from "@/lib/mailer";
 import { OWNER_EMAIL } from "@/lib/owner-email";
 
@@ -49,11 +49,12 @@ export async function GET(request: Request) {
     // نفس المهمة اليومية بتصلّح حاجتين تانيين: أوراق معلّقة، وملفات اترفعت ومحدش كمّلها.
     const stale = await sweepStaleSubmissions().catch(() => 0);
     const orphans = await removeOrphanUploads().catch(() => null);
+    const ownerless = await removeOwnerlessFiles().catch(() => null);
     const latest = await latestBackup();
     // ?verify=1 بينزّل النسخة تاني ويتأكد إنها بتقرأ، عشان الباكاب يتثبت مش يتقال.
     const url = new URL(request.url);
     const check = url.searchParams.get("verify") === "1" ? await verifyBackup(result.file) : null;
-    return Response.json({ ok: true, ...result, latest, verify: check, stale_moved: stale, orphans });
+    return Response.json({ ok: true, ...result, latest, verify: check, stale_moved: stale, orphans, ownerless });
   } catch (error) {
     const message = error instanceof Error ? error.message : "خطأ غير معروف";
     await alertOwner(
