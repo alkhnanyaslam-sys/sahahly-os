@@ -81,8 +81,22 @@ async function pdfPageCount(file: File): Promise<number | null> {
     const pages = doc.numPages;
     await (doc as unknown as { destroy: () => Promise<void> }).destroy();
     return pages;
-  } catch {
-    return null;
+  } catch (err) {
+    const e = err as { name?: string; message?: string };
+    console.error("QA_PDFCOUNT_FAIL", e?.name, e?.message);
+    try {
+      const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      const settings = pdfjs as unknown as { GlobalWorkerOptions: { workerSrc: string } };
+      settings.GlobalWorkerOptions.workerSrc = "";
+      const data = new Uint8Array(await file.arrayBuffer());
+      const doc = await pdfjs.getDocument({ data }).promise;
+      console.error("QA_PDFCOUNT_FAKE_WORKER_OK", doc.numPages);
+      return doc.numPages;
+    } catch (err2) {
+      const e2 = err2 as { name?: string; message?: string };
+      console.error("QA_PDFCOUNT_FAKE_FAIL", e2?.name, e2?.message);
+      return null;
+    }
   }
 }
 
