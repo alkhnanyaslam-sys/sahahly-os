@@ -64,6 +64,7 @@ export const siteConfig: SiteConfig = {
     { label: "للسنتر", href: "/#audiences" },
     { label: "للطالب", href: "/#students" },
     { label: "أسئلة شائعة", href: "/faq" },
+    { label: "تسليم واجب", href: "/submit" },
     { label: "تسجيل الدخول", href: "/login" },
   ],
 };

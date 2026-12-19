@@ -26,6 +26,7 @@ const LEGAL_LINKS = [
 ];
 
 const ACCESS_LINKS = [
+  { label: "بوابة تسليم الطلاب", href: "/submit" },
   { label: "تسجيل دخول المدرس", href: "/login" },
   { label: "دخول الطالب", href: "/student/login" },
   { label: "اعمل حساب طالب", href: "/student/signup" },

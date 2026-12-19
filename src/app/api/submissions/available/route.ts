@@ -101,6 +101,30 @@ export async function POST(request: Request) {
     );
   }
 
+  // نتائج الطالب المعتمدة: بكوده يشوف درجته من نفس الصفحة اللي سلّم منها،
+  // من غير ما يعمل حساب. الدرجة بتظهر بعد اعتماد المدرس بس.
+  const { data: approvedRows } = await admin
+    .from("submissions")
+    .select("assessment_id, final_score, approved_at")
+    .eq("student_id", student.id)
+    .in("status", ["approved", "sent_to_parent"])
+    .order("approved_at", { ascending: false })
+    .limit(20);
+
+  const titleById = new Map((assessments ?? []).map((row) => [row.id, row] as const));
+  const results = (approvedRows ?? [])
+    .map((row) => {
+      const assessment = titleById.get(row.assessment_id);
+      if (!assessment) return null;
+      return {
+        assessment_title: assessment.title,
+        score: row.final_score === null ? null : Number(row.final_score),
+        total_marks: Number(assessment.total_marks),
+        approved_at: row.approved_at,
+      };
+    })
+    .filter((row): row is NonNullable<typeof row> => row !== null);
+
   const submittedIds = new Set((submitted ?? []).map((row) => row.assessment_id));
   const now = Date.now();
 
@@ -125,6 +149,7 @@ export async function POST(request: Request) {
       ok: true,
       student: { name: student.name, group_name: groupName },
       assessments: available,
+      results,
     },
     { status: 200 }
   );

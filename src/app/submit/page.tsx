@@ -24,6 +24,13 @@ interface StudentInfo {
   group_name: string | null;
 }
 
+interface StudentResult {
+  assessment_title: string;
+  score: number | null;
+  total_marks: number;
+  approved_at: string | null;
+}
+
 interface UploadTarget {
   path: string;
   token: string;
@@ -112,6 +119,7 @@ export default function SubmitPage() {
   const [studentCode, setStudentCode] = useState("");
   const [student, setStudent] = useState<StudentInfo | null>(null);
   const [assessments, setAssessments] = useState<AvailableAssessment[]>([]);
+  const [results, setResults] = useState<StudentResult[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -140,6 +148,7 @@ export default function SubmitPage() {
         error?: string;
         student?: StudentInfo;
         assessments?: AvailableAssessment[];
+        results?: StudentResult[];
       };
 
       if (!response.ok || !body.student) {
@@ -149,6 +158,7 @@ export default function SubmitPage() {
 
       setStudent(body.student);
       setAssessments(body.assessments ?? []);
+      setResults(body.results ?? []);
       setSelectedId(body.assessments?.[0]?.id ?? "");
       setStudentCode(code);
       setStep("select");
@@ -357,6 +367,28 @@ export default function SubmitPage() {
               ) : null}
             </div>
 
+            {results.length > 0 ? (
+              <div className="rounded-lg border border-line bg-white px-4 py-3">
+                <p className="font-semibold text-ink">نتايجك المعتمدة</p>
+                <ul className="mt-2 space-y-1.5">
+                  {results.map((result) => (
+                    <li
+                      key={`${result.assessment_title}-${result.approved_at ?? ""}`}
+                      className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                    >
+                      <span className="text-ink-soft">{result.assessment_title}</span>
+                      <span className="font-bold text-ink">
+                        {result.score === null
+                          ? "بانتظار الاعتماد"
+                          : `${result.score} / ${result.total_marks}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs text-ink-muted">الدرجة النهائية بعد اعتماد المدرس.</p>
+              </div>
+            ) : null}
+
             {assessments.length === 0 ? (
               <div className="rounded-lg border border-line bg-surface-muted px-4 py-6 text-center">
                 <p className="font-semibold text-ink-soft">مفيش واجبات للتسليم دلوقتي.</p>
@@ -523,7 +555,7 @@ export default function SubmitPage() {
             </span>
             <h2 className="mt-4 text-xl font-bold text-ink">وصلنا حلك</h2>
             <p className="mt-2 text-sm text-ink-soft">
-              سيراجع المدرس حلك وتصلك النتيجة مع ولي الأمر على واتساب بعد التصحيح.
+              سيراجع المدرس حلك، وبعد ما يعتمد الدرجة تقدر تشوف نتيجتك من نفس الصفحة بكود الطالب.
             </p>
             <button type="button" onClick={resetAll} className="btn-secondary mt-6">
               تسليم واجب آخر
