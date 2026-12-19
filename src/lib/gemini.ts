@@ -10,6 +10,7 @@ import {
   type AttemptRecord,
 } from "@/lib/ai-router";
 import { checkQuestion, normalizeExamNotation, type CheckStatus } from "@/lib/exam-check";
+import { gateFigureReference } from "@/lib/exam-figure-gate";
 
 /**
  * الموديل الأساسي. جوجل بتوقف الموديلات القديمة نهائيًا (404 NOT_FOUND)، فالتثبيت
@@ -663,6 +664,8 @@ export async function generateParallelExams(
 export type ExamQuestionResult = z.output<typeof examQuestionSchema> & {
   check_status: "ok" | "unchecked" | "needs_review" | "conceptual";
   check_note: string;
+  /** اتشالت منه إشارة شكل واتعاد صياغته، أو اتوقف عشان الشكل مش موجود. */
+  figure_note?: string;
 };
 
 export interface ExamCheckStats {
@@ -795,6 +798,25 @@ async function verifyGeneratedExams(
 
     for (const raw of model.questions) {
       let question = normalizeQuestion(raw);
+
+      // بوابة الشكل قبل أي فحص: سؤال بيشاور على شكل مش موجود ما يتطبعش.
+      const gate = gateFigureReference(question.text);
+      if (gate.hasReference && !gate.safe) {
+        stats.checked += 1;
+        stats.filtered += 1;
+        questions.push({
+          ...question,
+          check_status: "needs_review",
+          check_note: gate.reason,
+          figure_note: gate.reason,
+        });
+        continue;
+      }
+      const figureNote = gate.hasReference && gate.safe ? gate.reason : "";
+      if (figureNote) {
+        question = { ...question, text: gate.text };
+      }
+
       let check = checkQuestion(question);
       stats.checked += 1;
 
@@ -813,10 +835,20 @@ async function verifyGeneratedExams(
       else if (status === "conceptual") stats.conceptual += 1;
       else stats.passed += 1;
 
+      // «الفاحص مش فاهم وحدات السؤال» حاجة تانية خالص عن «أرقام السؤال مش
+      // متطابقة». المدرس لازم يفرّق، وإلا هيفتكر أسئلته هي الغلط.
+      const note =
+        status === "mismatch"
+          ? check.note
+          : status === "unchecked"
+            ? "الفاحص مش فاهم وحدات السؤال، فمقدرناش نتحقق من الحساب."
+            : "";
+
       questions.push({
         ...question,
         check_status: status === "mismatch" ? "needs_review" : status,
-        check_note: status === "mismatch" ? check.note : "",
+        check_note: note,
+        ...(figureNote ? { figure_note: figureNote } : {}),
       });
     }
 

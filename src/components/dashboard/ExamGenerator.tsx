@@ -30,6 +30,7 @@ interface ExamQuestion {
   /** نتيجة الفحص الحسابي اللي بيتعمل بعد التوليد. */
   check_status?: CheckStatus;
   check_note?: string;
+  figure_note?: string;
 }
 
 interface ExamModel {
@@ -845,6 +846,12 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                   </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-ink [unicode-bidi:plaintext]">{superscript(question.text)}</p>
+
+                {question.figure_note ? (
+                  <p className="mt-2 rounded-lg bg-surface-muted px-3 py-2 text-xs leading-6 text-ink-soft">
+                    شكل: {question.figure_note}
+                  </p>
+                ) : null}
 
                 {showAnswers ? (
                   <div className="mt-3 space-y-1.5 rounded-lg border border-success-100 bg-success-50 px-3 py-2.5 text-sm">
