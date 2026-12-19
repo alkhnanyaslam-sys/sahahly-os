@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { modulePrompt } from "@/lib/prompts/modules";
 import { z } from "zod";
 import type { AiRubric, BoundingBox } from "@/types/database";
 import { dedupeSummaryLists } from "@/lib/summary-ground";
@@ -582,7 +583,6 @@ export async function generateParallelExams(
   const labels = ["أ", "ب", "ج", "د", "هـ"].slice(0, count);
 
   const instructions = [
-    "أنت خبير في إعداد الامتحانات للمدرسين في مصر.",
     input.subject ? `المادة: ${input.subject}.` : "",
     `من الامتحان المرفق ولّد ${count} نماذج موازية بعناوين: ${labels.join("، ")}.`,
     "القواعد:",
@@ -630,6 +630,7 @@ export async function generateParallelExams(
       model: input.modelOverride ?? "",
       contents: [{ role: "user", parts }],
       config: {
+        systemInstruction: modulePrompt("A"),
         responseMimeType: "application/json",
         responseSchema: examResponseSchema,
         temperature: 0.7,
