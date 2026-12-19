@@ -34,26 +34,6 @@ const TRUST = [
   "يعمل على أي موبايل أو كمبيوتر بدون تحميل تطبيقات",
 ];
 
-/**
- * مصادر الوزارة اللي المنتج بيعتمد عليها، وكل واحدة ليها لينك يقدر الزائر يفتحه
- * ويتأكد بنفسه. مفيش شعارات ولا أختام: الشعار بيدّعي رعاية رسمية إحنا مش بنملكها،
- * والختم اللي محدش إدّاه بيتكشف في الآخر.
- */
-const MINISTRY_SOURCES = [
-  {
-    text: "المحتوى مبني على مناهج وزارة التربية والتعليم.",
-    href: "https://studentbooks.moe.gov.eg/",
-    label: "مناهج الوزارة",
-    external: true,
-  },
-  {
-    text: "كل كتب الوزارة موجودة — 218 كتاب بملفاتها الرسمية، بيفتحوا من موقع الوزارة نفسه.",
-    href: "/library",
-    label: "المكتبة الإلكترونية",
-    external: false,
-  },
-] as const;
-
 const TEACHER_FEATURES = [
   {
     icon: ClipboardCheck,
@@ -334,64 +314,24 @@ export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: st
             </motion.article>
           </motion.div>
 
+          {/* الشعار بيقول من فين المحتوى: مفيش أي لينك، ومفيش كلام عن اعتماد أو رعاية. */}
           <motion.div
             initial={initial}
             whileInView="visible"
             viewport={{ once: true, amount: 0.4 }}
             variants={reveal}
-            className="mt-8 rounded-panel border border-line bg-surface-muted/70 px-5 py-4"
+            className="mt-10 rounded-panel border border-line bg-surface px-6 py-8 text-center"
           >
-            <div className="flex flex-wrap items-center gap-3 border-b border-line/70 pb-3">
-              <Image
-                src="/brand/ministry-emblem.png"
-                alt="شعار وزارة التربية والتعليم المصرية"
-                width={98}
-                height={98}
-                className="h-9 w-9 shrink-0 rounded-md object-contain"
-              />
-              <div className="min-w-0">
-                <p className="text-caption font-semibold text-ink">المصدر: وزارة التربية والتعليم المصرية</p>
-                <p className="text-[11px] leading-5 text-ink-muted">
-                  الشعار بيقول من فين المحتوى، ومش معناه إن الوزارة بتعتمد الموقع أو بترعاه.
-                </p>
-              </div>
-              <a
-                href="https://moe.gov.eg/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="link-quiet ms-auto shrink-0"
-              >
-                moe.gov.eg
-                <ArrowLeft size={15} aria-hidden="true" />
-              </a>
-            </div>
-
-            <ul className="divide-y divide-line/70">
-              {MINISTRY_SOURCES.map((source) => (
-                <li key={source.label} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                  <p className="flex items-start gap-2.5 text-caption leading-7 text-ink-soft">
-                    <BookOpenCheck size={17} aria-hidden="true" className="mt-1 shrink-0 text-sky-700" />
-                    <span>{source.text}</span>
-                  </p>
-                  {source.external ? (
-                    <a
-                      href={source.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="link-quiet shrink-0"
-                    >
-                      {source.label}
-                      <ArrowLeft size={15} aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <Link href={source.href} className="link-quiet shrink-0">
-                      {source.label}
-                      <ArrowLeft size={15} aria-hidden="true" />
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <Image
+              src="/brand/ministry-emblem.png"
+              alt="شعار وزارة التربية والتعليم المصرية"
+              width={98}
+              height={98}
+              className="mx-auto block h-16 w-16 object-contain sm:h-20 sm:w-20"
+            />
+            <p className="mx-auto mt-4 max-w-xl text-[0.95rem] font-semibold leading-8 text-ink">
+              الامتحانات والشرح والملخصات من مناهج وزارة التربية والتعليم المصرية
+            </p>
           </motion.div>
 
           <div className="mt-14">

@@ -4,7 +4,6 @@ import { BookOpen, ExternalLink } from "lucide-react";
 import { getStudentContext } from "@/lib/student-auth";
 import { toArabicDigits } from "@/lib/utils";
 import {
-  LIBRARY_REFRESH_NOTE,
   LIBRARY_SOURCE_NOTE,
   TERM_LABELS,
   libraryTree,
@@ -153,28 +152,7 @@ export default async function LibraryPage({
         <p className="mt-2 text-xs leading-6 text-ink-muted">{LIBRARY_SOURCE_NOTE}</p>
       </section>
 
-      <section className="rounded-card border border-line bg-white p-4">
-        <h2 className="text-sm font-bold text-ink">فهارس الوزارة</h2>
-        <p className="mt-1 text-xs leading-6 text-ink-soft">{LIBRARY_REFRESH_NOTE}</p>
-        <ul className="mt-3 space-y-2">
-          {tree.indexes.map((index) => (
-            <li key={index.section} className="flex items-start justify-between gap-3 text-xs">
-              <a
-                href={index.indexUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-sky-700 hover:underline"
-              >
-                {index.section}
-              </a>
-              <span className="shrink-0 text-ink-muted">
-                {index.rowCount === null ? "—" : `${toArabicDigits(index.rowCount)} صف`}
-                {index.status === "blocked" ? " · مرفوض من السيرفر" : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+
     </main>
   );
 }
