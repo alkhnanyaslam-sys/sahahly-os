@@ -9,9 +9,9 @@ export const CONTENT_REFERENCES = [
   {
     name: "وزارة التربية والتعليم والتعليم الفني",
     caption: "مناهج ومقررات دراسية رسمية",
-    mark: "/references/ministry.jpg",
-    width: 400,
-    height: 399,
+    mark: "/brand/ministry-emblem.png",
+    width: 140,
+    height: 140,
     /** في الفوتر: الشعار الكبير الدائري زي ما كان، مش على بلاك بيضاء. */
     emblem: true,
   },
