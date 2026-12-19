@@ -31,6 +31,16 @@ function sha256(base64: string): string {
   return crypto.createHash("sha256").update(base64).digest("hex");
 }
 
+/**
+ * النص المستخرج بيتقبل كنموذج إجابة بس لو فيه دليل إنه نموذج فعلاً:
+ * طول معقول، وفيه كلمة سؤال أو إجابة أو درجة. غير كده بنتجاهله.
+ */
+export function looksLikeAnswerKey(text: string): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length < 200) return false;
+  return /السؤال|الإجابة|درجة/.test(trimmed);
+}
+
 function cachePath(teacherId: string, assessmentId: string): string {
   return `${teacherId}/cache/${assessmentId}.json`;
 }
@@ -85,6 +95,12 @@ export async function getMarkSchemeText(args: {
       file: args.file,
       subject: args.subject,
     });
+
+    // حماية: لو النص المستخرج مش شكل نموذج إجابة حقيقي (قصير أوي أو مفيهوش أسئلة)،
+    // منخزنهوش ومنستخدموش. التصحيح ساعتها بيكمّل بصورة النموذج زي الأول.
+    if (!looksLikeAnswerKey(text)) {
+      return { text: null, status: "miss", error: "النص المستخرج مش شكل نموذج إجابة، فاتجاهل." };
+    }
     const payload: CachedMarkScheme = {
       version: CACHE_VERSION,
       source_hash: sourceHash,
