@@ -508,9 +508,18 @@ export async function detectBookTags(
   }
 
   // المادة: أول تطابق في العناوين، ولو مفيش، في النص كله بثقة أقل.
-  // المادة من ترويسة أول صفحة بس: الاسم اللي في نص الصفحة التالتة غالبًا
-  // ذكر عابر لمادة تانية، والتخمين الغلط أسوأ من «مش متأكد».
-  const subjectHint = SUBJECT_HINTS.find((hint) => hint.match.test(head));
+  // المادة من ترويسة أول صفحة بس، وبنختار أقوى دليل مش أول تطابق:
+  // اسم المادة اللي في أول 200 حرف (منطقة الترويسة) بيغلب ذكر عابر في
+  // تذييل الصفحة، ولو مفيش تطابق في الترويسة بنقول «مش متأكد».
+  const headerZone = head.slice(0, 200);
+  const scored = SUBJECT_HINTS.map((hint) => {
+    const inHeader = hint.match.test(headerZone);
+    const all = head.match(new RegExp(hint.match.source, "gi")) ?? [];
+    return { hint, score: (inHeader ? 3 : 0) + Math.min(all.length, 3) };
+  })
+    .filter((row) => row.score > 0)
+    .sort((a, b) => b.score - a.score);
+  const subjectHint = scored[0]?.hint;
   if (subjectHint) {
     const { data: subjectRow } = await (admin.from("subjects") as any)
       .select("id, name")
