@@ -4,13 +4,6 @@ const nextConfig = {
   poweredByHeader: false,
   // pdf-to-img بيحمّل pdfjs والكانفس وقت التشغيل، فلازم يفضلوا بره الحزمة.
   serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas"],
-  // ملف الـworker والخطوط بیتحمّلوا وقت التشغيل من غير import ثابت، فلازم نضمّنهم.
-  outputFileTracingIncludes: {
-    "/api/submissions/**": [
-      "./node_modules/.pnpm/pdfjs-dist@*/node_modules/pdfjs-dist/**",
-      "./node_modules/.pnpm/@napi-rs+canvas*/**",
-    ],
-  },
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",

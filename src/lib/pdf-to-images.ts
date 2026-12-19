@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+// استيراد ثابت لملف الـworker عشان يتضمّن في دالة السيرفر؛ pdfjs بیحمّله وقت التشغيل.
+import "pdfjs-dist/legacy/build/pdf.worker.mjs";
 import { createAdminClient } from "@/lib/supabase/server";
 
 /**
