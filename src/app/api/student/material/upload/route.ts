@@ -101,19 +101,25 @@ export async function POST(request: Request) {
     );
   }
 
+  // الباقة المجانية حدها مدى الحياة («ملفين مرة واحدة عند التسجيل»)،
+  // فبنعد كل ملفات الطالب. الباقي شهري.
+  const lifetime = plan.limits.filesLifetime === true;
   const monthStart = new Date();
   monthStart.setUTCDate(1);
   monthStart.setUTCHours(0, 0, 0, 0);
-  const { count: monthFiles } = await admin
+  let filesQuery = admin
     .from("student_materials")
     .select("id", { count: "exact", head: true })
-    .eq("user_id", student.userId)
-    .gte("created_at", monthStart.toISOString());
+    .eq("user_id", student.userId);
+  if (!lifetime) filesQuery = filesQuery.gte("created_at", monthStart.toISOString());
+  const { count: usedFiles } = await filesQuery;
 
-  if ((monthFiles ?? 0) >= plan.limits.filesPerMonth) {
+  if ((usedFiles ?? 0) >= plan.limits.filesPerMonth) {
     return Response.json(
       {
-        error: `وصلت لحد ${plan.label}: ${plan.limits.filesPerMonth} ملفات في الشهر، ورفعت ${monthFiles} خلاص. الملفات بترجع تتجدد أول الشهر الجاي، ولو محتاج أكتر من كده ابعت للمدرس يرفعلك الباقة.`,
+        error: lifetime
+          ? `وصلت لحد ${plan.label}: ${plan.limits.filesPerMonth} ملفات مرة واحدة عند التسجيل، ورفعت ${usedFiles} خلاص. لو محتاج ترفع أكتر، رقّي باقتك.`
+          : `وصلت لحد ${plan.label}: ${plan.limits.filesPerMonth} ملفات في الشهر، ورفعت ${usedFiles} خلاص. الملفات بترجع تتجدد أول الشهر الجاي، ولو محتاج أكتر من كده ابعت للمدرس يرفعلك الباقة.`,
       },
       { status: 429 }
     );

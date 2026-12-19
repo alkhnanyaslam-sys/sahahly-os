@@ -102,7 +102,9 @@ export default async function MaterialPage() {
           {plan.label}.
         </p>
         <p className="mt-1 text-xs font-semibold text-sky-900">
-          ملفاتك الشهر ده: {toArabicDigits(monthFiles ?? 0)} من {toArabicDigits(plan.limits.filesPerMonth)}.
+          {plan.limits.filesLifetime
+            ? `ملفاتك: ${toArabicDigits(monthFiles ?? 0)} من ${toArabicDigits(plan.limits.filesPerMonth)} (الباقة المجانية بتفتح ${toArabicDigits(plan.limits.filesPerMonth)} ملفات مرة واحدة، مش كل شهر).`
+            : `ملفاتك الشهر ده: ${toArabicDigits(monthFiles ?? 0)} من ${toArabicDigits(plan.limits.filesPerMonth)}.`}
         </p>
         <div className="mt-3">
           <MaterialUpload pageCap={plan.limits.pdfPagesPerFile} planLabel={plan.label} />

@@ -63,6 +63,12 @@ export interface StudentLimits {
   pdfPagesPerFile: number;
   /** أقصى عدد ملفات PDF في الشهر. */
   filesPerMonth: number;
+  /**
+   * الحد مدى الحياة مش شهري. الباقة المجانية بتقول على الكارت
+   * «تلخيص ملفين PDF فقط (مرة واحدة عند التسجيل)»، فالعدّ بيتحسب على كل
+   * الملفات اللي رفعها الطالب من أول يوم، مش على الشهر.
+   */
+  filesLifetime?: boolean;
   /** أقصى عدد كويزات في الشهر. */
   quizzesPerMonth: number;
   /** أقصى عدد أسئلة في الكويز الواحد. */
@@ -78,7 +84,7 @@ export interface StudentLimits {
  * الصفحة بتقرا من هنا والسيرفر بيفرض من هنا، فمستحيل يختلفوا.
  */
 export const STUDENT_LIMITS: Record<StudentPlanId, StudentLimits> = {
-  free: { pdfPagesPerFile: 2, filesPerMonth: 8, quizzesPerMonth: 3, questionsPerQuiz: 10, examRoundsPerDay: 2, studyPlansPerMonth: 1 },
+  free: { pdfPagesPerFile: 2, filesPerMonth: 2, filesLifetime: true, quizzesPerMonth: 3, questionsPerQuiz: 10, examRoundsPerDay: 2, studyPlansPerMonth: 1 },
   smart: { pdfPagesPerFile: 20, filesPerMonth: 8, quizzesPerMonth: 15, questionsPerQuiz: 10, examRoundsPerDay: null, studyPlansPerMonth: 3 },
   camp: { pdfPagesPerFile: 40, filesPerMonth: 20, quizzesPerMonth: 40, questionsPerQuiz: 15, examRoundsPerDay: null, studyPlansPerMonth: null },
 };
