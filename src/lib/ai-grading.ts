@@ -5,6 +5,7 @@ import {
   type InlineFile,
 } from "@/lib/gemini";
 import { getMarkSchemeText } from "@/lib/mark-scheme-cache";
+import { getPaperTranscript } from "@/lib/handwriting";
 import type { AiRubric } from "@/types/database";
 
 const SIGNED_URL_TTL_SECONDS = 60 * 10;
@@ -60,6 +61,10 @@ export interface RunAiGradingResult {
   markSchemeCache?: "hit" | "miss" | "none";
   /** سبب تعذر الكاش، لو حصل — بيظهر في رد الـAPI عشان الفشل يبان مش يتخفي. */
   markSchemeCacheError?: string;
+  /** حالة نقل ورقة الطالب إلى نص: hit يعني النص كان متخزن، miss يعني اتنقل دلوقتي. */
+  paperTranscript?: "hit" | "miss" | "failed";
+  /** سبب تعذر النقل، لو حصل. */
+  paperTranscriptError?: string;
   /** درجات كل سؤال — بتستخدمها أدوات التشخيص ومقارنة الموديلات. */
   questions?: Array<{
     question_number: number;
@@ -151,8 +156,16 @@ export async function runAiGrading(
             subject: teacher?.subject,
           });
 
+    // خطوة النقل: ورقة الطالب بتتحول نص مرة واحدة، والتصحيح بيحكم على النص ده.
+    const transcript = await getPaperTranscript({
+      teacherId: assessment.teacher_id,
+      submissionId,
+      pages: studentPages,
+    });
+
     const result = await gradeSubmission({
       studentPages,
+      studentPagesText: transcript.transcript?.text ?? null,
       markScheme: cachedScheme.text ? null : markScheme,
       markSchemeText: cachedScheme.text,
       rubric: (assessment.ai_rubric as AiRubric | null) ?? null,
@@ -213,6 +226,8 @@ export async function runAiGrading(
       questionsCount: rows.length,
       markSchemeCache: cachedScheme.status,
       markSchemeCacheError: cachedScheme.error,
+      paperTranscript: transcript.status,
+      paperTranscriptError: transcript.error,
       questions: rows.map((row) => ({
         question_number: row.question_number,
         awarded_mark: row.awarded_mark,

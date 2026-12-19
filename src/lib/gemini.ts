@@ -161,6 +161,11 @@ export interface GradeSubmissionInput {
   /** نموذج الإجابة (صورة أو PDF) إن وُجد. */
   markScheme?: InlineFile | null;
   /**
+   * نص ورقة الطالب المنقول مسبقًا (خطوة النقل المستقلة).
+   * لو موجود، التصحيح بيحكم على النص ده بس ومن غير ما يشوف الصور.
+   */
+  studentPagesText?: string | null;
+  /**
    * نص نموذج الإجابة المستخرج مرة واحدة لكل امتحان (كاش).
    * لو موجود، الورقة بتتصحح عليه من غير ما نقرا صورة النموذج تاني لكل طالب.
    */
@@ -227,13 +232,24 @@ export async function gradeSubmission(
     parts.push(filePart(input.markScheme));
   }
 
-  parts.push({
-    text: `ورقة الطالب (${input.studentPages.length} صفحة بالترتيب، الأولى رقمها 0):`,
-  });
-  input.studentPages.forEach((page, index) => {
-    parts.push({ text: `الصفحة ${index}:` });
-    parts.push(filePart(page));
-  });
+  const paperText = input.studentPagesText?.trim();
+  if (paperText && paperText.length > 0) {
+    parts.push({
+      text: [
+        `ورقة الطالب منقولة نصيًا (${input.studentPages.length} صفحة). اعتمد على النص ده هو:`,
+        paperText,
+        "قاعدة: النص اللي فوق هو الورقة. ممنوع تخمّن أو تفترض قراءة تانية، ولو جزء مكتوب [غير مقروء] فده مش مقروء فعلًا — قيّمه كده واكتبه في التعليق.",
+      ].join("\n"),
+    });
+  } else {
+    parts.push({
+      text: `ورقة الطالب (${input.studentPages.length} صفحة بالترتيب، الأولى رقمها 0):`,
+    });
+    input.studentPages.forEach((page, index) => {
+      parts.push({ text: `الصفحة ${index}:` });
+      parts.push(filePart(page));
+    });
+  }
 
   const response = await generateContent(ai, {
     model: input.model?.trim() || getModel(),
@@ -260,6 +276,88 @@ export async function gradeSubmission(
   });
 
   return { ...result, questions };
+}
+
+/* ------------------------------------------------------------------ */
+/* نقل ورقة الطالب إلى نص (خطوة مستقلة قبل التصحيح)                       */
+/* ------------------------------------------------------------------ */
+
+const paperTranscriptionSchema = {
+  type: Type.OBJECT,
+  properties: {
+    text: { type: Type.STRING },
+    pages: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          page_index: { type: Type.INTEGER },
+          text: { type: Type.STRING },
+        },
+        required: ["page_index", "text"],
+      },
+    },
+  },
+  required: ["text", "pages"],
+};
+
+/**
+ * ينقل صور ورقة الطالب إلى نص، أمينًا وحرفيًا، قبل أي تصحيح.
+ *
+ * القواعد اللي بتحل المشكلة اللي شفناها: الأقواس والإشارات السالبة والأرقام العشرية
+ * والوحدات بتتنقل زي ما هي، وممنوع أي حل أو تصحيح أو تبسيط للحساب. لو جزء مش مقروء
+ * بيتكتب [غير مقروء] بدل التخمين، فالمصحح يعرف إن ده مش مقروء مش إنه غلط.
+ */
+export async function transcribeStudentPaper(pages: InlineFile[]): Promise<{
+  text: string;
+  pages: Array<{ page_index: number; text: string }>;
+  model_used: string;
+}> {
+  const ai = getClient();
+  let answeredModel = "";
+
+  const instructions = [
+    "انقل ورقة إجابة الطالب المكتوبة بخط اليد إلى نص عربي، زي ما هي بالحرف. إنت ناسخ، مش مصحح.",
+    "القواعد:",
+    "1) ابدأ كل صفحة بسطر «الصفحة N:» ثم نصها بالترتيب من أول الورقة لآخرها.",
+    "2) انقل الأرقام والرموز والوحدات كما هي: الكسور، والأسس، والوحدات (م/ث، م/ث²، متر، ثانية).",
+    "3) الأقواس بتتنقل زي ما هي. «(0 − 10) ÷ 5» مش «0 − 10 ÷ 5»، والفرق بينهم هو اللي بيغلط الدرجة.",
+    "4) الإشارة السالبة بتتنقل. لو الطالب كتب سالب، اكتب سالب قبل الرقم.",
+    "5) ممنوع تحسب، أو تبسّط، أو تصحح، أو تكمّل خطوة ناقصة. انقل اللي مكتوب بس.",
+    "6) أي جزء مش مقروء اكتبه [غير مقروء] بدل ما تخمّن. وممنوع تألف سؤال أو إجابة مش موجودة.",
+    "7) العربي فصحى، وممنوع أي تعليق من عندك على الإجابة.",
+    "أعد الرد بصيغة JSON فقط: {\"text\": \"النص كله\", \"pages\": [{\"page_index\": 0, \"text\": \"نص الصفحة\"}]}.",
+  ].join("\n");
+
+  const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [
+    { text: instructions },
+  ];
+  pages.forEach((page, index) => {
+    parts.push({ text: `الصفحة ${index}:` });
+    parts.push(filePart(page));
+  });
+
+  const response = await generateContent(
+    ai,
+    {
+      model: getModel(),
+      contents: [{ role: "user", parts }],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: paperTranscriptionSchema,
+        temperature: 0,
+      },
+    },
+    (model) => {
+      answeredModel = model;
+    }
+  );
+
+  const parsed = parseJson(response.text, z.object({
+    text: z.string().min(1),
+    pages: z.array(z.object({ page_index: z.number().int(), text: z.string() })).default([]),
+  }));
+  return { text: parsed.text, pages: parsed.pages, model_used: answeredModel || getModel() };
 }
 
 /* ------------------------------------------------------------------ */
