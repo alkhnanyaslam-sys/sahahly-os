@@ -100,6 +100,12 @@ export interface OwnerlessSweep {
 /**
  * ملفات مالكها مش موجود خلاص: مجلد طالب مش في جدول الطلاب، أو مجلد مدرس مش في
  * جدول المدرسين. دي بتتمسح فورًا، مش بعد يوم، لأن مفيش حساب هيرجع يفتحها.
+ *
+ * مالك ورقة مرفوعة ممكن يكون:
+ * - صف طالب عند مدرس (جدول students)، أو
+ * - طالب سجّل بنفسه على المنصة (صف في student_profiles ومش بالضرورة في students).
+ * الاتنين مالكين، ولو اتأخد بالجدول الأول بس، ملفات الطالب اللي سجّل بنفسه
+ * تتحسب يتيمة وتتمسح وهو لسه بيستخدمها.
  */
 export async function removeOwnerlessFiles(): Promise<OwnerlessSweep> {
   const admin = createAdminClient();
@@ -108,6 +114,14 @@ export async function removeOwnerlessFiles(): Promise<OwnerlessSweep> {
 
   const { data: studentRows } = await admin.from("students").select("id");
   const studentIds = new Set((studentRows ?? []).map((r) => (r as { id: string }).id));
+
+  // الطالب اللي سجّل بنفسه: معرّفه user_id في student_profiles، ومفيش صف ليه
+  // في جدول المدرّس. من غيره ملفاته هتتمسح وهي شغالة.
+  const { data: profileRows } = await admin.from("student_profiles").select("user_id");
+  for (const row of profileRows ?? []) {
+    const ownerId = (row as { user_id: string | null }).user_id;
+    if (ownerId) studentIds.add(ownerId);
+  }
 
   const { data: teacherRows } = await admin.from("teachers").select("id");
   const teacherIds = new Set((teacherRows ?? []).map((r) => (r as { id: string }).id));
