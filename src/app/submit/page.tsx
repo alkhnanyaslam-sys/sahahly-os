@@ -369,14 +369,21 @@ export default function SubmitPage() {
                 <fieldset>
                   <legend className="label">اختار الواجب</legend>
                   <div className="space-y-2">
-                    {assessments.map((assessment) => (
+                    {assessments.map((assessment) => {
+                      const closed =
+                        Boolean(assessment.deadline) &&
+                        new Date(assessment.deadline as string).getTime() < Date.now();
+                      return (
                       <label
                         key={assessment.id}
                         className={cn(
-                          "flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors",
-                          selectedId === assessment.id
+                          "flex items-start gap-3 rounded-lg border p-3 transition-colors",
+                          closed
+                            ? "cursor-not-allowed border-line bg-surface-muted opacity-60"
+                            : "cursor-pointer",
+                          !closed && selectedId === assessment.id
                             ? "border-sky-500 bg-sky-50"
-                            : "border-line bg-white hover:bg-surface-muted"
+                            : !closed && "border-line bg-white hover:bg-surface-muted"
                         )}
                       >
                         <input
@@ -385,7 +392,7 @@ export default function SubmitPage() {
                           value={assessment.id}
                           checked={selectedId === assessment.id}
                           onChange={() => setSelectedId(assessment.id)}
-                          disabled={uploading}
+                          disabled={uploading || closed}
                           className="mt-1.5 h-4 w-4 accent-sky-600"
                         />
                         <span className="flex-1">
@@ -396,10 +403,12 @@ export default function SubmitPage() {
                             {assessment.deadline ? (
                               <span>آخر موعد: {formatDateTimeAr(assessment.deadline)}</span>
                             ) : null}
+                            {closed ? <span className="badge-warning">انتهى التسليم</span> : null}
                           </span>
                         </span>
                       </label>
-                    ))}
+                      );
+                    })}
                   </div>
                 </fieldset>
 

@@ -135,6 +135,14 @@ export async function POST(request: Request) {
     return Response.json({ error: "مسار نموذج الإجابة مش مظبوط. ارفع الملف تاني." }, { status: 400 });
   }
 
+  // ممنوع واجب من غير نموذج إجابة: التصحيح الآلي بلا نموذج بيخمّن الدرجة.
+  if (!scheme.path) {
+    return Response.json(
+      { error: "لازم ترفع نموذج الإجابة قبل ما تنشر الواجب. من غير نموذج مفيش تصحيح آلي." },
+      { status: 400 }
+    );
+  }
+
   const { data, error } = await admin
     .from("assessments")
     .insert({
@@ -216,6 +224,13 @@ export async function PATCH(request: Request) {
   const scheme = normalizeSchemePath(input.mark_scheme_url, auth.teacherId);
   if (!scheme.valid) {
     return Response.json({ error: "مسار نموذج الإجابة مش مظبوط. ارفع الملف تاني." }, { status: 400 });
+  }
+
+  if (!scheme.path) {
+    return Response.json(
+      { error: "ممنوع تشيل نموذج الإجابة من واجب منشور. ارفع نموذج بديل الأول." },
+      { status: 400 }
+    );
   }
 
   const schemeChanged = scheme.path !== current.mark_scheme_url;

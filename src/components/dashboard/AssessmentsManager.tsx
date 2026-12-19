@@ -659,7 +659,7 @@ export default function AssessmentsManager({
                 </button>
               )}
               <p className="mt-1.5 text-xs text-ink-muted">
-                بدون نموذج إجابة سيصحح الذكاء الاصطناعي اعتمادًا على فهمه للمسألة فقط، وتقل الدقة.
+                نموذج الإجابة إلزامي. من غيره مفيش تصحيح آلي، والواجب مش هينشر.
               </p>
             </div>
 

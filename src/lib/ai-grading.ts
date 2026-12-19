@@ -142,6 +142,36 @@ export async function runAiGrading(
       fileRefs.map((ref) => downloadFromStorage(ref, "raw-submissions"))
     );
 
+    // حماية: واجب من غير نموذج إجابة مايتصححش آليًا أبدًا. الدرجة بتتساب فاضية
+    // والتسليم بيروح للمراجعة اليدوية، بدل ما الموديل يخمّن ويطلع 40 من 40.
+    if (!assessment.mark_scheme_url && !assessment.ai_rubric) {
+      const { error: guardError } = await admin
+        .from("submissions")
+        .update({
+          status: "needs_review",
+          ai_score: null,
+          final_score: null,
+          ai_feedback_summary: "الواجب مرفوع من غير نموذج إجابة، فمفيش تصحيح آلي. راجع الورقة يدويًا.",
+        })
+        .eq("id", submissionId);
+
+      if (guardError) {
+        throw new Error(`فشل تحديث حالة التسليم: ${guardError.message}`);
+      }
+
+      return {
+        ok: true,
+        submissionId,
+        aiScore: undefined,
+        questionsCount: 0,
+        markSchemeCache: "none",
+        paperTranscript: "failed",
+        paperTranscriptError: "مفيش نموذج إجابة للواجب، فالتصحيح الآلي اتوقف.",
+        paperTranscriptText: null,
+        questions: [],
+      };
+    }
+
     const markScheme = assessment.mark_scheme_url
       ? await downloadFromStorage(assessment.mark_scheme_url, "mark-schemes")
       : null;

@@ -81,7 +81,7 @@ export async function POST(request: Request) {
 
   const { data: assessment, error: assessmentError } = await admin
     .from("assessments")
-    .select("id, teacher_id, group_id, deadline")
+    .select("id, teacher_id, group_id, deadline, mark_scheme_url")
     .eq("id", assessment_id)
     .maybeSingle();
 
@@ -105,6 +105,14 @@ export async function POST(request: Request) {
 
   if (assessment.deadline && new Date(assessment.deadline).getTime() < Date.now()) {
     return Response.json({ error: "ميعاد تسليم الواجب ده خلص." }, { status: 403 });
+  }
+
+  // ممنوع تسليم على واجب من غير نموذج إجابة: التصحيح الآلي بلا نموذج بيخمّن الدرجة.
+  if (!assessment.mark_scheme_url) {
+    return Response.json(
+      { error: "الواجب ده مش جاهز للتسليم. كلّم مدرسك يرفع نموذج الإجابة الأول." },
+      { status: 403 }
+    );
   }
 
   const { data: existing, error: existingError } = await admin
