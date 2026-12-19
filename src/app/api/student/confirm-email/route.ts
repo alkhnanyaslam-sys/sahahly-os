@@ -57,7 +57,17 @@ export async function POST(request: Request) {
     return Response.json({ error: "الإيميل أو كلمة السر مش صح." }, { status: 401 });
   }
 
-  const userId = data?.user?.id;
+  // سوبابيز ما بترجّعش المستخدم لما البريد يكون مش متأكد، فبندوّر عليه بالإيميل.
+  let userId = data?.user?.id ?? null;
+  if (!userId) {
+    const adminForLookup = createAdminClient();
+    const { data: list } = await adminForLookup.auth.admin.listUsers({ page: 1, perPage: 200 });
+    const match = (list?.users ?? []).find(
+      (user) => (user.email ?? "").toLowerCase() === parsed.data.email
+    );
+    userId = match?.id ?? null;
+  }
+
   if (!userId) {
     return Response.json({ error: "الإيميل أو كلمة السر مش صح." }, { status: 401 });
   }
