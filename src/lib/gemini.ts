@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { modulePrompt } from "@/lib/prompts/modules";
 import { gateExamHeader, headerGateNote } from "@/lib/exam-header-gate";
+import { findQuestionTextProblems, textProblemNote } from "@/lib/exam-text-guard";
 import { z } from "zod";
 import type { AiRubric, BoundingBox } from "@/types/database";
 import { dedupeSummaryLists } from "@/lib/summary-ground";
@@ -832,6 +833,21 @@ async function verifyGeneratedExams(
       const figureNote = gate.hasReference && gate.safe ? gate.reason : "";
       if (figureNote) {
         question = { ...question, text: gate.text };
+      }
+
+      // كلام السؤال نفسه: «المقاومة الأوروبية» و«التبار» و«ترددده» بتوقف
+      // السؤال قبل الطباعة، لأن المدرس بيشوفها قبل أي رقم.
+      const textProblems = findQuestionTextProblems(question);
+      if (textProblems.length > 0) {
+        stats.checked += 1;
+        stats.filtered += 1;
+        questions.push({
+          ...question,
+          check_status: "needs_review",
+          check_note: textProblemNote(textProblems),
+          ...(figureNote ? { figure_note: figureNote } : {}),
+        });
+        continue;
       }
 
       let check = checkQuestion(question);
