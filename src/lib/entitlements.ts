@@ -22,6 +22,10 @@ export interface EntitlementRow {
   ends_at: string | null;
   note: string | null;
   updated_at: string;
+  /** وصول كامل لكل الباقات، ممنوح من المالك. */
+  full_access?: boolean | null;
+  /** مين منح الوصول الكامل. */
+  granted_by?: string | null;
 }
 
 export const ENTITLEMENT_DAYS: Record<Exclude<EntitlementAction, "stop" | "full_access" | "full_access_off">, number> = {

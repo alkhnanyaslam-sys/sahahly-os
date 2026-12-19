@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireSuperAdmin } from "@/lib/auth";
 import EntitlementsTable, { type OwnerAccount } from "@/components/owner/EntitlementsTable";
+import PackagesPanel from "@/components/owner/PackagesPanel";
 import type { EntitlementRow } from "@/lib/entitlements";
 
 export const metadata: Metadata = { title: "الحسابات والتفعيل" };
@@ -24,7 +25,7 @@ export default async function OwnerAccountsPage() {
       .select("id, name, created_at, teacher_id")
       .order("created_at", { ascending: false })
       .limit(500),
-    entitlementsTable.select("id, kind, subject_id, status, ends_at, note, updated_at").limit(2000),
+    entitlementsTable.select("id, kind, subject_id, status, ends_at, note, updated_at, full_access, granted_by").limit(2000),
   ]);
 
   const teacherRows = (teachers.data ?? []) as { id: string; name: string; subject: string | null; created_at: string }[];
@@ -57,6 +58,7 @@ export default async function OwnerAccountsPage() {
           تاريخ انتهاء على الحساب، والاشتراك نفسه بيتفق عليه على واتساب.
         </p>
       </section>
+      <PackagesPanel />
       <EntitlementsTable
         accounts={accounts}
         entitlements={(entitlements.data ?? []) as EntitlementRow[]}

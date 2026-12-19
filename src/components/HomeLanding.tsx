@@ -147,7 +147,7 @@ const stagger = (step = 0.06): Variants => ({
   visible: { transition: { staggerChildren: step } },
 });
 
-export default function HomeLanding() {
+export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: string[] }) {
   const reduceMotion = useReducedMotion();
   const initial = reduceMotion ? "visible" : "hidden";
   const teacherWa = whatsappHref("teacher");
@@ -468,7 +468,7 @@ export default function HomeLanding() {
         eyebrow="باقات المدرسين"
         title="اختر الباقة المناسبة لحجم شغلك"
         subtitle="ابدأ بأسبوع مجاني بالكامل بدون بطاقة بنكية، وبعدها اختار النظام اللي يناسبك."
-        plans={TEACHER_PLANS}
+        plans={TEACHER_PLANS.filter((plan) => !disabledPlans.includes(`teacher:${plan.id}`))}
         note={TEACHER_PLAN_NOTE}
         tone="teacher"
         initial={initial}
@@ -479,7 +479,7 @@ export default function HomeLanding() {
         eyebrow="باقات الطلاب"
         title="ذاكر بذكاء، راجع أخطاءك، واضمن الدرجة النهائية"
         subtitle="ابدأ مجاناً وجرّب بنفسك، ولما تحتاج طاقة أكبر لمذاكرتك ومذكراتك اختار الباقة اللي تناسبك."
-        plans={STUDENT_PLANS}
+        plans={STUDENT_PLANS.filter((plan) => !disabledPlans.includes(`student:${plan.id}`))}
         note={STUDENT_PLAN_NOTE}
         tone="student"
         muted

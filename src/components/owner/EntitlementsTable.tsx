@@ -55,6 +55,39 @@ export default function EntitlementsTable({
     }
   }
 
+  async function toggleFullAccess(account: OwnerAccount, current: boolean) {
+    if (current) {
+      const ok = window.confirm(
+        `إلغاء الوصول الكامل عن ${account.name}؟ هيرجع لحدود باقته زي أي حساب تاني.`
+      );
+      if (!ok) return;
+    }
+    const key = `${account.kind}:${account.id}`;
+    setBusy(key);
+    setError(null);
+    try {
+      const response = await fetch("/api/owner/entitlements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: account.kind,
+          subject_id: account.id,
+          action: current ? "full_access_off" : "full_access",
+        }),
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+        setError(payload?.error ?? "مقدرناش نحفظ التغيير. جرّب تاني.");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("مفيش اتصال. جرّب تاني.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <div className="space-y-3">
       {error ? (
@@ -72,6 +105,7 @@ export default function EntitlementsTable({
               <th className="px-4 py-3">اتسجل</th>
               <th className="px-4 py-3">الحالة</th>
               <th className="px-4 py-3">مفعّل لحد</th>
+              <th className="px-4 py-3">وصول كامل</th>
               <th className="px-4 py-3">التفعيل</th>
             </tr>
           </thead>
@@ -105,6 +139,26 @@ export default function EntitlementsTable({
                   </td>
                   <td className="px-4 py-3 text-xs text-owner-body">
                     {row?.ends_at ? formatDateAr(row.ends_at) : "—"}
+                  </td>
+                  <td className="px-4 py-3">
+                    <button
+                      type="button"
+                      disabled={busy === key}
+                      onClick={() => toggleFullAccess(account, row?.full_access === true)}
+                      className={
+                        row?.full_access
+                          ? "inline-flex items-center gap-1 rounded-lg bg-owner-success-tint px-2 py-1 text-[11px] font-bold text-owner-success hover:bg-owner-danger-tint hover:text-owner-danger"
+                          : "inline-flex items-center gap-1 rounded-lg border border-owner-line bg-white px-2 py-1 text-[11px] font-bold text-owner-body hover:bg-owner-surface-muted"
+                      }
+                    >
+                      {row?.full_access ? "شغال — الغِه" : "امنح وصول كامل"}
+                    </button>
+                    {row?.full_access ? (
+                      <span className="mt-1 block text-[10px] text-owner-muted">
+                        {row?.granted_by ? `منحه: ${row.granted_by}` : "ممنوح"}
+                        {row?.updated_at ? ` · ${formatDateAr(row.updated_at)}` : ""}
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1.5">
