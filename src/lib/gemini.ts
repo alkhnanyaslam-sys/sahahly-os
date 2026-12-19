@@ -41,8 +41,18 @@ function getModel(): string {
   return env;
 }
 
-/** سلسلة الموديلات: الأساسي ثم البدائل، بلا تكرار. */
+/**
+ * سلسلة الموديلات: الأساسي ثم البدائل، بلا تكرار.
+ * AI_GOOGLE_MODELS بيستبدل السلسلة كلها — بيتستخدم في اختبار تعطّل المزوّد
+ * (موديل مش موجود) عشان نتأكد إن الراوتر بينقل لGroq فعلًا. لو المتغير مش
+ * مضبوط، السلوك الافتراضي زي ما هو.
+ */
 function modelChain(): string[] {
+  const override = (process.env.AI_GOOGLE_MODELS ?? "").trim();
+  if (override) {
+    const list = override.split(",").map((m) => m.trim()).filter(Boolean);
+    if (list.length > 0) return list;
+  }
   return Array.from(new Set([getModel(), ...FALLBACK_MODELS]));
 }
 

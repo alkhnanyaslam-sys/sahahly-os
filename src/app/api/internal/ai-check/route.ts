@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * قاعدة البيانات ولا رصيد أي طالب.
  */
 export async function GET(request: Request) {
-  const secret = process.env.INTERNAL_API_SECRET;
+  const secret = process.env.AI_CHECK_SECRET ?? process.env.INTERNAL_API_SECRET;
   if (!secret || request.headers.get("x-internal-secret") !== secret) {
     return new Response("forbidden", { status: 403 });
   }
