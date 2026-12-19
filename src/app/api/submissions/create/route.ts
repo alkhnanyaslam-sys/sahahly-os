@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { limitsFor } from "@/lib/plan-limits";
+import { convertPdfToImages } from "@/lib/pdf-to-images";
 import { runAiGrading } from "@/lib/ai-grading";
 import { createSubmissionSchema, firstZodError } from "@/lib/validation";
 
@@ -159,6 +160,30 @@ export async function POST(request: Request) {
     );
   }
 
+  // ممنوع نخزّن PDF طالب: كل صفحة بتتحول صورة في نفس مجلد التسليم،
+  // وبعد ما الصور تتخزن بنشيل الـPDF. لو التحويل فشل، الـPDF بيفضل مكانه
+  // والتسليم بيتحوّل مراجعة يدوية — الورقة ما بتضيعش أبدًا.
+  let finalPaths = uniquePaths;
+  let conversionFailure: string | null = null;
+  {
+    const pdfPaths = uniquePaths.filter((path) => path.toLowerCase().endsWith(".pdf"));
+    if (pdfPaths.length > 0) {
+      const collected: string[] = [];
+      for (const path of uniquePaths) {
+        if (!path.toLowerCase().endsWith(".pdf")) {
+          collected.push(path);
+          continue;
+        }
+        const result = await convertPdfToImages({ folder, pdfPath: path });
+        if (!result.converted) {
+          conversionFailure = result.error ?? "تعذر تحويل ملف الـPDF لصور.";
+        }
+        collected.push(...result.paths);
+      }
+      finalPaths = collected;
+    }
+  }
+
   // فرض حد الأوراق الشهرية: نفس الرقم اللي على صفحة الأسعار (300 / 1,500 / مفتوح).
   {
     const { data: teacherRow } = await admin
@@ -198,7 +223,7 @@ export async function POST(request: Request) {
     .insert({
       assessment_id,
       student_id: student.id,
-      raw_files_urls: uniquePaths,
+      raw_files_urls: finalPaths,
       status: "pending_ai",
     })
     .select("id")
@@ -212,6 +237,30 @@ export async function POST(request: Request) {
   }
 
   const submissionId = submission.id;
+
+  // التحويل فشل: منمسحش الـPDF، والتسليم بيروح مراجعة يدوية بدل تصحيح آلي
+  // على ملف ممكن يتقرا غلط.
+  if (conversionFailure) {
+    await admin
+      .from("submissions")
+      .update({
+        status: "needs_review",
+        ai_score: null,
+        final_score: null,
+        ai_feedback_summary: `ملف الـPDF اتحفظ زي ما هو بس تحويله لصور فشل (${conversionFailure}). راجع الورقة يدويًا.`,
+      })
+      .eq("id", submissionId);
+
+    return Response.json(
+      {
+        ok: true,
+        submission_id: submissionId,
+        student_name: student.name,
+        message: "وصلنا حلك، والورقة محتاجة مراجعة يدوية",
+      },
+      { status: 201 }
+    );
+  }
 
   after(async () => {
     const result = await runAiGrading(submissionId);
