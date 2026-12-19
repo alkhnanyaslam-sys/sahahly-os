@@ -34,6 +34,22 @@ const TRUST = [
   "يعمل على أي موبايل أو كمبيوتر بدون تحميل تطبيقات",
 ];
 
+/**
+ * مراجع المحتوى العلمي. كل وصف بيقول المرجع نفسه بيصدر إيه، مش إن المنصة
+ * معتمدة منه. ولوجو الوزارة هو اللوجو الرسمي اللي عندنا؛ التلاتة التانية
+ * بأسمائها لحد ما نجيب علامة رسمية نظيفة لكل واحد.
+ */
+const CONTENT_REFERENCES = [
+  {
+    name: "وزارة التربية والتعليم والتعليم الفني",
+    caption: "مناهج ومقررات دراسية رسمية",
+    mark: "/brand/ministry-emblem.png",
+  },
+  { name: "بنك المعرفة المصري", caption: "مصادر تعليمية وتقييم حديث", mark: null },
+  { name: "المركز القومي للامتحانات والتقويم التربوي", caption: "مواصفات الورقة الامتحانية", mark: null },
+  { name: "بوابة التعليم الإلكتروني", caption: "الكتب الدراسية الرسمية", mark: null },
+] as const;
+
 const TEACHER_FEATURES = [
   {
     icon: ClipboardCheck,
@@ -314,6 +330,41 @@ export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: st
             </motion.article>
           </motion.div>
 
+
+          {/* مراجع المحتوى: المرجع ووصفه، مش ختم اعتماد. */}
+          <motion.section
+            initial={initial}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.3 }}
+            variants={reveal}
+            className="mt-10 rounded-panel border border-line bg-surface px-5 py-7"
+            aria-label="مراجع المحتوى العلمي"
+          >
+            <h2 className="text-center text-sm font-bold text-ink">
+              المحتوى العلمي والامتحانات مبنية وفق مراجع ومواصفات:
+            </h2>
+            <ul className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-4">
+              {CONTENT_REFERENCES.map((ref) => (
+                <li key={ref.name} className="flex flex-col items-center text-center">
+                  {ref.mark ? (
+                    <Image
+                      src={ref.mark}
+                      alt={ref.name}
+                      width={98}
+                      height={98}
+                      className="h-12 w-12 object-contain opacity-80 grayscale-[0.2]"
+                    />
+                  ) : null}
+                  <p className="mt-3 text-[13px] font-bold leading-6 text-ink">{ref.name}</p>
+                  <p className="mt-1 text-xs leading-6 text-ink-muted">{ref.caption}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 border-t border-line pt-4 text-center text-[11px] leading-6 text-ink-muted">
+              المنصة نظام مستقل لإدارة العملية التعليمية، وتعتمد في بنوك أسئلتها ومواصفاتها على المقررات
+              والمراجع الرسمية المعتمدة في جمهورية مصر العربية.
+            </p>
+          </motion.section>
 
           <div className="mt-14">
             <ShotFrame
