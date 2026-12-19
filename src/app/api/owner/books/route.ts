@@ -5,6 +5,8 @@ import {
   BOOK_TYPES,
   EXTERNAL_BOOKS_BUCKET,
   MAX_BOOK_BYTES,
+  detectBookTags,
+  extractPdfPages,
   type BookType,
 } from "@/lib/external-books";
 
@@ -92,17 +94,53 @@ export async function POST(request: NextRequest) {
   const gradeId = String(form.get("gradeId") ?? "").trim();
   const subjectId = String(form.get("subjectId") ?? "").trim();
 
-  if (title.length < 2) return fail("اكتب اسم الكتاب.", 400);
-  if (publisher.length < 2) return fail("اكتب اسم الناشر.", 400);
-  if (!BOOK_TYPES.includes(bookType)) return fail("نوع الكتاب لازم يكون شرح أو أسئلة.", 400);
-  if (!stageId || !gradeId || !subjectId) return fail("اختار المرحلة والصف والمادة.", 400);
+  if (bookType && !BOOK_TYPES.includes(bookType)) {
+    return fail("نوع الكتاب لازم يكون شرح أو أسئلة.", 400);
+  }
 
   const admin = createAdminClient();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+
+  // المالك مش مطالب يتصنّف: بنقرا أول صفحات الكتاب وبنحدد المادة والصف
+  // والناشر ونوع الكتاب، وبنحفظ اللي اتحدد بثقتة عشان يتصحح بضغطة.
+  const needsDetection = !stageId || !gradeId || !subjectId || publisher.length < 2;
+  let detection = null;
+  let pages: { page: number; text: string }[] = [];
+  if (needsDetection) {
+    try {
+      pages = await extractPdfPages(bytes, 3);
+      detection = await detectBookTags(admin, pages);
+    } catch {
+      detection = null;
+    }
+  }
+
+  const finalStageId = stageId || detection?.stage_id || "";
+  const finalGradeId = gradeId || detection?.grade_id || "";
+  const finalSubjectId = subjectId || detection?.subject_id || "";
+  const finalPublisher = publisher.length >= 2 ? publisher : (detection?.publisher ?? "");
+  const finalType = (bookType || detection?.book_type || "") as BookType;
+  const finalTitle =
+    title.length >= 2
+      ? title
+      : (pages[0]?.text ?? "").split(/[\n|]/)[0]?.trim().slice(0, 80) || file.name.replace(/\.pdf$/i, "");
+
+  if (!finalStageId || !finalGradeId || !finalSubjectId) {
+    return fail(
+      "مقدرناش نحدد المادة والصف من الملف. اختارهم من القوايم وسجّل الكتاب، أو ارفع نسخة فيها نص واضح في أول صفحة.",
+      400
+    );
+  }
+  if (!BOOK_TYPES.includes(finalType)) {
+    return fail("مقدرناش نحدد نوع الكتاب. اختار شرح أو أسئلة.", 400);
+  }
+  if (!finalPublisher) return fail("مقدرناش نحدد الناشر. اكتب اسمه.", 400);
+  if (!finalTitle) return fail("مقدرناش نحدد اسم الكتاب. اكتبه.", 400);
 
   const [stageRow, gradeRow, subjectRow] = (await Promise.all([
-    (admin.from("education_stages") as any).select("id, name").eq("id", stageId).maybeSingle(),
-    (admin.from("education_grades") as any).select("id, name, stage_id").eq("id", gradeId).maybeSingle(),
-    (admin.from("subjects") as any).select("id, name").eq("id", subjectId).maybeSingle(),
+    (admin.from("education_stages") as any).select("id, name").eq("id", finalStageId).maybeSingle(),
+    (admin.from("education_grades") as any).select("id, name, stage_id").eq("id", finalGradeId).maybeSingle(),
+    (admin.from("subjects") as any).select("id, name").eq("id", finalSubjectId).maybeSingle(),
   ])) as { data: { id: string; name: string; stage_id?: string } | null }[];
 
   const stage = stageRow?.data;
@@ -111,7 +149,7 @@ export async function POST(request: NextRequest) {
 
   if (!stage) return fail("المرحلة مش معروفة.", 400);
   if (!grade) return fail("الصف مش معروف.", 400);
-  if (grade.stage_id !== stageId) return fail("الصف ده مش تابع للمرحلة المختارة.", 400);
+  if (grade.stage_id !== finalStageId) return fail("الصف ده مش تابع للمرحلة المختارة.", 400);
   if (!subject) return fail("المادة مش معروفة.", 400);
 
   const bookId = crypto.randomUUID();
@@ -120,7 +158,7 @@ export async function POST(request: NextRequest) {
 
   const upload = await admin.storage
     .from(EXTERNAL_BOOKS_BUCKET)
-    .upload(storagePath, await file.arrayBuffer(), {
+    .upload(storagePath, bytes, {
       contentType: "application/pdf",
       upsert: false,
     });
@@ -132,12 +170,12 @@ export async function POST(request: NextRequest) {
   const { data, error } = await (admin.from("external_books") as any)
     .insert({
       id: bookId,
-      title,
-      publisher,
-      book_type: bookType,
-      stage_id: stageId,
-      grade_id: gradeId,
-      subject_id: subjectId,
+      title: finalTitle,
+      publisher: finalPublisher,
+      book_type: finalType,
+      stage_id: finalStageId,
+      grade_id: finalGradeId,
+      subject_id: finalSubjectId,
       stage_label: stage.name,
       grade_label: grade.name,
       subject_label: subject.name,
@@ -145,6 +183,7 @@ export async function POST(request: NextRequest) {
       file_name: file.name || safeName,
       byte_size: file.size,
       status: "uploaded",
+      detection,
     })
     .select("id, title, status, storage_path")
     .single();
@@ -155,5 +194,5 @@ export async function POST(request: NextRequest) {
     return fail(`مقدرناش نسجّل الكتاب: ${error.message}`, 500);
   }
 
-  return NextResponse.json({ book: data }, { headers: HEADERS });
+  return NextResponse.json({ book: data, detection }, { headers: HEADERS });
 }

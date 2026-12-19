@@ -56,3 +56,73 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
 
   return NextResponse.json({ deleted: true, id, title: book.title }, { headers: HEADERS });
 }
+
+/**
+ * تصحيح تصنيف كتاب: المالك بيعدّل اللي التعرّف التلقائي حدده.
+ * تعديل بيانات صف واحد بالـ id، مفيش تعديل جماعي.
+ */
+export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  if (!sameOrigin(request)) return fail("الطلب ده مش مسموح من هنا.", 403);
+  try {
+    await requireApiSuperAdmin();
+  } catch (error) {
+    if (error instanceof ApiAuthError) return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
+    return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
+  }
+
+  const { id } = await context.params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return fail("معرّف الكتاب مش مظبوط.", 400);
+
+  let body: any;
+  try {
+    body = await request.json();
+  } catch {
+    return fail("الطلب مش مظبوط.", 400);
+  }
+
+  const admin = createAdminClient();
+  const { data: book } = await (admin.from("external_books") as any)
+    .select("id")
+    .eq("id", id)
+    .maybeSingle();
+  if (!book) return fail("الكتاب مش موجود.", 404);
+
+  const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+
+  if (typeof body?.title === "string" && body.title.trim().length >= 2) patch.title = body.title.trim();
+  if (typeof body?.publisher === "string" && body.publisher.trim().length >= 2) patch.publisher = body.publisher.trim();
+  if (body?.bookType === "شرح" || body?.bookType === "أسئلة") patch.book_type = body.bookType;
+
+  if (typeof body?.stageId === "string" || typeof body?.gradeId === "string" || typeof body?.subjectId === "string") {
+    const stageId = String(body?.stageId ?? "");
+    const gradeId = String(body?.gradeId ?? "");
+    const subjectId = String(body?.subjectId ?? "");
+
+    const [stageRow, gradeRow, subjectRow] = (await Promise.all([
+      (admin.from("education_stages") as any).select("id, name").eq("id", stageId).maybeSingle(),
+      (admin.from("education_grades") as any).select("id, name, stage_id").eq("id", gradeId).maybeSingle(),
+      (admin.from("subjects") as any).select("id, name").eq("id", subjectId).maybeSingle(),
+    ])) as { data: { id: string; name: string; stage_id?: string } | null }[];
+
+    if (!stageRow?.data || !gradeRow?.data || !subjectRow?.data) {
+      return fail("اختار المرحلة والصف والمادة كلهم.", 400);
+    }
+    if (gradeRow.data.stage_id !== stageId) return fail("الصف ده مش تابع للمرحلة المختارة.", 400);
+
+    patch.stage_id = stageId;
+    patch.grade_id = gradeId;
+    patch.subject_id = subjectId;
+    patch.stage_label = stageRow.data.name;
+    patch.grade_label = gradeRow.data.name;
+    patch.subject_label = subjectRow.data.name;
+  }
+
+  const updated = await (admin.from("external_books") as any)
+    .update(patch)
+    .eq("id", id)
+    .select("id, title, publisher, book_type, stage_label, grade_label, subject_label, status, chunk_count")
+    .single();
+
+  if (updated.error) return fail(`مقدرناش نحفظ التعديل: ${updated.error.message}`, 500);
+  return NextResponse.json({ book: updated.data }, { headers: HEADERS });
+}

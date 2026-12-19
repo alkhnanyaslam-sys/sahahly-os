@@ -353,3 +353,193 @@ export async function styleGuideForText(
   if (guide.passages.length === 0) return NO_GUIDE;
   return { prompt: guide.prompt, sources: uniqueSources(guide.passages) };
 }
+
+/** بيقرا نص أول صفحات من بايتات الملف. بيرجّع نص كل صفحة. */
+export async function extractPdfPages(
+  bytes: Uint8Array,
+  maxPages = MAX_BOOK_PAGES
+): Promise<PageText[]> {
+  const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const doc = await pdfjs.getDocument({
+    data: bytes,
+    useSystemFonts: false,
+    isEvalSupported: false,
+    useWorkerFetch: false,
+    disableFontFace: true,
+  }).promise;
+
+  const pages: PageText[] = [];
+  const total = Math.min(doc.numPages, maxPages);
+  for (let pageNumber = 1; pageNumber <= total; pageNumber += 1) {
+    const page = await doc.getPage(pageNumber);
+    const content = await page.getTextContent();
+    const text = content.items
+      .map((item: any) => (typeof item.str === "string" ? item.str : ""))
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+    pages.push({ page: pageNumber, text });
+    page.cleanup();
+  }
+  await doc.destroy();
+  return pages;
+}
+
+/* ------------------------------------------------------------------ */
+/* التعرّف على الكتاب: المالك بيرفع الملف، وإحنا بنحدد تصنيفه            */
+/* ------------------------------------------------------------------ */
+
+export type FieldConfidence = "high" | "low" | "unknown";
+
+export interface BookDetection {
+  subject_id: string | null;
+  stage_id: string | null;
+  grade_id: string | null;
+  subject_label: string | null;
+  stage_label: string | null;
+  grade_label: string | null;
+  publisher: string | null;
+  book_type: BookType | null;
+  confidence: {
+    subject: FieldConfidence;
+    grade: FieldConfidence;
+    publisher: FieldConfidence;
+    book_type: FieldConfidence;
+  };
+  note: string | null;
+}
+
+/** أسماء المواد زي ما بتتكتب في أول صفحة، وبتتحول لاسم المادة في المنصة. */
+const SUBJECT_HINTS: { match: RegExp; subject: string }[] = [
+  { match: /فيزياء|الفيزياء/i, subject: "الفيزياء" },
+  { match: /كيمياء|الكيمياء/i, subject: "الكيمياء" },
+  { match: /أحياء|احياء|الأحياء/i, subject: "الأحياء" },
+  { match: /جيولوجيا|علوم البيئة/i, subject: "الجيولوجيا" },
+  { match: /جبر|هندسة|حساب مثلثات|تفاضل|تكامل|رياضيات|الرياضيات/i, subject: "الرياضيات" },
+  { match: /إحصاء|احصاء/i, subject: "الإحصاء" },
+  { match: /علوم متكاملة/i, subject: "العلوم المتكاملة" },
+  { match: /علوم|العلوم/i, subject: "العلوم" },
+  { match: /دراسات اجتماعية|الدراسات الاجتماعية/i, subject: "الدراسات الاجتماعية" },
+  { match: /تاريخ|التاريخ/i, subject: "التاريخ" },
+  { match: /جغرافيا|الجغرافيا/i, subject: "الجغرافيا" },
+  { match: /فلسفة|منطق/i, subject: "الفلسفة والمنطق" },
+  { match: /علم النفس|اجتماع|علم نفس/i, subject: "علم النفس والاجتماع" },
+  { match: /اقتصاد|الاقتصاد/i, subject: "الاقتصاد" },
+  { match: /تربية دينية|دين|التربية الدينية|قرآن|حديث|فقه|توحيد/i, subject: "التربية الدينية الإسلامية" },
+  { match: /لغة عربية|اللغة العربية|نحو|بلاغة|أدب|قراءة|تعبير/i, subject: "اللغة العربية" },
+  { match: /لغة إنجليزية|اللغة الإنجليزية|english/i, subject: "اللغة الإنجليزية" },
+  { match: /لغة فرنسية|français|francais/i, subject: "اللغة الفرنسية" },
+  { match: /لغة ألمانية|deutsch/i, subject: "اللغة الألمانية" },
+  { match: /لغة إيطالية|italiano/i, subject: "اللغة الإيطالية" },
+  { match: /لغة إسبانية|español|espanol/i, subject: "اللغة الإسبانية" },
+  { match: /برمجة|ذكاء اصطناعي/i, subject: "البرمجة والذكاء الاصطناعي" },
+  { match: /تكنولوجيا المعلومات|حاسب آلي|كمبيوتر/i, subject: "تكنولوجيا المعلومات" },
+  { match: /تربية وطنية|مواطنة/i, subject: "المواطنة وحقوق الإنسان" },
+];
+
+/** ناشرو الكتب الخارجية المعروفين. مطابقة الاسم في أول صفحة إشارة قوية. */
+const PUBLISHER_HINTS = [
+  "المعاصر", "الامتحان", "الأضواء", "الاضواء", "سلاح التلميذ", "برافو", "بت باي بت",
+  "نهضة مصر", "الوسام", "الشامل", "الأستاذ", "الاستاذ", "ذاكر", "نيوتن", "جيم",
+  "ماي فريند", "My Friend", "سنيور", "Senior", "الجمهورية", "المتميز", "التفوق",
+  "أبوالنيل", "ابوالنيل", "الطالب", "الأوائل", "الاوائل", "بلاس", "Plus", "بوكليت",
+];
+
+const QUESTION_MARKERS = /اختر|أكمل|اكمل|ضع علامة|ضع عالمة|أجب عن|اجب عن|السؤال|أسئلة|اسئلة|صواب|خطأ|علل|اذكر|ما معنى|\?|؟/g;
+const EXPLAIN_MARKERS = /تعريف|مثال|شرح|ملاحظة|ملحوظة|قانون|نستنتج|نتعلم|الفكرة|خطوات الحل|مقدمة|الدرس/g;
+
+function pickText(pages: PageText[], count = 3): string {
+  return pages.slice(0, count).map((page) => page.text).join(" ");
+}
+
+/**
+ * بيحدد تصنيف الكتاب من أول صفحاته: المادة والصف والناشر ونوع الكتاب.
+ *
+ * التحديد ده حتمي (كلمات مفتاحية) مش تخمين من نموذج: عشان كل حقل يتقال
+ * بثقة معروفة، والحقل اللي مش متأكد منه بيتعلّم low بدل ما يتخمّن بصمت.
+ * المالك بيشوف النتيجة ويصحّحها بضغطة.
+ */
+export async function detectBookTags(
+  admin: SupabaseClient,
+  pages: PageText[]
+): Promise<BookDetection> {
+  const text = pickText(pages);
+  const head = pickText(pages, 1);
+  const detection: BookDetection = {
+    subject_id: null,
+    stage_id: null,
+    grade_id: null,
+    subject_label: null,
+    stage_label: null,
+    grade_label: null,
+    publisher: null,
+    book_type: null,
+    confidence: { subject: "unknown", grade: "unknown", publisher: "unknown", book_type: "unknown" },
+    note: null,
+  };
+  if (!text.trim()) {
+    detection.note = "مفيش نص مقروء في أول صفحات الكتاب.";
+    return detection;
+  }
+
+  // المادة: أول تطابق في العناوين، ولو مفيش، في النص كله بثقة أقل.
+  const subjectHint =
+    SUBJECT_HINTS.find((hint) => hint.match.test(head)) ??
+    SUBJECT_HINTS.find((hint) => hint.match.test(text));
+  if (subjectHint) {
+    const { data: subjectRow } = await (admin.from("subjects") as any)
+      .select("id, name")
+      .eq("name", subjectHint.subject)
+      .maybeSingle();
+    if (subjectRow?.id) {
+      detection.subject_id = subjectRow.id;
+      detection.subject_label = subjectRow.name;
+      detection.confidence.subject = SUBJECT_HINTS.find((h) => h.match.test(head)) ? "high" : "low";
+    }
+  }
+
+  // الصف: اسم الصف زي ما هو مكتوب في قواعد المنصة.
+  const { data: gradeRows } = await (admin.from("education_grades") as any)
+    .select("id, name, stage_id");
+  const grades: { id: string; name: string; stage_id: string | null }[] = gradeRows ?? [];
+  const grade = grades
+    .filter((row) => row.name && head.includes(row.name))
+    .sort((a, b) => b.name.length - a.name.length)[0] ??
+    grades
+      .filter((row) => row.name && text.includes(row.name))
+      .sort((a, b) => b.name.length - a.name.length)[0];
+
+  if (grade?.stage_id) {
+    const { data: stageRow } = await (admin.from("education_stages") as any)
+      .select("id, name")
+      .eq("id", grade.stage_id)
+      .maybeSingle();
+    detection.grade_id = grade.id;
+    detection.grade_label = grade.name;
+    detection.stage_id = grade.stage_id;
+    detection.stage_label = stageRow?.name ?? null;
+    detection.confidence.grade = head.includes(grade.name) ? "high" : "low";
+  }
+
+  const publisher = PUBLISHER_HINTS.find((name) => head.includes(name));
+  if (publisher) {
+    detection.publisher = publisher;
+    detection.confidence.publisher = "high";
+  }
+
+  const questionHits = (head.match(QUESTION_MARKERS) ?? []).length;
+  const explainHits = (head.match(EXPLAIN_MARKERS) ?? []).length;
+  if (questionHits + explainHits >= 3) {
+    detection.book_type = questionHits > explainHits ? "أسئلة" : "شرح";
+    detection.confidence.book_type =
+      Math.abs(questionHits - explainHits) >= 3 ? "high" : "low";
+  }
+
+  const unsure = Object.entries(detection.confidence)
+    .filter(([, value]) => value !== "high")
+    .map(([key]) => key);
+  if (unsure.length > 0) {
+    detection.note = `محتاج تأكيد: ${unsure.length === 4 ? "كل التصنيف" : unsure.join("، ")}.`;
+  }
+  return detection;
+}
