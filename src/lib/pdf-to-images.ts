@@ -73,7 +73,6 @@ export async function convertPdfToImages(args: {
       } as never).promise;
       images.push(canvas.toBuffer("image/png") as Buffer);
     }
-    await (doc as unknown as { destroy: () => Promise<void> }).destroy();
   } catch (error) {
     return {
       paths: [args.pdfPath],
