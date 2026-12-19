@@ -1,3 +1,5 @@
+import { entryPrice, priceSentence } from "@/lib/pricing";
+
 /**
  * تجربة الطالب: أسبوع كامل مجاني من تاريخ إنشاء الحساب، وبعدها يحتاج اشتراكًا.
  *
@@ -7,18 +9,14 @@
 export const TRIAL_DAYS = 7;
 
 /**
- * سعر الاشتراك الشهري بالجنيه. **لم يُحدَّد بعد** — السنتر هو من يحدده،
- * فالقيمة null عن قصد: لا رقم مخترع على أي شاشة.
- * حين يصل السعر، يتغيّر هذا السطر وحده وكل الشاشات تقرأ منه.
+ * سعر اشتراك الطالب الشهري: بيقرا من باقات الطالب في pricing.ts،
+ * فمفيش رقم مكتوب هنا لوحده.
  */
-export const SUBSCRIPTION_PRICE_EGP: number | null = null;
+export const SUBSCRIPTION_PRICE_EGP: number | null = entryPrice("student");
 
-/** جملة السعر: رقم إن عُرف، أو إحالة صريحة للمنصة إن لم يُعرف. */
+/** جملة السعر كما تظهر للطالب: الباقات كلها، مش رقم واحد. */
 export function subscriptionPriceSentence(): string {
-  if (SUBSCRIPTION_PRICE_EGP === null) {
-    return "سعر اشتراك الطالب بيتحدد مع إدارة المنصة على واتساب.";
-  }
-  return `الاشتراك الشهري ${SUBSCRIPTION_PRICE_EGP} جنيه.`;
+  return priceSentence("student");
 }
 
 export interface TrialState {

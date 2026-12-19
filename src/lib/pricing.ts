@@ -1,53 +1,68 @@
 /**
- * أسعار الاشتراك في مكان واحد.
+ * أسعار المنصة في مكان واحد، ومطابقة لباقات الصفحة الرئيسية.
  *
  * المنصة هي اللي بتحصّل من المدرس ومن الطالب، والاتفاق بيتم على واتساب فقط:
- * مفيش بوابة دفع على الموقع ومفيش سحب تلقائي.
+ * مفيش بوابة دفع على الموقع ومفيش سحب تلقائي من أي بطاقة.
  *
- * العرض التمهيدي شغال أسبوع واحد بعد ما تجربة المستخدم تخلص، وبعده السعر الأصلي.
- * يعني الخصم مربوط بتاريخ انتهاء تجربة كل حساب، مش بتاريخ واحد للمنصة.
+ * أي رقم سعر في المنتج لازم يقرأ من هنا — مفيش رقم مكتوب في أي شاشة لوحده.
  */
-export const PRICING = {
-  teacher: { monthly: 2000, promo: 1000, label: "المدرس" },
-  student: { monthly: 200, promo: 100, label: "الطالب" },
-  promoDays: 7,
-} as const;
 
-export type PayerKind = keyof Pick<typeof PRICING, "teacher" | "student">;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/**
- * السعر الحالي لحساب معيّن: العرض لو إحنا في الأسبوع اللي بعد نهاية تجربته،
- * والسعر الأصلي بعد كده أو قبل ما التجربة تخلص.
- */
-export function currentPrice(
-  kind: PayerKind,
-  trialEndsAt: string | Date | null | undefined,
-  now: Date = new Date()
-): { amount: number; isPromo: boolean; promoEndsAt: Date | null } {
-  const plan = PRICING[kind];
-  if (!trialEndsAt) return { amount: plan.monthly, isPromo: false, promoEndsAt: null };
-
-  const trialEnd = new Date(trialEndsAt);
-  if (Number.isNaN(trialEnd.getTime())) return { amount: plan.monthly, isPromo: false, promoEndsAt: null };
-
-  const promoEnd = new Date(trialEnd.getTime() + PRICING.promoDays * DAY_MS);
-  const inPromo = now.getTime() >= trialEnd.getTime() && now.getTime() < promoEnd.getTime();
-
-  return {
-    amount: inPromo ? plan.promo : plan.monthly,
-    isPromo: inPromo,
-    promoEndsAt: promoEnd,
-  };
+export interface PriceTier {
+  id: string;
+  name: string;
+  monthly: number;
+  yearly: number | null;
+  note?: string;
 }
 
-/** جملة السعر الجاهزة لرسالة واتساب أو لشاشة الاشتراك. */
-export function priceSentence(kind: PayerKind, trialEndsAt?: string | Date | null): string {
-  const plan = PRICING[kind];
-  const price = currentPrice(kind, trialEndsAt);
-  if (price.isPromo) {
-    return `${plan.label}: ${plan.promo} جنيه في الشهر بدل ${plan.monthly} خلال العرض (خصم 50%).`;
+export const TEACHER_TIERS: PriceTier[] = [
+  { id: "starter", name: "البداية", monthly: 350, yearly: 3500 },
+  { id: "pro", name: "الاحتراف", monthly: 750, yearly: 7500 },
+  { id: "center", name: "السنتر والمؤسسات", monthly: 1500, yearly: null, note: "أو باقة مخصصة بالاتفاق" },
+];
+
+export const STUDENT_TIERS: PriceTier[] = [
+  { id: "free", name: "الباقة المجانية", monthly: 0, yearly: null },
+  { id: "smart", name: "المذاكرة الذكية", monthly: 45, yearly: null },
+  { id: "camp", name: "معسكر التفوق", monthly: 85, yearly: null },
+];
+
+/** أوراق التصحيح الإضافية: 500 ورقة بـ100 جنيه. */
+export const EXTRA_PAPERS = { papers: 500, price: 100 } as const;
+
+export type PayerKind = "teacher" | "student";
+
+/** رقم بصيغة لاتينية بفاصلة آلاف، زي باقي أرقام الواجهة. */
+export function egp(amount: number): string {
+  return amount.toLocaleString("en-US");
+}
+
+export function tiersFor(kind: PayerKind): PriceTier[] {
+  return kind === "teacher" ? TEACHER_TIERS : STUDENT_TIERS;
+}
+
+/** أقل سعر مدفوع في الباقة — بيفيد أي شاشة عايزة رقم واحد مختصر. */
+export function entryPrice(kind: PayerKind): number {
+  const paid = tiersFor(kind).filter((tier) => tier.monthly > 0);
+  return paid.length > 0 ? Math.min(...paid.map((tier) => tier.monthly)) : 0;
+}
+
+/**
+ * جملة السعر الجاهزة لرسالة واتساب أو لشاشة الاشتراك.
+ * المعامل الثاني محفوظ للتوافق مع النداءات القديمة ومش بيغيّر حاجة.
+ */
+export function priceSentence(kind: PayerKind, _trialEndsAt?: string | Date | null): string {
+  if (kind === "teacher") {
+    return [
+      "باقات المدرس: البداية 350 جنيه في الشهر (أو 3,500 في السنة)،",
+      "الاحتراف 750 جنيه في الشهر (أو 7,500 في السنة)،",
+      "والسنتر والمؤسسات 1,500 جنيه في الشهر أو باقة مخصصة بالاتفاق.",
+      `ولو محتاج أوراق تصحيح زيادة: ${EXTRA_PAPERS.papers} ورقة بـ${EXTRA_PAPERS.price} جنيه.`,
+    ].join(" ");
   }
-  return `${plan.label}: ${plan.monthly} جنيه في الشهر، والعرض ${plan.promo} لمدة أسبوع بعد نهاية التجربة.`;
+  return [
+    "باقات الطالب: الباقة المجانية،",
+    "المذاكرة الذكية 45 جنيه في الشهر،",
+    "ومعسكر التفوق 85 جنيه في الشهر.",
+  ].join(" ");
 }

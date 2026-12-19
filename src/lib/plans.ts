@@ -1,7 +1,21 @@
 /**
  * باقات المدرس وباقات الطالب كما كتبها صاحب المنتج، بنفس الأسعار وبنفس نقاط المميزات.
- * الصفحة الرئيسية هي اللي بتعرضها؛ شاشة الاشتراك جوه التطبيق لسه على PRICING في pricing.ts.
+ * الأسعار نفسها بتتقرا من pricing.ts، والصفحة دي بتضيف الجمهور والمميزات والزرار.
  */
+
+import { STUDENT_TIERS, TEACHER_TIERS, egp } from "@/lib/pricing";
+
+const teacherTier = (id: string) => {
+  const tier = TEACHER_TIERS.find((item) => item.id === id);
+  if (!tier) throw new Error(`Unknown teacher tier: ${id}`);
+  return tier;
+};
+
+const studentTier = (id: string) => {
+  const tier = STUDENT_TIERS.find((item) => item.id === id);
+  if (!tier) throw new Error(`Unknown student tier: ${id}`);
+  return tier;
+};
 
 export interface Plan {
   id: string;
@@ -28,9 +42,9 @@ export const TEACHER_PLANS: Plan[] = [
     name: "البداية",
     audience: "للمدرس الفردي والمجموعات الصغيرة",
     pitch: "مناسبة ليك لو بتبدأ تنظم شغلك وتستغنى عن الدفاتر الورقية.",
-    price: "350",
+    price: egp(teacherTier("starter").monthly),
     priceNote: "جنيه / شهريًا",
-    yearly: "أو 3,500 جنيه سنويًا — شهرين مجانًا",
+    yearly: `أو ${egp(teacherTier("starter").yearly ?? 0)} جنيه سنويًا — شهرين مجانًا`,
     features: [
       "حتى 150 طالب نشط.",
       "حساب واحد للمدرس + مساعد واحد (استقبال أو مصحح).",
@@ -46,9 +60,9 @@ export const TEACHER_PLANS: Plan[] = [
     name: "الاحتراف",
     audience: "للمدرس المشهور",
     pitch: "كل أدوات النظام مفتوحة عشان توفر وقتك ووقت فريقك وتتابع مستوى كل طالب بدقة.",
-    price: "750",
+    price: egp(teacherTier("pro").monthly),
     priceNote: "جنيه / شهريًا",
-    yearly: "أو 7,500 جنيه سنويًا — شهرين مجانًا",
+    yearly: `أو ${egp(teacherTier("pro").yearly ?? 0)} جنيه سنويًا — شهرين مجانًا`,
     popular: true,
     features: [
       "حتى 600 طالب نشط.",
@@ -66,7 +80,7 @@ export const TEACHER_PLANS: Plan[] = [
     name: "السنتر والمؤسسات",
     audience: "للسناتر الكبيرة والمدرسين أصحاب الأعداد الضخمة",
     pitch: "نظام متكامل لإدارة أكتر من مدرس وقاعة، مع سعة استيعابية مفتوحة.",
-    price: "1,500",
+    price: egp(teacherTier("center").monthly),
     priceNote: "جنيه / شهريًا",
     yearly: "أو تواصل معنا لتخصيص باقة",
     features: [
@@ -102,7 +116,7 @@ export const STUDENT_PLANS: Plan[] = [
     name: "المذاكرة الذكية",
     audience: "الأكثر طلباً",
     pitch: "لمذاكرة منتظمة على مدار الشهر: تلخيص واختبارات ومراجعة متباعدة لكل المواد.",
-    price: "45",
+    price: egp(studentTier("smart").monthly),
     priceNote: "جنيه / شهريًا",
     popular: true,
     features: [
@@ -119,7 +133,7 @@ export const STUDENT_PLANS: Plan[] = [
     name: "معسكر التفوق",
     audience: "لطلاب الثانوية العامة والمراجعة النهائية",
     pitch: "للمراجعة النهائية قبل الامتحان: ملفات أكبر، كويزات أكتر، وتقارير مستوى أسبوعية.",
-    price: "85",
+    price: egp(studentTier("camp").monthly),
     priceNote: "جنيه / شهريًا",
     features: [
       "تلخيص حتى 20 ملف PDF شهريًا (بحد أقصى 40 صفحة للملف).",

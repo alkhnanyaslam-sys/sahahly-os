@@ -3,7 +3,7 @@ import Link from "next/link";
 import { MessageCircle, TimerOff } from "lucide-react";
 import { getAuthContext } from "@/lib/auth";
 import { activationHref } from "@/lib/wa-link";
-import { priceSentence } from "@/lib/pricing";
+import { EXTRA_PAPERS, TEACHER_TIERS, egp, priceSentence } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "الاشتراك", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -29,9 +29,27 @@ export default async function SubscriptionPage() {
           {state}. عشان تكمّل شغلك على المنصة — الطلاب، الحضور، التصحيح، المولّدات — جدّد الاشتراك.
           الاشتراك بيتفق عليه على واتساب، ومفيش دفع على الموقع.
         </p>
-        <p className="mt-4 rounded-xl border border-line bg-surface-muted px-4 py-3 text-sm font-bold text-ink">
-          {sentence}
-        </p>
+        <div className="mt-5 space-y-2 text-right">
+          {TEACHER_TIERS.map((tier) => (
+            <div
+              key={tier.id}
+              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-line px-4 py-3"
+            >
+              <span className="text-sm font-bold text-ink">{tier.name}</span>
+              <span className="text-sm font-bold text-ink">
+                {tier.monthly === 0 ? "مجاناً" : `${egp(tier.monthly)} جنيه / شهر`}
+                {tier.yearly ? (
+                  <span className="font-normal text-ink-muted"> · أو {egp(tier.yearly)} جنيه سنويًا</span>
+                ) : tier.note ? (
+                  <span className="font-normal text-ink-muted"> · {tier.note}</span>
+                ) : null}
+              </span>
+            </div>
+          ))}
+          <p className="text-xs leading-6 text-ink-muted">
+            أوراق تصحيح زيادة: {EXTRA_PAPERS.papers} ورقة بـ{EXTRA_PAPERS.price} جنيه.
+          </p>
+        </div>
         <a
           href={href}
           target="_blank"
