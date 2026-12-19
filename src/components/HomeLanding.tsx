@@ -252,7 +252,7 @@ export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: st
                 <Image
                   src="/showcase/dashboard.png"
                   width={504}
-                  height={476}
+                  height={460}
                   alt="شاشة لوحة اليوم في نظام نظملي"
                   className="block h-auto w-full"
                   sizes="(min-width: 1024px) 560px, 100vw"
