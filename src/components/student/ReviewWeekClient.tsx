@@ -7,6 +7,7 @@ import { toArabicDigits } from "@/lib/utils";
 export interface Section {
   key: string;
   title: string;
+  groupLabel: string;
   day: number;
   done: boolean;
 }
@@ -61,13 +62,14 @@ export default function ReviewWeekClient({ days }: { days: { day: number; label:
         <section key={day.day} className="rounded-card border border-line bg-white p-4">
           <h2 className="text-sm font-bold text-ink">{day.label}</h2>
           {day.sections.length === 0 ? (
-            <p className="mt-1 text-xs text-ink-muted">مفيش أقسام النهارده.</p>
+            <p className="mt-1 text-xs text-ink-muted">يوم راحة — مفيش أقسام عليه في خطتك.</p>
           ) : (
             <ul className="mt-2 space-y-1.5">
               {day.sections.map((section) => (
                 <li key={section.key} className="flex items-center justify-between gap-3">
-                  <span className={`text-xs leading-6 ${section.done ? "text-ink-muted line-through" : "text-ink-soft"}`}>
-                    {section.title}
+                  <span className="min-w-0 text-xs leading-6">
+                    <span className="font-semibold text-ink-soft">{section.groupLabel}</span>
+                    <span className={section.done ? "text-ink-muted" : "text-ink-soft"}> · {section.title}</span>
                   </span>
                   <button
                     type="button"
@@ -93,8 +95,9 @@ export default function ReviewWeekClient({ days }: { days: { day: number; label:
           )}
         </section>
       ))}
-      <p className="text-xs text-ink-muted">
-        الأقسام من مذكراتك: كل ملف بيتقسم لأجزاء وبتتوزع على أيام الأسبوع.
+      <p className="text-xs leading-6 text-ink-muted">
+        الأقسام من مذكراتك: كل ملف بيتقسم لأجزاء وبتتوزع على أيام الأسبوع. عشان تملا الأيام الفاضية،
+        ارفع ملفات أكتر في «موادي».
       </p>
     </div>
   );

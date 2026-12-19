@@ -32,6 +32,8 @@ export const STUDENT_SECTIONS = [
     color: SECTION_PALETTE.violet },
   { href: "/student/quiz/new", label: "كويز جديد", art: "/brand/sections/quiz.svg", hint: "أسئلة في دقائق", icon: PlayCircle,
     color: SECTION_PALETTE.indigo },
+  { href: "/student/study-plan", label: "خطط المذاكرة", art: "/brand/sections/camp.svg", hint: "لحد الامتحان", icon: PlayCircle,
+    color: SECTION_PALETTE.indigo },
   { href: "/student/review-week", label: "جدول المراجعة", art: "/brand/sections/mistakes.svg", hint: "أسبوعك مقسّم", icon: PlayCircle,
     color: SECTION_PALETTE.violet },
   { href: "/student/exam-round", label: "جولة امتحان", art: "/brand/sections/quiz.svg", hint: "أسئلة من البنك", icon: PlayCircle,

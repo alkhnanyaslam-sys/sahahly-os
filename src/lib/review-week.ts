@@ -11,6 +11,8 @@ import { studentLimitsFor, normalizeStudentPlan } from "@/lib/plan-limits";
 export interface WeekSection {
   key: string;
   title: string;
+  /** اسم المادة/الملف اللي الجزء جاي منه، بيتعرض على كل جزء في العرض المتقاطع. */
+  groupLabel: string;
   materialId: string;
   day: number;
   done: boolean;
@@ -26,6 +28,30 @@ export interface WeekPlan {
   crossSubject: boolean;
   weeklyReport: boolean;
   planLabel: string;
+}
+
+/** خلط الأجزاء بحيث الأيام تاخد من مواد مختلفة بدل ما تتجمع مادة ورا مادة. */
+function interleaveByGroup<T extends { groupLabel: string }>(items: T[]): T[] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const list = groups.get(item.groupLabel) ?? [];
+    list.push(item);
+    groups.set(item.groupLabel, list);
+  }
+  const queues = [...groups.values()];
+  const out: T[] = [];
+  let added = true;
+  while (added) {
+    added = false;
+    for (const queue of queues) {
+      const next = queue.shift();
+      if (next) {
+        out.push(next);
+        added = true;
+      }
+    }
+  }
+  return out;
 }
 
 const DAY_LABELS = ["السبت", "الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة"];
@@ -55,7 +81,7 @@ export async function buildWeekPlan(
     .order("created_at", { ascending: false })
     .limit(20);
 
-  const sections: { key: string; title: string; materialId: string }[] = [];
+  const sections: { key: string; title: string; materialId: string; groupLabel: string }[] = [];
   for (const material of (materials ?? []) as {
     id: string;
     file_name: string;
@@ -68,7 +94,8 @@ export async function buildWeekPlan(
     for (let index = 0; index < chunks; index += 1) {
       sections.push({
         key: `${material.id}#${index + 1}`,
-        title: `${material.file_name} — جزء ${index + 1}`,
+        title: `جزء ${index + 1}`,
+        groupLabel: material.file_name.replace(/\.[^.]+$/, ""),
         materialId: material.id,
       });
     }
@@ -86,10 +113,14 @@ export async function buildWeekPlan(
   const cap = planId === "free" ? 10 : null;
   const visible = cap === null ? sections : sections.slice(0, cap);
 
+  // العرض المتقاطع (معسكر التفوق): الأجزاء بتتخلط بين المواد بدل ما تتجمع،
+  // وكل جزء بياخد اسم مادته. المذاكرة الذكية بتفضل مجمّعة.
+  const ordered = planId === "camp" ? interleaveByGroup(visible) : visible;
+
   const days = DAY_LABELS.map((label, day) => ({
     day,
     label,
-    sections: visible
+    sections: ordered
       .filter((_, index) => index % 7 === day)
       .map((section) => ({ ...section, day, done: done.has(section.key) })),
   }));

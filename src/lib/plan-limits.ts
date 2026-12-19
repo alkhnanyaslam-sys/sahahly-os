@@ -69,6 +69,8 @@ export interface StudentLimits {
   questionsPerQuiz: number;
   /** أقصى عدد جولات أسئلة الامتحان في اليوم. null = بلا حد. */
   examRoundsPerDay: number | null;
+  /** أقصى عدد خطط مذاكرة في الشهر. null = بلا حد. */
+  studyPlansPerMonth: number | null;
 }
 
 /**
@@ -76,9 +78,9 @@ export interface StudentLimits {
  * الصفحة بتقرا من هنا والسيرفر بيفرض من هنا، فمستحيل يختلفوا.
  */
 export const STUDENT_LIMITS: Record<StudentPlanId, StudentLimits> = {
-  free: { pdfPagesPerFile: 2, filesPerMonth: 8, quizzesPerMonth: 3, questionsPerQuiz: 10, examRoundsPerDay: 2 },
-  smart: { pdfPagesPerFile: 20, filesPerMonth: 8, quizzesPerMonth: 15, questionsPerQuiz: 10, examRoundsPerDay: null },
-  camp: { pdfPagesPerFile: 40, filesPerMonth: 20, quizzesPerMonth: 40, questionsPerQuiz: 15, examRoundsPerDay: null },
+  free: { pdfPagesPerFile: 2, filesPerMonth: 8, quizzesPerMonth: 3, questionsPerQuiz: 10, examRoundsPerDay: 2, studyPlansPerMonth: 1 },
+  smart: { pdfPagesPerFile: 20, filesPerMonth: 8, quizzesPerMonth: 15, questionsPerQuiz: 10, examRoundsPerDay: null, studyPlansPerMonth: 3 },
+  camp: { pdfPagesPerFile: 40, filesPerMonth: 20, quizzesPerMonth: 40, questionsPerQuiz: 15, examRoundsPerDay: null, studyPlansPerMonth: null },
 };
 
 export const STUDENT_PLAN_LABELS: Record<StudentPlanId, string> = {
