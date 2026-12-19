@@ -230,6 +230,12 @@ export async function POST(request: Request) {
     .single();
 
   if (insertError || !submission) {
+    // دبل تاب على زرار التسليم: الطلب التاني بيخبط على قيد «تسليم واحد لكل واجب»،
+    // فلازم يقول للطالب إنه اتسلّم خلاص، مش «حصل خطأ» 500.
+    const code = (insertError as { code?: string } | null)?.code;
+    if (code === "23505") {
+      return Response.json({ error: "الواجب ده اتسلّم قبل كده." }, { status: 409 });
+    }
     return Response.json(
       { error: "مقدرناش نحفظ التسليم. جرّب تاني." },
       { status: 500 }
