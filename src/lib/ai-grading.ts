@@ -60,6 +60,14 @@ export interface RunAiGradingResult {
   markSchemeCache?: "hit" | "miss" | "none";
   /** سبب تعذر الكاش، لو حصل — بيظهر في رد الـAPI عشان الفشل يبان مش يتخفي. */
   markSchemeCacheError?: string;
+  /** درجات كل سؤال — بتستخدمها أدوات التشخيص ومقارنة الموديلات. */
+  questions?: Array<{
+    question_number: number;
+    awarded_mark: number;
+    max_mark: number;
+    is_correct: boolean;
+    ai_comment: string | null;
+  }>;
   error?: string;
 }
 
@@ -73,7 +81,8 @@ export interface RunAiGradingResult {
  * يعمل بصلاحيات الخدمة، لذلك يجب استدعاؤه من السيرفر فقط بعد التحقق من الطلب.
  */
 export async function runAiGrading(
-  submissionId: string
+  submissionId: string,
+  options: { model?: string } = {}
 ): Promise<RunAiGradingResult> {
   const admin = createAdminClient();
 
@@ -145,6 +154,7 @@ export async function runAiGrading(
       rubric: (assessment.ai_rubric as AiRubric | null) ?? null,
       totalMarks: assessment.total_marks,
       subject: teacher?.subject,
+      model: options.model,
     });
 
     await admin
@@ -199,6 +209,13 @@ export async function runAiGrading(
       questionsCount: rows.length,
       markSchemeCache: cachedScheme.status,
       markSchemeCacheError: cachedScheme.error,
+      questions: rows.map((row) => ({
+        question_number: row.question_number,
+        awarded_mark: row.awarded_mark,
+        max_mark: row.max_mark,
+        is_correct: row.is_correct,
+        ai_comment: row.ai_comment,
+      })),
     };
   } catch (error) {
     const message =

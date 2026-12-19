@@ -1,0 +1,47 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/server";
+import { runAiGrading } from "@/lib/ai-grading";
+
+export const runtime = "nodejs";
+export const maxDuration = 120;
+
+/**
+ * تشخيص مؤقت: تصحيح تسليم بموديل محدّد ورد الدرجات لكل سؤال.
+ * الغرض: نفصل عيب الموديل عن عيب البرومبت بنفس الورقة ونفس النموذج.
+ * محمي بصلاحية المالك، ومش بيلمس أي بيانات غير درجات التسليم المطلوب.
+ */
+const HEADERS = { "Cache-Control": "no-store, max-age=0", "X-Robots-Tag": "noindex, nofollow" };
+
+const bodySchema = z.object({
+  submission_id: z.string().uuid(),
+  model: z.string().min(3),
+  force: z.boolean().optional(),
+});
+
+export async function POST(request: NextRequest) {
+  try {
+    await requireApiSuperAdmin();
+  } catch (error) {
+    if (error instanceof ApiAuthError) {
+      return NextResponse.json({ error: error.message }, { status: error.status, headers: HEADERS });
+    }
+    return NextResponse.json({ error: "غير مسموح" }, { status: 403, headers: HEADERS });
+  }
+
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "الطلب مش مظبوط." }, { status: 400, headers: HEADERS });
+  }
+
+  const { submission_id, model, force } = parsed.data;
+  const admin = createAdminClient();
+
+  if (force) {
+    await admin.from("submissions").update({ status: "pending_ai" } as never).eq("id", submission_id);
+  }
+
+  const result = await runAiGrading(submission_id, { model });
+  return NextResponse.json({ model, ...result }, { status: result.ok ? 200 : 502, headers: HEADERS });
+}

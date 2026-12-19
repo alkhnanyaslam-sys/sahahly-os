@@ -169,6 +169,8 @@ export interface GradeSubmissionInput {
   rubric?: AiRubric | null;
   totalMarks: number;
   subject?: string;
+  /** موديل محدّد للتصحيح (مقارنة موديلات أو تشخيص). لو مش موجود بنستخدم الموديل المضبوط. */
+  model?: string;
 }
 
 /**
@@ -230,7 +232,7 @@ export async function gradeSubmission(
   });
 
   const response = await generateContent(ai, {
-    model: getModel(),
+    model: input.model?.trim() || getModel(),
     contents: [{ role: "user", parts }],
     config: {
       responseMimeType: "application/json",
