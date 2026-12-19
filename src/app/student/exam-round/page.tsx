@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import { createAdminClient } from "@/lib/supabase/server";
+import { requireStudent } from "@/lib/student-auth";
+import { studentPlanFor } from "@/lib/student-plan";
+import { bankSubjects } from "@/lib/question-bank";
+import ExamRoundClient from "@/components/student/ExamRoundClient";
+
+export const metadata: Metadata = { title: "جولات أسئلة الامتحان" };
+export const dynamic = "force-dynamic";
+
+export default async function ExamRoundPage() {
+  const student = await requireStudent();
+  const admin = createAdminClient();
+  const plan = await studentPlanFor(student.userId);
+  const subjects = await bankSubjects(admin);
+
+  const dayStart = new Date();
+  dayStart.setUTCHours(0, 0, 0, 0);
+  const { count: usedToday } = await admin
+    .from("exam_rounds")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", student.userId)
+    .gte("created_at", dayStart.toISOString());
+
+  const remaining =
+    plan.limits.examRoundsPerDay === null
+      ? null
+      : Math.max(0, plan.limits.examRoundsPerDay - (usedToday ?? 0));
+
+  return (
+    <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+      <header>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">جولات أسئلة الامتحان</h1>
+        <p className="mt-1 text-sm leading-7 text-ink-soft">
+          جولة أسئلة من بنك الأسئلة الجاهزة، وكل غلطة بتروح لجدول المراجعة على طول.
+        </p>
+      </header>
+      <ExamRoundClient subjects={subjects} remaining={remaining} planLabel={plan.label} />
+    </main>
+  );
+}

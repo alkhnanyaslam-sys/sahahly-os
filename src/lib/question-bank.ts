@@ -1,0 +1,94 @@
+import { createHash } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+/**
+ * بنك الأسئلة الجاهزة.
+ *
+ * الأسئلة بتتجمع من الكويزات اللي اتولدت واتفحصت فعلًا (بعد verifyQuizQuestions)،
+ * فكل سؤال في البنك عدّى على نفس الفحص اللي بيعدي عليه سؤال الطالب. مفيش سؤال
+ * بيتولد لحظة ما الطالب يطلب جولة: الجولة بتسحب من اللي موجود.
+ */
+export interface BankQuestion {
+  id: string;
+  subject: string;
+  topic: string | null;
+  level: string;
+  format: string;
+  question: string;
+  options: string[];
+  correct_index: number | null;
+  model_answer: string | null;
+  scoring_points: number[];
+  explanation: string | null;
+}
+
+interface QuizQuestionLike {
+  question?: string;
+  format?: string;
+  options?: string[];
+  correct_index?: number | null;
+  model_answer?: string | null;
+  scoring_points?: number[];
+  explanation?: string | null;
+  topic?: string | null;
+}
+
+/** بيدخل أسئلة كويز مفحوص في البنك، وبيتجاهل المكرر بنفس النص. */
+export async function harvestQuestions(
+  admin: SupabaseClient,
+  input: { subject: string; level: string; questions: QuizQuestionLike[] }
+): Promise<number> {
+  const rows = (input.questions ?? [])
+    .filter((q) => typeof q.question === "string" && q.question.trim().length > 0)
+    .map((q) => ({
+      subject: input.subject.trim().slice(0, 100),
+      topic: q.topic ? String(q.topic).slice(0, 120) : null,
+      level: input.level,
+      format: q.format ?? "mcq",
+      question: q.question!.trim(),
+      options: Array.isArray(q.options) ? q.options : [],
+      correct_index: typeof q.correct_index === "number" ? q.correct_index : null,
+      model_answer: q.model_answer ?? null,
+      scoring_points: Array.isArray(q.scoring_points) ? q.scoring_points : [],
+      explanation: q.explanation ?? null,
+      question_hash: createHash("sha256").update(q.question!.trim()).digest("hex"),
+      source: "quiz",
+    }));
+
+  if (rows.length === 0) return 0;
+
+  // eslint-disable-next-line
+  const bank = admin.from("question_bank") as any;
+  const { error } = await bank.upsert(rows, { onConflict: "question_hash", ignoreDuplicates: true });
+  return error ? 0 : rows.length;
+}
+
+/** أسئلة عشوائية لمادة ومستوى، من اللي موجود في البنك بس. */
+export async function drawQuestions(
+  admin: SupabaseClient,
+  input: { subject: string; level?: string; count: number }
+): Promise<BankQuestion[]> {
+  let query = admin
+    .from("question_bank")
+    .select("id, subject, topic, level, format, question, options, correct_index, model_answer, scoring_points, explanation")
+    .eq("subject", input.subject);
+  if (input.level) query = query.eq("level", input.level);
+
+  const { data, error } = await query.limit(400);
+  if (error || !data) return [];
+
+  const shuffled = [...(data as BankQuestion[])].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, input.count);
+}
+
+/** المواد اللي فيها أسئلة فعلًا، للاختيار في الشاشة. */
+export async function bankSubjects(admin: SupabaseClient): Promise<{ subject: string; count: number }[]> {
+  const { data } = await admin.from("question_bank").select("subject").limit(2000);
+  const counts = new Map<string, number>();
+  for (const row of (data ?? []) as { subject: string }[]) {
+    counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([subject, count]) => ({ subject, count }))
+    .sort((a, b) => b.count - a.count);
+}

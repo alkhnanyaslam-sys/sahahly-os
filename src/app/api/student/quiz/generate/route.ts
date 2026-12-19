@@ -8,6 +8,7 @@ import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth"
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
+import { harvestQuestions } from "@/lib/question-bank";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -219,6 +220,14 @@ export async function POST(request: Request) {
         `مقدرناش نجهّز ${input.num_questions} سؤال بمفاتيح موثوقة (اتجهّز ${items.length}).`
       );
     }
+
+    // الأسئلة اللي عدّت الفحص بتتحفظ في بنك الأسئلة الجاهزة، فالجولات بعد كده
+    // بتسحب من محتوى موثوق بدل ما تولّد لحظة الطلب.
+    await harvestQuestions(admin, {
+      subject: input.subject,
+      level: input.difficulty,
+      questions: items as unknown as { question?: string }[],
+    });
 
     const publicQuestions = items.map((q, index) => ({
       id: index + 1,
