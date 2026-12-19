@@ -11,7 +11,6 @@ import { whatsappHref } from "@/lib/wa-link";
 import { TEACHER_PLANS, STUDENT_PLANS, TEACHER_PLAN_NOTE, STUDENT_PLAN_NOTE } from "@/lib/plans";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import ExplainerVideo from "@/components/ExplainerVideo";
-import { CONTENT_REFERENCES as CONTENT_REFERENCES_SOURCE } from "@/config/references";
 import {
   ArrowLeft,
   BarChart3,
@@ -34,13 +33,6 @@ const TRUST = [
   "إعداد الحساب في دقيقتين بدون تعقيد",
   "يعمل على أي موبايل أو كمبيوتر بدون تحميل تطبيقات",
 ];
-
-/**
- * مراجع المحتوى العلمي. كل وصف بيقول المرجع نفسه بيصدر إيه، مش إن المنصة
- * معتمدة منه. ولوجو الوزارة هو اللوجو الرسمي اللي عندنا؛ التلاتة التانية
- * بأسمائها لحد ما نجيب علامة رسمية نظيفة لكل واحد.
- */
-const CONTENT_REFERENCES = CONTENT_REFERENCES_SOURCE;
 
 const TEACHER_FEATURES = [
   {
@@ -322,47 +314,6 @@ export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: st
             </motion.article>
           </motion.div>
 
-
-          {/* مراجع المحتوى: المرجع ووصفه، مش ختم اعتماد. */}
-          <motion.section
-            initial={initial}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.3 }}
-            variants={reveal}
-            className="mt-10 rounded-panel border border-line bg-surface px-5 py-7"
-            aria-label="مراجع المحتوى العلمي"
-          >
-            <h2 className="text-center text-sm font-bold text-ink">
-              المحتوى العلمي والامتحانات مبنية وفق مراجع ومواصفات:
-            </h2>
-            <ul className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-4">
-              {CONTENT_REFERENCES.map((ref) => (
-                <li key={ref.name} className="flex flex-col items-center text-center">
-                  {/* الترويسة: أربع بلاكات بنفس الارتفاع، والعرض على نسبة العلامة
-                      نفسها، وخلفية بيضاء عشان علامة الوزارة الغامقة ماتقعش غلط
-                      جنب التلاتة الفاتحة. مفيش فلتر ولا تكبير فوق المصدر. */}
-                  <span className="flex h-16 w-full items-center justify-center rounded-xl bg-white px-2 py-2 sm:h-20">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={ref.mark}
-                      alt={ref.name}
-                      width={ref.width}
-                      height={ref.height}
-                      loading="lazy"
-                      decoding="async"
-                      className="max-h-full w-auto object-contain"
-                    />
-                  </span>
-                  <p className="mt-2 text-[13px] font-bold leading-6 text-ink">{ref.name}</p>
-                  <p className="mt-1 text-xs leading-6 text-ink-muted">{ref.caption}</p>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-6 border-t border-line pt-4 text-center text-[11px] leading-6 text-ink-muted">
-              المنصة نظام مستقل لإدارة العملية التعليمية، وتعتمد في بنوك أسئلتها ومواصفاتها على المقررات
-              والمراجع الرسمية المعتمدة في جمهورية مصر العربية.
-            </p>
-          </motion.section>
 
           <div className="mt-14">
             <ShotFrame

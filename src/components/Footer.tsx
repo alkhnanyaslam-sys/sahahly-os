@@ -85,46 +85,6 @@ export default function Footer() {
             <p className="mt-4 text-caption leading-7 text-ink-muted">
               تصحيح ورق الطلبة، والحضور بالكود، واشتراك الشهر، وحساب للطالب يراجع أخطاءه — في نظام واحد.
             </p>
-            {/*
-              المرجع في الفوتر: أربع علامات في سطر واحد بحجم صغير على بلاك بيضاء،
-              من غير وصف تحت كل واحدة — الوصف مكانه في قسم المراجع فوق. بعدهم اسم
-              الوزارة، وبعدهم السطر الثابت، وبعدهم عنوان الدعم.
-            */}
-            <div className="mt-10 border-t border-line pt-8">
-              <ul className="flex flex-wrap items-center gap-3">
-                {CONTENT_REFERENCES.map((ref) => (
-                  <li
-                    key={ref.name}
-                    className="flex h-[56px] w-[56px] items-center justify-center rounded-lg bg-white p-1.5"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={ref.mark}
-                      alt={ref.name}
-                      width={ref.width}
-                      height={ref.height}
-                      loading="lazy"
-                      decoding="async"
-                      className="max-h-full w-auto object-contain"
-                    />
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-4 text-sm font-extrabold text-ink">وزارة التربية والتعليم المصرية</p>
-              <p className="mt-3 max-w-[20rem] text-[0.95rem] font-semibold leading-8 text-ink-soft [text-wrap:balance]">
-                الامتحانات والشرح والملخصات من مناهج وزارة التربية والتعليم المصرية
-              </p>
-              <p className="mt-4 text-xs leading-6 text-ink-muted">
-                الدعم والشكاوي:{" "}
-                <a
-                  href="mailto:nazmleyy.os@gmail.com?subject=%D8%A7%D9%84%D8%AF%D8%B9%D9%85%20%D9%88%D8%A7%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%8A"
-                  className="font-bold text-sky-700 hover:underline"
-                  dir="ltr"
-                >
-                  nazmleyy.os@gmail.com
-                </a>
-              </p>
-            </div>
           </div>
 
           <nav aria-label="روابط المنصة">
@@ -158,6 +118,63 @@ export default function Footer() {
               ))}
             </ul>
           </nav>
+        </div>
+
+        {/*
+          المرجع في الفوتر: اللوجو الرسمي للوزارة بالحجم الكبير الدائري زي ما
+          كان، وجنبه التلاتة التانية على بلاك بيضاء بنفس مقاسهم الحالي. تحت كل
+          علامة وصفها زي ما هو، وبعد الصف اسم الوزارة والسطر الثابت وعنوان الدعم.
+          مفيش فلتر ولا تلوين ولا تكبير فوق المصدر.
+        */}
+        <div className="mt-12 border-t border-line pt-8">
+          <ul className="flex flex-wrap items-end gap-x-6 gap-y-6">
+            {CONTENT_REFERENCES.map((ref) => (
+              <li key={ref.name} className="flex flex-col items-center text-center">
+                {ref.emblem ? (
+                  <Image
+                    src="/brand/ministry-emblem.png"
+                    alt={ref.name}
+                    width={140}
+                    height={140}
+                    className="block h-[120px] w-[120px] object-contain sm:h-[140px] sm:w-[140px]"
+                  />
+                ) : (
+                  <span className="flex h-[56px] w-[56px] items-center justify-center rounded-lg bg-white p-1.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={ref.mark}
+                      alt={ref.name}
+                      width={ref.width}
+                      height={ref.height}
+                      loading="lazy"
+                      decoding="async"
+                      className="max-h-full w-auto object-contain"
+                    />
+                  </span>
+                )}
+                <p className="mt-2 max-w-[9rem] text-[13px] font-bold leading-6 text-ink">{ref.name}</p>
+                <p className="mt-1 max-w-[9rem] text-xs leading-6 text-ink-muted">{ref.caption}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-sm font-extrabold text-ink">وزارة التربية والتعليم المصرية</p>
+          <p className="mt-3 max-w-[24rem] text-[0.95rem] font-semibold leading-8 text-ink-soft [text-wrap:balance]">
+            الامتحانات والشرح والملخصات من مناهج وزارة التربية والتعليم المصرية
+          </p>
+          <p className="mt-3 max-w-[34rem] text-[11px] leading-6 text-ink-muted">
+            المنصة نظام مستقل لإدارة العملية التعليمية، وتعتمد في بنوك أسئلتها ومواصفاتها على المقررات
+            والمراجع الرسمية المعتمدة في جمهورية مصر العربية.
+          </p>
+          <p className="mt-4 text-xs leading-6 text-ink-muted">
+            الدعم والشكاوي:{" "}
+            <a
+              href="mailto:nazmleyy.os@gmail.com?subject=%D8%A7%D9%84%D8%AF%D8%B9%D9%85%20%D9%88%D8%A7%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%8A"
+              className="font-bold text-sky-700 hover:underline"
+              dir="ltr"
+            >
+              nazmleyy.os@gmail.com
+            </a>
+          </p>
         </div>
 
         <div className="mt-10 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">

@@ -12,6 +12,8 @@ export const CONTENT_REFERENCES = [
     mark: "/references/ministry.jpg",
     width: 400,
     height: 399,
+    /** في الفوتر: الشعار الكبير الدائري زي ما كان، مش على بلاك بيضاء. */
+    emblem: true,
   },
   {
     name: "بنك المعرفة المصري",
@@ -19,6 +21,7 @@ export const CONTENT_REFERENCES = [
     mark: "/references/knowledge-bank.jpg",
     width: 517,
     height: 385,
+    emblem: false,
   },
   {
     name: "المركز القومي للامتحانات والتقويم التربوي",
@@ -26,6 +29,7 @@ export const CONTENT_REFERENCES = [
     mark: "/references/ncees.jpg",
     width: 421,
     height: 394,
+    emblem: false,
   },
   {
     name: "بوابة التعليم الإلكتروني",
@@ -33,5 +37,6 @@ export const CONTENT_REFERENCES = [
     mark: "/references/econtent.jpg",
     width: 320,
     height: 320,
+    emblem: false,
   },
 ] as const;
