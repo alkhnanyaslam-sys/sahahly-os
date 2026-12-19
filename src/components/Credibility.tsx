@@ -52,37 +52,20 @@ export default function Credibility({ initial = "hidden" }: { initial?: string }
             whileInView="visible"
             viewport={{ once: true, amount: 0.2 }}
             variants={reveal}
-            className="flex flex-col gap-3 rounded-panel border border-dashed border-line-strong bg-surface p-6"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-panel border border-dashed border-line-strong bg-surface px-4 py-3"
           >
-            <span className="tile">
-              <Quote size={18} aria-hidden="true" />
+            <span className="flex items-center gap-2 text-sm font-bold text-ink">
+              <Quote size={15} aria-hidden="true" className="text-sky-600" />
+              آراء المدرسين
             </span>
-            <h3 className="text-base font-bold text-ink">آراء المدرسين</h3>
-
-            {TESTIMONIALS.length === 0 ? (
-              <>
-                <p className="text-body leading-8 text-ink-soft">
-                  المكان ده محجوز لأول مدرسين يستخدموا النظام فعلاً. مفيش رأي واحد هنا مكتوب باسم
-                  مستعار ولا بتقييم نجوم متألف — أول ما يبقى عندنا رأي حقيقي بموافقة صاحبه، بينزل هنا.
-                </p>
-                <p className="mt-1 flex items-center gap-2 text-caption font-semibold text-ink-muted">
-                  <ShieldCheck size={15} aria-hidden="true" className="text-sky-600" />
-                  آراء حقيقية، بأسماء أصحابها وموافقتهم.
-                </p>
-              </>
-            ) : (
-              <ul className="flex flex-col gap-4">
-                {TESTIMONIALS.map((item) => (
-                  <li key={item.name} className="border-t border-line pt-4">
-                    <p className="text-caption leading-7 text-ink-soft">«{item.quote}»</p>
-                    <p className="mt-2 text-caption font-bold text-ink">
-                      {item.name}
-                      <span className="font-normal text-ink-muted"> · {item.role}</span>
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <p className="text-caption leading-6 text-ink-soft">
+              المكان ده محجوز لأول مدرسين يستخدموا النظام فعلاً. مفيش رأي واحد هنا مكتوب باسم مستعار
+              ولا بتقييم نجوم متألف — أول ما يبقى عندنا رأي حقيقي بموافقة صاحبه، بينزل هنا.
+            </p>
+            <p className="flex items-center gap-1.5 text-caption font-semibold text-ink-muted">
+              <ShieldCheck size={14} aria-hidden="true" className="text-sky-600" />
+              آراء حقيقية، بأسماء أصحابها وموافقتهم.
+            </p>
           </motion.div>
         </div>
       </div>

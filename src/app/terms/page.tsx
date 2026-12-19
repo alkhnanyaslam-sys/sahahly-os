@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { STUDENT_TIERS, egp } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "شروط الاستخدام",
@@ -51,7 +52,7 @@ const SECTIONS: Section[] = [
       "باقة الاحتراف: 750 جنيه شهريًا، أو 7,500 جنيه سنويًا (شهرين مجانًا).",
       "باقة السنتر والمؤسسات: 1,500 جنيه شهريًا، أو باقة مخصصة بالاتفاق.",
       "أوراق تصحيح إضافية: 500 ورقة بـ 100 جنيه.",
-      "باقات الطالب: مجانًا، أو 45 جنيه شهريًا، أو 85 جنيه شهريًا.",
+      `باقات الطالب: مجانًا، أو ${egp(STUDENT_TIERS.find((tier) => tier.id === "smart")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(STUDENT_TIERS.find((tier) => tier.id === "camp")?.monthly ?? 0)} جنيه شهريًا.`,
     ],
   },
   {

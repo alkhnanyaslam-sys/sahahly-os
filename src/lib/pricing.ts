@@ -23,8 +23,8 @@ export const TEACHER_TIERS: PriceTier[] = [
 
 export const STUDENT_TIERS: PriceTier[] = [
   { id: "free", name: "الباقة المجانية", monthly: 0, yearly: null },
-  { id: "smart", name: "المذاكرة الذكية", monthly: 45, yearly: null },
-  { id: "camp", name: "معسكر التفوق", monthly: 85, yearly: null },
+  { id: "smart", name: "المذاكرة الذكية", monthly: 70, yearly: null },
+  { id: "camp", name: "معسكر التفوق", monthly: 120, yearly: null },
 ];
 
 /** أوراق التصحيح الإضافية: 500 ورقة بـ100 جنيه. */
@@ -60,9 +60,11 @@ export function priceSentence(kind: PayerKind, _trialEndsAt?: string | Date | nu
       `ولو محتاج أوراق تصحيح زيادة: ${EXTRA_PAPERS.papers} ورقة بـ${EXTRA_PAPERS.price} جنيه.`,
     ].join(" ");
   }
+  const smart = STUDENT_TIERS.find((tier) => tier.id === "smart");
+  const camp = STUDENT_TIERS.find((tier) => tier.id === "camp");
   return [
     "باقات الطالب: الباقة المجانية،",
-    "المذاكرة الذكية 45 جنيه في الشهر،",
-    "ومعسكر التفوق 85 جنيه في الشهر.",
+    `المذاكرة الذكية ${egp(smart?.monthly ?? 0)} جنيه في الشهر،`,
+    `ومعسكر التفوق ${egp(camp?.monthly ?? 0)} جنيه في الشهر.`,
   ].join(" ");
 }
