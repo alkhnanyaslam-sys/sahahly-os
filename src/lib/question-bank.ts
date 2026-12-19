@@ -81,12 +81,16 @@ export async function drawQuestions(
 ): Promise<BankQuestion[]> {
   let query = admin
     .from("question_bank")
-    .select("id, subject, stage, year, topic, level, format, question, options, correct_index, model_answer, scoring_points, explanation")
+    .select("id, subject, stage, year, topic, level, format, question, options, correct_index, derived_index, derived_agrees, model_answer, scoring_points, explanation")
     .eq("subject", input.subject)
     // الجولة المصححة بتسحب بس السؤال اللي ليه مفتاح متحقق. أسئلة الوزارة
     // المنقولة زي ما هي مالهاش مفتاح مطبوع، فمكانها «تدريب على أسئلة
     // الوزارة» مش جولة مصححة — الطالب مايتقالهوش غلط في سؤال بلا مفتاح.
-    .not("correct_index", "is", null)
+    //
+    // المفتاح يتحقق بطريقتين: إما مفتاح مطبوع في الورقة نفسها (correct_index)،
+    // أو إجابة مشتقة اتفق عليها نموذج تاني من عيلة مختلفة (derived_agrees).
+    // اللي اختلفوا عليه مايدخلش جولة مصححة؛ مكانه وضع الإجابة المكتوبة.
+    .or("correct_index.not.is.null,derived_agrees.is.true")
     .eq("format", "mcq");
   if (input.level) query = query.eq("level", input.level);
   if (input.stage) query = query.eq("stage", input.stage);
@@ -95,13 +99,31 @@ export async function drawQuestions(
   const { data, error } = await query.limit(400);
   if (error || !data) return [];
 
-  const shuffled = [...(data as BankQuestion[])].sort(() => Math.random() - 0.5);
+  // المفتاح المشتق بيتحوّل لمفتاح الجولة، عشان التصحيح يمشي على مسار واحد.
+  const keyed = (data as (BankQuestion & { derived_index?: number | null; derived_agrees?: boolean | null })[]).map((q) => ({
+    ...q,
+    correct_index:
+      typeof q.correct_index === "number"
+        ? q.correct_index
+        : q.derived_agrees && typeof q.derived_index === "number"
+          ? q.derived_index
+          : null,
+  }));
+
+  const shuffled = keyed.filter((q) => q.correct_index !== null).sort(() => Math.random() - 0.5);
   return shuffled.slice(0, input.count);
 }
 
 /** المواد اللي فيها أسئلة فعلًا، للاختيار في الشاشة. */
 export async function bankSubjects(admin: SupabaseClient): Promise<{ subject: string; count: number }[]> {
-  const { data } = await admin.from("question_bank").select("subject").limit(2000);
+  // نفس بوابة الجولة: عدد الأسئلة المعروض هو اللي فعلاً بينفع يتصحح عليه،
+  // مش كل اللي في البنك. الأسئلة بلا مفتاح مكانها وضع الإجابة المكتوبة.
+  const { data } = await admin
+    .from("question_bank")
+    .select("subject")
+    .or("correct_index.not.is.null,derived_agrees.is.true")
+    .eq("format", "mcq")
+    .limit(2000);
   const counts = new Map<string, number>();
   for (const row of (data ?? []) as { subject: string }[]) {
     counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);
