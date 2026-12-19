@@ -190,9 +190,8 @@ export default function MinistryPracticeClient({
                 <p className="mt-2 flex items-start gap-2 text-sm leading-8 text-amber-900">
                   <TriangleAlert size={16} className="mt-1.5 shrink-0" />
                   <span>
-                    موديلين من عيلتين مختلفتين اختلفوا على إجابة السؤال ده، فالسؤال محتاج مراجعة مدرس قبل ما تعتمد على
-                    الإجابة اللي فوق.
-                    {reveal.dispute_note ? ` (${reveal.dispute_note})` : ""}
+                    إجابة السؤال ده عليها خلاف، والسؤال محتاج مراجعة مدرس قبل ما تعتمد على الإجابة اللي فوق.
+                    {/* ملاحظة الخلاف الخام بتفضل في صف السؤال للمدرس، مش بتتعرض للطالب. */}
                   </span>
                 </p>
               ) : reveal.agreed ? (
