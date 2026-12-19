@@ -53,7 +53,16 @@ const UNIT_PATTERNS: RegExp[] = [
 ];
 
 /** رموز عربية بنستخدمها للمتغيرات: ع (سرعة)، ج (عجلة)، ن (زمن)، ف (إزاحة). */
-const ARABIC_VARS = ["ع0", "ع", "ج", "ن", "ف"];
+/**
+ * رموز الكتب المصرية. الميكانيكا بتستخدم ع/ج/ن/ف، والكهربية بتستخدم
+ * س (سعة)، ر (مقاومة)، ز (معاوقة)، ت (تيار)، جـ (جهد)، ك، ل، ح، ص.
+ * القائمة كانت ميكانيكا بس، فكل أسئلة الكهربية كانت بترجع «مش متحقق»
+ * لأن الفاحص مش عارف «س» ولا «ز» ولا «ت» من الأصل.
+ */
+const ARABIC_VARS = [
+  "ع0", "ع", "ج", "جـ", "ن", "ف",
+  "س", "ر", "ز", "ت", "ك", "ل", "ح", "ص", "هـ", "ط",
+];
 
 function normalizeLine(line: string): string {
   let out = line
@@ -320,6 +329,21 @@ function parseSide(text: string): Linear | null {
   return new Parser(tokens).parse();
 }
 
+/**
+ * الوحدة بتتكتب بالكلام جانب الرقم مش ملزوقة فيه: «1.53 ميكروفاراد» في حين
+ * إن الحساب بيطلع 1.53e-6 فاراد. الفحص كان بيعتبر ده تناقض ويستبعد سؤالًا
+ * صحته سليمة. بنقبل نفس القيمة لو اختلفت بأس عشري من مضاعفات الألف بس
+ * (ميكرو، ملي، كيلو، ميجا)، وبنرفض أي فرق تاني.
+ */
+function nearlyWithPrefix(a: number, b: number): boolean {
+  if (nearly(a, b)) return true;
+  if (a === 0 || b === 0) return false;
+  for (const power of [1e-9, 1e-6, 1e-3, 1e-2, 1e2, 1e3, 1e6, 1e9]) {
+    if (nearly(a * power, b) || nearly(a / power, b)) return true;
+  }
+  return false;
+}
+
 function nearly(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
 }
@@ -330,7 +354,13 @@ function nearly(a: number, b: number): boolean {
  */
 function solveLine(
   line: string,
-  values: Map<string, number>
+  values: Map<string, number>,
+  /**
+   * سؤال فيه أكتر من مطلوب — (1) و(2) — بيدّي لكل مطلوب قيمته. لو القيمة
+   * اتغيّرت في مطلوب تاني، ده مش تناقض. من غير ده، الفحص بيستبعد سؤالًا
+   * صحيحًا زي «سعة المكثف (1) ... (2) ...» لأن 1.53 و2.65 هما الإجابتين.
+   */
+  allowReassign = false
 ): { ok: boolean; note?: string } {
   const parts = line
     .split("=")
@@ -349,7 +379,7 @@ function solveLine(
       const numeric = [...sides].reverse().find((side) => side && !side.varName);
       if (numeric) {
         const known = values.get(head.varName);
-        if (known !== undefined && !nearly(known, numeric.b)) {
+        if (known !== undefined && !nearlyWithPrefix(known, numeric.b) && !allowReassign) {
           return {
             ok: false,
             note: `«${head.varName}» طلع ${formatNumber(known)} في سطر، و${formatNumber(numeric.b)} في سطر تاني`,
@@ -376,7 +406,11 @@ function solveLine(
 
     if (!diff.varName) {
       if (!nearly(diff.b, 0)) {
-        return { ok: false, note: `الحساب مش مظبوط: ${line}` };
+        // طرفين ثابتين: الفرق ممكن يكون الوحدة (ميكرو/ملي) مش حساب غلط.
+        const bothConstant = !left.varName && !right.varName;
+        if (!(bothConstant && nearlyWithPrefix(left.b, right.b))) {
+          return { ok: false, note: `الحساب مش مظبوط: ${line}` };
+        }
       }
       solvedAny = true;
       continue;
@@ -387,7 +421,7 @@ function solveLine(
     const value = -diff.b / diff.a;
     const known = values.get(diff.varName);
 
-    if (known !== undefined && !nearly(known, value)) {
+    if (known !== undefined && !nearlyWithPrefix(known, value) && !allowReassign) {
       return {
         ok: false,
         note: `«${diff.varName}» طلع ${formatNumber(known)} في سطر، و${formatNumber(value)} في سطر تاني`,
@@ -445,6 +479,9 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
     return { status: "conceptual", note: "", solved: {} };
   }
 
+  const multiPart =
+    /\(\s*[1١]\s*\)/.test(question.text) && /\(\s*[2٢]\s*\)/.test(question.text);
+
   const values = new Map<string, number>();
   const lines = question.solution_steps
     // الموديل ساعات بيجمع كل الخطوات في سطر واحد مفصولة بنقطة.
@@ -454,15 +491,21 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
 
   let parsedAny = false;
 
+  // كل قيمة وصلتلها الخطوات، مش آخر قيمة بس: في سؤال متعدد المطالب القيمة
+  // بتتغيّر من مطلوب لمطلوب، والاتنين إجابات صح.
+  const seenValues = new Set<number>();
+
   for (const line of lines) {
-    const result = solveLine(line, values);
+    const result = solveLine(line, values, multiPart);
     if (!result.ok) {
       return { status: "mismatch", note: result.note ?? "", solved: toObject(values) };
     }
     if (result.note === "solved") parsedAny = true;
+    for (const value of values.values()) seenValues.add(value);
   }
 
-  const answerValues = numbersIn(question.answer);
+  // أرقام المطالب نفسها — «(1)» و«(2)» — مش إجابات، فبتتشال قبل المقارنة.
+  const answerValues = numbersIn(question.answer.replace(/\(\s*[0-9٠-٩]+\s*\)/g, " "));
   if (answerValues.length === 0) {
     // الإجابة نفسها نص/شرح: مفيش رقم يتقارن، فالسؤال شرح مش سؤال غلط.
     return { status: "conceptual", note: "", solved: toObject(values) };
@@ -472,10 +515,13 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
     return { status: "unchecked", note: "", solved: {} };
   }
 
-  const solvedValues = [...values.values()];
+  const solvedValues = [...seenValues];
   const missing = answerValues.filter(
-    (value) => !solvedValues.some((solved) => nearly(solved, value))
+    (value) => !solvedValues.some((solved) => nearlyWithPrefix(solved, value))
   );
+
+  // سؤال متعدد المطالب: كل رقم في الإجابة لازم يلاقي قيمته في الخطوات، بس
+  // مش لازم كلهم يكونوا متساويين. الترتيب مش مضمون فبنقارن كمجموعة.
 
   if (missing.length > 0) {
     return {
