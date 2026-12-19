@@ -27,7 +27,12 @@ export interface OwnerBook {
   status: "uploaded" | "indexed" | "failed";
   index_note: string | null;
   created_at: string;
+  origin_type: string | null;
+  origin_note: string | null;
+  active: boolean;
 }
+
+const ORIGIN_OPTIONS = ["اشتريته", "إذن من الناشر", "مصدر حكومي", "أخرى"] as const;
 
 interface Detection {
   subject_label: string | null;
@@ -85,13 +90,23 @@ export default function BooksManager({
   const [title, setTitle] = useState("");
   const [publisher, setPublisher] = useState("");
   const [bookType, setBookType] = useState<"" | "شرح" | "أسئلة">("");
+  const [originType, setOriginType] = useState("");
+  const [originNote, setOriginNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [detected, setDetected] = useState<Detection | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState({ stageId: "", gradeId: "", subjectId: "", publisher: "", bookType: "شرح" });
+  const [draft, setDraft] = useState({
+    stageId: "",
+    gradeId: "",
+    subjectId: "",
+    publisher: "",
+    bookType: "شرح",
+    originType: "",
+    originNote: "",
+  });
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const gradeOptions = useMemo(
@@ -129,6 +144,8 @@ export default function BooksManager({
       setStep("بنرفع الملف ونقرا أول صفحاته…");
       const form = new FormData();
       form.set("file", file);
+      if (originType) form.set("originType", originType);
+      if (originNote.trim()) form.set("originNote", originNote.trim());
       if (manual) {
         form.set("stageId", stageId);
         form.set("gradeId", gradeId);
@@ -158,6 +175,8 @@ export default function BooksManager({
       setTitle("");
       setPublisher("");
       setBookType("");
+      setOriginType("");
+      setOriginNote("");
       setFile(null);
       if (fileRef.current) fileRef.current.value = "";
       await refresh();
@@ -181,6 +200,8 @@ export default function BooksManager({
       subjectId: subject?.id ?? subjects[0]?.id ?? "",
       publisher: book.publisher,
       bookType: book.book_type === "أسئلة" ? "أسئلة" : "شرح",
+      originType: book.origin_type ?? "",
+      originNote: book.origin_note ?? "",
     });
   }
 
@@ -195,6 +216,8 @@ export default function BooksManager({
         subjectId: draft.subjectId,
         publisher: draft.publisher,
         bookType: draft.bookType,
+        originType: draft.originType,
+        originNote: draft.originNote,
       }),
     });
     const payload = await response.json().catch(() => ({}));
@@ -242,6 +265,36 @@ export default function BooksManager({
             وبتفهرسه على طول. الملف بيتخزن في مخزن خاص، مش في الكود.
           </p>
         </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className={labelClass} htmlFor="book-origin">مصدر الكتاب</label>
+            <select
+              id="book-origin"
+              className={inputClass}
+              value={originType}
+              onChange={(e) => setOriginType(e.target.value)}
+            >
+              <option value="">اختار المصدر</option>
+              {ORIGIN_OPTIONS.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="book-origin-note">إثبات المصدر</label>
+            <input
+              id="book-origin-note"
+              className={inputClass}
+              value={originNote}
+              onChange={(e) => setOriginNote(e.target.value)}
+              placeholder="سطر واحد: فاتورة، إذن مكتوب، رقم صادر"
+            />
+          </div>
+        </div>
+        <p className="mt-2 rounded-xl bg-owner-canvas px-3 py-2 text-xs font-bold text-owner-body">
+          الكتاب مش بيتفعّل غير لما المصدر والإثبات يتكتبوا. الكتاب المفعّل هو اللي الموديل بيسحب منه في الكويزات والملخصات ونماذج الامتحانات.
+        </p>
 
         <label className="mt-4 flex items-center gap-2 text-xs font-bold text-owner-body">
           <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />
@@ -346,6 +399,16 @@ export default function BooksManager({
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={
+                        book.active
+                          ? "rounded-full bg-emerald-600 px-2 py-1 text-xs font-bold text-white"
+                          : "rounded-full bg-owner-canvas px-2 py-1 text-xs font-bold text-owner-body"
+                      }
+                      title={book.origin_note ?? "مفيش مصدر مسجل"}
+                    >
+                      {book.active ? "مفعّل" : "مش مفعّل"}
+                    </span>
+                    <span
+                      className={
                         book.status === "indexed"
                           ? "rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700"
                           : book.status === "failed"
@@ -417,6 +480,22 @@ export default function BooksManager({
                         <option value="شرح">شرح</option>
                         <option value="أسئلة">أسئلة</option>
                       </select>
+                      <select
+                        className={inputClass}
+                        value={draft.originType}
+                        onChange={(e) => setDraft({ ...draft, originType: e.target.value })}
+                      >
+                        <option value="">اختار المصدر</option>
+                        {ORIGIN_OPTIONS.map((option) => (
+                          <option key={option} value={option}>{option}</option>
+                        ))}
+                      </select>
+                      <input
+                        className={inputClass}
+                        value={draft.originNote}
+                        onChange={(e) => setDraft({ ...draft, originNote: e.target.value })}
+                        placeholder="إثبات المصدر"
+                      />
                       <button
                         type="button"
                         onClick={() => saveEdit(book)}

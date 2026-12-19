@@ -13,6 +13,10 @@ import { normalizeForMatch } from "@/lib/summary-ground";
 export const BOOK_TYPES = ["شرح", "أسئلة"] as const;
 export type BookType = (typeof BOOK_TYPES)[number];
 
+/** مصادر الكتاب الخارجي اللي المالك بيسجلها بنفسه قبل ما الكتاب يتفعّل. */
+export const ORIGIN_TYPES = ["اشتريته", "إذن من الناشر", "مصدر حكومي", "أخرى"] as const;
+export type OriginType = (typeof ORIGIN_TYPES)[number];
+
 export const EXTERNAL_BOOKS_BUCKET = "external-books";
 
 /** أقصى حجم للملف الواحد: 100 ميجا، وده سقف المخزن نفسه. */

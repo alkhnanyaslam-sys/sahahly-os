@@ -3,6 +3,7 @@ import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   BOOK_TYPES,
+  ORIGIN_TYPES,
   EXTERNAL_BOOKS_BUCKET,
   MAX_BOOK_BYTES,
   detectBookTags,
@@ -47,7 +48,7 @@ export async function GET() {
   const admin = createAdminClient();
   const { data, error } = await (admin.from("external_books") as any)
     .select(
-      "id, title, publisher, book_type, stage_id, grade_id, subject_id, stage_label, grade_label, subject_label, file_name, byte_size, page_count, chunk_count, status, index_note, created_at"
+      "id, title, publisher, book_type, stage_id, grade_id, subject_id, stage_label, grade_label, subject_label, file_name, byte_size, page_count, chunk_count, status, index_note, created_at, origin_type, origin_note, active"
     )
     .order("created_at", { ascending: false })
     .limit(500);
@@ -93,6 +94,8 @@ export async function POST(request: NextRequest) {
   const stageId = String(form.get("stageId") ?? "").trim();
   const gradeId = String(form.get("gradeId") ?? "").trim();
   const subjectId = String(form.get("subjectId") ?? "").trim();
+  const originType = String(form.get("originType") ?? "").trim();
+  const originNote = String(form.get("originNote") ?? "").trim();
 
   if (bookType && !BOOK_TYPES.includes(bookType)) {
     return fail("نوع الكتاب لازم يكون شرح أو أسئلة.", 400);
@@ -184,6 +187,11 @@ export async function POST(request: NextRequest) {
       byte_size: file.size,
       status: "uploaded",
       detection,
+      // المصدر لازم يتسجل قبل التفعيل: من غير مصدر الكتاب بيفضل مفهرس
+      // بس مش بيفيد أي توليد. الافتراضي «مش مفعّل».
+      origin_type: (ORIGIN_TYPES as readonly string[]).includes(originType) ? originType : null,
+      origin_note: originNote.length > 0 ? originNote.slice(0, 300) : null,
+      active: (ORIGIN_TYPES as readonly string[]).includes(originType) && originNote.length > 0,
     })
     .select("id, title, status, storage_path")
     .single();

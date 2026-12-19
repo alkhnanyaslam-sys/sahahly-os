@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
-import { EXTERNAL_BOOKS_BUCKET } from "@/lib/external-books";
+import { EXTERNAL_BOOKS_BUCKET, ORIGIN_TYPES } from "@/lib/external-books";
 
 export const runtime = "nodejs";
 
@@ -93,6 +93,15 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   if (typeof body?.publisher === "string" && body.publisher.trim().length >= 2) patch.publisher = body.publisher.trim();
   if (body?.bookType === "شرح" || body?.bookType === "أسئلة") patch.book_type = body.bookType;
 
+  if (typeof body?.originType === "string" || typeof body?.originNote === "string") {
+    const originType = String(body?.originType ?? "").trim();
+    const originNote = String(body?.originNote ?? "").trim();
+    const validType = (ORIGIN_TYPES as readonly string[]).includes(originType);
+    patch.origin_type = validType ? originType : null;
+    patch.origin_note = originNote.length > 0 ? originNote.slice(0, 300) : null;
+    patch.active = validType && originNote.length > 0;
+  }
+
   if (typeof body?.stageId === "string" || typeof body?.gradeId === "string" || typeof body?.subjectId === "string") {
     const stageId = String(body?.stageId ?? "");
     const gradeId = String(body?.gradeId ?? "");
@@ -120,7 +129,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   const updated = await (admin.from("external_books") as any)
     .update(patch)
     .eq("id", id)
-    .select("id, title, publisher, book_type, stage_label, grade_label, subject_label, status, chunk_count")
+    .select("id, title, publisher, book_type, stage_label, grade_label, subject_label, status, chunk_count, origin_type, origin_note, active")
     .single();
 
   if (updated.error) return fail(`مقدرناش نحفظ التعديل: ${updated.error.message}`, 500);
