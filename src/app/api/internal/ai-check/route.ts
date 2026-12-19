@@ -1,4 +1,5 @@
 import { generateQuizQuestions } from "@/lib/gemini";
+import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,8 +29,26 @@ export async function GET(request: Request) {
       formats: ["mcq"],
       sourceText: null,
     });
+    // فحص إدخال السجل: بيرجّع رسالة الخطأ الحقيقية بدل ما ندوّر عليها في اللوج.
+    let logError: string | null = null;
+    try {
+      const admin = createAdminClient();
+      // eslint-disable-next-line
+      const { error } = await (admin.from("ai_provider_log") as any).insert({
+        feature: "probe-route",
+        provider: "google",
+        model: "probe",
+        attempts: [],
+        outcome: "ok",
+      });
+      logError = error ? `${error.code ?? "no-code"}: ${error.message}` : null;
+    } catch (error) {
+      logError = `threw: ${error instanceof Error ? error.message : String(error)}`;
+    }
+
     return Response.json({
       ok: true,
+      log_error: logError,
       ms: Date.now() - startedAt,
       count: result.questions.length,
       first_question: result.questions[0]?.question ?? null,
