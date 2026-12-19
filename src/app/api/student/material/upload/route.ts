@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
@@ -64,6 +65,32 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
+
+  // منع التكرار بـ SHA-256: نفس الملف بالبايت لو اترفع قبل كده لنفس الطالب،
+  // بنرجّعه بدل ما نقراه تاني ونطلع ملخص تاني ونحرق استدعاء موديل.
+  const contentHash = crypto.createHash("sha256").update(buffer).digest("hex");
+  const { data: existing } = await admin
+    .from("student_materials")
+    .select("id, text_state, summary, page_count")
+    .eq("user_id", student.userId)
+    .eq("content_hash", contentHash)
+    .maybeSingle();
+
+  if (existing) {
+    return Response.json(
+      {
+        ok: true,
+        id: existing.id,
+        duplicate: true,
+        state: existing.text_state,
+        page_count: existing.page_count,
+        summary: existing.summary,
+        reason: "الملف ده اترفع قبل كده، فبنستخدم النسخة الموجودة بدل ما نعالجه تاني.",
+      },
+      { status: 200 }
+    );
+  }
+
   const { data: row, error: insertError } = await admin
     .from("student_materials")
     .insert({
@@ -71,6 +98,7 @@ export async function POST(request: Request) {
       storage_path: "pending",
       file_name: file.name.slice(0, 120) || "material.pdf",
       byte_size: buffer.byteLength,
+      content_hash: contentHash,
     })
     .select("id")
     .single<{ id: string }>();

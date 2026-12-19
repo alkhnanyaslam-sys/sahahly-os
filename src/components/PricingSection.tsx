@@ -93,6 +93,11 @@ export default function PricingSection({
               {plan.yearly ? (
                 <p className="mt-1.5 text-caption text-ink-muted">{plan.yearly}</p>
               ) : null}
+              {plan.limits ? (
+                <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1 text-caption font-semibold text-sky-800">
+                  {plan.limits}
+                </p>
+              ) : null}
 
               <p className="mt-4 border-t border-line pt-4 text-caption leading-7 text-ink-soft">
                 {plan.pitch}

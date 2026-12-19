@@ -26,6 +26,8 @@ export interface Plan {
   price: string;
   priceNote?: string;
   yearly?: string;
+  /** سطر الحدود الأساسية اللي المدرس بيشتريها: طلاب وأوراق. */
+  limits?: string;
   popular?: boolean;
   features: string[];
   cta: { label: string; href: string; external?: boolean };
@@ -44,11 +46,11 @@ export const TEACHER_PLANS: Plan[] = [
     audience: "للمدرس الفردي والمجموعات الصغيرة",
     pitch: "مناسبة ليك لو بتبدأ تنظم شغلك وتستغنى عن الدفاتر الورقية.",
     price: egp(teacherTier("starter").monthly),
+    limits: `${PLAN_LIMITS.starter.maxActiveStudents} طالب نشط · ${PLAN_LIMITS.starter.maxPapersPerMonth} ورقة تصحيح شهريًا`,
     priceNote: "جنيه / شهريًا",
     yearly: `أو ${egp(teacherTier("starter").yearly ?? 0)} جنيه سنويًا — شهرين مجانًا`,
     features: [
       `حتى ${PLAN_LIMITS.starter.maxActiveStudents} طالب نشط.`,
-      `حساب واحد للمدرس + ${PLAN_LIMITS.starter.maxAssistants} مساعد (استقبال أو مصحح).`,
       "تسجيل الحضور والغياب بالكود.",
       "إدارة الاشتراكات وطلبات الدفع والتحويلات.",
       `تصحيح حتى ${PLAN_LIMITS.starter.maxPapersPerMonth} ورقة شهريًا بالنظام.`,
@@ -62,12 +64,12 @@ export const TEACHER_PLANS: Plan[] = [
     audience: "للمدرس المشهور",
     pitch: "كل أدوات النظام مفتوحة عشان توفر وقتك ووقت فريقك وتتابع مستوى كل طالب بدقة.",
     price: egp(teacherTier("pro").monthly),
+    limits: `${PLAN_LIMITS.pro.maxActiveStudents} طالب نشط · ${PLAN_LIMITS.pro.maxPapersPerMonth?.toLocaleString("en-US")} ورقة تصحيح شهريًا`,
     priceNote: "جنيه / شهريًا",
     yearly: `أو ${egp(teacherTier("pro").yearly ?? 0)} جنيه سنويًا — شهرين مجانًا`,
     popular: true,
     features: [
       `حتى ${PLAN_LIMITS.pro.maxActiveStudents} طالب نشط.`,
-      "عدد غير محدود من المساعدين والمصححين بصلاحيات مخصصة.",
       `تصحيح حتى ${PLAN_LIMITS.pro.maxPapersPerMonth?.toLocaleString("en-US")} ورقة شهريًا بالنظام.`,
       "تحليل نقاط الضعف لكل مجموعة ولكل درس.",
       "تقارير شهرية جاهزة للطباعة لكل طالب.",
@@ -82,6 +84,7 @@ export const TEACHER_PLANS: Plan[] = [
     audience: "للسناتر الكبيرة والمدرسين أصحاب الأعداد الضخمة",
     pitch: "نظام متكامل لإدارة أكتر من مدرس وقاعة، مع سعة استيعابية مفتوحة.",
     price: egp(teacherTier("center").monthly),
+    limits: "طلاب بلا حد · سعة تصحيح حسب الاتفاق",
     priceNote: "جنيه / شهريًا",
     yearly: "أو تواصل معنا لتخصيص باقة",
     features: [
