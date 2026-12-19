@@ -45,14 +45,33 @@ export async function convertPdfToImages(args: {
 
   let images: Buffer[] = [];
   try {
-    const { pdf } = await import("pdf-to-img");
-    const buffer = Buffer.from(await blob.arrayBuffer());
-    const doc = await pdf(buffer, { scale: RENDER_SCALE });
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const { createCanvas } = await import("@napi-rs/canvas");
+    const buffer = new Uint8Array(await blob.arrayBuffer());
+    const doc = await pdfjs.getDocument({
+      data: buffer,
+      useWorkerFetch: false,
+      isEvalSupported: false,
+      useSystemFonts: false,
+    } as never).promise;
 
-    for await (const page of doc) {
-      images.push(page as Buffer);
-      if (images.length >= MAX_PAGES) break;
+    const pageCount = Math.min(doc.numPages, MAX_PAGES);
+    for (let index = 1; index <= pageCount; index += 1) {
+      const page = await doc.getPage(index);
+      const viewport = page.getViewport({ scale: RENDER_SCALE });
+      const canvas = createCanvas(
+        Math.ceil(viewport.width),
+        Math.ceil(viewport.height),
+      );
+      const context = canvas.getContext("2d");
+      await page.render({
+        canvasContext: context,
+        viewport,
+        canvas,
+      } as never).promise;
+      images.push(canvas.toBuffer("image/png") as Buffer);
     }
+    await (doc as unknown as { destroy: () => Promise<void> }).destroy();
   } catch (error) {
     return {
       paths: [args.pdfPath],
