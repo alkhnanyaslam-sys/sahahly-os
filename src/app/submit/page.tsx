@@ -77,26 +77,14 @@ async function pdfPageCount(file: File): Promise<number | null> {
     const settings = pdfjs as unknown as { GlobalWorkerOptions: { workerSrc: string } };
     settings.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
     const data = new Uint8Array(await file.arrayBuffer());
-    const doc = await pdfjs.getDocument({ data }).promise;
+    const task = pdfjs.getDocument({ data });
+    const doc = await task.promise;
     const pages = doc.numPages;
-    await (doc as unknown as { destroy: () => Promise<void> }).destroy();
+    // التنظيف بيتم على الـloading task، وفشله مش بيفشّل عدّ الصفحات.
+    await (task as unknown as { destroy?: () => Promise<void> }).destroy?.().catch(() => {});
     return pages;
-  } catch (err) {
-    const e = err as { name?: string; message?: string };
-    console.error("QA_PDFCOUNT_FAIL", e?.name, e?.message);
-    try {
-      const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-      const settings = pdfjs as unknown as { GlobalWorkerOptions: { workerSrc: string } };
-      settings.GlobalWorkerOptions.workerSrc = "";
-      const data = new Uint8Array(await file.arrayBuffer());
-      const doc = await pdfjs.getDocument({ data }).promise;
-      console.error("QA_PDFCOUNT_FAKE_WORKER_OK", doc.numPages);
-      return doc.numPages;
-    } catch (err2) {
-      const e2 = err2 as { name?: string; message?: string };
-      console.error("QA_PDFCOUNT_FAKE_FAIL", e2?.name, e2?.message);
-      return null;
-    }
+  } catch {
+    return null;
   }
 }
 
@@ -226,7 +214,13 @@ export default function SubmitPage() {
 
     for (const pdf of picked.filter((file) => file.type === "application/pdf")) {
       const pages = await pdfPageCount(pdf);
-      if (pages !== null && pages > MAX_PDF_PAGES) {
+      if (pages === null) {
+        setError(
+          `مقدرناش نقرا عدد صفحات الملف "${pdf.name}". جرّب تصدّره تاني من البرنامج اللي كتبته بيه، أو صوّر الورق بالموبايل وارفع الصور بدل الـPDF.`
+        );
+        return;
+      }
+      if (pages > MAX_PDF_PAGES) {
         setError(
           `الملف "${pdf.name}" فيه ${pages} صفحة، وأقصى حد ${MAX_PDF_PAGES} صفحة للورقة الواحدة. قسّمه لملفين وارفعهما.`
         );
