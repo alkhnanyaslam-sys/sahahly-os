@@ -243,7 +243,10 @@ async function logRequest(entry: {
   try {
     const admin = createAdminClient();
     // eslint-disable-next-line
-    await (admin.from("ai_provider_log") as any).insert(entry);
+    const { error } = await (admin.from("ai_provider_log") as any).insert(entry);
+    // Supabase مابترميش استثناء على فشل الإدخال، بترجّع error. لو مشفناهوش
+    // السجل بيبقى فاضي وإحنا فاكرينه شغال.
+    if (error) console.error(`[ai-router] log insert failed: ${error.message} (${error.code ?? "no-code"})`);
   } catch (error) {
     console.warn(`[ai-router] log failed: ${error instanceof Error ? error.message : String(error)}`);
   }
