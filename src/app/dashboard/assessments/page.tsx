@@ -78,6 +78,7 @@ export default async function AssessmentsPage() {
     deadline: assessment.deadline,
     created_at: assessment.created_at,
     submissions_count: submissionCounts.get(assessment.id) ?? 0,
+    answer_mode: assessment.answer_mode === "mcq_essay" ? "mcq_essay" : "mcq",
   }));
 
   return (
