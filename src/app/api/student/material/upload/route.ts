@@ -36,13 +36,6 @@ export async function POST(request: Request) {
     return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
-  if (!(await allowRequest("student-material-upload", student.userId, 86_400, DAILY_UPLOADS))) {
-    return Response.json(
-      { error: `الحد اليومي ${DAILY_UPLOADS} ملفات. جرّب بكرة.` },
-      { status: 429 }
-    );
-  }
-
   let form: FormData;
   try {
     form = await request.formData();
@@ -88,6 +81,15 @@ export async function POST(request: Request) {
         reason: "الملف ده اترفع قبل كده، فبنستخدم النسخة الموجودة بدل ما نعالجه تاني.",
       },
       { status: 200 }
+    );
+  }
+
+  // الحد اليومي بعد فحص التكرار: الملف المكرر مش بياخد خانة من حد اليوم،
+  // لأنه أصلاً متقرا ومتلخص قبل كده.
+  if (!(await allowRequest("student-material-upload", student.userId, 86_400, DAILY_UPLOADS))) {
+    return Response.json(
+      { error: `الحد اليومي ${DAILY_UPLOADS} ملفات. جرّب بكرة.` },
+      { status: 429 }
     );
   }
 
