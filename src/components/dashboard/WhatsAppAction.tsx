@@ -11,12 +11,14 @@ export default function WhatsAppAction({
   label = "واتساب",
   reason = "مفيش رقم واتساب صالح لولي الأمر",
   compact = false,
+  onClick,
 }: {
   phone: string | null | undefined;
   message: string;
   label?: string;
   reason?: string;
   compact?: boolean;
+  onClick?: () => void;
 }) {
   const href = whatsappUrl(phone, message);
 
@@ -38,6 +40,7 @@ export default function WhatsAppAction({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={onClick}
       className={
         compact
           ? "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"

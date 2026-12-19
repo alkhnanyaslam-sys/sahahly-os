@@ -38,6 +38,8 @@ interface GradingWorkspaceProps {
   studentName: string;
   studentCode: string;
   parentPhone: string | null;
+  studentPhone: string | null;
+  teacherName: string | null;
   assessmentTitle: string;
   totalMarks: number;
   aiScore: number | null;
@@ -95,6 +97,8 @@ export default function GradingWorkspace({
   studentName,
   studentCode,
   parentPhone,
+  studentPhone,
+  teacherName,
   assessmentTitle,
   totalMarks,
   aiScore,
@@ -106,6 +110,27 @@ export default function GradingWorkspace({
   canApprove,
 }: GradingWorkspaceProps) {
   const router = useRouter();
+
+  const gradeMessage = gradeDraft({
+    studentName,
+    assessmentTitle,
+    scoreLabel: formatScore(Number(finalScore ?? aiScore ?? 0)),
+    totalLabel: formatScore(totalMarks),
+    teacherName,
+  });
+
+  /**
+   * تسجيل إن المدرس فتح واتساب بالنتيجة. مفيش إرسال من الموقع: الرابط بيفتح
+   * واتساب على رسالة جاهزة، والمدرس هو اللي يدوس إرسال من تليفونه.
+   */
+  function logSend(target: "student" | "parent") {
+    void fetch("/api/grading/whatsapp-log", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ submission_id: submissionId, target }),
+      keepalive: true,
+    }).catch(() => undefined);
+  }
 
   const [edits, setEdits] = useState<Record<number, EditableGrade>>(() => {
     const initial: Record<number, EditableGrade> = {};
@@ -403,22 +428,29 @@ export default function GradingWorkspace({
               </p>
             ) : null}
 
-            {parentPhone ? (
+            <div className="space-y-2 rounded-lg border border-line bg-surface-muted px-3 py-2">
+              <p className="text-xs font-semibold text-ink-soft">
+                ابعت النتيجة بنفسك من واتسابك (الموقع مابيبعتش حاجة لوحده):
+              </p>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-ink-soft">بلّغ ولي الأمر:</span>
+                <WhatsAppAction
+                  phone={studentPhone}
+                  compact
+                  message={gradeMessage}
+                  label="واتساب للطالب"
+                  reason="مفيش رقم واتساب صالح للطالب"
+                  onClick={() => logSend("student")}
+                />
                 <WhatsAppAction
                   phone={parentPhone}
                   compact
-                  message={gradeDraft({
-                    studentName,
-                    assessmentTitle,
-                    scoreLabel: formatScore(Number(finalScore ?? aiScore ?? 0)),
-                    totalLabel: formatScore(totalMarks),
-                  })}
+                  message={gradeMessage}
                   label="واتساب لولي الأمر"
+                  reason="مفيش رقم واتساب صالح لولي الأمر"
+                  onClick={() => logSend("parent")}
                 />
               </div>
-            ) : null}
+            </div>
 
             {notice ? (
               <p

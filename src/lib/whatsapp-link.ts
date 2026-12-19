@@ -79,15 +79,17 @@ export function studentDraft(input: {
   );
 }
 
-/** نتيجة ورق: اسم الطالب والامتحان والدرجة. */
+/** نتيجة ورق: اسم الطالب والامتحان والدرجة، واسم المدرس اللي باعت. */
 export function gradeDraft(input: {
   studentName: string;
   assessmentTitle: string;
   scoreLabel: string;
   totalLabel: string;
+  teacherName?: string | null;
 }): string {
+  const from = input.teacherName ? ` التصحيح اتراجع واعتمد من ${input.teacherName}.` : "";
   return clean(
-    `نتيجة ${input.studentName} في ${input.assessmentTitle}: ${input.scoreLabel} من ${input.totalLabel}. ملف الورقة المصححة موجود عندي لو حابب تشوفه.`
+    `نتيجة ${input.studentName} في ${input.assessmentTitle}: ${input.scoreLabel} من ${input.totalLabel}.${from} تقدر تشوف الدرجة على بوابة التسليم بكود الطالب.`
   );
 }
 

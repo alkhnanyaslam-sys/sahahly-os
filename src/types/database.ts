@@ -12,7 +12,8 @@ export type WhatsAppMessageType =
   | "grade_report"
   | "attendance_alert"
   | "payment_reminder";
-export type WhatsAppStatus = "queued" | "sent" | "failed";
+// handoff: المدرس فتح واتساب برسالة جاهزة وبعتها بنفسه. الموقع ما بيبعتش.
+export type WhatsAppStatus = "queued" | "sent" | "failed" | "handoff";
 
 /** [ymin, xmin, ymax, xmax] بقيم من 0 إلى 1000 (صيغة Gemini) */
 export type BoundingBox = [number, number, number, number];

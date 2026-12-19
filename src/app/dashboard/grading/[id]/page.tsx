@@ -67,7 +67,7 @@ export default async function GradingReviewPage({
     await Promise.all([
       admin
         .from("students")
-        .select("name, student_code, parent_phone")
+        .select("name, student_code, parent_phone, student_phone")
         .eq("id", submission.student_id)
         .maybeSingle(),
       admin
@@ -88,6 +88,12 @@ export default async function GradingReviewPage({
             .createSignedUrl(submission.graded_pdf_url, SIGNED_URL_TTL_SECONDS)
         : Promise.resolve({ data: null }),
     ]);
+
+  const { data: teacherRow } = await admin
+    .from("teachers")
+    .select("name")
+    .eq("id", assessment.teacher_id)
+    .maybeSingle();
 
   const student = studentResult.data;
   const grades: WorkspaceGrade[] = (gradesResult.data ?? []).map((row) => ({
@@ -132,6 +138,8 @@ export default async function GradingReviewPage({
         studentName={student?.name ?? "—"}
         studentCode={student?.student_code ?? ""}
         parentPhone={(student?.parent_phone as string | null) ?? null}
+        studentPhone={(student?.student_phone as string | null) ?? null}
+        teacherName={(teacherRow?.name as string | null) ?? null}
         assessmentTitle={assessment.title}
         totalMarks={assessment.total_marks}
         aiScore={submission.ai_score}
