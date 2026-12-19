@@ -41,9 +41,15 @@ const TRUST = [
  */
 const MINISTRY_SOURCES = [
   {
-    text: "كتب الطالب اللي بيذاكر منها هي ملفات الوزارة نفسها، بتفتح من موقعها مش نسخة عندنا.",
+    text: "المحتوى مبني على مناهج وزارة التربية والتعليم.",
+    href: "https://studentbooks.moe.gov.eg/",
+    label: "مناهج الوزارة",
+    external: true,
+  },
+  {
+    text: "كل كتب الوزارة موجودة — 218 كتاب بملفاتها الرسمية، بيفتحوا من موقع الوزارة نفسه.",
     href: "/library",
-    label: "المكتبة الإلكترونية للوزارة",
+    label: "المكتبة الإلكترونية",
     external: false,
   },
 ] as const;
@@ -334,6 +340,31 @@ export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: st
             variants={reveal}
             className="mt-8 rounded-panel border border-line bg-surface-muted/70 px-5 py-4"
           >
+            <div className="flex flex-wrap items-center gap-3 border-b border-line/70 pb-3">
+              <Image
+                src="/brand/ministry-emblem.png"
+                alt="شعار وزارة التربية والتعليم المصرية"
+                width={98}
+                height={98}
+                className="h-9 w-9 shrink-0 rounded-md object-contain"
+              />
+              <div className="min-w-0">
+                <p className="text-caption font-semibold text-ink">المصدر: وزارة التربية والتعليم المصرية</p>
+                <p className="text-[11px] leading-5 text-ink-muted">
+                  الشعار بيقول من فين المحتوى، ومش معناه إن الوزارة بتعتمد الموقع أو بترعاه.
+                </p>
+              </div>
+              <a
+                href="https://moe.gov.eg/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="link-quiet ms-auto shrink-0"
+              >
+                moe.gov.eg
+                <ArrowLeft size={15} aria-hidden="true" />
+              </a>
+            </div>
+
             <ul className="divide-y divide-line/70">
               {MINISTRY_SOURCES.map((source) => (
                 <li key={source.label} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">

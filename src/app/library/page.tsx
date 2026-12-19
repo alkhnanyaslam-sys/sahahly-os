@@ -141,9 +141,17 @@ export default async function LibraryPage({
         </section>
       ))}
 
-      <p className="rounded-card border border-line bg-surface-muted p-4 text-xs leading-6 text-ink-soft">
-        {LIBRARY_SOURCE_NOTE}
-      </p>
+      <section className="rounded-card border border-line bg-surface-muted p-4">
+        <h2 className="text-sm font-bold text-ink">اللي في المكتبة واللي مش فيها</h2>
+        <ul className="mt-2 space-y-1 text-xs leading-6 text-ink-soft">
+          <li>
+            موجود: الفصل الدراسي الأول لكل صفوف الابتدائية والإعدادية والثانوية —{" "}
+            {toArabicDigits(tree.total)} كتاب.
+          </li>
+          <li>مش موجود: الفصل الدراسي الثاني، ورياض الأطفال، والبكالوريا المصرية — الوزارة ما نشرتهمش في الفهرس اللي بنقرا منه.</li>
+        </ul>
+        <p className="mt-2 text-xs leading-6 text-ink-muted">{LIBRARY_SOURCE_NOTE}</p>
+      </section>
 
       <section className="rounded-card border border-line bg-white p-4">
         <h2 className="text-sm font-bold text-ink">فهارس الوزارة</h2>
