@@ -273,7 +273,7 @@ export default function GradingWorkspace({
           <span className="badge-sky">{STATUS_LABELS[status]}</span>
           <div className="text-center">
             <p className="text-xs font-semibold text-ink-muted">الدرجة</p>
-            <p className="text-2xl font-bold text-sky-700">
+            <p className="text-2xl font-bold text-sky-700" dir="ltr">
               {formatScore(displayTotal)}
               <span className="text-base font-semibold text-ink-muted"> / {formatNumber(totalMarks)}</span>
             </p>
@@ -576,7 +576,7 @@ const QuestionGradeCard = memo(function QuestionGradeCard({
               invalid ? "border-danger-600 focus:border-danger-600" : ""
             )}
           />
-          <span className="text-sm font-semibold text-ink-muted">/ {formatNumber(grade.max_mark)}</span>
+          <span className="text-sm font-semibold text-ink-muted" dir="ltr">/ {formatNumber(grade.max_mark)}</span>
         </div>
       </div>
 

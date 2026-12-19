@@ -380,7 +380,11 @@ export default function SubmitPage() {
                       <span className="font-bold text-ink">
                         {result.score === null
                           ? "بانتظار الاعتماد"
-                          : `${result.score} / ${result.total_marks}`}
+                          : (
+                            <span dir="ltr" className="inline-block">
+                              {result.score} / {result.total_marks}
+                            </span>
+                          )}
                       </span>
                     </li>
                   ))}
