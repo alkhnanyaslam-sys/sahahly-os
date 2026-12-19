@@ -11,6 +11,9 @@ export const runtime = "nodejs";
 const bodySchema = z.object({
   subject: z.string().trim().min(2).max(100),
   count: z.number().int().min(3).max(15).optional(),
+  /** اختياري: جولة من ورقة سنة معينة أو لمرحلة معينة. */
+  stage: z.string().trim().min(2).max(60).optional(),
+  year: z.number().int().min(1990).max(2100).optional(),
 });
 
 /**
@@ -65,7 +68,12 @@ export async function POST(request: Request) {
     }
   }
 
-  const questions = await drawQuestions(admin, { subject: parsed.data.subject, count: parsed.data.count ?? 8 });
+  const questions = await drawQuestions(admin, {
+    subject: parsed.data.subject,
+    stage: parsed.data.stage,
+    year: parsed.data.year,
+    count: parsed.data.count ?? 8,
+  });
   if (questions.length < 3) {
     return Response.json(
       {

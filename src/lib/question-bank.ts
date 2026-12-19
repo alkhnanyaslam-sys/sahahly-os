@@ -11,6 +11,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export interface BankQuestion {
   id: string;
   subject: string;
+  /** المرحلة الدراسية اللي السؤال بتاعها، زي «الثانوية العامة». */
+  stage: string | null;
+  /** سنة الامتحان الرسمي لو السؤال من ورقة سنة معينة. */
+  year: number | null;
   topic: string | null;
   level: string;
   format: string;
@@ -66,13 +70,15 @@ export async function harvestQuestions(
 /** أسئلة عشوائية لمادة ومستوى، من اللي موجود في البنك بس. */
 export async function drawQuestions(
   admin: SupabaseClient,
-  input: { subject: string; level?: string; count: number }
+  input: { subject: string; level?: string; stage?: string; year?: number; count: number }
 ): Promise<BankQuestion[]> {
   let query = admin
     .from("question_bank")
-    .select("id, subject, topic, level, format, question, options, correct_index, model_answer, scoring_points, explanation")
+    .select("id, subject, stage, year, topic, level, format, question, options, correct_index, model_answer, scoring_points, explanation")
     .eq("subject", input.subject);
   if (input.level) query = query.eq("level", input.level);
+  if (input.stage) query = query.eq("stage", input.stage);
+  if (input.year) query = query.eq("year", input.year);
 
   const { data, error } = await query.limit(400);
   if (error || !data) return [];
