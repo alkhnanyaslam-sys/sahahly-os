@@ -314,25 +314,6 @@ export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: st
             </motion.article>
           </motion.div>
 
-          {/* الشعار بيقول من فين المحتوى: مفيش أي لينك، ومفيش كلام عن اعتماد أو رعاية. */}
-          <motion.div
-            initial={initial}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.4 }}
-            variants={reveal}
-            className="mt-10 rounded-panel border border-line bg-surface px-6 py-8 text-center"
-          >
-            <Image
-              src="/brand/ministry-emblem.png"
-              alt="شعار وزارة التربية والتعليم المصرية"
-              width={98}
-              height={98}
-              className="mx-auto block h-16 w-16 object-contain sm:h-20 sm:w-20"
-            />
-            <p className="mx-auto mt-4 max-w-xl text-[0.95rem] font-semibold leading-8 text-ink">
-              الامتحانات والشرح والملخصات من مناهج وزارة التربية والتعليم المصرية
-            </p>
-          </motion.div>
 
           <div className="mt-14">
             <ShotFrame
@@ -509,6 +490,34 @@ export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: st
       />
 
       <LandingFaq />
+
+      {/*
+        آخر حاجة على الصفحة: الشعار لوحده، كبير وواضح، وتحته سطر واحد.
+        مفيش لينكات لمصادر ولا كلام عن اعتماد أو رعاية — الوزارة ما اعتمدتش الموقع.
+      */}
+      <section aria-label="مصدر المناهج" className="border-t border-line bg-surface">
+        <motion.div
+          className="mx-auto max-w-page px-4 py-16 text-center sm:px-6 sm:py-20"
+          initial={initial}
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.4 }}
+          variants={reveal}
+        >
+          <Image
+            src="/brand/ministry-emblem.png"
+            alt="شعار وزارة التربية والتعليم المصرية"
+            width={98}
+            height={98}
+            className="mx-auto block h-[120px] w-[120px] object-contain sm:h-[140px] sm:w-[140px]"
+          />
+          <p className="mx-auto mt-6 max-w-2xl text-[1.0625rem] font-bold leading-9 text-ink sm:text-xl">
+            الامتحانات والشرح والملخصات من مناهج وزارة التربية والتعليم المصرية
+          </p>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-8 text-ink-soft">
+            بنبني بنك أسئلة من امتحانات الوزارة الرسمية.
+          </p>
+        </motion.div>
+      </section>
     </main>
   );
 }
