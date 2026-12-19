@@ -1,4 +1,4 @@
-import { gzipSync } from "node:zlib";
+import { gzipSync, gunzipSync } from "node:zlib";
 import { createAdminClient } from "@/lib/supabase/server";
 
 /**
@@ -167,4 +167,34 @@ export async function latestBackup(): Promise<{ name: string; createdAt: string 
     .map((item) => ({ name: item.name, createdAt: item.created_at ?? null }))
     .sort((a, b) => (a.name < b.name ? 1 : -1));
   return names[0] ?? null;
+}
+
+/**
+ * بيقرا النسخة اللي اترفعت تاني من المخزن ويفكها ويحلّل كل سطر،
+ * عشان نتأكد إن النسخة اللي محفوظة بتقرأ فعلًا — مش بس إن الرفع رجّع نجاح.
+ */
+export async function verifyBackup(file: string): Promise<{
+  file: string;
+  bytes: number;
+  lines: number;
+  tables: Record<string, number>;
+}> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.storage.from(BACKUP_BUCKET).download(file);
+  if (error || !data) throw new Error(`تعذر تنزيل النسخة للتحقق: ${error?.message ?? "ملف مش موجود"}`);
+
+  const raw = Buffer.from(await data.arrayBuffer());
+  const text = gunzipSync(raw).toString("utf8");
+  const tables: Record<string, number> = {};
+  let lines = 0;
+
+  for (const line of text.split("\n")) {
+    if (!line.trim()) continue;
+    const parsed = JSON.parse(line) as { table?: string };
+    if (!parsed.table) throw new Error("سطر في النسخة مش مظبوط: مفيش اسم جدول.");
+    tables[parsed.table] = (tables[parsed.table] ?? 0) + 1;
+    lines += 1;
+  }
+
+  return { file, bytes: raw.byteLength, lines, tables };
 }

@@ -1,4 +1,4 @@
-import { runDatabaseBackup, latestBackup } from "@/lib/db-backup";
+import { runDatabaseBackup, latestBackup, verifyBackup } from "@/lib/db-backup";
 import { sendMail, mailerConfigured } from "@/lib/mailer";
 import { OWNER_EMAIL } from "@/lib/owner-email";
 
@@ -46,7 +46,10 @@ export async function GET(request: Request) {
   try {
     const result = await runDatabaseBackup();
     const latest = await latestBackup();
-    return Response.json({ ok: true, ...result, latest });
+    // ?verify=1 بينزّل النسخة تاني ويتأكد إنها بتقرأ، عشان الباكاب يتثبت مش يتقال.
+    const url = new URL(request.url);
+    const check = url.searchParams.get("verify") === "1" ? await verifyBackup(result.file) : null;
+    return Response.json({ ok: true, ...result, latest, verify: check });
   } catch (error) {
     const message = error instanceof Error ? error.message : "خطأ غير معروف";
     await alertOwner(
