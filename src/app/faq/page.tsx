@@ -171,7 +171,15 @@ export default function FaqPage() {
         <section className="mt-10 rounded-card border border-line bg-surface-muted p-5">
           <h2 className="text-base font-bold text-ink">سؤالك مش هنا؟</h2>
           <p className="mt-2 text-sm leading-7 text-ink-soft">
-            اسأل على واتساب وهنرد عليك بنفس الصراحة.
+            اسأل على واتساب وهنرد عليك بنفس الصراحة. ولو عندك شكوى أو مشكلة في حسابك، ابعتلنا على{" "}
+            <a
+              href="mailto:nazmlyy.os@gmail.com?subject=%D8%A7%D9%84%D8%AF%D8%B9%D9%85%20%D9%88%D8%A7%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%8A"
+              className="font-bold text-sky-700 hover:underline"
+              dir="ltr"
+            >
+              nazmlyy.os@gmail.com
+            </a>{" "}
+            (الدعم والشكاوي).
           </p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             <Link

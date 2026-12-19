@@ -103,6 +103,16 @@ export default function Footer() {
               <p className="mt-2 text-xs leading-6 text-ink-muted">
                 بنبني بنك أسئلة من امتحانات الوزارة الرسمية.
               </p>
+              <p className="mt-4 text-xs leading-6 text-ink-muted">
+                الدعم والشكاوي:{" "}
+                <a
+                  href="mailto:nazmlyy.os@gmail.com?subject=%D8%A7%D9%84%D8%AF%D8%B9%D9%85%20%D9%88%D8%A7%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%8A"
+                  className="font-bold text-sky-700 hover:underline"
+                  dir="ltr"
+                >
+                  nazmlyy.os@gmail.com
+                </a>
+              </p>
             </div>
           </div>
 
