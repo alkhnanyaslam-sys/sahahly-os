@@ -448,6 +448,31 @@ const PUBLISHER_HINTS = [
 const QUESTION_MARKERS = /اختر|أكمل|اكمل|ضع علامة|ضع عالمة|أجب عن|اجب عن|السؤال|أسئلة|اسئلة|صواب|خطأ|علل|اذكر|ما معنى|\?|؟/g;
 const EXPLAIN_MARKERS = /تعريف|مثال|شرح|ملاحظة|ملحوظة|قانون|نستنتج|نتعلم|الفكرة|خطوات الحل|مقدمة|الدرس/g;
 
+/**
+ * توحيد النص العربي قبل مطابقته: ملفات الوزارة بتطلع الياء «ٌ» (خط الشمال)،
+ * والألف واللام في «الأول» بتطلع «األول»، والتشكيل بيفرق. من غير التوحيد ده
+ * المطابقة بتفشل على نص سليم.
+ */
+function normalizeArabic(text: string): string {
+  return text
+    .normalize("NFKC")
+    .replace(/\u064C/g, "ي")
+    .replace(/[\u064B\u064D-\u0652\u0670\u0640]/g, "")
+    .replace(/اأ/g, "الأ")
+    .replace(/اإ/g, "الإ")
+    .replace(/اآ/g, "الآ")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** نسخة بدون مسافات، لمطابقة أسماء الصفوف اللي بتتكتب على سطرين أو متقطعة. */
+function squash(text: string): string {
+  return normalizeArabic(text).replace(/\s+/g, "");
+}
+
 function pickText(pages: PageText[], count = 3): string {
   return pages.slice(0, count).map((page) => page.text).join(" ");
 }
@@ -463,8 +488,8 @@ export async function detectBookTags(
   admin: SupabaseClient,
   pages: PageText[]
 ): Promise<BookDetection> {
-  const text = pickText(pages);
-  const head = pickText(pages, 1);
+  const text = normalizeArabic(pickText(pages));
+  const head = normalizeArabic(pickText(pages, 1));
   const detection: BookDetection = {
     subject_id: null,
     stage_id: null,
@@ -483,9 +508,9 @@ export async function detectBookTags(
   }
 
   // المادة: أول تطابق في العناوين، ولو مفيش، في النص كله بثقة أقل.
-  const subjectHint =
-    SUBJECT_HINTS.find((hint) => hint.match.test(head)) ??
-    SUBJECT_HINTS.find((hint) => hint.match.test(text));
+  // المادة من ترويسة أول صفحة بس: الاسم اللي في نص الصفحة التالتة غالبًا
+  // ذكر عابر لمادة تانية، والتخمين الغلط أسوأ من «مش متأكد».
+  const subjectHint = SUBJECT_HINTS.find((hint) => hint.match.test(head));
   if (subjectHint) {
     const { data: subjectRow } = await (admin.from("subjects") as any)
       .select("id, name")
@@ -494,7 +519,7 @@ export async function detectBookTags(
     if (subjectRow?.id) {
       detection.subject_id = subjectRow.id;
       detection.subject_label = subjectRow.name;
-      detection.confidence.subject = SUBJECT_HINTS.find((h) => h.match.test(head)) ? "high" : "low";
+      detection.confidence.subject = "high";
     }
   }
 
@@ -502,12 +527,11 @@ export async function detectBookTags(
   const { data: gradeRows } = await (admin.from("education_grades") as any)
     .select("id, name, stage_id");
   const grades: { id: string; name: string; stage_id: string | null }[] = gradeRows ?? [];
+  const headSquashed = squash(head);
+  const textSquashed = squash(text);
   const grade = grades
-    .filter((row) => row.name && head.includes(row.name))
-    .sort((a, b) => b.name.length - a.name.length)[0] ??
-    grades
-      .filter((row) => row.name && text.includes(row.name))
-      .sort((a, b) => b.name.length - a.name.length)[0];
+    .filter((row) => row.name && headSquashed.includes(squash(row.name)))
+    .sort((a, b) => b.name.length - a.name.length)[0];
 
   if (grade?.stage_id) {
     const { data: stageRow } = await (admin.from("education_stages") as any)
@@ -518,7 +542,7 @@ export async function detectBookTags(
     detection.grade_label = grade.name;
     detection.stage_id = grade.stage_id;
     detection.stage_label = stageRow?.name ?? null;
-    detection.confidence.grade = head.includes(grade.name) ? "high" : "low";
+    detection.confidence.grade = "high";
   }
 
   const publisher = PUBLISHER_HINTS.find((name) => head.includes(name));
