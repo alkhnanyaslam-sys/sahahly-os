@@ -82,7 +82,7 @@ export interface RunAiGradingResult {
  */
 export async function runAiGrading(
   submissionId: string,
-  options: { model?: string } = {}
+  options: { model?: string; useMarkSchemeCache?: boolean } = {}
 ): Promise<RunAiGradingResult> {
   const admin = createAdminClient();
 
@@ -140,12 +140,16 @@ export async function runAiGrading(
       : null;
 
     // نموذج الإجابة بيتقرا مرة واحدة لكل امتحان، والباقي بيصحح على النص المستخرج.
-    const cachedScheme = await getMarkSchemeText({
-      teacherId: assessment.teacher_id,
-      assessmentId: assessment.id,
-      file: markScheme,
-      subject: teacher?.subject,
-    });
+    // التشخيص بيقدر يطفي الكاش عشان نفصل غلط النقل عن غلط البرومبت.
+    const cachedScheme =
+      options.useMarkSchemeCache === false
+        ? { text: null, status: "none" as const }
+        : await getMarkSchemeText({
+            teacherId: assessment.teacher_id,
+            assessmentId: assessment.id,
+            file: markScheme,
+            subject: teacher?.subject,
+          });
 
     const result = await gradeSubmission({
       studentPages,

@@ -18,6 +18,7 @@ const bodySchema = z.object({
   submission_id: z.string().uuid(),
   model: z.string().min(3),
   force: z.boolean().optional(),
+  use_cache: z.boolean().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "الطلب مش مظبوط." }, { status: 400, headers: HEADERS });
   }
 
-  const { submission_id, model, force } = parsed.data;
+  const { submission_id, model, force, use_cache } = parsed.data;
   const admin = createAdminClient();
 
   // نفس تحقق /api/ai/grade: التسليم لازم يكون تابع للمدرس اللي داخل.
@@ -64,6 +65,9 @@ export async function POST(request: NextRequest) {
     await admin.from("submissions").update({ status: "pending_ai" } as never).eq("id", submission_id);
   }
 
-  const result = await runAiGrading(submission_id, { model });
+  const result = await runAiGrading(submission_id, {
+    model,
+    useMarkSchemeCache: use_cache !== false,
+  });
   return NextResponse.json({ model, ...result }, { status: result.ok ? 200 : 502, headers: HEADERS });
 }
