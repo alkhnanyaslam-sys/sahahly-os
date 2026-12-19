@@ -43,6 +43,8 @@ export function aiErrorCode(error: unknown): AiErrorCode {
   if (/401|403|api_key_invalid|api key not valid|invalid api key|permission_denied|unauthenticated/.test(raw)) {
     return "auth";
   }
+  // رد فاضي بلا نص: عطل مؤقت من المزوّد، مش خطأ في الطلب.
+  if (/empty_response|رد فاضي/.test(raw)) return "busy";
   if (/429|resource_exhausted|quota|rate limit|too many requests/.test(raw)) return "rate";
   if (/503|unavailable|high demand|overloaded|over capacity|spikes in demand|service unavailable/.test(raw)) {
     return "busy";

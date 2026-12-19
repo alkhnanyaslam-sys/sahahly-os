@@ -1369,6 +1369,24 @@ function isModelUnavailable(error: unknown): boolean {
  * لو الأساسي رجع عطلًا ممكن يتخطى (موديل متوقف، ضغط، حدود، مهلة) بنجرب اللي بعده،
  * ونسجل اسم الموديل اللي رد فعلًا عشان نعرف من اللوج مين شغال.
  */
+/** هل الرد فيه نص فعلي (أو ملف داخل الرد) يستحق إنه يعدّي؟ */
+function hasUsableText(result: unknown): boolean {
+  try {
+    const text = (result as { text?: unknown })?.text;
+    if (typeof text === "string" && text.trim().length > 0) return true;
+    const candidates = (result as { candidates?: unknown })?.candidates;
+    if (Array.isArray(candidates) && candidates.length > 0) {
+      const parts = (candidates[0] as { content?: { parts?: unknown } })?.content?.parts;
+      if (Array.isArray(parts) && parts.some((part) => (part as { inlineData?: unknown })?.inlineData)) {
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 async function generateContent(
   ai: GoogleGenAI,
   params: GenerateContentParams,
@@ -1383,6 +1401,12 @@ async function generateContent(
   for (const model of chain) {
     try {
       const result = await withTransientRetry(() => ai.models.generateContent({ ...params, model }));
+      // الرد الفاضي مش نجاح: بعض الموديلات (والمزوّدين التانيين كمان) بترجّع
+      // 200 ونص فاضي من غير أي خطأ. لو مشينا بيه، الطالب بيشوف «مشكلة» أو
+      // بطاقة فاضية. بنعامله كفشل مؤقت وبنكمّل على الموديل اللي بعده.
+      if (!hasUsableText(result)) {
+        throw new Error("empty_response: الموديل رجّع رد فاضي بلا نص.");
+      }
       if (model !== chain[0]) console.info(`[gemini] answered by fallback model ${model}`);
       onModelUsed?.(model);
       return result;
