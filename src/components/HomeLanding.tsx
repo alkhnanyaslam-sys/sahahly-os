@@ -157,7 +157,7 @@ export default function HomeLanding() {
     <main className="pb-20 lg:pb-0">
       {/* ============ الهيرو ============ */}
       <section className="aurora grid-lines relative isolate overflow-hidden border-b border-line/70">
-        <div className="mx-auto grid max-w-page items-center gap-10 px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-14 lg:pb-24 lg:pt-20">
+        <div className="mx-auto grid max-w-page items-center gap-10 px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-14 lg:pb-24 lg:pt-20">
           <motion.div
             initial={initial}
             animate="visible"
@@ -184,7 +184,7 @@ export default function HomeLanding() {
             </motion.p>
 
             <motion.div variants={reveal} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link href="/signup" className="btn-primary group w-full px-6 py-3 text-base sm:w-auto">
+              <Link href="/signup" className="btn-primary group w-full px-7 py-3.5 text-[1.0625rem] font-extrabold shadow-accent ring-1 ring-sky-700/15 sm:w-auto">
                 جرّب أسبوعًا كاملًا مجانًا — من غير بطاقة بنكية
                 <ArrowLeft
                   size={18}
@@ -192,7 +192,7 @@ export default function HomeLanding() {
                   className="transition-transform duration-200 ease-smooth group-hover:-translate-x-1"
                 />
               </Link>
-              <Link href="/student/signup" className="btn-secondary w-full px-6 py-3 text-base sm:w-auto">
+              <Link href="/student/signup" className="btn-ghost w-full px-4 py-3 text-sm font-semibold sm:w-auto">
                 <BookOpenCheck size={18} aria-hidden="true" className="text-sky-600" />
                 اعمل حساب طالب
               </Link>
@@ -227,7 +227,7 @@ export default function HomeLanding() {
                 <span className="size-2 rounded-full bg-line-strong" />
                 <span className="mr-auto text-[11px] font-semibold text-ink-muted">لوحة اليوم · نظملي</span>
               </div>
-              <div className="relative h-[200px] overflow-hidden rounded-[0.875rem] border border-line bg-surface-muted sm:h-[280px]">
+              <div className="relative h-[220px] overflow-hidden rounded-[0.875rem] border border-line bg-surface-muted sm:h-[340px] lg:h-[460px]">
                 <Image
                   src="/showcase/dashboard.png"
                   width={1440}
@@ -298,14 +298,15 @@ export default function HomeLanding() {
                 </motion.article>
               );
             })}
-            <motion.article
-              variants={reveal}
-              className="flex flex-col justify-between gap-4 bg-surface-muted p-6"
-            >
-              <p className="text-caption leading-7 text-ink-soft">
+            <motion.article variants={reveal} className="flex flex-col bg-surface p-6">
+              <span className="tile-accent">
+                <Sparkles size={19} aria-hidden="true" />
+              </span>
+              <h3 className="mt-4 text-[0.95rem] font-bold text-ink">كل ده على حساب واحد</h3>
+              <p className="mt-1.5 text-caption leading-7 text-ink-soft">
                 كل ده على نفس بيانات حسابك، ومن غير أي برنامج تاني تثبته على جهاز السنتر.
               </p>
-              <Link href="/signup" className="link-quiet">
+              <Link href="/signup" className="link-quiet mt-4">
                 ابدأ الأسبوع المجاني
                 <ArrowLeft size={15} aria-hidden="true" />
               </Link>

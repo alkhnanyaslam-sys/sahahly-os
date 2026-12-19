@@ -61,23 +61,11 @@ export default function Credibility({ initial = "hidden" }: { initial?: string }
 
             {TESTIMONIALS.length === 0 ? (
               <>
-                <div aria-hidden="true" className="flex flex-col gap-3">
-                  {[0, 1].map((i) => (
-                    <div key={i} className="rounded-panel border border-line bg-surface-muted p-4">
-                      <div className="h-2.5 w-full rounded-full bg-line-strong/60" />
-                      <div className="mt-2 h-2.5 w-4/5 rounded-full bg-line-strong/40" />
-                      <div className="mt-3 flex items-center gap-2">
-                        <span className="size-6 rounded-full bg-line-strong/40" />
-                        <span className="h-2 w-24 rounded-full bg-line-strong/40" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-caption leading-7 text-ink-soft">
+                <p className="text-body leading-8 text-ink-soft">
                   المكان ده محجوز لأول مدرسين يستخدموا النظام فعلاً. مفيش رأي واحد هنا مكتوب باسم
                   مستعار ولا بتقييم نجوم متألف — أول ما يبقى عندنا رأي حقيقي بموافقة صاحبه، بينزل هنا.
                 </p>
-                <p className="mt-auto flex items-center gap-2 text-caption font-semibold text-ink-muted">
+                <p className="mt-1 flex items-center gap-2 text-caption font-semibold text-ink-muted">
                   <ShieldCheck size={15} aria-hidden="true" className="text-sky-600" />
                   آراء حقيقية، بأسماء أصحابها وموافقتهم.
                 </p>

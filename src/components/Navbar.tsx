@@ -17,7 +17,7 @@ export default function Navbar() {
   return (
     <header className="no-print sticky top-0 z-40 w-full border-b border-line bg-surface/90 backdrop-blur">
       <nav
-        className="mx-auto flex h-16 max-w-page items-center justify-between gap-4 px-4 sm:px-6"
+        className="mx-auto grid h-16 max-w-page grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:px-6"
         aria-label="التنقل الرئيسي"
       >
         <Link
@@ -31,7 +31,7 @@ export default function Navbar() {
           <BrandLockup />
         </Link>
 
-        <ul className="hidden items-center gap-1 md:flex">
+        <ul className="hidden items-center justify-center gap-1 md:flex">
           {links.map((link) => (
             <li key={link.href}>
               <Link
@@ -49,7 +49,7 @@ export default function Navbar() {
           <Link href="/login" className="btn-ghost">
             تسجيل الدخول
           </Link>
-          <Link href="/signup" className="btn-primary">
+          <Link href="/signup" className="btn-secondary">
             جرّب أسبوعًا مجانًا
           </Link>
         </div>

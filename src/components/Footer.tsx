@@ -110,11 +110,8 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-caption text-ink-muted">
-            تصميم{" "}
-            <span dir="ltr" lang="en" className="font-latin font-semibold text-ink-soft">
-              Eslam Sherif
-            </span>
+          <p dir="ltr" lang="en" className="font-latin text-caption text-ink-muted">
+            Design by <span className="font-semibold text-ink-soft">Eslam Sherif</span>
           </p>
 
           <ul className="flex items-center gap-2" aria-label="روابط التواصل الاجتماعي">
@@ -162,8 +159,7 @@ export default function Footer() {
         </nav>
 
         <p className="mt-4 text-center text-xs leading-6 text-ink-muted sm:text-right">
-          © 2026 <span dir="ltr" lang="en" className="font-latin">NAZEMLY OS</span> — جميع الحقوق محفوظة لـ{" "}
-          <span dir="ltr" lang="en" className="font-latin">Eslam Sherif</span>
+          © 2026 <span dir="ltr" lang="en" className="font-latin">NAZEMLY OS</span> — جميع الحقوق محفوظة
         </p>
       </div>
     </footer>
