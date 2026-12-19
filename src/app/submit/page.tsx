@@ -143,6 +143,7 @@ export default function SubmitPage() {
   const [step, setStep] = useState<Step>("code");
   const [studentCode, setStudentCode] = useState("");
   const [student, setStudent] = useState<StudentInfo | null>(null);
+  const [pageCap, setPageCap] = useState<number>(MAX_PDF_PAGES);
   const [assessments, setAssessments] = useState<AvailableAssessment[]>([]);
   const [results, setResults] = useState<StudentResult[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
@@ -174,6 +175,7 @@ export default function SubmitPage() {
         student?: StudentInfo;
         assessments?: AvailableAssessment[];
         results?: StudentResult[];
+        page_cap?: number;
       };
 
       if (!response.ok || !body.student) {
@@ -181,6 +183,7 @@ export default function SubmitPage() {
         return;
       }
 
+      setPageCap(typeof body.page_cap === "number" ? body.page_cap : MAX_PDF_PAGES);
       setStudent(body.student);
       setAssessments(body.assessments ?? []);
       setResults(body.results ?? []);
@@ -220,9 +223,9 @@ export default function SubmitPage() {
         );
         return;
       }
-      if (pages > MAX_PDF_PAGES) {
+      if (pages > pageCap) {
         setError(
-          `الملف "${pdf.name}" فيه ${pages} صفحة، وأقصى حد ${MAX_PDF_PAGES} صفحة للورقة الواحدة. قسّمه لملفين وارفعهما.`
+          `الملف "${pdf.name}" فيه ${pages} صفحة، وأقصى حد ${pageCap} صفحة للورقة الواحدة على باقة مدرسك. قسّمه لملفين وارفعهما.`
         );
         return;
       }

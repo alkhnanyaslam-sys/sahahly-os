@@ -1,6 +1,8 @@
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { limitsFor } from "@/lib/plan-limits";
+import { teacherPapersThisMonth } from "@/lib/teacher-usage";
+import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { convertPdfToImages } from "@/lib/pdf-to-images";
 import { runAiGrading } from "@/lib/ai-grading";
 import { createSubmissionSchema, firstZodError } from "@/lib/validation";
@@ -191,6 +193,49 @@ export async function POST(request: Request) {
     }
   }
 
+  // سقف صفحات الملف الواحد لطلاب المدرس، من باقة المدرس.
+  let teacherPageCap = 20;
+
+  // فرض حد الأوراق الشهرية: نفس الرقم اللي على صفحة الأسعار (300 / 1,500 / مفتوح).
+  // والرصيد بيتحسب بدالة واحدة بتقراها اللوحة كمان، فمفيش رقمين مختلفين.
+  {
+    const { data: teacherRow } = await admin
+      .from("teachers")
+      .select("plan")
+      .eq("id", assessment.teacher_id)
+      .maybeSingle();
+
+    const limits = limitsFor(teacherRow?.plan as string | null);
+    teacherPageCap = limits.pdfPagesPerFile;
+
+    // الباقة المقفولة من إعدادات المالك بتترفض هنا، في نفس لحظة التسليم.
+    const planLabels: Record<string, string> = {
+      starter: "البداية",
+      pro: "الاحتراف",
+      center: "المؤسسات",
+    };
+    const planId = String(teacherRow?.plan ?? "starter");
+    if (!(await packageAllowed("teacher", planId, assessment.teacher_id))) {
+      return Response.json(
+        { error: packageOffMessage("teacher", planLabels[planId] ?? "البداية") },
+        { status: 403 }
+      );
+    }
+
+    if (limits.maxPapersPerMonth !== null) {
+      const used = await teacherPapersThisMonth(admin, assessment.teacher_id);
+
+      if (used >= limits.maxPapersPerMonth) {
+        return Response.json(
+          {
+            error: `وصلت لحد باقتك: ${limits.maxPapersPerMonth.toLocaleString("en-US")} ورقة في الشهر. كلّم مدرسك، أو ضيف أوراق إضافية من صفحة الأسعار.`,
+          },
+          { status: 403 }
+        );
+      }
+    }
+  }
+
   // ممنوع نخزّن PDF طالب: كل صفحة بتتحول صورة في نفس مجلد التسليم،
   // وبعد ما الصور تتخزن بنشيل الـPDF. لو التحويل فشل، الـPDF بيفضل مكانه
   // والتسليم بيتحوّل مراجعة يدوية — الورقة ما بتضيعش أبدًا.
@@ -205,47 +250,17 @@ export async function POST(request: Request) {
           collected.push(path);
           continue;
         }
-        const result = await convertPdfToImages({ folder, pdfPath: path });
+        const result = await convertPdfToImages({
+          folder,
+          pdfPath: path,
+          maxPages: teacherPageCap,
+        });
         if (!result.converted) {
           conversionFailure = result.error ?? "تعذر تحويل ملف الـPDF لصور.";
         }
         collected.push(...result.paths);
       }
       finalPaths = collected;
-    }
-  }
-
-  // فرض حد الأوراق الشهرية: نفس الرقم اللي على صفحة الأسعار (300 / 1,500 / مفتوح).
-  {
-    const { data: teacherRow } = await admin
-      .from("teachers")
-      .select("plan")
-      .eq("id", assessment.teacher_id)
-      .maybeSingle();
-
-    const limits = limitsFor(teacherRow?.plan as string | null);
-
-    if (limits.maxPapersPerMonth !== null) {
-      const monthStart = new Date();
-      monthStart.setUTCDate(1);
-      monthStart.setUTCHours(0, 0, 0, 0);
-
-      const { count: teacherCount } = await admin
-        .from("submissions")
-        .select("id, assessments!inner(teacher_id)", { count: "exact", head: true })
-        .eq("assessments.teacher_id", assessment.teacher_id)
-        .gte("submitted_at", monthStart.toISOString());
-
-      const used = teacherCount ?? 0;
-
-      if (used >= limits.maxPapersPerMonth) {
-        return Response.json(
-          {
-            error: `وصلت لحد باقتك: ${limits.maxPapersPerMonth.toLocaleString("en-US")} ورقة في الشهر. كلّم مدرسك، أو ضيف أوراق إضافية من صفحة الأسعار.`,
-          },
-          { status: 403 }
-        );
-      }
     }
   }
 

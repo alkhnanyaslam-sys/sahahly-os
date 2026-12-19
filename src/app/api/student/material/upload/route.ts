@@ -5,6 +5,7 @@ import { allowRequest } from "@/lib/rate-limit";
 import { readMaterialPdf } from "@/lib/gemini";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 import { studentPlanFor } from "@/lib/student-plan";
+import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { countPdfPages, pdfPageCapMessage } from "@/lib/pdf-pages";
 
 export const runtime = "nodejs";
@@ -89,6 +90,9 @@ export async function POST(request: Request) {
   // حدود الباقة: عدد صفحات الملف الواحد، وعدد الملفات في الشهر.
   // بتتفرض هنا على السيرفر مش في الشاشة بس.
   const plan = await studentPlanFor(student.userId);
+  if (!(await packageAllowed("student", plan.plan, student.userId))) {
+    return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
+  }
   const pages = await countPdfPages(file);
   if (pages !== null && pages > plan.limits.pdfPagesPerFile) {
     return Response.json(

@@ -16,7 +16,7 @@ import { createAdminClient } from "@/lib/supabase/server";
  */
 
 const RAW_BUCKET = "raw-submissions";
-const MAX_PAGES = 20;
+const DEFAULT_MAX_PAGES = 20;
 const RENDER_SCALE = 1.6;
 
 export interface ConvertedPaper {
@@ -26,10 +26,13 @@ export interface ConvertedPaper {
   error?: string;
 }
 
-export async function convertPdfToImages(args: {
+export async function convertPdfToImages(
+  args: {
   folder: string;
   pdfPath: string;
-}): Promise<ConvertedPaper> {
+    /** سقف صفحات الملف الواحد؛ بيجي من باقة المدرس. */
+    maxPages?: number;
+  }): Promise<ConvertedPaper> {
   const admin = createAdminClient();
 
   const { data: blob, error: downloadError } = await admin.storage
@@ -45,6 +48,7 @@ export async function convertPdfToImages(args: {
     };
   }
 
+  const maxPages = args.maxPages && args.maxPages > 0 ? args.maxPages : DEFAULT_MAX_PAGES;
   let images: Buffer[] = [];
   try {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -57,7 +61,7 @@ export async function convertPdfToImages(args: {
       useSystemFonts: false,
     } as never).promise;
 
-    const pageCount = Math.min(doc.numPages, MAX_PAGES);
+    const pageCount = Math.min(doc.numPages, maxPages);
     for (let index = 1; index <= pageCount; index += 1) {
       const page = await doc.getPage(index);
       const viewport = page.getViewport({ scale: RENDER_SCALE });

@@ -17,12 +17,14 @@ export interface PlanLimits {
   maxPapersPerMonth: number | null;
   /** أقصى عدد مساعدين. null = مفتوح. */
   maxAssistants: number | null;
+  /** أقصى عدد صفحات لملف PDF واحد من طلاب المدرس. */
+  pdfPagesPerFile: number;
 }
 
 export const PLAN_LIMITS: Record<TeacherPlanId, PlanLimits> = {
-  starter: { maxActiveStudents: 150, maxPapersPerMonth: 300, maxAssistants: 1 },
-  pro: { maxActiveStudents: 600, maxPapersPerMonth: 1500, maxAssistants: null },
-  center: { maxActiveStudents: null, maxPapersPerMonth: null, maxAssistants: null },
+  starter: { maxActiveStudents: 150, maxPapersPerMonth: 300, maxAssistants: 1, pdfPagesPerFile: 20 },
+  pro: { maxActiveStudents: 600, maxPapersPerMonth: 1500, maxAssistants: null, pdfPagesPerFile: 20 },
+  center: { maxActiveStudents: null, maxPapersPerMonth: null, maxAssistants: null, pdfPagesPerFile: 40 },
 };
 
 export function normalizePlan(raw: string | null | undefined): TeacherPlanId {

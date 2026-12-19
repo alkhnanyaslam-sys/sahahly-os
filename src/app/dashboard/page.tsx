@@ -6,6 +6,7 @@ import CollectionRing from "@/components/dashboard/CollectionRing";
 import AttendanceTrend, { type TrendPoint } from "@/components/dashboard/AttendanceTrend";
 import QuickActions from "@/components/dashboard/QuickActions";
 import { createAdminClient } from "@/lib/supabase/server";
+import { teacherQuota } from "@/lib/teacher-usage";
 import { hasPermission, requirePermission } from "@/lib/auth";
 import {
   currentMonthKey,
@@ -149,6 +150,14 @@ export default async function DashboardPage() {
   const studentNames = new Map((queueStudents ?? []).map((s) => [s.id, s.name]));
   const assessmentTitles = new Map((assessments ?? []).map((a) => [a.id, a.title]));
 
+  // الرصيد الشهري للأوراق: نفس الدالة اللي مسار التسليم بيفرض بيها، فمفيش رقمين.
+  const { data: planRow } = await admin
+    .from("teachers")
+    .select("plan")
+    .eq("id", teacherId)
+    .maybeSingle<{ plan: string | null }>();
+  const quota = await teacherQuota(admin, teacherId, planRow?.plan ?? null);
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
@@ -158,6 +167,10 @@ export default async function DashboardPage() {
           </p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">أهلًا، {auth.name}</h1>
           <p className="mt-1.5 text-body text-ink-muted">نظرة سريعة على يومك.</p>
+          <p className="mt-1 text-caption text-ink-soft">
+            ورق الشهر ده: {toArabicDigits(quota.used)}
+            {quota.limit === null ? " · باقتك مفتوحة" : ` من ${toArabicDigits(quota.limit)} على باقة ${quota.planLabel}`}
+          </p>
         </div>
       </header>
 

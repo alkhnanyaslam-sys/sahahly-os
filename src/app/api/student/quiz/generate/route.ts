@@ -7,6 +7,7 @@ import { trialState } from "@/lib/student-trial";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 import { studentPlanFor } from "@/lib/student-plan";
+import { packageAllowed, packageOffMessage } from "@/lib/packages";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -106,6 +107,9 @@ export async function POST(request: Request) {
 
   // حدود الباقة: عدد أسئلة الكويز، وعدد الكويزات في الشهر.
   const plan = await studentPlanFor(student.userId);
+  if (!(await packageAllowed("student", plan.plan, student.userId))) {
+    return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
+  }
   if (input.num_questions > plan.limits.questionsPerQuiz) {
     return Response.json(
       {
