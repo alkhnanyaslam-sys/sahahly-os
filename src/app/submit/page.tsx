@@ -63,6 +63,29 @@ function formatSize(bytes: number): string {
  * 700 كيلوبايت. الحدود دي متعمّدة: الضغط الزيادة بيوكل الإشارة السالبة والأقواس
  * في خط اليد، والتصحيح بيتأثر بيهم أكتر من أي مكسب في الحجم.
  */
+/** أقصى عدد صفحات لملف PDF واحد — نفس الحد اللي على السيرفر (MAX_PAGES في pdf-to-images). */
+const MAX_PDF_PAGES = 20;
+
+/**
+ * بنقرا عدد صفحات الـPDF في المتصفح قبل الرفع، عشان الملف الكبير يترفض فورًا
+ * من غير ما يستهلك رفع ولا استنى السيرفر.
+ * لو الحساب فشل لأي سبب، بنرجّع null وبنسيبه يعدّي — السيرفر لسه بيحرس الحد.
+ */
+async function pdfPageCount(file: File): Promise<number | null> {
+  try {
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const settings = pdfjs as unknown as { GlobalWorkerOptions: { workerSrc: string } };
+    settings.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+    const data = new Uint8Array(await file.arrayBuffer());
+    const doc = await pdfjs.getDocument({ data }).promise;
+    const pages = doc.numPages;
+    await (doc as unknown as { destroy: () => Promise<void> }).destroy();
+    return pages;
+  } catch {
+    return null;
+  }
+}
+
 const COMPRESS_ABOVE_BYTES = 900 * 1024;
 const TARGET_BYTES = 700 * 1024;
 const MAX_DIMENSION = 2400;
@@ -169,7 +192,7 @@ export default function SubmitPage() {
     }
   }
 
-  function handleFilesChange(event: ChangeEvent<HTMLInputElement>) {
+  async function handleFilesChange(event: ChangeEvent<HTMLInputElement>) {
     setError(null);
     const picked = Array.from(event.target.files ?? []);
     event.target.value = "";
@@ -185,6 +208,16 @@ export default function SubmitPage() {
     if (tooBig) {
       setError(`الملف "${tooBig.name}" أكبر من 10 ميجابايت.`);
       return;
+    }
+
+    for (const pdf of picked.filter((file) => file.type === "application/pdf")) {
+      const pages = await pdfPageCount(pdf);
+      if (pages !== null && pages > MAX_PDF_PAGES) {
+        setError(
+          `الملف "${pdf.name}" فيه ${pages} صفحة، وأقصى حد ${MAX_PDF_PAGES} صفحة للورقة الواحدة. قسّمه لملفين وارفعهما.`
+        );
+        return;
+      }
     }
 
     const merged = [...files, ...picked];
