@@ -17,6 +17,8 @@ interface AvailableAssessment {
   type: "homework" | "quiz" | "mock_exam";
   total_marks: number;
   deadline: string | null;
+  /** mcq_essay معناها إن فيه سؤال مقالي بيتكتب هنا، مش على الورق. */
+  answer_mode?: "mcq" | "mcq_essay";
 }
 
 interface StudentInfo {
@@ -147,6 +149,10 @@ export default function SubmitPage() {
   const [assessments, setAssessments] = useState<AvailableAssessment[]>([]);
   const [results, setResults] = useState<StudentResult[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
+  const [essayAnswer, setEssayAnswer] = useState<string>("");
+  // الامتحان اللي فيه مقالي: الطالب بيكتب إجابته هنا على الكيبورد، مش على الورق.
+  const selectedNeedsEssay =
+    assessments.find((item) => item.id === selectedId)?.answer_mode === "mcq_essay";
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -254,6 +260,10 @@ export default function SubmitPage() {
       setError("زوّد صورة أو ملف PDF واحد على الأقل.");
       return;
     }
+    if (selectedNeedsEssay && essayAnswer.trim().length < 10) {
+      setError("اكتب إجابتك على السؤال المقالي الأول (10 حروف على الأقل).");
+      return;
+    }
 
     setUploading(true);
     setProgress(0);
@@ -310,6 +320,7 @@ export default function SubmitPage() {
           student_code: studentCode,
           assessment_id: selectedId,
           file_paths: uploads.map((upload) => upload.path),
+          essay_answer: selectedNeedsEssay ? essayAnswer.trim() : null,
         }),
       });
       const createBody = (await createResponse.json().catch(() => ({}))) as {
@@ -479,6 +490,9 @@ export default function SubmitPage() {
                           <span className="block font-semibold text-ink">{assessment.title}</span>
                           <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                             <span className="badge-sky">{TYPE_LABELS[assessment.type]}</span>
+                            {assessment.answer_mode === "mcq_essay" ? (
+                              <span className="badge-warning">فيه سؤال مقالي</span>
+                            ) : null}
                             <span>الدرجة: {assessment.total_marks}</span>
                             {assessment.deadline ? (
                               <span>آخر موعد: {formatDateTimeAr(assessment.deadline)}</span>
@@ -491,6 +505,26 @@ export default function SubmitPage() {
                     })}
                   </div>
                 </fieldset>
+
+                {selectedNeedsEssay ? (
+                  <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-3">
+                    <label htmlFor="essay-answer" className="label">
+                      إجابة السؤال المقالي
+                    </label>
+                    <p className="mb-2 text-xs leading-6 text-ink-muted">
+                      اكتب إجابتك هنا على الكيبورد. الإجابة بتوصل للمدرس يصححها بنفسه، ومفيش تصحيح آلي للمقالي.
+                    </p>
+                    <textarea
+                      id="essay-answer"
+                      value={essayAnswer}
+                      onChange={(event) => setEssayAnswer(event.target.value)}
+                      rows={6}
+                      disabled={uploading}
+                      placeholder="اكتب إجابتك بالتفصيل، زي ما هتكتبها في الورقة."
+                      className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm leading-8 text-ink"
+                    />
+                  </div>
+                ) : null}
 
                 <div>
                   <span className="label">صور الحل أو ملف PDF</span>

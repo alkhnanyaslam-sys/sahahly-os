@@ -45,6 +45,8 @@ interface GradingWorkspaceProps {
   aiScore: number | null;
   finalScore: number | null;
   feedbackSummary: string | null;
+  /** إجابة السؤال المقالي اللي الطالب كتبها على الكيبورد. بتتصحح يدويًا. */
+  essayAnswer?: string | null;
   pages: WorkspacePage[];
   grades: WorkspaceGrade[];
   gradedPdfUrl: string | null;
@@ -104,6 +106,7 @@ export default function GradingWorkspace({
   aiScore,
   finalScore,
   feedbackSummary,
+  essayAnswer,
   pages,
   grades,
   gradedPdfUrl,
@@ -280,6 +283,21 @@ export default function GradingWorkspace({
           </div>
         </div>
       </header>
+
+      {/* السؤال المقالي: الطالب كتبه على الكيبورد، والمدرس بيقراه ويصححه بنفسه.
+          مفيش تصحيح آلي هنا، ومفيش درجة مقترحة للمقالي. */}
+      {essayAnswer ? (
+        <section className="card px-5 py-4" aria-label="إجابة السؤال المقالي">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-ink">إجابة السؤال المقالي</h2>
+            <span className="badge-warning">تصحيح يدوي</span>
+          </div>
+          <p className="mt-2 whitespace-pre-wrap text-sm leading-8 text-ink-soft">{essayAnswer}</p>
+          <p className="mt-2 text-caption leading-6 text-ink-muted">
+            الإجابة دي مكتوبة على الكيبورد، والتصحيح الآلي مابيلمسهاش. الدرجة بتتحدد منك إنت.
+          </p>
+        </section>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* الجزء الأيمن: ورقة الطالب */}

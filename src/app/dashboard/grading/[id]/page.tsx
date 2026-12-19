@@ -36,7 +36,7 @@ export default async function GradingReviewPage({
   const { data: submission } = await admin
     .from("submissions")
     .select(
-      "id, assessment_id, student_id, raw_files_urls, graded_pdf_url, status, ai_score, final_score, ai_feedback_summary"
+      "id, assessment_id, student_id, raw_files_urls, graded_pdf_url, status, ai_score, final_score, ai_feedback_summary, essay_answer"
     )
     .eq("id", idCheck.data)
     .maybeSingle();
@@ -145,6 +145,7 @@ export default async function GradingReviewPage({
         aiScore={submission.ai_score}
         finalScore={submission.final_score}
         feedbackSummary={submission.ai_feedback_summary}
+        essayAnswer={(submission.essay_answer as string | null) ?? null}
         pages={pages}
         grades={grades}
         gradedPdfUrl={gradedPdfUrl}

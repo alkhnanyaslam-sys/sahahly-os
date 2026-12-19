@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   let groupName: string | null = null;
   let assessmentsQuery = admin
     .from("assessments")
-    .select("id, title, type, total_marks, deadline, group_id, created_at")
+    .select("id, title, type, total_marks, deadline, group_id, answer_mode, created_at")
     .eq("teacher_id", student.teacher_id)
     // الأقرب ميعادًا الأول: ده اللي الطالب بيدور عليه.
     .order("deadline", { ascending: true, nullsFirst: false })
@@ -153,6 +153,8 @@ export async function POST(request: Request) {
       type: assessment.type,
       total_marks: assessment.total_marks,
       deadline: assessment.deadline,
+      // الطالب بيعرف من هنا إن الامتحان فيه سؤال مقالي، فتظهر له خانة الكتابة.
+      answer_mode: assessment.answer_mode === "mcq_essay" ? "mcq_essay" : "mcq",
     }));
 
   return Response.json(

@@ -65,7 +65,7 @@ async function buildRubric(assessmentId: string, schemePath: string, totalMarks:
 }
 
 const ASSESSMENT_COLUMNS =
-  "id, group_id, title, type, total_marks, mark_scheme_url, deadline, created_at";
+  "id, group_id, title, type, total_marks, mark_scheme_url, deadline, answer_mode, created_at";
 
 function storagePath(value: unknown, bucket: string): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -153,6 +153,7 @@ export async function POST(request: Request) {
       total_marks: input.total_marks,
       mark_scheme_url: scheme.path,
       deadline: input.deadline ?? null,
+      answer_mode: input.answer_mode,
     })
     .select(ASSESSMENT_COLUMNS)
     .single();
@@ -243,6 +244,7 @@ export async function PATCH(request: Request) {
     total_marks: input.total_marks,
     mark_scheme_url: scheme.path,
     deadline: input.deadline ?? null,
+    answer_mode: input.answer_mode,
   };
   if (schemeChanged && !scheme.path) {
     update.ai_rubric = null;

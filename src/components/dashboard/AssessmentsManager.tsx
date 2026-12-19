@@ -34,6 +34,8 @@ export interface ManagerAssessment {
   mark_scheme_url: string | null;
   has_rubric: boolean;
   deadline: string | null;
+  /** شكل الأسئلة: اختيار من متعدد بس، أو اختيار من متعدد + مقالي. */
+  answer_mode?: "mcq" | "mcq_essay" | null;
   created_at: string;
   submissions_count: number;
 }
@@ -48,6 +50,8 @@ interface AssessmentForm {
   id?: string;
   title: string;
   type: AssessmentType;
+  /** شكل الأسئلة، منفصل عن نوع الواجب (واجب/اختبار/امتحان تجريبي). */
+  answer_mode: "mcq" | "mcq_essay";
   group_id: string;
   total_marks: string;
   /** قيمة حقل datetime-local (بتوقيت القاهرة) أو فارغ. */
@@ -75,9 +79,15 @@ const SCHEME_TYPES: Record<string, string> = {
 };
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
+const ANSWER_MODE_LABELS: Record<"mcq" | "mcq_essay", string> = {
+  mcq: "اختيار من متعدد بس",
+  mcq_essay: "اختيار من متعدد + سؤال مقالي",
+};
+
 const EMPTY_FORM: AssessmentForm = {
   title: "",
   type: "homework",
+  answer_mode: "mcq",
   group_id: "",
   total_marks: "",
   deadline: "",
@@ -203,6 +213,7 @@ export default function AssessmentsManager({
       id: assessment.id,
       title: assessment.title,
       type: assessment.type,
+      answer_mode: assessment.answer_mode === "mcq_essay" ? "mcq_essay" : "mcq",
       group_id: assessment.group_id ?? "",
       total_marks: String(assessment.total_marks),
       deadline: isoToLocalInput(assessment.deadline),
@@ -278,6 +289,7 @@ export default function AssessmentsManager({
           ...(isEdit ? { id: form.id } : {}),
           title: form.title.trim(),
           type: form.type,
+          answer_mode: form.answer_mode,
           group_id: form.group_id || null,
           total_marks: totalMarks,
           mark_scheme_url: schemePath,
@@ -562,6 +574,31 @@ export default function AssessmentsManager({
                   disabled={busy}
                   required
                 />
+              </div>
+              <div>
+                <label htmlFor="assessment-answer-mode" className="label">
+                  شكل الأسئلة
+                </label>
+                <select
+                  id="assessment-answer-mode"
+                  className="input"
+                  value={form.answer_mode}
+                  onChange={(e) =>
+                    setForm({ ...form, answer_mode: e.target.value as "mcq" | "mcq_essay" })
+                  }
+                  disabled={busy}
+                >
+                  {(Object.keys(ANSWER_MODE_LABELS) as ("mcq" | "mcq_essay")[]).map((mode) => (
+                    <option key={mode} value={mode}>
+                      {ANSWER_MODE_LABELS[mode]}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-caption leading-6 text-ink-muted">
+                  {form.answer_mode === "mcq_essay"
+                    ? "الطالب هيشوف خانة يكتب فيها إجابة السؤال المقالي على الكيبورد وقت التسليم، والإجابة بتوصلك لتصححها بنفسك — مفيش تصحيح آلي للمقالي."
+                    : "الطالب هيسلّم اختيار من متعدد بس."}
+                </p>
               </div>
             </div>
 

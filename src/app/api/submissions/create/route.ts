@@ -35,7 +35,8 @@ export async function POST(request: Request) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
   }
 
-  const { student_code, assessment_id, file_paths } = parsed.data;
+  const { student_code, assessment_id, file_paths, essay_answer } = parsed.data;
+  const essayAnswer = (essay_answer ?? "").trim() || null;
   const admin = createAdminClient();
 
   const { data: student, error: studentError } = await admin
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
 
   const { data: assessment, error: assessmentError } = await admin
     .from("assessments")
-    .select("id, teacher_id, group_id, deadline, mark_scheme_url")
+    .select("id, teacher_id, group_id, deadline, mark_scheme_url, answer_mode")
     .eq("id", assessment_id)
     .maybeSingle();
 
@@ -95,6 +96,17 @@ export async function POST(request: Request) {
       { status: 403 }
     );
   }
+
+  // السؤال المقالي: لو الامتحان فيه مقالي، الإجابة المكتوبة شرط. ولو مش فيه،
+  // أي نص جاي من الطالب بيتشال — السؤال اللي مش في الامتحان مش بيتخزن.
+  const mode = assessment.answer_mode === "mcq_essay" ? "mcq_essay" : "mcq";
+  if (mode === "mcq_essay" && (!essayAnswer || essayAnswer.length < 10)) {
+    return Response.json(
+      { error: "الامتحان ده فيه سؤال مقالي، واكتب إجابتك قبل التسليم." },
+      { status: 400 }
+    );
+  }
+  const essayForRow = mode === "mcq_essay" ? essayAnswer : null;
 
   // ممنوع تسليم على واجب من غير نموذج إجابة: مفيش تصحيح آلي بلا نموذج.
   if (!assessment.mark_scheme_url) {
@@ -270,6 +282,7 @@ export async function POST(request: Request) {
       assessment_id,
       student_id: student.id,
       raw_files_urls: finalPaths,
+      essay_answer: essayForRow,
       status: "pending_ai",
     })
     .select("id")

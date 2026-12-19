@@ -41,6 +41,8 @@ export const createSubmissionSchema = z.object({
     .array(z.string().min(1).max(512))
     .min(1, "لازم ترفع صورة واحدة على الأقل.")
     .max(20, "الحد الأقصى 20 ملفًا لكل تسليم."),
+  /** إجابة السؤال المقالي المكتوبة على الكيبورد. بتتخزن للمدرس، مش للتصحيح الآلي. */
+  essay_answer: z.string().trim().max(8000).nullable().optional(),
 });
 
 export type CreateSubmissionInput = z.infer<typeof createSubmissionSchema>;
@@ -185,6 +187,12 @@ export const assessmentSchema = z.object({
   total_marks: z.number().positive("الدرجة الكلية لازم تكون أكبر من صفر."),
   mark_scheme_url: z.string().max(512).nullable().optional(),
   deadline: z.string().datetime({ offset: true }).nullable().optional(),
+  /**
+   * شكل الامتحان: اختيار من متعدد بس، أو اختيار من متعدد + سؤال مقالي.
+   * المقالي بيتكتب على الكيبورد وقت التسليم، بيتخزن للمدرس يصححه،
+   * وعمره ما بيتصحح آليًا.
+   */
+  answer_mode: z.enum(["mcq", "mcq_essay"]).optional().default("mcq"),
 });
 
 export type AssessmentInput = z.infer<typeof assessmentSchema>;
