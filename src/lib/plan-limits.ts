@@ -50,3 +50,44 @@ export function dailyGradingLimit(plan: string | null | undefined): number | nul
 export function limitLabel(value: number | null, unit: string): string {
   return value === null ? `عدد ${unit} غير محدود` : `حتى ${value.toLocaleString("en-US")} ${unit}`;
 }
+
+
+/* ============================ باقات الطالب ============================ */
+
+export type StudentPlanId = "free" | "smart" | "camp";
+
+export interface StudentLimits {
+  /** أقصى عدد صفحات لملف PDF واحد. */
+  pdfPagesPerFile: number;
+  /** أقصى عدد ملفات PDF في الشهر. */
+  filesPerMonth: number;
+  /** أقصى عدد كويزات في الشهر. */
+  quizzesPerMonth: number;
+  /** أقصى عدد أسئلة في الكويز الواحد. */
+  questionsPerQuiz: number;
+}
+
+/**
+ * أرقام باقات الطالب، مطابقة حرفيًا للي مكتوب على صفحة الأسعار.
+ * الصفحة بتقرا من هنا والسيرفر بيفرض من هنا، فمستحيل يختلفوا.
+ */
+export const STUDENT_LIMITS: Record<StudentPlanId, StudentLimits> = {
+  free: { pdfPagesPerFile: 2, filesPerMonth: 8, quizzesPerMonth: 3, questionsPerQuiz: 10 },
+  smart: { pdfPagesPerFile: 20, filesPerMonth: 8, quizzesPerMonth: 15, questionsPerQuiz: 10 },
+  camp: { pdfPagesPerFile: 40, filesPerMonth: 20, quizzesPerMonth: 40, questionsPerQuiz: 15 },
+};
+
+export const STUDENT_PLAN_LABELS: Record<StudentPlanId, string> = {
+  free: "الباقة المجانية",
+  smart: "المذكرة الذكية",
+  camp: "معسكر التفوق",
+};
+
+export function normalizeStudentPlan(raw: string | null | undefined): StudentPlanId {
+  if (raw === "smart" || raw === "camp") return raw;
+  return "free";
+}
+
+export function studentLimitsFor(plan: string | null | undefined): StudentLimits {
+  return STUDENT_LIMITS[normalizeStudentPlan(plan)];
+}

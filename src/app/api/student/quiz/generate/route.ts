@@ -6,6 +6,7 @@ import { verifyQuizQuestions } from "@/lib/quiz-verify";
 import { trialState } from "@/lib/student-trial";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
+import { studentPlanFor } from "@/lib/student-plan";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -99,6 +100,35 @@ export async function POST(request: Request) {
   if ((count ?? 0) >= DAILY_LIMIT) {
     return Response.json(
       { error: `وصلت للحد اليومي (${DAILY_LIMIT} كويزات). عُد غدًا.` },
+      { status: 429 }
+    );
+  }
+
+  // حدود الباقة: عدد أسئلة الكويز، وعدد الكويزات في الشهر.
+  const plan = await studentPlanFor(student.userId);
+  if (input.num_questions > plan.limits.questionsPerQuiz) {
+    return Response.json(
+      {
+        error: `${plan.label} بتسمح بـ${plan.limits.questionsPerQuiz} سؤال في الكويز. قلّل عدد الأسئلة أو رقّي باقتك من صفحة الاشتراك.`,
+      },
+      { status: 422 }
+    );
+  }
+
+  const monthStart = new Date();
+  monthStart.setUTCDate(1);
+  monthStart.setUTCHours(0, 0, 0, 0);
+  const { count: monthQuizzes } = await admin
+    .from("quiz_sessions")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", student.userId)
+    .gte("created_at", monthStart.toISOString());
+
+  if ((monthQuizzes ?? 0) >= plan.limits.quizzesPerMonth) {
+    return Response.json(
+      {
+        error: `وصلت لحد ${plan.label}: ${plan.limits.quizzesPerMonth} كويز في الشهر، وعملت ${monthQuizzes} خلاص. الكويزات بتتجدد أول الشهر الجاي.`,
+      },
       { status: 429 }
     );
   }

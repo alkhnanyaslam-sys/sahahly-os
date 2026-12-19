@@ -8,6 +8,7 @@ import MaterialUpload from "@/components/students/MaterialUpload";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
 import StudentBell from "@/components/student/StudentBell";
+import { studentPlanFor } from "@/lib/student-plan";
 
 export const metadata: Metadata = { title: "موادي" };
 export const dynamic = "force-dynamic";
@@ -22,6 +23,16 @@ const STATE_LABELS: Record<string, { label: string; className: string }> = {
 export default async function MaterialPage() {
   const student = await requireStudent();
   const admin = createAdminClient();
+
+  const plan = await studentPlanFor(student.userId);
+  const monthStart = new Date();
+  monthStart.setUTCDate(1);
+  monthStart.setUTCHours(0, 0, 0, 0);
+  const { count: monthFiles } = await admin
+    .from("student_materials")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", student.userId)
+    .gte("created_at", monthStart.toISOString());
 
   const { data } = await admin
     .from("student_materials")
@@ -74,10 +85,14 @@ export default async function MaterialPage() {
           ملف جديد
         </h2>
         <p className="mt-1 text-xs leading-6 text-ink-soft">
-          حد 15 ميجابايت، و3 ملفات في اليوم.
+          حد 15 ميجابايت للملف، وحتى {toArabicDigits(plan.limits.pdfPagesPerFile)} صفحة للملف الواحد على{" "}
+          {plan.label}.
+        </p>
+        <p className="mt-1 text-xs font-semibold text-sky-900">
+          ملفاتك الشهر ده: {toArabicDigits(monthFiles ?? 0)} من {toArabicDigits(plan.limits.filesPerMonth)}.
         </p>
         <div className="mt-3">
-          <MaterialUpload />
+          <MaterialUpload pageCap={plan.limits.pdfPagesPerFile} planLabel={plan.label} />
         </div>
       </section>
 

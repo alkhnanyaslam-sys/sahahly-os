@@ -4,6 +4,8 @@ import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth"
 import { allowRequest } from "@/lib/rate-limit";
 import { readMaterialPdf } from "@/lib/gemini";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
+import { studentPlanFor } from "@/lib/student-plan";
+import { countPdfPages, pdfPageCapMessage } from "@/lib/pdf-pages";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -81,6 +83,35 @@ export async function POST(request: Request) {
         reason: "الملف ده اترفع قبل كده، فبنستخدم النسخة الموجودة بدل ما نعالجه تاني.",
       },
       { status: 200 }
+    );
+  }
+
+  // حدود الباقة: عدد صفحات الملف الواحد، وعدد الملفات في الشهر.
+  // بتتفرض هنا على السيرفر مش في الشاشة بس.
+  const plan = await studentPlanFor(student.userId);
+  const pages = await countPdfPages(file);
+  if (pages !== null && pages > plan.limits.pdfPagesPerFile) {
+    return Response.json(
+      { error: pdfPageCapMessage(pages, plan.limits.pdfPagesPerFile, plan.label) },
+      { status: 413 }
+    );
+  }
+
+  const monthStart = new Date();
+  monthStart.setUTCDate(1);
+  monthStart.setUTCHours(0, 0, 0, 0);
+  const { count: monthFiles } = await admin
+    .from("student_materials")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", student.userId)
+    .gte("created_at", monthStart.toISOString());
+
+  if ((monthFiles ?? 0) >= plan.limits.filesPerMonth) {
+    return Response.json(
+      {
+        error: `وصلت لحد ${plan.label}: ${plan.limits.filesPerMonth} ملفات في الشهر، ورفعت ${monthFiles} خلاص. الملفات بترجع تتجدد أول الشهر الجاي، ولو محتاج أكتر من كده ابعت للمدرس يرفعلك الباقة.`,
+      },
+      { status: 429 }
     );
   }
 

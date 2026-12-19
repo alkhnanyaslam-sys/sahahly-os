@@ -47,6 +47,7 @@ export async function countPdfPages(file: File): Promise<number | null> {
 }
 
 /** رسالة الرفض الموحّدة لملف أكبر من السقف. */
-export function pdfPageCapMessage(pages: number): string {
-  return `الملف ده فيه ${pages} صفحة، وأقصى عدد صفحات للملف الواحد ${PDF_PAGE_CAP} صفحة. قسّمه أو اختار الملف الصح.`;
+export function pdfPageCapMessage(pages: number, cap = PDF_PAGE_CAP, planLabel?: string): string {
+  const plan = planLabel ? ` على ${planLabel}` : "";
+  return `الملف ده فيه ${pages} صفحة، وأقصى عدد صفحات للملف الواحد${plan} ${cap} صفحة. قسّمه أو اختار ملف أصغر.`;
 }

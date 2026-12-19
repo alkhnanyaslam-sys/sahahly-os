@@ -21,7 +21,7 @@ const DIFFICULTIES = [
   { value: "hard", label: "صعب", hint: "مستويات عليا" },
 ] as const;
 
-const COUNTS = [5, 10, 15, 20];
+const ALL_COUNTS = [5, 10, 15, 20];
 const TIMES = [5, 10, 15, 20, 30, 45, 60];
 
 export default function NewQuizPage() {
@@ -33,9 +33,36 @@ export default function NewQuizPage() {
   const [topic, setTopic] = useState("");
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
   const [count, setCount] = useState(10);
+  const [planLabel, setPlanLabel] = useState<string | null>(null);
+  const [counts, setCounts] = useState<number[]>(ALL_COUNTS);
   const [minutes, setMinutes] = useState(15);
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const response = await fetch("/api/student/plan");
+        if (!response.ok) return;
+        const body = (await response.json()) as {
+          label?: string;
+          limits?: { questionsPerQuiz?: number };
+        };
+        const cap = body.limits?.questionsPerQuiz;
+        if (!alive || !cap) return;
+        setPlanLabel(body.label ?? null);
+        const allowed = ALL_COUNTS.filter((n) => n <= cap);
+        setCounts(allowed);
+        setCount((current) => (allowed.includes(current) ? current : allowed[allowed.length - 1] ?? 5));
+      } catch {
+        // الشاشة بتشتغل بقائمة الأسئلة الافتراضية، والسيرفر بيفرض الحد على أي حال.
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -211,12 +238,15 @@ export default function NewQuizPage() {
                   value={count}
                   onChange={(e) => setCount(Number(e.target.value))}
                 >
-                  {COUNTS.map((n) => (
+                  {counts.map((n) => (
                     <option key={n} value={n}>
                       {countPhrase(n, QUESTIONS)}
                     </option>
                   ))}
                 </select>
+                {planLabel ? (
+                  <p className="mt-1 text-xs text-ink-muted">باقتك: {planLabel}</p>
+                ) : null}
               </div>
               <div>
                 <label htmlFor="quiz-time" className="label">
