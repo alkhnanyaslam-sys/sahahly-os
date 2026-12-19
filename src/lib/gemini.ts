@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { modulePrompt } from "@/lib/prompts/modules";
+import { gateExamHeader, headerGateNote } from "@/lib/exam-header-gate";
 import { z } from "zod";
 import type { AiRubric, BoundingBox } from "@/types/database";
 import { dedupeSummaryLists } from "@/lib/summary-ground";
@@ -649,7 +650,21 @@ export async function generateParallelExams(
 
   const parsed = parseJson(response.text, generatedExamsSchema);
 
-  const verified = await verifyGeneratedExams(parsed, {
+  // بوابة الترويسة: أي اسم مدرسة أو تاريخ أو صف مش موجود في النص الأصلي بيتشال.
+  // لو المصدر صورة من غير نص مستخرج، مفيش حاجة نقارن بيها: البوابة بتقف
+  // بدل ما تفضّي ترويسة صحيحة. (الامتحان النصي هو اللي بيتحرس.)
+  const canGate = Boolean(input.sourceText?.trim());
+  const { header: gatedHeader, gate } = canGate
+    ? gateExamHeader(parsed.header, input.sourceText)
+    : { header: parsed.header, gate: { removed: [], removedLines: [] } };
+  const gateNote = headerGateNote(gate);
+  const parsedWithGate = {
+    ...parsed,
+    header: gatedHeader,
+    coverage_note: [parsed.coverage_note, gateNote].filter(Boolean).join(" "),
+  };
+
+  const verified = await verifyGeneratedExams(parsedWithGate, {
     sourceText: input.sourceText,
     sourceFile: input.sourceFile,
     subject: input.subject,
