@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, PlayCircle, RotateCcw, Sunrise, Tent, Wallet } from "lucide-react";
+import { BookOpen, FileText, PlayCircle, RotateCcw, Sunrise, Tent, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SECTION_PALETTE } from "@/config/palette";
 
@@ -38,7 +38,14 @@ export const STUDENT_SECTIONS = [
     color: SECTION_PALETTE.violet },
   { href: "/student/exam-round", label: "جولة امتحان", art: "/brand/sections/quiz.svg", hint: "أسئلة من البنك", icon: PlayCircle,
     color: SECTION_PALETTE.emerald },
+  // المكتبة مش سابع صندوق في الشبكة: الشبكة تسعة متوازنين، فالمكتبة بتظهر في
+  // الشريط الرفيع وكارت جوّه «موادي»، والمكان اللي الطالب بيدوّر فيه على كتاب.
+  { href: "/library", label: "مكتبة الوزارة", art: "/brand/sections/materials.svg", hint: "كتب الوزارة", icon: BookOpen,
+    color: SECTION_PALETTE.cyan, barOnly: true },
 ] as const;
+
+/** الأقسام اللي بتظهر كصناديق في الشبكة (المكتبة شريط بس). */
+export const GRID_SECTIONS = STUDENT_SECTIONS.filter((section) => !("barOnly" in section && section.barOnly));
 
 /**
  * مولّد الملخصات جوّه «موادي» مش صندوق سابع: الستة متوازنين في الشبكة،

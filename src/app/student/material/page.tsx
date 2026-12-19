@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileText, Sparkles, Upload } from "lucide-react";
+import { BookOpen, FileText, Sparkles, Upload } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
@@ -60,6 +60,19 @@ export default async function MaterialPage() {
       </header>
 
       <StudentSections variant="bar" />
+
+      <section className="mt-5 rounded-card border border-line bg-white p-5">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+          <BookOpen size={16} className="text-sky-700" aria-hidden="true" />
+          كتب الوزارة
+        </h2>
+        <p className="mt-1 text-xs leading-6 text-ink-soft">
+          كتابك المدرسي الرسمي لمرحلتك وصفّك، بيفتح من موقع الوزارة نفسه.
+        </p>
+        <Link href="/library" className="btn-secondary mt-3 inline-flex px-4 py-2">
+          افتح المكتبة
+        </Link>
+      </section>
 
       <section className="mt-5 rounded-card border border-line bg-white p-5">
         <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
