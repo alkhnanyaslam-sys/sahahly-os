@@ -68,9 +68,18 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   let score = 0;
   const wrong: StoredQuestion[] = [];
 
-  for (const question of questions) {
+  // السؤال اللي مالوش مفتاح (أسئلة الوزارة المنقولة زي ما هي) مينفعش يتحسب
+  // غلط: مفيش إجابة صح نصحح عليها. بيتحسب «مكتوب ومستني تصحيح» بدل ما
+  // الطالب يتقاله غلط في سؤال هو جاوبه صح، ويتسجل في جدول المراجعة بلا سبب.
+  const isAutoScored = (question: StoredQuestion) =>
+    question.correct_index !== null && (question.format ?? "mcq") === "mcq";
+
+  const graded = questions.filter(isAutoScored);
+  const written = questions.filter((question) => !isAutoScored(question));
+
+  for (const question of graded) {
     const chosen = answers[String(question.id)];
-    if (question.correct_index !== null && chosen === question.correct_index) score += 1;
+    if (chosen === question.correct_index) score += 1;
     else wrong.push(question);
   }
 
@@ -117,5 +126,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     }
   }
 
-  return Response.json({ ok: true, score, total: questions.length, wrong: wrong.length });
+  return Response.json({
+    ok: true,
+    score,
+    total: graded.length,
+    wrong: wrong.length,
+    written: written.length,
+  });
 }

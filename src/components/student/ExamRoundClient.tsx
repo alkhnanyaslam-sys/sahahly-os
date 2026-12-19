@@ -23,7 +23,7 @@ export default function ExamRoundClient({
   const [subject, setSubject] = useState(subjects[0]?.subject ?? "");
   const [round, setRound] = useState<{ id: string; questions: Question[] } | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [result, setResult] = useState<{ score: number; total: number; wrong: number } | null>(null);
+  const [result, setResult] = useState<{ score: number; total: number; wrong: number; written: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,13 +64,13 @@ export default function ExamRoundClient({
         body: JSON.stringify({ answers }),
       });
       const body = (await response.json().catch(() => null)) as
-        | { error?: string; score?: number; total?: number; wrong?: number }
+        | { error?: string; score?: number; total?: number; wrong?: number; written?: number }
         | null;
       if (!response.ok) {
         setError(body?.error ?? "مقدرناش نسلّم الجولة.");
         return;
       }
-      setResult({ score: body?.score ?? 0, total: body?.total ?? 0, wrong: body?.wrong ?? 0 });
+      setResult({ score: body?.score ?? 0, total: body?.total ?? 0, wrong: body?.wrong ?? 0, written: body?.written ?? 0 });
       setRound(null);
     } catch {
       setError("مفيش اتصال. جرّب تاني.");
@@ -91,9 +91,16 @@ export default function ExamRoundClient({
       {result ? (
         <div className="rounded-card border border-line bg-white p-5">
           <p className="text-sm font-bold text-ink">
-            نتيجتك: {toArabicDigits(result.score)} من {toArabicDigits(result.total)}
+            {result.total > 0
+              ? `نتيجتك: ${toArabicDigits(result.score)} من ${toArabicDigits(result.total)}`
+              : "الأسئلة دي كلها مكتوبة، ومستنية تصحيح."}
           </p>
           <p className="mt-1 text-xs leading-6 text-ink-soft">
+            {result.written > 0 ? (
+              <span className="mt-2 block text-xs font-semibold text-owner-body">
+                و{toArabicDigits(result.written)} سؤال مكتوب مستني تصحيح، مش محسوب في الدرجة.
+              </span>
+            ) : null}
             {result.wrong > 0
               ? `${toArabicDigits(result.wrong)} سؤال غلط راحوا لجدول المراجعة، وهيرجعوا لك على التباعد.`
               : "كل الأسئلة صح. جرّب مادة تانية أو مستوى أصعب."}
