@@ -51,8 +51,13 @@ export default function ReviewWeekClient({ days }: { days: { day: number; label:
     }
   }
 
+  const doneNow = state.reduce((sum, day) => sum + day.sections.filter((s) => s.done).length, 0);
+
   return (
     <div className="space-y-3">
+      <p className="text-xs font-semibold text-ink-muted">
+        خلّصت {toArabicDigits(doneNow)} قسم من {toArabicDigits(state.reduce((sum, day) => sum + day.sections.length, 0))}
+      </p>
       {error ? (
         <p role="alert" className="rounded-lg bg-danger-50 px-3 py-2 text-xs leading-6 text-danger-700">
           {error}

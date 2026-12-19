@@ -43,7 +43,7 @@ export default async function ReviewWeekPage() {
         <p className="mt-2 text-xs font-semibold text-ink-muted">
           باقتك: {plan.label} · الأقسام الظاهرة: {toArabicDigits(week.visibleSections)}
           {week.cap === null ? " · بلا حد" : ` من ${toArabicDigits(week.cap)} كحد أقصى`}
-          {" · "}تم: {toArabicDigits(doneCount)}
+
         </p>
       </header>
 
