@@ -127,7 +127,7 @@ export default function Footer() {
           مفيش فلتر ولا تلوين ولا تكبير فوق المصدر.
         */}
         <div className="mt-12 border-t border-line pt-8">
-          <ul className="flex flex-wrap items-end gap-x-6 gap-y-6">
+          <ul className="mx-auto grid max-w-md grid-cols-2 items-end justify-items-center gap-x-6 gap-y-8 sm:flex sm:max-w-none sm:flex-wrap sm:items-end sm:justify-center">
             {CONTENT_REFERENCES.map((ref) => (
               <li key={ref.name} className="flex flex-col items-center text-center">
                 {ref.emblem ? (
@@ -136,7 +136,7 @@ export default function Footer() {
                     alt={ref.name}
                     width={140}
                     height={140}
-                    className="block h-[120px] w-[120px] object-contain sm:h-[140px] sm:w-[140px]"
+                    className="block h-[104px] w-[104px] object-contain sm:h-[140px] sm:w-[140px]"
                   />
                 ) : (
                   <span className="flex h-[56px] w-[56px] items-center justify-center rounded-lg bg-white p-1.5">
@@ -157,15 +157,14 @@ export default function Footer() {
               </li>
             ))}
           </ul>
-          <p className="mt-6 text-sm font-extrabold text-ink">وزارة التربية والتعليم المصرية</p>
-          <p className="mt-3 max-w-[24rem] text-[0.95rem] font-semibold leading-8 text-ink-soft [text-wrap:balance]">
+          <p className="mx-auto mt-8 max-w-[24rem] text-center text-[0.95rem] font-semibold leading-8 text-ink-soft [text-wrap:balance]">
             الامتحانات والشرح والملخصات من مناهج وزارة التربية والتعليم المصرية
           </p>
-          <p className="mt-3 max-w-[34rem] text-[11px] leading-6 text-ink-muted">
+          <p className="mx-auto mt-3 max-w-[34rem] text-center text-[11px] leading-6 text-ink-muted">
             المنصة نظام مستقل لإدارة العملية التعليمية، وتعتمد في بنوك أسئلتها ومواصفاتها على المقررات
             والمراجع الرسمية المعتمدة في جمهورية مصر العربية.
           </p>
-          <p className="mt-4 text-xs leading-6 text-ink-muted">
+          <p className="mt-4 text-center text-xs leading-6 text-ink-muted">
             الدعم والشكاوي:{" "}
             <a
               href="mailto:nazmleyy.os@gmail.com?subject=%D8%A7%D9%84%D8%AF%D8%B9%D9%85%20%D9%88%D8%A7%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%8A"
