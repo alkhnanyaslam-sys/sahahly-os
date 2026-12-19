@@ -32,6 +32,10 @@ export default function VerifyEmailStep({
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [showFix, setShowFix] = useState(false);
+  const [fixedEmail, setFixedEmail] = useState("");
+  const [fixing, setFixing] = useState(false);
+  const [shownEmail, setShownEmail] = useState(email);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -112,12 +116,48 @@ export default function VerifyEmailStep({
     }
   }
 
+  /** الإيميل غلط: بنغيّره على نفس الحساب ونبعت كود جديد على العنوان الصح. */
+  async function fixEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setInfo(null);
+    if (!/^\S+@\S+\.\S+$/.test(fixedEmail.trim())) {
+      setError("الإيميل مش مظبوط.");
+      return;
+    }
+    setFixing(true);
+    try {
+      const response = await fetch("/api/auth/correct-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, email: fixedEmail.trim() }),
+      });
+      const body = (await response.json().catch(() => ({}))) as { error?: string; email?: string };
+      if (!response.ok) {
+        setError(body.error ?? "مقدرناش نغيّر الإيميل. جرّب تاني.");
+        setFixing(false);
+        return;
+      }
+      setShownEmail(body.email ?? fixedEmail.trim());
+      setShowFix(false);
+      setCooldown(60);
+      setInfo("غيّرنا الإيميل وبعتنا كود جديد عليه.");
+    } catch {
+      setError("مفيش اتصال. جرّب تاني.");
+    } finally {
+      setFixing(false);
+    }
+  }
+
   return (
     <div className="mt-7">
       <div className="flex items-start gap-3 rounded-lg border border-sky-100 bg-sky-50 px-4 py-3">
         <MailCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-sky-700" />
         <div className="text-sm leading-7 text-ink-soft">
           <p className="font-semibold text-ink">بعتنا كود 6 أرقام على بريدك</p>
+          <p dir="ltr" className="font-latin text-xs font-semibold text-sky-800">
+            {shownEmail}
+          </p>
           <p dir="ltr" className="text-left font-medium text-ink">{email}</p>
           <p>الحساب مش هيفتح غير لما تدخل الكود.</p>
         </div>
@@ -180,6 +220,39 @@ export default function VerifyEmailStep({
         >
           {cooldown > 0 ? `ابعت كود جديد بعد ${cooldown} ثانية` : resending ? "بنبعت…" : "ابعت كود جديد"}
         </button>
+
+        {/*
+          الإيميل الغلط بيسيب الحساب عالق للأبد: الكود بيروح لعنوان مش موجود.
+          فالطريق ده بيسمح بتصحيح العنوان على نفس الحساب بدل ما يتقاله بص في بريدك.
+        */}
+        {showFix ? (
+          <form onSubmit={fixEmail} className="space-y-2 rounded-lg border border-line bg-surface-muted p-3">
+            <label htmlFor="fixed-email" className="text-xs font-semibold text-ink-soft">
+              اكتب الإيميل الصح
+            </label>
+            <input
+              id="fixed-email"
+              type="email"
+              dir="ltr"
+              className="input text-left"
+              value={fixedEmail}
+              onChange={(e) => setFixedEmail(e.target.value)}
+              disabled={fixing}
+              autoComplete="email"
+            />
+            <button type="submit" className="btn-secondary w-full py-2" disabled={fixing}>
+              {fixing ? "بنغيّر…" : "غيّر الإيميل وابعت كود جديد"}
+            </button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowFix(true)}
+            className="link-quiet mx-auto block text-xs"
+          >
+            الإيميل غلط؟ صحّحه
+          </button>
+        )}
       </form>
     </div>
   );
