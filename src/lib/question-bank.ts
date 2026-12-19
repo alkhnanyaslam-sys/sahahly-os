@@ -82,7 +82,12 @@ export async function drawQuestions(
   let query = admin
     .from("question_bank")
     .select("id, subject, stage, year, topic, level, format, question, options, correct_index, model_answer, scoring_points, explanation")
-    .eq("subject", input.subject);
+    .eq("subject", input.subject)
+    // الجولة المصححة بتسحب بس السؤال اللي ليه مفتاح متحقق. أسئلة الوزارة
+    // المنقولة زي ما هي مالهاش مفتاح مطبوع، فمكانها «تدريب على أسئلة
+    // الوزارة» مش جولة مصححة — الطالب مايتقالهوش غلط في سؤال بلا مفتاح.
+    .not("correct_index", "is", null)
+    .eq("format", "mcq");
   if (input.level) query = query.eq("level", input.level);
   if (input.stage) query = query.eq("stage", input.stage);
   if (input.year) query = query.eq("year", input.year);
