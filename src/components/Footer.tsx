@@ -147,7 +147,7 @@ export default function Footer() {
                     className="h-16 w-16 object-contain"
                   />
                 </span>
-                <p className="mt-2 max-w-[11rem] text-[13px] font-bold leading-6 text-ink">{ref.name}</p>
+                <p className="mt-2 min-h-[3rem] max-w-[11rem] text-[13px] font-bold leading-6 text-ink">{ref.name}</p>
                 <p className="mt-1 max-w-[11rem] text-xs leading-6 text-ink-muted">{ref.caption}</p>
               </li>
             ))}
