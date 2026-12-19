@@ -35,6 +35,8 @@ export interface FailoverInput {
   /** التحقق الفعلي من شكل الرد. الرد اللي مايعدّيش التحقق بيتعامل كفشل. */
   validate?: (text: string) => void;
   maxTokens?: number;
+  /** سقف زمني كلي للتحويل بين المزوّدين، بالمللي ثانية. */
+  totalBudgetMs?: number;
   /** محاولات جوجل اللي فشلت قبل ما نوصل هنا، عشان السجل يبقى كامل. */
   attempts?: AttemptRecord[];
 }
@@ -60,13 +62,14 @@ const USER_AGENT =
 const GROQ_CHAIN = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "allam-2-7b"];
 
 /**
- * سلسلة OpenRouter. الموديلات المجانية عندهم كتير منها بيرجع 429 من المزوّد
- * اللي وراه، فالسلسلة دي مبنية على اللي رد فعلًا في القياس: flint (نسختين)
- * ثم nemotron-super-vl ثم lfm.
+ * سلسلة OpenRouter: آخر حل فقط، مش مزوّد مساوي للتاني.
+ *
+ * السبب مقيس: على نفس الطلب العربي، nemotron رد في 12-14 ثانية وflint في 62
+ * ثانية. الطالب اللي مستني دقيقة اتأذى حتى لو الإجابة صح، فflint اتشال من
+ * المسار. كل المحاولة هنا مسقوفة كمان بميزانية الوقت الكلية في
+ * failoverAcrossProviders، فأي موديل بطيء بيتخطى بدل ما يعلّق الشاشة.
  */
 const OPENROUTER_CHAIN = [
-  "recursive/flint-v1.1:free",
-  "~recursive/flint-latest:free",
   "nvidia/nemotron-3.5-super-vl:free",
   "liquid/lfm-3-1.7b:free",
 ];
@@ -268,6 +271,8 @@ async function logRequest(entry: {
 export async function failoverAcrossProviders(input: FailoverInput): Promise<FailoverResult> {
   const attempts: AttemptRecord[] = [...(input.attempts ?? [])];
   const jsonMode = Boolean(input.jsonSchema) || Boolean(input.validate);
+  // الطالب بيستنى على الشاشة: مفيش مزوّد ياخد أكتر من الميزانية دي كلها.
+  const deadlineAt = Date.now() + (input.totalBudgetMs ?? 25000);
   let lastError: unknown = null;
   let lastText = "";
   let lastProvider: { provider: ProviderId; model: string } | null = null;
@@ -283,6 +288,11 @@ export async function failoverAcrossProviders(input: FailoverInput): Promise<Fai
       continue;
     }
     for (const model of entry.chain) {
+      const remaining = deadlineAt - Date.now();
+      if (remaining < 3000) {
+        console.warn(`[ai-router] ${entry.provider} skipped: ${remaining}ms left in the request budget`);
+        break;
+      }
       const startedAt = Date.now();
       const hint = schemaHint(input);
       try {
@@ -296,7 +306,7 @@ export async function failoverAcrossProviders(input: FailoverInput): Promise<Fai
           maxTokens: Math.max(input.maxTokens ?? 0, minTokensFor(entry.provider, model)),
           jsonMode,
           hint,
-          timeoutMs: entry.provider === "openrouter" ? 60000 : 45000,
+          timeoutMs: Math.min(entry.provider === "openrouter" ? 20000 : 25000, remaining),
         });
 
         if (input.validate) {
