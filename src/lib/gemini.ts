@@ -3,6 +3,12 @@ import { z } from "zod";
 import type { AiRubric, BoundingBox } from "@/types/database";
 import { dedupeSummaryLists } from "@/lib/summary-ground";
 import { aiErrorCode } from "@/lib/ai-errors";
+import {
+  failoverAcrossProviders,
+  geminiSchemaToJsonSchema,
+  logAiRequest,
+  type AttemptRecord,
+} from "@/lib/ai-router";
 import { checkQuestion, normalizeExamNotation, type CheckStatus } from "@/lib/exam-check";
 
 /**
@@ -260,7 +266,7 @@ export async function gradeSubmission(
       responseSchema: gradingResponseSchema,
       temperature: 0.1,
     },
-  });
+  }, undefined, { feature: "grading", validate: (text) => { parseJson(text, gradingResultSchema); } });
 
   const result = parseJson(response.text, gradingResultSchema);
 
@@ -352,7 +358,7 @@ export async function transcribeStudentPaper(pages: InlineFile[]): Promise<{
     (model) => {
       answeredModel = model;
     }
-  );
+  , { feature: "transcription", validate: (text) => { JSON.parse(text); } });
 
   const parsed = parseJson(response.text, z.object({
     text: z.string().min(1),
@@ -421,7 +427,7 @@ export async function transcribeMarkScheme(input: {
     (model) => {
       answeredModel = model;
     }
-  );
+  , { feature: "mark_scheme", validate: (text) => { JSON.parse(text); } });
 
   const parsed = parseJson(response.text, z.object({ text: z.string().min(1) }));
   return { text: parsed.text, model_used: answeredModel || getModel() };
@@ -620,7 +626,7 @@ export async function generateParallelExams(
     (model) => {
       answeredModel = model;
     }
-  );
+  , { feature: "exam_generation", validate: (text) => { parseJson(text, generatedExamsSchema); } });
 
   input.onUsage?.({
     prompt: response.usageMetadata?.promptTokenCount ?? 0,
@@ -741,7 +747,7 @@ export async function regenerateQuestion(args: {
         responseSchema: singleQuestionResponseSchema,
         temperature: 0.4,
       },
-    });
+    }, undefined, { feature: "question_repair", validate: (text) => { parseJson(text, examQuestionSchema); } });
 
     const repaired = parseJson(response.text, examQuestionSchema);
     return normalizeQuestion(repaired);
@@ -885,7 +891,7 @@ export async function extractRubric(
       responseSchema: rubricResponseSchema,
       temperature: 0.1,
     },
-  });
+  }, undefined, { feature: "rubric", validate: (text) => { parseJson(text, rubricSchema); } });
 
   return parseJson(response.text, rubricSchema);
 }
@@ -1030,7 +1036,7 @@ export async function generateQuizQuestions(
       responseSchema: quizJsonSchema,
       temperature: 0.7,
     },
-  });
+  }, undefined, { feature: "quiz", validate: (text) => { parseJson(text, quizResponseSchema); } });
 
   return parseJson(response.text, quizResponseSchema);
 }
@@ -1092,7 +1098,7 @@ export async function readMaterialPdf(file: InlineFile): Promise<MaterialReadRes
       responseSchema: materialReadResponseSchema,
       temperature: 0,
     },
-  });
+  }, undefined, { feature: "material_read", validate: (text) => { parseJson(text, materialReadSchema); } });
 
   return parseJson(response.text, materialReadSchema);
 }
@@ -1183,7 +1189,7 @@ export async function summarizeMaterial(input: {
       responseSchema: materialSummaryResponseSchema,
       temperature: 0.3,
     },
-  });
+  }, undefined, { feature: "material_summary", validate: (text) => { parseJson(text, materialSummarySchema); } });
 
   return parseJson(response.text, materialSummarySchema);
 }
@@ -1364,11 +1370,6 @@ function isModelUnavailable(error: unknown): boolean {
   return /404|not_found|not found|no longer available|is not supported for generatecontent/.test(raw);
 }
 
-/**
- * نداء واحد للموديل، بإعادات محاولة على الأعطال المؤقتة فقط.
- * لو الأساسي رجع عطلًا ممكن يتخطى (موديل متوقف، ضغط، حدود، مهلة) بنجرب اللي بعده،
- * ونسجل اسم الموديل اللي رد فعلًا عشان نعرف من اللوج مين شغال.
- */
 /** هل الرد فيه نص فعلي (أو ملف داخل الرد) يستحق إنه يعدّي؟ */
 function hasUsableText(result: unknown): boolean {
   try {
@@ -1387,41 +1388,146 @@ function hasUsableText(result: unknown): boolean {
   }
 }
 
+/** النص من محتوى جوجل: رسالة واحدة أو أكتر، أجزاء نصية بس. */
+function contentsToPrompt(contents: GenerateContentParams["contents"]): string {
+  if (typeof contents === "string") return contents;
+  if (!Array.isArray(contents)) return "";
+  const chunks: string[] = [];
+  for (const item of contents) {
+    const parts = (item as { parts?: unknown })?.parts;
+    if (!Array.isArray(parts)) continue;
+    for (const part of parts) {
+      const text = (part as { text?: unknown })?.text;
+      if (typeof text === "string" && text.trim()) chunks.push(text);
+    }
+  }
+  return chunks.join("\n\n");
+}
+
+/** هل في الطلب ملف مرفق (PDF/صورة)؟ المزوّدين التانيين نصّيين هنا، فمش بنبعتلهم ملفات. */
+function hasInlineFile(contents: GenerateContentParams["contents"]): boolean {
+  if (!Array.isArray(contents)) return false;
+  for (const item of contents) {
+    const parts = (item as { parts?: unknown })?.parts;
+    if (!Array.isArray(parts)) continue;
+    for (const part of parts) {
+      if ((part as { inlineData?: unknown })?.inlineData) return true;
+    }
+  }
+  return false;
+}
+
+function systemInstructionToText(config: GenerateContentParams["config"]): string | undefined {
+  const raw = (config as { systemInstruction?: unknown } | undefined)?.systemInstruction;
+  if (typeof raw === "string") return raw;
+  const parts = (raw as { parts?: unknown } | undefined)?.parts;
+  if (Array.isArray(parts)) {
+    const text = parts
+      .map((part) => (part as { text?: unknown })?.text)
+      .filter((value): value is string => typeof value === "string")
+      .join("\n");
+    return text || undefined;
+  }
+  return undefined;
+}
+
+/** خيارات الراوتر: اسم الميزة للسجل، والتحقق من شكل الرد قبل ما نعتبره نجاح. */
+interface GenerateOptions {
+  feature: string;
+  validate?: (text: string) => void;
+}
+
+/**
+ * نداء واحد للذكاء الاصطناعي، على مستوى المزوّدين لا الموديلات.
+ *
+ * الترتيب: موديلات جوجل الأساسية والبديلة، وبعدها Groq، وبعدها OpenRouter.
+ * أي عطل (حد، مهلة، خطأ، موديل متوقف، رد فاضي، رد مش مطابق للمخطط) بينقلنا
+ * للمزوّد اللي بعده بدل ما الطالب ياخد خطأ. الرد الفاضي عمره ما بيعدّي.
+ *
+ * الطلبات اللي فيها ملف مرفق (PDF/صورة) بتفضل على جوجل بس، لأن سلاسل Groq
+ * وOpenRouter هنا نصّية؛ لو جوجل وقعت، الخطأ بيظهر لصاحبه بدل ما نبعت ملفًا
+ * لموديل مايقراهوش.
+ *
+ * موديل محدّد صراحةً (مقارنة موديلات) بيتنادى لوحده وفشله بيظهر لصاحبه.
+ */
 async function generateContent(
   ai: GoogleGenAI,
   params: GenerateContentParams,
-  onModelUsed?: (model: string) => void
+  onModelUsed?: (model: string) => void,
+  options?: GenerateOptions
 ) {
-  // موديل محدّد صراحةً (مقارنة موديلات): نادِه لوحده، والفشل يظهر لصاحبه
-  // بدل ما موديل تاني يرد بدلًا منه من غير ما حد يعرف.
+  const feature = options?.feature ?? "ai";
   const requested = (params.model ?? "").trim();
-  const chain = requested ? [requested] : modelChain();
+  const attempts: AttemptRecord[] = [];
+  const validate = options?.validate;
   let lastError: unknown = null;
+  let lastText = "";
 
-  for (const model of chain) {
+  const callModel = async (model: string) => {
+    const startedAt = Date.now();
     try {
       const result = await withTransientRetry(() => ai.models.generateContent({ ...params, model }));
-      // الرد الفاضي مش نجاح: بعض الموديلات (والمزوّدين التانيين كمان) بترجّع
-      // 200 ونص فاضي من غير أي خطأ. لو مشينا بيه، الطالب بيشوف «مشكلة» أو
-      // بطاقة فاضية. بنعامله كفشل مؤقت وبنكمّل على الموديل اللي بعده.
+      // الرد الفاضي مش نجاح: بعض الموديلات بترجّع 200 ونص فاضي. لو مشينا
+      // بيه، الطالب بيشوف «مشكلة» أو بطاقة فاضية.
       if (!hasUsableText(result)) {
         throw new Error("empty_response: الموديل رجّع رد فاضي بلا نص.");
       }
-      if (model !== chain[0]) console.info(`[gemini] answered by fallback model ${model}`);
-      onModelUsed?.(model);
+      if (validate) validate(result.text ?? "");
+      attempts.push({ provider: "google", model, outcome: "ok", ms: Date.now() - startedAt });
       return result;
     } catch (error) {
       lastError = error;
       const raw = error instanceof Error ? error.message : String(error);
-      console.error(`[gemini] ${model} failed: ${raw}`);
       const code = aiErrorCode(error);
-      const retryable =
-        code === "busy" || code === "rate" || code === "timeout" || isModelUnavailable(error);
-      if (!retryable) throw error;
+      attempts.push({
+        provider: "google",
+        model,
+        outcome: "failed",
+        code: validate ? (aiErrorCode(error) === "unknown" ? "invalid" : code) : code,
+        ms: Date.now() - startedAt,
+      });
+      console.error(`[gemini] ${model} failed: ${raw.slice(0, 200)}`);
+      throw error;
+    }
+  };
+
+  if (requested) {
+    // مقارنة موديلات: الفشل يظهر لصاحبه، مفيش تبديل خفي.
+    const result = await callModel(requested);
+    onModelUsed?.(requested);
+    return result;
+  }
+
+  const chain = modelChain();
+  for (const model of chain) {
+    try {
+      const result = await callModel(model);
+      if (model !== chain[0]) console.info(`[gemini] answered by fallback model ${model}`);
+      onModelUsed?.(model);
+      await logAiRequest({ feature, provider: "google", model, attempts, outcome: "ok" });
+      return result;
+    } catch {
+      // نكمّل: الموديل اللي بعده، وبعد كده مزوّد تاني.
     }
   }
 
-  throw lastError ?? new Error("كل موديلات الذكاء الاصطناعي فشلت.");
+  if (hasInlineFile(params.contents)) {
+    await logAiRequest({ feature, provider: null, model: null, attempts, outcome: "failed_file_request" });
+    throw lastError ?? new Error("كل موديلات جوجل فشلت، والطلب فيه ملف مرفق.");
+  }
+
+  const config = params.config as { responseSchema?: unknown } | undefined;
+  const failover = await failoverAcrossProviders({
+    feature,
+    system: systemInstructionToText(params.config),
+    prompt: contentsToPrompt(params.contents),
+    jsonSchema: geminiSchemaToJsonSchema(config?.responseSchema),
+    validate,
+    attempts,
+  });
+  onModelUsed?.(`${failover.provider}:${failover.model}`);
+  // شكل الرد زي ما شاشات الاتصال متعوّدة عليه: نص بس.
+  return { text: failover.text } as unknown as Awaited<ReturnType<GoogleGenAI["models"]["generateContent"]>>;
 }
 
 /**
@@ -1538,7 +1644,7 @@ export async function generateSummary(input: GenerateSummaryInput): Promise<Summ
       responseSchema: summaryResponseSchema,
       temperature: input.kind === "advanced" || input.kind === "detailed" ? 0.2 : 0.35,
     },
-  });
+  }, undefined, { feature: "summary", validate: (text) => { parseJson(text, summaryContentSchema); } });
 
   let parsed: SummaryContent;
   try {
