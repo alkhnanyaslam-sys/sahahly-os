@@ -6,7 +6,13 @@
  * انتهاء، والقفل نفسه لسه زي ما هو (مش بيتغير من هنا).
  */
 export type EntitlementKind = "teacher" | "student";
-export type EntitlementAction = "month" | "quarter" | "extend" | "stop";
+export type EntitlementAction =
+  | "month"
+  | "quarter"
+  | "extend"
+  | "stop"
+  | "full_access"
+  | "full_access_off";
 
 export interface EntitlementRow {
   id: string;
@@ -18,7 +24,7 @@ export interface EntitlementRow {
   updated_at: string;
 }
 
-export const ENTITLEMENT_DAYS: Record<Exclude<EntitlementAction, "stop">, number> = {
+export const ENTITLEMENT_DAYS: Record<Exclude<EntitlementAction, "stop" | "full_access" | "full_access_off">, number> = {
   month: 30,
   quarter: 90,
   extend: 30,
@@ -29,7 +35,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** تاريخ الانتهاء الجديد: بيمدّد من آخر تاريخ ساري، أو من النهاردة لو مفيش. */
 export function nextEndsAt(
   current: string | Date | null | undefined,
-  action: Exclude<EntitlementAction, "stop">,
+  action: Exclude<EntitlementAction, "stop" | "full_access" | "full_access_off">,
   now: Date = new Date()
 ): Date {
   const currentEnd = current ? new Date(current) : null;

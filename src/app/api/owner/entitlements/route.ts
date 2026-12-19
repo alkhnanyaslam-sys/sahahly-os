@@ -12,7 +12,7 @@ const HEADERS = { "Cache-Control": "no-store, max-age=0", "X-Robots-Tag": "noind
 const bodySchema = z.object({
   kind: z.enum(["teacher", "student"]),
   subject_id: z.string().uuid("الحساب مش موجود."),
-  action: z.enum(["month", "quarter", "extend", "stop"]),
+  action: z.enum(["month", "quarter", "extend", "stop", "full_access", "full_access_off"]),
 });
 
 function fail(message: string, status: number) {
@@ -68,6 +68,29 @@ export async function POST(request: NextRequest) {
     .eq("kind", kind)
     .eq("subject_id", subject_id)
     .maybeSingle();
+
+  // الوصول الكامل مفتاح مستقل: بيمنح كل الباقات للحساب ويتشال بنفس الزرار،
+  // واللي منحه بيتسجل مع التاريخ في granted_by.
+  if (action === "full_access" || action === "full_access_off") {
+    const now = new Date().toISOString();
+    const payload = {
+      kind,
+      subject_id,
+      status: existing?.status === "stopped" ? "stopped" : "active",
+      ends_at: existing?.ends_at ?? null,
+      full_access: action === "full_access",
+      granted_by: action === "full_access" ? "owner" : null,
+      updated_at: now,
+    };
+    const { error } = existing
+      ? await table.update(payload).eq("id", existing.id)
+      : await table.insert(payload);
+    if (error) return fail("مقدرناش نحفظ التغيير. جرّب تاني.", 500);
+    return NextResponse.json(
+      { ok: true, kind, subject_id, full_access: payload.full_access },
+      { headers: HEADERS }
+    );
+  }
 
   const endsAt =
     action === "stop" ? existing?.ends_at ?? null : nextEndsAt(existing?.ends_at, action).toISOString();
