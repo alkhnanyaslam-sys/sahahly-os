@@ -1426,6 +1426,8 @@ export interface GenerateSummaryInput {
   truncated?: boolean;
   languageName?: string;
   age?: number;
+  /** مرجع الأسلوب من الكتب الخارجية: تنظيم وتغطية، لا نص يُنقل. */
+  styleGuide?: string | null;
 }
 
 /**
@@ -1493,6 +1495,11 @@ export async function generateSummary(input: GenerateSummaryInput): Promise<Summ
     { text: string } | { inlineData: { mimeType: string; data: string } }
   > = [{ text: instructions }];
 
+  if (input.styleGuide) {
+    parts.push({
+      text: `${input.styleGuide}\nالمراجع دي لتنظيم الملخص وتغطيته ومستواه بس. أي معلومة أو رقم في الملخص لازم يكون موجود في مصدر الطلب، وممنوع نقله من المراجع.`,
+    });
+  }
   if (hasText) parts.push({ text: `نص المادة:\n${input.sourceText!.trim()}` });
   if (hasFile) {
     parts.push({ text: "ملف المادة المرفق:" });

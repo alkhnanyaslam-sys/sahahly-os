@@ -79,6 +79,18 @@ returns table (
 language sql
 stable
 as $$
+  with lex as (
+    -- كلمات الاستعلام من غير تكرار، بأو (|) مش و (&): الاسترجاع بيلقط
+    -- التقطيع اللي فيه أكتر كلمات مشترك، ومش بيرفضه لو كلمة واحدة غايبة.
+    select to_tsquery(
+      'simple',
+      coalesce(
+        (select string_agg(quote_literal(word), ' | ')
+           from (select distinct unnest(tsvector_to_array(to_tsvector('simple', p_query))) as word) w),
+        ''
+      )
+    ) as tsq
+  )
   select
     b.id as book_id,
     b.title,
@@ -87,15 +99,17 @@ as $$
     c.page_from,
     c.page_to,
     c.content,
-    ts_rank_cd(c.fts, websearch_to_tsquery('simple', p_query)) as rank
+    ts_rank_cd(c.fts, lex.tsq) as rank
   from external_book_chunks c
   join external_books b on b.id = c.book_id
+  cross join lex
   where b.status = 'indexed'
     and (p_stage_id is null or b.stage_id = p_stage_id)
     and (p_grade_id is null or b.grade_id = p_grade_id)
     and (p_subject_id is null or b.subject_id = p_subject_id)
     and (p_book_type is null or b.book_type = p_book_type)
-    and c.fts @@ websearch_to_tsquery('simple', p_query)
+    and c.fts @@ lex.tsq
+    and ts_rank_cd(c.fts, lex.tsq) > 0.02
   order by rank desc
   limit greatest(1, least(coalesce(p_limit, 6), 20));
 $$;

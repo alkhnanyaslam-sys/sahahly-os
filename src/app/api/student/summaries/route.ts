@@ -6,6 +6,7 @@ import { allowRequest, refundRequest } from "@/lib/rate-limit";
 import { trialState } from "@/lib/student-trial";
 import { generateSummary, SummaryRejectedError } from "@/lib/gemini";
 import { groundQuotes } from "@/lib/summary-ground";
+import { styleGuideForStudent } from "@/lib/external-books";
 import { STUDENT_SUMMARY_KINDS } from "@/lib/summary-kinds";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 
@@ -121,6 +122,11 @@ export async function POST(request: Request) {
   }
 
   try {
+    const styleGuide = await styleGuideForStudent(admin, {
+      userId: student.userId,
+      subjectName: input.subject,
+      query: topic || (sourceText ? sourceText.slice(0, 800) : input.subject),
+    });
     const generated = await generateSummary({
       kind: input.kind,
       sourceKind: sourceKind === "material" ? "file" : "none",
@@ -130,6 +136,7 @@ export async function POST(request: Request) {
       truncated,
       languageName: LANGUAGE_NAMES[student.studyLanguage] ?? "العربية",
       age: student.age,
+      styleGuide: styleGuide.prompt || null,
     });
 
     const grounded = groundQuotes(generated, sourceText);
@@ -148,6 +155,7 @@ export async function POST(request: Request) {
         verified_quotes: grounded.verified,
         dropped_quotes: grounded.dropped,
         source_short: sourceShort,
+        style_sources: styleGuide.sources.length > 0 ? styleGuide.sources : null,
       })
       .select("id")
       .single<{ id: string }>();

@@ -5,3 +5,4 @@
 alter table question_bank add column if not exists style_sources jsonb;
 alter table student_materials add column if not exists style_sources jsonb;
 alter table student_summaries add column if not exists style_sources jsonb;
+alter table teacher_summaries add column if not exists style_sources jsonb;

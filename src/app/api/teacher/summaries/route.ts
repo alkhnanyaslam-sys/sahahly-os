@@ -4,6 +4,7 @@ import { fetchAsInlineFile, generateSummary } from "@/lib/gemini";
 import { groundQuotes } from "@/lib/summary-ground";
 import { firstZodError, generateSummarySchema } from "@/lib/validation";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
+import { styleGuideForText } from "@/lib/external-books";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -94,6 +95,12 @@ export async function POST(request: Request) {
   }
 
   try {
+    // مرجع الأسلوب: الصف من نص الورقة لو مكتوب فيها، وإلا مفيش مرجع.
+    const styleGuide = await styleGuideForText(admin, {
+      subjectName: finalSubject,
+      text: source_text ?? "",
+      query: (source_text ?? "").slice(0, 800) || finalSubject,
+    });
     const generated = await generateSummary({
       kind: "advanced",
       sourceKind,
@@ -101,6 +108,7 @@ export async function POST(request: Request) {
       topic,
       sourceText: source_text?.trim() || null,
       sourceFile,
+      styleGuide: styleGuide.prompt || null,
     });
 
     // الاقتباس بيتعرض فقط لو اتأكد من نص. مع ملف مفيش نص عندنا، فمفيش اقتباسات.
@@ -121,6 +129,7 @@ export async function POST(request: Request) {
         source_short:
           sourceKind === "text" &&
           (source_text ?? "").split(/\s+/).filter(Boolean).length < SHORT_SOURCE_WORDS,
+        style_sources: styleGuide.sources.length > 0 ? styleGuide.sources : null,
       })
       .select("id")
       .single<{ id: string }>();

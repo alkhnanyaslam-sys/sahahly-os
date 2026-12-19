@@ -224,7 +224,9 @@ export async function retrieveStyleGuide(
     limit?: number;
   }
 ): Promise<StyleGuide> {
-  const query = input.query.replace(/\s+/g, " ").trim().slice(0, 1200);
+  // الاستعلام بيتوحّد بنفس توحيد النص المفهرس (ة/ه، ى/ي، الهمزات، التشكيل)،
+  // وإلا كلمة مكتوبة صح مش هتلاقي نفسها في الفهرس.
+  const query = normalizeForMatch(input.query).slice(0, 1200);
   if (query.length < 3) return { passages: [], prompt: "" };
 
   const { data, error } = await (admin as any).rpc("match_external_chunks", {
