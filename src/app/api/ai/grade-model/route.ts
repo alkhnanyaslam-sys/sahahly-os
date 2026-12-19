@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { runAiGrading } from "@/lib/ai-grading";
 
@@ -21,9 +21,13 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  let teacherId: string | null = null;
   try {
-    await requireApiSuperAdmin();
+    const context = await requireApiAuth("grading.review");
+    teacherId = context.teacherId;
   } catch (error) {
+    const response = authErrorResponse(error);
+    if (response) return response;
     if (error instanceof ApiAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.status, headers: HEADERS });
     }
@@ -37,6 +41,24 @@ export async function POST(request: NextRequest) {
 
   const { submission_id, model, force } = parsed.data;
   const admin = createAdminClient();
+
+  // نفس تحقق /api/ai/grade: التسليم لازم يكون تابع للمدرس اللي داخل.
+  const { data: submission } = await admin
+    .from("submissions")
+    .select("id, assessment_id")
+    .eq("id", submission_id)
+    .maybeSingle();
+  if (!submission) {
+    return NextResponse.json({ error: "مفيش تسليم بالبيانات دي." }, { status: 404, headers: HEADERS });
+  }
+  const { data: assessment } = await admin
+    .from("assessments")
+    .select("teacher_id")
+    .eq("id", submission.assessment_id)
+    .maybeSingle();
+  if (!assessment || assessment.teacher_id !== teacherId) {
+    return NextResponse.json({ error: "مفيش تسليم بالبيانات دي." }, { status: 404, headers: HEADERS });
+  }
 
   if (force) {
     await admin.from("submissions").update({ status: "pending_ai" } as never).eq("id", submission_id);
