@@ -93,7 +93,11 @@ export function gateFigureReference(input: string): FigureGateResult {
   // نص قصير أوي بعد الشيل غالبًا معناه إن الشكل كان هو السؤال نفسه.
   const tooShort = text.replace(/\s/g, "").length < 25;
 
-  if (stillHasReference || tooShort) {
+  // «الشكل المقابل يبين...» لو شيلنا «الشكل المقابل» يفضل فعل من غير فاعل
+  // («يبين ثلاث مكثفات») وده مش سؤال كامل. الحالة دي بتتوقف مش تتطبع.
+  const danglingSubject = /^(?:يبين|يوضح|يمثل|يظهر|نلاحظ|يلاحظ|يتضح)\s/.test(text);
+
+  if (stillHasReference || tooShort || danglingSubject) {
     return {
       hasReference: true,
       text: original,
