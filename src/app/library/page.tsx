@@ -122,11 +122,9 @@ export default async function LibraryPage({
                               className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2 text-sm text-ink transition-colors hover:border-sky-300 hover:bg-sky-50"
                             >
                               <span className="min-w-0">
-                                <span className="block truncate font-semibold">
-                                  {book.variant ?? subject.subject}
-                                </span>
+                                <span className="block truncate font-semibold">{book.title}</span>
                                 <span className="block truncate text-[11px] text-ink-muted">
-                                  {TERM_LABELS["Term1"]} · {book.fileName}
+                                  {TERM_LABELS["Term1"]} · كتاب الطالب
                                 </span>
                               </span>
                               <ExternalLink size={15} className="shrink-0 text-ink-muted" aria-hidden="true" />
