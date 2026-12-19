@@ -59,6 +59,70 @@ export default async function StudentHomePage() {
   const displayName = student.fullName.trim();
   const trial = trialState(student.createdAt);
 
+  // اختبارات المدرس لمجموعة الطالب: الأسئلة على الشاشة، والتصحيح مطابقة.
+  const { data: roster } = await admin
+    .from("students")
+    .select("group_id")
+    .eq("portal_user_id", student.userId)
+    .maybeSingle<{ group_id: string | null }>();
+
+  let openAssessments: {
+    id: string;
+    title: string;
+    deadline: string | null;
+    answer_mode: string | null;
+    questionCount: number;
+    attempt: { score: number; max_score: number; status: string } | null;
+  }[] = [];
+
+  if (roster?.group_id) {
+    const { data: asmts } = await admin
+      .from("assessments")
+      .select("id, title, deadline, answer_mode")
+      .eq("group_id", roster.group_id)
+      .is("archived_at", null)
+      .order("created_at", { ascending: false })
+      .limit(20);
+
+    const ids = (asmts ?? []).map((item) => item.id);
+    if (ids.length > 0) {
+      const [{ data: questionRows }, { data: attemptRows }] = await Promise.all([
+        admin.from("assessment_questions").select("assessment_id").in("assessment_id", ids),
+        admin
+          .from("assessment_attempts")
+          .select("assessment_id, score, max_score, status")
+          .eq("student_id", student.userId)
+          .in("assessment_id", ids),
+      ]);
+      const counts = new Map<string, number>();
+      for (const question of questionRows ?? []) {
+        const key = question.assessment_id as string;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      const attempts = new Map<
+        string,
+        { score: number; max_score: number; status: string }
+      >();
+      for (const attempt of attemptRows ?? []) {
+        attempts.set(attempt.assessment_id as string, {
+          score: Number(attempt.score),
+          max_score: Number(attempt.max_score),
+          status: attempt.status as string,
+        });
+      }
+      openAssessments = (asmts ?? [])
+        .map((item) => ({
+          id: item.id,
+          title: item.title as string,
+          deadline: (item.deadline as string | null) ?? null,
+          answer_mode: (item.answer_mode as string | null) ?? null,
+          questionCount: counts.get(item.id) ?? 0,
+          attempt: attempts.get(item.id) ?? null,
+        }))
+        .filter((item) => item.questionCount > 0);
+    }
+  }
+
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -138,6 +202,52 @@ export default async function StudentHomePage() {
           ابدأ الآن
         </Link>
       </section>
+
+      {openAssessments.length > 0 ? (
+        <section className="card mt-4 overflow-hidden" aria-label="اختبارات من مدرسك">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <h2 className="text-base font-bold text-ink">اختبارات من مدرسك</h2>
+            <span className="text-caption text-ink-muted">
+              {toArabicDigits(openAssessments.length)} اختبار
+            </span>
+          </div>
+          <ul className="divide-y divide-line">
+            {openAssessments.map((item) => (
+              <li key={item.id}>
+                <Link
+                  href={`/student/assessments/${item.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 transition-colors duration-200 ease-smooth hover:bg-surface-muted"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">{item.title}</p>
+                    <p className="text-xs text-ink-muted">
+                      {toArabicDigits(item.questionCount)} سؤال
+                      {item.answer_mode === "mcq_essay" ? " · مع تعليل" : ""}
+                      {item.deadline
+                        ? ` · آخر ميعاد ${formatDateTimeAr(item.deadline)}`
+                        : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {item.attempt ? (
+                      <span className="text-sm font-bold text-ink">
+                        {toArabicDigits(item.attempt.score)} / {toArabicDigits(item.attempt.max_score)}
+                      </span>
+                    ) : null}
+                    <span className={item.attempt ? "badge-success" : "badge-sky"}>
+                      {item.attempt
+                        ? item.attempt.status === "approved"
+                          ? "معتمد"
+                          : "اتسلّم"
+                        : "لسه ماحلّوش"}
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="card mt-6 overflow-hidden" aria-label="آخر الكويزات">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">

@@ -186,6 +186,31 @@ export interface Assessment {
   created_at: string;
 }
 
+export interface AssessmentQuestion {
+  id: string;
+  assessment_id: string;
+  position: number;
+  prompt: string;
+  options: string[];
+  correct_index: number;
+  points: number;
+  created_at: string;
+}
+
+export interface AssessmentAttempt {
+  id: string;
+  assessment_id: string;
+  student_id: string;
+  answers: Record<string, number>;
+  justify_text: string | null;
+  score: number;
+  max_score: number;
+  status: "submitted" | "approved";
+  teacher_note: string | null;
+  submitted_at: string;
+  approved_at: string | null;
+}
+
 export interface Submission {
   id: string;
   assessment_id: string;
@@ -368,6 +393,14 @@ export interface Database {
       assessments: TableDef<
         Assessment,
         "teacher_id" | "title" | "type" | "total_marks"
+      >;
+      assessment_questions: TableDef<
+        AssessmentQuestion,
+        "assessment_id" | "position" | "prompt" | "options" | "correct_index"
+      >;
+      assessment_attempts: TableDef<
+        AssessmentAttempt,
+        "assessment_id" | "student_id" | "answers"
       >;
       submissions: TableDef<Submission, "assessment_id" | "student_id">;
       question_grades: TableDef<

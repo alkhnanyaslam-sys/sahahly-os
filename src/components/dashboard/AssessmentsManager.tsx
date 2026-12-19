@@ -3,11 +3,13 @@
 import { countPhrase, SUBMISSIONS } from "@/lib/arabic-count";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
   FileText,
+  ListChecks,
   Loader2,
   Paperclip,
   Pencil,
@@ -484,6 +486,14 @@ export default function AssessmentsManager({
                       <td>{toArabicDigits(assessment.submissions_count)}</td>
                       <td>
                         <div className="flex items-center justify-end gap-1.5">
+                          <Link
+                            href={`/dashboard/assessments/${assessment.id}/questions`}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-soft hover:bg-surface-muted"
+                            title="أسئلة الاختبار على الشاشة"
+                            aria-label={`أسئلة ${assessment.title}`}
+                          >
+                            <ListChecks size={14} aria-hidden="true" />
+                          </Link>
                           <button
                             type="button"
                             className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-soft hover:bg-surface-muted"

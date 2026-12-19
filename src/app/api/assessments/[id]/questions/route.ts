@@ -1,0 +1,142 @@
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/server";
+import { authErrorResponse, requireApiAuth } from "@/lib/auth";
+import { parseCsvQuestions, parsePastedQuestions } from "@/lib/quiz-import";
+
+export const runtime = "nodejs";
+
+const bodySchema = z.object({
+  mode: z.enum(["preview", "save"]),
+  format: z.enum(["paste", "csv"]),
+  text: z.string().min(1).max(200_000),
+});
+
+async function authorize() {
+  try {
+    return { auth: await requireApiAuth("assessments.manage"), response: null };
+  } catch (error) {
+    const response =
+      authErrorResponse(error) ??
+      Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
+    return { auth: null, response };
+  }
+}
+
+async function ownedAssessment(assessmentId: string, teacherId: string) {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("assessments")
+    .select("id, title, answer_mode, total_marks")
+    .eq("id", assessmentId)
+    .eq("teacher_id", teacherId)
+    .maybeSingle();
+  return data;
+}
+
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { auth, response } = await authorize();
+  if (!auth) return response;
+
+  const { id } = await context.params;
+  const assessment = await ownedAssessment(id, auth.teacherId);
+  if (!assessment) {
+    return Response.json({ error: "الواجب مش موجود." }, { status: 404 });
+  }
+
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("assessment_questions")
+    .select("id, position, prompt, options, correct_index, points")
+    .eq("assessment_id", id)
+    .order("position", { ascending: true });
+
+  if (error) {
+    return Response.json({ error: "مقدرناش نقرأ الأسئلة." }, { status: 500 });
+  }
+
+  return Response.json({ ok: true, assessment, questions: data ?? [] });
+}
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { auth, response } = await authorize();
+  if (!auth) return response;
+
+  const { id } = await context.params;
+  const assessment = await ownedAssessment(id, auth.teacherId);
+  if (!assessment) {
+    return Response.json({ error: "الواجب مش موجود." }, { status: 404 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "البيانات مش مظبوطة." }, { status: 400 });
+  }
+
+  const parsed = bodySchema.safeParse(body);
+  if (!parsed.success) {
+    return Response.json(
+      { error: parsed.error.issues[0]?.message ?? "البيانات مش مظبوطة." },
+      { status: 400 }
+    );
+  }
+
+  const result =
+    parsed.data.format === "csv"
+      ? parseCsvQuestions(parsed.data.text)
+      : parsePastedQuestions(parsed.data.text);
+
+  if (parsed.data.mode === "preview") {
+    return Response.json({ ok: true, questions: result.questions, errors: result.errors });
+  }
+
+  // الحفظ ممنوع لو فيه أي سطر مش مفهوم: المدرس لازم يشوف كل خطأ الأول.
+  if (result.errors.length > 0) {
+    return Response.json(
+      { error: "فيه أسطر مش مفهومة، صلّحها الأول.", errors: result.errors },
+      { status: 422 }
+    );
+  }
+  if (result.questions.length === 0) {
+    return Response.json({ error: "مفيش أسئلة في النص ده." }, { status: 422 });
+  }
+
+  const admin = createAdminClient();
+  const rows = result.questions.map((question, index) => ({
+    assessment_id: id,
+    position: index + 1,
+    prompt: question.prompt,
+    options: question.options,
+    correct_index: question.correct_index,
+    points: question.points,
+  }));
+
+  // بنكتب فوق نفس المواضع الأول، وبعدين بنمسح الزيادة.
+  // كده لو الكتابة فشلت الأسئلة القديمة تفضل زي ما هي.
+  const { error: upsertError } = await admin
+    .from("assessment_questions")
+    .upsert(rows, { onConflict: "assessment_id,position" });
+
+  if (upsertError) {
+    return Response.json({ error: "مقدرناش نحفظ الأسئلة. جرّب تاني." }, { status: 500 });
+  }
+
+  const { error: trimError } = await admin
+    .from("assessment_questions")
+    .delete()
+    .eq("assessment_id", id)
+    .gt("position", rows.length);
+
+  if (trimError) {
+    return Response.json({ error: "اتحفظت، بس مقدرناش نشيل الأسئلة القديمة الزيادة." }, { status: 500 });
+  }
+
+  return Response.json({ ok: true, saved: rows.length });
+}
