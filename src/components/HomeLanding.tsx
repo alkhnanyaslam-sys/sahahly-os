@@ -11,6 +11,7 @@ import { whatsappHref } from "@/lib/wa-link";
 import { TEACHER_PLANS, STUDENT_PLANS, TEACHER_PLAN_NOTE, STUDENT_PLAN_NOTE } from "@/lib/plans";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import ExplainerVideo from "@/components/ExplainerVideo";
+import { CONTENT_REFERENCES as CONTENT_REFERENCES_SOURCE } from "@/config/references";
 import {
   ArrowLeft,
   BarChart3,
@@ -39,36 +40,7 @@ const TRUST = [
  * معتمدة منه. ولوجو الوزارة هو اللوجو الرسمي اللي عندنا؛ التلاتة التانية
  * بأسمائها لحد ما نجيب علامة رسمية نظيفة لكل واحد.
  */
-const CONTENT_REFERENCES = [
-  {
-    name: "وزارة التربية والتعليم والتعليم الفني",
-    caption: "مناهج ومقررات دراسية رسمية",
-    mark: "/references/ministry.jpg",
-    width: 400,
-    height: 399,
-  },
-  {
-    name: "بنك المعرفة المصري",
-    caption: "مصادر تعليمية وتقييم حديث",
-    mark: "/references/knowledge-bank.jpg",
-    width: 517,
-    height: 385,
-  },
-  {
-    name: "المركز القومي للامتحانات والتقويم التربوي",
-    caption: "مواصفات الورقة الامتحانية",
-    mark: "/references/ncees.jpg",
-    width: 421,
-    height: 394,
-  },
-  {
-    name: "بوابة التعليم الإلكتروني",
-    caption: "الكتب الدراسية الرسمية",
-    mark: "/references/econtent.jpg",
-    width: 320,
-    height: 320,
-  },
-] as const;
+const CONTENT_REFERENCES = CONTENT_REFERENCES_SOURCE;
 
 const TEACHER_FEATURES = [
   {

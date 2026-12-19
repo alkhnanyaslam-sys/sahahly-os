@@ -4,6 +4,13 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import BrandMark from "@/components/BrandMark";
+import { CONTENT_REFERENCES } from "@/config/references";
+
+/**
+ * شعار الكلام: كلمتين تحت اللوجو. مكانهم هنا في ثابت واحد عشان تبديلهم
+ * يبقى تعديل واحد، مش بحث في الماركب.
+ */
+export const BRAND_TAGLINE = "نظّم واطمن";
 
 function BrandSvg({ path, viewBox = "0 0 24 24" }: { path: string; viewBox?: string }) {
   return (
@@ -66,42 +73,46 @@ export default function Footer() {
       <div className="mx-auto max-w-page px-4 pb-24 pt-12 sm:px-6 sm:pb-14">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <div className="max-w-sm">
-            <Link href="/" className="flex items-center gap-2.5">
+            <Link href="/" className="flex items-center gap-2.5" aria-label="نظملي — الصفحة الرئيسية">
               <span className="flex h-9 w-9 items-center justify-center rounded-[0.625rem] bg-sky-600 text-white">
                 <BrandMark className="h-[20px] w-[20px]" />
               </span>
-              <span className="flex flex-col leading-none">
-                <span className="text-[15px] font-extrabold tracking-tight text-ink">{siteConfig.nameAr}</span>
-                <span
-                  dir="ltr"
-                  lang="en"
-                  className="mt-[3px] font-latin text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted"
-                >
-                  {siteConfig.name}
-                </span>
+              <span className="text-[19px] font-extrabold leading-none tracking-tight text-ink">
+                {siteConfig.nameAr}
               </span>
             </Link>
+            <p className="mt-2 text-[13px] font-semibold leading-6 text-ink-muted">{BRAND_TAGLINE}</p>
             <p className="mt-4 text-caption leading-7 text-ink-muted">
               تصحيح ورق الطلبة، والحضور بالكود، واشتراك الشهر، وحساب للطالب يراجع أخطاءه — في نظام واحد.
             </p>
             {/*
-              المصدر تحت اللوجو: الشعار كبير، بعده اسم الوزارة، وبعده السطر الثابت،
-              وبعده سطر بناء البنك. مفيش لينكات لمصادر ولا كلام عن اعتماد أو رعاية.
+              المرجع في الفوتر: أربع علامات في سطر واحد بحجم صغير على بلاك بيضاء،
+              من غير وصف تحت كل واحدة — الوصف مكانه في قسم المراجع فوق. بعدهم اسم
+              الوزارة، وبعدهم السطر الثابت، وبعدهم عنوان الدعم.
             */}
-            <div className="mt-8 border-t border-line pt-7">
-              <Image
-                src="/brand/ministry-emblem.png"
-                alt="شعار وزارة التربية والتعليم المصرية"
-                width={98}
-                height={98}
-                className="block h-[120px] w-[120px] object-contain sm:h-[140px] sm:w-[140px]"
-              />
+            <div className="mt-10 border-t border-line pt-8">
+              <ul className="flex flex-wrap items-center gap-3">
+                {CONTENT_REFERENCES.map((ref) => (
+                  <li
+                    key={ref.name}
+                    className="flex h-[56px] w-[56px] items-center justify-center rounded-lg bg-white p-1.5"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={ref.mark}
+                      alt={ref.name}
+                      width={ref.width}
+                      height={ref.height}
+                      loading="lazy"
+                      decoding="async"
+                      className="max-h-full w-auto object-contain"
+                    />
+                  </li>
+                ))}
+              </ul>
               <p className="mt-4 text-sm font-extrabold text-ink">وزارة التربية والتعليم المصرية</p>
               <p className="mt-3 max-w-[20rem] text-[0.95rem] font-semibold leading-8 text-ink-soft [text-wrap:balance]">
                 الامتحانات والشرح والملخصات من مناهج وزارة التربية والتعليم المصرية
-              </p>
-              <p className="mt-2 text-xs leading-6 text-ink-muted">
-                بنبني بنك أسئلة من امتحانات الوزارة الرسمية.
               </p>
               <p className="mt-4 text-xs leading-6 text-ink-muted">
                 الدعم والشكاوي:{" "}
