@@ -65,6 +65,8 @@ export interface RunAiGradingResult {
   paperTranscript?: "hit" | "miss" | "failed";
   /** سبب تعذر النقل، لو حصل. */
   paperTranscriptError?: string;
+  /** النص اللي اتصحح عليه فعلاً — للعرض والمراجعة. */
+  paperTranscriptText?: string | null;
   /** درجات كل سؤال — بتستخدمها أدوات التشخيص ومقارنة الموديلات. */
   questions?: Array<{
     question_number: number;
@@ -228,6 +230,7 @@ export async function runAiGrading(
       markSchemeCacheError: cachedScheme.error,
       paperTranscript: transcript.status,
       paperTranscriptError: transcript.error,
+      paperTranscriptText: transcript.transcript?.text ?? null,
       questions: rows.map((row) => ({
         question_number: row.question_number,
         awarded_mark: row.awarded_mark,

@@ -165,6 +165,8 @@ export async function POST(request: Request) {
       submission_id: result.submissionId,
       ai_score: result.aiScore,
       questions_count: result.questionsCount,
+      paper_transcript: result.paperTranscript,
+      paper_transcript_text: result.paperTranscriptText,
       mark_scheme_cache: result.markSchemeCache,
       mark_scheme_cache_error: result.markSchemeCacheError,
     },
