@@ -1,5 +1,6 @@
 import { generateQuizQuestions } from "@/lib/gemini";
 import { createAdminClient } from "@/lib/supabase/server";
+import { logAiRequest } from "@/lib/ai-router";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,9 +47,18 @@ export async function GET(request: Request) {
       logError = `threw: ${error instanceof Error ? error.message : String(error)}`;
     }
 
+    const routerLogError = await logAiRequest({
+      feature: "probe-logai",
+      provider: "google",
+      model: "probe",
+      attempts: [],
+      outcome: "ok",
+    });
+
     return Response.json({
       ok: true,
       log_error: logError,
+      router_log_error: routerLogError,
       ms: Date.now() - startedAt,
       count: result.questions.length,
       first_question: result.questions[0]?.question ?? null,

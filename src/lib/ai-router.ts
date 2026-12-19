@@ -239,16 +239,23 @@ async function logRequest(entry: {
   model: string | null;
   attempts: AttemptRecord[];
   outcome: string;
-}): Promise<void> {
+}): Promise<string | null> {
   try {
     const admin = createAdminClient();
     // eslint-disable-next-line
     const { error } = await (admin.from("ai_provider_log") as any).insert(entry);
     // Supabase مابترميش استثناء على فشل الإدخال، بترجّع error. لو مشفناهوش
     // السجل بيبقى فاضي وإحنا فاكرينه شغال.
-    if (error) console.error(`[ai-router] log insert failed: ${error.message} (${error.code ?? "no-code"})`);
+    if (error) {
+      const message = `${error.code ?? "no-code"}: ${error.message}`;
+      console.error(`[ai-router] log insert failed: ${message}`);
+      return message;
+    }
+    return null;
   } catch (error) {
-    console.warn(`[ai-router] log failed: ${error instanceof Error ? error.message : String(error)}`);
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn(`[ai-router] log failed: ${message}`);
+    return message;
   }
 }
 
@@ -369,6 +376,6 @@ export async function logAiRequest(input: {
   model: string | null;
   attempts: AttemptRecord[];
   outcome: string;
-}): Promise<void> {
-  await logRequest(input);
+}): Promise<string | null> {
+  return logRequest(input);
 }
