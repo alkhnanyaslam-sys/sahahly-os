@@ -42,7 +42,7 @@ export function looksLikeAnswerKey(text: string): boolean {
 }
 
 function cachePath(teacherId: string, assessmentId: string): string {
-  return `${teacherId}/cache/${assessmentId}.json`;
+  return `${teacherId}/cache/${assessmentId}.txt`;
 }
 
 export interface MarkSchemeTextResult {
@@ -108,10 +108,18 @@ export async function getMarkSchemeText(args: {
       text,
       created_at: new Date().toISOString(),
     };
-    await admin.storage.from(BUCKET).upload(path, JSON.stringify(payload), {
-      contentType: "application/json",
+    // نص عادي: الحاوية بتقبل الصور وPDF والنص، وده أصغر وأوضح من أي صيغة تانية.
+    const upload = await admin.storage.from(BUCKET).upload(path, JSON.stringify(payload), {
+      contentType: "text/plain",
       upsert: true,
     });
+    if (upload.error) {
+      return {
+        text: null,
+        status: "miss",
+        error: `تعذر تخزين نص نموذج الإجابة: ${upload.error.message}`,
+      };
+    }
     return { text, status: "miss", model: model_used };
   } catch (error) {
     return {

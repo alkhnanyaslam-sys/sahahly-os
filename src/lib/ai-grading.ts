@@ -58,6 +58,8 @@ export interface RunAiGradingResult {
   questionsCount?: number;
   /** حالة كاش نموذج الإجابة: hit يعني النص كان متخزن، miss يعني اتقرا دلوقتي. */
   markSchemeCache?: "hit" | "miss" | "none";
+  /** سبب تعذر الكاش، لو حصل — بيظهر في رد الـAPI عشان الفشل يبان مش يتخفي. */
+  markSchemeCacheError?: string;
   error?: string;
 }
 
@@ -196,6 +198,7 @@ export async function runAiGrading(
       aiScore,
       questionsCount: rows.length,
       markSchemeCache: cachedScheme.status,
+      markSchemeCacheError: cachedScheme.error,
     };
   } catch (error) {
     const message =
