@@ -454,7 +454,9 @@ export default function AssessmentsManager({
                       </td>
                       <td>
                         {assessment.mark_scheme_url ? (
-                          <span className="flex flex-col gap-1">
+                          // سطر واحد: عنصرين فوق بعض كانوا بيعملوا صف طويل ومزدحم
+                          // في عمود ضيق، والقارئ محتاج يعرف حالة النموذج في نظرة.
+                          <span className="inline-flex flex-wrap items-center gap-1.5 whitespace-nowrap">
                             <span className="inline-flex items-center gap-1 text-xs text-ink-soft">
                               <FileText size={14} className="text-sky-600" aria-hidden="true" />
                               مرفوع
