@@ -4,6 +4,7 @@
  */
 
 import { STUDENT_TIERS, TEACHER_TIERS, egp } from "@/lib/pricing";
+import { PLAN_LIMITS } from "@/lib/plan-limits";
 
 const teacherTier = (id: string) => {
   const tier = TEACHER_TIERS.find((item) => item.id === id);
@@ -46,11 +47,11 @@ export const TEACHER_PLANS: Plan[] = [
     priceNote: "جنيه / شهريًا",
     yearly: `أو ${egp(teacherTier("starter").yearly ?? 0)} جنيه سنويًا — شهرين مجانًا`,
     features: [
-      "حتى 150 طالب نشط.",
-      "حساب واحد للمدرس + مساعد واحد (استقبال أو مصحح).",
+      `حتى ${PLAN_LIMITS.starter.maxActiveStudents} طالب نشط.`,
+      `حساب واحد للمدرس + ${PLAN_LIMITS.starter.maxAssistants} مساعد (استقبال أو مصحح).`,
       "تسجيل الحضور والغياب بالكود.",
       "إدارة الاشتراكات وطلبات الدفع والتحويلات.",
-      "تصحيح حتى 300 ورقة شهريًا بالنظام.",
+      `تصحيح حتى ${PLAN_LIMITS.starter.maxPapersPerMonth} ورقة شهريًا بالنظام.`,
       "مولّد الامتحانات (3 نماذج أ، ب، ج).",
     ],
     cta: { label: "ابدأ الأسبوع المجاني", href: "/signup" },
@@ -65,9 +66,9 @@ export const TEACHER_PLANS: Plan[] = [
     yearly: `أو ${egp(teacherTier("pro").yearly ?? 0)} جنيه سنويًا — شهرين مجانًا`,
     popular: true,
     features: [
-      "حتى 600 طالب نشط.",
+      `حتى ${PLAN_LIMITS.pro.maxActiveStudents} طالب نشط.`,
       "عدد غير محدود من المساعدين والمصححين بصلاحيات مخصصة.",
-      "تصحيح حتى 1,500 ورقة شهريًا بالنظام.",
+      `تصحيح حتى ${PLAN_LIMITS.pro.maxPapersPerMonth?.toLocaleString("en-US")} ورقة شهريًا بالنظام.`,
       "تحليل نقاط الضعف لكل مجموعة ولكل درس.",
       "تقارير شهرية جاهزة للطباعة لكل طالب.",
       "رسائل واتساب جاهزة بضغطة زر للغياب والنتائج.",

@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { limitsFor } from "@/lib/plan-limits";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, studentSchema, uuidSchema } from "@/lib/validation";
 import { normalizeEgyptPhone } from "@/lib/utils";
@@ -87,6 +88,35 @@ export async function POST(request: Request) {
 
     if (!group) {
       return Response.json({ error: "المجموعة دي مش موجودة." }, { status: 404 });
+    }
+  }
+
+  // فرض حد الباقة: نفس الرقم اللي مكتوب على صفحة الأسعار.
+  // الطلاب النشطين بس هما اللي بيتحسبوا.
+  if (input.is_active !== false) {
+    const { data: teacherRow } = await admin
+      .from("teachers")
+      .select("plan")
+      .eq("id", auth.teacherId)
+      .maybeSingle();
+
+    const limits = limitsFor(teacherRow?.plan as string | null);
+
+    if (limits.maxActiveStudents !== null) {
+      const { count } = await admin
+        .from("students")
+        .select("id", { count: "exact", head: true })
+        .eq("teacher_id", auth.teacherId)
+        .eq("is_active", true);
+
+      if ((count ?? 0) >= limits.maxActiveStudents) {
+        return Response.json(
+          {
+            error: `وصلت لحد باقتك: ${limits.maxActiveStudents} طالب نشط. لو محتاج أكتر، رقّي الباقة من صفحة الأسعار أو كلّمنا على واتساب.`,
+          },
+          { status: 403 }
+        );
+      }
     }
   }
 

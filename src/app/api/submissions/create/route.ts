@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { limitsFor } from "@/lib/plan-limits";
 import { runAiGrading } from "@/lib/ai-grading";
 import { createSubmissionSchema, firstZodError } from "@/lib/validation";
 
@@ -156,6 +157,40 @@ export async function POST(request: Request) {
       { error: "بعض الملفات لم يكتمل رفعها. أعد المحاولة." },
       { status: 400 }
     );
+  }
+
+  // فرض حد الأوراق الشهرية: نفس الرقم اللي على صفحة الأسعار (300 / 1,500 / مفتوح).
+  {
+    const { data: teacherRow } = await admin
+      .from("teachers")
+      .select("plan")
+      .eq("id", assessment.teacher_id)
+      .maybeSingle();
+
+    const limits = limitsFor(teacherRow?.plan as string | null);
+
+    if (limits.maxPapersPerMonth !== null) {
+      const monthStart = new Date();
+      monthStart.setUTCDate(1);
+      monthStart.setUTCHours(0, 0, 0, 0);
+
+      const { count: teacherCount } = await admin
+        .from("submissions")
+        .select("id, assessments!inner(teacher_id)", { count: "exact", head: true })
+        .eq("assessments.teacher_id", assessment.teacher_id)
+        .gte("submitted_at", monthStart.toISOString());
+
+      const used = teacherCount ?? 0;
+
+      if (used >= limits.maxPapersPerMonth) {
+        return Response.json(
+          {
+            error: `وصلت لحد باقتك: ${limits.maxPapersPerMonth.toLocaleString("en-US")} ورقة في الشهر. كلّم مدرسك، أو ضيف أوراق إضافية من صفحة الأسعار.`,
+          },
+          { status: 403 }
+        );
+      }
+    }
   }
 
   const { data: submission, error: insertError } = await admin
