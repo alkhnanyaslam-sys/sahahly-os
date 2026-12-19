@@ -269,7 +269,7 @@ export async function gradeSubmission(
   }
 
   const response = await generateContent(ai, {
-    model: input.model?.trim() || getModel(),
+    model: input.model?.trim() || "",
     contents: [{ role: "user", parts }],
     config: {
       responseMimeType: "application/json",
@@ -357,7 +357,7 @@ export async function transcribeStudentPaper(pages: InlineFile[]): Promise<{
   const response = await generateContent(
     ai,
     {
-      model: getModel(),
+      model: "",
       contents: [{ role: "user", parts }],
       config: {
         responseMimeType: "application/json",
@@ -421,7 +421,7 @@ export async function transcribeMarkScheme(input: {
   const response = await generateContent(
     ai,
     {
-      model: getModel(),
+      model: "",
       contents: [
         {
           role: "user",
@@ -625,7 +625,7 @@ export async function generateParallelExams(
   const response = await generateContent(
     ai,
     {
-      model: input.modelOverride ?? getModel(),
+      model: input.modelOverride ?? "",
       contents: [{ role: "user", parts }],
       config: {
         responseMimeType: "application/json",
@@ -750,7 +750,7 @@ export async function regenerateQuestion(args: {
 
   try {
     const response = await generateContent(ai, {
-      model: getModel(),
+      model: "",
       contents: [{ role: "user", parts }],
       config: {
         responseMimeType: "application/json",
@@ -879,7 +879,7 @@ export async function extractRubric(
   const ai = getClient();
 
   const response = await generateContent(ai, {
-    model: getModel(),
+    model: "",
     contents: [
       {
         role: "user",
@@ -1008,7 +1008,7 @@ export async function generateQuizQuestions(
     input.difficulty === "easy" ? "سهل (أساسي)" : input.difficulty === "hard" ? "صعب (مستويات عليا)" : "متوسط";
 
   const response = await generateContent(ai, {
-    model: getModel(),
+    model: "",
     contents: [
       {
         role: "user",
@@ -1083,7 +1083,7 @@ export type MaterialReadResult = z.output<typeof materialReadSchema>;
 export async function readMaterialPdf(file: InlineFile): Promise<MaterialReadResult> {
   const ai = getClient();
   const response = await generateContent(ai, {
-    model: getModel(),
+    model: "",
     contents: [
       {
         role: "user",
@@ -1162,7 +1162,7 @@ export async function summarizeMaterial(input: {
 }): Promise<MaterialSummary> {
   const ai = getClient();
   const response = await generateContent(ai, {
-    model: getModel(),
+    model: "",
     contents: [
       {
         role: "user",
@@ -1467,6 +1467,8 @@ async function generateContent(
   options?: GenerateOptions
 ) {
   const feature = options?.feature ?? "ai";
+  // سلسلة الموديلات والمزوّدين بتشتغل لما الشاشة ماتحددش موديل (model: "").
+  // تحديد موديل بالاسم معناه مقارنة صريحة: بيتنادى لوحده وفشله بيظهر لصاحبه.
   const requested = (params.model ?? "").trim();
   const attempts: AttemptRecord[] = [];
   const validate = options?.validate;
@@ -1647,7 +1649,7 @@ export async function generateSummary(input: GenerateSummaryInput): Promise<Summ
   }
 
   const response = await generateContent(ai, {
-    model: getModel(),
+    model: "",
     contents: [{ role: "user", parts }],
     config: {
       responseMimeType: "application/json",
