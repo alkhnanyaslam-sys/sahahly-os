@@ -6,6 +6,8 @@ import {
 } from "@/lib/gemini";
 import { getMarkSchemeText } from "@/lib/mark-scheme-cache";
 import { getPaperTranscript } from "@/lib/handwriting";
+import { dailyGradingLimit } from "@/lib/plan-limits";
+import { allowRequest } from "@/lib/rate-limit";
 import type { AiRubric } from "@/types/database";
 
 const SIGNED_URL_TTL_SECONDS = 60 * 10;
@@ -187,6 +189,55 @@ export async function runAiGrading(
             file: markScheme,
             subject: teacher?.subject,
           });
+
+    // الحد اليومي للتصحيح الآلي: بيحمي الميزانية من دفعة واحدة كبيرة.
+    // الورقة اللي بتتوقف بتروح مراجعة يدوية بدرجة فاضية — مش بتضيع.
+    {
+      const { data: planRow } = await admin
+        .from("teachers")
+        .select("plan")
+        .eq("id", assessment.teacher_id)
+        .maybeSingle();
+
+      const dailyCap = dailyGradingLimit(planRow?.plan as string | null);
+
+      if (dailyCap !== null) {
+        const allowed = await allowRequest(
+          "ai-grade-daily",
+          assessment.teacher_id,
+          86_400,
+          dailyCap
+        );
+
+        if (!allowed) {
+          const { error: capError } = await admin
+            .from("submissions")
+            .update({
+              status: "needs_review",
+              ai_score: null,
+              final_score: null,
+              ai_feedback_summary: `وصلنا حد التصحيح الآلي اليومي (${dailyCap} ورقة). الورقة مستنية مراجعة يدوية، وهتتصحح آليًا تاني بكرة.`,
+            })
+            .eq("id", submissionId);
+
+          if (capError) {
+            throw new Error(`فشل تحديث حالة التسليم: ${capError.message}`);
+          }
+
+          return {
+            ok: true,
+            submissionId,
+            aiScore: undefined,
+            questionsCount: 0,
+            markSchemeCache: "none",
+            paperTranscript: "failed",
+            paperTranscriptError: `الحد اليومي للتصحيح الآلي (${dailyCap}) خلص.`,
+            paperTranscriptText: null,
+            questions: [],
+          };
+        }
+      }
+    }
 
     // خطوة النقل: ورقة الطالب بتتحول نص مرة واحدة، والتصحيح بيحكم على النص ده.
     const transcript = await getPaperTranscript({
