@@ -1,3 +1,4 @@
+import { firstZodError } from "@/lib/validation";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
   }
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
-    return Response.json({ error: parsed.error.issues[0]?.message ?? "البيانات ناقصة أو مش مظبوطة. راجعها وجرّب تاني." }, { status: 400 });
+    return Response.json({ error: firstZodError(parsed.error, "البيانات ناقصة أو مش مظبوطة. راجعها وجرّب تاني.") }, { status: 400 });
   }
 
   const admin = createAdminClient();

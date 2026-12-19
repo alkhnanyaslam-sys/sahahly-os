@@ -1,3 +1,4 @@
+import { firstZodError } from "@/lib/validation";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
     return fail("الطلب مش مظبوط. جرّب تاني.", 400);
   }
   const parsed = bodySchema.safeParse(body);
-  if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "الطلب مش مظبوط.", 400);
+  if (!parsed.success) return fail(firstZodError(parsed.error, "الطلب مش مظبوط."), 400);
 
   const { kind, subject_id, action } = parsed.data as {
     kind: EntitlementKind;

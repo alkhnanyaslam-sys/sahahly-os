@@ -1,3 +1,4 @@
+import { firstZodError } from "@/lib/validation";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { allowRequest } from "@/lib/rate-limit";
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: parsed.error.issues[0]?.message ?? "الكود مش مظبوط." },
+      { error: firstZodError(parsed.error, "الكود مش مظبوط.") },
       { status: 400 }
     );
   }

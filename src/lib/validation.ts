@@ -233,9 +233,19 @@ export type SignupInput = z.infer<typeof signupSchema>;
 /**
  * يحوّل أول خطأ في نتيجة zod إلى رسالة عربية مناسبة للعرض.
  */
-export function firstZodError(error: z.ZodError): string {
-  return error.issues[0]?.message ?? "البيانات اللي دخلتها مش مظبوطة.";
-                                      }
+// رسائل zod الافتراضية إنجليزي (Required / Invalid input / Expected string…)،
+// وممنوع أي رسالة إنجليزي توصل للمستخدم. أي رسالة افتراضية بترجع للبديل العربي.
+const ZOD_DEFAULT_MESSAGE =
+  /^(Required|Invalid input|Invalid$|Invalid (uuid|email|url|date|enum value)|Expected |String must contain|Number must be|Array must contain|Unrecognized key|Too small|Too big|Invalid input:)/i;
+
+export function firstZodError(
+  error: z.ZodError,
+  fallback = "البيانات اللي دخلتها مش مظبوطة."
+): string {
+  const message = error.issues[0]?.message ?? "";
+  if (!message) return fallback;
+  return ZOD_DEFAULT_MESSAGE.test(message) ? fallback : message;
+}
 
 /* ------------------------------------------------------------------ */
 /* طلب دفع وإثبات تحويل                                                */
