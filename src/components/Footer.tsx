@@ -127,33 +127,28 @@ export default function Footer() {
           مفيش فلتر ولا تلوين ولا تكبير فوق المصدر.
         */}
         <div className="mt-12 border-t border-line pt-8">
-          <ul className="mx-auto grid max-w-md grid-cols-2 items-end justify-items-center gap-x-6 gap-y-8 sm:flex sm:max-w-none sm:flex-wrap sm:items-end sm:justify-center">
+          <ul className="grid grid-cols-2 justify-items-center gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-0">
             {CONTENT_REFERENCES.map((ref) => (
-              <li key={ref.name} className="flex flex-col items-center text-center">
-                {ref.emblem ? (
-                  <Image
-                    src="/brand/ministry-emblem.png"
+              <li key={ref.name} className="flex w-full max-w-[16rem] flex-col items-center text-center">
+                {/*
+                  كل العلامات بنفس المعالجة: مربع 88px بحواف مستديرة وحد رفيع
+                  وخلفية بيضا، والعلامة جوّه على 64px بـ object-contain. مفيش
+                  علامة بحجمها الطبيعي، عشان الأربعة يطلعوا بنفس الوزن البصري.
+                */}
+                <span className="flex h-[88px] w-[88px] items-center justify-center rounded-xl border border-line bg-white p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={ref.mark}
                     alt={ref.name}
-                    width={140}
-                    height={140}
-                    className="block h-[104px] w-[104px] object-contain sm:h-[140px] sm:w-[140px]"
+                    width={ref.width}
+                    height={ref.height}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-16 w-16 object-contain"
                   />
-                ) : (
-                  <span className="flex h-[56px] w-[56px] items-center justify-center rounded-lg bg-white p-1.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={ref.mark}
-                      alt={ref.name}
-                      width={ref.width}
-                      height={ref.height}
-                      loading="lazy"
-                      decoding="async"
-                      className="max-h-full w-auto object-contain"
-                    />
-                  </span>
-                )}
-                <p className="mt-2 max-w-[9rem] text-[13px] font-bold leading-6 text-ink">{ref.name}</p>
-                <p className="mt-1 max-w-[9rem] text-xs leading-6 text-ink-muted">{ref.caption}</p>
+                </span>
+                <p className="mt-2 max-w-[11rem] text-[13px] font-bold leading-6 text-ink">{ref.name}</p>
+                <p className="mt-1 max-w-[11rem] text-xs leading-6 text-ink-muted">{ref.caption}</p>
               </li>
             ))}
           </ul>
