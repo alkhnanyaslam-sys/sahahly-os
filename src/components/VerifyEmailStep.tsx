@@ -145,6 +145,11 @@ export default function VerifyEmailStep({
           />
         </div>
 
+        {/* الكود بيوصل من جيميل، وساعات جيميل بيحطه في السبام. بنقولها صريحة عشان محدش يقف. */}
+        <p className="rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs leading-6 text-ink-soft">
+          مالقيتش الرسالة؟ بص في مجلد الرسائل غير المرغوب فيها (Spam أو Junk).
+        </p>
+
         {error ? (
           <p className="text-sm font-medium text-danger-600" role="alert">
             {error}

@@ -37,8 +37,14 @@ interface Track {
   grade_id: string;
   name: string;
 }
+interface SubjectGrade {
+  subject_id: string;
+  grade_id: string;
+  track_id: string | null;
+}
 interface Options {
   subjects: Subject[];
+  subject_grades?: SubjectGrade[];
   systems: System[];
   stages: Stage[];
   grades: Grade[];
@@ -74,10 +80,11 @@ const COUNTRIES = [
   "أخرى",
 ];
 
-const STEP_TITLES = ["عمرك", "لغة الدراسة", "المادة", "بياناتك"];
+const STEP_TITLES = ["عمرك", "لغة الدراسة", "المرحلة والصف", "المادة", "بياناتك"];
 
 const EMPTY_OPTIONS: Options = {
   subjects: [],
+  subject_grades: [],
   systems: [],
   stages: [],
   grades: [],
@@ -137,10 +144,21 @@ export default function StudentSignupPage() {
     };
   }, []);
 
-  const subjectsForLanguage = useMemo(
-    () => options.subjects.filter((s) => s.language === language),
-    [options.subjects, language]
-  );
+  // مواد الطالب = مواد صفه (وشعبته) من subject_grades، ومفلترة بلغة الدراسة.
+  // لو الصف مش متحدد (طالب برّه مصر) بترجع مواد اللغة كلها زي الأول.
+  const subjectsForLanguage = useMemo(() => {
+    const byLanguage = options.subjects.filter((s) => s.language === language);
+    const links = options.subject_grades ?? [];
+    if (!gradeId || links.length === 0) return byLanguage;
+    const gradeHasTracks = options.grades.find((g) => g.id === gradeId)?.has_tracks ?? false;
+    const allowed = new Set(
+      links
+        .filter((row) => row.grade_id === gradeId)
+        .filter((row) => (gradeHasTracks ? row.track_id === trackId : row.track_id === null))
+        .map((row) => row.subject_id)
+    );
+    return byLanguage.filter((s) => allowed.has(s.id));
+  }, [options.subjects, options.subject_grades, options.grades, language, gradeId, trackId]);
 
   const egyptSystem = useMemo(
     () => options.systems.find((s) => s.country === "مصر") ?? null,
@@ -173,7 +191,14 @@ export default function StudentSignupPage() {
       if (!Number.isInteger(n) || n < 5 || n > 80) return "اكتب سنك بين 5 و80.";
     }
     if (step === 1 && !language) return "اختار لغة الدراسة.";
-    if (step === 2 && !subjectId) return "اختار المادة.";
+    if (step === 2) {
+      if (showEducation) {
+        if (!stageId) return "اختار المرحلة الدراسية.";
+        if (!gradeId) return "اختار الصف.";
+        if (selectedGrade?.has_tracks && !trackId) return "اختار الشعبة.";
+      }
+    }
+    if (step === 3 && !subjectId) return "اختار المادة.";
     return null;
   }
 
@@ -406,6 +431,85 @@ export default function StudentSignupPage() {
 
                 {step === 2 ? (
                   <div>
+                    <h1 className="text-2xl font-bold text-ink">المرحلة والصف</h1>
+                    <p className="mt-1 text-sm text-ink-muted">
+                      على أساسها بنعرض لك مواد صفك، والمواد اللي مش من صفك مش هتظهر.
+                    </p>
+                    {showEducation ? (
+                      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+                        <div>
+                          <label htmlFor="stage" className="label">
+                            المرحلة
+                          </label>
+                          <select
+                            id="stage"
+                            className="input"
+                            value={stageId}
+                            onChange={(e) => {
+                              setStageId(e.target.value);
+                              setGradeId("");
+                              setTrackId("");
+                            }}
+                            disabled={submitting}
+                          >
+                            <option value="">اختر</option>
+                            {stages.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {s.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label htmlFor="grade" className="label">
+                            الصف
+                          </label>
+                          <select
+                            id="grade"
+                            className="input"
+                            value={gradeId}
+                            onChange={(e) => {
+                              setGradeId(e.target.value);
+                              setTrackId("");
+                            }}
+                            disabled={submitting || !stageId}
+                          >
+                            <option value="">اختر</option>
+                            {grades.map((g) => (
+                              <option key={g.id} value={g.id}>
+                                {g.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        {selectedGrade?.has_tracks ? (
+                          <div>
+                            <label htmlFor="track" className="label">
+                              الشعبة
+                            </label>
+                            <select
+                              id="track"
+                              className="input"
+                              value={trackId}
+                              onChange={(e) => setTrackId(e.target.value)}
+                              disabled={submitting}
+                            >
+                              <option value="">اختر</option>
+                              {tracks.map((t) => (
+                                <option key={t.id} value={t.id}>
+                                  {t.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {step === 3 ? (
+                  <div>
                     <h1 className="text-2xl font-bold text-ink">اختار المادة</h1>
                     <p className="mt-1 text-sm text-ink-muted">هنجهز كويزات في المادة دي.</p>
                     {subjectsForLanguage.length === 0 ? (
@@ -438,7 +542,7 @@ export default function StudentSignupPage() {
                   </div>
                 ) : null}
 
-                {step === 3 ? (
+                {step === 4 ? (
                   <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                     <div>
                       <h1 className="text-2xl font-bold text-ink">بياناتك</h1>
@@ -517,81 +621,6 @@ export default function StudentSignupPage() {
                       </div>
                     </div>
 
-                    {showEducation ? (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        className="grid gap-4 sm:grid-cols-3"
-                      >
-                        <div>
-                          <label htmlFor="stage" className="label">
-                            المرحلة
-                          </label>
-                          <select
-                            id="stage"
-                            className="input"
-                            value={stageId}
-                            onChange={(e) => {
-                              setStageId(e.target.value);
-                              setGradeId("");
-                              setTrackId("");
-                            }}
-                            disabled={submitting}
-                          >
-                            <option value="">اختر</option>
-                            {stages.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label htmlFor="grade" className="label">
-                            الصف
-                          </label>
-                          <select
-                            id="grade"
-                            className="input"
-                            value={gradeId}
-                            onChange={(e) => {
-                              setGradeId(e.target.value);
-                              setTrackId("");
-                            }}
-                            disabled={submitting || !stageId}
-                          >
-                            <option value="">اختر</option>
-                            {grades.map((g) => (
-                              <option key={g.id} value={g.id}>
-                                {g.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        {selectedGrade?.has_tracks ? (
-                          <div>
-                            <label htmlFor="track" className="label">
-                              الشعبة
-                            </label>
-                            <select
-                              id="track"
-                              className="input"
-                              value={trackId}
-                              onChange={(e) => setTrackId(e.target.value)}
-                              disabled={submitting}
-                            >
-                              <option value="">اختر</option>
-                              {tracks.map((t) => (
-                                <option key={t.id} value={t.id}>
-                                  {t.name}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        ) : null}
-                      </motion.div>
-                    ) : null}
-
                     <div>
                       <label htmlFor="student-password" className="label">
                         كلمة السر
@@ -626,7 +655,7 @@ export default function StudentSignupPage() {
               </motion.div>
             </AnimatePresence>
 
-            {step < 3 && error ? (
+            {step < 4 && error ? (
               <div className="mt-4">
                 <ErrorBox message={error} />
               </div>
@@ -636,13 +665,13 @@ export default function StudentSignupPage() {
               <button
                 type="button"
                 onClick={() => go(step - 1)}
-                disabled={step === 0 || submitting}
+                disabled={step === 0 || step === 4 || submitting}
                 className="btn-secondary px-4 py-2 disabled:invisible"
               >
                 <ArrowRight size={16} aria-hidden="true" />
                 السابق
               </button>
-              {step < 3 ? (
+              {step < 4 ? (
                 <button type="button" onClick={next} className="btn-student px-6 py-2">
                   التالي
                   <ArrowLeft size={16} aria-hidden="true" />

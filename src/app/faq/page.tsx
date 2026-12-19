@@ -173,11 +173,11 @@ export default function FaqPage() {
           <p className="mt-2 text-sm leading-7 text-ink-soft">
             اسأل على واتساب وهنرد عليك بنفس الصراحة. ولو عندك شكوى أو مشكلة في حسابك، ابعتلنا على{" "}
             <a
-              href="mailto:nazmlyy.os@gmail.com?subject=%D8%A7%D9%84%D8%AF%D8%B9%D9%85%20%D9%88%D8%A7%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%8A"
+              href="mailto:nazmleyy.os@gmail.com?subject=%D8%A7%D9%84%D8%AF%D8%B9%D9%85%20%D9%88%D8%A7%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%8A"
               className="font-bold text-sky-700 hover:underline"
               dir="ltr"
             >
-              nazmlyy.os@gmail.com
+              nazmleyy.os@gmail.com
             </a>{" "}
             (الدعم والشكاوي).
           </p>

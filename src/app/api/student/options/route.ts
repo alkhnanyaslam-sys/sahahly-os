@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     subjectsQuery = subjectsQuery.eq("language", language);
   }
 
-  const [subjects, systems, stages, grades, tracks] = await Promise.all([
+  const [subjects, systems, stages, grades, tracks, subjectGrades] = await Promise.all([
     subjectsQuery,
     admin
       .from("education_systems")
@@ -50,6 +50,9 @@ export async function GET(request: Request) {
       .from("education_tracks")
       .select("id, grade_id, name")
       .order("sort_order", { ascending: true }),
+    // مواد كل صف وشعبة، من قرار الوزير 234 لسنة 2025 — عشان الطالب ما يشوفش
+    // مادة مش من مواد صفه (طالب أدبي مش بيشوف الفيزياء).
+    admin.from("subject_grades").select("subject_id, grade_id, track_id"),
   ]);
 
   if (
@@ -57,7 +60,8 @@ export async function GET(request: Request) {
     systems.error ||
     stages.error ||
     grades.error ||
-    tracks.error
+    tracks.error ||
+    subjectGrades.error
   ) {
     return Response.json(
       { error: "مقدرناش نحمّل الخيارات. حدّث الصفحة وجرّب تاني." },
@@ -72,5 +76,6 @@ export async function GET(request: Request) {
     stages: stages.data ?? [],
     grades: grades.data ?? [],
     tracks: tracks.data ?? [],
+    subject_grades: subjectGrades.data ?? [],
   });
 }

@@ -86,6 +86,22 @@ export async function POST(request: Request) {
     return fail("المادة المختارة غير متاحة.", 400);
   }
 
+  // المادة لازم تكون من مواد الصف (والشعبة لو الصف له شعب)، من subject_grades
+  // المبنية على قرار الوزير 234 لسنة 2025. طالب أدبي مينفعش يختار الفيزياء
+  // حتى لو بعت الطلب على طول للسيرفر.
+  if (d.grade_id) {
+    const { data: allowed } = await admin
+      .from("subject_grades")
+      .select("subject_id, track_id")
+      .eq("grade_id", d.grade_id)
+      .eq("subject_id", d.subject_id);
+    const rows = (allowed ?? []) as Array<{ subject_id: string; track_id: string | null }>;
+    const matches = rows.some((row) => (d.track_id ? row.track_id === d.track_id : row.track_id === null));
+    if (!matches) {
+      return fail("المادة دي مش من مواد صفك. اختار مادة من القائمة.", 400);
+    }
+  }
+
   // تحقق من تسلسل النظام > المرحلة > الصف > الشعبة (إن وُجدت)
   if (d.grade_id) {
     const { data: grade } = await admin
