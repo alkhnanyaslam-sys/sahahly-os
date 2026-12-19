@@ -13,10 +13,10 @@ export const runtime = "nodejs";
 
 const bodySchema = z.object({
   token: z.string().min(10).max(2000),
-  code: z.string().trim().regex(/^\d{6}$/, "الكود ٦ أرقام."),
+  code: z.string().trim().regex(/^\d{6}$/, "الكود 6 أرقام."),
 });
 
-/** تأكيد البريد بكود الـ٦ أرقام اللي وصله، وبعدها بس الحساب يشتغل. */
+/** تأكيد البريد بكود الـ6 أرقام اللي وصله، وبعدها بس الحساب يشتغل. */
 export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!(await allowRequest("verify-email", ip, 10 * 60, 20))) {

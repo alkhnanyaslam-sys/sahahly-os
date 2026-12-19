@@ -16,7 +16,7 @@ export interface OwnerAccount {
 
 const ACTIONS: { action: "month" | "quarter" | "extend" | "stop"; label: string }[] = [
   { action: "month", label: "فعّل شهر" },
-  { action: "quarter", label: "فعّل ٣ شهور" },
+  { action: "quarter", label: "فعّل 3 شهور" },
   { action: "extend", label: "مدّد شهر" },
   { action: "stop", label: "أوقف" },
 ];

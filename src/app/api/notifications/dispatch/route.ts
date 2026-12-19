@@ -6,7 +6,7 @@ export const maxDuration = 60;
 /**
  * مُرسِل التنبيهات المستحقة: بيتنده كل ٥ دقايق من pg_cron.
  *
- * - الطالب: تنبيه قبل حصته بساعة، وتنبيه قبلها ١٠ دقايق.
+ * - الطالب: تنبيه قبل حصته بساعة، وتنبيه قبلها 10 دقايق.
  * - المدرس: ملخص الصبح الساعة ٧ بتوقيت القاهرة، وتنبيه قبل كل مجموعة بساعة.
  *
  * كل تنبيه له `dedupe_key` فريد، فلو الحصة اتأجلت أو الوقت اتغيّر بيتحسب مفتاح
@@ -154,7 +154,7 @@ export async function POST(request: Request) {
         key: `lesson-soon:${lesson.id}:${cairo.dateKey}:10`,
         teacherId: lesson.teacher_id,
         audienceUserId: portalUserId,
-        title: "فاضل ١٠ دقايق على حصتك",
+        title: "فاضل 10 دقايق على حصتك",
         body: `${lesson.subject} الساعة ${time}${where}.`,
         kind: "lesson_now",
         dueAt: now,

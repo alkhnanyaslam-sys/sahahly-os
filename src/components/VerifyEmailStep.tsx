@@ -15,7 +15,7 @@ interface Props {
 }
 
 /**
- * خطوة كود الـ٦ أرقام بعد التسجيل: الحساب مش بيشتغل قبلها.
+ * خطوة كود الـ6 أرقام بعد التسجيل: الحساب مش بيشتغل قبلها.
  * بتتحقق من الكود، وبعدها بتسجّل الدخول وتودّيه على صفحته.
  */
 export default function VerifyEmailStep({
@@ -50,7 +50,7 @@ export default function VerifyEmailStep({
     setInfo(null);
 
     if (!/^\d{6}$/.test(code.trim())) {
-      setError("اكتب الكود ٦ أرقام.");
+      setError("اكتب الكود 6 أرقام.");
       return;
     }
 
@@ -117,7 +117,7 @@ export default function VerifyEmailStep({
       <div className="flex items-start gap-3 rounded-lg border border-sky-100 bg-sky-50 px-4 py-3">
         <MailCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-sky-700" />
         <div className="text-sm leading-7 text-ink-soft">
-          <p className="font-semibold text-ink">بعتنا كود ٦ أرقام على بريدك</p>
+          <p className="font-semibold text-ink">بعتنا كود 6 أرقام على بريدك</p>
           <p dir="ltr" className="text-left font-medium text-ink">{email}</p>
           <p>الحساب مش هيفتح غير لما تدخل الكود.</p>
         </div>

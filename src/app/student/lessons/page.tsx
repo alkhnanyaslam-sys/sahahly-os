@@ -38,7 +38,7 @@ export default async function StudentLessonsPage() {
         <p className="eyebrow">جدولك</p>
         <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">دروسي في الأسبوع</h1>
         <p className="mt-2 text-body leading-8 text-ink-soft">
-          سجّل دروسك وميعادها، وهيظهر لك تنبيه قبل الحصة بساعة وقبلها ١٠ دقايق.
+          سجّل دروسك وميعادها، وهيظهر لك تنبيه قبل الحصة بساعة وقبلها 10 دقايق.
         </p>
       </section>
       <LessonsManager initialLessons={(lessons as LessonRow[]).sort((a, b) => a.weekday - b.weekday)} />

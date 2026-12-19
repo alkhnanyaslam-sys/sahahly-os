@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { mailerConfigured, sendMail } from "@/lib/mailer";
 
-/** كود تأكيد البريد: ٦ أرقام، صلاحيته ١٠ دقايق، ٥ محاولات، وإعادة إرسال بعد دقيقة. */
+/** كود تأكيد البريد: ٦ أرقام، صلاحيته 10 دقايق، ٥ محاولات، وإعادة إرسال بعد دقيقة. */
 export const CODE_TTL_MS = 10 * 60 * 1000;
 export const MAX_CODE_ATTEMPTS = 5;
 export const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -112,12 +112,12 @@ export async function sendCodeMail(to: string, code: string, name?: string): Pro
   await sendMail({
     to,
     subject: `كود تأكيد بريدك في نظملي: ${code}`,
-    text: `${greeting}\n\nكود تأكيد بريدك في نظملي هو: ${code}\nالكود صالح ١٠ دقايق. لو مش انت اللي طلبت ده، اتجاهل الرسالة.`,
+    text: `${greeting}\n\nكود تأكيد بريدك في نظملي هو: ${code}\nالكود صالح 10 دقايق. لو مش انت اللي طلبت ده، اتجاهل الرسالة.`,
     html: `<div dir="rtl" style="font-family:system-ui,Segoe UI,Tahoma,sans-serif;line-height:1.9;color:#0f172a">
   <p>${greeting}</p>
   <p>كود تأكيد بريدك في <strong>نظملي</strong>:</p>
   <p style="font-size:34px;font-weight:800;letter-spacing:10px;margin:18px 0">${code}</p>
-  <p style="color:#475569">الكود صالح ١٠ دقايق. لو مش انت اللي طلبت ده، اتجاهل الرسالة.</p>
+  <p style="color:#475569">الكود صالح 10 دقايق. لو مش انت اللي طلبت ده، اتجاهل الرسالة.</p>
 </div>`,
   });
 }
