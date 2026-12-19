@@ -48,8 +48,19 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} م.ب`;
 }
 
+/**
+ * ضغط صور الورق في المتصفح قبل الرفع.
+ *
+ * صورة موبايل عادية بتيجي 3-4 ميجابايت، وده بياكل تخزين وبطء رفع من غير أي فايدة
+ * للتصحيح. بنصغّرها لأقصى بعد 1600 بكسل وبنجرب درجات جودة لحد ما تنزل تحت 220 كيلوبايت،
+ * مع الحفاظ على وضوح الخط. لو الضغط مش بينفع، بنرفع الأصل.
+ */
+const COMPRESS_ABOVE_BYTES = 500 * 1024;
+const TARGET_BYTES = 220 * 1024;
+const MAX_DIMENSION = 1600;
+
 async function optimizeImageForGrading(file: File): Promise<File> {
-  if (!file.type.startsWith("image/") || file.size <= 2 * 1024 * 1024) return file;
+  if (!file.type.startsWith("image/") || file.size <= COMPRESS_ABOVE_BYTES) return file;
 
   const objectUrl = URL.createObjectURL(file);
   try {
@@ -61,7 +72,7 @@ async function optimizeImageForGrading(file: File): Promise<File> {
       image.src = objectUrl;
     });
 
-    const scale = Math.min(1, 2200 / Math.max(image.naturalWidth, image.naturalHeight));
+    const scale = Math.min(1, MAX_DIMENSION / Math.max(image.naturalWidth, image.naturalHeight));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
@@ -72,13 +83,20 @@ async function optimizeImageForGrading(file: File): Promise<File> {
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.88)
-    );
-    if (!blob || blob.size >= file.size) return file;
+    let best: Blob | null = null;
+    for (const quality of [0.82, 0.74, 0.66, 0.58, 0.5]) {
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", quality)
+      );
+      if (!blob) continue;
+      if (!best || blob.size < best.size) best = blob;
+      if (blob.size <= TARGET_BYTES) break;
+    }
+
+    if (!best || best.size >= file.size) return file;
 
     const optimizedName = `${file.name.replace(/\.[^.]+$/, "")}.jpg`;
-    return new File([blob], optimizedName, { type: "image/jpeg", lastModified: file.lastModified });
+    return new File([best], optimizedName, { type: "image/jpeg", lastModified: file.lastModified });
   } catch {
     return file;
   } finally {

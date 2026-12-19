@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2, Upload } from "lucide-react";
 import { friendlyClientError } from "@/lib/ai-errors";
+import { PDF_PAGE_CAP, countPdfPages, pdfPageCapMessage } from "@/lib/pdf-pages";
 
 export default function MaterialUpload() {
   const router = useRouter();
@@ -45,7 +46,18 @@ export default function MaterialUpload() {
           disabled={busy}
           onChange={(event) => {
             const file = event.target.files?.[0];
-            if (file) void upload(file);
+            event.target.value = "";
+            if (!file) return;
+            void (async () => {
+              // فحص عدد الصفحات في المتصفح قبل أي رفع.
+              const pages = await countPdfPages(file);
+              if (pages !== null && pages > PDF_PAGE_CAP) {
+                setOk(null);
+                setError(pdfPageCapMessage(pages));
+                return;
+              }
+              await upload(file);
+            })();
           }}
         />
       </label>
