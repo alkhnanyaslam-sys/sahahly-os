@@ -1,4 +1,6 @@
 import type React from "react";
+import Image from "next/image";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import BrandMark from "@/components/BrandMark";
@@ -48,6 +50,14 @@ const ACCESS_LINKS = [
   { label: "اعمل حساب طالب", href: "/student/signup" },
 ];
 
+const FOOTER_FEATURES = [
+  "تصحيح فوري سؤال بسؤال بالذكاء الاصطناعي",
+  "حضور بالكود واشتراك الشهر على شاشة واحدة",
+  "بيشتغل على أي موبايل من غير تحميل تطبيق",
+  "أسبوع تجريبي كامل من غير بطاقة بنكية",
+  "مكتبة كتب الوزارة جوّه المنصة",
+];
+
 export default function Footer() {
   const { designer } = siteConfig;
 
@@ -74,6 +84,26 @@ export default function Footer() {
             <p className="mt-4 text-caption leading-7 text-ink-muted">
               تصحيح ورق الطلبة، والحضور بالكود، واشتراك الشهر، وحساب للطالب يراجع أخطاءه — في نظام واحد.
             </p>
+            {/*
+              المصدر تحت اللوجو: الشعار كبير، بعده اسم الوزارة، وبعده السطر الثابت،
+              وبعده سطر بناء البنك. مفيش لينكات لمصادر ولا كلام عن اعتماد أو رعاية.
+            */}
+            <div className="mt-7 border-t border-line pt-6">
+              <Image
+                src="/brand/ministry-emblem.png"
+                alt="شعار وزارة التربية والتعليم المصرية"
+                width={98}
+                height={98}
+                className="block h-24 w-24 object-contain sm:h-28 sm:w-28"
+              />
+              <p className="mt-4 text-sm font-extrabold text-ink">وزارة التربية والتعليم المصرية</p>
+              <p className="mt-2 text-[0.95rem] font-semibold leading-8 text-ink-soft">
+                الامتحانات والشرح والملخصات من مناهج وزارة التربية والتعليم المصرية
+              </p>
+              <p className="mt-2 text-xs leading-6 text-ink-muted">
+                بنبني بنك أسئلة من امتحانات الوزارة الرسمية.
+              </p>
+            </div>
           </div>
 
           <nav aria-label="روابط المنصة">
@@ -142,6 +172,16 @@ export default function Footer() {
             })}
           </ul>
         </div>
+
+        {/* كل بند هنا حاجة المنتج بيعملها فعلًا، مفيش تقييم ولا عدد مستخدمين ولا ختم. */}
+        <ul className="mt-8 grid gap-3 border-t border-line pt-6 text-caption font-semibold text-ink-soft sm:grid-cols-2 lg:grid-cols-3">
+          {FOOTER_FEATURES.map((item) => (
+            <li key={item} className="flex items-start gap-2">
+              <Check size={15} aria-hidden="true" className="mt-1 shrink-0 text-sky-600" />
+              <span className="leading-7">{item}</span>
+            </li>
+          ))}
+        </ul>
 
         <nav aria-label="روابط قانونية" className="mt-6">
           <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:justify-start">
