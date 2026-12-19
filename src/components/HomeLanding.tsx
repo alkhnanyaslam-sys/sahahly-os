@@ -34,6 +34,20 @@ const TRUST = [
   "يعمل على أي موبايل أو كمبيوتر بدون تحميل تطبيقات",
 ];
 
+/**
+ * مصادر الوزارة اللي المنتج بيعتمد عليها، وكل واحدة ليها لينك يقدر الزائر يفتحه
+ * ويتأكد بنفسه. مفيش شعارات ولا أختام: الشعار بيدّعي رعاية رسمية إحنا مش بنملكها،
+ * والختم اللي محدش إدّاه بيتكشف في الآخر.
+ */
+const MINISTRY_SOURCES = [
+  {
+    text: "كتب الطالب اللي بيذاكر منها هي ملفات الوزارة نفسها، بتفتح من موقعها مش نسخة عندنا.",
+    href: "/library",
+    label: "المكتبة الإلكترونية للوزارة",
+    external: false,
+  },
+] as const;
+
 const TEACHER_FEATURES = [
   {
     icon: ClipboardCheck,
@@ -311,6 +325,41 @@ export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: st
                 <ArrowLeft size={15} aria-hidden="true" />
               </Link>
             </motion.article>
+          </motion.div>
+
+          <motion.div
+            initial={initial}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.4 }}
+            variants={reveal}
+            className="mt-8 rounded-panel border border-line bg-surface-muted/70 px-5 py-4"
+          >
+            <ul className="divide-y divide-line/70">
+              {MINISTRY_SOURCES.map((source) => (
+                <li key={source.label} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                  <p className="flex items-start gap-2.5 text-caption leading-7 text-ink-soft">
+                    <BookOpenCheck size={17} aria-hidden="true" className="mt-1 shrink-0 text-sky-700" />
+                    <span>{source.text}</span>
+                  </p>
+                  {source.external ? (
+                    <a
+                      href={source.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="link-quiet shrink-0"
+                    >
+                      {source.label}
+                      <ArrowLeft size={15} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <Link href={source.href} className="link-quiet shrink-0">
+                      {source.label}
+                      <ArrowLeft size={15} aria-hidden="true" />
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
           </motion.div>
 
           <div className="mt-14">
