@@ -244,12 +244,20 @@ export default function StudentSignupPage() {
 
       try {
         const supabase = createClient();
-        await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (signInError) throw signInError;
       } catch {
-        // الحساب أُنشئ؛ يمكنه الدخول يدويًا لاحقًا.
+        setError("حسابك اتعمل، بس محتاج تدخل من صفحة الدخول مرة واحدة.");
+        setSubmitting(false);
+        return;
       }
       setDone(true);
       setSubmitting(false);
+      // من غير ما نعدّي على صفحة الدخول: الحساب الجديد بيدخل لوحته على طول.
+      router.replace("/student");
     } catch {
       setError("مفيش اتصال. جرّب تاني.");
       setSubmitting(false);

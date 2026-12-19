@@ -37,11 +37,6 @@ export const siteConfig: SiteConfig = {
     copyright: "© 2026 NAZEMLY OS. All Rights Reserved to Eslam Sherif.",
     socials: [
       {
-        platform: "github",
-        label: "GitHub",
-        href: "https://github.com",
-      },
-      {
         platform: "linkedin",
         label: "LinkedIn",
         href: "https://www.linkedin.com/in/eslam-sherif-5555b1449?utm_source=share_via&utm_content=profile&utm_medium=member_android",

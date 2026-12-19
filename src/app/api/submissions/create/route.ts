@@ -155,9 +155,40 @@ export async function POST(request: Request) {
 
   if (missing) {
     return Response.json(
-      { error: "بعض الملفات لم يكتمل رفعها. أعد المحاولة." },
+      { error: "بعض الملفات ماترفعتش كاملة. ارفعها تاني." },
       { status: 400 }
     );
+  }
+
+  // نوع الملف من البايتات اللي فيه، مش من النوع اللي بيقوله: ملف نصي
+  // اسمه .png كان بيتقبل وبعدها التصحيح بيعلّق من غير سبب ظاهر.
+  for (const path of uniquePaths) {
+    const { data: fileBlob, error: downloadError } = await admin.storage
+      .from(RAW_BUCKET)
+      .download(path);
+
+    if (downloadError || !fileBlob) {
+      return Response.json(
+        { error: "مقدرناش نقرا الملف اللي رفعته. ارفعه تاني." },
+        { status: 400 }
+      );
+    }
+
+    const head = Buffer.from(await fileBlob.slice(0, 16).arrayBuffer());
+    const looksLikeFile =
+      (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) || // JPG
+      head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) || // PNG
+      (head.subarray(0, 4).toString("latin1") === "RIFF" &&
+        head.subarray(8, 12).toString("latin1") === "WEBP") || // WEBP
+      head.subarray(0, 4).toString("latin1") === "%PDF"; // PDF
+
+    if (!looksLikeFile) {
+      await admin.storage.from(RAW_BUCKET).remove([path]);
+      return Response.json(
+        { error: "الملف ده مش صورة ولا PDF. ارفع صورة JPG أو PNG أو WEBP، أو ملف PDF." },
+        { status: 400 }
+      );
+    }
   }
 
   // ممنوع نخزّن PDF طالب: كل صفحة بتتحول صورة في نفس مجلد التسليم،

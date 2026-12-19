@@ -11,7 +11,7 @@ export const studentCodeSchema = z
   .trim()
   .min(3, "كود الطالب قصير جدًا.")
   .max(32, "كود الطالب طويل جدًا.")
-  .regex(/^[A-Za-z0-9_-]+$/, "كود الطالب يحتوي على رموز غير مسموحة.");
+  .regex(/^[A-Za-z0-9_-]+$/, "كود الطالب فيه رموز مش مسموحة.");
 
 export const egyptPhoneSchema = z
   .string()
@@ -145,7 +145,7 @@ export type WhatsAppSendInput = z.infer<typeof whatsappSendSchema>;
 
 export const groupSchema = z.object({
   name: z.string().trim().min(2, "اسم المجموعة قصير جدًا.").max(100),
-  grade_level: z.string().trim().min(1, "المرحلة الدراسية مطلوبة.").max(100),
+  grade_level: z.string().trim().min(1, "اختار المرحلة الدراسية.").max(100),
   schedule_info: z.string().trim().max(300).nullable().optional(),
   /** ميعاد المجموعة: اختياري، وبيتبعت عليه تنبيه للمدرس قبلها بساعة. */
   weekday: z.coerce.number().int().min(0).max(6).nullable().optional(),
@@ -168,7 +168,7 @@ export type StudentInput = z.infer<typeof studentSchema>;
 export const paymentSchema = z.object({
   student_id: uuidSchema,
   month: monthKeySchema,
-  amount: z.number().min(0, "المبلغ لا يمكن أن يكون سالبًا."),
+  amount: z.number().min(0, "المبلغ ماينفعش يكون بالسالب."),
   status: z.enum(["paid", "partial", "unpaid"]),
 });
 
@@ -200,7 +200,7 @@ export const loginSchema = z.object({
 
 export const signupSchema = z.object({
   name: z.string().trim().min(2, "الاسم قصير جدًا.").max(100),
-  subject: z.string().trim().min(2, "المادة مطلوبة.").max(100),
+  subject: z.string().trim().min(2, "اكتب المادة.").max(100),
   phone: egyptPhoneSchema,
   email: z.string().trim().email("الإيميل مش مظبوط."),
   password: z.string().min(8, "كلمة السر 8 حروف على الأقل."),
@@ -216,7 +216,7 @@ export const newPasswordSchema = z
     confirmPassword: z.string().min(8, "اكتب كلمة السر تاني."),
   })
   .refine((value) => value.password === value.confirmPassword, {
-    message: "كلمتا المرور غير متطابقتين.",
+    message: "كلمتا السر مش متطابقتين.",
     path: ["confirmPassword"],
   });
 

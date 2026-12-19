@@ -5,6 +5,7 @@ import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 import RetryGradingButton from "@/components/dashboard/RetryGradingButton";
 import type { SubmissionStatus } from "@/types/database";
 import PageHeader from "@/components/dashboard/PageHeader";
+import { sweepStaleSubmissions } from "@/lib/maintenance";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,9 @@ export default async function GradingQueuePage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  // أي ورقة علّقت في التصحيح الآلي أكتر من ربع ساعة بتظهر هنا مراجعة يدوية بسبب واضح.
+  await sweepStaleSubmissions().catch(() => undefined);
+
   const auth = await requirePermission("grading.review");
   const { status } = await searchParams;
   const filter = parseFilter(status);

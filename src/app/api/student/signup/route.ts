@@ -115,8 +115,10 @@ export async function POST(request: Request) {
     await admin.auth.admin.createUser({
       email: d.email,
       password: d.password,
-      // لو التحقق بالبريد شغال، الحساب يفضل غير مؤكد لحد ما يدخل الكود.
-      email_confirm: !needsVerification,
+      // الطالب بيدخل على طول: مفيش كود بريد في مسار الطالب، لأن مفيش حاجة
+      // حساسة محتاجة تأكيد، وأي خطوة زيادة هنا بتقفل الباب على طالب عايز يذاكر.
+      // (المدرس لسه بيأكد بريده بكود، وده مقصود.)
+      email_confirm: true,
       user_metadata: { name: d.full_name, role: "student" },
     });
 

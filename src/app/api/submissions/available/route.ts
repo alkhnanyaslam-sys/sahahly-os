@@ -62,6 +62,8 @@ export async function POST(request: Request) {
     .from("assessments")
     .select("id, title, type, total_marks, deadline, group_id, created_at")
     .eq("teacher_id", student.teacher_id)
+    // الأقرب ميعادًا الأول: ده اللي الطالب بيدور عليه.
+    .order("deadline", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(50);
 
