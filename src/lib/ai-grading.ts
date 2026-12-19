@@ -4,6 +4,7 @@ import {
   gradeSubmission,
   type InlineFile,
 } from "@/lib/gemini";
+import { getMarkSchemeText } from "@/lib/mark-scheme-cache";
 import type { AiRubric } from "@/types/database";
 
 const SIGNED_URL_TTL_SECONDS = 60 * 10;
@@ -55,6 +56,8 @@ export interface RunAiGradingResult {
   submissionId: string;
   aiScore?: number;
   questionsCount?: number;
+  /** حالة كاش نموذج الإجابة: hit يعني النص كان متخزن، miss يعني اتقرا دلوقتي. */
+  markSchemeCache?: "hit" | "miss" | "none";
   error?: string;
 }
 
@@ -125,9 +128,18 @@ export async function runAiGrading(
       ? await downloadFromStorage(assessment.mark_scheme_url, "mark-schemes")
       : null;
 
+    // نموذج الإجابة بيتقرا مرة واحدة لكل امتحان، والباقي بيصحح على النص المستخرج.
+    const cachedScheme = await getMarkSchemeText({
+      teacherId: assessment.teacher_id,
+      assessmentId: assessment.id,
+      file: markScheme,
+      subject: teacher?.subject,
+    });
+
     const result = await gradeSubmission({
       studentPages,
-      markScheme,
+      markScheme: cachedScheme.text ? null : markScheme,
+      markSchemeText: cachedScheme.text,
       rubric: (assessment.ai_rubric as AiRubric | null) ?? null,
       totalMarks: assessment.total_marks,
       subject: teacher?.subject,
@@ -183,6 +195,7 @@ export async function runAiGrading(
       submissionId,
       aiScore,
       questionsCount: rows.length,
+      markSchemeCache: cachedScheme.status,
     };
   } catch (error) {
     const message =

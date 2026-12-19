@@ -1,0 +1,107 @@
+import crypto from "node:crypto";
+import { createAdminClient } from "@/lib/supabase/server";
+import { transcribeMarkScheme, type InlineFile } from "@/lib/gemini";
+
+/**
+ * كاش نص نموذج الإجابة.
+ *
+ * المشكلة: كل ورقة طالب كانت بتبعت صورة نموذج إجابة المدرس للموديل من الأول،
+ * فالمجموعة اللي فيها 40 طالب بتقرا نفس النموذج 40 مرة وتدفع تمنه 40 مرة.
+ *
+ * الحل: النموذج بيتقرا مرة واحدة لكل امتحان، والنص المستخرج بيتخزن في نفس حاوية
+ * التخزين جانب ملف النموذج (mark-schemes/{teacher_id}/cache/{assessment_id}.json).
+ * أي ورقة بعد كده بتتصحح على النص، مش على الصورة.
+ *
+ * صلاحية الكاش مربوطة ببصمة SHA-256 لبايتات ملف النموذج: لو المدرس استبدل النموذج
+ * (حتى لو بنفس المسار) البصمة بتتغير والنص بيتقرا من جديد.
+ */
+
+const BUCKET = "mark-schemes";
+const CACHE_VERSION = 1;
+
+interface CachedMarkScheme {
+  version: number;
+  source_hash: string;
+  model: string;
+  text: string;
+  created_at: string;
+}
+
+function sha256(base64: string): string {
+  return crypto.createHash("sha256").update(base64).digest("hex");
+}
+
+function cachePath(teacherId: string, assessmentId: string): string {
+  return `${teacherId}/cache/${assessmentId}.json`;
+}
+
+export interface MarkSchemeTextResult {
+  text: string | null;
+  /** "hit": النص كان متخزن واستخدمناه. "miss": قرينا النموذج دلوقتي وخزناه. "none": مفيش نموذج. */
+  status: "hit" | "miss" | "none";
+  model?: string;
+  error?: string;
+}
+
+/**
+ * بيرجّع نص نموذج الإجابة للامتحان: من الكاش لو موجود ومطابق، أو بنقله من الملف
+ * ويخزنه للورق اللي بعده.
+ *
+ * لو النقل فشل لأي سبب، بيرجّع text = null من غير ما يرمي استثناء،
+ * والتصحيح بيكمّل بصورة النموذج زي الأول — الكاش ميزة، مش نقطة فشل.
+ */
+export async function getMarkSchemeText(args: {
+  teacherId: string;
+  assessmentId: string;
+  file: InlineFile | null;
+  subject?: string;
+}): Promise<MarkSchemeTextResult> {
+  if (!args.file) return { text: null, status: "none" };
+
+  const admin = createAdminClient();
+  const path = cachePath(args.teacherId, args.assessmentId);
+  const sourceHash = sha256(args.file.base64);
+
+  try {
+    const { data: cachedBlob } = await admin.storage.from(BUCKET).download(path);
+    if (cachedBlob) {
+      const raw = await cachedBlob.text();
+      const parsed = JSON.parse(raw) as CachedMarkScheme;
+      if (
+        parsed.version === CACHE_VERSION &&
+        parsed.source_hash === sourceHash &&
+        typeof parsed.text === "string" &&
+        parsed.text.trim().length > 0
+      ) {
+        return { text: parsed.text, status: "hit", model: parsed.model };
+      }
+    }
+  } catch {
+    // مفيش كاش أو تالف — بنكمل ونقرا النموذج من جديد.
+  }
+
+  try {
+    const { text, model_used } = await transcribeMarkScheme({
+      file: args.file,
+      subject: args.subject,
+    });
+    const payload: CachedMarkScheme = {
+      version: CACHE_VERSION,
+      source_hash: sourceHash,
+      model: model_used,
+      text,
+      created_at: new Date().toISOString(),
+    };
+    await admin.storage.from(BUCKET).upload(path, JSON.stringify(payload), {
+      contentType: "application/json",
+      upsert: true,
+    });
+    return { text, status: "miss", model: model_used };
+  } catch (error) {
+    return {
+      text: null,
+      status: "miss",
+      error: error instanceof Error ? error.message : "تعذر نقل نموذج الإجابة.",
+    };
+  }
+}

@@ -160,6 +160,11 @@ export interface GradeSubmissionInput {
   studentPages: InlineFile[];
   /** نموذج الإجابة (صورة أو PDF) إن وُجد. */
   markScheme?: InlineFile | null;
+  /**
+   * نص نموذج الإجابة المستخرج مرة واحدة لكل امتحان (كاش).
+   * لو موجود، الورقة بتتصحح عليه من غير ما نقرا صورة النموذج تاني لكل طالب.
+   */
+  markSchemeText?: string | null;
   /** الـ rubric المهيكل إن وُجد. */
   rubric?: AiRubric | null;
   totalMarks: number;
@@ -207,7 +212,11 @@ export async function gradeSubmission(
     });
   }
 
-  if (input.markScheme) {
+  if (input.markSchemeText && input.markSchemeText.trim().length > 0) {
+    parts.push({
+      text: `نموذج الإجابة المعتمد (منقول نصًا مرة واحدة، اعتمد عليه هو):\n${input.markSchemeText.trim()}`,
+    });
+  } else if (input.markScheme) {
     parts.push({ text: "نموذج الإجابة المعتمد:" });
     parts.push(filePart(input.markScheme));
   }
@@ -245,6 +254,72 @@ export async function gradeSubmission(
   });
 
   return { ...result, questions };
+}
+
+/* ------------------------------------------------------------------ */
+/* نقل نموذج الإجابة إلى نص (مرة واحدة لكل امتحان)                        */
+/* ------------------------------------------------------------------ */
+
+const markSchemeTextSchema = {
+  type: Type.OBJECT,
+  properties: {
+    text: { type: Type.STRING },
+  },
+  required: ["text"],
+};
+
+/**
+ * ينقل نموذج إجابة المدرس (صورة أو PDF) إلى نص عربي منظم.
+ *
+ * الغرض: النموذج بيتقرا مرة واحدة لكل امتحان، وكل أوراق المجموعة بتتصحح على النص
+ * المستخرج، بدل ما صورة النموذج تتبعت للموديل مع كل ورقة طالب.
+ * النقل أمين: مفيش حساب ولا تصحيح ولا شرح، مجرد تحويل الصورة لنص.
+ */
+export async function transcribeMarkScheme(input: {
+  file: InlineFile;
+  subject?: string;
+}): Promise<{ text: string; model_used: string }> {
+  const ai = getClient();
+  let answeredModel = "";
+
+  const instructions = [
+    "انقل نموذج الإجابة المرفق إلى نص عربي منظم بالكامل، بنفس ترتيب الأسئلة وأرقامها.",
+    input.subject ? `المادة: ${input.subject}.` : "",
+    "القواعد:",
+    "1) ابدأ كل سؤال بسطر «السؤال N (M درجة):» ثم نص السؤال كما هو.",
+    "2) تحته «الإجابة:» ثم الإجابة النموذجية كاملة، وخطوات الحل لو موجودة.",
+    "3) انقل كل الأرقام والوحدات والرموز كما هي بالحرف. ممنوع تحسب أو تصحح أو تكمّل أي قيمة.",
+    "4) العربي فصحى مدرسية، وممنوع أي لهجة عامية.",
+    "5) لو جزء مش واضح اكتب «غير مقروء» في مكانه بدل ما تخمّن.",
+    "6) لو الورقة فيها ترويسة أو تعليمات للطلاب، انقلها في الآخر تحت «ترويسة».",
+    "أعد الرد بصيغة JSON فقط: {\"text\": \"...\"}.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const response = await generateContent(
+    ai,
+    {
+      model: getModel(),
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: instructions }, filePart(input.file)],
+        },
+      ],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: markSchemeTextSchema,
+        temperature: 0,
+      },
+    },
+    (model) => {
+      answeredModel = model;
+    }
+  );
+
+  const parsed = parseJson(response.text, z.object({ text: z.string().min(1) }));
+  return { text: parsed.text, model_used: answeredModel || getModel() };
 }
 
 /* ------------------------------------------------------------------ */

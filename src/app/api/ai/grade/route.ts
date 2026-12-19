@@ -165,6 +165,7 @@ export async function POST(request: Request) {
       submission_id: result.submissionId,
       ai_score: result.aiScore,
       questions_count: result.questionsCount,
+      mark_scheme_cache: result.markSchemeCache,
     },
     { status: 200 }
   );
