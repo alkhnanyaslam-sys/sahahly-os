@@ -247,14 +247,15 @@ export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: st
                 <span className="size-2 rounded-full bg-line-strong" />
                 <span className="mr-auto text-[11px] font-semibold text-ink-muted">لوحة اليوم · نظملي</span>
               </div>
-              <div className="relative h-[220px] overflow-hidden rounded-[0.875rem] border border-line bg-surface-muted sm:h-[340px] lg:h-[460px]">
+              {/* اللوحة كاملة بعرض العمود: مفيش كارت مقصوص ولا نص متقطوع في أي عرض. */}
+              <div className="overflow-hidden rounded-[0.875rem] border border-line bg-surface-muted">
                 <Image
                   src="/showcase/dashboard.png"
-                  width={1440}
-                  height={1000}
+                  width={504}
+                  height={615}
                   alt="شاشة لوحة اليوم في نظام نظملي"
-                  className="absolute left-0 top-0 w-[165%] max-w-none"
-                  sizes="(min-width: 1024px) 820px, 165vw"
+                  className="block h-auto w-full"
+                  sizes="(min-width: 1024px) 560px, 100vw"
                   priority
                 />
               </div>
