@@ -40,11 +40,7 @@ const TRUST = [
  * بأسمائها لحد ما نجيب علامة رسمية نظيفة لكل واحد.
  */
 const CONTENT_REFERENCES = [
-  {
-    name: "وزارة التربية والتعليم والتعليم الفني",
-    caption: "مناهج ومقررات دراسية رسمية",
-    mark: "/brand/ministry-emblem.png",
-  },
+  { name: "وزارة التربية والتعليم والتعليم الفني", caption: "مناهج ومقررات دراسية رسمية", mark: null },
   { name: "بنك المعرفة المصري", caption: "مصادر تعليمية وتقييم حديث", mark: null },
   { name: "المركز القومي للامتحانات والتقويم التربوي", caption: "مواصفات الورقة الامتحانية", mark: null },
   { name: "بوابة التعليم الإلكتروني", caption: "الكتب الدراسية الرسمية", mark: null },
@@ -346,19 +342,7 @@ export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: st
             <ul className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-4">
               {CONTENT_REFERENCES.map((ref) => (
                 <li key={ref.name} className="flex flex-col items-center text-center">
-                  {/* ارتفاع ثابت للعلامة، فالأسامي تقف على سطر واحد حتى لو واحدة بس عندها شعار. */}
-                  <span className="flex h-12 items-center justify-center">
-                    {ref.mark ? (
-                      <Image
-                        src={ref.mark}
-                        alt={ref.name}
-                        width={98}
-                        height={98}
-                        className="h-12 w-12 object-contain opacity-80 grayscale-[0.2]"
-                      />
-                    ) : null}
-                  </span>
-                  <p className="mt-3 text-[13px] font-bold leading-6 text-ink">{ref.name}</p>
+                  <p className="text-[13px] font-bold leading-6 text-ink">{ref.name}</p>
                   <p className="mt-1 text-xs leading-6 text-ink-muted">{ref.caption}</p>
                 </li>
               ))}
