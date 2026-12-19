@@ -4,6 +4,7 @@ import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth"
 import { allowRequest } from "@/lib/rate-limit";
 import { summarizeMaterial } from "@/lib/gemini";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
+import { styleGuideForStudent } from "@/lib/external-books";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -68,14 +69,37 @@ export async function POST(request: Request) {
 
   try {
     const materialId = String(row.id);
+    const { data: profile } = await (admin.from("student_profiles") as any)
+      .select("subject_id")
+      .eq("user_id", student.userId)
+      .maybeSingle();
+    let subjectName: string | null = null;
+    if (profile?.subject_id) {
+      const { data: subjectRow } = await (admin.from("subjects") as any)
+        .select("name")
+        .eq("id", profile.subject_id)
+        .maybeSingle();
+      subjectName = (subjectRow?.name as string) ?? null;
+    }
+    // مرجع الأسلوب لنفس المرحلة والصف والمادة، من الكتب الخارجية المفهرسة.
+    const styleGuide = await styleGuideForStudent(admin, {
+      userId: student.userId,
+      subjectName: subjectName ?? "",
+      query: String(row.extracted_text).slice(0, 800),
+    });
     const summary = await summarizeMaterial({
       text: row.extracted_text,
+      subject: subjectName ?? null,
       truncated: Boolean(row.text_truncated),
+      styleGuide: styleGuide.prompt || null,
     });
 
     await admin
       .from("student_materials")
-      .update({ summary: JSON.stringify(summary) })
+      .update({
+        summary: JSON.stringify(summary),
+        style_sources: styleGuide.sources.length > 0 ? styleGuide.sources : null,
+      })
       .eq("id", materialId)
       .eq("user_id", student.userId);
 

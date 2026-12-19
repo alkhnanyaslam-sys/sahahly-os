@@ -543,6 +543,8 @@ export interface GenerateExamInput {
   modelsCount?: number;
   /** لتجربة مقارنة الموديلات فقط: يثبّت الموديل بدل سلسلة البدائل. */
   modelOverride?: string;
+  /** مرجع الأسلوب من الكتب الخارجية: مستوى وصعوبة وصياغة، لا أسئلة تُنقل. */
+  styleGuide?: string | null;
   /** يرجع استهلاك التوكنز للطلب الواحد (لحساب التكلفة في المقارنة). */
   onUsage?: (usage: { prompt: number; output: number; total: number }) => void;
 }
@@ -590,6 +592,9 @@ export async function generateParallelExams(
     { text: string } | { inlineData: { mimeType: string; data: string } }
   > = [{ text: instructions }];
 
+  if (input.styleGuide) {
+    parts.push({ text: input.styleGuide });
+  }
   if (input.sourceText?.trim()) {
     parts.push({ text: `نص الامتحان:\n${input.sourceText.trim()}` });
   }
@@ -959,6 +964,8 @@ export interface GenerateQuizInput {
   formats?: QuestionFormat[];
   /** نص مادة الطالب: لو موجود، الأسئلة تُبنى منه وتقتبس منه لا من ذاكرة النموذج. */
   sourceText?: string | null;
+  /** مرجع الأسلوب من الكتب الخارجية: مستوى وصعوبة وصياغة، لا أسئلة تُنقل. */
+  styleGuide?: string | null;
 }
 
 /**
@@ -999,6 +1006,7 @@ export async function generateQuizQuestions(
             input.sourceText
               ? "الأسئلة كلها من النص المرفق فقط، ولا سؤال من بره. اقتبس أرقامه وأمثلته كما هي."
               : "",
+            input.styleGuide ? input.styleGuide : "",
               `عمر الطالب: ${input.age} سنة، فاجعل الصياغة مناسبة له.`,
               "القواعد:",
               `الصيغ المطلوبة: ${formatsText}.`,
@@ -1133,6 +1141,8 @@ export async function summarizeMaterial(input: {
   text: string;
   subject?: string | null;
   truncated: boolean;
+  /** مرجع الأسلوب من الكتب الخارجية: تنظيم وتغطية، لا نص يُنقل. */
+  styleGuide?: string | null;
 }): Promise<MaterialSummary> {
   const ai = getClient();
   const response = await generateContent(ai, {
@@ -1156,6 +1166,9 @@ export async function summarizeMaterial(input: {
               "6) formulas: القوانين أو المعادلات كما وردت نصًا.",
               "7) exam_tips: من 2 إلى 4 ملاحظات مبنية على النص، لا نصائح عامة.",
               "8) اللغة عربية واضحة كما يكتب مدرس، لا ترجمة حرفية.",
+              input.styleGuide
+                ? `${input.styleGuide}\nالمراجع دي لتنظيم الملخص وتغطيته ومستواه بس. أي معلومة أو رقم في الملخص لازم يكون موجود في نص المادة المرفق، وممنوع نقله من المراجع.`
+                : "",
               "أعد JSON فقط وفق المخطط.",
             ]
               .filter(Boolean)

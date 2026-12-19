@@ -40,7 +40,13 @@ interface QuizQuestionLike {
 /** بيدخل أسئلة كويز مفحوص في البنك، وبيتجاهل المكرر بنفس النص. */
 export async function harvestQuestions(
   admin: SupabaseClient,
-  input: { subject: string; level: string; questions: QuizQuestionLike[] }
+  input: {
+    subject: string;
+    level: string;
+    questions: QuizQuestionLike[];
+    /** الناشرون اللي اترجع لهم كمرجع أسلوب وقت التوليد. سجل داخلي. */
+    styleSources?: { publisher: string; book_type: string }[] | null;
+  }
 ): Promise<number> {
   const rows = (input.questions ?? [])
     .filter((q) => typeof q.question === "string" && q.question.trim().length > 0)
@@ -57,6 +63,7 @@ export async function harvestQuestions(
       explanation: q.explanation ?? null,
       question_hash: createHash("sha256").update(q.question!.trim()).digest("hex"),
       source: "quiz",
+      style_sources: input.styleSources && input.styleSources.length > 0 ? input.styleSources : null,
     }));
 
   if (rows.length === 0) return 0;

@@ -3,6 +3,7 @@ import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { fetchAsInlineFile, generateParallelExams } from "@/lib/gemini";
 import { firstZodError, generateExamSchema } from "@/lib/validation";
 import { aiErrorCode, aiErrorMessage, logAiError } from "@/lib/ai-errors";
+import { styleGuideForText } from "@/lib/external-books";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -93,11 +94,20 @@ export async function POST(request: Request) {
     .eq("id", auth.teacherId)
     .maybeSingle<{ subject: string }>();
 
+  // مرجع الأسلوب: الصف بيتحدد من نص الورقة نفسها. لو الورقة مش مسمّية صف،
+  // مفيش مرجع — عشان ما نسحبش من صف تاني.
+  const styleGuide = await styleGuideForText(admin, {
+    subjectName: teacher?.subject ?? null,
+    text: source_text ?? "",
+    query: (source_text ?? "").slice(0, 800) || (teacher?.subject ?? ""),
+  });
+
   try {
     const exams = await generateParallelExams({
       sourceText: source_text,
       sourceFile,
       subject: teacher?.subject,
+      styleGuide: styleGuide.prompt || null,
       modelsCount: models_count,
     });
 

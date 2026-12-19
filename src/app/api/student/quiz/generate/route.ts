@@ -9,6 +9,7 @@ import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { harvestQuestions } from "@/lib/question-bank";
+import { styleGuideForStudent } from "@/lib/external-books";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -153,6 +154,14 @@ export async function POST(request: Request) {
     sourceText = material.extracted_text as string;
   }
 
+  // مرجع الأسلوب: نفس المرحلة والصف والمادة بس. لو مفيش كتاب خارجي مفهرس
+  // للصف ده، بيرجع فاضي والتوليد بيكمل من المنهج من غير مرجع.
+  const styleGuide = await styleGuideForStudent(admin, {
+    userId: student.userId,
+    subjectName: input.subject,
+    query: input.topic?.trim() || (sourceText ? sourceText.slice(0, 800) : input.subject),
+  });
+
   const { data: session, error: insertError } = await admin
     .from("quiz_sessions")
     .insert({
@@ -182,6 +191,7 @@ export async function POST(request: Request) {
       age: student.age,
       formats: input.formats as QuestionFormat[] | undefined,
       sourceText,
+      styleGuide: styleGuide.prompt || null,
     });
     // لا سؤال يوصل لطالب ومفتاحه غير محقَّق: تحقّق حتمي + حلّ مستقل بلا رؤية المفتاح.
     let items = generated.questions;
@@ -197,6 +207,7 @@ export async function POST(request: Request) {
         age: student.age,
         formats: input.formats as QuestionFormat[] | undefined,
         sourceText,
+        styleGuide: styleGuide.prompt || null,
       });
       const rechecked = await verifyQuizQuestions(extra.questions);
       checked = {
@@ -227,6 +238,7 @@ export async function POST(request: Request) {
       subject: input.subject,
       level: input.difficulty,
       questions: items as unknown as { question?: string }[],
+      styleSources: styleGuide.sources,
     });
 
     const publicQuestions = items.map((q, index) => ({

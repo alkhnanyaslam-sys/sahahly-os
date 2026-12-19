@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BookOpen,
   LayoutDashboard,
   LogOut,
   ShieldCheck,
@@ -14,6 +15,7 @@ import {
 const navigation = [
   { href: "/owner", label: "نظرة عامة", icon: LayoutDashboard },
   { href: "/owner/accounts", label: "الحسابات والتفعيل", icon: Users },
+  { href: "/owner/books", label: "الكتب الخارجية", icon: BookOpen },
   { href: "/owner/security", label: "الأمان والسجل", icon: ShieldEllipsis },
 ];
 
