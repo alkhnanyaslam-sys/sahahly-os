@@ -52,12 +52,13 @@ function formatSize(bytes: number): string {
  * ضغط صور الورق في المتصفح قبل الرفع.
  *
  * صورة موبايل عادية بتيجي 3-4 ميجابايت، وده بياكل تخزين وبطء رفع من غير أي فايدة
- * للتصحيح. بنصغّرها لأقصى بعد 1600 بكسل وبنجرب درجات جودة لحد ما تنزل تحت 220 كيلوبايت،
- * مع الحفاظ على وضوح الخط. لو الضغط مش بينفع، بنرفع الأصل.
+ * للتصحيح. بنصغّرها لأقصى بعد 2400 بكسل وبجودة عالية (من 0.9 لـ0.72) لحد ما تنزل تحت
+ * 700 كيلوبايت. الحدود دي متعمّدة: الضغط الزيادة بيوكل الإشارة السالبة والأقواس
+ * في خط اليد، والتصحيح بيتأثر بيهم أكتر من أي مكسب في الحجم.
  */
-const COMPRESS_ABOVE_BYTES = 500 * 1024;
-const TARGET_BYTES = 220 * 1024;
-const MAX_DIMENSION = 1600;
+const COMPRESS_ABOVE_BYTES = 900 * 1024;
+const TARGET_BYTES = 700 * 1024;
+const MAX_DIMENSION = 2400;
 
 async function optimizeImageForGrading(file: File): Promise<File> {
   if (!file.type.startsWith("image/") || file.size <= COMPRESS_ABOVE_BYTES) return file;
@@ -84,7 +85,7 @@ async function optimizeImageForGrading(file: File): Promise<File> {
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
     let best: Blob | null = null;
-    for (const quality of [0.82, 0.74, 0.66, 0.58, 0.5]) {
+    for (const quality of [0.9, 0.84, 0.78, 0.72]) {
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, "image/jpeg", quality)
       );
