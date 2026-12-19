@@ -88,16 +88,16 @@ export default function Footer() {
               المصدر تحت اللوجو: الشعار كبير، بعده اسم الوزارة، وبعده السطر الثابت،
               وبعده سطر بناء البنك. مفيش لينكات لمصادر ولا كلام عن اعتماد أو رعاية.
             */}
-            <div className="mt-7 border-t border-line pt-6">
+            <div className="mt-8 border-t border-line pt-7">
               <Image
                 src="/brand/ministry-emblem.png"
                 alt="شعار وزارة التربية والتعليم المصرية"
                 width={98}
                 height={98}
-                className="block h-24 w-24 object-contain sm:h-28 sm:w-28"
+                className="block h-[120px] w-[120px] object-contain sm:h-[140px] sm:w-[140px]"
               />
               <p className="mt-4 text-sm font-extrabold text-ink">وزارة التربية والتعليم المصرية</p>
-              <p className="mt-2 text-[0.95rem] font-semibold leading-8 text-ink-soft">
+              <p className="mt-3 max-w-[20rem] text-[0.95rem] font-semibold leading-8 text-ink-soft [text-wrap:balance]">
                 الامتحانات والشرح والملخصات من مناهج وزارة التربية والتعليم المصرية
               </p>
               <p className="mt-2 text-xs leading-6 text-ink-muted">
