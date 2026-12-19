@@ -24,7 +24,7 @@ export default async function AssessmentsPage() {
     admin
       .from("assessments")
       .select(
-        "id, group_id, title, type, total_marks, mark_scheme_url, ai_rubric, deadline, created_at"
+        "id, group_id, title, type, total_marks, mark_scheme_url, ai_rubric, deadline, answer_mode, created_at"
       )
       .eq("teacher_id", teacherId)
       .order("created_at", { ascending: false })
