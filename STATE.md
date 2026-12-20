@@ -611,3 +611,21 @@ m2 q3 FIXED: new 800 dpi crop at the same storage path (old bytes backed up to `
 m9 RECUT: the zip does NOT contain q17/q33/q34; its 19 rows all already had figures, so it unblocked nothing. 21 files md5-verified, uploaded to new `-recut` paths (nothing overwritten), 19 rows repointed, old arrays snapshotted at /downloads/m9-figures-before-9dab7352.json. **q39 was NOT pointing at q40's graph** - its crop is the 3R / X_C=2R / X_L=R circuit matching its own stem.
 
 STANDING RULE (four crop-caused false alarms tonight: m4 q18, m9 q39, m2 q3, and the m9 recut expectation): when an answer will not reproduce, suspect the figure before the answer, and re-render from the page before touching a letter.
+
+## 2026-12-20 14:42 — biology المرجع lesson 1 loaded (143 rows), and the needs_figure trap caught in my own load
+
+LOADED 143 written / 0 refused = 136 MCQ + 7 essay. Bank now 6,087 rows · PAPER 5,739 · SERV 5,701 · biology 563 (423/422). New book added to source_books: 'المرجع'.
+
+STATUS MAPPING (the batch's three new states cannot go in verbatim - the serving filter only accepts official|derived|published_third_party, so anything else would load and never print):
+- key_audited (104) -> published_third_party
+- derived (32) -> derived
+- unverified_source (7) -> held + hold_reason 'unverified_source' (5 with an answer) or 'no_key_answer' (Q142, Q143 - the answer volume ends at entry 141)
+The original status survives verbatim in `provenance_class` on every row, so the provenance is queryable and nothing was coerced silently.
+
+TWO FIELD-SHAPE FIXES, recorded in check_note rather than applied silently:
+- Q004: `answer_text` held a description ("نسيج بشرة ساق نبات البقدونس...") instead of the option string; letter ب is right, model_answer set to options[ب] = «الشكل (ب)», the description moved into check_note.
+- Q008: `answer` and `answer_text` were null; the letter (أ) came from `key_letter`, and the basis concludes the same. Recorded in check_note.
+
+THE TRAP, AGAIN: I first set needs_figure=true on the 94 rows that carry a figure, copying the source's meaning ("this question has a figure"). In the bank that flag means "blocked because the figure is missing", so it would have blocked 94 complete rows. Flipped to false where figures.length > 0: 94 rows corrected, batch printable went 48 -> 136. **Third time this semantic has bitten; the rule is now: needs_figure is set from figures.length, never from the source.**
+
+FIGURES: 94 crops uploaded to `refbio-2027/<filename>.png`, attached by crops_map.csv (94 map rows, 94 zip entries, exact filename match both ways, zero extras).
