@@ -19,6 +19,8 @@ export interface LoadRow {
   figures?: unknown;
   /** العنصر المطبوع اللي الشكل جزء منه. */
   needs_figure?: boolean | null;
+  /** الصف بيقول إن معه شكل. */
+  has_figure?: boolean | null;
   /** لغة الصف إن كانت مسجّلة. */
   language?: string | null;
   source?: string | null;
@@ -61,6 +63,11 @@ export function figureScript(row: LoadRow): "latin" | "arabic" | "unknown" {
   return "unknown";
 }
 
+/** الشكل لازم يكون مصفوفة غير فاضية: الـ renderer بيقرا المصفوفة بس (Array.isArray). */
+export function figureArray(row: LoadRow): unknown[] | null {
+  return Array.isArray(row.figures) && row.figures.length > 0 ? row.figures : null;
+}
+
 export function checkLoadRow(row: LoadRow): LoadVerdict {
   const reasons: string[] = [];
   const question = row.question ?? "";
@@ -88,6 +95,12 @@ export function checkLoadRow(row: LoadRow): LoadVerdict {
     if (arabicQuestion && script === "latin") {
       reasons.push("نص السؤال عربي والشكل بتسميات لاتينية");
     }
+  }
+
+  // 4) الصف معلّم has_figure والشكل مش مصفوفة غير فاضية: الصفحة مش هترسم حاجة.
+  //    كائن JSON واحد أو نص بيتحسب «معه شكل» في الجدول، والـ renderer بيرميه.
+  if (row.has_figure === true && figureArray(row) === null) {
+    reasons.push("الصف معلّم has_figure والشكل مش مصفوفة غير فاضية (الـ renderer مش هيرسمه)");
   }
 
   return { hold: reasons.length > 0, reasons };
