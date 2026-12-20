@@ -10,9 +10,11 @@ const DIR = "/tmp/qa/runs";
 
 async function main() {
   const files = fs.readdirSync(DIR).filter((f) => /^quiz-.*\.json$/.test(f));
+  const only = (process.argv[2] ?? "").split(",").filter(Boolean);
+  const chosen = only.length ? files.filter((f) => only.some((k) => f.includes(k))) : files;
   let total = 0;
   let kept = 0;
-  for (const file of files) {
+  for (const file of chosen) {
     const rec = JSON.parse(fs.readFileSync(`${DIR}/${file}`, "utf8"));
     if (!rec.result) continue;
     const questions = rec.result.questions ?? [];

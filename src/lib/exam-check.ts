@@ -524,7 +524,15 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
   }
 
   if (values.size === 0) {
-    return { status: "unchecked", note: "", solved: {} };
+    // الفحص الحسابي وقف: الإجابة فيها أرقام والخطوات مطلعتش قيمة تتقارن.
+    // ده مش سبب يتطبع بيه «من غير فحص» — الطالب بيقراها «المنصة شافت السؤال
+    // وماعرفتش تحكم عليه»، والحقيقة إن المسار الحسابي هو اللي مقدرش. فالسؤال
+    // بيروح للفحص المستقل العادي زي أي سؤال مش حسابي، والحكم بيتحسب هناك.
+    return {
+      status: "conceptual",
+      note: "الفحص الحسابي مقدرش يقرأ أرقام السؤال، فاتحوّل للفحص المستقل.",
+      solved: {},
+    };
   }
 
   const solvedValues = [...seenValues];
@@ -545,7 +553,17 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
     };
   }
 
-  return { status: parsedAny ? "ok" : "unchecked", note: "", solved: toObject(values) };
+  if (!parsedAny) {
+    // نفس الحالة: أرقام موجودة والخطوات مش مفهومة. مش عيب في السؤال بالضرورة،
+    // فمينفعش يتطبع كإنه غير قابل للفحص — بيتحوّل للفحص المستقل.
+    return {
+      status: "conceptual",
+      note: "الفحص الحسابي مقدرش يقرأ خطوات الحل، فاتحوّل للفحص المستقل.",
+      solved: toObject(values),
+    };
+  }
+
+  return { status: "ok", note: "", solved: toObject(values) };
 }
 
 function toObject(values: Map<string, number>): Record<string, number> {
