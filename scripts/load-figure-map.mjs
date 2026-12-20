@@ -67,7 +67,10 @@ function decide(row) {
   const crop = row.figure_crop ?? {};
   const status = crop.status ?? null;
   const border = crop.border_clean ?? null;
-  const mapped = map[row.bank_row_id];
+  const mappedRaw = map[row.bank_row_id];
+  // الخريطة ممكن تدّي أكتر من ملف للصف الواحد (سؤال ليه أكتر من شكل).
+  const mappedList = Array.isArray(mappedRaw) ? mappedRaw : mappedRaw ? [mappedRaw] : [];
+  const mapped = mappedList.length > 0 ? mappedList : null;
 
   if (status === "unshippable") {
     return {
@@ -87,13 +90,13 @@ function decide(row) {
       printable: false,
     };
   }
-  const file = path.resolve(mapDir, mapped);
-  if (!fs.existsSync(file)) {
+  const missing = mapped.filter((name) => !fs.existsSync(path.resolve(mapDir, name)));
+  if (missing.length > 0) {
     return {
       attach: null,
       needs_figure: true,
       quarantined: false,
-      note: `الخريطة بتقول ${mapped} والملف مش موجود`,
+      note: `الخريطة بتقول ${missing.join(", ")} والملف مش موجود`,
       printable: false,
     };
   }
@@ -125,14 +128,12 @@ async function upload(localPath, storagePath) {
   return pngSize(body);
 }
 
-async function updateRow(row, verdict, storagePath, size) {
+async function updateRow(row, verdict, figures) {
   const payload = {
     needs_figure: verdict.needs_figure,
     figure_quarantined: verdict.quarantined,
     figure_note: verdict.note,
-    figures: verdict.attach
-      ? [{ path: storagePath, page: row.figure_crop?.page ?? null, w: size?.w ?? null, h: size?.h ?? null }]
-      : null,
+    figures: figures.length > 0 ? figures : null,
   };
   const res = await fetch(
     `${SB_URL}/rest/v1/question_bank?bank_row_id=eq.${encodeURIComponent(row.bank_row_id)}`,
@@ -159,7 +160,7 @@ for (const { row, verdict } of results) {
   console.log(
     [
       row.bank_row_id,
-      verdict.attach ? `attach ${batch}/${path.basename(verdict.attach)}` : "attach -",
+      verdict.attach ? `attach ${verdict.attach.map((f) => `${batch}/${path.basename(f)}`).join(" + ")}` : "attach -",
       `needs_figure=${verdict.needs_figure}`,
       `quarantined=${verdict.quarantined}`,
       `printable=${verdict.printable}`,
@@ -179,13 +180,15 @@ let ok = 0;
 const failures = [];
 for (const { row, verdict } of results) {
   try {
-    let storagePath = null;
-    let size = null;
+    const figures = [];
     if (verdict.attach) {
-      storagePath = `${batch}/${path.basename(verdict.attach)}`;
-      size = await upload(path.resolve(mapDir, verdict.attach), storagePath);
+      for (const name of verdict.attach) {
+        const storagePath = `${batch}/${path.basename(name)}`;
+        const size = await upload(path.resolve(mapDir, name), storagePath);
+        figures.push({ path: storagePath, page: row.figure_crop?.page ?? null, w: size?.w ?? null, h: size?.h ?? null });
+      }
     }
-    const updated = await updateRow(row, verdict, storagePath, size);
+    const updated = await updateRow(row, verdict, figures);
     ok += 1;
     console.log(
       `WROTE ${row.bank_row_id} figures=${JSON.stringify(updated.figures)} needs_figure=${updated.needs_figure} quarantined=${updated.figure_quarantined}`
