@@ -18,7 +18,10 @@ import type { ReactNode } from "react";
  * متطابقين تقريبًا، فـ«3O2» بتتقري «302» — وده مركب مش موجود. عشان كده
  * المقاطع المعزولة بتتكتب بخط أحادي المسافة مع صفر مشطوب (slashed-zero).
  */
-const CANDIDATE = /[A-Za-z0-9][A-Za-z0-9()[\]{}+\-=/\\.,:·;'"%^_|<>*×÷√~\s]*/g;
+// أي حرف لاتيني، مش A-Z بس: الفرنساوي فيه é وè وà وç، ولما الحرف ده كان
+// بره النمط كان المقطع بيتقسم عنده، فالجملة الفرنسية كانت بتطلع مبعترة على
+// الصفحة الحقيقية (شوف «La distillation s / che du sel…»).
+const CANDIDATE = /[\p{Script=Latin}\p{Nd}][\p{Script=Latin}\p{Nd}()[\]{}+\-=/\\.,:;·'"%^_|<>*×÷√~\s]*/gu;
 
 export function bidiText(text: string): ReactNode {
   if (!text) return text;
@@ -29,7 +32,7 @@ export function bidiText(text: string): ReactNode {
   while ((match = CANDIDATE.exec(text)) !== null) {
     const raw = match[0];
     const core = raw.replace(/\s+$/, "");
-    if (!/[A-Za-z]/.test(core)) continue;
+    if (!/\p{Script=Latin}/u.test(core)) continue;
     const start = match.index;
     if (start > last) parts.push(text.slice(last, start));
     parts.push(
