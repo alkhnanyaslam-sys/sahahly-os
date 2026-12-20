@@ -16,7 +16,7 @@ const bodySchema = z.object({
   subject: z.string().trim().min(2).max(100),
   lesson_key: z.string().trim().max(200).nullable().optional(),
   format: z.string().trim().max(40).nullable().optional(),
-  count: z.number().int().min(1).max(50),
+  count: z.number().int().min(1).max(60),
   total_marks: z.number().min(1).max(200),
   allow_figures: z.boolean().optional(),
   official_only: z.boolean().optional(),

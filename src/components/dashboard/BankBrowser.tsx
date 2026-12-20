@@ -199,6 +199,11 @@ export default function BankBrowser() {
                     فيه شكل مقصوص ({row.figures_count})
                   </span>
                 )}
+                {row.language && row.language !== "ar" && (
+                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-700">
+                    {row.language === "fr" ? "السؤال بالفرنساوي" : row.language === "en" ? "السؤال بالإنجليزي" : `لغة السؤال: ${row.language}`}
+                  </span>
+                )}
                 {row.has_figure && row.figures_count === 0 && (
                   <span className="rounded-full bg-rose-50 px-2 py-0.5 text-rose-700">
                     محتاج شكل ومفيش شكل مرفوع
@@ -207,7 +212,7 @@ export default function BankBrowser() {
                 {row.lesson_key && <span>{row.lesson_key}</span>}
               </div>
               <p className="leading-7">{bidiText(row.question)}</p>
-              {row.check_note && (
+              {row.check_note && /[\u0600-\u06FF]/.test(row.check_note) && (
                 <p className="rounded-md bg-slate-50 p-2 text-xs leading-6 text-slate-600">
                   {bidiText(row.check_note)}
                 </p>

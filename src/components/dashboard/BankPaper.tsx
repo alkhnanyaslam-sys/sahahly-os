@@ -230,7 +230,7 @@ export default function BankPaper() {
               className="input w-full"
               type="number"
               min={1}
-              max={50}
+              max={60}
               value={count}
               onChange={(event) => setCount(Number(event.target.value) || 1)}
             />
