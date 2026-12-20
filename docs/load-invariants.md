@@ -217,3 +217,13 @@ Loaders must write `jsonb_build_array(...)`, and any check on figures should ass
 **And the fix is a page read, not a preference between the two fields.** On `p21:q36` the letter was wrong and the index was stale; on `biology-tafawwoq:ch01:q12` the letter is right and the answer text is a transcription slip. Reading the key grid cell decides both fields.
 
 **The general rule: a count measures the question it asks.** Three times in one night the bank was printable and the page was wrong - figures stored as objects, paths that resolve but were never signed, and a letter and an index that disagree. Each needed a different check, and none of them was the count.
+
+## The gate's blind spot: a labelled point (04:35, 21 Dec)
+
+`physics-emtehan:ch2:l1:mcq:q54` reads «إذا كانت كثافة الفيض المغناطيسي عند النقطة x هي B…». It names no drawing by any word in the reference list, so the gate passes it, and a student gets a question about point x with no page to find x on. **A stem can name a figure by naming something on it.**
+
+**I tried to close it and the attempt over-caught badly: 616 rows, and the sample was almost entirely false.** The pattern `عند` + a single Arabic letter matched the first letter of the next word - «عند تسخين» matched as `عند ت`, «عند استئصال» as `عند ا`. The Arabic script has no word boundary to lean on there, so the rule cannot tell a label from a word's first letter.
+
+**So the extension is reverted and the blind spot is recorded instead.** A rule that holds 616 self-contained rows costs more than a row that slips through once, and the rows it would have held are mostly chemistry and biology questions about heating and extraction.
+
+**What is left is the honest position:** the word list catches 125 of the 128 figure rows in that chapter, q54 was caught by a person reading it, and the gate does not catch a labelled point on its own. When a stronger signal exists - the row's own `figure` field, which the ingest files carry - that is the field to gate on, not a regex over prose.
