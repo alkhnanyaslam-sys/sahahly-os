@@ -453,3 +453,23 @@ grows.
 operator should have to ask for it. Same shape as the count that did not move and
 the regex that measured its own alphabet: a safe-looking default is a decision
 nobody made.
+
+## A write that displaces something records the displacement in the same statement (01:06, 21 Dec)
+
+A bind that replaces a row's figure leaves the old object in the bucket with
+nothing pointing at it. Written as two steps - bind now, note later - the second
+step is the one that gets skipped, and the record then looks complete while the
+row's history has a hole in it.
+
+**Rule:** the displacement is recorded in the same statement as the bind, and the
+statement names the path it displaced. A bind that would orphan an object either
+records the object or refuses. Nothing is deleted here: an orphan is left in the
+bucket and explained, so a later reader can tell a re-cut from a lost figure.
+
+**Measured on the figure bucket, 01:05:** 1,996 objects, 1,023 referenced by
+`question_bank.figures`, 973 referenced by nothing. `exam_rounds` is empty and
+`quiz_sessions` holds no path, so the bank is the only consumer of a figure path
+today. Of the 17 unreferenced objects under `moe-2023/`, 16 are explained by a
+re-bind that recorded its displacement and one is not: `moe-2023/p20-q11.png`,
+whose row `p20:q11` carries no figure at all - either it lost one silently or the
+bind never landed. That is the shape to look for in the other 956.
