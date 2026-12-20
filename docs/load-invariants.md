@@ -293,3 +293,9 @@ Three times in one night, in three different fields, a plausible number pointed 
 **When the two disagree, it is almost always the number.** The row id names the question and was derived from the page by whoever read it; the number is a coordinate someone typed beside it.
 
 **So: attach a crop by the row it belongs to, verify the attachment by the crop's content against the row's stem, and treat a printed number that disagrees as a field to correct and record - never as a reason to move the crop.**
+
+## A count that matches is not a set that matches (06:45, 21 Dec)
+
+Page 11 of the emtehan book prints seven numerals - 11 to 17 - and the bank holds seven rows on that page: q11p1, q11p2, q12, q13, q14, q16, q17. **Item 11 is split into two rows and printed 15 has no row at all.** Seven numerals, seven rows, one question missing, and the page reads as complete to anyone comparing counts.
+
+**Two numbers agreeing is not evidence that they describe the same thing.** It is evidence that they are equal, for whatever reason they happen to be equal - and tonight that reason was a split row standing in for a missing one.
