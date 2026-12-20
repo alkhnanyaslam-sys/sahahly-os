@@ -133,6 +133,31 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
   if (row.has_figure && figureCount === 0) {
     return { ok: false, reason: "السؤال محتاج شكل ومفيش شكل مقصوص مرفوع معاه" };
   }
+  // نفس القاعدة على القطعة: سؤال بيقول «استخرج من القطعة» ومفيش قطعة مربوطة
+  // بيه بيتطبع كسؤال بيشاور على حاجة مش موجودة، والطالب مش هيعرف إن ده غلطنا.
+  // الحالة دي مش نظرية: ٨ أسئلة في الوحدة الثالثة كانت كده لحد ٢٠ ديسمبر،
+  // والفحص اللي كان موجود بيسأل عن الـid اليتيم بس، والـid الغايب بيعدّي كل فحص.
+  const PASSAGE_WORDS = [
+    "من القطعة", "القطعة السابقة", "القطعة التالية", "القطعة أعلاه", "القطعة أدناه",
+    "من النص", "النص السابق", "النص التالي", "حسب القطعة", "وفقًا للقطعة",
+    "استخرج من القطعة", "من خلال القطعة", "من خلال النص",
+    "according to the passage", "from the passage", "the passage above", "the text above",
+    "according to the text", "from the text",
+  ];
+  const questionText = (row.question ?? "").toLowerCase();
+  // «القطعة» في العربي معناها قطعة نص، ومعناها كمان جزء من حاجة: «القطعة
+  // العضلية» في الأحياء قطعة نسيج مش قطعة قراءة. الفحص الأول اللي كتبته كان
+  // بيوقف سؤال أحياء واحد على الكلمة دي بالظبط، فالاستثناء مكتوب صريح بدل
+  // ما القايمة تفضل غامضة.
+  const NOT_A_PASSAGE = ["القطعة العضلية", "القطعة العظمية", "قطع عضلية"];
+  const refersToTissue = NOT_A_PASSAGE.some((word) => questionText.includes(word));
+  const namesAPassage = !refersToTissue
+    && PASSAGE_WORDS.some((word) => questionText.includes(word.toLowerCase()));
+  const linkedPassage = (row as unknown as { passage_id?: string | null }).passage_id;
+  if (namesAPassage && !linkedPassage) {
+    return { ok: false, reason: "السؤال بيطلب حاجة من قطعة ومفيش قطعة مربوطة بيه" };
+  }
+
   // نفس المنطق في اتجاه المدرس: اللي بيحدد إن فيه شكل هو وجود الشكل نفسه،
   // مش العلامة. صف عنده شكل مرفوع ومدرس مش سامح بالشكل = ميتطبعش.
   if (figureCount > 0 && !allowFigures) {
