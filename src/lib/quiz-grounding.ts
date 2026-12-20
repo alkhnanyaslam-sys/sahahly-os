@@ -146,45 +146,63 @@ async function judgeBatch(
   ].join("\n");
 
   const model = (process.env.GROUNDING_MODEL ?? "").trim() || DEFAULT_MODEL;
-  try {
-    const response = await getClient().models.generateContent({
-      model,
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: {
-        systemInstruction: JUDGE_INSTRUCTIONS,
-        responseMimeType: "application/json",
-        responseSchema: JUDGE_SCHEMA,
-        temperature: 0.1,
-        maxOutputTokens: 2048,
-      },
-    });
-    const parsed = JSON.parse(response.text ?? "") as {
-      items?: Array<{ grounded?: boolean; reason?: string }>;
-    };
-    const items = parsed.items ?? [];
-    return questions.map((_, i) => {
-      const item = items[i];
-      if (!item) return { grounded: false, reason: "الفحص ما رجعش حكم، فالسؤال مش متحقق من المادة.", overlap: 0 };
-      return { grounded: item.grounded === true, reason: (item.reason ?? "").trim(), overlap: 0 };
-    });
-  } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : (() => {
-            try {
-              return JSON.stringify(error);
-            } catch {
-              return String(error);
-            }
-          })();
-    console.warn(`[quiz-grounding] فشل فحص المصدر: ${message.slice(0, 200)}`);
-    return questions.map(() => ({
-      grounded: false,
-      reason: "فحص المصدر مش اشتغل دلوقتي، فالسؤال ده مش متأكد إنه من المادة.",
-      overlap: 0,
-    }));
+
+  // إعادة المحاولة على 429: الحصة المجانية 15 طلب في الدقيقة، والفشل العابر
+  // مش معناه إن السؤال مش من المادة. من غير الإعادة، طالب بياخد «مش من
+  // مادتك» وهو رافع مادته — غلط في الاتجاه اللي بيقلق الطالب.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await getClient().models.generateContent({
+        model,
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        config: {
+          systemInstruction: JUDGE_INSTRUCTIONS,
+          responseMimeType: "application/json",
+          responseSchema: JUDGE_SCHEMA,
+          temperature: 0.1,
+          maxOutputTokens: 2048,
+        },
+      });
+      const parsed = JSON.parse(response.text ?? "") as {
+        items?: Array<{ grounded?: boolean; reason?: string }>;
+      };
+      const items = parsed.items ?? [];
+      return questions.map((_, i) => {
+        const item = items[i];
+        if (!item) return { grounded: false, reason: "الفحص ما رجعش حكم، فالسؤال مش متحقق من المادة.", overlap: 0 };
+        return { grounded: item.grounded === true, reason: (item.reason ?? "").trim(), overlap: 0 };
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : (() => {
+              try {
+                return JSON.stringify(error);
+              } catch {
+                return String(error);
+              }
+            })();
+      const rateLimited =
+        message.includes("429") || message.includes("RESOURCE_EXHAUSTED") || message.includes("quota");
+      if (rateLimited && attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, 20000));
+        continue;
+      }
+      console.warn(`[quiz-grounding] فشل فحص المصدر: ${message.slice(0, 200)}`);
+      return questions.map(() => ({
+        grounded: false,
+        reason: "فحص المصدر مش اشتغل دلوقتي، فالسؤال ده مش متأكد إنه من المادة.",
+        overlap: 0,
+      }));
+    }
   }
+
+  return questions.map(() => ({
+    grounded: false,
+    reason: "فحص المصدر مش اشتغل دلوقتي، فالسؤال ده مش متأكد إنه من المادة.",
+    overlap: 0,
+  }));
 }
 
 /**

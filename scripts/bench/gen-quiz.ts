@@ -13,7 +13,8 @@ async function main() {
   const papers = JSON.parse(fs.readFileSync("/tmp/qa/papers.json", "utf8"));
   for (const p of papers) {
     if (only.length && !only.includes(p.id)) continue;
-    const out = `${DIR}/quiz-${p.id}.json`;
+    const TAG = process.env.QUIZ_TAG || "";
+    const out = `${DIR}/quiz-${p.id}${TAG ? "-" + TAG : ""}.json`;
     if (fs.existsSync(out)) continue;
     const started = Date.now();
     try {
