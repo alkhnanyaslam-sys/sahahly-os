@@ -13,6 +13,15 @@ import {
   hasDerivedAnswers,
 } from "@/lib/answer-provenance";
 
+/** جزء من سؤال متعدد الأجزاء. اختيارات الجزء نفسه بتتطبع تحته. */
+interface PaperPart {
+  n?: number;
+  stem?: string;
+  stem_latex?: string | null;
+  answer?: string;
+  options?: unknown[] | null;
+}
+
 interface PaperQuestion {
   id: string;
   question: string;
@@ -21,7 +30,7 @@ interface PaperQuestion {
   passage_id?: string | null;
   stem_latex?: string | null;
   options_latex?: unknown;
-  parts?: { n?: number; stem?: string; stem_latex?: string | null; answer?: string }[] | null;
+  parts?: PaperPart[] | null;
   answer: string | null;
   marks: number;
   format: string;
@@ -52,7 +61,7 @@ interface PaperVariantQuestion {
   passage_id?: string | null;
   stem_latex?: string | null;
   options_latex?: unknown;
-  parts?: { n?: number; stem?: string; stem_latex?: string | null; answer?: string }[] | null;
+  parts?: PaperPart[] | null;
   figures?: { url: string; page: number | null; w: number | null; h: number | null }[];
   carries_question?: boolean | null;
   changed: boolean;
@@ -652,6 +661,19 @@ export default function BankPaper() {
                       <li key={partIndex} className="leading-7">
                         <span className="ml-1 text-slate-500">{part.n ?? partIndex + 1})</span>{" "}
                         {part.stem_latex ? <MathText text={part.stem_latex} /> : bidiText(part.stem ?? "")}
+                        {/* اختيارات الجزء نفسه. الفرع اللي بيطبع اختيارات السؤال
+                            كله مش شايف الأجزاء، فجزء اختيار من متعدد كان
+                            بيتطبع بجذعه من غير اختياراته. */}
+                        {Array.isArray(part.options) && part.options.length > 0 && (
+                          <ul className="mt-1 grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
+                            {part.options.map((option, optionIndex) => (
+                              <li key={optionIndex}>
+                                {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}){" "}
+                                {bidiText(String(option))}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </li>
                     ))}
                   </ol>
