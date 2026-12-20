@@ -7,6 +7,7 @@ import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { generateQuizQuestions, QUESTION_FORMATS, type QuestionFormat } from "@/lib/gemini";
 import { verifyQuizQuestions } from "@/lib/quiz-verify";
 import { checkQuizGrounding } from "@/lib/quiz-grounding";
+import { gateTransformedStatement } from "@/lib/exam-transform-guard";
 import { trialState } from "@/lib/student-trial";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
@@ -302,6 +303,39 @@ export async function POST(request: Request) {
     });
     // لا سؤال يوصل لطالب ومفتاحه غير محقَّق: تحقّق حتمي + حلّ مستقل بلا رؤية المفتاح.
     let items = generated.questions;
+
+    // بوابة التحويل: سؤال بيسأل عن صدق عبارة من الورقة ومفتاحه بيقول حكم غير
+    // حكم الورقة — أو الورقة مالها حكم معروف — مبيعدّيش. الحكم المتاح بيتقارن،
+    // والمش متاح بيتوقف للمراجعة بدل ما يعدّي ساكت، لأن ده بالظبط اللي خلّى
+    // الغلط يتولّد مرتين من غير ما حد ياخد باله.
+    if (sourceText && sourceText.trim()) {
+      const gated = items.filter((item) => {
+        const verdict = gateTransformedStatement(
+          {
+            question: item.question,
+            options: item.options,
+            correct_index: item.correct_index,
+            model_answer: item.model_answer ?? undefined,
+          },
+          sourceText,
+          null
+        );
+        if (verdict.outcome === "pass") return true;
+        console.warn(
+          "[quiz] بوابة التحويل:",
+          verdict.outcome,
+          JSON.stringify({ q: item.question.slice(0, 80), why: verdict.note })
+        );
+        return false;
+      });
+      if (gated.length !== items.length) {
+        console.warn(
+          `[quiz] بوابة التحويل حجزت ${items.length - gated.length} سؤال من ${items.length} للمراجعة.`
+        );
+      }
+      items = gated;
+    }
+
     let checked = await verifyQuizQuestions(items);
     for (let attempt = 0; attempt < 2 && checked.kept.length < input.num_questions; attempt++) {
       const missing = input.num_questions - checked.kept.length;

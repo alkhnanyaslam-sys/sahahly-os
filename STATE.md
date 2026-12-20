@@ -488,3 +488,16 @@ physics-aloostaz:u2c7-laser:q27 options swapped [2]<->[3] so the row prints in t
 correct_index 3, model_answer «I/9، I», key_letter د, printed_answer د, flag null. options[correct_index]==model_answer.
 Old order kept in check_note. Guarded on the old option values.
 ألو أستاذ now has 0 flagged rows. Bank 5,935.
+
+## 2026-12-20 14:21 — gem verdict corrections + transform guard wired
+
+WRITES (all guarded):
+- U3:P2:lang-practice:q21 options -> [would have, can, could have, could] (printed order), answer 3 'could', key d, verdict bank_corrected.
+- U4:P3:adwaa:q34 options -> full printed sentences a) up to-date b) up-to date c) up to date d) up-to-date, answer 3, key d, verdict bank_corrected. (First write put bare phrases; corrected to full sentences the same minute.)
+- U5:P3:glimpse-e3:q2 UNHELD (answer_status published_third_party, hold_reason null), verdict key_slip.
+- U5:P3:adwaa:q17 verdict book_wrong.
+- U6:P3:adwaa:q13 flag true, verdict unresolved (key prints «b) All of these» — letter b, word of option d).
+
+CODE: transform guard wired into src/app/api/student/quiz/generate/route.ts. After generation, every item goes through gateTransformedStatement(item, sourceText, null); pass keeps it, review and reject are withheld and logged with the guard's note. Typecheck clean. NOT yet committed/pushed at the time of writing.
+
+PATTERN for the column doc: of the flagged key conflicts in this bank, the largest class is OUR OWN TRANSCRIPTION, the second is the key mislabelling its own answer, and genuine book errors are the smallest class — the opposite of what the field name suggests.
