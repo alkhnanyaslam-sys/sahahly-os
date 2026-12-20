@@ -139,3 +139,36 @@ RTL, moves the clip window off a correct layout. **Use a plain viewport capture 
 edge matters.**
 
 Same class as the 12 K Ω reading: **I read a rendering and called it the page.**
+
+## Load rule: a row that cannot print is a row that was not loaded (20 Dec, 22:20)
+
+Three loads tonight reported success and changed nothing a student could see:
+
+- ministry rows were never in the table (the premise, not the load, was wrong);
+- the maths bank landed 124 rows with no `model_answer`, and the paper and
+  practice pools require `model_answer` or `parts`, so the subject stayed at 3
+  printable rows while the table said 344;
+- figure rows claimed a figure and had no object, so the page printed
+  «الشكل المقابل» with nothing under it.
+
+So every load now ends with a printable count for the affected subject, taken
+before and after with the pool's own filter, and the load fails loudly when
+rows were inserted and the printable count did not move:
+
+```sql
+select count(*) from question_bank
+where subject = $1
+  and answer_status in ('official','derived','published_third_party')
+  and (model_answer is not null or parts is not null)
+  and (needs_figure is null or needs_figure = false)
+  and figure_quarantined = false
+  and key_multi is not true
+  and (row_state is null or row_state <> 'rejected')
+  and (preferred is null or preferred = true);
+```
+
+Two loader faults tonight were the same shape one level apart, and this check
+catches both: section 1 of the maths file names the option letter `label` while
+section 2 names it `letter` (51 rows silently skipped), and the 124 rows that
+did load carried no `model_answer` (present and unprintable). Read the skip
+reasons; a skip list with a reason beats a silent zero.
