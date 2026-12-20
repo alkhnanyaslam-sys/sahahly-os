@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   let query = admin
     .from("question_bank")
     .select(
-      "id, subject, stage, lesson_key, format, question, marks, answer_status, source, source_page, options, has_figure, figures, language, check_status, cross_confirmed_by",
+      "id, subject, stage, lesson_key, format, question, marks, answer_status, source, source_page, options, has_figure, figures, language, check_status, cross_confirmed_by, check_note",
       { count: "exact" }
     )
     .not("model_answer", "is", null)
@@ -73,6 +73,7 @@ export async function GET(request: Request) {
       options_count: options.length,
       language: (r.language as string | null) ?? null,
       check_status: (r.check_status as string | null) ?? null,
+      check_note: (r.check_note as string | null) ?? null,
       cross_confirmed: typeof r.cross_confirmed_by === "string" && r.cross_confirmed_by.trim().length > 0,
       has_figure: r.has_figure === true,
       figures_count: Array.isArray(r.figures) ? (r.figures as unknown[]).length : 0,

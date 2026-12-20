@@ -21,6 +21,7 @@ interface Row {
   figures_count: number;
   language: string | null;
   check_status: string | null;
+  check_note: string | null;
   cross_confirmed: boolean;
 }
 
@@ -206,6 +207,11 @@ export default function BankBrowser() {
                 {row.lesson_key && <span>{row.lesson_key}</span>}
               </div>
               <p className="leading-7">{bidiText(row.question)}</p>
+              {row.check_note && (
+                <p className="rounded-md bg-slate-50 p-2 text-xs leading-6 text-slate-600">
+                  {bidiText(row.check_note)}
+                </p>
+              )}
               <p className="text-xs text-slate-500">{provenance.note}</p>
             </article>
           );
