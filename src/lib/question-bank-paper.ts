@@ -42,6 +42,8 @@ export interface PaperRequest {
   totalMarks: number;
   /** الأسئلة اللي فيها شكل: مقفولة افتراضيًا. */
   allowFigures?: boolean;
+  /** إجابات رسمية من الوزارة بس. */
+  officialOnly?: boolean;
 }
 
 export interface PaperShortfall {
@@ -89,8 +91,16 @@ export function selectPaper(
 
   for (const row of rows) {
     const verdict = isPrintable(row, allowFigures);
-    if (verdict.ok) usable.push(row);
-    else skipped.push({ id: row.id, reason: verdict.reason ?? "مش صالح" });
+    if (!verdict.ok) {
+      skipped.push({ id: row.id, reason: verdict.reason ?? "مش صالح" });
+      continue;
+    }
+    // المدرس طلب رسمي من الوزارة بس: الإجابة المستخرجة متدخلش الورقة.
+    if (request.officialOnly === true && row.answer_status !== "official") {
+      skipped.push({ id: row.id, reason: "إجابتها مش رسمية" });
+      continue;
+    }
+    usable.push(row);
   }
 
   // مفيش تكرار: كل id مرة واحدة، ولو البنك فيه نفس النص مرتين بناخد واحد.

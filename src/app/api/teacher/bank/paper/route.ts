@@ -18,6 +18,7 @@ const bodySchema = z.object({
   count: z.number().int().min(1).max(50),
   total_marks: z.number().min(1).max(200),
   allow_figures: z.boolean().optional(),
+  official_only: z.boolean().optional(),
 });
 
 /**
@@ -79,6 +80,7 @@ export async function POST(request: Request) {
     count: input.count,
     totalMarks: input.total_marks,
     allowFigures: input.allow_figures ?? false,
+    officialOnly: input.official_only ?? false,
   };
 
   const result = selectPaper((data ?? []) as unknown as BankQuestion[], paperRequest);

@@ -60,6 +60,8 @@ export default function BankPaper() {
   const [count, setCount] = useState(10);
   const [totalMarks, setTotalMarks] = useState(10);
   const [allowFigures, setAllowFigures] = useState(false);
+  const [format, setFormat] = useState("all");
+  const [officialOnly, setOfficialOnly] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PaperResponse | null>(null);
@@ -78,6 +80,8 @@ export default function BankPaper() {
           count,
           total_marks: totalMarks,
           allow_figures: allowFigures,
+          format: format === "all" ? null : format,
+          official_only: officialOnly,
         }),
       });
       const data = (await response.json()) as PaperResponse;
@@ -156,14 +160,41 @@ export default function BankPaper() {
           </label>
         </div>
 
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          <input
-            type="checkbox"
-            checked={allowFigures}
-            onChange={(event) => setAllowFigures(event.target.checked)}
-          />
-          اسمح بالأسئلة اللي فيها شكل (الورقة هتطلع من غير رسم الشكل)
-        </label>
+        <div className="flex flex-wrap items-center gap-5">
+          <label className="block text-sm">
+            <span className="mb-1 block text-slate-600">نوع الأسئلة</span>
+            <select
+              className="input"
+              value={format}
+              onChange={(event) => setFormat(event.target.value)}
+            >
+              <option value="all">الكل</option>
+              <option value="mcq">اختيار من متعدد</option>
+              <option value="short_answer">إجابة قصيرة</option>
+              <option value="essay">مقالي</option>
+              <option value="true_false">صح وغلط</option>
+              <option value="fill_blank">أكمل</option>
+            </select>
+          </label>
+
+          <label className="flex items-center gap-2 pt-5 text-sm text-slate-600">
+            <input
+              type="checkbox"
+              checked={officialOnly}
+              onChange={(event) => setOfficialOnly(event.target.checked)}
+            />
+            إجابات رسمية من الوزارة بس
+          </label>
+
+          <label className="flex items-center gap-2 pt-5 text-sm text-slate-600">
+            <input
+              type="checkbox"
+              checked={allowFigures}
+              onChange={(event) => setAllowFigures(event.target.checked)}
+            />
+            اسمح بالأسئلة اللي فيها شكل (الورقة هتطلع من غير رسم الشكل)
+          </label>
+        </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -297,21 +328,56 @@ export default function BankPaper() {
       )}
 
       {result && questions.length === 0 && !error && (
-        <section className="card space-y-3 p-5 text-sm" style={{ color: PRINT_TOKENS.body }}>
-          <p>
-            الورقة طلعت فاضية. البنك مفيهوش سؤال واحد في «{subject}» بإجابة موثوقة
-            {lessonKey.trim() ? ` في الدرس «${lessonKey.trim()}»` : ""}. مبنطبعش ورقة
-            من غير إجابات، ومبنكمّلش بتوليد.
+        <section className="card space-y-4 p-5 text-sm" style={{ color: PRINT_TOKENS.body }}>
+          <div className="space-y-1">
+            <p className="font-semibold">مفيش أسئلة كفاية بالشروط دي</p>
+            <p>{shortfall?.message ?? "البنك مفيهوش أسئلة مطابقة للاختيارات اللي فوق."}</p>
+          </div>
+          <p className="text-slate-500">وسّع البحث بدل ما الورقة تطلع فاضية:</p>
+          <div className="flex flex-wrap gap-2">
+            {lessonKey.trim() && (
+              <button
+                type="button"
+                className="btn-secondary px-4 py-2"
+                onClick={() => { setLessonKey(""); void buildPaper(); }}
+              >
+                من غير تحديد درس
+              </button>
+            )}
+            {format !== "all" && (
+              <button
+                type="button"
+                className="btn-secondary px-4 py-2"
+                onClick={() => { setFormat("all"); void buildPaper(); }}
+              >
+                كل أنواع الأسئلة
+              </button>
+            )}
+            {officialOnly && (
+              <button
+                type="button"
+                className="btn-secondary px-4 py-2"
+                onClick={() => { setOfficialOnly(false); void buildPaper(); }}
+              >
+                اسمح بالإجابات المستخرجة كمان
+              </button>
+            )}
+            {count > 3 && (
+              <button
+                type="button"
+                className="btn-secondary px-4 py-2"
+                onClick={() => { setCount(Math.max(3, Math.floor(count / 2))); void buildPaper(); }}
+              >
+                قلّل العدد
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-slate-500">
+            الورقة بتتجمّع من أسئلة موجودة في البنك، ومبنكمّلش الناقص بتوليد.
           </p>
-          <p className="text-slate-500">
-            الطريق اللي بيطلّعك من الحالة دي إنك تضيف سؤال واحد بإجابته. أول سؤال
-            في الدرس بيفتح الورقة، والوسم بيتحدد من كلامك: رسمية ولا مستخرجة.
-          </p>
-          <a href="/dashboard/bank-entry" className="btn-primary inline-block px-5 py-2.5">
-            ابدأ بإضافة إجابة لسؤال واحد
-          </a>
         </section>
       )}
+
     </div>
   );
 }

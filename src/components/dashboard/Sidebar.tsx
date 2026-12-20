@@ -118,14 +118,14 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   },
   {
     href: "/dashboard/bank-paper",
-    label: "ورقة من البنك",
+    label: "اعمل ورقة من البنك",
     icon: FileStack,
     permission: "exam_generator.use",
     section: "الأدوات",
   },
   {
     href: "/dashboard/bank-entry",
-    label: "أضف سؤال للبنك",
+    label: "إدخال سؤال للبنك",
     icon: FileStack,
     permission: "exam_generator.use",
     section: "الأدوات",
