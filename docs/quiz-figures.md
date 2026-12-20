@@ -26,8 +26,13 @@ Shared code: `src/lib/quiz-figures.ts` (`figurePathsOf`, `figurePathsInQuestions
 **A figure that cannot be signed is not drawn as nothing.** If a row declares a figure and
 none of its paths sign (the object was deleted from `question-figures`), the question says
 «شكل السؤال مش متاح دلوقتي» instead of printing a question about a drawing the student
-cannot see. This is not hypothetical: 27 rows in the bank point at a crop that is not in the
-bucket.
+cannot see.
+
+**Measured 20 Dec, 23:53: every referenced crop exists.** 979 distinct paths are named by
+bank rows and all 979 resolve to an object in the bucket (1,934 objects there), so no row in
+the bank is currently pointing at a missing crop. The message is a guard for the next crop
+that goes missing, not a fix for a live defect - and the number that used to be quoted here,
+27, was measured before the re-check that restored those rows and is stale.
 
 ## The flip, and its condition
 
