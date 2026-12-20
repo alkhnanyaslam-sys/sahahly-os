@@ -111,7 +111,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   },
   {
     href: "/dashboard/exam-generator",
-    label: "مولّد الامتحانات",
+    label: "مولّد الامتحانات (تحت الصيانة)",
     icon: FileStack,
     permission: "exam_generator.use",
     section: "الأدوات",

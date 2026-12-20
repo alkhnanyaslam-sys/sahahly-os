@@ -4,6 +4,7 @@ import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { fetchAsInlineFile, regenerateQuestion } from "@/lib/gemini";
 import { firstZodError, repairExamQuestionSchema } from "@/lib/validation";
 import { aiErrorCode, aiErrorMessage, logAiError } from "@/lib/ai-errors";
+import { AI_EXAM_GENERATOR } from "@/lib/feature-status";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -17,6 +18,15 @@ const SIGNED_URL_TTL_SECONDS = 60 * 5;
  * قصير، والعميل هو اللي بيعيد المحاولة ويوقف بعد مرتين.
  */
 export async function POST(request: Request) {
+  // مقفول بقرار صاحب المنصة: المولّد تحت الصيانة لحد ما يتظبّط موديل أحسن.
+  // الرد هنا قبل أي تحقق أو استهلاك رصيد، فمفيش طلب بيوصل للموديل.
+  if (!AI_EXAM_GENERATOR.enabled) {
+    return Response.json(
+      { error: AI_EXAM_GENERATOR.message, maintenance: true },
+      { status: 503 },
+    );
+  }
+
   let auth;
   try {
     auth = await requireApiAuth("exam_generator.use");

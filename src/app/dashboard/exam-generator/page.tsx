@@ -1,21 +1,55 @@
+import Link from "next/link";
 import { requireFullAccess, requirePermission } from "@/lib/auth";
-import ExamGenerator from "@/components/dashboard/ExamGenerator";
 import PageHeader from "@/components/dashboard/PageHeader";
+import { AI_EXAM_GENERATOR } from "@/lib/feature-status";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * مولّد الامتحانات الموازية بالذكاء الاصطناعي.
+ *
+ * مقفول بقرار صاحب المنصة (20 ديسمبر 2026) لحد ما يتظبّط موديل أحسن.
+ * الصفحة بتفضل موجودة وواضحة بدل ما تختفي: مدرس بيدوّر على المولّد لازم يعرف
+ * إنه متوقف وليه، ويعرف البديل الشغال، مش يلاقي لينك ضايع.
+ */
 export default async function ExamGeneratorPage() {
   await requireFullAccess();
-  const auth = await requirePermission("exam_generator.use");
+  await requirePermission("exam_generator.use");
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="مولّد الامتحانات الموازية"
-        subtitle="ضع نص امتحان أو صورته لتحصل على 3 نماذج موازية (أ، ب، ج) بأرقام وصياغة مختلفة مع نماذج الإجابة جاهزة للطباعة."
+        subtitle="المولّد ده متوقف حاليًا. البديل الشغال هو «اعمل ورقة من البنك»."
       />
 
-      <ExamGenerator teacherId={auth.teacherId} />
+      {AI_EXAM_GENERATOR.enabled ? null : (
+        <section className="card max-w-3xl p-6">
+          <p className="inline-flex items-center rounded-control border border-warning-line bg-warning-tint px-2.5 py-1 text-caption font-bold text-warning">
+            تحت الصيانة
+          </p>
+
+          <h2 className="mt-3 text-lg font-extrabold leading-8 text-ink">
+            توليد نماذج موازية من نص امتحان متوقف مؤقتًا
+          </h2>
+
+          <p className="mt-2 text-body leading-7 text-ink-muted">
+            الصفحة دي كانت بتاخد نص امتحان أو صورته وتطلّع منه ٣ نماذج موازية (أ، ب، ج) بالذكاء
+            الاصطناعي. مش هنشغّلها تاني قبل ما نركّب موديل يطلّع أسئلة على مستوى الورقة اللي بتوصل
+            للطالب. لحد ساعتها أي طلب على المولّد بيرجع «تحت الصيانة».
+          </p>
+
+          <p className="mt-4 text-body leading-7 text-ink-muted">
+            <strong className="text-ink">البديل الشغال: «اعمل ورقة من البنك».</strong> بتختار المادة
+            والدرس ونوع الأسئلة والعدد والدرجة، والأسئلة بتيجي من بنك الأسئلة بإجابتها ومصدرها، ولو
+            العدد مش كفاية المنصة بتقول كده بدل ما تألّف سؤال.
+          </p>
+
+          <Link href="/dashboard/bank-paper" className="btn-primary mt-5 inline-flex px-4 py-2">
+            اعمل ورقة من البنك
+          </Link>
+        </section>
+      )}
     </div>
   );
 }
