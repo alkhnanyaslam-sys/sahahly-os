@@ -48,3 +48,29 @@ how biology-tafawwoq ch01:q12 came to hold a stale copy of a corrected option.
 
 The guard belongs in the loader: a row whose answer text and whose answered
 option do not contain one another is refused or held, never written silently.
+
+## A net that does not move is not a statement about a single row
+
+Two counts were read as claims about one row tonight and both readings were
+wrong in the same way.
+
+The first: a row was bound a figure, printable stayed 6,974 and servable stayed
+6,310, and the unchanged pair was read as "the row was serving and still is".
+It was not serving before or after - it sat in the figure bucket, and the pair
+was equally consistent with that. A total that holds still says the pool is the
+same size, nothing about any member of it.
+
+The second: a predicate for "options that are bare identifiers" used `[0-9]`
+to mean "contains a digit". Arabic-Indic digits are not `[0-9]`, so «٢٤»
+counted as an identifier and the query returned 937 rows. The 937 measured the
+predicate's alphabet, not the bank. It was reported as such, which is the only
+reason it did no harm.
+
+So: to learn something about a row, measure that row. To learn something about
+a class, state the predicate's alphabet and check it against the data's, not
+against the character class that was convenient. And when a total does not
+move, the finding is "this test cannot see the difference", never "there is no
+difference".
+
+The corollary for reporting: a count and its breakdown are one statement. When
+they disagree, the breakdown is the finding.
