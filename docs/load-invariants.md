@@ -305,3 +305,21 @@ Page 11 of the emtehan book prints seven numerals - 11 to 17 - and the bank hold
 A red-tuned numeral detector reported "no numerals" on pages printed in blue, and that negative was read as "this page cannot be checked". Both readings were wrong in the same direction: the page had numerals, and the check was possible all along.
 
 **An instrument that finds nothing has reported on itself, not on the document.** When a negative decides whether a check can run, the next question is what the instrument was looking for, and the answer has to come from the page rather than from the tool.
+
+## A delivered row is not a landed row (23:00, 20 Dec)
+
+The bank's uniqueness is on `question_hash`, and every loader in the repo computed that hash from the question stem alone. A book that repeats a stem - "أي العبارات الآتية صحيحة؟" is a formula in an Arabic exam book, not an unusual sentence - therefore loses a row: the second question with that stem is rejected by the unique index, the loader moves on, and the load report says what it delivered rather than what landed.
+
+Measured tonight: المرجع أحياء lesson 2 delivered 109 rows and the bank held 108. The missing row was `refbio-2027:L2:Q071`, page 37, whose stem is identical to Q058 on page 35 and whose question is a different question. Nothing flagged it; it was found by counting rows on both sides.
+
+**What the hash is used for matters before the fix is chosen.** `question_hash` is not a private loader key: the app upserts on it (`onConflict: "question_hash"` in `src/lib/question-bank.ts` and `src/app/api/teacher/bank/questions/route.ts`), the quiz routes read and write it, and `student_mistakes.question_hash` joins a student's mistakes to a question through it. So the fix is not "drop the unique index" - a dropped index breaks every `onConflict` upsert at runtime - and it is not a silent rewrite of the column either, because a new hash orphans every mistake row that joins on the old one. **Change the formula in one place, use it everywhere, and backfill both columns together, or do not change it yet.**
+
+**Interim rule, in force now:** a loader that has a row whose stem is not unique computes the hash over the stem **and the options**, and says so in the row's note so the next reader does not think the uniqueness is still stem-only. `refbio-2027:L2:Q071` is loaded that way and its note names the collision.
+
+**The assertion is worth more than the fix.** `scripts/load-assert.py --file <load.jsonl>` compares delivered ids against `question_bank` and exits non-zero with the missing ids. Run it after every load, before any count is reported. Tonight's silent loss would have failed it in one line.
+
+## Two files, one name (23:00, 20 Dec)
+
+`q023_fig.png` was delivered twice: a first cut that carried two lines of the stem at the top, and a re-cut without them. The map joins a row to a file **by name**, so uploading the second over the first is the only way to point a row at the re-cut - and until that upload happens the row resolves to the wrong picture or to nothing.
+
+**A name is a join key, not an identity.** When a file is re-cut, say so, keep both, and upload the re-cut under the map's name; when a row does not resolve, check whether the object exists before concluding the row is wrong. `refbio-2027:L2:Q023` stayed held for exactly this reason until the correct cut arrived, and printed nothing in the meantime, which is the right behaviour: nothing prints half a question.
