@@ -216,7 +216,13 @@ export default function NewQuizPage() {
                 {subjects.map((s) => (
                   <option key={s.id} value={s.name} disabled={s.printable === 0}>
                     {s.name}
-                    {s.printable === 0 ? " — لسه مفيش أسئلة (بتنزل قريب)" : ""}
+                    {s.printable === 0
+                      ? " — لسه مفيش أسئلة (بتنزل قريب)"
+                      : ` — ${countPhrase(s.printable, QUESTIONS)}${
+                          (s.waiting ?? 0) > 0
+                            ? `، و${countPhrase(s.waiting ?? 0, QUESTIONS)} لسه بتنزل`
+                            : ""
+                        }`}
                   </option>
                 ))}
               </select>
