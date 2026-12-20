@@ -54,6 +54,15 @@ def opt_list(options):
     return {LETTERS[i]: v for i, v in enumerate(options) if i < 4}
 
 
+def stem_of(r):
+    """The stem field differs by producer: question, question_text, or stem."""
+    for field in ("question_text", "question", "stem"):
+        value = r.get(field)
+        if isinstance(value, str) and value.strip():
+            return value
+    return ""
+
+
 def key_of(stem, options):
     o = opt_list(options)
     return norm(stem) + " || " + " | ".join(norm(o.get(l, "")) for l in LETTERS)
@@ -92,7 +101,12 @@ def main():
     dupes = 0
     uniq = []
     for r in staged:
-        k = key_of(r.get("question_text") or r.get("question"), r.get("options"))
+        # A file that carries its own unique id is deduped on that id: two
+        # questions can share a stem and four identical option texts (diagram
+        # options especially), and collapsing them on content would drop a
+        # real question from the load.
+        rid = r.get("bank_row_id")
+        k = rid if rid else key_of(stem_of(r), r.get("options"))
         if k in seen:
             dupes += 1
             seen[k]["_copies"] += 1
@@ -118,7 +132,7 @@ def main():
 
     result = []
     for r in uniq:
-        stem = r.get("question_text") or r.get("question")
+        stem = stem_of(r)
         k = key_of(stem, r.get("options"))
         rec = {
             "source_file": r.get("source_file"),

@@ -99,3 +99,17 @@ It is the highest-error-rate row class in the corpus, because it is the only cla
 `chemistry-emtehan:ch1:L3:prev:040` was loaded as `derived` with our answer أ. On independent re-derivation it did not survive: **أ and ب are both true on that stem**, so there is no defensible unique replacement. It is now `held` with `hold_reason = item_defect`, the answer is back to the printed ج, and the note records that the printed key is also wrong - the question has two right answers and the book picked a third.
 
 **The rule: a `reasoned_override` row loads as `held` with a note naming what would settle it, and only becomes `derived` after an independent re-derivation by exhaustion.** Loading first and correcting later is how a wrong answer reaches a student; "we caught it in two minutes" is luck about who was looking, not a control.
+
+## 17. A figure check runs on the shape of the options, not only the words of the stem
+
+`physics-emtehan:ch1:l1:mcq:q1` was live and printable with no circuit in front of the student: «في أي من الدوائر الكهربية التالية يعبر تجاه الأسهم بشكل صحيح عن الاتجاه الاصطلاحي للتيار؟» with four options that describe arrows. **The figure was the option set itself, so no word in the stem named a figure, and every detector keyed on the stem's wording passed it.**
+
+**The rule: an option set that describes a drawing - arrows, lines, curves, shapes, "خط أفقي ثابت", "منحنى متناقص" - is a figure row even when nothing on the row says so.** The signal is the shape of the options, not the words of the stem. A row whose options are drawings loads with `needs_figure = true` until the option image is cropped in.
+
+This is the same fault as a colour sweep that cannot tell a banner from a chapter opener: the check was looking at the field that happened to be easy to read, not the field that carries the fact.
+
+## 18. An answer without its evidence is indistinguishable from a guess
+
+Four rows in `physics-emtehan-ch1-l1` carried the corrected answer and had lost the record that the printed key was wrong: no `key_letter`, no `check_status`, no `provenance_class`. **Nothing on the row could distinguish "we caught the book being wrong" from "we invented this answer".**
+
+`key_letter`, `printed_answer`, `check_status` and `provenance_class` are not audit decoration. **They are what makes the answer a claim rather than an assertion**, and a loader that writes the answer without them destroys the evidence while keeping the result.
