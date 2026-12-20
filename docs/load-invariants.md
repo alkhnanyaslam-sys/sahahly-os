@@ -176,3 +176,12 @@ From 14:50 to 16:39 today the push was recorded as blocked because `vault write-
 **Consequence: an absence is evidence only after the same check has been run on both sides of a boundary.** Before reporting "the file is not there", "the column is empty", "the table has no such row", run the check once where the thing is supposed to be written and once where you are reading from, and say which machine answered. A check whose answer is "absent" across a boundary is a check to run twice.
 
 **And the cost is not the two hours.** A false absence ends work: it makes a whole queue look blocked, so nothing moves and nobody looks for the next step. That is why the second reading matters more than the first - the first one only says what is there, the second says whether the first one could be believed.
+## 25. A reference that a query can check is a reference the database should enforce
+
+20 Dec: 649 question rows carried a `passage_id` and all 649 resolved. That was true by inspection and unprotected by anything - the next load could have written a question before its passage and served a reading box with nothing in it, and the row would look loaded, count as loaded, and break in front of a student.
+
+**`038_question_bank_passage_fk.sql` adds the constraint**, verified by probe: a bogus `passage_id` is rejected with `23503 ... violates foreign key constraint "question_bank_passage_id_fkey"`, a real one inserts, and the probe row was deleted afterwards.
+
+**What it changes for loaders: passages must be written before the questions that reference them.** That ordering was already the only correct one; now it is the only one that runs.
+
+**The general rule: an invariant that someone remembers to query is an invariant that will eventually ship broken.** The query is the evidence that the data is clean today; the constraint is what keeps it clean tomorrow. Both, and the constraint second - a constraint added before the check fails on old rows with no explanation.
