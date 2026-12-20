@@ -74,7 +74,9 @@ export async function POST(request: Request) {
       .select(columns)
       .eq("subject", input.subject)
       .in("answer_status", ["official", "derived", "published_third_party"])
-      .not("model_answer", "is", null)
+      // السؤال بأجزاء بيحمل إجابته في الأجزاء، وحقل الإجابة الواحدة بتاعه
+      // فاضي بالتصميم — فالشرط القديم كان بيستبعده قبل ما الاختيار يشوفه خالص.
+      .or("model_answer.not.is.null,parts.not.is.null")
       // الصفوف اللي محتاجة شكل أو خريطة أو جدول مش بتدخل ورقة: الورقة مش
       // بترسم شكل، فالسؤال ده مش بيتحل من الورقة. بتتعد لوحدها في skipped
       // عشان يبان كام سؤال مستني الشكل.
