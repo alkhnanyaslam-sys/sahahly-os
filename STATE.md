@@ -510,3 +510,25 @@ ENGLISH BOOK-ERROR PICTURE (owner's words): two genuine book errors (the hyphena
 Bank-wide: of 2,235 rows with a comparable key item, exactly 2 have the key's word at a different letter than it prints. The other 50 of a 52-row sweep were the sweep's own artifact - two passages sharing one number range.
 
 COMMUTATOR CHECK: searched every physics row's stem, check_note, solution and explanation for commutator / segments / المبدل / المبادل / مقطع / coil. ZERO rows reason from "segments equal coils"; the only two hits are wire cross-section (مقطع السلك) questions. Nothing to fix.
+## 2026-12-20 14:26 — four parent row labels do not resolve; corpus map facts recorded
+
+LABEL CHECK (no row writes made). The four rows named in the 14:23 physics note instruction are not in question_bank under those labels:
+- 2026-physics:m4:q12 absent (m4 has q11 then q13); m4:q12 named in the 13:55 gaps worklist with row_exists false.
+- 2026-physics:m9:q17 absent (m9 has q16 then q18); also row_exists false in the worklist.
+- 2026-physics:m6:q34 absent (m6 has 40 rows); row_exists false in the worklist.
+- 2026-physics:m8:q42 absent; row_exists false in the worklist.
+Content searches over the whole bank: '3750' zero rows; كيرشوف zero rows anywhere; ألومنيوم+فيزياء = only m6:q44 (doping); أنبوبة+مغناطيس = 2026-physics:m4:q17 (copper solid vs slotted) and 2025-physics:m3:q11 (same pair, held); مكثف+توالي/توازي rows are all unheld published/official rows. physics-emtehan has 30 rows (q1-q26 with parts) and no q38, so 'physics-emtehan q38' has no row either.
+Nearest existing content: eddy tube question = 2026-physics:m4:q17 (published answer, unheld); two-cell three-branch network = 2025-physics:m4:q4 (held); capacitor+resistor series = 2025-physics:m4:q42 (held); ohmmeter rows = 2026-physics:m2:q12, m6:q12, m9:q12 (all unheld, all answers checked and correct).
+
+CORPUS MAP (per book and per subject file, never one global constant):
+- physics PDF -> printed page: printed = PDF - 6. chemistry PDF -> printed page: printed = PDF - 4.
+- Ministry textbook p.99: P = I^2 R appears inside a worked AC series-circuit example (4 x 20 = 80 W), never as a stated rule. CATEGORY: "present as a step in a worked example, not as a rule" - the authority is there but a search will not find it.
+- Ministry textbook: «لا تستهلك في كل من الملف والمكثف قدرة كهربية» - inductors and capacitors consume no power. Any row computing power across a reactive component works against the syllabus.
+- Ministry textbook p.44: ohmmeter full-scale method - «ينبغي أن تكون مقاومة الدائرة 3750 Ω» then «وتضبط المقاومة المتغيرة = 500 Ω». Full-scale fixes the internal resistance; half deflection makes the external resistance equal to it.
+- Ministry textbook p.20: Kirchhoff's two laws stated; p.18: worked on a three-branch two-cell network.
+- Ministry textbook pp.95-96: capacitors in series and parallel stated; worked example and review question on p.104.
+- Ministry textbook: eddy currents appear once, as a loss in a transformer core («يتحول جزء من الطاقة الكهربية في القلب الحديدي إلى طاقة حرارية بسبب التيارات الدوامية», laminated core as the remedy). No magnet-through-a-tube scenario, no statement that conductivity governs the braking: a tube-braking row rests on physics, not on the syllabus.
+- Chemistry: every anion has TWO reagents - group reagent (كاشف المجموعة) and confirmatory test (تجربة تأكيدية). Nitrite: dilute HCl / acidified KMnO4. Nitrate: conc H2SO4 / FeSO4 with conc H2SO4 (brown ring). The syllabus never says "the principal reagent", so an item asking for "the reagent" without naming the step, whose distractors mix one ion's group reagent with another's confirmatory reagent, is an ITEM DEFECT: fix the wording, not our answer.
+- A textbook that answers the same question twice in two registers is not ambiguous; it is two questions. Record both readings against the row and flag the item.
+
+PENDING NOTES (to apply when the rows exist): m9 q17-style eddy-tube row -> syllabus silent, answer rests on physics. m4 q12-style ohmmeter overrule -> the syllabus method on p.44 confirms the reasoning (values differ, so not our numbers). m6 q34-style Kirchhoff hold -> laws confirmed on p.20/p.18, the reading of the drawn network is not. m8 q42-style capacitor hold -> series/parallel confirmed on pp.95-96/p.104, the reading of the drawing is not. physics-emtehan q38 -> P = I^2 R per p.99, both branches resistive so P2/P1 = 8, and the printed key's 4 is what you get if the resistance had stayed R.
