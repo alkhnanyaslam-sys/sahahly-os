@@ -1,3 +1,11 @@
+## Explanations written, chemistry lesson 2 complete, and a check I got wrong (20 Dec, 17:19)
+
+**1. 294 physics-2026 explanations written** from the backfill agent's file, guarded on `explanation IS NULL OR ''`, matched on `id` with `bank_row_id` as a cross-check. Guards before the write: 294 of 294 ids present, 0 cross-check mismatches, 0 collisions. After: **358 of 394 physics-2026 rows carry a student explanation** (the agent's 376 became 394 because m6 q34 and m8 q42 were added tonight). **The explanation field is a cross-check on `correct_index`, not only a student aid** - forcing the answer to be stated in words made ten rows show a letter the stored key does not carry. Those ten are a candidate-key-error list, not a correction, and they need their own pass.
+
+**2. Chemistry chapter 2 lesson 2 is complete: 70 rows** (52 loaded first, then the 18-row delta q53-q70 - never both, and the delta's ids were checked absent before writing). Chemistry Emtehan 623 -> **693**; ch2:L2 = 70 rows, 66 published, 4 held. Chemistry total 1,061 -> **1,079**.
+
+**3. A check I got wrong, recorded because it is the same fault I spent the evening naming.** I tested whether every row's `figures[].path` resolved to a real file by listing **ten** bucket folders. The bucket has **thirteen** - I had missed `physics-m1-m9` (163 files), `refbio-2027` (94), `bio27` (12) and `physics` (2). On that incomplete listing I held **89 rows** as figureless. **83 of them had their file all along and were restored to their previous status (80 published_third_party, 3 derived); 6 were genuinely missing.** Re-run against all 1,204 files: **27 rows in the bank point at a crop that is not on disk, all physics, 0 servable.** The lesson is s24 again: **a listing that stops is a boundary, and an absence measured against it is a claim about my scan, not about the world.**
+
 ## The figure flag now means what it says (20 Dec, 17:16)
 
 The gate change made `needs_figure` load-bearing, so the flag itself had to become a measurement. The biology agent's own numbers showed why: **131 stems reference a figure, 39 have a crop, 14 carry the flag** - a flag under-reporting nine to one.
