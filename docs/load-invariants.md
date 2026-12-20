@@ -57,3 +57,9 @@ A code change that selects a new column deploys fine and then 500s the page that
 ## 10. The figure requirement was the wrong predicate, and it hid 377 rows
 
 Ministry practice required a figure to be present. For a written-answer mode that is nonsense: a question that needs no figure does not need one because the answer is written rather than chosen. Measured on 6,087 rows: excluding rows flagged `needs_figure` instead of requiring a figure takes the pool from 21 to **398** - 352 English (جيم), 25 physics, 18 chemistry, 3 biology. None of those 377 was blocked by anything but that predicate. It is not shipped yet because the ministry source filter lands first and makes it a no-op for that mode (every ministry row already has a figure); the 398 is the size of the unlock when the other modes exist. The same predicate is worth re-reading anywhere else that gates on `needs_figure`.
+
+## 11. Take the count before the write, and write down what moved it
+
+Physics `needs_figure = true` read 58 at 2:51 and 63 at 3:16, after a load that cleared six of them. The eleven extra were the quality programme flagging twelve rows at 3:09 (one already set) - a concurrent writer nobody had told the load about. The load was correct; the count was the only instrument that could show it, and only because it was taken before the write.
+
+**So: before a bulk load, ask whether another agent is writing to `question_bank`, and record the before-count and any movement with its cause.** A count that moves with a named cause is history; a count that moves without one is a mystery the next agent re-investigates. A bulk load plus a concurrent single-row write is how a row ends up half-updated, and no md5 check catches that.
