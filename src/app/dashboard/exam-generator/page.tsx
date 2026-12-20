@@ -20,7 +20,7 @@ export default async function ExamGeneratorPage() {
     <div className="space-y-6">
       <PageHeader
         title="مولّد الامتحانات الموازية"
-        subtitle="المولّد ده متوقف حاليًا. البديل الشغال هو «اعمل ورقة من البنك»."
+        subtitle="المولّد ده متوقف حاليًا. البديل الشغال هو «اعمل ورقة أسئلة»."
       />
 
       {AI_EXAM_GENERATOR.enabled ? null : (
@@ -40,13 +40,13 @@ export default async function ExamGeneratorPage() {
           </p>
 
           <p className="mt-4 text-body leading-7 text-ink-muted">
-            <strong className="text-ink">البديل الشغال: «اعمل ورقة من البنك».</strong> بتختار المادة
+            <strong className="text-ink">البديل الشغال: «اعمل ورقة أسئلة».</strong> بتختار المادة
             والدرس ونوع الأسئلة والعدد والدرجة، والأسئلة بتيجي من بنك الأسئلة بإجابتها ومصدرها، ولو
             العدد مش كفاية المنصة بتقول كده بدل ما تألّف سؤال.
           </p>
 
           <Link href="/dashboard/bank-paper" className="btn-primary mt-5 inline-flex px-4 py-2">
-            اعمل ورقة من البنك
+            اعمل ورقة أسئلة
           </Link>
         </section>
       )}
