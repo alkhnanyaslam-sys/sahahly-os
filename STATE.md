@@ -433,3 +433,14 @@ TODO NEXT RUN, in order:
 1. Regenerate the gem export so answer_label = letter(answer_index) and key_letter stays the printed letter; document both columns.
 2. Re-run the printable/paper numbers and the per-book table.
 3. Push (re-create the GitHub token first).
+
+## 2026-12-20 14:14 — m3 figures + per-model gaps
+
+m3 figures: 2026-m3-q30.png (md5 cf0cd4b438984657145a07e7b552000e, 3757x2323) uploaded to question-figures/2026-physics/, row 2026-physics:m3:q30 now has it, needs_figure false. The 18-row no-figure file: 16 exist and were already clean; q45 and q46 do not exist in the bank. m3 now has 0 rows with needs_figure true, 28 with figures.
+
+PER-MODEL 2026 PHYSICS (all papers max q44):
+m1 42 gaps 18,34 | m2 44 none | m3 44 none | m4 43 gap 12 | m5 44 none | m6 40 gaps 3,34,37,42 | m7 42 gaps 14,38 | m8 43 gap 42 | m9 41 gaps 17,33,34
+Total 383 rows, 20 missing question numbers. Earlier 17-gap worklist missed m4 q12, m9 q17, m9 q33.
+
+NEXT RUN ORDER (from the owner): 1) export fix — answer_label from answer_index, key_letter stays printed letter, document both columns; 2) add conflict_verdict (book_wrong | bank_corrected | option_order | unresolved) and backfill; 3) the gem verdict writes; 4) push (re-create GitHub token first).
+Gem verdict writes still to do: q1 clear flag + key_letter c + printed_answer + rewritten note; q19 q22 q27 U3:P3:adwaa:q11 clear flag + printed_answer, keep history; U3:P1:lang-practice:q29 and U3:P3:adwaa:q29 keep flag, verdict book_wrong; U3:P2:lang-practice:q21 do NOT change until the book's printed option order arrives.
