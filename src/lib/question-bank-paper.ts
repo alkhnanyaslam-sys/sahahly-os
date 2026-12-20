@@ -119,7 +119,23 @@ const FIGURE_WORDS = [
   "en la figura", "figura adjunta", "siguiente figura",
   "na figura", "figura a seguir",
   "如下图", "图中", "下图", "如图",
+  // «الشكلين» و«الأشكال»: إشارة للرسم بصيغة المثنى والجمع، مش بالكلمة المفردة
+  // اللي في القايمة. نفس الخرم اللي عدّى «الشكل (1)».
+  "الشكلين", "الأشكال", "الشكلان",
+  // إنجليزي: رقم بعد إشارة، أو إشارة عامة للرسم تحت/فوق النص
+  "figure (", "fig.", "fig (", "the graph", "graph below", "graph above",
+  "diagram below", "diagram above", "shown below", "shown above", "figure below",
+  "figure above",
 ];
+
+/**
+ * «الشكل (1)» و«والشكل (٢)»: الشكل برقم قوسين. القايمة اللي فوق فيها «في الشكل»
+ * و«بالشكل» و«الشكل التالي»، ومفيش فيها الشكل اللي جاي بعده رقم، فصف بيقول
+ * «الشكل (1) يمثل بيانيًا... والشكل (2) يمثل...» كان بيعدّي الشبكة ويتطبع من غير
+ * رسمه. اتشاف بعينه على ورقة مطبوعة من الموقع 20 ديسمبر 2025، مش بالقراءة في
+ * الكود: الورقة كانت بتقول للطالب بص على رسمين مش موجودين.
+ */
+const FIGURE_NUMBERED = /الشكل\s*\(?\s*[0-9\u0661-\u0669]|fig(?:ure)?\s*\(?\s*[0-9]/i;
 
 export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boolean; reason?: string } {
   // السؤال اللي محتاج شكل: يتطبع بالشكل المقصوص من صفحة المصدر. ولو مفيش
@@ -137,7 +153,8 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
   // شبكة أمان للنص: لو السؤال نفسه بيشاور على شكل أو جدول أو خريطة ومفيش صورة
   // مرفوعة، ميتطبعش حتى لو علامة has_figure ناقصة. العلامة جاية من مسار
   // الاستخراج، ومسار الاستخراج بيغلط؛ النص مش بيغلط.
-  const namesAFigure = FIGURE_WORDS.some((word) => (row.question ?? "").includes(word));
+  const namesAFigure = FIGURE_WORDS.some((word) => (row.question ?? "").includes(word))
+    || FIGURE_NUMBERED.test(row.question ?? "");
   if (namesAFigure && figureCount === 0) {
     return { ok: false, reason: "السؤال بيشاور على شكل ومفيش شكل مقصوص مرفوع معاه" };
   }
