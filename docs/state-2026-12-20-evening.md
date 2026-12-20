@@ -77,3 +77,15 @@ printed through headless Chrome. What the PDF shows:
    flattened stems, the font decision.
 5. **The DDL** for model-derived answers (`answer_origin` as the gate field, `model_answer_source`
    as display text).
+
+## The one-PR rule (owner, 20 Dec, after the deploy confusion)
+
+**Every change from now on goes on one branch and deploys once, when the Vercel cap resets at
+17:23 EET on 21 December.** The cap turned pushes into a lottery: `abc4fb6` and `586e50e` are
+red on GitHub because Vercel rate-limited them, while `df36139` deployed and is what production
+serves. **One PR and one deploy makes "what is live" a single sha, which is the only version of
+that answer that can be checked.**
+
+Also recorded here: `answer_origin` answers "is there a key", **not** "is there an answer".
+130 of the 160 rows with `answer_origin = 'none'` carry a written `model_answer` and serve
+legitimately. Reading `none` as unanswered would re-derive 130 good rows for nothing.
