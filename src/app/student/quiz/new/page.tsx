@@ -218,7 +218,7 @@ export default function NewQuizPage() {
                     {s.name}
                     {s.printable === 0
                       ? " — لسه مفيش أسئلة (بتنزل قريب)"
-                      : ` — ${countPhrase(s.printable, QUESTIONS)}${
+                      : ` — ${countPhrase(s.printable ?? 0, QUESTIONS)}${
                           (s.waiting ?? 0) > 0
                             ? `، و${countPhrase(s.waiting ?? 0, QUESTIONS)} لسه بتنزل`
                             : ""
