@@ -535,3 +535,24 @@ review card cannot tell a ministry key from a book key and understates: a minist
 answer reads «إجابة منشورة» there. That is the safe direction and it is written
 into the component as a comment. Adding the two columns is a schema change and
 belongs to a daylight decision, not to a night patch.
+
+## A scan states its denominator (01:40, 21 Dec)
+
+The letter-versus-index pass ran on rows that carry both a `key_letter` and a
+`correct_index`, and it never said so. It reported 7,483 rows as though that were
+the bank, which holds 7,999. A check that silently restricts its own population is
+how a partial answer comes to read as a complete one - the same shape as the count
+that did not move.
+
+**Rule:** every scan states the population it ran on and the population it did not,
+in the report as well as in the code. "7,483 of 7,999 rows carry both fields; the
+other 516 cannot be checked this way" is a finding. "7,483 rows" alone is not.
+
+**Measured because of this:** 1,837 rows carry a `correct_index` and no
+`key_letter` - the rows the letter pass could never see. 1,533 of them are in
+service. Of those, 490 carry a witness that came from the book (a printed answer
+text, a key cell, a verdict, a cross-confirmation), 1,043 carry only our own
+bookkeeping (a check status, a provenance class, an audit note), and 216 carry
+nothing beyond the index itself. Those 216 are the questions where the only thing
+standing behind the answer is the field most likely to have drifted, and the next
+verification pass starts there rather than with the rows that already have a letter.
