@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { allowRequest, clientKey } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 import { limitsFor } from "@/lib/plan-limits";
 import { teacherPapersThisMonth } from "@/lib/teacher-usage";
@@ -23,6 +24,12 @@ const RAW_BUCKET = "raw-submissions";
  * وهذا يمنع أي طالب من ربط ملفات طالب آخر بتسليمه.
  */
 export async function POST(request: Request) {
+  // البوابة دي بتتفتح بكود طالب بس، فحد المعدّل هو اللي بيمنع تخمين الأكواد
+  // بالجملة أو إغراقها بطلبات.
+  if (!(await allowRequest("submission-create", clientKey(request), 3600, 20))) {
+    return Response.json({ error: "كترت المحاولات. استنى شوية وجرّب تاني." }, { status: 429 });
+  }
+
   let body: unknown;
   try {
     body = await request.json();

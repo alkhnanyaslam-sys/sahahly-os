@@ -1,4 +1,5 @@
 import { firstZodError } from "@/lib/validation";
+import { allowRequest } from "@/lib/rate-limit";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { generateQuizQuestions, QUESTION_FORMATS, type QuestionFormat } from "@/lib/gemini";
@@ -57,6 +58,12 @@ export async function POST(request: Request) {
     const response = studentAuthErrorResponse(error);
     if (response) return response;
     return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
+  }
+
+  // نفس حد الكويز اليومي اللي الراوتر بيفرضه، بس على مستوى الطلب نفسه
+  // عشان أي مسار جديد يستخدم الدالة دي ما يفتحش باب التوليد بلا حد.
+  if (!(await allowRequest("student-quiz-generate", student.userId, 86_400, DAILY_LIMIT))) {
+    return Response.json({ error: "وصلت لحد الكويزات النهاردة. جرّب بكرة." }, { status: 429 });
   }
 
   let body: unknown;

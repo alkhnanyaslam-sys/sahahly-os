@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { allowRequest, clientKey } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   firstZodError,
@@ -40,6 +41,12 @@ const uploadUrlSchema = z.object({
  *    وإصدار رابط رفع موقّع له، فلا يستطيع الطالب الكتابة خارج مجلده.
  */
 export async function POST(request: Request) {
+  // البوابة دي بتتفتح بكود طالب بس، فحد المعدّل هو اللي بيمنع تخمين الأكواد
+  // بالجملة أو إغراقها بطلبات.
+  if (!(await allowRequest("submission-upload", clientKey(request), 3600, 40))) {
+    return Response.json({ error: "كترت المحاولات. استنى شوية وجرّب تاني." }, { status: 429 });
+  }
+
   let body: unknown;
   try {
     body = await request.json();

@@ -22,7 +22,6 @@ interface AvailableAssessment {
 }
 
 interface StudentInfo {
-  name: string;
   group_name: string | null;
 }
 
@@ -416,9 +415,11 @@ export default function SubmitPage() {
           <div className="space-y-5">
             <div className="rounded-lg border border-sky-100 bg-sky-50 px-4 py-3">
               <p className="text-sm text-ink-muted">أهلًا بيك</p>
-              <p className="text-lg font-bold text-sky-800">{student.name}</p>
+              <p className="text-lg font-bold text-sky-800">
+                {student.group_name ?? "كودك اتقبل — كمّل الرفع"}
+              </p>
               {student.group_name ? (
-                <p className="text-sm text-ink-soft">{student.group_name}</p>
+                <p className="text-sm text-ink-soft">مجموعتك</p>
               ) : null}
             </div>
 

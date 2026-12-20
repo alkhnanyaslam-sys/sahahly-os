@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { allowRequest, clientKey } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 import { firstZodError, studentCodeSchema } from "@/lib/validation";
 import { limitsFor } from "@/lib/plan-limits";
@@ -19,6 +20,12 @@ const availableSchema = z.object({
  * فقط الاسم والمجموعة وعناوين الواجبات.
  */
 export async function POST(request: Request) {
+  // البوابة دي بتتفتح بكود طالب بس، فحد المعدّل هو اللي بيمنع تخمين الأكواد
+  // بالجملة أو إغراقها بطلبات.
+  if (!(await allowRequest("submission-available", clientKey(request), 600, 30))) {
+    return Response.json({ error: "كترت المحاولات. استنى شوية وجرّب تاني." }, { status: 429 });
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -161,7 +168,9 @@ export async function POST(request: Request) {
     {
       ok: true,
       page_cap: pageCap,
-      student: { name: student.name, group_name: groupName },
+      // الاسم مش بيتبعت: البوابة بتتفتح بكود، والكود مش سر قوي كفاية
+      // إنه يرجّع اسم طالب لأي حد يعرفه. المجموعة كفاية للتأكيد.
+      student: { group_name: groupName },
       assessments: available,
       results,
     },

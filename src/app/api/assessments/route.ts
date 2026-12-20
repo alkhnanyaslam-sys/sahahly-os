@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { allowRequest } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { extractRubric, fetchAsInlineFile } from "@/lib/gemini";
@@ -95,6 +96,10 @@ function storagePath(value: unknown, bucket: string): string | null {
 
 export async function POST(request: Request) {
   const { auth, response } = await authorize();
+
+  if (auth && !(await allowRequest("assessments-write", auth.teacherId, 3600, 60))) {
+    return Response.json({ error: "وصلت لحد العمليات في الساعة. استنى شوية وجرّب تاني." }, { status: 429 });
+  }
   if (!auth) return response;
 
   if (auth.readOnly) {

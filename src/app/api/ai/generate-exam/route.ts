@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { allowRequest } from "@/lib/rate-limit";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { fetchAsInlineFile, generateParallelExams } from "@/lib/gemini";
 import { firstZodError, generateExamSchema } from "@/lib/validation";
@@ -30,6 +31,12 @@ export async function POST(request: Request) {
 
   if (auth.readOnly) {
     return Response.json({ error: "التجربة خلصت أو الاشتراك انتهى. الحساب شغال للقراءة بس، وكلّمنا على واتساب للتجديد." }, { status: 403 });
+  }
+
+  // حد المعدّل على المسار الغالي: الحساب مسجّل، بس ده مش معناه إنه يولّد
+  // بلا حدود ويستهلك رصيد الموديل.
+  if (!(await allowRequest("exam-generate", auth.teacherId, 3600, 40))) {
+    return Response.json({ error: "وصلت لحد التوليد في الساعة. استنى شوية وجرّب تاني." }, { status: 429 });
   }
 
 
