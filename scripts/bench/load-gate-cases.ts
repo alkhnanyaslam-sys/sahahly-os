@@ -1,0 +1,49 @@
+/**
+ * حالات بوابة التحميل، من صفوف حقيقية في البنك.
+ * التشغيل: npx tsx scripts/bench/load-gate-cases.ts
+ */
+import { checkLoadRow } from "@/lib/load-gate";
+
+const cases = [
+  {
+    name: "سؤال بيشاور على شكل ومفيش شكل (صف حقيقي، أحياء)",
+    row: { question: "الشكل المقابل يوضح جزء من قطاع عرضى في ساق نبات حديث ذو فلقتين، ادرسه ثم أجب", figures: null },
+    expect: true,
+    why: "ده الصف اللي دخل من مسار غير الكويز ووصل للطلبة.",
+  },
+  {
+    name: "سؤال لاتيني وشكل بتسميات عربية",
+    row: { question: "The diagram below shows a wave travelling along a string.", figures: [{ label: "الموجة" }] },
+    expect: true,
+    why: "التسميات مش بلغة السؤال.",
+  },
+  {
+    name: "سؤال بيشاور على شكل ومعه شكل",
+    row: { question: "في الشكل المقابل جسم على مستوى أفقي خشن.", figures: [{ url: "fig.png", label: "الشكل" }] },
+    expect: false,
+    why: "الشكل موجود، مفيش سبب للتوقف.",
+  },
+  {
+    name: "سؤال عادي من غير إشارة شكل",
+    row: { question: "ما هي وحدة قياس شدة التيار الكهربي؟", figures: null },
+    expect: false,
+    why: "مفيش إشارة، مفيش توقف.",
+  },
+  {
+    name: "الصف معلّم needs_figure من غير شكل",
+    row: { question: "احسب شدة التيار المار في الموصل.", needs_figure: true, figures: [] },
+    expect: true,
+    why: "العلامة نفسها سبب كافٍ للتوقف.",
+  },
+];
+
+let pass = 0;
+for (const c of cases) {
+  const v = checkLoadRow(c.row);
+  const ok = v.hold === c.expect;
+  if (ok) pass++;
+  console.log(`${ok ? "✓" : "✗"} ${c.name}: hold=${v.hold}${v.reasons.length ? " — " + v.reasons[0] : ""}`);
+  if (!ok) console.log(`    متوقع hold=${c.expect} — ${c.why}`);
+}
+console.log(`\n${pass}/${cases.length} حالة صح`);
+if (pass !== cases.length) process.exit(1);
