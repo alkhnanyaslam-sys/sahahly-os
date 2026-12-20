@@ -173,13 +173,15 @@ export async function POST(request: Request) {
 
     const pool = await admin
       .from("question_bank")
-      .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts")
+      .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state")
       .eq("subject", input.subject)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
       .or("needs_figure.is.null,needs_figure.eq.false")
       .eq("figure_quarantined", false)
       .or("model_answer.not.is.null,parts.not.is.null")
       .not("key_multi", "is", true)
+      // التكرار: الكويز بياخد النسخة المفضّلة بس، والنسخة التانية تفضل في السجل.
+      .or("preferred.is.null,preferred.eq.true")
       // لغة المادة هي اللي بتحكم، مش العربي دايمًا: ورقة إنجليزي بتتجمّع من
       // صفوف إنجليزي، ولو فلترنا عربي على كل مادة بيبقى الإنجليزي صفر.
       .or(subjectLanguage ? `language.is.null,language.eq.${subjectLanguage}` : "language.not.is.null,language.is.null")

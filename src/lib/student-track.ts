@@ -78,7 +78,7 @@ export async function printableCountsBySubject(): Promise<Map<string, SubjectCou
   };
   const pageSize = 1000;
   const columns =
-    "subject, language, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts";
+    "subject, language, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts, answer_confirmed, row_state";
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await admin
       .from("question_bank")

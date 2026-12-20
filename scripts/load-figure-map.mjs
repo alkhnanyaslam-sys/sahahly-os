@@ -321,6 +321,22 @@ async function updateRow(row, verdict, figures) {
 
 const results = rows.map((row) => ({ row, verdict: decide(row) }));
 
+/**
+ * خريطة كل حوافها أصفار مش خريطة نظيفة، دي قياس بايظ: لو الرندر بيضيف هامش
+ * أبيض قبل القياس، الحافة بتبقى بيضا بالبناء ومستحيل تلاقي حبر. الخريطة
+ * اللي مبتقدرش تفشل هي خريطة مش بتقيس. بترفض وبتسمّى نفسها.
+ */
+const measured = [...Object.values(map)]
+  .flat()
+  .map((e) => (e && typeof e === "object" ? e : null))
+  .filter((e) => e && Array.isArray(e.edges));
+if (measured.length > 0 && measured.every((e) => e.edges.every((n) => Number(n) === 0))) {
+  console.error(
+    `REFUSED ${path.basename(mapPath)}: كل ${measured.length} مدخل قاس صفر على كل حافة — قياس بايظ مش خريطة نظيفة.`
+  );
+  process.exit(1);
+}
+
 // فحص قبل أي كتابة: مفتاح في الخريطة مش موجود في الدفعة، أو صف خريطته ناقصة
 // صورة، معناه إن اللود مش هيتم — ومش هنكتب نص الدفعة ونسيب النص التاني.
 const rowIds = new Set(rows.map((r) => r.bank_row_id));

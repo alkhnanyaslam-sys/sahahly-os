@@ -14,6 +14,10 @@
  */
 
 export interface BankQuestion {
+  answer_confirmed?: boolean | null;
+  row_state?: string | null;
+  duplicate_group?: string | null;
+  preferred?: boolean | null;
   id: string;
   subject: string;
   lesson_key: string | null;
@@ -126,6 +130,17 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
     return { ok: false, reason: "إجابته مش موثوقة" };
   }
 
+  // بوابة الإجابة المؤكدة: صف اتأكد إن حرف مفتاحه غلط أو مش متأكد منه مبيطبعش
+  // بإجابة معروضة. الغياب = true، لأن الصفوف القديمة اتأكدت بمسار تاني.
+  if ((row as unknown as { answer_confirmed?: boolean | null }).answer_confirmed === false) {
+    return { ok: false, reason: "الإجابة مش مؤكدة" };
+  }
+  // حالة الصف: ready بيطبع، waiting_confirmation بيستنى، rejected بره خالص —
+  // الستة دول الكتاب نفسه كسرهم، مش سؤال مستني حد.
+  const rowState = (row as unknown as { row_state?: string | null }).row_state;
+  if (rowState && rowState !== "ready") {
+    return { ok: false, reason: rowState === "rejected" ? "سؤال مرفوض" : "مستني تأكيد الإجابة" };
+  }
   if (!row.question || !row.question.trim()) return { ok: false, reason: "نص السؤال فاضي" };
   // السؤال بأجزاء بيحمل إجابته في الأجزاء، وحقول الإجابة الواحدة بتاعته فاضية
   // بقرار الشكل — فطلب إجابة واحدة منه كان بيرفض كل سؤال من النوع ده.

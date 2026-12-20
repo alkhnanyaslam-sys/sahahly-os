@@ -278,7 +278,7 @@ export async function POST(request: Request) {
 
 /** الصفوف اللي الورقة ممكن تختار منها، بنفس شروط الطباعة. */
 const POOL_COLUMNS =
-  "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts";
+  "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts, answer_confirmed, row_state";
 
 /** لغة المادة المطلوبة، والافتراضي عربي. */
 async function subjectLanguageOf(
@@ -321,6 +321,10 @@ async function readPool(
       // خمسة صفوف المفتاح المطبوع فيها أكتر من إجابة واحدة (All / B-C): مش
       // سؤال اختيار واحد، فمش بيدخل ورقة لحد ما حد يبص عليه.
       .not("key_multi", "is", true)
+      // المرفوض بره الورقة نهائيًا: الكتاب نفسه كسر السؤال ده، مش مستني حد.
+      .or("row_state.is.null,row_state.neq.rejected")
+      // التكرار: الجيل بياخد النسخة المفضّلة بس، والنسخة التانية تفضل في السجل.
+      .or("preferred.is.null,preferred.eq.true")
       // لغة الورقة = لغة المادة: البنك فيه كمان الطبعات الإنجليزية لنفس
       // الامتحانات، وسؤال إنجليزي في ورقة عربية بيبان للمدرس كأنه غلط. الصفوف
       // القديمة مالهاش لغة مسجّلة (null) فبتفضل داخلة. الفلتر ده كان مثبّت على
