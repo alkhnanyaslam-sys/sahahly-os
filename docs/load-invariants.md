@@ -473,3 +473,30 @@ today. Of the 17 unreferenced objects under `moe-2023/`, 16 are explained by a
 re-bind that recorded its displacement and one is not: `moe-2023/p20-q11.png`,
 whose row `p20:q11` carries no figure at all - either it lost one silently or the
 bind never landed. That is the shape to look for in the other 956.
+
+## A defect is per item, not per row (01:09, 21 Dec)
+
+The ministry set carries the same question two or three times, once per language
+printing, and the printings do not share an option order. So a key correction
+applied to one row leaves its twins serving a different answer to the same
+question, and the bank then holds two rows that disagree with nothing in either
+record to show which one is right.
+
+**Rule:** a key correction is resolved across every printing of that item or not
+at all, and each row records which other printings share the change. When the
+twins cannot be identified with confidence, the row is held rather than corrected
+alone.
+
+**Already measured:** `p19:q13` and `p20:q13` are one item in Arabic and English
+with the four options in different orders, and on the Arabic row the stored letter
+and the stored index disagree - letter ج is index 2 in its own list while the row
+stores index 1. `p19:q14` has the same split. Neither is being repaired from the
+stored data: the letter is what the book printed and the index is only our
+inference, so a fix that moves a letter to match an index replaces the source with
+a guess. The page is read first.
+
+The corollary for holds: a hold reason names the faults separately, because they
+are separable. The three `q13` rows hold for two distinct things - the stem and
+the figure contradict each other identically in both editions, and the printed key
+corresponds to a resistance that appears in neither - and a single word "defect"
+would let a later pass clear one of them and think it had cleared both.
