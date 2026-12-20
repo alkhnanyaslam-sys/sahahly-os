@@ -281,3 +281,15 @@ The same answer-grid cell read as ج at 6x and as ب at 13x, on the same native 
 **So a read basis has to name the zoom and the crop size beside the page, and anything below about 12x on a 1260 px page is not a read.** On the emtehan ch2 l1 grid, 9 cells re-read at native single cell disagreed with 7 of the stored letters - the signature of a column-order read, not of scattered slips.
 
 **Consequence for a load: rows whose letters came from a downscaled render are held, not corrected.** Correcting them one by one against the same instrument is what produces a second wrong answer with a better note. The grid is re-read whole and written once.
+
+## A row id is an assertion about content; a number is an assertion about position (06:40, 21 Dec)
+
+Three times in one night, in three different fields, a plausible number pointed at the wrong thing and no count caught it:
+
+- **p19:q37** - a scrambled option list made a correct key read as a defective one.
+- **The جيم citation** - a block-local `source_page` sent four rows to Unit 1 pages when the rows were in Units 3, 4 and 5.
+- **The K crop batch** - five correct crops, each filed under the next item's number: the 1 A / 4 A figure that prints beside ٧١ was filed as printed 72.
+
+**When the two disagree, it is almost always the number.** The row id names the question and was derived from the page by whoever read it; the number is a coordinate someone typed beside it.
+
+**So: attach a crop by the row it belongs to, verify the attachment by the crop's content against the row's stem, and treat a printed number that disagrees as a field to correct and record - never as a reason to move the crop.**
