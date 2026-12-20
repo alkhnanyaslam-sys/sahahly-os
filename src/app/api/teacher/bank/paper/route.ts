@@ -66,7 +66,7 @@ export async function POST(request: Request) {
   const PAGE = 500;
   const MAX_ROWS = 5000;
   const columns =
-    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id, needs_figure";
+    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex";
   let rows: BankQuestion[] = [];
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     let page = admin
@@ -266,6 +266,8 @@ export async function POST(request: Request) {
       questions: orderedQuestions.map((row) => ({
         id: row.id,
         question: row.question,
+        stem_latex: (row as unknown as { stem_latex?: string | null }).stem_latex ?? null,
+        options_latex: (row as unknown as { options_latex?: unknown }).options_latex ?? null,
         options: row.options,
         answer: row.model_answer,
         marks: row.marks ?? 1,

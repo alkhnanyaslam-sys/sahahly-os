@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { bidiText } from "@/lib/bidi";
+import { MathText } from "@/lib/latex";
 import { AlertCircle, FileText, Loader2, Printer } from "lucide-react";
 import { PRINT_TOKENS } from "@/config/palette";
 import {
@@ -16,6 +17,8 @@ interface PaperQuestion {
   options: unknown;
   passage?: string | null;
   passage_id?: string | null;
+  stem_latex?: string | null;
+  options_latex?: unknown;
   answer: string | null;
   marks: number;
   format: string;
@@ -43,6 +46,8 @@ interface PaperVariantQuestion {
   options: unknown;
   passage?: string | null;
   passage_id?: string | null;
+  stem_latex?: string | null;
+  options_latex?: unknown;
   figures?: { url: string; page: number | null; w: number | null; h: number | null }[];
   changed: boolean;
   reason: string | null;
@@ -424,7 +429,7 @@ export default function BankPaper() {
                       )}
                       <p className="font-medium leading-7">
                         <span className="ml-2 text-slate-500">{index + 1})</span>
-                        {bidiText(question.question)}
+                        {question.stem_latex ? <MathText text={question.stem_latex} /> : bidiText(question.question)}
                       </p>
                     </div>
                     <span className="shrink-0 text-xs text-slate-500">({question.marks} درجة)</span>
@@ -441,7 +446,16 @@ export default function BankPaper() {
                     <ul className="grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
                       {(question.options as unknown[]).map((option, optionIndex) => (
                         <li key={optionIndex}>
-                          {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}) {bidiText(String(option))}
+                          {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}){" "}
+                          {(() => {
+                            const latexOptions = Array.isArray(question.options_latex)
+                              ? (question.options_latex as unknown[])
+                              : null;
+                            const latexOption = latexOptions?.[optionIndex];
+                            return typeof latexOption === "string" && latexOption.trim()
+                              ? <MathText text={latexOption} />
+                              : bidiText(String(option));
+                          })()}
                         </li>
                       ))}
                     </ul>
@@ -498,7 +512,7 @@ export default function BankPaper() {
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-medium leading-7">
                     <span className="ml-2 text-slate-500">{index + 1})</span>
-                    {bidiText(question.question)}
+                    {question.stem_latex ? <MathText text={question.stem_latex} /> : bidiText(question.question)}
                   </p>
                   <span className="shrink-0 text-xs text-slate-500">({question.marks} درجة)</span>
                 </div>
