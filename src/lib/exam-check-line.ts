@@ -16,6 +16,12 @@ export interface ExamCheckStatsLike {
   unchecked: number;
   /** أسئلة شرح مفيهاش أرقام تتفحص. بتتقال لوحدها، مش بتتحسب «عدّى». */
   conceptual?: number;
+  /**
+   * أسئلة اتحلّت تاني بفحص مستقل (exam-verifier) وطابقت. دي غير «عدّى»:
+   * «عدّى» معناها الفحص الحسابي شاف أرقام ووافق، و«متحقق» معناها موديل تاني
+   * حل السؤال من نفسه وطلع نفس الإجابة.
+   */
+  verified?: number;
 }
 
 const LATIN = "ar-EG-u-nu-latn";
@@ -56,6 +62,7 @@ export function statsFromQuestions(
     filtered: questions.filter((question) => question.check_status === "needs_review").length,
     unchecked: questions.filter((question) => question.check_status === "unchecked").length,
     conceptual: questions.filter((question) => question.check_status === "conceptual").length,
+    verified: questions.filter((question) => question.check_status === "verified").length,
   };
 }
 
@@ -63,7 +70,8 @@ export function formatExamCheckLine(stats: ExamCheckStatsLike): string {
   // المجموع من نفس الأرقام اللي بتتعرض: عدّى + راجع + مستبعد، مفيش رقم بيعد
   // حاجة تانية فالسطر ما يتناقضش مع الشارات اللي على الأسئلة.
   const conceptual = stats.conceptual ?? 0;
-  const total = stats.passed + conceptual + stats.unchecked + stats.filtered;
+  const verified = stats.verified ?? 0;
+  const total = stats.passed + conceptual + verified + stats.unchecked + stats.filtered;
   if (total === 0) {
     return "الفحص الحسابي مش بيتطبق على الامتحان ده: مفيهوش خطوات حل";
   }
@@ -81,6 +89,9 @@ export function formatExamCheckLine(stats: ExamCheckStatsLike): string {
   // إنها تصنيف عادي ويطبع، والصح إنه يشوف إن السؤال ده محدش فحصه.
   const parts = [questions];
   if (stats.passed > 0) parts.push(`${num(stats.passed)} عدّى`);
+  // «متحقق» مش «عدّى»: الفحص المستقل حل السؤال بنفسه، مش الفحص الحسابي.
+  if (verified > 0) parts.push(`${num(verified)} متحقق`);
+
   if (conceptual > 0) parts.push(`${num(conceptual)} من غير فحص`);
 
   // الأسئلة اللي الفحص الحسابي ما قدرش يتحقق منها بتتقال صريح: «راجع»،
