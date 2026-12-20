@@ -659,3 +659,17 @@ STILL BLOCKED BY A CONSTRAINT, not by a decision: `subjects_language_check` from
 THE MINISTRY EDITIONS ARE NOT DUPLICATES AND WERE NOT RETIRED. Chemistry prints the same paper at p15 (Arabic), p16 (English), p17 (French); physics at p19/p20/p21; geology at p29/p30. Exact-content dedupe finds zero duplicate rows inside that batch because the editions are in different languages, and a duplicate is a row that serves the same student the same way - these serve different students. **209 rows** (physics 85, chemistry 80, geology 44) carry `check_note` prefixed `edition:ministry_2023_<lang>_of_arabic` and are **held pending a subject that can carry them, not dropped**. 275 rows that were briefly marked and are their own papers (the six language subjects) had the marker removed.
 
 THE HONEST SERVING NUMBER: 5,545 printable, **2,779 could reach a student before this change**, and the reachable figure is re-measured below rather than assumed.
+
+### QUEUE ENTRY — migration 037, widen `subjects_language_check`
+
+Behind 035 and 036, and not to be forced tonight: `subjects_language_check` (migration 006) allows `language in ('ar','en','fr','de')`, so three foreign-language subjects cannot carry their own language. **85 printable rows behind it: اللغة الصينية 29 (zh), اللغة الإيطالية 29 (it), اللغة الإسبانية 27 (es).** One line of DDL. Until it runs, those three subjects serve nothing and their rows stay `language = 'es'|'it'|'zh'` under a subject whose value is `ar`.
+
+### THE DEPLOY LIST, in order
+
+1. Rebase, push `30ded78`, then the Supabase PAT, migrations **035, 036, then 037**, verify `student_mistakes?answer_status=is.null` returns 200, then the rest. DDL before code.
+2. `scripts/flag-source-provenance.py --apply` after 036.
+3. **THE CLICK-THROUGH, before anything cosmetic: open English as a student, take one question with its passage, answer it, and confirm the review shows the right provenance label.** The English bank now depends on that path and nobody has walked it end to end. It is owed because it could not be done while the vault was down: the filter check proved the join and the passage resolution, not the click-through.
+
+### THE OUTAGE IS NOT ROUTINE ANY MORE
+
+`tools vault write-file` has returned a path and written nothing since 14:50, across attempts at 16:12, 16:18, 16:31 and 16:39, while the vault lists the entry with `sandbox_access: true`. **It has cost: 22 unpushed commits, one migration queued behind it, and the one verification that matters.** It is not an inconvenience on the edge of the work any more - it is the thing standing between the bank and proof that it works. There is no route around it: the GitHub integration exposes issues, search, repo info and issue creation, and no commit, branch or push.
