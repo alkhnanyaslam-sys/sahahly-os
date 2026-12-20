@@ -297,10 +297,19 @@ export default function BankPaper() {
       )}
 
       {result && questions.length === 0 && !error && (
-        <section className="card p-5 text-sm" style={{ color: PRINT_TOKENS.body }}>
-          الورقة طلعت فاضية. البنك مفيهوش سؤال واحد في «{subject}» بإجابة موثوقة
-          {lessonKey.trim() ? ` في الدرس «${lessonKey.trim()}»` : ""}. مبنطبعش ورقة
-          من غير إجابات، ومبنكمّلش بتوليد.
+        <section className="card space-y-3 p-5 text-sm" style={{ color: PRINT_TOKENS.body }}>
+          <p>
+            الورقة طلعت فاضية. البنك مفيهوش سؤال واحد في «{subject}» بإجابة موثوقة
+            {lessonKey.trim() ? ` في الدرس «${lessonKey.trim()}»` : ""}. مبنطبعش ورقة
+            من غير إجابات، ومبنكمّلش بتوليد.
+          </p>
+          <p className="text-slate-500">
+            الطريق اللي بيطلّعك من الحالة دي إنك تضيف سؤال واحد بإجابته. أول سؤال
+            في الدرس بيفتح الورقة، والوسم بيتحدد من كلامك: رسمية ولا مستخرجة.
+          </p>
+          <a href="/dashboard/bank-entry" className="btn-primary inline-block px-5 py-2.5">
+            ابدأ بإضافة إجابة لسؤال واحد
+          </a>
         </section>
       )}
     </div>
