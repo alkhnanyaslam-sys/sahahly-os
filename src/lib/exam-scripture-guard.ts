@@ -57,6 +57,11 @@ const QURAN_MARKERS: Array<{ re: RegExp; label: string }> = [
   { re: /قال\s+تعالى\s*:?\s*[«"]([^»"]{6,400})[»"]/g, label: "بعد «قال تعالى»" },
   { re: /قال\s+الله\s+تعالى\s*:?\s*[«"]([^»"]{6,400})[»"]/g, label: "بعد «قال الله تعالى»" },
   { re: /قال\s+تعالى\s*:?\s*(?!﴿|[«"])([^\n«»":]{10,300})/g, label: "بعد «قال تعالى» بدون قوسين" },
+  // آية بفراغ جوه «» من غير «قال تعالى» ولا ﴿ ﴾، والتشكيل هو العلامة الوحيدة.
+  // حالة حقيقية من سطح الكويز (ورقة تربية دينية إعدادي ٢٠١٧): «الَّذِي لَهُ
+  // ............. السَّمَاوَاتِ وَالْأَرْضِ». البوابة كانت بتفوّتها لأن صدى
+  // النص المعتمد كان مقطع واحد بس («الذي له») والشرط كان مقطعين.
+  { re: /«([^»]{4,400}[.]{3,}[^»]{0,400})»/g, label: "بين «» وفيها فراغ" },
 ];
 
 /** علامات الحديث: مفيش مدونة، فمجرد وجودها بيوقف السؤال. */
@@ -123,6 +128,18 @@ export function findCorpusEcho(questionText: string, normalizedCorpus: string): 
   return hits.size >= 2 ? [...hits].join(" | ") : null;
 }
 
+/**
+ * توحيد بيوسّع الألف الخنجرية (U+0670) لألف عادية.
+ *
+ * النص العثماني بيكتب «السَّمَٰوَٰت» بألف خنجرية، والتوحيد العادي بيشيلها
+ * فتبقى «السموت»، بينما السؤال بيكتب «السماوات». النتيجة: آية صحيحة تمامًا
+ * مش بتتطابق. بنقارن بنسختين من النص المعتمد بدل ما نغيّر التوحيد الأساسي،
+ * عشان «الرحمن» تفضل تطابق النسخة العادية.
+ */
+export function normalizeArabicExpanded(input: string): string {
+  return normalizeArabic((input ?? "").replace(/\u0670/g, "ا"));
+}
+
 export interface ScriptureVerdict {
   /** ينفع السؤال يتطبع؟ */
   publishable: boolean;
@@ -140,6 +157,7 @@ export interface ScriptureVerdict {
 export function checkScripture(questionText: string, answerText: string, corpus: string | null): ScriptureVerdict {
   const quotes = findScriptureQuotes(questionText);
   const normalizedCorpus = corpus ? normalizeArabic(corpus) : null;
+  const normalizedCorpusExpanded = corpus ? normalizeArabicExpanded(corpus) : null;
 
   // من غير علامة، بس فيه صدى من النص المعتمد وفراغ: ده اقتباس لازم يتأكد.
   if (quotes.length === 0 && normalizedCorpus && /[.]{3,}|…{1,}|—{2,}/.test(questionText)) {
@@ -174,9 +192,17 @@ export function checkScripture(questionText: string, answerText: string, corpus:
     }
     // الاقتباس نفسه: لو مطابق، خلصنا.
     const isEcho = quote.marker.startsWith("صدى");
-    const directMatch = isEcho
-      ? normalizedCorpus.includes(normalized)
-      : normalizedCorpus.includes(normalized) || containsAnyWindow(normalized, normalizedCorpus);
+    // اقتباس فيه فراغ مايتطابقش "مباشر" أبدًا: الفراغ معناه إن كلمة اتشالت،
+    // ومطابقة النافذة بتقبل أي حاجة مكانها — ده اللي كان بيخلي «إنا أرسلنا
+    // [موسى] إلى قومه» يعدّي. الاقتباس بفراغ لازم يتركّب بالإجابة ويتطابق.
+    const hasBlank = /[.]{3,}|…{1,}|—{2,}/.test(quote.raw);
+    const directMatch = hasBlank
+      ? false
+      : isEcho
+        ? normalizedCorpus.includes(normalized) || !!normalizedCorpusExpanded?.includes(normalized)
+        : normalizedCorpus.includes(normalized) ||
+          !!normalizedCorpusExpanded?.includes(normalized) ||
+          containsAnyWindow(normalized, normalizedCorpus);
     if (directMatch) {
       checked.push({ kind: "quran", raw: quote.raw, matched: true });
       continue;
@@ -188,8 +214,8 @@ export function checkScripture(questionText: string, answerText: string, corpus:
     const filledMatched =
       filledNormalized.length > 0 && filledNormalized.split(" ").filter(Boolean).length >= 4
         ? normalizedCorpus.includes(filledNormalized) ||
-          matchFilledFragment(filledNormalized, answerText, normalizedCorpus) ||
-          (!isEcho && containsAnyWindow(filledNormalized, normalizedCorpus))
+          !!normalizedCorpusExpanded?.includes(filledNormalized) ||
+          matchFilledFragment(filledNormalized, answerText, normalizedCorpus)
         : false;
     checked.push({ kind: "quran", raw: quote.raw, matched: filledMatched });
     if (!filledMatched) {
