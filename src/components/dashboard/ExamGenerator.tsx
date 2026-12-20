@@ -121,6 +121,9 @@ function splitExtraLines(header: ExamHeader | undefined): { top: string[]; end: 
  * زي ع و ف و ج و ن) بتفضل في سياق من الشمال لليمين. من غير التفصيلة دي،
  * «2 ج ف» بتتقلب لـ «ج ف 2» و«ع0» بتطلع «0ع».
  */
+/** نفس جملة السيرفر: الفاحص مش فاهم السؤال ≠ أرقام السؤال مش متطابقة. */
+const UNCHECKED_NOTE = "الفاحص مش فاهم وحدات السؤال، فمقدرناش نتحقق من الحساب.";
+
 export function splitBidiRuns(line: string): Array<{ text: string; rtl: boolean }> {
   const tokens = line.split(/(\s+)/).filter((token) => token.length > 0);
   const runs: Array<{ text: string; rtl: boolean }> = [];
@@ -532,7 +535,12 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
             question = {
               ...body.question,
               check_status: check.status === "mismatch" ? "needs_review" : check.status,
-              check_note: check.status === "mismatch" ? check.note : "",
+              check_note:
+                check.status === "mismatch"
+                  ? check.note
+                  : check.status === "unchecked"
+                    ? UNCHECKED_NOTE
+                    : "",
             };
           } catch {
             break;
@@ -850,6 +858,14 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 {question.figure_note ? (
                   <p className="mt-2 rounded-lg bg-surface-muted px-3 py-2 text-xs leading-6 text-ink-soft">
                     شكل: {question.figure_note}
+                  </p>
+                ) : null}
+
+                {/* السبب بيتقال جنب كل سؤال، مش في قايمة المستبعد بس: المدرس
+                    لازم يعرف السؤال ده مش متحقق ليه من غير ما يدوّر. */}
+                {question.check_note ? (
+                  <p className="mt-2 rounded-lg bg-warning-50 px-3 py-2 text-xs leading-6 text-warning-800">
+                    <strong>ليه:</strong> {question.check_note}
                   </p>
                 ) : null}
 
