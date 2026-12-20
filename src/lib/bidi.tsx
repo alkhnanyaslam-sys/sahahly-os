@@ -13,6 +13,10 @@ import type { ReactNode } from "react";
  *
  * الحل: كل مقطع لاتيني بيتحط في <bdi dir="ltr">، فيتعزل عن اتجاه الفقرة
  * ويتعرض بترتيبه الداخلي زي ما اتخزّن. البيانات نفسها مش بتتغيّر.
+ *
+ * المشكلة التانية في نفس المكان: في خط النص العادي الحرف O والرقم 0 بيتعرضوا
+ * متطابقين تقريبًا، فـ«3O2» بتتقري «302» — وده مركب مش موجود. عشان كده
+ * المقاطع المعزولة بتتكتب بخط أحادي المسافة مع صفر مشطوب (slashed-zero).
  */
 const CANDIDATE = /[A-Za-z0-9][A-Za-z0-9()[\]{}+\-=/\\.,:·;'"%^_|<>*×÷√~\s]*/g;
 
@@ -29,7 +33,11 @@ export function bidiText(text: string): ReactNode {
     const start = match.index;
     if (start > last) parts.push(text.slice(last, start));
     parts.push(
-      <bdi key={start} dir="ltr">
+      <bdi
+        key={start}
+        dir="ltr"
+        style={{ fontVariantNumeric: "slashed-zero", fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" }}
+      >
         {core}
       </bdi>
     );
