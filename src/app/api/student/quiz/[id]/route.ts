@@ -28,6 +28,8 @@ interface PublicQuestion {
   format?: string;
   question: string;
   options: string[];
+  /** النص اللي السؤال بيتقرأ منه، لو السؤال بيشاور على قطعة. */
+  passage?: string | null;
 }
 interface AnswerKeyItem {
   id: number;
@@ -38,6 +40,13 @@ interface AnswerKeyItem {
   scoring_points?: string[];
   /** حالة الإجابة في البنك: official يعني مفتاح الوزارة نفسها، وغيره مرجّح. */
   answer_status?: string | null;
+  /**
+   * المصدر المكتوب على الصف. الحالة لوحدها مش كفاية: صف حالة إجابته official
+   * ومصدره ناشر تجاري إجابته منشورة مش وزارية، والوسم بيتاخد من الاتنين مع
+   * بعض (answerProvenance). الصفوف القديمة اللي في مفتاحها مفيش مصدر بتفضل
+   * زي ما هي - الغياب مش دليل، فبيتعامل معاها بقاعدة الحالة القديمة.
+   */
+  source_book?: string | null;
 }
 
 function sameOrigin(request: Request): boolean {
@@ -272,6 +281,7 @@ export async function POST(
       model_answer: item.model_answer ?? "",
       scoring_points: item.scoring_points ?? [],
       answer_status: item.answer_status ?? null,
+      source_book: item.source_book ?? null,
     };
   });
 

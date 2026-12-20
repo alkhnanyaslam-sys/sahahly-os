@@ -19,12 +19,15 @@ import {
 import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import { isolateNotation } from "@/lib/text-dir";
+import { answerProvenance } from "@/lib/answer-provenance";
 
 interface Question {
   id: number;
   format?: string;
   question: string;
   options: string[];
+  /** النص اللي السؤال بيتقرأ منه. null = السؤال مش بيشاور على قطعة. */
+  passage?: string | null;
 }
 
 interface ReviewItem {
@@ -38,6 +41,7 @@ interface ReviewItem {
   model_answer?: string;
   scoring_points?: string[];
   answer_status?: string | null;
+  source_book?: string | null;
 }
 
 interface Result {
@@ -49,6 +53,28 @@ interface Result {
 }
 
 const LETTERS = ["أ", "ب", "ج", "د"];
+
+/**
+ * النص المقروء اللي السؤال بيتقرأ منه.
+ *
+ * قبل كده الكويز ما كانش بيعرضه خالص: الطالب كان بياخد «حسب النص السابق»
+ * ومفيش نص قدامه، والإجابة بتتحسب عليه. النص بيتطبع في صندوق مقفول الطول
+ * عشان السؤال والاختيارات يفضلوا في الشاشة، والنص الإنجليزي بيتعرض من
+ * الشمال لليمين جوه صفحة عربية.
+ */
+function PassageBlock({ text, open }: { text: string; open?: boolean }) {
+  return (
+    <details open={open} className="mt-3 rounded-xl border border-line bg-surface-muted p-3">
+      <summary className="cursor-pointer text-xs font-bold text-sky-800">النص المقروء</summary>
+      <div
+        dir="ltr"
+        className="mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg bg-white px-3 py-2 text-left text-sm leading-7 text-ink-soft"
+      >
+        {text}
+      </div>
+    </details>
+  );
+}
 
 function formatClock(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
@@ -299,7 +325,15 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             // «نموذج الإجابة» معناها إن الوزارة طبعتها. أي إجابة تانية (مشتقة،
             // أو من كتاب خارجي) بتتسمّى «الإجابة المرجّحة»، لأن الاسم الغلط
             // بيدّي ورقة مش بتاعتنا سلطة مش بتاعتها.
-            const officialAnswer = r.answer_status === "official";
+            //
+            // والحالة لوحدها مش دليل: صفوف كتير في البنك حالتها official ومصدرها
+            // ناشر تجاري، والاسم ده كان بيتقال عليها. القرار بيتاخد من الحالة
+            // والمصدر مع بعض، بنفس الدالة اللي ورقة المدرس بتستخدمها.
+            const provenance = answerProvenance({
+              status: r.answer_status ?? "",
+              source: r.source_book ?? null,
+            });
+            const officialAnswer = provenance.official;
             const answerLabel = officialAnswer ? "نموذج الإجابة" : "الإجابة المرجّحة";
             // مفيش نقاط تصحيح مسجّلة = مفيش تقييم ذاتي. من غير الشرط ده الطالب
             // بيشوف عنوان «علّم النقاط» وتحته لستة فاضية وزر بيحفظ صفر.
@@ -324,6 +358,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                     {toArabicDigits(i + 1)}. {isolateNotation(q.question)}
                   </p>
                 </div>
+                {q.passage ? <PassageBlock text={q.passage} /> : null}
                 {r.format && r.format !== "mcq" ? (
                   <div className="mt-3">
                     <p className="text-xs font-bold text-ink-muted">إجابتك</p>
@@ -478,6 +513,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           <p className="text-xs font-semibold text-ink-muted">
             السؤال {toArabicDigits(index + 1)} من {toArabicDigits(questions.length)}
           </p>
+          {q.passage ? <PassageBlock text={q.passage} open /> : null}
           <h1 className={`mt-2 text-lg font-bold leading-8 text-ink ${bidi(q.question).align}`} dir={bidi(q.question).dir}>
             {q.question}
           </h1>

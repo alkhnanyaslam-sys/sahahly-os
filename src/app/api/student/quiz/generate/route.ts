@@ -16,6 +16,7 @@ import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { harvestQuestions } from "@/lib/question-bank";
 import { styleGuideForStudent } from "@/lib/external-books";
 import { subjectAllowedForStudent, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { passageTextsFor, passageFor } from "@/lib/passages";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -176,7 +177,7 @@ export async function POST(request: Request) {
     const hiddenBooks = await hiddenSourceBooks(admin);
     const pool = await admin
       .from("question_bank")
-      .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state")
+      .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book")
       .eq("subject", input.subject)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
       .or("needs_figure.is.null,needs_figure.eq.false")
@@ -196,9 +197,27 @@ export async function POST(request: Request) {
     // نفس حكم الورقة المطبوعة: السؤال اللي المدرس مش هيقدر يطبعه مش المفروض
     // الطالب يشوفه في كويز. الرقم اللي بيشوفه جنب المادة بقى بنفس الحكم، فاللي
     // بيتقال واللي بيتسلّم بقوا واحد.
-    const rows = ((pool.data ?? []) as unknown as (BankQuestion & { id: string; correct_index: number | null; marks: number | null })[])
+    const printable = ((pool.data ?? []) as unknown as (BankQuestion & { id: string; correct_index: number | null; marks: number | null; passage_id?: string | null; source_book?: string | null })[])
       .filter((row) => Array.isArray(row.options) && row.options.length >= 2 && typeof row.correct_index === "number")
       .filter((row) => isPrintable(row, false).ok);
+    // القطعة: سؤال بيشاور على نص قراءة والطالب مش شايف النص = سؤال مش إجابة،
+    // مش سؤال صعب. نفس حكم ورقة المدرس، بس هنا على مسار الطالب نفسه: الصف
+    // اللي قطعته مش موجودة بيتشال قبل الاختيار، عشان الكويز ما يطلعش ناقص
+    // بعد ما اتعمل، والعدد اللي الطالب طلبه يتحقق على الصفوف القابلة للعرض.
+    let passageTexts: Map<string, string>;
+    try {
+      passageTexts = await passageTextsFor(admin, printable.map((row) => row.passage_id ?? null));
+    } catch {
+      return Response.json({ error: "مقدرناش نقرا النصوص المقروءة دلوقتي. جرّب تاني." }, { status: 500 });
+    }
+    const servable = printable
+      .map((row) => ({ row, passage: passageFor(row, passageTexts) }))
+      .filter((item) => item.passage.ok) as {
+        row: (typeof printable)[number];
+        passage: { ok: true; text: string | null };
+      }[];
+    const rows = servable.map((item) => item.row);
+    const passageByRowId = new Map(servable.map((item) => [item.row.id, item.passage.text]));
     if (rows.length < input.num_questions) {
       return Response.json(
         { error: `المادة دي فيها ${rows.length} سؤال جاهز بس، والكويز طالب ${input.num_questions}. قلّل العدد.` },
@@ -230,6 +249,9 @@ export async function POST(request: Request) {
       format: row.format ?? "mcq",
       question: row.question,
       options: row.options as string[],
+      // النص اللي السؤال بيتقرأ منه. بيتبعت مع السؤال نفسه، مش بيتقرأ وقت
+      // العرض: لو اتقرأ وقت العرض ومكانش موجود، الطالب بيشوف سؤال بلا نص.
+      passage: passageByRowId.get(row.id) ?? null,
     }));
     const answerKey = picked.map((row, index) => ({
       id: index + 1,
@@ -239,7 +261,10 @@ export async function POST(request: Request) {
       model_answer: row.model_answer ?? "",
       bank_row_id: row.id,
       // من أين جاءت الإجابة: الواجهة لازم تعرف قبل ما تسمّيها «نموذج الإجابة».
+      // الحالة لوحدها مش كفاية: «official» على صف مصدره ناشر تجاري مش إجابة
+      // وزارة، والقرار بيتاخد من الحالة + المصدر مع بعض (answerProvenance).
       answer_status: row.answer_status ?? null,
+      source_book: row.source_book ?? null,
     }));
     await admin.from("quiz_answer_keys").insert({ session_id: session.id, answer_key: answerKey });
     await admin
