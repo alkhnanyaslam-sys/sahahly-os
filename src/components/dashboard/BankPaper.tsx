@@ -113,8 +113,12 @@ export default function BankPaper() {
   // العدّاد اللي جنب «عدد الأسئلة»: كام سؤال يقدر يطبع فعلًا، وكام مستني شكل.
   const [availability, setAvailability] = useState<{
     printable: number;
-    printable_with_figures: number;
     figure_waiting: number;
+    blocked_symbols: number;
+    blocked_options: number;
+    blocked_figure_text: number;
+    blocked_other: number;
+    total_in_bank: number;
   } | null>(null);
 
   useEffect(() => {
@@ -132,14 +136,22 @@ export default function BankPaper() {
         }
         const body = (await response.json()) as {
           printable?: number;
-          printable_with_figures?: number;
           figure_waiting?: number;
+          blocked_symbols?: number;
+          blocked_options?: number;
+          blocked_figure_text?: number;
+          blocked_other?: number;
+          total_in_bank?: number;
         };
         if (!alive) return;
         setAvailability({
           printable: body.printable ?? 0,
-          printable_with_figures: body.printable_with_figures ?? 0,
           figure_waiting: body.figure_waiting ?? 0,
+          blocked_symbols: body.blocked_symbols ?? 0,
+          blocked_options: body.blocked_options ?? 0,
+          blocked_figure_text: body.blocked_figure_text ?? 0,
+          blocked_other: body.blocked_other ?? 0,
+          total_in_bank: body.total_in_bank ?? 0,
         });
       } catch {
         if (alive) setAvailability(null);
@@ -283,12 +295,32 @@ export default function BankPaper() {
             />
             {availability && (
               <span className="mt-1 block text-xs leading-6 text-slate-500">
-                المتاح للطبع دلوقتي: {availability.printable} سؤال.
-                {availability.figure_waiting > 0 &&
-                  ` و${availability.figure_waiting} سؤال مستني شكل، وبينضم أول ما الشكل يتقص.`}
-                {availability.printable_with_figures > availability.printable &&
-                  availability.figure_waiting === 0 &&
-                  ` وفيه ${availability.printable_with_figures - availability.printable} سؤال بشكله المقصوص بيتاح لو سمحت بالأسئلة اللي فيها شكل.`}
+                المتاح للطبع دلوقتي: {availability.printable} سؤال من إجمالي{" "}
+                {availability.total_in_bank} في البنك للمادة دي.
+                {availability.total_in_bank > availability.printable && (
+                  <>
+                    {" "}والباقي مستني حاجة تتعمل قبل ما يطبع:{" "}
+                    {[
+                      availability.blocked_symbols > 0
+                        ? `${availability.blocked_symbols} سؤال رموزه العلمية لسه ماتكتبتش`
+                        : null,
+                      availability.figure_waiting > 0
+                        ? `${availability.figure_waiting} سؤال مستني شكله بيتقص`
+                        : null,
+                      availability.blocked_options > 0
+                        ? `${availability.blocked_options} سؤال اختياراته ناقصة`
+                        : null,
+                      availability.blocked_figure_text +
+                        availability.blocked_other >
+                      0
+                        ? `${availability.blocked_figure_text + availability.blocked_other} سؤال محتاج مراجعة`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join("، ")}
+                    . وكلهم بيدخلوا الورقة أول ما يتظبطوا.
+                  </>
+                )}
               </span>
             )}
           </label>

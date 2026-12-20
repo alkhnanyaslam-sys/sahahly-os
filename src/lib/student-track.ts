@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 
 /**
  * مسار الطالب (شعبة): علمي علوم، علمي رياضة، أدبي، أزهر.
@@ -18,6 +19,16 @@ export interface TrackSubject {
   id: string;
   name: string;
   printable: number;
+  /** أسئلة في البنك بس لسه مش جاهزة للطبع (رموز، اختيارات، شكل). */
+  waiting: number;
+  /** الجزء اللي مستني رموز علمية تتكتب، وهو أكبر سبب عادةً. */
+  waitingSymbols: number;
+}
+
+export interface SubjectCount {
+  printable: number;
+  waiting: number;
+  waitingSymbols: number;
 }
 
 export interface StudentTrackContext {
@@ -42,23 +53,50 @@ async function profileOf(userId: string): Promise<ProfileRow> {
   return { track_id: data?.track_id ?? null, grade_id: data?.grade_id ?? null };
 }
 
-/** عدد الأسئلة القابلة للطبع لكل مادة، من البنك مباشرة. */
-export async function printableCountsBySubject(): Promise<Map<string, number>> {
+/**
+ * عدد الأسئلة القابلة للطبع لكل مادة، بنفس حكم الورقة بالظبط.
+ *
+ * قبل كده كان العدّاد بيعدّ الصفوف اللي عدّت شرط قاعدة البيانات بس، والورقة
+ * بعد كده بترفض جزء منها (اختيار فيه رموز علمية من غير LaTeX، أو أقل من
+ * أربع اختيارات، أو سؤال بيشاور على شكل مش مقصوص). يعني الطالب كان بيشوف رقم
+ * أكبر من اللي ممكن يوصله، والكويز بياخد من نفس البركة الواسعة. دلوقتي العدّاد
+ * والكويز والورقة بيستخدموا نفس الدالة، والفرق بيتقال بالنص: كام سؤال مستني.
+ */
+export async function printableCountsBySubject(): Promise<Map<string, SubjectCount>> {
   const admin = createAdminClient();
-  const counts = new Map<string, number>();
+  const counts = new Map<string, SubjectCount>();
+  const bump = (subject: string, key: keyof SubjectCount) => {
+    const current = counts.get(subject) ?? { printable: 0, waiting: 0, waitingSymbols: 0 };
+    current[key] += 1;
+    counts.set(subject, current);
+  };
   const pageSize = 1000;
+  const columns =
+    "subject, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts";
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await admin
       .from("question_bank")
-      .select("subject")
+      .select(columns)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
       .or("needs_figure.is.null,needs_figure.eq.false")
       .or("model_answer.not.is.null,parts.not.is.null")
+      // نفس شروط الورقة بالحرف: الشكل المشكوك فيه، والسؤال بمفتاح مزدوج،
+      // والسؤال مش العربي كله بره الحساب. من غير التلاتة دول العدّاد بيطلع
+      // أعلى من رقم شاشة المدرس بـ47 سؤال، والطالب بيفتكر إن عنده أكتر.
+      .eq("figure_quarantined", false)
+      .not("key_multi", "is", true)
+      .or("language.is.null,language.eq.ar")
       .range(from, from + pageSize - 1);
     if (error || !data || data.length === 0) break;
-    for (const row of data as { subject: string | null }[]) {
+    for (const row of data as unknown as (BankQuestion & { subject: string | null })[]) {
       if (!row.subject) continue;
-      counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);
+      const verdict = isPrintable(row, false);
+      if (verdict.ok) {
+        bump(row.subject, "printable");
+        continue;
+      }
+      bump(row.subject, "waiting");
+      if ((verdict.reason ?? "").startsWith("الاختيار رقم")) bump(row.subject, "waitingSymbols");
     }
     if (data.length < pageSize) break;
   }
@@ -87,11 +125,16 @@ export async function subjectsForTrack(trackId: string | null): Promise<TrackSub
 
   return ((subjects ?? []) as { id: string; name: string }[])
     .filter((subject) => allowed.has(subject.id))
-    .map((subject) => ({
-      id: subject.id,
-      name: subject.name,
-      printable: counts.get(subject.name) ?? 0,
-    }))
+    .map((subject) => {
+      const count = counts.get(subject.name) ?? { printable: 0, waiting: 0, waitingSymbols: 0 };
+      return {
+        id: subject.id,
+        name: subject.name,
+        printable: count.printable,
+        waiting: count.waiting,
+        waitingSymbols: count.waitingSymbols,
+      };
+    })
     // مادة بعدد صفر بتفضل ظاهرة «قريبًا» بدل ما تختفي: رياضيات هي المادة اللي
     // بتعرّف علمي رياضة، وإخفاؤها بيخلي الطالب يفتكر شعبته ناقصة. العدد بيقول
     // الحقيقة، والحالة بتقول إنها جاية.

@@ -2,6 +2,7 @@ import { firstZodError } from "@/lib/validation";
 import { allowRequest } from "@/lib/rate-limit";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
+import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { generateQuizQuestions, QUESTION_FORMATS, type QuestionFormat } from "@/lib/gemini";
 import { verifyQuizQuestions } from "@/lib/quiz-verify";
 import { checkQuizGrounding } from "@/lib/quiz-grounding";
@@ -164,18 +165,24 @@ export async function POST(request: Request) {
     }
     const pool = await admin
       .from("question_bank")
-      .select("id, format, question, options, correct_index, explanation, model_answer, marks")
+      .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts")
       .eq("subject", input.subject)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
       .or("needs_figure.is.null,needs_figure.eq.false")
       .eq("figure_quarantined", false)
       .or("model_answer.not.is.null,parts.not.is.null")
+      .not("key_multi", "is", true)
+      .or("language.is.null,language.eq.ar")
       .limit(400);
     if (pool.error) {
       return Response.json({ error: "مقدرناش نقرا البنك. جرّب تاني." }, { status: 500 });
     }
-    const rows = ((pool.data ?? []) as { id: string; format: string | null; question: string; options: unknown; correct_index: number | null; explanation: string | null; model_answer: string | null; marks: number | null }[])
-      .filter((row) => Array.isArray(row.options) && row.options.length >= 2 && typeof row.correct_index === "number");
+    // نفس حكم الورقة المطبوعة: السؤال اللي المدرس مش هيقدر يطبعه مش المفروض
+    // الطالب يشوفه في كويز. الرقم اللي بيشوفه جنب المادة بقى بنفس الحكم، فاللي
+    // بيتقال واللي بيتسلّم بقوا واحد.
+    const rows = ((pool.data ?? []) as unknown as (BankQuestion & { id: string; correct_index: number | null; marks: number | null })[])
+      .filter((row) => Array.isArray(row.options) && row.options.length >= 2 && typeof row.correct_index === "number")
+      .filter((row) => isPrintable(row, false).ok);
     if (rows.length < input.num_questions) {
       return Response.json(
         { error: `المادة دي فيها ${rows.length} سؤال جاهز بس، والكويز طالب ${input.num_questions}. قلّل العدد.` },

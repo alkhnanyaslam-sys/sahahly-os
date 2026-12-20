@@ -14,6 +14,8 @@ interface Subject {
   name: string;
   language: string;
   printable?: number;
+  waiting?: number;
+  waitingSymbols?: number;
 }
 
 const DIFFICULTIES = [
@@ -44,6 +46,8 @@ export default function NewQuizPage() {
 
   // المواد اللي لسه مفيهاش أسئلة قابلة للطبع: بتظهر باسمها وحالتها، مش بتختفي.
   const coming = subjects.filter((s) => s.printable === 0);
+  // المادة المختارة: عشان السطر اللي بيقول كام سؤال لسه بيتظبط يخصها هي.
+  const selectedSubject = subjects.find((s) => s.name === subject);
 
   useEffect(() => {
     let alive = true;
@@ -79,7 +83,13 @@ export default function NewQuizPage() {
         const data = (await response.json()) as {
           subjects: Subject[];
           track_id?: string | null;
-          track_subjects?: { id: string; name: string; printable: number }[];
+          track_subjects?: {
+            id: string;
+            name: string;
+            printable: number;
+            waiting?: number;
+            waitingSymbols?: number;
+          }[];
           profile_subject_id?: string | null;
         };
         if (!cancelled) {
@@ -88,6 +98,8 @@ export default function NewQuizPage() {
             name: item.name,
             language: "ar",
             printable: item.printable,
+            waiting: item.waiting ?? 0,
+            waitingSymbols: item.waitingSymbols ?? 0,
           }));
           setTrackId(data.track_id ?? null);
           setSubjects(list);
@@ -212,6 +224,15 @@ export default function NewQuizPage() {
                   </option>
                 ))}
               </select>
+              {selectedSubject && (selectedSubject.waiting ?? 0) > 0 && (
+                <p className="mt-2 text-xs leading-6 text-ink-muted">
+                  وفيه {selectedSubject.waiting} سؤال في {selectedSubject.name} لسه بيتظبط
+                  {(selectedSubject.waitingSymbols ?? 0) > 0
+                    ? ` (${selectedSubject.waitingSymbols} منهم رموز علمية لسه ماتكتبتش)`
+                    : ""}
+                  ، وبيدخل أول ما يتظبط.
+                </p>
+              )}
               {coming.length > 0 && (
                 <p className="mt-2 text-xs leading-6 text-ink-muted">
                   {coming.map((s) => s.name).join(" و")}

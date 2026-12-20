@@ -357,26 +357,58 @@ export async function GET(request: Request) {
   } catch {
     return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
   }
-  const printable = rows.filter((row) => isPrintable(row, false).ok).length;
-  const printableWithFigures = rows.filter((row) => isPrintable(row, true).ok).length;
-  // اللي مستني شكل مش موجود في المجموعة فوق: الاستعلام بيستبعده من الأصل،
-  // فلو اتعدّ من نفس الصفوف بيطلع صفر دايمًا. بيتعد باستعلامه.
-  const figureQuery = admin
+  // الأرقام دي لازم تجمع: المتاح + المستني (رموز/اختيارات/شكل) = إجمالي البنك
+  // للمادة. أول نسخة كانت بتعدّ «المستني شكل» باستعلام تاني بشروط مختلفة،
+  // فالمجموع طلع أكبر من إجمالي البركة — رقم صح لوحده وغلط جنب غيره.
+  let printable = 0;
+  let blockedSymbols = 0;
+  let blockedOptions = 0;
+  let blockedFigureText = 0;
+  let blockedOther = 0;
+  for (const row of rows) {
+    const verdict = isPrintable(row, false);
+    if (verdict.ok) {
+      printable += 1;
+      continue;
+    }
+    const reason = verdict.reason ?? "";
+    if (reason.startsWith("الاختيار رقم")) blockedSymbols += 1;
+    else if (reason.includes("اختيارات ناقصة")) blockedOptions += 1;
+    else if (reason.includes("شكل")) blockedFigureText += 1;
+    else blockedOther += 1;
+  }
+  const blocked = blockedSymbols + blockedOptions + blockedFigureText + blockedOther;
+
+  // الصفوف اللي محتاجة شكل بره البركة فوق بالتصميم، فبتتعد باستعلام بشروط
+  // البركة نفسها + needs_figure=true، عشان المجموع يبقى مقفول.
+  let figureQuery = admin
     .from("question_bank")
     .select("id", { count: "exact", head: true })
     .eq("subject", subject)
     .in("answer_status", ["official", "derived", "published_third_party"])
-    .not("model_answer", "is", null)
-    .eq("needs_figure", true);
-  const figureOnly = lessonKey ? figureQuery.eq("lesson_key", lessonKey) : figureQuery;
-  const { count: figureWaitingRaw } = await figureOnly;
+    .or("model_answer.not.is.null,parts.not.is.null")
+    .eq("needs_figure", true)
+    .eq("figure_quarantined", false)
+    .not("key_multi", "is", true)
+    .or("language.is.null,language.eq.ar");
+  if (lessonKey) figureQuery = figureQuery.eq("lesson_key", lessonKey);
+  if (format) figureQuery = figureQuery.eq("format", format);
+  if (officialOnly) figureQuery = figureQuery.eq("answer_status", "official");
+  const { count: figureWaitingRaw } = await figureQuery;
   const figureWaiting = figureWaitingRaw ?? 0;
+
   return Response.json({
     ok: true,
     subject,
     pool: rows.length,
     printable,
-    printable_with_figures: printableWithFigures,
+    printable_with_figures: printable,
     figure_waiting: figureWaiting,
+    blocked,
+    blocked_symbols: blockedSymbols,
+    blocked_options: blockedOptions,
+    blocked_figure_text: blockedFigureText,
+    blocked_other: blockedOther,
+    total_in_bank: printable + blocked + figureWaiting,
   });
 }
