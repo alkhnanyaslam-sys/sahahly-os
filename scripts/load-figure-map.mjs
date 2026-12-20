@@ -35,6 +35,14 @@ const mapPath = flag("--map");
 const batch = flag("--batch");
 const doLoad = has("--load");
 
+// اسم ملف الخريطة لازم يكون FIGURE-MAP-<book>.json — مفيش FIGURE-MAP.json
+// عام ولا glob، لأن خريطة واحدة لكل الكتب هي اللي بتخلي صف ياخد شكل كتاب تاني.
+const mapBase = path.basename(mapPath ?? "");
+if (mapPath && !/^FIGURE-MAP-.+\.json$/.test(mapBase)) {
+  console.error(`اسم ملف الخريطة لازم يكون FIGURE-MAP-<book>.json، واللي وصل: ${mapBase}`);
+  process.exit(2);
+}
+
 if (!jsonlPath || !mapPath || !batch) {
   console.error("usage: --jsonl FILE --map FILE --batch NAME [--load]");
   process.exit(2);
@@ -63,13 +71,34 @@ function pngSize(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
+/**
+ * الخريطة ممكن تدّي أكتر من ملف للصف الواحد: سؤال ليه شكل، وبعده كلام، وبعده
+ * رسومات الاختيارات — بيتقصّوا مستطيلين. الشكل المقبول لكل عنصر:
+ *   "file.png"              أو { "file": "file.png" }
+ *   { "file": "a.png", "order": 1 }
+ * الترتيب بييجي من order (1، 2، …)؛ العنصر اللي مالوش order بياخد مكانه في
+ * المصفوفة. صف متكرر في الخريطة مش تكرار يتم رفضه ولا يتم دمجه.
+ */
+function mapEntries(raw) {
+  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  return list
+    .map((entry, i) => {
+      if (typeof entry === "string") return { file: entry, order: i + 1 };
+      if (entry && typeof entry === "object" && typeof entry.file === "string") {
+        return { file: entry.file, order: Number.isFinite(entry.order) ? Number(entry.order) : i + 1 };
+      }
+      return { file: null, order: i + 1 };
+    })
+    .sort((a, b) => a.order - b.order);
+}
+
 function decide(row) {
   const crop = row.figure_crop ?? {};
   const status = crop.status ?? null;
   const border = crop.border_clean ?? null;
-  const mappedRaw = map[row.bank_row_id];
-  // الخريطة ممكن تدّي أكتر من ملف للصف الواحد (سؤال ليه أكتر من شكل).
-  const mappedList = Array.isArray(mappedRaw) ? mappedRaw : mappedRaw ? [mappedRaw] : [];
+  const entries = mapEntries(map[row.bank_row_id]);
+  const mappedList = entries.filter((e) => e.file).map((e) => e.file);
+  const malformed = entries.filter((e) => !e.file);
   const mapped = mappedList.length > 0 ? mappedList : null;
 
   if (status === "unshippable") {
@@ -91,13 +120,17 @@ function decide(row) {
     };
   }
   const missing = mapped.filter((name) => !fs.existsSync(path.resolve(mapDir, name)));
-  if (missing.length > 0) {
+  if (malformed.length > 0 || missing.length > 0) {
     return {
       attach: null,
       needs_figure: true,
       quarantined: false,
-      note: `الخريطة بتقول ${missing.join(", ")} والملف مش موجود`,
+      note:
+        malformed.length > 0
+          ? `مدخل في الخريطة مالوش اسم ملف (ترتيب ${malformed.map((m) => m.order).join(", ")})`
+          : `الخريطة بتقول ${missing.join(", ")} والملف مش موجود`,
       printable: false,
+      unresolved: [...missing, ...malformed.map((m) => `order ${m.order}`)],
     };
   }
   if (border === "not-recorded" || border === null) {
@@ -155,6 +188,22 @@ async function updateRow(row, verdict, figures) {
 }
 
 const results = rows.map((row) => ({ row, verdict: decide(row) }));
+
+// فحص قبل أي كتابة: مفتاح في الخريطة مش موجود في الدفعة، أو صف خريطته ناقصة
+// صورة، معناه إن اللود مش هيتم — ومش هنكتب نص الدفعة ونسيب النص التاني.
+const rowIds = new Set(rows.map((r) => r.bank_row_id));
+const orphanKeys = Object.keys(map).filter((k) => !rowIds.has(k));
+const unresolvedRows = results.filter((r) => (r.verdict.unresolved?.length ?? 0) > 0);
+if (orphanKeys.length > 0 || unresolvedRows.length > 0) {
+  for (const k of orphanKeys) console.error(`UNRESOLVED bank_row_id in map: ${k} — مفيش صف بالمعرف ده في ${path.basename(jsonlPath)}`);
+  for (const { row, verdict } of unresolvedRows) {
+    console.error(`UNRESOLVED figure for ${row.bank_row_id}: ${verdict.unresolved.join(", ")}`);
+  }
+  console.error(
+    `LOAD ABORTED before any write: ${orphanKeys.length} map keys with no row, ${unresolvedRows.length} rows with a missing figure (of ${results.length}).`
+  );
+  process.exit(1);
+}
 console.log(`rows: ${results.length}  map keys: ${Object.keys(map).length}  batch: ${batch}  mode: ${doLoad ? "LOAD" : "dry-run"}`);
 for (const { row, verdict } of results) {
   console.log(
