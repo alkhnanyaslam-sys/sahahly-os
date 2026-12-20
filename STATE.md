@@ -1,3 +1,11 @@
+## A builder's `loadable` is a statement about the row; the gate is a statement about the render (20 Dec, 17:21)
+
+**`loadable` says the row's content is sound: the letters match, the options parse, the stem is complete. It does not say a student can see it.** The gap between those two sentences produced every serving defect tonight - the 28 physics rows, the 113 across biology and chemistry, the 96 biology rows whose flag missed, and q52.
+
+**q52 is the worked example.** The chemistry agent called it loadable and was right about the row. Its stem asks for a graph («ما الشكل البياني الذي يُعبّر عن كل كتل الرواسب...») and no crop is attached, so it is held. **Both statements are true; neither is allowed to speak for the other.**
+
+**And a number measured before a change keeps being quoted after it.** Four places tonight: the 39 for the 2025 crop set (65 when measured), the 331 read as the Emtehan population (623), the 65 explanation scope (376, then 394), and the 1,000-row physics table (1,602). **Recount against the live table before scoping a pass, not after.**
+
 ## Emtehan crops: 11 attached, 5 held again for the stem drawing; q53 corrected (20 Dec, 17:20)
 
 **Attached and printable:** `physics-emtehan:ch1:l1:mcq:q21, q22, q23, q37, q43, q44` - option crops uploaded to `question-figures/emtehan-figures/`, `has_figure = true`, `needs_figure = false`, returned to `published_third_party`.
