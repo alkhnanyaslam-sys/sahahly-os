@@ -65,6 +65,7 @@ interface PaperResponse {
   total_marks?: number;
   shortfall?: { message: string; missingQuestions: number; missingMarks: number } | null;
   variants?: PaperVariant[];
+  skipped?: { id: string; reason: string }[];
 }
 
 type StageKey = "primary" | "prep" | "secondary";
@@ -150,6 +151,15 @@ export default function BankPaper() {
 
   const questions = result?.questions ?? [];
   const shortfall = result?.shortfall ?? null;
+  // الأسئلة اللي اتستبعدت من الورقة وليه. من غير السطر ده الورقة بتبان ناقصة
+  // من غير سبب، والمدرس بيفتكرها عطل. الأسطر دي للمدرس على الشاشة، مش للطبع.
+  const skippedGroups = (() => {
+    const counts = new Map<string, number>();
+    for (const row of result?.skipped ?? []) {
+      counts.set(row.reason, (counts.get(row.reason) ?? 0) + 1);
+    }
+    return [...counts.entries()];
+  })();
   const derived = hasDerivedAnswers(
     questions.map((question) => ({ answer_status: question.answer_status }))
   );
@@ -335,6 +345,20 @@ export default function BankPaper() {
           </p>
         )}
       </section>
+
+      {skippedGroups.length > 0 && (
+        <section className="no-print card space-y-2 p-4">
+          <h3 className="flex items-center gap-2 font-bold">
+            <AlertCircle className="h-4 w-4 text-amber-600" />
+            أسئلة اتستبعدت من الورقة
+          </h3>
+          <ul className="space-y-1 text-sm text-slate-600">
+            {skippedGroups.map(([reason, n]) => (
+              <li key={reason}>{n > 1 ? `${n} سؤال: ${reason}` : reason}</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {shortfall && (
         <section className="card no-print space-y-2 p-5 text-sm" style={{ color: PRINT_TOKENS.body }}>
