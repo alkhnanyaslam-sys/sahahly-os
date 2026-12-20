@@ -117,7 +117,10 @@ export default function BankPaper() {
   // القايمة رجعت فاضية بنسيب الخانة نص حر زي ما كانت، فالسلوك القديم شغال.
   const [count, setCount] = useState(10);
   const [totalMarks, setTotalMarks] = useState(10);
-  const [allowFigures, setAllowFigures] = useState(false);
+  // الأشكال مفتوحة افتراضيًا (قرار المالك، 20 ديسمبر): الورقة بتطبع الشكل مقصوص
+  // من صفحة المصدر زي ما هو، والمدرس بيقفل الخيار لو مش عايزه. الافتراضي المقفول
+  // كان بيحرم الورقة من كل سؤال شكله هو نص السؤال، من غير ما حد يختار كده.
+  const [allowFigures, setAllowFigures] = useState(true);
   const [format, setFormat] = useState("all");
   const [officialOnly, setOfficialOnly] = useState(false);
   const [variantCount, setVariantCount] = useState(1);

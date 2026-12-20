@@ -51,7 +51,7 @@ export interface PaperRequest {
   format?: string | null;
   count: number;
   totalMarks: number;
-  /** الأسئلة اللي فيها شكل: مقفولة افتراضيًا. */
+  /** الأسئلة اللي فيها شكل: مفتوحة افتراضيًا، والمدرس يقدر يقفلها. */
   allowFigures?: boolean;
   /** إجابات رسمية من الوزارة بس. */
   officialOnly?: boolean;

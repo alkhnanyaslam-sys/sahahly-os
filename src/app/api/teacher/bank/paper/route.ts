@@ -110,7 +110,9 @@ export async function POST(request: Request) {
     format: input.format ?? null,
     count: input.count,
     totalMarks: input.total_marks,
-    allowFigures: input.allow_figures ?? false,
+    // نفس افتراضي الواجهة: طلب من غير الحقل بياخد الأشكال، وإلا ورقة واحدة
+    // بتطلع بأرقام مختلفة على حسب مين بعت الطلب.
+    allowFigures: input.allow_figures ?? true,
     officialOnly: input.official_only ?? false,
   };
 
