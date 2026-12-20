@@ -42,6 +42,9 @@ export default function NewQuizPage() {
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
 
+  // المواد اللي لسه مفيهاش أسئلة قابلة للطبع: بتظهر باسمها وحالتها، مش بتختفي.
+  const coming = subjects.filter((s) => s.printable === 0);
+
   useEffect(() => {
     let alive = true;
     void (async () => {
@@ -91,7 +94,10 @@ export default function NewQuizPage() {
           const own = data.profile_subject_id
             ? list.find((item) => item.id === data.profile_subject_id)
             : undefined;
-          const first = own ?? list[0];
+          // مادة بعدد صفر بتظهر في القائمة بس مش بتتختار، فمينفعش تكون الاختيار
+          // الافتراضي وإلا الطالب بيدوس «اعمل الكويز» على مادة مفيهاش أسئلة.
+          const first = (own && (own.printable ?? 0) > 0 ? own : undefined) ??
+            list.find((i) => (i.printable ?? 0) > 0);
           if (first) setSubject(first.name);
         }
       } catch {
@@ -196,12 +202,23 @@ export default function NewQuizPage() {
                 onChange={(e) => setSubject(e.target.value)}
               >
                 {subjects.map((s) => (
-                  <option key={s.id} value={s.name}>
+                  <option key={s.id} value={s.name} disabled={s.printable === 0}>
                     {s.name}
-                    {typeof s.printable === "number" ? ` — ${s.printable} سؤال` : ""}
+                    {typeof s.printable === "number"
+                      ? s.printable === 0
+                        ? " — لسه مفيش أسئلة (بتنزل قريب)"
+                        : ` — ${s.printable} سؤال`
+                      : ""}
                   </option>
                 ))}
               </select>
+              {coming.length > 0 && (
+                <p className="mt-2 text-xs leading-6 text-ink-muted">
+                  {coming.map((s) => s.name).join(" و")}
+                  {coming.length > 1 ? " بينزلوا" : " بينزل"} قريب. المادة ظاهرة عندك من أول يوم،
+                  والأسئلة بتتضاف أول ما تتراجع.
+                </p>
+              )}
             </div>
 
             <div>
