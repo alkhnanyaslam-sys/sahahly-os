@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import BrandMark from "@/components/BrandMark";
+import { PUBLISHED_QUESTION_CLAIM } from "@/config/site";
+import { toArabicDigits } from "@/lib/utils";
 import AppShowcase from "@/components/AppShowcase";
 import ShotFrame, { type Shot } from "@/components/ShotFrame";
 import LandingFaq from "@/components/LandingFaq";
@@ -232,16 +235,15 @@ export default function HomeLanding({
                 <span className="mr-auto text-[11px] font-semibold text-ink-muted">لوحة اليوم · نظملي</span>
               </div>
               {/* اللوحة كاملة بعرض العمود: مفيش كارت مقصوص ولا نص متقطوع في أي عرض. */}
-              <div className="overflow-hidden rounded-[0.875rem] border border-line bg-surface-muted">
-                <Image
-                  src="/showcase/dashboard.png"
-                  width={504}
-                  height={460}
-                  alt="شاشة لوحة اليوم في نظام نظملي"
-                  className="block h-auto w-full"
-                  sizes="(min-width: 1024px) 560px, 100vw"
-                  priority
-                />
+              {/* المكان ده كان فيه صورة شاشة لوحة اليوم. اتشالت بقرار صاحب
+                  المنصة (٢٠ ديسمبر): الزائر بيشوف العلامة، مش صورة من جوه
+                  النظام. نفس المقاس ونفس الإطار، فالعمود مش بيتقفّل. */}
+              <div className="flex aspect-[504/460] items-center justify-center overflow-hidden rounded-[0.875rem] border border-line bg-surface-muted">
+                <div className="flex flex-col items-center gap-3 text-ink">
+                  <BrandMark className="h-20 w-20 text-sky-600" />
+                  <span className="text-lg font-extrabold tracking-tight">NAZEMLY OS</span>
+                  <span className="text-sm font-bold text-ink-muted">نظملي</span>
+                </div>
               </div>
             </div>
           </motion.figure>
@@ -263,10 +265,10 @@ export default function HomeLanding({
           <div className="mt-8 flex justify-center">
             <div className="rounded-2xl border border-line bg-white px-10 py-7 shadow-sm">
               <div className="text-3xl font-extrabold text-emerald-700 sm:text-4xl">
-                أكثر من ٢٠٠٠ سؤال في كل مادة
+                أكثر من {toArabicDigits(PUBLISHED_QUESTION_CLAIM)} سؤال جاهز
               </div>
               <div className="mt-2 text-sm text-slate-600">
-                جاهزة للطبع من بنك الأسئلة، والعدد بيزيد
+                وبيزيد كل يوم — بإجاباتها مراجَعة على الكتاب، وجاهزة للطبع
               </div>
             </div>
           </div>
