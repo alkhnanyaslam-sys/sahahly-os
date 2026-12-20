@@ -113,3 +113,15 @@ This is the same fault as a colour sweep that cannot tell a banner from a chapte
 Four rows in `physics-emtehan-ch1-l1` carried the corrected answer and had lost the record that the printed key was wrong: no `key_letter`, no `check_status`, no `provenance_class`. **Nothing on the row could distinguish "we caught the book being wrong" from "we invented this answer".**
 
 `key_letter`, `printed_answer`, `check_status` and `provenance_class` are not audit decoration. **They are what makes the answer a claim rather than an assertion**, and a loader that writes the answer without them destroys the evidence while keeping the result.
+
+## 19. `official` is a claim about the answer, not about the question's ancestry
+
+762 rows carried `official` while their `source_book` was a commercial publisher (637 ألو أستاذ, 121 كتاب الامتحان, 4 الراقي). The defence offered for some of them was that the question may have first appeared on a ministry paper. **That defence is irrelevant: the label describes where the answer came from.**
+
+A ministry question reproduced in a publisher's book, with the publisher's key printed against it, has a publisher's answer. **So the true label is `published_third_party`, and the question's ancestry changes nothing about it.** After the relabel: 1,031 `official` rows, every one ministry-backed, and biology's real ministry count is zero - it had been described as 125 all evening.
+
+Two rules that came with it:
+
+**Evidence without a read is a fabrication.** 536 of the 762 had no `key_letter` recorded. The relabel left every one of them null. **Inventing a printed letter to fill the column would be the s14 fault in reverse**: s14 says a reasoned override is not evidence until re-derived; this says a printed letter is not evidence until it has been read off the page.
+
+**A relabel touches the label and nothing else.** The 762-row write changed `answer_status` and `provenance_class`; every other column was compared before and after and none moved. A migration that quietly rewrites an answer while relabelling its source is worse than the mislabel it fixes.
