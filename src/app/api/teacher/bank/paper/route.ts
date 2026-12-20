@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
 import {
+  isPrintable,
   selectPaper,
   type BankQuestion,
   type PaperRequest,
@@ -63,47 +64,16 @@ export async function POST(request: Request) {
   // شريحة مقطوعة ومرتبة عشوائيًا، فورقة فيها 457 سؤال بإجابة كانت بتطلع
   // ناقصة 9 من 10. بنقرا صفحة صفحة لحد الآخر، وبنستبعد من السيرفر الصفوف
   // اللي مش هتتطبع أصلًا (من غير إجابة).
-  const PAGE = 500;
-  const MAX_ROWS = 5000;
-  const columns =
-    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts";
-  let rows: BankQuestion[] = [];
-  for (let from = 0; from < MAX_ROWS; from += PAGE) {
-    let page = admin
-      .from("question_bank")
-      .select(columns)
-      .eq("subject", input.subject)
-      .in("answer_status", ["official", "derived", "published_third_party"])
-      // السؤال بأجزاء بيحمل إجابته في الأجزاء، وحقل الإجابة الواحدة بتاعه
-      // فاضي بالتصميم — فالشرط القديم كان بيستبعده قبل ما الاختيار يشوفه خالص.
-      .or("model_answer.not.is.null,parts.not.is.null")
-      // الصفوف اللي محتاجة شكل أو خريطة أو جدول مش بتدخل ورقة: الورقة مش
-      // بترسم شكل، فالسؤال ده مش بيتحل من الورقة. بتتعد لوحدها في skipped
-      // عشان يبان كام سؤال مستني الشكل.
-      .or("needs_figure.is.null,needs_figure.eq.false")
-      // الشكل المرفوع نفسه في محل شك (حبر ممسوح أو ملف اتكتب عليه): الصف كله
-      // بره الورقة لحد ما الشكل يتقطع تاني ويتثبت. ده مش «مستني شكل» — ده
-      // «شكل موجود ومش موثوق»، وعشان كده عمود منفصل.
-      .eq("figure_quarantined", false)
-      // خمسة صفوف المفتاح المطبوع فيها أكتر من إجابة واحدة (All / B-C): مش
-      // سؤال اختيار واحد، فمش بيدخل ورقة لحد ما حد يبص عليه.
-      .not("key_multi", "is", true)
-      // الورقة عربي: البنك فيه كمان الطبعات الإنجليزية لنفس الامتحانات، وسؤال
-      // إنجليزي في ورقة عربية بيبان للمدرس كأنه غلط. الصفوف القديمة مالهاش
-      // لغة مسجّلة (null) فبتفضل داخلة.
-      .or("language.is.null,language.eq.ar")
-      .order("id", { ascending: true })
-      .range(from, from + PAGE - 1);
-    if (input.lesson_key) page = page.eq("lesson_key", input.lesson_key);
-    if (input.format) page = page.eq("format", input.format);
-    if (input.official_only) page = page.eq("answer_status", "official");
-    const { data, error } = await page;
-    if (error) {
-      return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
-    }
-    const batch = (data ?? []) as unknown as BankQuestion[];
-    rows = rows.concat(batch);
-    if (batch.length < PAGE) break;
+  let rows: BankQuestion[];
+  try {
+    rows = await readPool(admin, {
+      subject: input.subject,
+      lessonKey: input.lesson_key ?? null,
+      format: input.format ?? null,
+      officialOnly: input.official_only ?? false,
+    });
+  } catch {
+    return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
   }
 
   // النص المقروء (القطع) بيتقرأ مرة واحدة لكل ورقة. الصف اللي بيشاور على قطعة
@@ -302,4 +272,111 @@ export async function POST(request: Request) {
     },
     { status: 200 }
   );
+}
+
+/** الصفوف اللي الورقة ممكن تختار منها، بنفس شروط الطباعة. */
+const POOL_COLUMNS =
+  "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts";
+
+async function readPool(
+  admin: ReturnType<typeof createAdminClient>,
+  opts: { subject: string; lessonKey?: string | null; format?: string | null; officialOnly?: boolean }
+): Promise<BankQuestion[]> {
+  const PAGE = 500;
+  const MAX_ROWS = 5000;
+  let rows: BankQuestion[] = [];
+  for (let from = 0; from < MAX_ROWS; from += PAGE) {
+    let page = admin
+      .from("question_bank")
+      .select(POOL_COLUMNS)
+      .eq("subject", opts.subject)
+      .in("answer_status", ["official", "derived", "published_third_party"])
+      // السؤال بأجزاء بيحمل إجابته في الأجزاء، وحقل الإجابة الواحدة بتاعه
+      // فاضي بالتصميم — فالشرط القديم كان بيستبعده قبل ما الاختيار يشوفه خالص.
+      .or("model_answer.not.is.null,parts.not.is.null")
+      // الصفوف اللي محتاجة شكل أو خريطة أو جدول مش بتدخل ورقة: الورقة مش
+      // بترسم شكل، فالسؤال ده مش بيتحل من الورقة. بتتعد لوحدها في skipped
+      // عشان يبان كام سؤال مستني الشكل.
+      .or("needs_figure.is.null,needs_figure.eq.false")
+      // الشكل المرفوع نفسه في محل شك (حبر ممسوح أو ملف اتكتب عليه): الصف كله
+      // بره الورقة لحد ما الشكل يتقطع تاني ويتثبت. ده مش «مستني شكل» — ده
+      // «شكل موجود ومش موثوق»، وعشان كده عمود منفصل.
+      .eq("figure_quarantined", false)
+      // خمسة صفوف المفتاح المطبوع فيها أكتر من إجابة واحدة (All / B-C): مش
+      // سؤال اختيار واحد، فمش بيدخل ورقة لحد ما حد يبص عليه.
+      .not("key_multi", "is", true)
+      // الورقة عربي: البنك فيه كمان الطبعات الإنجليزية لنفس الامتحانات، وسؤال
+      // إنجليزي في ورقة عربية بيبان للمدرس كأنه غلط. الصفوف القديمة مالهاش
+      // لغة مسجّلة (null) فبتفضل داخلة.
+      .or("language.is.null,language.eq.ar")
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (opts.lessonKey) page = page.eq("lesson_key", opts.lessonKey);
+    if (opts.format) page = page.eq("format", opts.format);
+    if (opts.officialOnly) page = page.eq("answer_status", "official");
+    const { data, error } = await page;
+    if (error) throw new Error(error.message);
+    const batch = (data ?? []) as unknown as BankQuestion[];
+    rows = rows.concat(batch);
+    if (batch.length < PAGE) break;
+  }
+  return rows;
+}
+
+/**
+ * العدّاد اللي المدرس بيشوفه جنب «عدد الأسئلة».
+ *
+ * رقمين مختلفين عن قصد: المتاح للطبع النهاردة، واللي مستني شكل. رقم واحد
+ * بيهم كان بيبان كأنه تناقض مع رقم شاشة المكتبة، والفرق بينهم طابور شغل
+ * حقيقي — عشان كده بيتقال بالنص بدل ما يتخبّى.
+ */
+export async function GET(request: Request) {
+  let auth;
+  try {
+    auth = await requireApiAuth("exam_generator.use");
+  } catch (error) {
+    const response = authErrorResponse(error);
+    if (response) return response;
+    return Response.json({ error: "مش عارفين نتأكد من حسابك." }, { status: 500 });
+  }
+  if (auth.readOnly) {
+    return Response.json({ error: "التجربة خلصت أو الاشتراك انتهى." }, { status: 403 });
+  }
+  const url = new URL(request.url);
+  const subject = (url.searchParams.get("subject") ?? "").trim();
+  if (subject.length < 2) {
+    return Response.json({ error: "اختار المادة الأول." }, { status: 400 });
+  }
+  const lessonKey = (url.searchParams.get("lesson_key") ?? "").trim() || null;
+  const format = (url.searchParams.get("format") ?? "").trim() || null;
+  const officialOnly = url.searchParams.get("official_only") === "1";
+  const admin = createAdminClient();
+  let rows: BankQuestion[];
+  try {
+    rows = await readPool(admin, { subject, lessonKey, format, officialOnly });
+  } catch {
+    return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
+  }
+  const printable = rows.filter((row) => isPrintable(row, false).ok).length;
+  const printableWithFigures = rows.filter((row) => isPrintable(row, true).ok).length;
+  // اللي مستني شكل مش موجود في المجموعة فوق: الاستعلام بيستبعده من الأصل،
+  // فلو اتعدّ من نفس الصفوف بيطلع صفر دايمًا. بيتعد باستعلامه.
+  const figureQuery = admin
+    .from("question_bank")
+    .select("id", { count: "exact", head: true })
+    .eq("subject", subject)
+    .in("answer_status", ["official", "derived", "published_third_party"])
+    .not("model_answer", "is", null)
+    .eq("needs_figure", true);
+  const figureOnly = lessonKey ? figureQuery.eq("lesson_key", lessonKey) : figureQuery;
+  const { count: figureWaitingRaw } = await figureOnly;
+  const figureWaiting = figureWaitingRaw ?? 0;
+  return Response.json({
+    ok: true,
+    subject,
+    pool: rows.length,
+    printable,
+    printable_with_figures: printableWithFigures,
+    figure_waiting: figureWaiting,
+  });
 }

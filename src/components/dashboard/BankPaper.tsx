@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { bidiText } from "@/lib/bidi";
 import { MathText } from "@/lib/latex";
 import { SUBJECTS as CANONICAL_SUBJECTS } from "@/config/subjects";
@@ -110,6 +110,45 @@ export default function BankPaper() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PaperResponse | null>(null);
   const [showAnswers, setShowAnswers] = useState(false);
+  // العدّاد اللي جنب «عدد الأسئلة»: كام سؤال يقدر يطبع فعلًا، وكام مستني شكل.
+  const [availability, setAvailability] = useState<{
+    printable: number;
+    printable_with_figures: number;
+    figure_waiting: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const params = new URLSearchParams({ subject });
+    if (lessonKey.trim()) params.set("lesson_key", lessonKey.trim());
+    if (format !== "all") params.set("format", format);
+    if (officialOnly) params.set("official_only", "1");
+    void (async () => {
+      try {
+        const response = await fetch(`/api/teacher/bank/paper?${params.toString()}`);
+        if (!response.ok) {
+          if (alive) setAvailability(null);
+          return;
+        }
+        const body = (await response.json()) as {
+          printable?: number;
+          printable_with_figures?: number;
+          figure_waiting?: number;
+        };
+        if (!alive) return;
+        setAvailability({
+          printable: body.printable ?? 0,
+          printable_with_figures: body.printable_with_figures ?? 0,
+          figure_waiting: body.figure_waiting ?? 0,
+        });
+      } catch {
+        if (alive) setAvailability(null);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [subject, lessonKey, format, officialOnly]);
 
   async function buildPaper() {
     setLoading(true);
@@ -242,6 +281,16 @@ export default function BankPaper() {
               value={count}
               onChange={(event) => setCount(Number(event.target.value) || 1)}
             />
+            {availability && (
+              <span className="mt-1 block text-xs leading-6 text-slate-500">
+                المتاح للطبع دلوقتي: {availability.printable} سؤال.
+                {availability.figure_waiting > 0 &&
+                  ` و${availability.figure_waiting} سؤال مستني شكل، وبينضم أول ما الشكل يتقص.`}
+                {availability.printable_with_figures > availability.printable &&
+                  availability.figure_waiting === 0 &&
+                  ` وفيه ${availability.printable_with_figures - availability.printable} سؤال بشكله المقصوص بيتاح لو سمحت بالأسئلة اللي فيها شكل.`}
+              </span>
+            )}
           </label>
 
           <label className="block text-sm">
