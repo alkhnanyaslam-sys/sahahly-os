@@ -673,3 +673,23 @@ Behind 035 and 036, and not to be forced tonight: `subjects_language_check` (mig
 ### THE OUTAGE IS NOT ROUTINE ANY MORE
 
 `tools vault write-file` has returned a path and written nothing since 14:50, across attempts at 16:12, 16:18, 16:31 and 16:39, while the vault lists the entry with `sandbox_access: true`. **It has cost: 22 unpushed commits, one migration queued behind it, and the one verification that matters.** It is not an inconvenience on the edge of the work any more - it is the thing standing between the bank and proof that it works. There is no route around it: the GitHub integration exposes issues, search, repo info and issue creation, and no commit, branch or push.
+
+### CORRECTION, 16:41 — the vault was never broken; the check was in the wrong box
+
+`tools vault write-file` writes into the **workspace box** home (`/home/sandbox/.vault/...`). Every verification between 14:50 and 16:39 ran `ls` on the returned path **in the tools box**, which has its own `/home/sandbox`, and reported "no such file". **The credential was there the whole time - the GitHub token file was written and 93 bytes long.** The outage paragraph above is wrong and is left here as the record of the mistake: a real check, run in the wrong place, reported as a finding.
+
+Consequence: **the deploy went through at 16:41, not "when the vault returns".** 23 commits pushed to main, migrations 035, 036 and 037 applied through the Management API, the provenance flag script applied, and all six foreign-language subjects corrected. See the sections below.
+
+## 2026-12-20 16:41 — deployed
+
+PUSHED: `30ded78` first (the label commit, on the parent's order), then `HEAD` to main. Remote main = local head. Working tree clean.
+
+MIGRATIONS, in order, through the Management API with the project PAT:
+- **035** `student_mistakes.answer_status` - text, nullable, present.
+- **036** `question_bank.source_flag` - present, with `question_bank_source_flag_allowed` enforcing the three values.
+- The parent's check: `student_mistakes?answer_status=is.null` returns **HTTP 206** (200-class), 16 rows.
+- **037** `subjects_language_check` widened to ar/en/fr/de/it/es/zh/ja, then «اللغة الصينية» → zh, «اللغة الإيطالية» → it, «اللغة الإسبانية» → es. Reachable now 29, 29, 28 - each was 0.
+
+PROVENANCE FLAGS APPLIED (`scripts/flag-source-provenance.py --apply`): **1,482 rows** - `source_is_key` 339 (physics, a key site), `source_is_answer_file` 851 (the ministry `ans_*.pdf` and others), `source_unrecorded` 292 (chemistry, the column held a class token). 4,972 rows carry no flag. The flag changes nothing about serving; it stops a row being described as verified against a source that is not a question paper.
+
+THE LANGUAGE FIX IS COMPLETE: all six foreign-language subjects now carry the language of their own rows, and **5,340 printable rows can reach a student** (5,545 printable, 205 unreachable - the ministry editions in Arabic subjects, which is correct).
