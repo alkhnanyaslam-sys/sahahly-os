@@ -647,3 +647,15 @@ SECOND UNFILTERED DOOR: drawQuestions in src/lib/question-bank.ts (used by the g
 Deliberately NOT changed: src/app/student/ministry-practice/page.tsx uses the same dead gate for its subject counts; fixing it turns a dark feature on, which is a product decision.
 
 FIGURES MANIFEST for the reassigned agent: /downloads/figures-manifest-bio-chem.jsonl, 96 rows (biology 62 first, chemistry 34 second). Biology carries source_page 7-32 with order_on_page; chemistry has NO source_page on any of the 34 rows - the agent must locate by lesson block + question number.
+
+## 2026-12-20 16:36 — the language filter: three subject values corrected, the ministry editions held rather than retired
+
+THE FAULT: `subjects.language` was `ar` for every Arabic-named subject, including the foreign-language ones, while their rows are `en`/`fr`/`de`. The quiz route and the paper route filter rows on the subject's language, so «اللغة الإنجليزية» (2,713 servable rows) could draw **zero** rows. Not a fallback bug and not misfiled content: the column held a wrong value, read as "the language the subject is named in" instead of "the language its rows are in".
+
+CORRECTED, one value each, no code change: «اللغة الإنجليزية» → `en`, «اللغة الفرنسية» → `fr`, «اللغة الألمانية» → `de`. Reachable after the change: English 2,713 of 2,713, French 63, German 63. Sciences unchanged (`ar`), and their non-Arabic rows stay unreachable, which is correct for an Arabic-stream student.
+
+STILL BLOCKED BY A CONSTRAINT, not by a decision: `subjects_language_check` from migration 006 allows `language in ('ar','en','fr','de')`. «اللغة الصينية» (zh), «اللغة الإيطالية» (it) and «اللغة الإسبانية» (es) cannot be corrected until a migration widens that check. 86 servable rows sit behind it.
+
+THE MINISTRY EDITIONS ARE NOT DUPLICATES AND WERE NOT RETIRED. Chemistry prints the same paper at p15 (Arabic), p16 (English), p17 (French); physics at p19/p20/p21; geology at p29/p30. Exact-content dedupe finds zero duplicate rows inside that batch because the editions are in different languages, and a duplicate is a row that serves the same student the same way - these serve different students. **209 rows** (physics 85, chemistry 80, geology 44) carry `check_note` prefixed `edition:ministry_2023_<lang>_of_arabic` and are **held pending a subject that can carry them, not dropped**. 275 rows that were briefly marked and are their own papers (the six language subjects) had the marker removed.
+
+THE HONEST SERVING NUMBER: 5,545 printable, **2,779 could reach a student before this change**, and the reachable figure is re-measured below rather than assumed.
