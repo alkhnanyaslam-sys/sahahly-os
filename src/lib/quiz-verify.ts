@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { z } from "zod";
+import { getModel } from "./gemini";
 
 /**
  * التحقق من مفتاح إجابة أسئلة الاختيار من متعدد قبل عرضها للطالب.
@@ -163,7 +164,9 @@ async function solveIndependently(
 
   const client = new GoogleGenAI({ apiKey });
   const response = await client.models.generateContent({
-    model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    // نفس موديل باقي المنصة: المتغير لو مضبوط، وإلا الافتراضي الحالي.
+    // الموديل المتقاعد مبيتبعتش خالص — 404 هنا بيوقف توليد الكويز كله.
+    model: getModel(),
     contents: [
       {
         role: "user",

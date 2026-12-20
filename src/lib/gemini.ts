@@ -38,7 +38,7 @@ function getClient(): GoogleGenAI {
   return new GoogleGenAI({ apiKey });
 }
 
-function getModel(): string {
+export function getModel(): string {
   const env = (process.env.GEMINI_MODEL ?? "").trim();
   if (!env) return DEFAULT_MODEL;
   if (RETIRED_MODELS.has(env)) {
