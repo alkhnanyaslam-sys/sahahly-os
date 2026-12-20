@@ -127,6 +127,41 @@ export function findTextProblems(text: string): TextProblem[] {
   return problems;
 }
 
+/**
+ * وحدة مكتوبة ناقصة في الإجابة، أو في عبارة السؤال اللي الإجابة بتصدّقها.
+ *
+ * الحالة الحقيقية: سطح الكويز على ورقة فيزياء ٢٠١٧ ولّد سؤالين بنفس الغلط.
+ * وحدة الفيض المغناطيسي في المنهج تسلا.متر² = ويبر، والاثنين كتبوا
+ * «تسلا.متر» — واحد كمفتاح لسؤال اختيار، والتاني كعبارة (صح/خطأ) مفتاحها
+ * «صحيحة». الطالب اللي يعرف الإجابة الصح بيتحسب غلط.
+ *
+ * مش بنفحص نص السؤال لوحده: «تسلا.متر» ممكن تكون اختيارًا غلط مقصود في سؤال
+ * شغال، ووقفها هيوقف أسئلة سليمة. بنفحصها لما تكون الإجابة نفسها، أو لما
+ * السؤال يقولها والإجابة بتأكدها.
+ */
+const WRONG_FLUX_UNIT = /تسلا\s*[.·]\s*متر(?!\s*(?:\^?\s*2|²))/;
+const AFFIRMATIVE = /(?:^|\s)(?:صحيحة|صح|true|نعم|يب|بلى)(?:\s|$|\.|،)/i;
+const NEGATIVE = /غير|خطأ|خطا|false|باطل/i;
+
+export function findUnitProblems(question: { text: string; answer: string }): TextProblem[] {
+  const answer = (question.answer ?? "").trim();
+  const text = question.text ?? "";
+  const problems: TextProblem[] = [];
+  const note = "وحدة الفيض المغناطيسي تسلا.متر² = ويبر، مش تسلا.متر";
+
+  if (WRONG_FLUX_UNIT.test(answer)) {
+    problems.push({ found: (answer.match(WRONG_FLUX_UNIT) ?? [])[0] ?? "تسلا.متر", note });
+    return problems;
+  }
+  if (WRONG_FLUX_UNIT.test(text) && AFFIRMATIVE.test(answer) && !NEGATIVE.test(answer)) {
+    problems.push({
+      found: (text.match(WRONG_FLUX_UNIT) ?? [])[0] ?? "تسلا.متر",
+      note: `${note} — والإجابة بتأكد العبارة`,
+    });
+  }
+  return problems;
+}
+
 /** المشاكل في سؤال كامل: النص + الإجابة + خطوات الحل. */
 export function findQuestionTextProblems(question: {
   text: string;
