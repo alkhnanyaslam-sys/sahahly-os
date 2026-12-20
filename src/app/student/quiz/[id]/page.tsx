@@ -93,14 +93,16 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   const [subject, setSubject] = useState("");
   const [answers, setAnswers] = useState<Record<string, number | string>>({});
   const [index, setIndex] = useState(0);
-  const [remaining, setRemaining] = useState(0);
+  // null = كويز من غير وقت. الصفر مش «من غير وقت»، الصفر معناه «الوقت خلص»،
+  // والفرق ده هو اللي كان بيسلّم كويز «من غير وقت» في نفس اللحظة اللي بيتفتح فيها.
+  const [remaining, setRemaining] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [hit, setHit] = useState<Record<string, number[]>>({});
   const [savedMarks, setSavedMarks] = useState<Record<string, boolean>>({});
   const [flaggedMarks, setFlaggedMarks] = useState<Record<string, boolean>>({});
 
-  const endAtRef = useRef<number>(0);
+  const endAtRef = useRef<number | null>(null);
   const submittedRef = useRef(false);
   const answersRef = useRef(answers);
   answersRef.current = answers;
@@ -134,8 +136,10 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
 
         setQuestions(body.questions);
         setSubject(body.subject ?? "");
-        endAtRef.current = Date.now() + (body.remaining_ms ?? 0);
-        setRemaining(body.remaining_ms ?? 0);
+        // السيرفر بيبعت null لما الكويز مالوش سقف زمني. أي رقم غير null هو وقت.
+        endAtRef.current =
+          typeof body.remaining_ms === "number" ? Date.now() + body.remaining_ms : null;
+        setRemaining(endAtRef.current === null ? null : body.remaining_ms ?? 0);
 
         try {
           const saved = window.localStorage.getItem(storageKey);
@@ -190,8 +194,12 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   // العدّاد
   useEffect(() => {
     if (loading || result || error || questions.length === 0) return;
+    // مفيش سقف زمني: مفيش عدّاد ومفيش تسليم تلقائي. قبل كده كان endAtRef = 0،
+    // فالأول تِك بيحسب left سالب ويسلّم الكويز فاضي والطالب واقف مكانه.
+    const endAt = endAtRef.current;
+    if (endAt === null) return;
     const timer = window.setInterval(() => {
-      const left = endAtRef.current - Date.now();
+      const left = endAt - Date.now();
       setRemaining(left);
       if (left <= 0) {
         window.clearInterval(timer);
@@ -468,7 +476,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
 
   const q = questions[index];
   if (!q) return null;
-  const urgent = remaining < 60_000;
+  const urgent = typeof remaining === "number" && remaining < 60_000;
   const progress = ((index + 1) / questions.length) * 100;
 
   return (
@@ -489,7 +497,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           aria-label="الوقت الباقي"
         >
           <Clock size={18} aria-hidden="true" />
-          {formatClock(remaining)}
+          {remaining === null ? "من غير وقت" : formatClock(remaining)}
         </div>
       </header>
 

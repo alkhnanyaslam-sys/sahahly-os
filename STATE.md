@@ -1,3 +1,9 @@
+## The vault was never broken (20 Dec, 16:39)
+
+`vault write-file` writes into the workspace machine's home; every "file does not exist" check from 14:50 to 16:39 ran `ls` on the tools machine, which has its own `/home/sandbox`. The GitHub token had been sitting at `/home/sandbox/.vault/github-token-alkhnanyaslam-sys-de8dbf/password` since 16:31. The push went through at 16:39 with `http.extraheader`, and main is `af64744`, deployed and serving.
+
+**Rule, now in `docs/load-invariants.md` s24: an absence is evidence only after the same check has been run on both sides of a boundary.**
+
 # STATE — نظملي / NAZEMLY OS
 
 آخر تحديث: 20 ديسمبر 2026، 12:20 ظهرًا (Africa/Cairo).

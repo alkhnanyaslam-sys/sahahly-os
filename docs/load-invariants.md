@@ -168,3 +168,11 @@ Measured on the whole bank at 16:33: **3,894 rows carry a `key_letter`, and 3,83
 **The fix is not a backfill.** Writing the printed letter into the field now would be evidence without a read, and the sharper failure is worse than a gap: **a row whose `key_letter` was copied from its own answer reads as agreeing with a key it actually contradicts - the field does not merely fail to help, it manufactures agreement.** So `key_letter` is written only where a page was read, and a null means "not read", never "no conflict".
 
 **So the fix is not "backfill a broken column" - it is "grow a 56-row evidence set into a real one."** That is a bounded job with a visible start: every page read that produces a printed letter adds to it, and **the count of rows where `key_letter` differs from our answer is the measure of how much of the bank has an independent key.** Track it as a number, not as a project. At 16:33 it is 56 of 3,894.
+
+## 24. A negative result is a claim about the instrument before it is a claim about the world
+
+From 14:50 to 16:39 today the push was recorded as blocked because `vault write-file` "returns a path and writes nothing". The file was there the whole time, 93 bytes, written at 16:31. Every `ls` that came back empty ran on the machine that does not hold the vault: **the two machines share path names and share nothing else** - same `/home/sandbox`, two different directories. The instrument was wrong, and the reading it produced was indistinguishable from a real absence.
+
+**Consequence: an absence is evidence only after the same check has been run on both sides of a boundary.** Before reporting "the file is not there", "the column is empty", "the table has no such row", run the check once where the thing is supposed to be written and once where you are reading from, and say which machine answered. A check whose answer is "absent" across a boundary is a check to run twice.
+
+**And the cost is not the two hours.** A false absence ends work: it makes a whole queue look blocked, so nothing moves and nobody looks for the next step. That is why the second reading matters more than the first - the first one only says what is there, the second says whether the first one could be believed.
