@@ -519,3 +519,19 @@ in each case the letter was the field that led back to the page.
 fields, not about the book, until the option array has been read against the
 question page. The letter is what the book printed; the array and the index are
 ours.
+
+## Two notes for daylight, not for 1:35 am (01:35, 21 Dec)
+
+**`answer_status` is badly named rather than wrong.** `official` means the source
+printed an answer, which is true of a commercial answer book - it is official in
+the sense of not derived, not in the sense of ministry. 182 rows are `official`
+with a commercial source («ألو أستاذ») and they are labelled correctly, because
+the badge now reads provenance (status plus source) instead of status alone. A
+rename would touch every consumer for a naming complaint; it waits for a daylight
+decision with a migration plan.
+
+**`student_mistakes` has no `source_book` and no `check_status`.** So the spaced
+review card cannot tell a ministry key from a book key and understates: a ministry
+answer reads «إجابة منشورة» there. That is the safe direction and it is written
+into the component as a comment. Adding the two columns is a schema change and
+belongs to a daylight decision, not to a night patch.
