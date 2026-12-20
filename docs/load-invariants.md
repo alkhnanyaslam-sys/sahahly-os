@@ -384,3 +384,13 @@ That is worse than a failed load, because a failure is visible and this is not: 
 **Requirement:** a load's result is the rows the statement actually affected, and a load whose affected count differs from the rows it delivered is a failure that names the rows. `scripts/load-assert.py --affected <file>` takes the ids a `RETURNING` clause produced and exits 6 on any mismatch, printing both directions - delivered but not affected, and affected but never delivered. A count alone is not enough: a count tells you the size of the hole, the ids tell you where it is.
 
 **What to do with a renumber, since the index is correct and stays:** a row whose question number is wrong is the same question under a new identity, so the id is renamed in place (`bank_row_id` moves, `audit_note` records the id it came from) rather than a replacement row being inserted beside it. Literal pairs would need the unique index gone, and a bank that can hold the same question twice under two numbers is a worse bank than one that renames.
+
+## A part is {n, stem, answer, options} at render time (23:43, 20 Dec)
+
+`src/components/dashboard/BankPaper.tsx` prints a multi-part row as the stem followed by an ordered list, one entry per part, using exactly three keys off each part - `n`, `stem` and (on the answer sheet) `answer` - plus the part's own `options` when it has them. A load file that writes `part_index` and `answer_text` produces parts the renderer cannot read: the stems print, every answer prints as «لا توجد إجابة محفوظة», and nothing errors.
+
+I described this as a limitation of the product before reading the renderer. It was not: the renderer was already right and the load was wrong. Same shape as a count that answers the question it asked.
+
+**Contract:** when a load writes `parts`, it writes `{n, stem, answer, options}` - `n` from the part's printed number, `stem` as the page prints it, `answer` from whatever field holds the part's answer, and `options` as the part's own option list where the part has one. An essay part legitimately has no options; a multiple-choice part that lands without them is a sub-question a student cannot attempt, which is as visible as the missing answer and is a different defect.
+
+**Measured on the physics ch2 l1 series:** 13 rows carry more than one part, all 13 normalized cleanly, all 13 had four options per part and an answer per part. 12 lifted; q13 stays held because the row carries four parts against two printed. Four other multi-part rows bank-wide (2 maths, 2 chemistry) sit in three older part shapes - `ask`/`basis`, `ask`/`options`, and bare strings - and none of them match the renderer, so they stay held until they are re-shaped.
