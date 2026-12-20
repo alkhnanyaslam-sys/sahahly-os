@@ -22,6 +22,7 @@ interface Row {
   language: string | null;
   check_status: string | null;
   check_note: string | null;
+  needs_figure?: boolean;
   cross_confirmed: boolean;
 }
 
@@ -202,6 +203,11 @@ export default function BankBrowser() {
                 {row.language && row.language !== "ar" && (
                   <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-700">
                     {row.language === "fr" ? "السؤال بالفرنساوي" : row.language === "en" ? "السؤال بالإنجليزي" : `لغة السؤال: ${row.language}`}
+                  </span>
+                )}
+                {row.needs_figure && (
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-700">
+                    مستني شكل — مش بيدخل ورقة
                   </span>
                 )}
                 {row.has_figure && row.figures_count === 0 && (
