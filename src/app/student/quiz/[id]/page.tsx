@@ -37,6 +37,7 @@ interface ReviewItem {
   explanation: string;
   model_answer?: string;
   scoring_points?: string[];
+  answer_status?: string | null;
 }
 
 interface Result {
@@ -295,6 +296,11 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           {questions.map((q, i) => {
             const r = result.review.find((x) => x.id === q.id);
             if (!r) return null;
+            // «نموذج الإجابة» معناها إن الوزارة طبعتها. أي إجابة تانية (مشتقة،
+            // أو من كتاب خارجي) بتتسمّى «الإجابة المرجّحة»، لأن الاسم الغلط
+            // بيدّي ورقة مش بتاعتنا سلطة مش بتاعتها.
+            const officialAnswer = r.answer_status === "official";
+            const answerLabel = officialAnswer ? "نموذج الإجابة" : "الإجابة المرجّحة";
             return (
               <motion.li
                 key={q.id}
@@ -322,7 +328,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                       {r.written && r.written.trim() ? r.written : "ما كتبتش إجابة."}
                     </p>
 
-                    <p className="mt-3 text-xs font-bold text-sky-800">نموذج الإجابة</p>
+                    <p className="mt-3 text-xs font-bold text-sky-800">{answerLabel}</p>
                     <p
                       className={`mt-1 whitespace-pre-wrap rounded-lg bg-sky-50 px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(r.model_answer).align}`}
                       dir={bidi(r.model_answer).dir}
@@ -374,7 +380,11 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                       className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-danger-700"
                     >
                       <Flag size={13} aria-hidden="true" />
-                      {flaggedMarks[String(q.id)] ? "وصلنا البلاغ" : "الإجابة النموذجية فيها خطأ؟"}
+                      {flaggedMarks[String(q.id)]
+                        ? "وصلنا البلاغ"
+                        : officialAnswer
+                          ? "الإجابة النموذجية فيها خطأ؟"
+                          : "الإجابة المرجّحة فيها خطأ؟"}
                     </button>
                   </div>
                 ) : (
@@ -467,7 +477,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           {q.format && q.format !== "mcq" ? (
             <div className="mt-4">
               <p className="text-xs font-semibold text-sky-800">
-                سؤال مكتوب — اكتب إجابتك، وبعد التسليم هتشوف نموذج الإجابة وتقيّم نفسك بنقاطه.
+                سؤال مكتوب — اكتب إجابتك، وبعد التسليم هتشوف الإجابة المرجّحة وتقيّم نفسك بنقاطه.
               </p>
               <textarea
                 value={typeof answers[String(q.id)] === "string" ? (answers[String(q.id)] as string) : ""}

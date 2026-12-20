@@ -238,6 +238,8 @@ export async function POST(request: Request) {
       explanation: row.explanation ?? "",
       model_answer: row.model_answer ?? "",
       bank_row_id: row.id,
+      // من أين جاءت الإجابة: الواجهة لازم تعرف قبل ما تسمّيها «نموذج الإجابة».
+      answer_status: row.answer_status ?? null,
     }));
     await admin.from("quiz_answer_keys").insert({ session_id: session.id, answer_key: answerKey });
     await admin

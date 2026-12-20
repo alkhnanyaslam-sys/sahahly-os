@@ -36,6 +36,8 @@ interface AnswerKeyItem {
   explanation: string;
   model_answer?: string;
   scoring_points?: string[];
+  /** حالة الإجابة في البنك: official يعني مفتاح الوزارة نفسها، وغيره مرجّح. */
+  answer_status?: string | null;
 }
 
 function sameOrigin(request: Request): boolean {
@@ -269,6 +271,7 @@ export async function POST(
       explanation: item.explanation,
       model_answer: item.model_answer ?? "",
       scoring_points: item.scoring_points ?? [],
+      answer_status: item.answer_status ?? null,
     };
   });
 

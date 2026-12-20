@@ -47,3 +47,5 @@ The source's own word is kept verbatim in `provenance_class`, so the distinction
 ## 8. Audit by who consumes the data, not by which route the conversation is about
 
 Two student-facing routes read `question_bank` without the serving filter on the same night: the written-practice route (whose gate matched zero rows, so it looked quiet rather than broken) and `drawQuestions` behind the graded exam round, where 143 held rows - 116 of them figure-less - could be drawn. The graded path was never mentioned in the conversation; it was found by enumerating every file that reads the table and testing each one's filter. Do that, not the thread of the day.
+
+`official` is reserved for a key the **ministry printed**. A key from a commercial answer volume is `published_third_party` whether or not we audited it, so `key_audited` needs `key_origin` as well as `key_status`: `--key-origin ministry` files as `official`, any other publisher files as `published_third_party`, and a file that does not say stops with `NO KEY ORIGIN ... pass --key-origin`. The test is who printed the page the letter came from, not who checked it.
