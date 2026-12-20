@@ -396,3 +396,21 @@ Blocked, with the owner:
 - raqi2-2025R2-Q46 essay needs a crop of the figure on printed page 105 (arrow X).
 
 Security: /dashboard/payments cross-tenant leak verified dead in production (bfd413c) by negative AND positive control from outside; QA fixtures created and deleted. Service-role audit: 295 reads on user-reachable files, 239 touching student data, zero unfiltered. 26 unfiltered writes, all owner-from-caller. 15 writes classified from payload only, not read.
+
+## 2026-12-20 14:12 — ministry figures + audit (not pushed)
+
+Ministry figures p15-22 LOADED: 135 PNGs uploaded to question-figures bucket under moe-2023/, 128 rows now carry figures (7 with both pos 1 and pos 2), 4 clears applied with reasons in figure_note (p19:q16, p19:q31, p20:q31, p21:q31).
+
+Totals now (gate with figures allowed): bank 5,931 · printable 5,617 · can print a paper 5,530 (87 held by 14 missing ministry passages) · blocked on a figure 218.
+Per book: جيم 2,652/2,646 · وزارة 1,156/1,110/1,023 · ألو أستاذ 1,028/990 · الامتحان 672/504 · رزق 326/313 · الراقي 92/54 · داخلي 5/0.
+
+Book-error audit (read-only, nothing changed):
+- printed_key_conflict=true on 17 rows: الامتحان 7, جيم 8, ألو أستاذ 2.
+- free-text probe matches 28 rows but over-counts: "المفتاح المطبوع" is used to CONFIRM as well as to refute (raqi2-2025R1-Q010). Use the flag as the claim field.
+- printed_answer vs own answer: 769 rows carry printed_answer; 280 are a single letter (5 disagree), 489 are text (4 disagree) = 9 rows total, الامتحان 7 + الراقي 2.
+
+Grading field: correct_index only; no app code reads key_letter/answer_label/printed_answer. The 4 answer fixes were applied (q19 q22 q27 adwaa q11) with guards and dated notes. The 2 "grading bugs" (q1, q39) are documented departures, not bugs; printed_key_conflict set true on both.
+
+Writes audit: 26 unfiltered admin writes, all owner-from-caller. 21 now read in full; the other 5 (assessments insert, groups insert, student/exam-dates, student/exam-round, notifications/dispatch) are owner-in-payload or cron-secret gated.
+
+Still blocked on the owner: 14 ministry passages (p11-p14 arts pp.1/3; p26-p28 sci pp.2/4/6/7) = 87 rows; 3 m1/m2 gap rows need content (figures already uploaded); raqi2-2025R2-Q46 needs a crop of the figure on printed page 105 (arrow X).
