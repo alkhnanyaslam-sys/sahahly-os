@@ -147,7 +147,11 @@ const stagger = (step = 0.06): Variants => ({
   visible: { transition: { staggerChildren: step } },
 });
 
-export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: string[] }) {
+export default function HomeLanding({
+  disabledPlans = [],
+}: {
+  disabledPlans?: string[];
+}) {
   const reduceMotion = useReducedMotion();
   const initial = reduceMotion ? "visible" : "hidden";
   const teacherWa = whatsappHref("teacher");
@@ -245,6 +249,30 @@ export default function HomeLanding({ disabledPlans = [] }: { disabledPlans?: st
       </section>
 
       {/* ============ الفيديو التوضيحي: أول حاجة الزائر يشوفها بعد المقدمة ============ */}
+      <section id="bank" className="scroll-mt-24 border-b border-line/70 bg-surface">
+        <div className="mx-auto max-w-6xl px-6 py-14 text-center">
+          <p className="text-sm font-semibold text-emerald-700">بنك الأسئلة</p>
+          <h2 className="mt-3 text-2xl font-bold sm:text-3xl">
+            المنصة مدعومة ببنوك أسئلة قوية، وكل سؤال معاه مصدره ودرجته
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl text-slate-600">
+            إنت بتختار المادة والدرس وعدد الأسئلة والدرجة، والمنصة بتجمّع الورقة من
+            أسئلة موجودة في البنك — مش بتألّف سؤال. وكل إجابة على ورقة الإجابة مكتوب
+            جنبها مصدرها.
+          </p>
+          <div className="mt-8 flex justify-center">
+            <div className="rounded-2xl border border-line bg-white px-10 py-7 shadow-sm">
+              <div className="text-3xl font-extrabold text-emerald-700 sm:text-4xl">
+                أكثر من ٢٠٠٠ سؤال في كل مادة
+              </div>
+              <div className="mt-2 text-sm text-slate-600">
+                جاهزة للطبع من بنك الأسئلة، والعدد بيزيد
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="explainer" className="scroll-mt-24 border-b border-line/70 bg-surface">
         <div className="mx-auto max-w-page px-4 py-14 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-3xl text-center">

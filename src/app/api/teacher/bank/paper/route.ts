@@ -1,3 +1,4 @@
+import { buildVariantSet } from "@/lib/paper-variants";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
@@ -19,6 +20,7 @@ const bodySchema = z.object({
   total_marks: z.number().min(1).max(200),
   allow_figures: z.boolean().optional(),
   official_only: z.boolean().optional(),
+  variants: z.number().int().min(1).max(4).optional(),
 });
 
 /**
@@ -64,7 +66,7 @@ export async function POST(request: Request) {
   const PAGE = 500;
   const MAX_ROWS = 5000;
   const columns =
-    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, answer_status, source, source_url, source_page";
+    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page";
   let rows: BankQuestion[] = [];
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     let page = admin
@@ -134,9 +136,48 @@ export async function POST(request: Request) {
       .filter((figure) => figure.url);
   };
 
+  // النماذج: بتبدأ من نفس الورقة اللي اتبنت، وكل صف بيتغيّر من مواصفة أرقام
+  // متحققة. الصفوف اللي ملهاش مواصفة بتفضل زي ما هي، والورقة بتقول السبب.
+  const variantSets = buildVariantSet(
+    result.questions.map((row) => ({
+      id: row.id,
+      question: row.question,
+      answer: row.model_answer,
+      options: row.options,
+      correctIndex: row.correct_index,
+      spec: (row as unknown as { numeric_spec?: never }).numeric_spec ?? null,
+    })),
+    input.variants ?? 1
+  ).map((set) => ({
+    index: set.index,
+    label: set.label,
+    factor: set.factor,
+    changedCount: set.changedCount,
+    unchanged: set.unchanged,
+    questions: set.rows.map((variantRow, i) => {
+      const original = result.questions[i];
+      return {
+        id: variantRow.id,
+        question: variantRow.text,
+        answer: variantRow.answer,
+        correctIndex: variantRow.correctIndex,
+        marks: original?.marks ?? 1,
+        format: original?.format ?? "mcq",
+        answer_status: original?.answer_status ?? "missing",
+        source: original?.source ?? null,
+        source_page: original?.source_page ?? null,
+        options: original?.options ?? [],
+        figures: figuresOf(original),
+        changed: variantRow.changed,
+        reason: variantRow.reason ?? null,
+      };
+    }),
+  }));
+
   return Response.json(
     {
       ok: true,
+      variants: variantSets,
       questions: result.questions.map((row) => ({
         id: row.id,
         question: row.question,

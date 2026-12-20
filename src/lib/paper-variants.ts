@@ -1,3 +1,6 @@
+import { makeVariant, type NumberMapper } from "./paper-variants-core";
+import { parseNumber, variantValues, verifySpec, type NumericSpec } from "./numeric-spec";
+
 /**
  * نماذج الورقة: أرقام بس.
  *
@@ -14,157 +17,133 @@
  *  - رقم مش عارفين نبدّله بأمان: السؤال بيتشال من النموذج ده بدل ما يطلع غلط.
  */
 
-/** رقم لاتيني أو عربي-هندي، مع كسر عشري اختياري وإشارة سالبة اختيارية. */
-const NUMBER_RE = /-?[0-9\u0660-\u0669]+(?:[.,][0-9\u0660-\u0669]+)?/g;
-
-const ARABIC_INDIC = "٠١٢٣٤٥٦٧٨٩";
-
-function toLatinDigits(raw: string): string {
-  let out = "";
-  for (const ch of raw) {
-    const idx = ARABIC_INDIC.indexOf(ch);
-    out += idx >= 0 ? String(idx) : ch;
-  }
-  return out;
-}
-
-/** الأرقام الموجودة في النص، بترتيب ظهورها، كما هي مكتوبة. */
-export function numericTokens(text: string): string[] {
-  return text.match(NUMBER_RE) ?? [];
-}
-
 /**
- * بصمة الصياغة: النص نفسه وكل رقم مكانه «#».
- * مقارنة بصمتين بتقول إن الصياغة متطابقة والفرق أرقام بس.
- */
-export function wordingSignature(text: string): string {
-  return text.replace(NUMBER_RE, "#").replace(/\s+/g, " ").trim();
-}
-
-export function sameWording(a: string, b: string): boolean {
-  return wordingSignature(a) === wordingSignature(b);
-}
-
-export interface VariantResult {
-  /** النص بعد التبديل، أو النص الأصلي لو مفيش أرقام. */
-  text: string;
-  /** النموذج مقبول؟ */
-  ok: boolean;
-  /** ليه اترفض، لو اترفض. */
-  reason?: "no_numbers" | "unmapped_number" | "wording_changed" | "answer_unresolved";
-  /** الأرقام اللي اتغيرت، للتدقيق. */
-  changed: { from: string; to: string }[];
-}
-
-/**
- * مبدّل رقم واحد: بياخد الرقم (كنص كما هو مطبوع) ويرجّع الرقم الجديد،
- * أو null لو مش عارف يبدّله بأمان. null معناه «شيل السؤال من النموذج ده».
- */
-export type NumberMapper = (value: string, index: number) => string | null;
-
-/**
- * يبني نموذج من سؤال البنك: أرقام بس، وكل حاجة تانية زي ما هي.
+ * نموذج من صف البنك: بيتحسب من مواصفة أرقام متحققة، مش بمعامل على الإجابة.
  *
- * القواعد:
- *  - مفيش أرقام → نفس النص، ok=true، reason='no_numbers'.
- *  - فيه أرقام ومفيش مبدّل → مرفوض (مش بنخمّن).
- *  - مبدّل رجّع null لأي رقم → مرفوض.
- *  - بعد التبديل، الصياغة لازم تكون متطابقة → غير كده مرفوض.
+ * القاعدة: مواصفة بترجّع الإجابة المخزّنة على المتغيرات الأصلية = متحققة.
+ * غير كده السؤال مايتغيّرش خالص وبيتطبع زي ما هو في كل النماذج، والورقة
+ * بتقول السبب.
  */
-export function makeVariant(original: string, mapper?: NumberMapper): VariantResult {
-  const tokens = numericTokens(original);
-  if (tokens.length === 0) {
-    return { text: original, ok: true, reason: "no_numbers", changed: [] };
-  }
-  if (!mapper) {
-    return { text: original, ok: false, reason: "unmapped_number", changed: [] };
-  }
-
-  const changed: { from: string; to: string }[] = [];
-  let index = 0;
-  const text = original.replace(NUMBER_RE, (match) => {
-    const replacement = mapper(match, index);
-    index += 1;
-    if (replacement === null) return match;
-    changed.push({ from: match, to: replacement });
-    return replacement;
-  });
-
-  if (changed.length !== tokens.length) {
-    return { text: original, ok: false, reason: "unmapped_number", changed };
-  }
-  if (!sameWording(original, text)) {
-    return { text: original, ok: false, reason: "wording_changed", changed };
-  }
-  return { text, ok: true, changed };
-}
-
-/** مبدّل جاهز: يضرب كل رقم في معامل ويقرّبه لعدد منازل. */
-export function scaleMapper(factor: number, decimals = 2): NumberMapper {
-  return (value) => {
-    const numeric = Number(toLatinDigits(value).replace(",", "."));
-    if (!Number.isFinite(numeric)) return null;
-    const scaled = numeric * factor;
-    const rounded = Number(scaled.toFixed(decimals));
-    return String(rounded).replace(".", ",");
-  };
-}
-
-/** مبدّل جاهز: يزوّد/ينقّص مقدار ثابت. */
-export function offsetMapper(delta: number, decimals = 2): NumberMapper {
-  return (value) => {
-    const numeric = Number(toLatinDigits(value).replace(",", "."));
-    if (!Number.isFinite(numeric)) return null;
-    return String(Number((numeric + delta).toFixed(decimals))).replace(".", ",");
-  };
-}
-
-export interface VariantPlanRow {
+export interface SpecRowInput {
   id: string;
   question: string;
   answer: string | null;
-  /** معامل التبديل للنموذج ده. */
-  factor: number;
+  options?: unknown;
+  correctIndex?: number | null;
+  spec: NumericSpec | null;
 }
 
-export interface VariantPlanEntry {
+export type SpecRowReason =
+  | "no_spec"
+  | "answer_not_reproduced"
+  | "answer_not_numeric"
+  | "wording_changed"
+  | "unmapped_number";
+
+export interface SpecVariantRow {
   id: string;
+  /** نص السؤال في النموذج ده. */
   text: string;
+  /** الإجابة في النموذج ده. */
   answer: string | null;
-  ok: boolean;
-  reason?: VariantResult["reason"];
+  /** موضع الإجابة الصحيحة بين الاختيارات، لو اتغيّر. */
+  correctIndex: number | null;
+  /** النموذج ده مختلف فعلًا عن الأصل؟ */
+  changed: boolean;
+  /** لو مش مختلف: ليه. */
+  reason?: SpecRowReason;
+}
+
+function tokenMapper(values: { token: string; to: number }[]): NumberMapper {
+  const queue = [...values];
+  let cursor = 0;
+  return (value) => {
+    const next = queue[cursor];
+    cursor += 1;
+    if (!next) return null;
+    if (next.token.trim() !== value.trim()) return null;
+    return String(next.to).replace(".", ",");
+  };
 }
 
 /**
- * يبني نموذج كامل: كل سؤال بيتحوّل بأرقامه، والإجابة بتتحسب بنفس المعامل
- * لو الإجابة رقم. لو الإجابة مش رقم والسؤال فيه أرقام، السؤال بيتشال من
- * النموذج — لأن إجابة مش متأكدين منها أخطر من سؤال ناقص.
+ * يبني صف نموذج واحد. factor=1 معناه الأصل.
+ * مفيش مواصفة متحققة → النص زي ما هو، changed=false، والسبب بيتقال.
  */
-export function buildVariant(rows: VariantPlanRow[], factor: number): VariantPlanEntry[] {
-  return rows.map((row) => {
-    const mapper = scaleMapper(factor);
-    const variant = makeVariant(row.question, mapper);
-    if (!variant.ok) {
-      return { id: row.id, text: row.question, answer: row.answer, ok: false, reason: variant.reason };
-    }
-    if (variant.reason === "no_numbers") {
-      // سؤال مفيهوش أرقام: بيفضل زي ما هو في كل النماذج.
-      return { id: row.id, text: row.question, answer: row.answer, ok: true, reason: "no_numbers" };
-    }
-    const answer = row.answer ?? null;
-    const numericAnswer = answer !== null && numericTokens(answer).length === 1 &&
-      numericTokens(answer)[0].length === answer.replace(/\s/g, "").length;
-    if (answer === null) {
-      return { id: row.id, text: variant.text, answer: null, ok: true };
-    }
-    if (!numericAnswer) {
-      // إجابة نصية لسؤال اتغيرت أرقامه: مش بنخمّن.
-      return { id: row.id, text: row.question, answer, ok: false, reason: "answer_unresolved" };
-    }
-    const mapped = mapper(numericTokens(answer)[0], 0);
-    if (mapped === null) {
-      return { id: row.id, text: row.question, answer, ok: false, reason: "answer_unresolved" };
-    }
-    return { id: row.id, text: variant.text, answer: mapped, ok: true };
-  });
+export function buildSpecVariant(row: SpecRowInput, factor: number): SpecVariantRow {
+  if (!row.spec) {
+    return { id: row.id, text: row.question, answer: row.answer, correctIndex: row.correctIndex ?? null, changed: false, reason: "no_spec" };
+  }
+  const verdict = verifySpec(row.spec, row.answer);
+  if (!verdict.ok) {
+    return {
+      id: row.id,
+      text: row.question,
+      answer: row.answer,
+      correctIndex: row.correctIndex ?? null,
+      changed: false,
+      reason: verdict.reason === "answer_not_numeric" ? "answer_not_numeric" : "answer_not_reproduced",
+    };
+  }
+  if (factor === 1) {
+    return { id: row.id, text: row.question, answer: row.answer, correctIndex: row.correctIndex ?? null, changed: false };
+  }
+
+  const values = variantValues(row.spec, factor);
+  const variant = makeVariant(row.question, tokenMapper(values.givens));
+  if (!variant.ok) {
+    return {
+      id: row.id,
+      text: row.question,
+      answer: row.answer,
+      correctIndex: row.correctIndex ?? null,
+      changed: false,
+      reason: variant.reason === "wording_changed" ? "wording_changed" : "unmapped_number",
+    };
+  }
+
+  // موضع الإجابة: لو الإجابة الجديدة موجودة بين الاختيارات، المؤشر بيتحرك
+  // معاها. ده اللي بيمنع مفتاح بيعلّم الاختيار الغلط.
+  const options = Array.isArray(row.options) ? row.options.map((o) => String(o)) : [];
+  let correctIndex = row.correctIndex ?? null;
+  if (options.length > 0) {
+    const parsedAnswer = parseNumber(values.answer);
+    const found = options.findIndex((option) => {
+      const value = parseNumber(option);
+      return parsedAnswer !== null && value !== null && Math.abs(value - parsedAnswer) < 1e-6;
+    });
+    correctIndex = found >= 0 ? found : correctIndex;
+  }
+
+  return { id: row.id, text: variant.text, answer: values.answer, correctIndex, changed: true };
+}
+
+export interface VariantSet {
+  index: number;
+  factor: number;
+  label: string;
+  rows: SpecVariantRow[];
+  changedCount: number;
+  unchanged: { id: string; reason: SpecRowReason }[];
+}
+
+const VARIANT_LABELS = ["أ", "ب", "ج", "د"];
+
+/** يبني مجموعة نماذج للورقة كلها. النموذج الأول هو الأصل بمعامل 1. */
+export function buildVariantSet(rows: SpecRowInput[], count: number): VariantSet[] {
+  const total = Math.max(1, Math.min(4, count));
+  const sets: VariantSet[] = [];
+  for (let i = 0; i < total; i++) {
+    const factor = i === 0 ? 1 : Number((1 + 0.5 * i).toFixed(2));
+    const built = rows.map((row) => buildSpecVariant(row, factor));
+    sets.push({
+      index: i,
+      factor,
+      label: VARIANT_LABELS[i] ?? String(i + 1),
+      rows: built,
+      changedCount: built.filter((r) => r.changed).length,
+      unchanged: built.filter((r) => !r.changed && r.reason).map((r) => ({ id: r.id, reason: r.reason as SpecRowReason })),
+    });
+  }
+  return sets;
 }

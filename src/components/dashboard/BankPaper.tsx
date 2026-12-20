@@ -25,6 +25,31 @@ interface PaperQuestion {
   source_page: number | null;
 }
 
+interface PaperVariantQuestion {
+  id: string;
+  question: string;
+  answer: string | null;
+  correctIndex: number | null;
+  marks: number;
+  format: string;
+  answer_status: string;
+  source: string | null;
+  source_page: number | null;
+  options: unknown;
+  figures?: { url: string; page: number | null; w: number | null; h: number | null }[];
+  changed: boolean;
+  reason: string | null;
+}
+
+interface PaperVariant {
+  index: number;
+  label: string;
+  factor: number;
+  changedCount: number;
+  unchanged: { id: string; reason: string }[];
+  questions: PaperVariantQuestion[];
+}
+
 interface PaperResponse {
   ok?: boolean;
   error?: string;
@@ -32,6 +57,7 @@ interface PaperResponse {
   count?: number;
   total_marks?: number;
   shortfall?: { message: string; missingQuestions: number; missingMarks: number } | null;
+  variants?: PaperVariant[];
 }
 
 type StageKey = "primary" | "prep" | "secondary";
@@ -75,6 +101,7 @@ export default function BankPaper() {
   const [allowFigures, setAllowFigures] = useState(false);
   const [format, setFormat] = useState("all");
   const [officialOnly, setOfficialOnly] = useState(false);
+  const [variantCount, setVariantCount] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PaperResponse | null>(null);
@@ -95,6 +122,7 @@ export default function BankPaper() {
           allow_figures: allowFigures,
           format: format === "all" ? null : format,
           official_only: officialOnly,
+          variants: variantCount,
         }),
       });
       const data = (await response.json()) as PaperResponse;
@@ -204,6 +232,19 @@ export default function BankPaper() {
           </label>
 
           <label className="block text-sm">
+            <span className="mb-1 block text-slate-600">عدد النماذج</span>
+            <select
+              className="input w-full"
+              value={variantCount}
+              onChange={(event) => setVariantCount(Number(event.target.value))}
+            >
+              {[1, 2, 3, 4].map((n) => (
+                <option key={n} value={n}>{n === 1 ? "نموذج واحد" : `${n} نماذج`}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block text-sm">
             <span className="mb-1 block text-slate-600">الدرجة الكلية</span>
             <input
               className="input w-full"
@@ -298,7 +339,76 @@ export default function BankPaper() {
         </section>
       )}
 
-      {questions.length > 0 && !showAnswers && (
+      {result?.variants && result.variants.length > 1 &&
+        result.variants.map((variant) => (
+          <section key={variant.index} className="print-sheet card space-y-5 p-6">
+            <header className="border-b pb-3">
+              <h2 className="text-lg font-bold">ورقة الأسئلة: {subject} — نموذج {variant.label}</h2>
+              <p className="text-sm text-slate-500">
+                {variant.questions.length} سؤال، {result?.total_marks ?? 0} درجة
+              </p>
+              <p className="text-xs text-slate-500">
+                {variant.changedCount > 0
+                  ? `${variant.changedCount} سؤال اتغيّر فيه الأرقام، والإجابة اتحسبت من العلاقة.`
+                  : "مفيش سؤال اتغيّر في النموذج ده: مفيش مواصفة أرقام متحققة للأسئلة اللي في الورقة."}
+              </p>
+            </header>
+
+            <ol className="space-y-4">
+              {variant.questions.map((question, index) => (
+                <li key={question.id} className="space-y-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-medium leading-7">
+                      <span className="ml-2 text-slate-500">{index + 1})</span>
+                      {question.question}
+                    </p>
+                    <span className="shrink-0 text-xs text-slate-500">({question.marks} درجة)</span>
+                  </div>
+                  {Array.isArray(question.figures) && question.figures.length > 0 && (
+                    <div className="space-y-1 pr-6">
+                      {question.figures.map((figure, figureIndex) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={figureIndex} src={figure.url} alt={`شكل السؤال ${index + 1}`} className="max-w-full" style={{ maxHeight: 260, objectFit: "contain" }} />
+                      ))}
+                    </div>
+                  )}
+                  {Array.isArray(question.options) && question.options.length > 0 && (
+                    <ul className="grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
+                      {(question.options as unknown[]).map((option, optionIndex) => (
+                        <li key={optionIndex}>
+                          {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}) {String(option)}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+
+            <div className="border-t pt-3">
+              <h3 className="mb-2 font-bold">ورقة الإجابة — نموذج {variant.label}</h3>
+              <ol className="space-y-1 text-sm">
+                {variant.questions.map((question, index) => {
+                  const provenance = answerProvenance({
+                    status: question.answer_status,
+                    source: question.source,
+                    sourcePage: question.source_page,
+                  });
+                  return (
+                    <li key={question.id} className="flex flex-wrap items-center gap-2">
+                      <span className="text-slate-500">{index + 1})</span>
+                      <span className="font-medium">{question.answer ?? "لا توجد إجابة محفوظة"}</span>
+                      <span className="text-xs text-slate-500">{provenance.badge}</span>
+                      {question.reason && <span className="text-xs text-rose-600">({question.reason})</span>}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          </section>
+        ))}
+
+      {questions.length > 0 && !showAnswers && !(result?.variants && result.variants.length > 1) && (
         <section className="print-sheet card space-y-5 p-6">
           <header className="border-b pb-3">
             <h2 className="text-lg font-bold">ورقة الأسئلة: {subject}</h2>
