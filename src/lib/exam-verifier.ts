@@ -167,23 +167,152 @@ export async function verifyQuestionSemantically(
 }
 
 /**
- * يفحص مجموعة أسئلة بالتوازي المحدود. بيرجع مصفوفة بنفس الترتيب.
+ * يفحص مجموعة أسئلة في نداءات مجمّعة.
+ *
+ * السبب إن النداء الواحد لكل سؤال مش قابل للتشغيل على الحصة المجانية: الحد
+ * 15 طلب في الدقيقة للموديل الواحد (اتقاس فعليًا)، وأي ورقة فيها 30 سؤال
+ * بتستهلك الحصة كلها لوحدها. التجميع بيقلّل النداءات 6 أضعاف.
+ *
+ * الاستقلال محفوظ: كل سؤال بيتحل لوحده جوه النداء، ومفيش سؤال بيشوف إجابة
+ * سؤال تاني.
+ */
+const BATCH_SIZE = 6;
+
+const BATCH_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    items: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          idx: { type: Type.INTEGER },
+          my_answer: { type: Type.STRING },
+          my_number: { type: Type.NUMBER, nullable: true },
+          printed_number: { type: Type.NUMBER, nullable: true },
+          printed_matches: { type: Type.STRING },
+          note: { type: Type.STRING },
+        },
+        required: ["idx", "my_answer", "printed_matches", "note"],
+      },
+    },
+  },
+  required: ["items"],
+};
+
+function decide(parsed: {
+  my_number?: number | null;
+  printed_number?: number | null;
+  printed_matches?: string;
+  my_answer?: string;
+  note?: string;
+}): VerifyResult {
+  const mine = typeof parsed.my_number === "number" ? parsed.my_number : null;
+  const printed = typeof parsed.printed_number === "number" ? parsed.printed_number : null;
+  let note = (parsed.note ?? "").trim();
+  let verdict: VerifyVerdict;
+
+  if (mine !== null && printed !== null) {
+    const diff = Math.abs(mine - printed);
+    const scale = Math.max(Math.abs(mine), Math.abs(printed), 1e-9);
+    const same = diff / scale <= 0.01;
+    verdict = same ? "agree" : "disagree";
+    if (!same) note = `الفحص المستقل طلع ${mine} والإجابة المطبوعة ${printed}. ${note}`.trim();
+  } else if (parsed.printed_matches === "yes") {
+    verdict = "agree";
+  } else if (parsed.printed_matches === "no") {
+    verdict = "disagree";
+  } else {
+    verdict = "unverifiable";
+  }
+
+  return { verdict, note, solver_answer: (parsed.my_answer ?? "").trim() };
+}
+
+const UNVERIFIABLE = (note: string): VerifyResult => ({ verdict: "unverifiable", note, solver_answer: "" });
+
+async function verifyBatch(
+  questions: VerifiableQuestion[],
+  context: { subject?: string }
+): Promise<VerifyResult[]> {
+  const prompt = [
+    context.subject ? `المادة: ${context.subject}.` : "",
+    "لكل سؤال تحت: حلّه بنفسك الأول، وبعدين قارن بالإجابة المطبوعة بتاعته. متخلطش بين الأسئلة.",
+    ...questions.map(
+      (q, i) => `### سؤال ${i + 1}\nنص السؤال:\n${q.text}\n\nالإجابة المطبوعة:\n${q.answer}`
+    ),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await getClient().models.generateContent({
+        model: verifierModel(),
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        config: {
+          systemInstruction: `${VERIFIER_INSTRUCTIONS}\n\nلو فيه أكتر من سؤال، رجّع {"items":[{idx, my_answer, my_number, printed_number, printed_matches, note}]} بنفس ترتيب الأسئلة، وعدد العناصر يساوي عدد الأسئلة بالظبط.`,
+          responseMimeType: "application/json",
+          responseSchema: BATCH_SCHEMA,
+          temperature: 0.1,
+          maxOutputTokens: 4096,
+        },
+      });
+      const parsed = JSON.parse(response.text ?? "") as { items?: Array<Record<string, unknown>> };
+      const items = parsed.items ?? [];
+      return questions.map((_, i) => {
+        const item = items[i] as Parameters<typeof decide>[0] | undefined;
+        if (!item) return UNVERIFIABLE("الفحص المستقل ما رجعش حكم على السؤال ده.");
+        return decide(item);
+      });
+    } catch (error) {
+      // أخطاء الـSDK بتيجي كأوبجكت مش Error، فـString(error) بيطلع [object Object]
+      // وبيخفي إن السبب 429 — وده اللي خلّى إعادة المحاولة ما بتشتغلش.
+      const message =
+        error instanceof Error ? error.message : (() => { try { return JSON.stringify(error); } catch { return String(error); } })();
+      const rateLimited =
+        message.includes("429") ||
+        message.includes("RESOURCE_EXHAUSTED") ||
+        message.includes("quota");
+      if (rateLimited && attempt < 2) {
+        // الحصة المجانية 15 طلب في الدقيقة: نستنى بدل ما نعلّم كل سؤال «متحققش».
+        await new Promise((resolve) => setTimeout(resolve, 20000));
+        continue;
+      }
+      console.warn(`[exam-verifier] فشل الفحص المستقل: ${message.slice(0, 200)}`);
+      return questions.map(() => UNVERIFIABLE("الفحص المستقل مش اشتغل دلوقتي، فالسؤال ده متحققش."));
+    }
+  }
+  return questions.map(() => UNVERIFIABLE("الفحص المستقل مش اشتغل دلوقتي، فالسؤال ده متحققش."));
+}
+
+/**
+ * يفحص مجموعة أسئلة بالتوازي المحدود، في نداءات مجمّعة. بيرجع مصفوفة بنفس الترتيب.
  */
 export async function verifyQuestionsSemantically(
   questions: VerifiableQuestion[],
   context: { subject?: string; concurrency?: number } = {}
 ): Promise<VerifyResult[]> {
-  const limit = Math.max(1, Math.min(context.concurrency ?? 4, 8));
+  if (questions.length === 0) return [];
+  const chunks: Array<{ start: number; items: VerifiableQuestion[] }> = [];
+  for (let i = 0; i < questions.length; i += BATCH_SIZE) {
+    chunks.push({ start: i, items: questions.slice(i, i + BATCH_SIZE) });
+  }
+
+  const limit = Math.max(1, Math.min(context.concurrency ?? 2, 4));
   const results: VerifyResult[] = new Array(questions.length);
   let next = 0;
 
   async function worker() {
-    while (next < questions.length) {
-      const index = next++;
-      results[index] = await verifyQuestionSemantically(questions[index], { subject: context.subject });
+    while (next < chunks.length) {
+      const chunk = chunks[next++];
+      const verdicts = await verifyBatch(chunk.items, { subject: context.subject });
+      verdicts.forEach((verdict, i) => {
+        results[chunk.start + i] = verdict;
+      });
     }
   }
 
-  await Promise.all(Array.from({ length: Math.min(limit, questions.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(limit, chunks.length) }, worker));
   return results;
 }
