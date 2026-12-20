@@ -366,3 +366,11 @@ The chemistry file was read as 1-based on the first pass and all three rows were
 **Requirement:** every load file declares `"index_base": 0` or `1`, on each row or at the file level, and a loader that finds no base **refuses the file**. `scripts/load-assert.py` enforces it: no base exits 4, a base that makes a label disagree with its index exits 5 and prints the rows, and a file that mixes bases exits 4.
 
 **What the check found on the first run, beyond the file I was loading:** the 1236-row ministry file, at its own 1-based base, has exactly one row where the letter and the index disagree - `moe-2023-answers-obj-model1:p35:q25`, key letter ج with `answer_opt_index` 4. One of the two is wrong and the row is currently in the bank on its letter. It is the only such row in 1236, which is what a check looks like when the file is otherwise sound.
+
+## The figure safety net speaks two languages (23:10, 20 Dec)
+
+`isPrintable` blocks a row that names a figure with no figure attached, using `FIGURE_WORDS`. That list is Arabic and English only. A French row that opens «Dans la figure ci-contre» would pass the net if nothing else stopped it - and French, German, Italian, Spanish and Chinese papers are in the bank.
+
+**Measured, not assumed:** 35 rows in the bank name a figure in a non-Arabic/English word. Every genuine one of them carries `needs_figure: true`, so the flag blocks it and **nothing leaks today** - the net is the second line of defence here, not the first. The three that would look like leaks on a word match alone are false matches: `configuration` contains `figur`, and an English row uses "figuratively".
+
+So the gap is real but latent: it bites the first book whose ingest does not set the flag. Two things to do when it does: add `figure ci-contre`, `la figure`, `le schéma`, `Abbildung`, `Schaubild`, `figura`, `gráfico`, `图中/如下图` to `FIGURE_WORDS`, and match on word boundaries rather than substrings, because `configuration` is why a substring test reports leaks that are not there.
