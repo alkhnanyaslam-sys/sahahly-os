@@ -1,3 +1,13 @@
+## 25 physics rows corrected from published_third_party to held (20 Dec, 17:07)
+
+A sweep of all 474 `physics-aloostaz` rows found 22 whose `correct_index` is null while `answer_status` said `published_third_party`. The key was never captured - 21 of them already carry a figure, so they are figure questions whose key was lost. The quiz generator filters on a numeric key so no student could meet one, but the status itself was a false claim: any consumer trusting the status alone would serve a question with no answer.
+
+All 22 moved to `held` with `hold_reason = key_not_captured`. **Not because the answer was wrong - because there was no answer.** A follow-up query for the same defect outside that prefix found **3 more** under `physics-2026-12-20`, also source ألو أستاذ; those were corrected the same way, so the count is **25**.
+
+Physics by status: published_third_party 1,199 -> **1,174**, held 42 -> **67**. **Servable physics rows with a null key: 3 -> 0.** Snapshots: `/downloads/snapshot-22-nullkey-published-20261220.json` and `/downloads/snapshot-3-more-nullkey-published-20261220.json`.
+
+The same sweep, honestly: my first fragment rules flagged 79 rows and every one I opened was physics notation (`E/c`, `h/νc²`, `10₂`, a single digit). The rule that survived is narrow - an option ending in an opening bracket, a stray space-dot, or unbalanced parentheses - and against it **0 of 474 match**. The 28 broken-option rows are all in `seed-pre-id` (27 `missing`, 1 `held`), already withheld. A rule that flags 79 and finds 0 real defects is measuring notation, not damage.
+
 ## The vault was never broken (20 Dec, 16:39)
 
 `vault write-file` writes into the workspace machine's home; every "file does not exist" check from 14:50 to 16:39 ran `ls` on the tools machine, which has its own `/home/sandbox`. The GitHub token had been sitting at `/home/sandbox/.vault/github-token-alkhnanyaslam-sys-de8dbf/password` since 16:31. The push went through at 16:39 with `http.extraheader`, and main is `af64744`, deployed and serving.
