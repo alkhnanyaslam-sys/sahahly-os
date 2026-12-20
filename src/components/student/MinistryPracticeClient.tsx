@@ -10,6 +10,8 @@ interface PracticeQuestion {
   options: string[];
   stage: string | null;
   year: number | null;
+  /** أشكال السؤال كروابط موقّعة مؤقتة - الشكل جزء من السؤال، مش زينة. */
+  figures?: { url: string }[];
 }
 
 interface Reveal {
@@ -152,6 +154,19 @@ export default function MinistryPracticeClient({
             </span>
           </div>
           <p className="mt-3 text-base font-bold leading-9 text-ink">{current.question}</p>
+          {current.figures && current.figures.length > 0 ? (
+            <div className="mt-3 space-y-2">
+              {current.figures.map((figure, figureIndex) => (
+                <img
+                  key={figureIndex}
+                  src={figure.url}
+                  alt={`شكل السؤال ${toArabicDigits(index + 1)}`}
+                  className="w-full rounded-control border border-line bg-white"
+                  style={{ objectFit: "contain" }}
+                />
+              ))}
+            </div>
+          ) : null}
           {current.options.length > 0 ? (
             <ol className="mt-3 space-y-1 text-sm leading-8 text-ink-soft">
               {current.options.map((option, position) => (

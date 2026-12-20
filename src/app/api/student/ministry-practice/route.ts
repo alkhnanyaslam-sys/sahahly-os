@@ -81,19 +81,56 @@ export async function GET(request: Request) {
 
   if (error) return Response.json({ error: "مقدرناش نجيب الأسئلة دلوقتي." }, { status: 500 });
 
-  const questions = ((data ?? []) as { id: string; subject: string; question: string; options: unknown; stage: string | null; year: number | null; figures: unknown }[])
-    // الشرط اللي مينفعش يتشال: السؤال اللي بيعتمد على رسم ولازم الطالب يشوفه،
-    // ومفيش صورة مرفوعة معاه، مايتعرضش هنا. الصف نفسه مش موقوف؛ بس مكانه مش هنا.
+  // الشرط اللي مينفعش يتشال: السؤال اللي بيعتمد على رسم ولازم الطالب يشوفه،
+  // ومفيش صورة مرفوعة معاه، مايتعرضش هنا. الصف نفسه مش موقوف؛ بس مكانه مش هنا.
+  const withFigures = ((data ?? []) as { id: string; subject: string; question: string; options: unknown; stage: string | null; year: number | null; figures: unknown }[])
     .filter((row) => Array.isArray(row.figures) && row.figures.length > 0)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 10);
+
+  // الشكل جزء من السؤال: بنوقّع مساراته هنا زي ورقة المدرس بالحرف. النسخة اللي
+  // قبل دي كانت بتختار الصفوف اللي معاها شكل وترجّع السؤال بلا الشكل، فالطالب
+  // بيقرا سؤال عن رسم مش شايفه — والتعليق اللي فوق كان بيقول الصح والكود بيعمل
+  // العكس. الاتنين اتصلحوا مع بعض.
+  const paths = new Set<string>();
+  for (const row of withFigures) {
+    for (const figure of row.figures as { path?: string }[]) {
+      if (figure?.path) paths.add(figure.path);
+    }
+  }
+  const signed = new Map<string, string>();
+  if (paths.size > 0) {
+    const { data: urls } = await admin.storage
+      .from("question-figures")
+      .createSignedUrls([...paths], 3600);
+    const storageBase = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}/storage/v1`;
+    for (const item of urls ?? []) {
+      // supabase-js بيرجّع signedURL (بحروف كبيرة) ومسار نسبي، مش رابط كامل.
+      const raw = (item as { signedURL?: string; signedUrl?: string }).signedURL ?? item.signedUrl;
+      if (item.path && raw) {
+        signed.set(item.path, raw.startsWith("http") ? raw : `${storageBase}${raw}`);
+      }
+    }
+  }
+
+  // صف شكلُه مش موجود في المخزن مكانه مش هنا: السؤال بيتشال، مش بيتعرض ناقص.
+  const questions = withFigures
     .map((row) => ({
+      row,
+      figures: (row.figures as { path?: string }[])
+        .map((figure) => (figure?.path ? signed.get(figure.path) ?? null : null))
+        .filter((url): url is string => Boolean(url))
+        .map((url) => ({ url })),
+    }))
+    .filter((item) => item.figures.length > 0)
+    .map(({ row, figures }) => ({
       id: row.id,
       question: row.question,
       options: optionsOf(row.options),
       stage: row.stage,
       year: row.year,
-    }))
-    .sort(() => Math.random() - 0.5)
-    .slice(0, 10);
+      figures,
+    }));
 
   return Response.json({ questions });
 }
