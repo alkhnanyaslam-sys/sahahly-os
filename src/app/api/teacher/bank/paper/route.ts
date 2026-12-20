@@ -2,6 +2,7 @@ import { buildVariantSet } from "@/lib/paper-variants";
 import { contentLanguageOf } from "@/lib/student-track";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
+import { hiddenSourceBooks, inList } from "@/lib/source-books";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
 import {
@@ -300,6 +301,7 @@ async function readPool(
 ): Promise<BankQuestion[]> {
   const PAGE = 500;
   const MAX_ROWS = 5000;
+  const hidden = await hiddenSourceBooks(admin);
   let rows: BankQuestion[] = [];
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     let page = admin
@@ -325,6 +327,7 @@ async function readPool(
       .or("row_state.is.null,row_state.neq.rejected")
       // التكرار: الجيل بياخد النسخة المفضّلة بس، والنسخة التانية تفضل في السجل.
       .or("preferred.is.null,preferred.eq.true")
+      .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null")
       // لغة الورقة = لغة المادة: البنك فيه كمان الطبعات الإنجليزية لنفس
       // الامتحانات، وسؤال إنجليزي في ورقة عربية بيبان للمدرس كأنه غلط. الصفوف
       // القديمة مالهاش لغة مسجّلة (null) فبتفضل داخلة. الفلتر ده كان مثبّت على

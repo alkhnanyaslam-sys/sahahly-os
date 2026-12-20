@@ -2,6 +2,7 @@ import { firstZodError } from "@/lib/validation";
 import { allowRequest } from "@/lib/rate-limit";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
+import { hiddenSourceBooks, inList } from "@/lib/source-books";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { generateQuizQuestions, QUESTION_FORMATS, type QuestionFormat } from "@/lib/gemini";
 import { verifyQuizQuestions } from "@/lib/quiz-verify";
@@ -171,6 +172,7 @@ export async function POST(request: Request) {
       .maybeSingle<{ language: string | null }>();
     const subjectLanguage = subjectRow?.language ?? null;
 
+    const hiddenBooks = await hiddenSourceBooks(admin);
     const pool = await admin
       .from("question_bank")
       .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state")
@@ -182,6 +184,7 @@ export async function POST(request: Request) {
       .not("key_multi", "is", true)
       // التكرار: الكويز بياخد النسخة المفضّلة بس، والنسخة التانية تفضل في السجل.
       .or("preferred.is.null,preferred.eq.true")
+      .or(hiddenBooks.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hiddenBooks)}` : "source_book.not.is.null,source_book.is.null")
       // لغة المادة هي اللي بتحكم، مش العربي دايمًا: ورقة إنجليزي بتتجمّع من
       // صفوف إنجليزي، ولو فلترنا عربي على كل مادة بيبقى الإنجليزي صفر.
       .or(subjectLanguage ? `language.is.null,language.eq.${subjectLanguage}` : "language.not.is.null,language.is.null")

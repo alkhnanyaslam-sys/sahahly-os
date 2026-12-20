@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
+import { hiddenSourceBooks, inList } from "@/lib/source-books";
 
 /**
  * مسار الطالب (شعبة): علمي علوم، علمي رياضة، أدبي، أزهر.
@@ -76,6 +77,7 @@ export async function printableCountsBySubject(): Promise<Map<string, SubjectCou
     current[key] += 1;
     counts.set(mapKey, current);
   };
+  const hidden = await hiddenSourceBooks(admin);
   const pageSize = 1000;
   const columns =
     "subject, language, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts, answer_confirmed, row_state";
@@ -91,6 +93,7 @@ export async function printableCountsBySubject(): Promise<Map<string, SubjectCou
       // أعلى من رقم شاشة المدرس بـ47 سؤال، والطالب بيفتكر إن عنده أكتر.
       .eq("figure_quarantined", false)
       .not("key_multi", "is", true)
+      .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null")
       .range(from, from + pageSize - 1);
     if (error || !data || data.length === 0) break;
     for (const row of data as unknown as (BankQuestion & { subject: string | null; language: string | null })[]) {
