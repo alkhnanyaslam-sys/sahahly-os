@@ -79,3 +79,9 @@ The first version of `scripts/load-figures.py` fetched 2,000 of 6,087 rows and r
 The same holds for a lookup that succeeds against the wrong object: `paper_ref = m4/q12` found the 2025 row, saw a figure, and would have reported "already done" while the 2026 row the crop was cut for stayed empty. A confident answer about something else is as wrong as no answer.
 
 **Both were re-checked through the resolver that will do the loading** - nine row-less verdicts, all still absent - so the conclusion and the tool now agree by construction rather than by coincidence.
+
+## 14. Every figure this pipeline writes carries a page and a `-recut` path
+
+`2026-physics-figures/2026-m5-q35.png` had no `page` and no `-recut` in its path. Both are tells: the method that cuts a figure records the printed page and names the file `-recut`, so a figure without either came from the earlier 330 dpi pass, before the method. That one was a text crop of a question whose options are four printed expressions with no drawing above the table, and it was withdrawn.
+
+**A figure without a page is suspect until a page is found for it.** The row still served, because nothing checks that a figure came from the current method - so the check is a human one, and this note is what it looks like.
