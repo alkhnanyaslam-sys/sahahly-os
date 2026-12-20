@@ -1,3 +1,16 @@
+## Deploys are capped: 100 API deployments per account per day (20 Dec, 17:24)
+
+**The limit, read from Vercel's own refusal:** `402 payment_required, api-deployments-free-per-day, limit {total 100, remaining 0, reset 1797866616927}` - reset **2026-12-21T15:23:36Z, 17:23 EET tomorrow**. Until then nothing can be deployed; the live site stays on `04d0c69`.
+
+**My "the cap is not supported" was wrong, and the way it was wrong matters:** I counted **66 deployments created today for this project** and compared it with 100. **The cap is account-wide and counts API deployments; the query was per-project.** The scope of the query was narrower than the scope of the claim - the same fault as the 1,000-row page cap and the 331 batch label.
+
+**Two rules from it:**
+
+1. **Batch the deploys.** Push freely, deploy once. A hundred a day sounds ample until eight commits go up in ninety minutes. The queue does not need a deployment to be reviewable; it needs one to be live.
+2. **"No deployment and no error" is not evidence the pipeline works.** No deployment was created for `ea1d948`, `bdda08c`, `5d6e82b` or `7bdd63b`, and no ERROR either. **From this side a spent cap and a broken webhook look identical.** So the daily check is not "did a deployment appear" but **"is the deployed commit the one I pushed"** - because tomorrow's first deployment will be the reset, not the push.
+
+**Consequence tonight: the printable gate is not live and cannot be until tomorrow evening.** Nothing student-visible is queued behind it - everything after `04d0c69` is the gate and bookkeeping - and the protection is the holds.
+
 ## The five Emtehan stem crops arrived and the rows are printable (20 Dec, 17:21)
 
 **q8, q45, q34p1, q34p2, q34p3 returned from `stem_figure_missing` to `published_third_party`**, each carrying two crops (option set and stem) uploaded to `question-figures/emtehan-figures/` with sha256 and dimensions. **Five rows moving, not a general refresh.**
