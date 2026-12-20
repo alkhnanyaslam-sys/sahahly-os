@@ -1,3 +1,22 @@
+## 113 biology and chemistry rows held for a missing figure (20 Dec, 17:14)
+
+The same correction as the physics 40, for the same reason: a row whose status says servable and whose question needs a figure it does not have is making a false statement. **Biology 67 and chemistry 46, all `needs_figure = true`, no figure attached, status servable.** All 113 moved to `held` with `hold_reason = figure_missing`. Snapshot: `/downloads/snapshot-113-figure-missing-hold-20261220.json`.
+
+| subject | rows | servable | held |
+|---|---|---|---|
+| biology | 563 | 424 (was 491) | 139 |
+| chemistry | 1,009 | 851 (was 897) | 157 |
+| physics | 1,604 | 1,474 | 109 |
+
+**Servable rows anywhere in the bank that need a figure and have none: 113 -> 0.** They return one at a time as crops arrive.
+
+## Three numbers and a vocabulary that get misread, written down so they stop being misread
+
+**1. `row_state` has exactly four values in this bank: `null` (6,326), `ready` (104), `rejected` (22), `waiting_confirmation` (4).** There is no `printed` and no `needs_figure` value. An agent reasoning about "rows still in `row_state printed`" is reasoning about a state in its own files, not in the database - the two vocabularies are not shared, and a state name that exists on one side only will be mistaken for a fact about the other.
+
+**2. A batch label is not a population.** Chemistry's Emtehan rows are 623 in the bank; 331 is one batch label (`chem-emtehan-tranche01-2026-12-20`), not the total. Reading the label as the total made a 42-row gap look like 292. Same fault as the 1,000-row page cap, in a different column: **count the population, not the slice.**
+
+**3. Chemistry holds 1,009 rows, 897 servable by status, and 549 printable.** The site shows the printable count. `isPrintable` is stricter than `answer_status`: it also wants a model answer or parts, a key inside the option range, no missing figure, no blocking row state, and no unconfirmed answer. **Two true numbers meaning different things; 897 beside 549 is not a contradiction.**
 ## 40 servable rows held because the figure was never attached, and m8 q42 loaded (20 Dec, 17:11)
 
 Two writes, both status corrections rather than content changes.
