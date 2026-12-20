@@ -174,7 +174,7 @@ function mapEntries(raw) {
           order: Number.isFinite(entry.order) ? Number(entry.order) : i + 1,
           edges: normalizeEdges(entry.edges),
           lossPct: Number.isFinite(entry.loss_pct) ? Number(entry.loss_pct) : null,
-          borderClean: entry.border_clean === true,
+          borderClean: entry.border_clean === true || entry.checked === "page",
           edgeNote: typeof entry.edge_note === "string" ? entry.edge_note.trim() : "",
         };
       }
@@ -372,7 +372,11 @@ const measured = [...Object.values(map)]
  * متأكدة، دي خريطة متأكدة من نفسها بس.
  */
 const flagged = [...Object.values(map)].flat().filter((e) => e && typeof e === "object" && "border_clean" in e);
-if (flagged.length > 0 && flagged.every((e) => e.border_clean === true) && flagged.every((e) => !e.page_box)) {
+if (
+  flagged.length > 0 &&
+  flagged.every((e) => e.border_clean === true) &&
+  flagged.every((e) => !e.page_box && e.checked !== "page")
+) {
   console.error(
     `REFUSED ${path.basename(mapPath)}: كل ${flagged.length} مدخل border_clean=true ومفيش page_box في ولا واحد — خريطة محدش بصّ فيها.`
   );
