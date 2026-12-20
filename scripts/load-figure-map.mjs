@@ -341,8 +341,20 @@ const results = rows.map((row) => ({ row, verdict: decide(row) }));
 const measured = [...Object.values(map)]
   .flat()
   .map((e) => (e && typeof e === "object" ? e : null))
-  .filter((e) => e && Array.isArray(e.edges));
-if (measured.length > 0 && measured.every((e) => e.edges.every((n) => Number(n) === 0))) {
+  .filter((e) => e && normalizeEdges(e.edges));
+/**
+ * الحارس التاني: خريطة كل مدخلاتها `border_clean: true` ومفيش فيها `page_box`
+ * ولا مرة = خريطة محدش بصّ فيها على حاجة. خريطة مبتفشلش في ولا صف مش خريطة
+ * متأكدة، دي خريطة متأكدة من نفسها بس.
+ */
+const flagged = [...Object.values(map)].flat().filter((e) => e && typeof e === "object" && "border_clean" in e);
+if (flagged.length > 0 && flagged.every((e) => e.border_clean === true) && flagged.every((e) => !e.page_box)) {
+  console.error(
+    `REFUSED ${path.basename(mapPath)}: كل ${flagged.length} مدخل border_clean=true ومفيش page_box في ولا واحد — خريطة محدش بصّ فيها.`
+  );
+  process.exit(1);
+}
+if (measured.length > 0 && measured.every((e) => normalizeEdges(e.edges).every((n) => Number(n) === 0))) {
   console.error(
     `REFUSED ${path.basename(mapPath)}: كل ${measured.length} مدخل قاس صفر على كل حافة — قياس بايظ مش خريطة نظيفة.`
   );
