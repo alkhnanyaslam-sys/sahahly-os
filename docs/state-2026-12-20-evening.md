@@ -357,3 +357,18 @@ The rule that found it: a row that cannot print is a row that was not loaded.
 **التفوق figures batch 1: 16 of 16 uploaded, 16 rows printable.** `figure_description` corrected on q17 from six shapes to four (the worklist overcounted; the page has four), q06/q18 marked as option-artwork figures, q22 marked as no-numerals, q09's arrowhead-at-edge noted as a near-miss.
 
 **Bank 7,712 rows, 6,466 printable.**
+
+## 21:20 — the two truncated multi-answer cells
+
+The ministry agent's seventh and sixth multi-answer rows were in the bank, and both had been narrowed to one letter by the load:
+
+- `p19:q24` held `key_letter` **B** with `key_multi` false and `check_status` `verified_key_defective`; the ingest carries **B-C**. It was serving a single-choice question whose printed key takes two letters.
+- `p26:q31` held `key_letter` **null**, `correct_index` 0, `key_multi` null, no status; the ingest carries **A-B**. It was serving option A with no flag at all.
+
+Both now carry the printed cell in `key_letter` and `key_cell_text` (`B,C`, `A,B`), `key_multi` true, and the before-state in `text_before_repair`.
+
+**All seven multi-answer rows now carry `check_status: multi_answer` and a `hold_reason` naming why**: the printed cell takes more than one letter and a single-choice surface cannot take it. Held on purpose, reversible when a multi-select surface exists.
+
+**Printable bank 6,466 -> 6,464. A count that drops by two when a defect is corrected is the count working.**
+
+**Three instances of one shape tonight:** 122 rows counted as unsourced when every one was fully sourced (column names did not match the load's), two two-letter cells counted as one-letter rows, and figure descriptions counted as figure names. **A count of what is missing is only as good as the mapping underneath it.**
