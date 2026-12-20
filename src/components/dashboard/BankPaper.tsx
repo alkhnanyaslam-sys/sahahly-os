@@ -33,6 +33,14 @@ interface PaperResponse {
   shortfall?: { message: string; missingQuestions: number; missingMarks: number } | null;
 }
 
+type StageKey = "primary" | "prep" | "secondary";
+
+const STAGES: { key: StageKey; label: string }[] = [
+  { key: "primary", label: "المرحلة الابتدائية" },
+  { key: "prep", label: "المرحلة الإعدادية" },
+  { key: "secondary", label: "المرحلة الثانوية" },
+];
+
 /** حروف الاختيارات زي ما بتتطبع: أ ب ج د (مش أ ؤ إ ئ). */
 const ARABIC_LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];
 
@@ -58,6 +66,7 @@ const SUBJECTS = [
  * ورقة الإجابة فيها وسم لكل إجابة: رسمية ولا مستخرجة.
  */
 export default function BankPaper() {
+  const [stage, setStage] = useState<StageKey>("secondary");
   const [subject, setSubject] = useState(SUBJECTS[0]);
   const [lessonKey, setLessonKey] = useState("");
   const [count, setCount] = useState(10);
@@ -109,8 +118,51 @@ export default function BankPaper() {
     questions.map((question) => ({ answer_status: question.answer_status }))
   );
 
+  const stageSelector = (
+    <section className="card no-print space-y-3 p-5">
+      <span className="block text-sm text-slate-600">المرحلة</span>
+      <div className="flex flex-wrap gap-2">
+        {STAGES.map((item) => {
+          const active = stage === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setStage(item.key)}
+              className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
+                active
+                  ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                  : "border-slate-300 text-slate-600 hover:border-slate-400"
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+
+  // ابتدائي وإعدادي لسه مش في المنصة: بنقولها بالنص بدل ما نسيب اختيار فاضي
+  // يبان كأنه بايظ. الحالة دي مقصودة، مش نتيجة فاضية.
+  if (stage !== "secondary") {
+    return (
+      <div className="space-y-6">
+        {stageSelector}
+        <section className="card space-y-2 p-8 text-center">
+          <p className="text-lg font-semibold">جاري الإضافة في المنصة</p>
+          <p className="text-sm text-slate-600">
+            أسئلة {stage === "primary" ? "المرحلة الابتدائية" : "المرحلة الإعدادية"} لسه بتتضاف.
+            الورقة دلوقتي بتتجمّع من أسئلة المرحلة الثانوية بس.
+          </p>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      {stageSelector}
       <section className="card no-print space-y-4 p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block text-sm">
