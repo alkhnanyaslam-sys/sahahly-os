@@ -71,3 +71,12 @@ The `m4-2025-ledger` holds 20 crops keyed on `2025-physics:m4:qN`, but **not one
 | m4 | q7 | `77d1d164-4f0e-4717-90d1-9edde1b80cb3` |
 
 Thirty-five in m3, four in m4. They are a cutting job, not a load: the figures do not exist yet.
+
+## m1 is 42 of 44, and the two are not the same kind of gap
+
+Measured 20 Dec 17:09 against the bank: **`2026-physics:m1` holds 42 numbers, and q18 and q34 have no row under any id.** They are outside the m3-m9 batch that was closed tonight and are recorded here so the next agent finds them in the record rather than rediscovering them.
+
+- **m1 q18** - no row, no hold, no crop. Unexplained: nothing in the batch's files mentions it.
+- **m1 q34** - no row, no hold, no crop. Same.
+
+Two numbers in one paper is the kind of gap that gets found three times. Neither is built, and neither should be built from a guess: the m1 paper has to be read the way m6 q34 was.
