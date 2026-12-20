@@ -38,6 +38,7 @@ const apply = args.includes("--apply");
 
 type Counts = {
   printable: number;
+  rowsInTable: number;
   studentCounter: number;
   paperPool: number;
   lessons: number;
@@ -83,6 +84,9 @@ async function serving(book: string): Promise<boolean | null> {
 async function count(book: string): Promise<Counts> {
   const rows = await poolRows(book);
   const on = (await serving(book)) !== false;
+  // لما الكتاب يتقفل، صفوفه بتفضل في الجدول وبتختفي من الاستعلام (source_books.serving).
+  // فالرقم اللي بيتقاس هو اللي بيتخدم، مش اللي في الجدول - وإلا الاختبار بيعدّي وهو مش شايف حاجة.
+  const rowsInTable = rows.length;
   // عدّاد الطالب: isPrintable بترفض الأسئلة اللي فيها شكل لأن الكويز مش بيرسم شكل.
   const studentCounter = on
     ? rows.filter((row) => isPrintable(row as never, false).ok).length
@@ -96,7 +100,8 @@ async function count(book: string): Promise<Counts> {
     .eq("source_book", book);
   if (lessonError) throw new Error(`student_lessons: ${lessonError.message}`);
   return {
-    printable: rows.length,
+    printable: on ? rows.length : 0,
+    rowsInTable,
     studentCounter,
     paperPool,
     lessons: lessonCount ?? 0,
@@ -106,6 +111,7 @@ async function count(book: string): Promise<Counts> {
 function same(a: Counts, b: Counts): boolean {
   return (
     a.printable === b.printable &&
+    a.rowsInTable === b.rowsInTable &&
     a.studentCounter === b.studentCounter &&
     a.paperPool === b.paperPool &&
     a.lessons === b.lessons
@@ -114,7 +120,9 @@ function same(a: Counts, b: Counts): boolean {
 
 function show(label: string, c: Counts) {
   console.log(
-    `${label.padEnd(22)} printable ${String(c.printable).padStart(5)} | student ${String(
+    `${label.padEnd(22)} served ${String(c.printable).padStart(5)} | in table ${String(
+      c.rowsInTable
+    ).padStart(5)} | student ${String(
       c.studentCounter
     ).padStart(5)} | paper ${String(c.paperPool).padStart(5)} | lessons ${c.lessons}`
   );
