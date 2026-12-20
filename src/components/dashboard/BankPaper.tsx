@@ -529,7 +529,19 @@ export default function BankPaper() {
                             const latexOptions = Array.isArray(question.options_latex)
                               ? (question.options_latex as unknown[])
                               : null;
-                            const latexOption = latexOptions?.[optionIndex];
+                            // النسخة الرياضية بتتحط للاختيار كله أو لأ. صف فيه
+                            // اختيارين بLaTeX واتنين لأ بيطلع أسوأ من النص العادي:
+                            // اللي بLaTeX بيفقد الرموز السفلية (λₑ بتبقى λe)
+                            // واللي جنبه بيتقلب في السطر العربي. المقيس على
+                            // 2026-physics:m3:q43 في PDF مطبوع: الاختيار د طلع
+                            // معادلة مقلوبة، والنص العادي كان سليم.
+                            const allLatex = Array.isArray(question.options)
+                              && (question.options as unknown[]).length > 0
+                              && (question.options as unknown[]).every((_, i) => {
+                                const v = latexOptions?.[i];
+                                return typeof v === "string" && v.trim().length > 0;
+                              });
+                            const latexOption = allLatex ? latexOptions?.[optionIndex] : null;
                             return typeof latexOption === "string" && latexOption.trim()
                               ? <MathText text={latexOption} />
                               : bidiText(String(option));
