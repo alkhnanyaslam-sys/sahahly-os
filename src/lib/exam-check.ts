@@ -18,7 +18,12 @@ export type CheckStatus = "ok" | "mismatch" | "unchecked" | "conceptual";
  * فاحصًا مستقلًا (exam-verifier) حل السؤال من نفسه وطابق الإجابة المطبوعة.
  * بتتضاف هنا عشان التعريف يبقى واحد في المشروع، مش نسخة في كل ملف.
  */
-export type ExamQuestionStatus = CheckStatus | "verified";
+export type ExamQuestionStatus =
+  | "ok"
+  | "verified"
+  | "unchecked"
+  | "needs_review"
+  | "conceptual";
 
 export interface QuestionCheck {
   status: CheckStatus;
