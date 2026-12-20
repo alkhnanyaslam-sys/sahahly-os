@@ -217,6 +217,30 @@ function decide(row) {
     };
   }
   const resolved = mapped.map((name) => ({ name, ...resolveFigure(name) }));
+  // فحص شكل الصورة نفسها: شريط 2000x180 (تذييل صفحة) بيعدّي أي فحص حواف
+  // بامتياز، ومش شكل خالص. النسبة والمساحة بيكشفوه من غير أي حكم على المحتوى.
+  const slivers = [];
+  for (const r of resolved.filter((x) => x.path)) {
+    const size = pngSize(fs.readFileSync(r.path));
+    if (!size) continue;
+    // الحد اللي بيفرّق: الشريط (تذييل 2000x180) قصير بالبكسل في البعد الأصغر،
+    // والمخطط العريض الشرعي (4476x771) لأ. النسبة لوحدها كانت بترفض 3 قصص
+    // سليمة في الأحياء، فالبعد الأصغر هو المقياس.
+    const minSide = Math.min(size.w, size.h);
+    if (minSide < 250 || size.w * size.h < 20000) {
+      slivers.push(`${r.name} (${size.w}x${size.h})`);
+    }
+  }
+  if (slivers.length > 0) {
+    return {
+      attach: null,
+      needs_figure: true,
+      quarantined: false,
+      note: `قص مش شكل: ${slivers.join(", ")}`,
+      printable: false,
+      unresolved: slivers.map((x) => `شريط مش شكل: ${x}`),
+    };
+  }
   const missing = resolved
     .filter((r) => !r.path)
     .map((r) => (r.md5Mismatch ? `${r.name}: ${r.md5Mismatch}` : r.ambiguous ? `${r.name} (أكتر من مطابقة: ${r.ambiguous.join(", ")})` : r.name));

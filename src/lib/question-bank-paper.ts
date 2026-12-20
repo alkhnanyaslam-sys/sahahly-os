@@ -16,6 +16,7 @@
 export interface BankQuestion {
   answer_confirmed?: boolean | null;
   row_state?: string | null;
+  carries_question?: boolean | null;
   duplicate_group?: string | null;
   preferred?: boolean | null;
   id: string;

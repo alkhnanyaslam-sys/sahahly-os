@@ -28,6 +28,7 @@ interface PaperQuestion {
   lesson_key: string | null;
   has_figure: boolean;
   figures?: { url: string; page: number | null; w: number | null; h: number | null }[];
+  carries_question?: boolean | null;
   answer_status: string;
   check_status?: string | null;
   source: string | null;
@@ -53,6 +54,7 @@ interface PaperVariantQuestion {
   options_latex?: unknown;
   parts?: { n?: number; stem?: string; stem_latex?: string | null; answer?: string }[] | null;
   figures?: { url: string; page: number | null; w: number | null; h: number | null }[];
+  carries_question?: boolean | null;
   changed: boolean;
   reason: string | null;
 }
@@ -499,10 +501,12 @@ export default function BankPaper() {
                           {bidiText(question.passage)}
                         </div>
                       )}
-                      <p className="font-medium leading-7">
-                        <span className="ml-2 text-slate-500">{index + 1})</span>
-                        {question.stem_latex ? <MathText text={question.stem_latex} /> : bidiText(question.question)}
-                      </p>
+                      {question.carries_question !== true && (
+                        <p className="font-medium leading-7">
+                          <span className="ml-2 text-slate-500">{index + 1})</span>
+                          {question.stem_latex ? <MathText text={question.stem_latex} /> : bidiText(question.question)}
+                        </p>
+                      )}
                     </div>
                     <span className="shrink-0 text-xs text-slate-500">({question.marks} درجة)</span>
                   </div>
@@ -514,7 +518,7 @@ export default function BankPaper() {
                       ))}
                     </div>
                   )}
-                  {Array.isArray(question.options) && question.options.length > 0 && (
+                  {question.carries_question !== true && Array.isArray(question.options) && question.options.length > 0 && (
                     <ul className="grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
                       {(question.options as unknown[]).map((option, optionIndex) => (
                         <li key={optionIndex}>
@@ -584,11 +588,11 @@ export default function BankPaper() {
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-medium leading-7">
                     <span className="ml-2 text-slate-500">{index + 1})</span>
-                    {question.stem_latex ? <MathText text={question.stem_latex} /> : bidiText(question.question)}
+                    {question.carries_question === true ? null : question.stem_latex ? <MathText text={question.stem_latex} /> : bidiText(question.question)}
                   </p>
                   <span className="shrink-0 text-xs text-slate-500">({question.marks} درجة)</span>
                 </div>
-                {Array.isArray(question.parts) && question.parts.length > 0 && (
+                {question.carries_question !== true && Array.isArray(question.parts) && question.parts.length > 0 && (
                   <ol className="mt-1 space-y-2 pr-6">
                     {question.parts.map((part, partIndex) => (
                       <li key={partIndex} className="leading-7">
@@ -612,7 +616,7 @@ export default function BankPaper() {
                     ))}
                   </div>
                 )}
-                {Array.isArray(question.options) && question.options.length > 0 && (
+                {question.carries_question !== true && Array.isArray(question.options) && question.options.length > 0 && (
                   <ul className="grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
                     {(question.options as unknown[]).map((option, optionIndex) => {
                       // الاختيار اللي ليه نسخة LaTeX بيتطبع بيها: النص الخام فيه
