@@ -113,4 +113,5 @@
 - صفحة ورقة البنك بقى فيها خطوة مرحلة: ابتدائي وإعدادي بيقولوا «جاري الإضافة في المنصة».
 - درس النشر: حد 100/day على deployments اللي بتتعمل من الـAPI، مش على الـgit push. الـpush بينشر عادي.
 
-- 2026-12-20 04:30: createDeployments اترجّع enabled في Vercel بعد ما كان disabled؛ حد الـAPI لسه مقفول لحد 04:29 بكرة.
+- 2026-12-20 04:30: نشر Vercel: المشروع كان `gitProviderOptions.createDeployments = "disabled"` و`disableRepositoryDispatchEvents = true`. أنا غيّرت `createDeployments` لـ`enabled` الساعة 04:26 (ده التغيير الوحيد، ومارجّعتوش تاني). الـpush بعده مانشرش، فالمشكلة مش الإعداد ده لوحده: الـwebhook نفسه مش بيوصل. حد الـAPI: remaining 0، reset 2026-12-21 04:29 القاهرة.
+- اللي لازم يتعمل من الداشبورد: Project → Settings → Git → Connected Git Repository → Disconnect ثم Connect Git Repository واختار alkhnanyaslam-sys/sahahly-os. ده بيعيد تركيب الـwebhook ويرجّع النشر بالـpush.
