@@ -374,3 +374,13 @@ The chemistry file was read as 1-based on the first pass and all three rows were
 **Measured, not assumed:** 35 rows in the bank name a figure in a non-Arabic/English word. Every genuine one of them carries `needs_figure: true`, so the flag blocks it and **nothing leaks today** - the net is the second line of defence here, not the first. The three that would look like leaks on a word match alone are false matches: `configuration` contains `figur`, and an English row uses "figuratively".
 
 So the gap is real but latent: it bites the first book whose ingest does not set the flag. Two things to do when it does: add `figure ci-contre`, `la figure`, `le schéma`, `Abbildung`, `Schaubild`, `figura`, `gráfico`, `图中/如下图` to `FIGURE_WORDS`, and match on word boundaries rather than substrings, because `configuration` is why a substring test reports leaks that are not there.
+
+## A load's result is its affected count, not its exit status (23:40, 20 Dec)
+
+Eight chemistry rows arrived as corrected full rows with new ids, and the insert ran `on conflict do nothing` against a table whose `question_hash` is unique. The corrected rows carried byte-identical stems to the rows they replaced - the correction changed the question number, not a character of text - so every one of the eight hit the unique index and was silently skipped. The statement returned no error, the load reported success, and the bank did not move by a single row.
+
+That is worse than a failed load, because a failure is visible and this is not: the next person builds on a bank they believe is eight rows larger.
+
+**Requirement:** a load's result is the rows the statement actually affected, and a load whose affected count differs from the rows it delivered is a failure that names the rows. `scripts/load-assert.py --affected <file>` takes the ids a `RETURNING` clause produced and exits 6 on any mismatch, printing both directions - delivered but not affected, and affected but never delivered. A count alone is not enough: a count tells you the size of the hole, the ids tell you where it is.
+
+**What to do with a renumber, since the index is correct and stays:** a row whose question number is wrong is the same question under a new identity, so the id is renamed in place (`bank_row_id` moves, `audit_note` records the id it came from) rather than a replacement row being inserted beside it. Literal pairs would need the unique index gone, and a bank that can hold the same question twice under two numbers is a worse bank than one that renames.

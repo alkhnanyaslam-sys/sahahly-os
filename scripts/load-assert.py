@@ -7,12 +7,22 @@ book that repeats a stem ("أي العبارات الآتية صحيحة؟") del
 landed 108; the insert was rejected and nothing in the load report noticed,
 because the report counted rows delivered, not rows present afterwards.
 
+The second failure this exists for, found later the same night: an insert that
+reported success and changed nothing. The statement carried
+`on conflict do nothing`, the unique index on question_hash swallowed eight
+rows, no error was raised, and the load "succeeded" while the bank did not
+move. So a load's result is the number of rows the statement affected, never
+its exit status, and a load whose affected count differs from the rows it
+delivered is a failure that names the rows.
+
 Usage:
   python3 scripts/load-assert.py --file /downloads/part-l2.jsonl
   python3 scripts/load-assert.py --file a.jsonl --file b.jsonl --expect 109
+  python3 scripts/load-assert.py --file a.jsonl --affected /tmp/returned.json
 
 Exit codes: 0 every delivered id is in the bank; 2 ids are missing; 3 the file
-itself carries a hash collision (two rows that would fight over one hash).
+itself carries a hash collision (two rows that would fight over one hash);
+6 the insert's affected ids do not match the delivered ids.
 """
 import argparse
 import hashlib
@@ -69,12 +79,26 @@ def hash_of(row):
     return hashlib.sha256(stem.encode()).hexdigest()
 
 
+def compare_affected(delivered_ids, affected_ids):
+    """Rows delivered but not affected, and rows affected but never delivered.
+
+    `affected_ids` is what the insert's RETURNING clause handed back, not a
+    count: a count tells you the size of the hole, the ids tell you where it is.
+    """
+    delivered = set(delivered_ids)
+    affected = set(affected_ids)
+    return sorted(delivered - affected), sorted(affected - delivered)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", action="append", required=True)
     ap.add_argument("--expect", type=int, default=None, help="rows the file is expected to deliver")
     ap.add_argument("--index-base", type=int, choices=(0, 1), default=None,
                     help="0 or 1: the base of every *_index field in this file. Required unless each row carries index_base.")
+    ap.add_argument("--affected", default=None,
+                    help="JSON file holding the bank_row_ids the insert's RETURNING clause produced;"
+                         " compared against the delivered ids")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
 
@@ -92,7 +116,14 @@ def main():
             if not rid:
                 continue
             delivered[rid] = path
-            base = args.index_base if args.index_base is not None else row.get("index_base")
+            base = args.index_base
+            if base is None:
+                for key in ("index_base", "answer_index_base", "printed_index_base"):
+                    if row.get(key) is not None:
+                        base = row.get(key)
+                        break
+            if isinstance(base, str):
+                base = 1 if base.strip().startswith("1") else 0
             if base is None:
                 print("REFUSED: %s has no index base. Every load file declares \"index_base\": 0 or 1"
                       " (or pass --index-base), because two files with two bases both look plausible and"
@@ -137,6 +168,22 @@ def main():
         inlist = ",".join("'%s'" % x.replace("'", "''") for x in chunk)
         for r in query("select bank_row_id from question_bank where bank_row_id in (%s)" % inlist):
             landed.add(r["bank_row_id"])
+
+    if args.affected:
+        with open(args.affected, encoding="utf-8") as handle:
+            payload = json.load(handle)
+        affected = [x["bank_row_id"] if isinstance(x, dict) else x for x in payload]
+        swallowed, invented = compare_affected(ids, affected)
+        if swallowed or invented:
+            print("AFFECTED COUNT DOES NOT MATCH THE FILE - the insert reported success and moved %d of %d rows."
+                  % (len(affected), len(ids)))
+            for x in swallowed[:40]:
+                print("  delivered, not affected: %s   %s" % (x, delivered[x]))
+            for x in invented[:40]:
+                print("  affected, never delivered: %s" % x)
+            print("Nothing is trusted from this load until the gap is named. The usual cause is"
+                  " `on conflict do nothing` meeting the unique index on question_hash.")
+            return 6
 
     missing = [x for x in ids if x not in landed]
     if not args.quiet:
