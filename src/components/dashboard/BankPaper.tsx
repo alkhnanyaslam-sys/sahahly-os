@@ -526,11 +526,23 @@ export default function BankPaper() {
                 )}
                 {Array.isArray(question.options) && question.options.length > 0 && (
                   <ul className="grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
-                    {(question.options as unknown[]).map((option, optionIndex) => (
-                      <li key={optionIndex}>
-                        {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}) {bidiText(String(option))}
-                      </li>
-                    ))}
+                    {(question.options as unknown[]).map((option, optionIndex) => {
+                      // الاختيار اللي ليه نسخة LaTeX بيتطبع بيها: النص الخام فيه
+                      // رموز بتتقلب في السطر العربي، والطالب بيقراها غلط.
+                      const latexOption = Array.isArray(question.options_latex)
+                        ? (question.options_latex as unknown[])[optionIndex]
+                        : null;
+                      return (
+                        <li key={optionIndex}>
+                          {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}){" "}
+                          {typeof latexOption === "string" && latexOption.trim() ? (
+                            <MathText text={latexOption} />
+                          ) : (
+                            bidiText(String(option))
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
                 {question.has_figure && (!question.figures || question.figures.length === 0) && (

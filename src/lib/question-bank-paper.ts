@@ -103,10 +103,15 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
   ) {
     return { ok: false, reason: "إجابته مش موثوقة" };
   }
-  if (!row.model_answer || !row.model_answer.trim()) {
+
+  if (!row.question || !row.question.trim()) return { ok: false, reason: "نص السؤال فاضي" };
+  // السؤال بأجزاء بيحمل إجابته في الأجزاء، وحقول الإجابة الواحدة بتاعته فاضية
+  // بقرار الشكل — فطلب إجابة واحدة منه كان بيرفض كل سؤال من النوع ده.
+  const hasParts = Array.isArray((row as unknown as { parts?: unknown[] }).parts)
+    && ((row as unknown as { parts: unknown[] }).parts.length > 0);
+  if (!hasParts && (!row.model_answer || !row.model_answer.trim())) {
     return { ok: false, reason: "مفيش إجابة مكتوبة" };
   }
-  if (!row.question || !row.question.trim()) return { ok: false, reason: "نص السؤال فاضي" };
   // السؤال بأجزاء: كل جزء لازم يكون له إجابة، والأب مش بيحمل إجابة واحدة.
   // سؤال بأجزاء ومعه إجابة واحدة معناه إن حد كتب فوق حد، وده مش بيتطبع.
   const parts = Array.isArray((row as unknown as { parts?: unknown[] }).parts)
