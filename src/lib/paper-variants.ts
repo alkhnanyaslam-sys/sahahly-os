@@ -1,5 +1,5 @@
 import { makeVariant, type NumberMapper } from "./paper-variants-core";
-import { parseNumber, variantValues, verifySpec, type NumericSpec } from "./numeric-spec";
+import { parseLeadingNumber, variantValues, verifySpec, type NumericSpec } from "./numeric-spec";
 
 /**
  * نماذج الورقة: أرقام بس.
@@ -38,7 +38,10 @@ export type SpecRowReason =
   | "answer_not_reproduced"
   | "answer_not_numeric"
   | "wording_changed"
-  | "unmapped_number";
+  | "unmapped_number"
+  | "no_scalable"
+  | "answer_not_in_options"
+  | "answer_sign_flip";
 
 export interface SpecVariantRow {
   id: string;
@@ -89,7 +92,20 @@ export function buildSpecVariant(row: SpecRowInput, factor: number): SpecVariant
     return { id: row.id, text: row.question, answer: row.answer, correctIndex: row.correctIndex ?? null, changed: false };
   }
 
+  // مفيش رقم قابل للتغيير (كل الأرقام عريانة: نسب وثوابت) → السؤال مايتغيّرش.
+  if (!row.spec.givens.some((given) => given.scalable === true)) {
+    return { id: row.id, text: row.question, answer: row.answer, correctIndex: row.correctIndex ?? null, changed: false, reason: "no_scalable" };
+  }
+
   const values = variantValues(row.spec, factor);
+
+  // الإجابة مابقتش سالبة لو كانت موجبة: العلاقة اتطبّقت على رقم مش المفروض
+  // يتغيّر (زي ثابت توزيع 0.99 بقى 1.48). السؤال بيفضل زي ما هو.
+  const before = parseLeadingNumber(row.answer);
+  const after = parseLeadingNumber(values.answer);
+  if (before !== null && after !== null && before > 0 && after < 0) {
+    return { id: row.id, text: row.question, answer: row.answer, correctIndex: row.correctIndex ?? null, changed: false, reason: "answer_sign_flip" };
+  }
   const variant = makeVariant(row.question, tokenMapper(values.givens));
   if (!variant.ok) {
     return {
@@ -107,12 +123,17 @@ export function buildSpecVariant(row: SpecRowInput, factor: number): SpecVariant
   const options = Array.isArray(row.options) ? row.options.map((o) => String(o)) : [];
   let correctIndex = row.correctIndex ?? null;
   if (options.length > 0) {
-    const parsedAnswer = parseNumber(values.answer);
+    const parsedAnswer = parseLeadingNumber(values.answer);
     const found = options.findIndex((option) => {
-      const value = parseNumber(option);
+      const value = parseLeadingNumber(option);
       return parsedAnswer !== null && value !== null && Math.abs(value - parsedAnswer) < 1e-6;
     });
-    correctIndex = found >= 0 ? found : correctIndex;
+    // لو الإجابة الجديدة مش بين الاختيارات، مفتاح الإجابة هيلاقي نفسه بيعلّم
+    // اختيار غلط. السؤال بيفضل زي ما هو بدل ما المفتاح يكذب.
+    if (found < 0) {
+      return { id: row.id, text: row.question, answer: row.answer, correctIndex: row.correctIndex ?? null, changed: false, reason: "answer_not_in_options" };
+    }
+    correctIndex = found;
   }
 
   return { id: row.id, text: variant.text, answer: values.answer, correctIndex, changed: true };

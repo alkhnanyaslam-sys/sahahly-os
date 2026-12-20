@@ -17,6 +17,12 @@ export interface NumericGiven {
   /** اسم المتغير في العلاقة، زي V أو R. */
   name: string;
   value: number;
+  /**
+   * الرقم ده بيتغيّر في النماذج؟ بيتحدد من النص نفسه: الرقم اللي جنبه وحدة
+   * (V، A، Ω، μF، لفة...) بيتغيّر؛ الرقم العريان (0.99، نسبة، عدد ملفات)
+   * بيفضل زي ما هو — وإلا يطلع ترانزستور ثابت توزيعه 1.48، وده كلام مش موجود.
+   */
+  scalable?: boolean;
 }
 
 export interface NumericSpec {
@@ -42,6 +48,18 @@ export function parseNumber(input: string): number | null {
   const cleaned = toLatin(input).replace(/,/g, ".").replace(/\s+/g, "");
   if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return null;
   const value = Number(cleaned);
+  return Number.isFinite(value) ? value : null;
+}
+
+/**
+ * الرقم اللي في أول نص الإجابة، لو الإجابة زي «50 V» أو «0.1 mA» أو «80%».
+ * الإجابة في البنك مكتوبة بالوحدة، والمقارنة محتاجة الرقم لوحده.
+ */
+export function parseLeadingNumber(input: string | null): number | null {
+  if (!input) return null;
+  const m = toLatin(input).replace(/\u2212/g, "-").match(/-?\d+(?:[.,]\d+)?/);
+  if (!m) return null;
+  const value = Number(m[0].replace(",", "."));
   return Number.isFinite(value) ? value : null;
 }
 
@@ -164,7 +182,7 @@ export function verifySpec(spec: NumericSpec, storedAnswer: string | null): Spec
   if (!spec || !Array.isArray(spec.givens) || !spec.answerExpr) {
     return { ok: false, reason: "bad_spec" };
   }
-  const stored = storedAnswer ? parseNumber(storedAnswer) : null;
+  const stored = parseLeadingNumber(storedAnswer);
   if (stored === null) return { ok: false, reason: "answer_not_numeric" };
 
   const vars: Record<string, number> = {};
@@ -200,11 +218,14 @@ export interface VariantValues {
 export function variantValues(spec: NumericSpec, factor: number, decimals = 2): VariantValues {
   const vars: Record<string, number> = {};
   const givens = spec.givens.map((given) => {
-    const to = Number((given.value * factor).toFixed(decimals));
+    const to = given.scalable === true ? Number((given.value * factor).toFixed(decimals)) : given.value;
     vars[given.name] = to;
     return { token: given.token, name: given.name, from: given.value, to };
   });
   const computed = evalExpr(spec.answerExpr, vars);
-  const answer = String(Number(computed.toFixed(decimals))).replace(".", ",");
+  // الوحدة اللي في الإجابة المخزّنة بتفضل زي ما هي: «50 V» بتبقى «75 V» مش «75».
+  const storedMatch = toLatin(spec.answer ?? "").match(/^-?\d+(?:[.,]\d+)?/);
+  const suffix = storedMatch ? (spec.answer ?? "").slice(storedMatch[0].length) : "";
+  const answer = String(Number(computed.toFixed(decimals))).replace(".", ",") + suffix;
   return { givens, answer };
 }
