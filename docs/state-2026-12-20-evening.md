@@ -172,3 +172,41 @@ catches both: section 1 of the maths file names the option letter `label` while
 section 2 names it `letter` (51 rows silently skipped), and the 124 rows that
 did load carried no `model_answer` (present and unprintable). Read the skip
 reasons; a skip list with a reason beats a silent zero.
+
+## Three standing invariants (20 Dec, 22:28)
+
+Each one is here because it would have caught something that shipped tonight.
+Run them after any load, and treat a non-zero count as a fault to explain, not
+a number to report.
+
+**1. No question has more than four options.** A fifth option is a parse fault:
+an option that itself contains a pipe - `2C(s) | 2C3+(aq) || 3A2+(aq) | 3A(s)`
+or `ln|sin x|` - gets split into fragments, and the index then points into the
+fragments. Eight ministry rows shipped like that and were repaired.
+
+```sql
+select count(*) from question_bank where jsonb_array_length(options) not in (0,2,3,4);
+```
+
+**2. `printed_answer` names one of its own options.** A key text that matches
+none of the four is a bad key, and it reads as evidence to the next person.
+
+```sql
+select count(*) from question_bank
+where printed_answer is not null and correct_index is not null
+  and printed_answer <> (options->>correct_index);
+```
+
+**3. No row serves while promising a figure it does not have.** The page prints
+«الشكل المقابل» and the student has nothing to look at.
+
+```sql
+select count(*) from question_bank
+where needs_figure and jsonb_array_length(coalesce(figures,'[]'::jsonb)) = 0
+  and answer_status <> 'held';
+```
+
+Invariant 2 counts translation pairs (the printed answer in the other language)
+and formatting differences, so it is read with that in mind: 173 rows, 12
+formatting only, and of the rest 8 were the pipe fault and the remainder are the
+five known answer disagreements plus translation pairs.
