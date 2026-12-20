@@ -500,3 +500,22 @@ are separable. The three `q13` rows hold for two distinct things - the stem and
 the figure contradict each other identically in both editions, and the printed key
 corresponds to a resistance that appears in neither - and a single word "defect"
 would let a later pass clear one of them and think it had cleared both.
+
+## When a row disagrees with its printed key, check the option array against the page before doubting the key (01:22, 21 Dec)
+
+Three rows in one night had the letter right and the array or the index wrong, and
+in each case the letter was the field that led back to the page.
+
+- `p19:q13` / `p20:q13`: the Arabic option array had positions 2 and 3 swapped
+  against the page, which made the letter and the index look irreconcilable and
+  produced a claim that the ministry had printed a wrong key. The key was right.
+- Three chemistry rows stored a one-based index in a zero-based field, so the row
+  marked the wrong option correct while every field looked complete. The letters
+  were right.
+- `p19:q14`: the index and the array both matched the page and only the answer
+  text had drifted, holding "3" for the option the letter points at, which is "2".
+
+**Rule:** a disagreement between a row and its printed key is evidence about our
+fields, not about the book, until the option array has been read against the
+question page. The letter is what the book printed; the array and the index are
+ours.
