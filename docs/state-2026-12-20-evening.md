@@ -229,3 +229,26 @@ faults. The column means different things in different books:
 So invariant 2 is only a check where the column holds option text, and it needs
 order-insensitive and superscript-insensitive comparison before its count means
 anything. As written it is a report, not a gate. Invariants 1 and 3 are gates.
+
+## The standard for `printed_answer`, and the migration after the merge
+
+`printed_answer` means **the printed text of the keyed option, in every book**.
+Under that standard:
+
+- ministry (1,231 rows) already complies - tonight's backfill put the printed
+  text there and `p29:q20` was corrected to its option's own text;
+- `biology-emtehan-rev` (124 rows) holds a bare letter and needs the option text;
+- `physics-aloostaz` (474 rows) holds text with the quantities sometimes in the
+  other order and `10−4` where the option prints `10⁻⁴`;
+- part of `2026-physics` holds a bare letter too.
+
+**651 rows, three books, scheduled after the 17:23 merge.** Until then this
+paragraph is the record of which book means what, so a bare letter is read as a
+different convention rather than as a wrong answer.
+
+The wider pattern, worth writing once when the migration happens: the field
+names in this project were written one book at a time, and the bank is now where
+those books meet. Four columns have already meant two things - `source_page`
+against `key_page`, `label` against `letter`, `needs_figure` as "waiting for"
+rather than "has", and `printed_answer` with three meanings. Any column that
+crosses a book boundary gets one written definition before the next load.
