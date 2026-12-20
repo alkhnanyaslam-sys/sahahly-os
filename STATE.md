@@ -1,3 +1,18 @@
+## The figure flag now means what it says (20 Dec, 17:16)
+
+The gate change made `needs_figure` load-bearing, so the flag itself had to become a measurement. The biology agent's own numbers showed why: **131 stems reference a figure, 39 have a crop, 14 carry the flag** - a flag under-reporting nine to one.
+
+**Derivation run bank-wide over 6,508 rows: a stem that names a figure and has no crop attached needs one, whatever the flag says.**
+
+- **Strict phrase test** (الشكل المقابل، في الشكل، يوضح الشكل، يمثل الشكل، من الشكل، الرسم البياني، الجدول المقابل and 14 more): **214 rows name a figure and have none. 185 were already held; the other 27 (physics 20, chemistry 7) are now held** with `hold_reason = figure_missing`.
+- **314 rows name a figure and DO have a crop but carried the flag as false**: the flag is now true on them. They still print, because the gate only blocks a missing figure.
+- **7 rows carry the flag true and DO have a figure**: those are correct and were not touched.
+- **Loose test** (any occurrence of شكل / رسم / جدول / مخطط): 745 rows, 509 of them unflagged. **That number is an upper bound, not a count** - the loose words catch "ارسم" and passing mentions. It is recorded here as the size of the remaining uncertainty, not as work done.
+
+**`needs_figure` true: 301 -> 642. Servable rows that need a figure and have none: 0, for the third time tonight, and this time the flag and the text agree on every row the strict test can see.**
+
+**Current servable totals, which supersede every earlier number in this file:** physics 1,454 of 1,604 (129 held), chemistry 894 of 1,061 (166 held), biology 424 of 563 (139 held). Bank total 6,508 rows: published_third_party 4,660, official 1,030, held 436, derived 333, missing 49.
+
 ## 113 biology and chemistry rows held for a missing figure (20 Dec, 17:14)
 
 The same correction as the physics 40, for the same reason: a row whose status says servable and whose question needs a figure it does not have is making a false statement. **Biology 67 and chemistry 46, all `needs_figure = true`, no figure attached, status servable.** All 113 moved to `held` with `hold_reason = figure_missing`. Snapshot: `/downloads/snapshot-113-figure-missing-hold-20261220.json`.

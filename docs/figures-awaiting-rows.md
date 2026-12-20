@@ -90,3 +90,15 @@ They return to servable one row at a time, each with a crop verified against its
 - **2025 m3 (35 rows) and m4 (4 rows)** - no crop set exists for any of them. Needs the 2025 m3 and m4 papers.
 - **Emtehan ch1:l1 (13 rows)** - no crops cut. Needs the Emtehan pages.
 - m8 q42 is now a held row with its figure attached; it is a defective item, not a missing crop.
+
+## The ledger for held-for-figure rows (updated 20 Dec 17:16)
+
+Every row held for a missing figure is in the bank as `answer_status = held` with `hold_reason` starting `figure_missing`. A row comes back by having a crop attached and being returned to its previous status, and that return gets recorded here.
+
+| group | held for a missing figure | needs |
+|---|---|---|
+| physics 2026 m3-m9 + Emtehan | 129 held in subject | 2025 m3/m4 papers (39), Emtehan pages |
+| chemistry | 166 held in subject | Emtehan pages, and the 7 derived tonight |
+| biology | 139 held in subject | its own crop set |
+
+Counts are per subject, not per reason: `hold_reason` distinguishes `figure_missing` from `item_defect`, `key_not_captured` and the rest. **The number that must return to zero is "servable rows that need a figure and have none", which is 0 as of 17:16.**
