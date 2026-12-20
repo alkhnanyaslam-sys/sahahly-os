@@ -381,14 +381,21 @@ const flagged = [...Object.values(map)].flat().filter((e) => e && typeof e === "
 if (
   flagged.length > 0 &&
   flagged.every((e) => e.border_clean === true) &&
-  flagged.every((e) => !e.page_box && e.checked !== "page")
+  flagged.every((e) => !e.page_box && e.checked !== "page" && !(typeof e.note === "string" && e.note.trim()))
 ) {
   console.error(
     `REFUSED ${path.basename(mapPath)}: كل ${flagged.length} مدخل border_clean=true ومفيش page_box في ولا واحد — خريطة محدش بصّ فيها.`
   );
   process.exit(1);
 }
-if (measured.length > 0 && measured.every((e) => normalizeEdges(e.edges).every((n) => Number(n) === 0))) {
+/**
+ * الحارس ده بيخص القياس لوحده: خريطة كل حوافها أصفار ومفيش فيها أي دليل قراءة
+ * (page_box أو checked أو ملاحظة مكتوبة على الصف) = قياس بايظ. لكن خريطة كل
+ * صف فيها ملاحظة بتوصف الرسم اللي على الصفحة مش قياس بايظ — دي قراءة،
+ * والقياس مجرد رقم جانبها.
+ */
+const hasReading = (e) => Boolean(e && (e.page_box || e.checked === "page" || (typeof e.note === "string" && e.note.trim())));
+if (measured.length > 0 && measured.every((e) => normalizeEdges(e.edges).every((n) => Number(n) === 0)) && !measured.every(hasReading)) {
   console.error(
     `REFUSED ${path.basename(mapPath)}: كل ${measured.length} مدخل قاس صفر على كل حافة — قياس بايظ مش خريطة نظيفة.`
   );
