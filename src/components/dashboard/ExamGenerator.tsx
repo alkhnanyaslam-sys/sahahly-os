@@ -19,7 +19,7 @@ import { friendlyClientError } from "@/lib/ai-errors";
 import { superscript, toPrintSuperscript } from "@/lib/superscript";
 import { checkQuestion } from "@/lib/exam-check";
 
-type CheckStatus = "ok" | "unchecked" | "needs_review" | "conceptual";
+type CheckStatus = "ok" | "verified" | "unchecked" | "needs_review" | "conceptual";
 
 interface ExamQuestion {
   number: number;
@@ -838,6 +838,11 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                     {question.check_status === "needs_review" ? (
                       <span className="rounded-full bg-danger-50 px-2 py-0.5 text-xs font-semibold text-danger-700">
                         محتاج مراجعة — مش هيتطبع
+                      </span>
+                    ) : null}
+                    {question.check_status === "verified" ? (
+                      <span className="rounded-full bg-success-50 px-2 py-0.5 text-xs font-semibold text-success-700">
+                        متحقق — حلّه فاحص تاني وطابق
                       </span>
                     ) : null}
                     {question.check_status === "conceptual" ? (

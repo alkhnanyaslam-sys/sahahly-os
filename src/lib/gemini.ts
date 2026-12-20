@@ -2,6 +2,7 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { modulePrompt } from "@/lib/prompts/modules";
 import { gateExamHeader, headerGateNote } from "@/lib/exam-header-gate";
 import { findQuestionTextProblems, textProblemNote } from "@/lib/exam-text-guard";
+import { verifyQuestionsSemantically } from "@/lib/exam-verifier";
 import { z } from "zod";
 import type { AiRubric, BoundingBox } from "@/types/database";
 import { dedupeSummaryLists } from "@/lib/summary-ground";
@@ -680,7 +681,8 @@ export async function generateParallelExams(
 /* ------------------------------------------------------------------ */
 
 export type ExamQuestionResult = z.output<typeof examQuestionSchema> & {
-  check_status: "ok" | "unchecked" | "needs_review" | "conceptual";
+  /** verified = فاحص تاني حلّ السؤال لوحده وطابق الإجابة المطبوعة. */
+  check_status: "ok" | "verified" | "unchecked" | "needs_review" | "conceptual";
   check_note: string;
   /** اتشالت منه إشارة شكل واتعاد صياغته، أو اتوقف عشان الشكل مش موجود. */
   figure_note?: string;
@@ -688,6 +690,7 @@ export type ExamQuestionResult = z.output<typeof examQuestionSchema> & {
 
 export interface ExamCheckStats {
   checked: number;
+  verified: number;
   passed: number;
   regenerated: number;
   filtered: number;
@@ -802,6 +805,7 @@ async function verifyGeneratedExams(
 ): Promise<GeneratedExamsResult> {
   const stats: ExamCheckStats = {
     checked: 0,
+    verified: 0,
     passed: 0,
     regenerated: 0,
     filtered: 0,
@@ -882,6 +886,42 @@ async function verifyGeneratedExams(
         check_status: status === "mismatch" ? "needs_review" : status,
         check_note: note,
         ...(figureNote ? { figure_note: figureNote } : {}),
+      });
+    }
+
+    // الفحص المستقل: الأسئلة اللي الفحص الحسابي ما بيمسهاش (شرح، أو مفيش
+    // أرقام) بتتحل بواسطة موديل تاني، والحكم بيتحسب في الكود مش بكلامه.
+    // لو الفاحص نفسه وقع، السؤال بيفضل «من غير فحص» — مش بيتحول لثقة.
+    const conceptualIndexes = questions
+      .map((question, index) => (question.check_status === "conceptual" ? index : -1))
+      .filter((index) => index >= 0);
+
+    if (conceptualIndexes.length > 0) {
+      const verdicts = await verifyQuestionsSemantically(
+        conceptualIndexes.map((index) => ({
+          text: questions[index].text,
+          answer: questions[index].answer,
+        })),
+        { subject: context.subject, concurrency: 4 }
+      );
+
+      conceptualIndexes.forEach((index, position) => {
+        const verdict = verdicts[position];
+        if (!verdict) return;
+        if (verdict.verdict === "agree") {
+          questions[index] = {
+            ...questions[index],
+            check_status: "verified",
+            check_note: verdict.note,
+          };
+          stats.verified += 1;
+        } else if (verdict.verdict === "disagree") {
+          questions[index] = {
+            ...questions[index],
+            check_status: "needs_review",
+            check_note: verdict.note || "الفحص المستقل طلع إجابة مختلفة عن المطبوعة.",
+          };
+        }
       });
     }
 
