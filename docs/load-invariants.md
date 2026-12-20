@@ -146,3 +146,13 @@ The four Gem English row files (1,453 rows) were all already in the bank. Loadin
 **Where a file and the bank disagree, the bank is right until the page says otherwise**, because the bank is what has since been checked, corrected and annotated, and the file is a snapshot of one export. So the default for any file that overlaps existing rows is **compare and report the differences**, not load.
 
 The same comparison found the opposite case and it is the reason the rule is not "always trust the bank": **270 story rows carried `published_third_party` in the bank - the status of a letter-verified key - for answers that are prose from the book.** The file had them right at `derived`. They are now `derived` with `provenance_class = publisher_printed_model_answer`. **Compare both ways or you fix one side and break the other.**
+
+## 22. Throughput is what a system delivers; rate is what a pipeline delivers
+
+The bank absorbed **6,246 rows in fifteen hours - about 390 rows an hour** - and that number is true about the bank. It is not the speed of any book. **It is twenty-odd agents each reading their own book in parallel**, so quoting it as the rate of one pipeline turns a job of months into an afternoon.
+
+The maths book's own measured pipeline: **7.5 rows an hour end to end on block 2, of which 61 minutes was audit and zero rows; 12 rows an hour on transcription alone.** Against 1,650 questions that is **220 hours at the current rate**, or **85-110 hours at the 15-20 an hour expected once the rules are built.** The 390 figure would have said 4.6 hours, and it would have been believed because it was measured.
+
+**A real number, correctly measured, applied to the wrong population is the same failure as an empty-string match that looks like a result.** Before quoting a rate, name the population it was measured on and check that it is the population the question is about.
+
+**One consequence worth keeping: where a book's answer pages are a third of its pages, read the keys first.** The total hours do not change, but the date the subject stops being empty does - the first usable rows arrive after the first key block, not after the whole book.
