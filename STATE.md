@@ -373,3 +373,26 @@ https://azhar.eg/exams/index.htm (اتقرأ 20 ديسمبر 2026، 12:20 ظهر
 - **`model_answer` فاضي و`printed_answer` مليان: 29 صف في البنك كله، كلهم في `aloostaz-physics-2026-12-20`، واتصلحوا → العدد دلوقتي صفر.** (460 صف فيهم العمودين متساويين، منهم ال29، والباقي كانوا متساويين أصلًا.)
 - **ال141 محجوز اتصنفوا من الصف نفسه:** 116 `needs_figure` (محتاج شكل ومفيش شكل) · 25 `unclassified` (مفيش أي حاجة في الصف بتمنعه: عنده إجابة، مفيش تعارض مفتاح، مش مكرر، ومش محتاج شكل) · **صفر اتفرج عنهم**.
 - ال25 دول متسابين زي ما هم. تحريرهم بيضيف 25 للطبع، ومش قرار يتاخد من غير حد. الملف `/downloads/held-triage.json`.
+
+## 2026-12-20 14:08 — loads and audit state (not yet pushed)
+
+BANK: 5,931 rows. Printable by gate 5,590. Paper-ready 5,503 (87 held by 14 missing ministry passages).
+Per book: جيم 2,652/2,646 · وزارة 1,156/1,093 · ألو أستاذ 1,028/980 · الامتحان 672/504 · رزق 326/313 · الراقي 92/54 · داخلي 5/0.
+
+Loaded today (all with dry-run + closing counts):
+- English u4-u6 + story: 1,453 questions + 41 passages (398/394/391/270).
+- English backfill u1-u3: 46 rows (40 short_answer, 4 true_false, 2 held as needs_passage) + 5 U2 passages.
+- Biology papers 1+2 (الراقي): 92 rows (88 mcq + 4 essay), 0 refused; 13 published rows had answer_confirmed cleared to null on the owner's word; 22 geology rows loaded rejected.
+- Physics emtehan ch1/l1: 30 rows, row_state 'printed' -> 'ready'; 28 print, q2/q4 wait on figures never sent.
+- source_book='جيم' set on 1,499 rows; needs_figure cleared on 144 rows that have figures; الراقي added to source_books serving=true.
+
+New formats in the bank: format='true_false' (10 rows, options ['T','F']) and format='essay' (4 rows, official, prints).
+Gate facts: row_state must be null or 'ready' — 'printed' blocks. answer_confirmed=false blocks. format='mcq' needs 4 options.
+
+Blocked, with the owner:
+- 14 ministry passages (p11-p14 arts pp.1/3, p26-p28 sci pp.2/4/6/7) -> 87 rows cannot print a paper.
+- ministry figure manifest (132+7) arrived without images; not loaded on purpose.
+- 3 m1/m2 gap rows: figures uploaded to question-figures bucket, rows have no content in six-questions.jsonl.
+- raqi2-2025R2-Q46 essay needs a crop of the figure on printed page 105 (arrow X).
+
+Security: /dashboard/payments cross-tenant leak verified dead in production (bfd413c) by negative AND positive control from outside; QA fixtures created and deleted. Service-role audit: 295 reads on user-reachable files, 239 touching student data, zero unfiltered. 26 unfiltered writes, all owner-from-caller. 15 writes classified from payload only, not read.
