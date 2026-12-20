@@ -382,7 +382,7 @@ export default function BankPaper() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
                       {question.passage && (
-                        <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm leading-8">
+                        <div className="whitespace-pre-line rounded-md border border-slate-200 bg-slate-50 p-3 text-sm leading-8">
                           {bidiText(question.passage)}
                         </div>
                       )}
@@ -450,6 +450,11 @@ export default function BankPaper() {
           <ol className="space-y-4">
             {questions.map((question, index) => (
               <li key={question.id} className="space-y-1">
+                {question.passage && (
+                  <div className="whitespace-pre-line rounded-md border border-slate-200 bg-slate-50 p-3 text-sm leading-8">
+                    {bidiText(question.passage)}
+                  </div>
+                )}
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-medium leading-7">
                     <span className="ml-2 text-slate-500">{index + 1})</span>
