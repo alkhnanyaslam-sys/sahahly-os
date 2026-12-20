@@ -198,8 +198,15 @@ export async function POST(request: Request) {
     // نفس حكم الورقة المطبوعة: السؤال اللي المدرس مش هيقدر يطبعه مش المفروض
     // الطالب يشوفه في كويز. الرقم اللي بيشوفه جنب المادة بقى بنفس الحكم، فاللي
     // بيتقال واللي بيتسلّم بقوا واحد.
+    // السؤال بأجزاء خارج الكويز بالحكم مش بالصدفة: الكويز ملهوش رندر للأجزاء
+    // ولا مفتاح بيقراها، فلو دخل صف بأجزاء كانت إجابته هتتعرض فاضية. الصدفة
+    // اللي كانت بتمنعه هي شرط الاختيارات والـcorrect_index فوق، وأي صف بأجزاء
+    // عنده اختيارات على مستوي الأب كان هيتسرب. السبعة الحالية خارجة فعلاً،
+    // والقاعدة دي بتسند الخروج على قاعدة مش على شكل بيانات الصدفة.
     const printable = ((pool.data ?? []) as unknown as (BankQuestion & { id: string; correct_index: number | null; marks: number | null; passage_id?: string | null; source_book?: string | null })[])
       .filter((row) => Array.isArray(row.options) && row.options.length >= 2 && typeof row.correct_index === "number")
+      .filter((row) => !(Array.isArray((row as unknown as { parts?: unknown[] }).parts)
+        && ((row as unknown as { parts: unknown[] }).parts.length > 0)))
       .filter((row) => isPrintable(row, false).ok);
     // القطعة: سؤال بيشاور على نص قراءة والطالب مش شايف النص = سؤال مش إجابة،
     // مش سؤال صعب. نفس حكم ورقة المدرس، بس هنا على مسار الطالب نفسه: الصف
