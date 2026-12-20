@@ -79,6 +79,33 @@ def hash_of(row):
     return hashlib.sha256(stem.encode()).hexdigest()
 
 
+def answer_of(row):
+    """The row's own answer, as the bank stores it: a text, or answers on its parts.
+
+    The failure this exists for, made twice on 2026-12-21 by the same hand: an
+    insert that carried the key letter and the correct index but not the answer
+    text. The row landed, looked complete in a table view, and was invisible to
+    every serving predicate - the paper route needs model_answer or parts, so a
+    row with a letter and no answer never prints and nothing reports it. The
+    first was p19:q11, the second was the ten re-opened ministry absences.
+    """
+    for key in ("model_answer", "answer", "answer_text", "answer_ar", "model_answer_ar"):
+        value = row.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    parts = row.get("parts")
+    if isinstance(parts, list) and parts:
+        answers = []
+        for part in parts:
+            if isinstance(part, dict):
+                answers.append(str(part.get("answer") or "").strip())
+            else:
+                answers.append(str(part or "").strip())
+        if answers and all(answers):
+            return " + ".join(answers)
+    return None
+
+
 def compare_affected(delivered_ids, affected_ids):
     """Rows delivered but not affected, and rows affected but never delivered.
 
@@ -105,6 +132,7 @@ def main():
     delivered = {}
     collisions = {}
     label_bad = []
+    no_answer = []
     base_seen = set()
     for path in args.file:
         for line in open(path):
@@ -116,6 +144,8 @@ def main():
             if not rid:
                 continue
             delivered[rid] = path
+            if answer_of(row) is None:
+                no_answer.append(rid)
             base = args.index_base
             if base is None:
                 for key in ("index_base", "answer_index_base", "printed_index_base"):
@@ -149,6 +179,13 @@ def main():
             print("  %s  %s=%s but %s=%s at index_base %d" % (rid, lf, lab, xf, idx, base))
         print("Nothing written. Fix the file or its index_base.")
         return 5
+    if no_answer:
+        print("ROWS WITH NO ANSWER - these would land complete-looking and never print:")
+        for rid in no_answer[:40]:
+            print("  %s   %s" % (rid, delivered[rid]))
+        print("The paper route needs model_answer or parts; a row with a key letter and no answer"
+              " passes every other check and serves nothing. Nothing written.")
+        return 7
     if len(base_seen) > 1:
         print("REFUSED: the file mixes index bases %s." % sorted(base_seen))
         return 4
@@ -168,6 +205,26 @@ def main():
         inlist = ",".join("'%s'" % x.replace("'", "''") for x in chunk)
         for r in query("select bank_row_id from question_bank where bank_row_id in (%s)" % inlist):
             landed.add(r["bank_row_id"])
+
+    # The check that would have caught the two inserts that landed a key letter with no answer text:
+    # the file carried an answer, the row did not. A row in the bank with neither model_answer nor
+    # parts is invisible to the paper route and to every counter, so the load is not done until the
+    # landed rows carry what the file said they carried.
+    empty = []
+    for i in range(0, len(ids), 200):
+        chunk = ids[i:i + 200]
+        inlist = ",".join("'%s'" % x.replace("'", "''") for x in chunk)
+        for r in query("select bank_row_id from question_bank where bank_row_id in (%s)"
+                       " and model_answer is null and parts is null" % inlist):
+            empty.append(r["bank_row_id"])
+    if empty:
+        print("LANDED WITH NO ANSWER IN THE BANK - the row exists and cannot print:")
+        for rid in empty[:40]:
+            print("  %s   %s" % (rid, delivered.get(rid, "(not from this file)")))
+        print("The file declared an answer for these rows and the bank has none. That is an insert"
+              " missing a column, not a bad file - the row is invisible to the paper route and to"
+              " every counter while looking complete in a table view.")
+        return 7
 
     if args.affected:
         with open(args.affected, encoding="utf-8") as handle:
