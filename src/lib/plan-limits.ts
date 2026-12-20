@@ -91,7 +91,7 @@ export const STUDENT_LIMITS: Record<StudentPlanId, StudentLimits> = {
 
 export const STUDENT_PLAN_LABELS: Record<StudentPlanId, string> = {
   free: "الباقة المجانية",
-  smart: "المذكرة الذكية",
+  smart: "المذاكرة الذكية",
   camp: "معسكر التفوق",
 };
 

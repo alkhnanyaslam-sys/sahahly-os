@@ -72,7 +72,7 @@ export async function buildWeekPlan(
 ): Promise<WeekPlan> {
   const planId = normalizeStudentPlan(plan);
   const limits = studentLimitsFor(planId);
-  const labels = { free: "الباقة المجانية", smart: "المذكرة الذكية", camp: "معسكر التفوق" };
+  const labels = { free: "الباقة المجانية", smart: "المذاكرة الذكية", camp: "معسكر التفوق" };
 
   const { data: materials } = await admin
     .from("student_materials")

@@ -5,7 +5,7 @@ import { Loader2, Power } from "lucide-react";
 
 const LABELS: Record<string, Record<string, string>> = {
   teacher: { starter: "البداية", pro: "الاحتراف", center: "المؤسسات" },
-  student: { free: "الباقة المجانية", smart: "المذكرة الذكية", camp: "معسكر التفوق" },
+  student: { free: "الباقة المجانية", smart: "المذاكرة الذكية", camp: "معسكر التفوق" },
 };
 
 interface PackageState {
