@@ -1,3 +1,15 @@
+## The 2025 m3/m4 figure set is attached: 45 crops, 20 rows are text-only (20 Dec, 17:29)
+
+**45 crops uploaded to `question-figures/2025-physics-figures/` and attached** to their rows by `bank_row_id`, every one md5-checked against the map before upload, `has_figure = true`, `needs_figure = false`, and the `figure_missing` holds cleared. **20 rows recorded `not_needed`** - no drawing anywhere on their page, each page read as a render before the decision - had `needs_figure` set false and their holds cleared. **65 rows covered, 0 errors, 0 rows missing from the bank.**
+
+**Pages were taken from the map's `printed_page`, not the list's `source_page`.** The list's page numbers point into the 307-page compilation; the extracted papers start at compilation 87 and 130 with measured offsets m3 −86 and m4 −129. **A page number is only meaningful with the document it indexes.**
+
+**`needs_figure` is now known to be wrong in both directions in one corpus:** 14 set where 131 stems named a figure, and 20 set on rows with no drawing at all. **A hand-set flag is a guess in whichever direction the last person looked** - which is why the gate reads the flag and the flag is now derived.
+
+**Servable rows anywhere in the bank that need a figure and have none: 0.** Bank 6,529 rows, `needs_figure` true on 592.
+
+**m4's rows are not contiguous and a page can carry the figure of the question above the row being cut** (m4 page 11 has a circuit for printed q20 while the batch row there is q21). Every crop in this set was verified against its page render; do not re-crop from a page without that check.
+
 ## Deploys are capped: 100 API deployments per account per day (20 Dec, 17:24)
 
 **The limit, read from Vercel's own refusal:** `402 payment_required, api-deployments-free-per-day, limit {total 100, remaining 0, reset 1797866616927}` - reset **2026-12-21T15:23:36Z, 17:23 EET tomorrow**. Until then nothing can be deployed; the live site stays on `04d0c69`.
