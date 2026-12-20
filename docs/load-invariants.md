@@ -247,3 +247,13 @@ The note is written after the read, by whoever did the reading. The fields are w
 Twice tonight the note was right and the data had the older ruling. `gem-english-2027:U6:P3:adwaa:q13` carried a 02:30 line that moved the index to 1 and a later line ruling that the key's word «All of these» was right and the answer moved to d; the row marked b. `moe-2023-answers-obj-model1:p19:q36` carried a revert that withdrew its key-defect accusation and returned it to verified, while `check_status` still said `verified_key_defective` and the answer text was still option 2's.
 
 **And the corollary for accusations: a defect label is a claim about someone else's book.** A style preference dressed as an error - a hyphen where the book prints both forms - costs more than the row is worth. Withdrawn on the owner's call at 05:45, and the row prints our answer with no accusation attached.
+
+## A page number without its document is not a page (06:00, 21 Dec)
+
+Three page fields sit on the same row and they do not mean the same thing: `source_page` is a block-local PDF index that resets every 44 printed pages, `book_page` is the printed page, and `key_page` is a page in whichever document `key_file` names. A number read off one and used against another points at a real page in the wrong place, and nothing about it looks wrong.
+
+**The arithmetic that proves it:** on جيم, `book_page - source_page` clusters at +132, +176, +220, +264 - exactly 44 apart, one step per unit. So 19 on a row that prints 151 is not an error, it is block-local, and it sent four rows to Unit 1 pages when the rows were in Units 3, 4 and 5.
+
+**Bank-wide: 6,232 rows carry a `source_page`; 2,072 also carry a `book_page` and the two differ; 3,697 carry no printed page at all**, so their only page reference means nothing without the block file beside it.
+
+**Rule: a page field travels with its file, or it is a number that points somewhere.** When a page is cited as evidence, name the document it belongs to, and prefer `book_page` when a person will open the book.
