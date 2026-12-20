@@ -1,3 +1,13 @@
+## The five Emtehan stem crops arrived and the rows are printable (20 Dec, 17:21)
+
+**q8, q45, q34p1, q34p2, q34p3 returned from `stem_figure_missing` to `published_third_party`**, each carrying two crops (option set and stem) uploaded to `question-figures/emtehan-figures/` with sha256 and dimensions. **Five rows moving, not a general refresh.**
+
+**q34's stem crop is the one worth recording:** the voltmeter sits on a branch below the resistor, so a frame cut to the resistor loses it entirely - the first frame had no V in it. **The part of a figure that carries the answer is often the part at the edge.**
+
+**q62 gets no stem crop and should not** - its four conductors are its options. **q59, q60, q62 still have no row in the bank**; their letters and row_state are settled, so three rows is all that stands between the Emtehan set and complete.
+
+**Emtehan figure set: 11 printable rows, 3 with no row.**
+
 ## A builder's `loadable` is a statement about the row; the gate is a statement about the render (20 Dec, 17:21)
 
 **`loadable` says the row's content is sound: the letters match, the options parse, the stem is complete. It does not say a student can see it.** The gap between those two sentences produced every serving defect tonight - the 28 physics rows, the 113 across biology and chemistry, the 96 biology rows whose flag missed, and q52.
