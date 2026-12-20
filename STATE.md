@@ -114,4 +114,7 @@
 - درس النشر: حد 100/day على deployments اللي بتتعمل من الـAPI، مش على الـgit push. الـpush بينشر عادي.
 
 - 2026-12-20 04:30: نشر Vercel: المشروع كان `gitProviderOptions.createDeployments = "disabled"` و`disableRepositoryDispatchEvents = true`. أنا غيّرت `createDeployments` لـ`enabled` الساعة 04:26 (ده التغيير الوحيد، ومارجّعتوش تاني). الـpush بعده مانشرش، فالمشكلة مش الإعداد ده لوحده: الـwebhook نفسه مش بيوصل. حد الـAPI: remaining 0، reset 2026-12-21 04:29 القاهرة.
-- اللي لازم يتعمل من الداشبورد: Project → Settings → Git → Connected Git Repository → Disconnect ثم Connect Git Repository واختار alkhnanyaslam-sys/sahahly-os. ده بيعيد تركيب الـwebhook ويرجّع النشر بالـpush.
+- اترجّع `disableRepositoryDispatchEvents` لـ`true` (قيمته الأصلية) الساعة 04:31 بعد تجربة: خليته `false` وعملت push فاضي، ومافيش deployment اتعمل. يعني العلمين مش سبب التوقف.
+- الأسباب الحقيقية المقيسة: كل deployments الليلة لحد 04:16 كانت `source=git` (يعني الـpush كان بينشر فعلاً)، وبعدها اتحوّل `createDeployments` لـ`disabled` والـAPI بقى `remaining 0`. ده نمط حد الاستخدام اليومي (100 deployment) على الخطة المجانية: Vercel بيوقف نشر الـgit لحد ما الحد يرجع.
+- الحالة النهائية للإعدادات: `createDeployments = enabled` (سيبتها مفعّلة عشان النشر يرجع لوحده)، `disableRepositoryDispatchEvents = true` (زي ما كانت).
+- لو لسه مافيش نشر بعد 04:29 بكرة: Project → Settings → Git → Connected Git Repository → Disconnect ثم Connect Git Repository واختار alkhnanyaslam-sys/sahahly-os.
