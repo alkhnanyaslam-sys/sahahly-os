@@ -108,6 +108,17 @@ const FIGURE_WORDS = [
   "الشكل التالي", "الشكل المجاور", "الشكل البياني", "الرسم البياني", "بالرسم",
   "الرسم المقابل", "الشكل الموضح", "الشكل المرفق", "الشكل الذي أمامك",
   "ادرس الخريطة", "ادرس الجدول", "الجدول المقابل", "الجدول التالي",
+  // لغات الورقة التانية: البنك فيه فرنسي وألماني وإيطالي وإسباني وصيني، وقايمة
+  // عربية-إنجليزية بس كانت بتسيب سؤال فرنسي بيقول «figure ci-contre» يطبع من
+  // غير رسمه. العبارات كاملة مش الكلمة المجردة: «configuration» فيها «figur»،
+  // فاختبار «figure» وحدها بيوقف أسئلة كيمياء سليمة.
+  "figure ci-contre", "figure ci-dessous", "figure suivante", "la figure",
+  "le schéma", "schéma ci", "sur le schéma", "d'après la figure",
+  "abbildung", "schaubild", "siehe bild",
+  "in figura", "figura seguente", "la figura",
+  "en la figura", "figura adjunta", "siguiente figura",
+  "na figura", "figura a seguir",
+  "如下图", "图中", "下图", "如图",
 ];
 
 export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boolean; reason?: string } {
