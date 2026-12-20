@@ -195,3 +195,13 @@ From 14:50 to 16:39 today the push was recorded as blocked because `vault write-
 Why it exists: rows referencing a figure without one went 138 -> 236 in a day while the only gate that caught it sat in the quiz path. **A gate protects the door it is hung on, and content arrives through several.** The 61 التفوق crops attached tonight are the manual repair of the same defect; the gate is what stops the next batch.
 
 `tsx` is a devDependency for this reason: it is used only by the gate runner.
+
+## A figure is an array, or it is not a figure (00:38, 21 Dec)
+
+Eleven rows written tonight carried `figures` as a bare JSON object. Every one of them counted as having a figure and **none of them would have drawn one**: the paper route and the paper component both read `Array.isArray(row.figures) ? ... : []`, so an object is silently the same as nothing.
+
+**The shape is `[{ path, page, w, h }]`.** The route collects `path` from each element, signs it for an hour against the private `question-figures` bucket, and the component draws only when the value is an array with length > 0. A row with `has_figure` true and an empty array draws a placeholder, not an image.
+
+**Why the printable count did not catch it:** the printable predicate asks whether the row has an answer, not whether its figure is shaped the way the renderer reads. A row can be printable and figureless on the page at the same time. That is the same lesson as the flag that over-caught: **the count measures the query, the page measures the row.**
+
+Loaders must write `jsonb_build_array(...)`, and any check on figures should assert `jsonb_typeof(figures) = 'array'` rather than `figures is not null`.
