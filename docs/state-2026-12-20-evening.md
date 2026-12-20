@@ -121,3 +121,21 @@ legitimately. Reading `none` as unanswered would re-derive 130 good rows for not
 **Loader warning to carry into the physics load:** the physics rows now carry every answer field
 inside `parts[]`, including single-part rows. A loader reading a top-level `answer_letter` finds
 nothing and does not error - the subject then looks empty while the file is correct.
+
+## A screenshot is a rendering, not the page
+
+Two things to check before concluding anything from a captured frame:
+
+1. **`document.documentElement.scrollWidth` against `clientWidth`** - an equal pair means the layout
+   does not overflow, whatever the picture appears to show.
+2. **In RTL, check `left < 0` as well as `right > clientWidth`.** Overflow runs the other way in a
+   right-to-left layout, and a check that only looks right clears the page on half the evidence.
+
+At 1280 the landing page measures **scrollWidth 1280 = clientWidth 1280, overflow 0**, and the
+headline's own box is 616 wide with `scrollWidth` 616 = `clientWidth` 616 - a box that does not
+overflow cannot be clipped by its layout. The clipped words in `landing-after2.png` came from
+capturing with `captureBeyondViewport`, which re-lays-out the page at full content height and, in
+RTL, moves the clip window off a correct layout. **Use a plain viewport capture when the right
+edge matters.**
+
+Same class as the 12 K Ω reading: **I read a rendering and called it the page.**
