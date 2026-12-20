@@ -75,7 +75,11 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
     return { ok: false, reason: "السؤال محتاج شكل ومفيش شكل مقصوص مرفوع معاه" };
   }
   if (row.has_figure && !allowFigures) return { ok: false, reason: "فيه شكل والمدرس مش سامح بالأسئلة اللي فيها شكل" };
-  if (row.answer_status !== "official" && row.answer_status !== "derived") {
+  if (
+    row.answer_status !== "official" &&
+    row.answer_status !== "derived" &&
+    row.answer_status !== "published_third_party"
+  ) {
     return { ok: false, reason: "إجابته مش موثوقة" };
   }
   if (!row.model_answer || !row.model_answer.trim()) {

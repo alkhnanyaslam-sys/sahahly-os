@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { bidiText } from "@/lib/bidi";
 import { AlertCircle, FileText, Loader2, Printer } from "lucide-react";
 import { PRINT_TOKENS } from "@/config/palette";
 import {
@@ -377,7 +378,7 @@ export default function BankPaper() {
                   <div className="flex items-start justify-between gap-3">
                     <p className="font-medium leading-7">
                       <span className="ml-2 text-slate-500">{index + 1})</span>
-                      {question.question}
+                      {bidiText(question.question)}
                     </p>
                     <span className="shrink-0 text-xs text-slate-500">({question.marks} درجة)</span>
                   </div>
@@ -440,7 +441,7 @@ export default function BankPaper() {
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-medium leading-7">
                     <span className="ml-2 text-slate-500">{index + 1})</span>
-                    {question.question}
+                    {bidiText(question.question)}
                   </p>
                   <span className="shrink-0 text-xs text-slate-500">({question.marks} درجة)</span>
                 </div>

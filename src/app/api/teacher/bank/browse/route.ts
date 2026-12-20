@@ -45,7 +45,7 @@ export async function GET(request: Request) {
 
   query = officialOnly
     ? query.eq("answer_status", "official")
-    : query.in("answer_status", ["official", "derived"]);
+    : query.in("answer_status", ["official", "derived", "published_third_party"]);
   if (subject) query = query.eq("subject", subject);
   if (stage) query = query.eq("stage", stage);
   if (lessonKey) query = query.eq("lesson_key", lessonKey);

@@ -73,7 +73,7 @@ export async function POST(request: Request) {
       .from("question_bank")
       .select(columns)
       .eq("subject", input.subject)
-      .in("answer_status", ["official", "derived"])
+      .in("answer_status", ["official", "derived", "published_third_party"])
       .not("model_answer", "is", null)
       // الورقة عربي: البنك فيه كمان الطبعات الإنجليزية لنفس الامتحانات، وسؤال
       // إنجليزي في ورقة عربية بيبان للمدرس كأنه غلط. الصفوف القديمة مالهاش

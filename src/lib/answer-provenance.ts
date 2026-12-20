@@ -10,7 +10,7 @@
  * لازم تقول كده بالنص اللي المدرس بيفهمه.
  */
 
-export type AnswerStatus = "official" | "derived" | "missing" | string;
+export type AnswerStatus = "official" | "derived" | "published_third_party" | "missing" | string;
 
 export type ProvenanceTone = "official" | "published" | "derived" | "none";
 
@@ -60,6 +60,17 @@ export function answerProvenance(input: AnswerSource): AnswerProvenance {
       badge: "إجابة رسمية من الوزارة",
       tone: "official",
       note: `منقولة من مصدر الوزارة${page}`,
+    };
+  }
+
+  if (input.status === "published_third_party") {
+    return {
+      official: false,
+      badge: "إجابة منشورة",
+      tone: "published",
+      note: source
+        ? `الإجابة من «${source}»، مش إجابة من الوزارة${page}`
+        : `الإجابة منشورة في مصدر خارجي، مش إجابة من الوزارة${page}`,
     };
   }
 

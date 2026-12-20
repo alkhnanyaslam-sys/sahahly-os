@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Search } from "lucide-react";
 import { answerProvenance } from "@/lib/answer-provenance";
+import { bidiText } from "@/lib/bidi";
 
 interface Row {
   id: string;
@@ -201,7 +202,7 @@ export default function BankBrowser() {
                 )}
                 {row.lesson_key && <span>{row.lesson_key}</span>}
               </div>
-              <p className="leading-7">{row.question}</p>
+              <p className="leading-7">{bidiText(row.question)}</p>
               <p className="text-xs text-slate-500">{provenance.note}</p>
             </article>
           );
