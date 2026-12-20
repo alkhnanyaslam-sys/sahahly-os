@@ -76,7 +76,7 @@ export async function GET(request: Request) {
     .or("needs_figure.is.null,needs_figure.eq.false")
     .eq("figure_quarantined", false)
     // العنوان بيقول «أسئلة الوزارة»، فالفلتر بيقول نفس الكلام.
-    .eq("source_book", MINISTRY_SOURCE_BOOK)
+    .like("source_book", `${MINISTRY_SOURCE_BOOK}%`)
     .limit(60);
 
   if (error) return Response.json({ error: "مقدرناش نجيب الأسئلة دلوقتي." }, { status: 500 });

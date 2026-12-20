@@ -21,7 +21,7 @@ export default async function MinistryPracticePage() {
     .is("correct_index", null)
     .or("needs_figure.is.null,needs_figure.eq.false")
     .eq("figure_quarantined", false)
-    .eq("source_book", MINISTRY_SOURCE_BOOK)
+    .like("source_book", `${MINISTRY_SOURCE_BOOK}%`)
     .limit(2000);
 
   const counts = new Map<string, number>();

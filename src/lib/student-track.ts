@@ -23,6 +23,18 @@ export const PRINTABLE_ANSWER_STATUSES = ["official", "derived", "published_thir
  */
 export const MINISTRY_SOURCE_BOOK = "وزارة التربية والتعليم";
 
+/**
+ * مطابقة مصدر الوزارة بالبادئة، مش بالنص الكامل.
+ *
+ * الصفوف بتخزّن المصدر بصيغتين: «وزارة التربية والتعليم» و«وزارة التربية
+ * والتعليم — امتحانات الثانوية العامة 2023». المطابقة بالنص الكامل كانت
+ * بتخفي الـ378 صف التانية، فالقسم بيبان نصّه فاضي لسبب مش ظاهر لحاجة.
+ */
+export function isMinistrySourceBook(source: string | null | undefined): boolean {
+  if (!source) return false;
+  return source.trim().startsWith(MINISTRY_SOURCE_BOOK);
+}
+
 export interface TrackSubject {
   id: string;
   name: string;
