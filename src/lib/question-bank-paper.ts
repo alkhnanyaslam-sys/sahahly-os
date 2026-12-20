@@ -74,6 +74,12 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
     return { ok: false, reason: "مفيش إجابة مكتوبة" };
   }
   if (!row.question || !row.question.trim()) return { ok: false, reason: "نص السؤال فاضي" };
+  // سؤال اختيار من متعدد بأقل من 4 اختيارات بيبان للمدرس كأنه غلط، ومهما
+  // كان السبب (OCR ضيّع اختيار، أو خيار اتشال) مينفعش يتطبع.
+  if (row.format === "mcq") {
+    const options = Array.isArray(row.options) ? row.options : [];
+    if (options.length < 4) return { ok: false, reason: "اختيارات ناقصة (أقل من 4)" };
+  }
   return { ok: true };
 }
 

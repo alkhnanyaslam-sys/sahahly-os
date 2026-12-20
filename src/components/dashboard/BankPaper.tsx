@@ -33,6 +33,9 @@ interface PaperResponse {
   shortfall?: { message: string; missingQuestions: number; missingMarks: number } | null;
 }
 
+/** حروف الاختيارات زي ما بتتطبع: أ ب ج د (مش أ ؤ إ ئ). */
+const ARABIC_LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];
+
 const SUBJECTS = [
   "الفيزياء",
   "الكيمياء",
@@ -265,7 +268,7 @@ export default function BankPaper() {
                   <ul className="grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
                     {(question.options as unknown[]).map((option, optionIndex) => (
                       <li key={optionIndex}>
-                        {String.fromCharCode(0x0623 + optionIndex)}) {String(option)}
+                        {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}) {String(option)}
                       </li>
                     ))}
                   </ul>
