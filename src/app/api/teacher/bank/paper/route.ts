@@ -57,20 +57,34 @@ export async function POST(request: Request) {
   const input = parsed.data;
   const admin = createAdminClient();
 
-  let query = admin
-    .from("question_bank")
-    .select(
-      "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, answer_status, source, source_url, source_page"
-    )
-    .eq("subject", input.subject)
-    .limit(500);
-
-  if (input.lesson_key) query = query.eq("lesson_key", input.lesson_key);
-  if (input.format) query = query.eq("format", input.format);
-
-  const { data, error } = await query;
-  if (error) {
-    return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
+  // الورقة لازم تشوف البنك كله، مش أول 500 صف. الاستعلام القديم كان بيقرا
+  // شريحة مقطوعة ومرتبة عشوائيًا، فورقة فيها 457 سؤال بإجابة كانت بتطلع
+  // ناقصة 9 من 10. بنقرا صفحة صفحة لحد الآخر، وبنستبعد من السيرفر الصفوف
+  // اللي مش هتتطبع أصلًا (من غير إجابة).
+  const PAGE = 500;
+  const MAX_ROWS = 5000;
+  const columns =
+    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, answer_status, source, source_url, source_page";
+  let rows: BankQuestion[] = [];
+  for (let from = 0; from < MAX_ROWS; from += PAGE) {
+    let page = admin
+      .from("question_bank")
+      .select(columns)
+      .eq("subject", input.subject)
+      .in("answer_status", ["official", "derived"])
+      .not("model_answer", "is", null)
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (input.lesson_key) page = page.eq("lesson_key", input.lesson_key);
+    if (input.format) page = page.eq("format", input.format);
+    if (input.official_only) page = page.eq("answer_status", "official");
+    const { data, error } = await page;
+    if (error) {
+      return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
+    }
+    const batch = (data ?? []) as unknown as BankQuestion[];
+    rows = rows.concat(batch);
+    if (batch.length < PAGE) break;
   }
 
   const paperRequest: PaperRequest = {
@@ -83,7 +97,7 @@ export async function POST(request: Request) {
     officialOnly: input.official_only ?? false,
   };
 
-  const result = selectPaper((data ?? []) as unknown as BankQuestion[], paperRequest);
+  const result = selectPaper(rows, paperRequest);
 
   return Response.json(
     {

@@ -121,6 +121,11 @@ export function selectPaper(
     const rowMarks = row.marks ?? 1;
     // منسمحش بتجاوز الدرجة الكلية: سؤال زيادة معناها ورقة بدرجة غلط.
     if (marks + rowMarks > request.totalMarks && picked.length > 0) continue;
+    // وكل سؤال متبقّي لازم يلاقي درجة واحدة على الأقل، وإلا الورقة بتخلص
+    // درجاتها قبل عددها: طلب 10 أسئلة بـ10 درجات كان بيرجع 9 لأن سؤال
+    // درجتين اتاخد في الأول. بنرفض الصف اللي بيسدّ الطريق على الباقي.
+    const remainingQuestions = request.count - picked.length - 1;
+    if (marks + rowMarks + remainingQuestions > request.totalMarks && picked.length > 0) continue;
     picked.push(row);
     marks += rowMarks;
   }
