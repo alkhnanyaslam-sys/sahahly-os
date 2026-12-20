@@ -14,7 +14,8 @@ async function main() {
   const fixtures: Fix[] = JSON.parse(fs.readFileSync(FIX, "utf8"));
   const todo = fixtures.filter((f) => (ONLY ? ONLY.split(",").includes(f.id) : true));
   for (const f of todo) {
-    const out = path.join(OUT, `gen-${f.id}${MODEL ? "-" + MODEL.replace(/[^a-z0-9.]/gi, "") : ""}.json`);
+    const TAG = process.env.BENCH_TAG || "";
+    const out = path.join(OUT, `gen-${f.id}${TAG ? "-" + TAG : ""}${MODEL ? "-" + MODEL.replace(/[^a-z0-9.]/gi, "") : ""}.json`);
     if (fs.existsSync(out)) { console.log("skip", f.id); continue; }
     const t0 = Date.now();
     try {
