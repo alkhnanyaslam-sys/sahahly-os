@@ -394,3 +394,13 @@ I described this as a limitation of the product before reading the renderer. It 
 **Contract:** when a load writes `parts`, it writes `{n, stem, answer, options}` - `n` from the part's printed number, `stem` as the page prints it, `answer` from whatever field holds the part's answer, and `options` as the part's own option list where the part has one. An essay part legitimately has no options; a multiple-choice part that lands without them is a sub-question a student cannot attempt, which is as visible as the missing answer and is a different defect.
 
 **Measured on the physics ch2 l1 series:** 13 rows carry more than one part, all 13 normalized cleanly, all 13 had four options per part and an answer per part. 12 lifted; q13 stays held because the row carries four parts against two printed. Four other multi-part rows bank-wide (2 maths, 2 chemistry) sit in three older part shapes - `ask`/`basis`, `ask`/`options`, and bare strings - and none of them match the renderer, so they stay held until they are re-shaped.
+
+## Part options are stored and never printed (23:45, 20 Dec)
+
+The same renderer reads three keys off a part and no more: `n` and `stem` on the paper, `answer` on the answer sheet. There is no `part.options` render site in `BankPaper.tsx` - `rg 'part\.options'` returns nothing - so a multiple-choice part prints its stem with no options under it, and the row's single option list sits below all the parts as if it belonged to the last one.
+
+I lifted twelve multi-part rows on the strength of the {n, stem, answer, options} contract and re-held them ten minutes later for this reason. The contract was right about the data and wrong about the paper.
+
+**Rule until the renderer prints part options:** a multi-part row whose parts carry option sets does not print. Essay parts, which have no options, print correctly - every part stem on the paper and every part answer on the answer sheet.
+
+**Two ways out, both product decisions:** render `part.options` under each part, or split a multi-part multiple-choice item into one row per part at load time (which needs the item's shared preamble on each row, and the id scheme already supports it: `q5p1`).
