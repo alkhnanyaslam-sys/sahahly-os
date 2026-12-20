@@ -156,3 +156,13 @@ The maths book's own measured pipeline: **7.5 rows an hour end to end on block 2
 **A real number, correctly measured, applied to the wrong population is the same failure as an empty-string match that looks like a result.** Before quoting a rate, name the population it was measured on and check that it is the population the question is about.
 
 **One consequence worth keeping: where a book's answer pages are a third of its pages, read the keys first.** The total hours do not change, but the date the subject stops being empty does - the first usable rows arrive after the first key block, not after the whole book.
+
+## 23. `key_letter` mostly carries our answer, so it cannot find a wrong key
+
+Measured on the whole bank at 16:33: **3,894 rows carry a `key_letter`, and 3,838 of them (98.6%) are the same letter as the row's own `correct_index`.** The field that should carry the printed key carries our answer instead.
+
+**Consequence: no query over the bank can find a wrong key from that column.** A wrong key and a right one look identical in the data, so every key verdict in the corpus rests on a derivation, and none on a comparison of stored letters. **Nobody reports an audit rate from it either** - a percentage of rows where `key_letter` agrees with `answer` is a tautology dressed as a check.
+
+**But "everywhere" is false, and the exceptions are the whole value of the field.** 56 rows differ from their own answer, and they are the rows where a page was read: `physics-aloostaz` 22, `gem-english-2027` 17, `moe-2023-answers-obj-model1` 7, `physics-2026-12-20` 5, `physics-emtehan` 5. 20 rows carry `printed_key_conflict = true`. **Those 56 are the only rows where the column distinguishes a printed key from our answer, and they are exactly the rows tonight's conflict work produced.**
+
+**The fix is not a backfill.** Writing the printed letter into the field now would be evidence without a read, and the sharper failure is worse than a gap: **a row whose `key_letter` was copied from its own answer reads as agreeing with a key it actually contradicts - the field does not merely fail to help, it manufactures agreement.** So `key_letter` is written only where a page was read, and a null means "not read", never "no conflict".
