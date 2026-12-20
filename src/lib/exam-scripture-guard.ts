@@ -18,7 +18,13 @@
 /**
  * النص القرآني المعتمد: مصحف التنزيل، الرسم العثماني، سطر لكل آية (٦٢٣٥ سطرًا).
  * المصدر: tanzil.net (نص التنزيل)، عن نسخة quranacademy/quran-text على GitHub.
- * الترخيص: شروط مشروع التنزيل: الإسناد مطلوب، والنص نفسه ما يتغيّرش.
+ * الترخيص (نص شروط مشروع التنزيل من صفحة التنزيل، ٢٠٢٦-١٢-٢٠):
+ * «Permission is granted to copy and distribute verbatim copies of the Quran text
+ * provided here, but changing the text is not allowed. The text can be used in any
+ * website or application, provided that its source (Tanzil Project) is clearly
+ * indicated, and a link is made to tanzil.net to enable users to keep track of
+ * changes.» — الإصدار ١٫١، فبراير ٢٠٢١.
+ * الإسناد الظاهر للمدرس موجود في BankBrowser تحت قايمة الأسئلة.
  * الملف نفسه في src/lib/data/quran-uthmani.txt، وبيتقري وقت التشغيل مرة واحدة.
  * لو الملف مش موجود لأي سبب، بيرجع null، والبوابة بتوقف أي اقتباس بدل ما تفترضه صح.
  */

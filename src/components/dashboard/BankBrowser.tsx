@@ -213,6 +213,16 @@ export default function BankBrowser() {
           );
         })}
       </section>
+
+      {/* إسناد نص التنزيل: شروط مشروع التنزيل بتطلب ذكر المصدر ولينك لـ tanzil.net
+          في أي موقع أو تطبيق بيستخدم النص. مكان ظاهر للمدرس، مش تعليق في الكود. */}
+      <p className="text-xs leading-6 text-slate-500">
+        فحص الاقتباسات القرآنية بيقارن بنص{" "}
+        <a href="https://tanzil.net" target="_blank" rel="noreferrer noopener" className="underline underline-offset-4">
+          مشروع التنزيل (tanzil.net)
+        </a>
+        ، الإصدار ١٫١، فبراير ٢٠٢١ — النص زي ما هو، من غير تغيير.
+      </p>
     </div>
   );
 }
