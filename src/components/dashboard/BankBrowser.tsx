@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, Search } from "lucide-react";
 import { answerProvenance } from "@/lib/answer-provenance";
 import { bidiText } from "@/lib/bidi";
+import { SUBJECTS } from "@/config/subjects";
 
 interface Row {
   id: string;
@@ -26,19 +27,7 @@ interface Row {
   cross_confirmed: boolean;
 }
 
-const SUBJECTS = [
-  "الفيزياء",
-  "الكيمياء",
-  "الأحياء",
-  "اللغة العربية",
-  "اللغة الإنجليزية",
-  "الرياضيات",
-  "الدراسات الاجتماعية",
-  "التربية الدينية الإسلامية",
-  "الفلسفة والمنطق",
-  "علم النفس والاجتماع",
-  "الاقتصاد",
-];
+
 
 const FORMATS: { value: string; label: string }[] = [
   { value: "", label: "كل الأنواع" },
@@ -56,7 +45,7 @@ const FORMATS: { value: string; label: string }[] = [
  * إدخال سؤال: المنصة هي اللي بتجيب، والمدرس بيختار.
  */
 export default function BankBrowser() {
-  const [subject, setSubject] = useState(SUBJECTS[0]);
+  const [subject, setSubject] = useState<string>(SUBJECTS[0]);
   const [lessonKey, setLessonKey] = useState("");
   const [format, setFormat] = useState("");
   const [officialOnly, setOfficialOnly] = useState(true);
