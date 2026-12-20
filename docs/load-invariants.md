@@ -125,3 +125,24 @@ Two rules that came with it:
 **Evidence without a read is a fabrication.** 536 of the 762 had no `key_letter` recorded. The relabel left every one of them null. **Inventing a printed letter to fill the column would be the s14 fault in reverse**: s14 says a reasoned override is not evidence until re-derived; this says a printed letter is not evidence until it has been read off the page.
 
 **A relabel touches the label and nothing else.** The 762-row write changed `answer_status` and `provenance_class`; every other column was compared before and after and none moved. A migration that quietly rewrites an answer while relabelling its source is worse than the mislabel it fixes.
+
+## 20. Position is not identity
+
+An index is where something sits. Identity is what it says. Three faults in one night, in three different parts of the system, each of which looked like a real finding until it was checked:
+
+- **Options.** The maths audit read options left to right on a page that prints right to left, so every letter on the item came out reversed. The option order was the only thing wrong.
+- **Badges.** A stem read from a separately-computed y coordinate belonged to the item above it. The badge was attached to a neighbouring question.
+- **Rows.** Comparing two duplicate rows on `correct_index` instead of on the answer text manufactured **nine disagreements out of zero**. «10 V» sat at ج in one load and at ب in the other because the two loads ordered the options differently; both rows said 10 V.
+
+**Every comparison, every join and every match goes on the text, the id or the printed number - never on the order.** Where an order has to be compared, compare the option *set*, not the positions.
+
+## 21. A file is evidence of what was extracted, never evidence of what is true
+
+The four Gem English row files (1,453 rows) were all already in the bank. Loading them would not have been a no-op - **it would have been a revert:**
+
+- `gem-english-2027:U4:P3:adwaa:q34` - the file carries the options in a different order with `answer_index 0`; the bank had re-ordered them to the printed order and set the answer to the fourth option, with `conflict_verdict = bank_corrected`. Loading the file moves the correct answer to the wrong letter.
+- `gem-english-2027:U6:P3:adwaa:q13` - the file says option ب; the bank says «All of these.» with `verdict = key_slip`, checked against the passage. Loading the file reverts a correction to the publisher's slip.
+
+**Where a file and the bank disagree, the bank is right until the page says otherwise**, because the bank is what has since been checked, corrected and annotated, and the file is a snapshot of one export. So the default for any file that overlaps existing rows is **compare and report the differences**, not load.
+
+The same comparison found the opposite case and it is the reason the rule is not "always trust the bank": **270 story rows carried `published_third_party` in the bank - the status of a letter-verified key - for answers that are prose from the book.** The file had them right at `derived`. They are now `derived` with `provenance_class = publisher_printed_model_answer`. **Compare both ways or you fix one side and break the other.**
