@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
-import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { MINISTRY_SOURCE_BOOK, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
 import MinistryPracticeClient from "@/components/student/MinistryPracticeClient";
 
 export const metadata: Metadata = { title: "تدريب على أسئلة الوزارة" };
@@ -21,6 +21,7 @@ export default async function MinistryPracticePage() {
     .is("correct_index", null)
     .or("needs_figure.is.null,needs_figure.eq.false")
     .eq("figure_quarantined", false)
+    .eq("source_book", MINISTRY_SOURCE_BOOK)
     .limit(2000);
 
   const counts = new Map<string, number>();

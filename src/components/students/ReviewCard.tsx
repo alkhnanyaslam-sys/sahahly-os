@@ -17,6 +17,8 @@ interface Question {
   format?: string;
   model_answer?: string;
   scoring_points?: string[];
+  /** null يعني مش معروف، وبيتعرض باسم أضعف: «الإجابة المرجّحة». */
+  answer_status?: string | null;
 }
 
 interface AnswerResult {
@@ -167,7 +169,9 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
             <div className="mt-3">
               <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-900">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-                سؤال متولّد، راجع الإجابة النموذجية بنفسك. لو فيها خطأ، بلّغنا.
+                {question.answer_status === "official"
+                  ? "سؤال متولّد، راجع الإجابة النموذجية بنفسك. لو فيها خطأ، بلّغنا."
+                  : "سؤال متولّد، راجع الإجابة المرجّحة بنفسك. لو فيها خطأ، بلّغنا."}
               </p>
 
               <textarea
@@ -181,11 +185,13 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
 
               {!showModel ? (
                 <button type="button" onClick={() => setShowModel(true)} className="btn-secondary mt-2 w-full py-2.5">
-                  أظهر نموذج الإجابة
+                  {question.answer_status === "official" ? "أظهر نموذج الإجابة" : "أظهر الإجابة المرجّحة"}
                 </button>
               ) : (
                 <div className="mt-3">
-                  <p className="text-xs font-bold text-sky-800">نموذج الإجابة</p>
+                  <p className="text-xs font-bold text-sky-800">
+                    {question.answer_status === "official" ? "نموذج الإجابة" : "الإجابة المرجّحة"}
+                  </p>
                   <p
                     className={`mt-1 whitespace-pre-wrap rounded-lg bg-sky-50 px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(question?.model_answer).align}`}
                     dir={bidi(question?.model_answer).dir}

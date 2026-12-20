@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
-import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { MINISTRY_SOURCE_BOOK, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
 
 export const runtime = "nodejs";
 
@@ -75,6 +75,8 @@ export async function GET(request: Request) {
     .is("correct_index", null)
     .or("needs_figure.is.null,needs_figure.eq.false")
     .eq("figure_quarantined", false)
+    // العنوان بيقول «أسئلة الوزارة»، فالفلتر بيقول نفس الكلام.
+    .eq("source_book", MINISTRY_SOURCE_BOOK)
     .limit(60);
 
   if (error) return Response.json({ error: "مقدرناش نجيب الأسئلة دلوقتي." }, { status: 500 });

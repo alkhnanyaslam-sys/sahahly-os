@@ -82,6 +82,8 @@ export interface StudentMistake {
   format?: string;
   model_answer?: string;
   scoring_points?: string[];
+  /** حالة الإجابة في البنك وقت ما الطالب جاوب. null = مش معروفة. */
+  answer_status?: string | null;
   explanation: string;
   times_wrong: number;
   times_right: number;

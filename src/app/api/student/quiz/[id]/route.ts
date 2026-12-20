@@ -312,6 +312,8 @@ export async function POST(
           options: q?.options ?? [],
           correct_index: item.correct_index,
           explanation: item.explanation ?? "",
+          // نسجّل اللي الطالب شافه وقتها، مش اللي السؤال بقى عليه بعدين.
+          answer_status: item.answer_status ?? null,
           question_hash: createHash("sha256").update(question).digest("hex"),
           last_wrong_at: nowIso,
           last_seen_at: nowIso,

@@ -49,3 +49,11 @@ The source's own word is kept verbatim in `provenance_class`, so the distinction
 Two student-facing routes read `question_bank` without the serving filter on the same night: the written-practice route (whose gate matched zero rows, so it looked quiet rather than broken) and `drawQuestions` behind the graded exam round, where 143 held rows - 116 of them figure-less - could be drawn. The graded path was never mentioned in the conversation; it was found by enumerating every file that reads the table and testing each one's filter. Do that, not the thread of the day.
 
 `official` is reserved for a key the **ministry printed**. A key from a commercial answer volume is `published_third_party` whether or not we audited it, so `key_audited` needs `key_origin` as well as `key_status`: `--key-origin ministry` files as `official`, any other publisher files as `published_third_party`, and a file that does not say stops with `NO KEY ORIGIN ... pass --key-origin`. The test is who printed the page the letter came from, not who checked it.
+
+## 9. DDL first, code second, never the other way
+
+A code change that selects a new column deploys fine and then 500s the page that reads it, which looks like a bad deploy rather than a missing migration. So: apply the migration, verify the column answers a request, and only then push the code that uses it. Written down because the review screen is one select away from exactly that failure.
+
+## 10. The figure requirement was the wrong predicate, and it hid 377 rows
+
+Ministry practice required a figure to be present. For a written-answer mode that is nonsense: a question that needs no figure does not need one because the answer is written rather than chosen. Measured on 6,087 rows: excluding rows flagged `needs_figure` instead of requiring a figure takes the pool from 21 to **398** - 352 English (جيم), 25 physics, 18 chemistry, 3 biology. None of those 377 was blocked by anything but that predicate. It is not shipped yet because the ministry source filter lands first and makes it a no-op for that mode (every ministry row already has a figure); the 398 is the size of the unlock when the other modes exist. The same predicate is worth re-reading anywhere else that gates on `needs_figure`.

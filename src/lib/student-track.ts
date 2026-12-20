@@ -16,6 +16,13 @@ import { hiddenSourceBooks, inList } from "@/lib/source-books";
 
 export const PRINTABLE_ANSWER_STATUSES = ["official", "derived", "published_third_party"] as const;
 
+/**
+ * وضع «تدريب على أسئلة الوزارة» بيعرض أسئلة من امتحانات الوزارة نفسها بس.
+ * العنوان وعد، والوعد بيتحقق من `source_book` مش من نية اللي حمّل الصف:
+ * كتاب تجاري فيه أسئلة وزارة منقولة مكانه مش هنا، حتى لو سؤاله سليم.
+ */
+export const MINISTRY_SOURCE_BOOK = "وزارة التربية والتعليم";
+
 export interface TrackSubject {
   id: string;
   name: string;

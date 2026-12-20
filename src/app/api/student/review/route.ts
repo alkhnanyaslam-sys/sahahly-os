@@ -40,7 +40,7 @@ export async function GET() {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("student_mistakes")
-    .select("id, subject, topic, question, options, format, model_answer, scoring_points")
+    .select("id, subject, topic, question, options, format, model_answer, scoring_points, answer_status")
     .eq("user_id", student.userId)
     .lte("last_seen_at", new Date().toISOString())
     .order("last_seen_at", { ascending: true })
