@@ -1,0 +1,134 @@
+/**
+ * بناء ورقة امتحان من بنك الأسئلة.
+ *
+ * الفكرة (قرار المالك): الورقة بتتجمّع من أسئلة موجودة في البنك، مش بتتولّد.
+ * المدرس بيختار المادة والدرس وعدد الأسئلة والدرجة الكلية، والبنك بيدي
+ * أسئلة حقيقية. لو البنك مش كفاية، الورقة **بتقول كده** ومبتكمّلش بالتوليد:
+ * درس فيه 3 أسئلة وطالب طالب 10، الجواب 3 مش 10.
+ *
+ * القواعد المتفق عليها:
+ *  - مفيش سؤال يتكرر جوه نفس الورقة.
+ *  - الدرجة الكلية لازم تتحقق بأسئلة حقيقية، مش بتقريب.
+ *  - سؤال مالوش إجابة موثوقة (official/derived) ميدخلش ورقة مطبوعة.
+ *  - سؤال فيه شكل مش بنقدر نعيد رسمه ميدخلش إلا لو المدرس سمح.
+ */
+
+export interface BankQuestion {
+  id: string;
+  subject: string;
+  lesson_key: string | null;
+  topic: string | null;
+  stage: string | null;
+  level: string | null;
+  format: string;
+  question: string;
+  options: unknown;
+  correct_index: number | null;
+  model_answer: string | null;
+  explanation: string | null;
+  marks: number | null;
+  has_figure: boolean;
+  answer_status: string;
+  source: string | null;
+  source_url: string | null;
+  source_page: number | null;
+}
+
+export interface PaperRequest {
+  subject: string;
+  lessonKey?: string | null;
+  format?: string | null;
+  count: number;
+  totalMarks: number;
+  /** الأسئلة اللي فيها شكل: مقفولة افتراضيًا. */
+  allowFigures?: boolean;
+}
+
+export interface PaperShortfall {
+  /** كام سؤال ناقص عن المطلوب. */
+  missingQuestions: number;
+  /** كام درجة ناقصة عن المطلوب. */
+  missingMarks: number;
+  /** جملة واحدة تتحط للمدرس زي ما هي. */
+  message: string;
+}
+
+export interface PaperResult {
+  questions: BankQuestion[];
+  count: number;
+  totalMarks: number;
+  shortfall: PaperShortfall | null;
+  /** أسئلة اتشافت واترفضت، وليه — للتشخيص وللمدرس. */
+  skipped: { id: string; reason: string }[];
+}
+
+/** السؤال يصلح للطباعة؟ لازم إجابة موثوقة. */
+export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boolean; reason?: string } {
+  if (row.has_figure && !allowFigures) return { ok: false, reason: "فيه شكل مش هنقدر نرسمه" };
+  if (row.answer_status !== "official" && row.answer_status !== "derived") {
+    return { ok: false, reason: "إجابته مش موثوقة" };
+  }
+  if (!row.model_answer || !row.model_answer.trim()) {
+    return { ok: false, reason: "مفيش إجابة مكتوبة" };
+  }
+  if (!row.question || !row.question.trim()) return { ok: false, reason: "نص السؤال فاضي" };
+  return { ok: true };
+}
+
+/**
+ * الاختيار نفسه: دالة نقية على صفوف البنك، عشان تتختبر من غير قاعدة بيانات.
+ * بتاخد أسئلة مرتّبة بأي ترتيب، وبترجع ورقة مكتملة أو نقص موضّح.
+ */
+export function selectPaper(
+  rows: BankQuestion[],
+  request: PaperRequest
+): PaperResult {
+  const allowFigures = request.allowFigures === true;
+  const skipped: { id: string; reason: string }[] = [];
+  const usable: BankQuestion[] = [];
+
+  for (const row of rows) {
+    const verdict = isPrintable(row, allowFigures);
+    if (verdict.ok) usable.push(row);
+    else skipped.push({ id: row.id, reason: verdict.reason ?? "مش صالح" });
+  }
+
+  // مفيش تكرار: كل id مرة واحدة، ولو البنك فيه نفس النص مرتين بناخد واحد.
+  const seenText = new Set<string>();
+  const unique: BankQuestion[] = [];
+  for (const row of usable) {
+    const key = row.question.trim().replace(/\s+/g, " ");
+    if (seenText.has(key)) continue;
+    seenText.add(key);
+    unique.push(row);
+  }
+
+  const picked: BankQuestion[] = [];
+  let marks = 0;
+
+  for (const row of unique) {
+    if (picked.length >= request.count && marks >= request.totalMarks) break;
+    const rowMarks = row.marks ?? 1;
+    // منسمحش بتجاوز الدرجة الكلية: سؤال زيادة معناها ورقة بدرجة غلط.
+    if (marks + rowMarks > request.totalMarks && picked.length > 0) continue;
+    picked.push(row);
+    marks += rowMarks;
+  }
+
+  const missingQuestions = Math.max(0, request.count - picked.length);
+  const missingMarks = Math.max(0, request.totalMarks - marks);
+
+  let shortfall: PaperShortfall | null = null;
+  if (missingQuestions > 0 || missingMarks > 0) {
+    const parts: string[] = [];
+    if (missingQuestions > 0) parts.push(`${missingQuestions} سؤال`);
+    if (missingMarks > 0) parts.push(`${missingMarks} درجة`);
+    shortfall = {
+      missingQuestions,
+      missingMarks,
+      message: `البنك مفيهوش غير ${picked.length} سؤال من ${request.count} في الدرس ده (${marks} من ${request.totalMarks} درجة). ناقص ${parts.join(" و")} — نضيف أسئلة للبنك بدل ما نألّفها.`,
+    };
+  }
+
+  return { questions: picked, count: picked.length, totalMarks: marks, shortfall, skipped };
+}
