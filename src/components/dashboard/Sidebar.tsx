@@ -125,7 +125,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   },
   {
     href: "/dashboard/bank-entry",
-    label: "إدخال سؤال للبنك",
+    label: "بنك الأسئلة",
     icon: FileStack,
     permission: "exam_generator.use",
     section: "الأدوات",
