@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { bidiText } from "@/lib/bidi";
+import { latexFaithful } from "@/lib/question-bank-paper";
 import { MathText } from "@/lib/latex";
 import { SUBJECTS as CANONICAL_SUBJECTS } from "@/config/subjects";
 import { AlertCircle, FileText, Loader2, Printer } from "lucide-react";
@@ -610,9 +611,19 @@ export default function BankPaper() {
                     {(question.options as unknown[]).map((option, optionIndex) => {
                       // الاختيار اللي ليه نسخة LaTeX بيتطبع بيها: النص الخام فيه
                       // رموز بتتقلب في السطر العربي، والطالب بيقراها غلط.
-                      const latexOption = Array.isArray(question.options_latex)
+                      const rawLatex = Array.isArray(question.options_latex)
                         ? (question.options_latex as unknown[])[optionIndex]
                         : null;
+                      // النسخة الرياضية بتتطبع بدل النص، فلو هي ضيّعت كلام من
+                      // الاختيار بنرجع للنص الأصلي: اختيار ناقص بيوهم الطالب،
+                      // والنص الخام أهون من نص مختلف.
+                      const latexOption =
+                        typeof rawLatex === "string" &&
+                        typeof option === "string" &&
+                        rawLatex.trim() &&
+                        !latexFaithful(option, rawLatex).ok
+                          ? null
+                          : rawLatex;
                       return (
                         <li key={optionIndex}>
                           {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}){" "}

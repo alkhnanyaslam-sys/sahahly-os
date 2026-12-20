@@ -68,6 +68,28 @@ export interface PaperResult {
   skipped: { id: string; reason: string }[];
 }
 
+
+/**
+ * هل النسخة الرياضية للاختيار بتقول نفس كلام الاختيار؟
+ *
+ * الورقة بتطبع options_latex بدل النص لو موجود، عشان الرموز العلمية بتتقلب في
+ * السطر العربي. بس ده بيخلي أي نسخة ناقصة تمسح الجزء اللي اتساب: اختيار
+ * «[Ar] / عامل حفاز في طريقة التلامس» اتحوّل لـ«[Ar]»، واختيار تاني في نفس
+ * السؤال بقى «[Ar]» برضه — اختيارين بيتطبعوا زي بعض والطالب مش عارف يفرّق.
+ *
+ * الشرط هنا: كل كلمة عربية في النص الأصلي لازم تكون موجودة في النسخة
+ * الرياضية. النسبة بتترجع معاها للتشخيص بس، مش شرط: 10⁻¹⁴ → 10^{-14} نسبة
+ * قريبة من 1، و«[Ar]» قصيرة جدًا فبتطلع للناس تشوفها.
+ */
+export function latexFaithful(option: string, latex: string): { ok: boolean; ratio: number; missing: string[] } {
+  const original = String(option ?? "");
+  const candidate = String(latex ?? "");
+  const words = original.match(/[\u0600-\u06FF]+/g) ?? [];
+  const missing = words.filter((word) => !candidate.includes(word));
+  const ratio = original.length > 0 ? candidate.length / original.length : 1;
+  return { ok: missing.length === 0, ratio, missing };
+}
+
 /** السؤال يصلح للطباعة؟ لازم إجابة موثوقة. */
 /**
  * كلمات بتقول إن السؤال محتاج رسم. القايمة دي مش بديل عن مراجعة الصفحة: فيه
@@ -148,6 +170,19 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
     });
     if (brokenIndex >= 0) {
       return { ok: false, reason: `الاختيار رقم ${brokenIndex + 1} فيه رموز علمية ومفيش نسخة LaTeX ليه` };
+    }
+    // النسخة الرياضية الموجودة بس اللي ضيّعت كلام من الاختيار: مش بديل، ده
+    // اختيار تاني. بيتوقف لحد ما يتكتب كامل، لأن طبعه بيعلم الطالب غلط.
+    const lostWordsIndex = options.findIndex((option, index) => {
+      const latex = latexOptions[index];
+      if (typeof option !== "string" || typeof latex !== "string" || !latex.trim()) return false;
+      return !latexFaithful(option, latex).ok;
+    });
+    if (lostWordsIndex >= 0) {
+      return {
+        ok: false,
+        reason: `الاختيار رقم ${lostWordsIndex + 1}: النسخة الرياضية ضيّعت كلام من الاختيار`,
+      };
     }
   }
   return { ok: true };
