@@ -323,3 +323,36 @@ Measured tonight: المرجع أحياء lesson 2 delivered 109 rows and the ba
 `q023_fig.png` was delivered twice: a first cut that carried two lines of the stem at the top, and a re-cut without them. The map joins a row to a file **by name**, so uploading the second over the first is the only way to point a row at the re-cut - and until that upload happens the row resolves to the wrong picture or to nothing.
 
 **A name is a join key, not an identity.** When a file is re-cut, say so, keep both, and upload the re-cut under the map's name; when a row does not resolve, check whether the object exists before concluding the row is wrong. `refbio-2027:L2:Q023` stayed held for exactly this reason until the correct cut arrived, and printed nothing in the meantime, which is the right behaviour: nothing prints half a question.
+
+## Two structural jobs, named and not done (23:00, 20 Dec)
+
+Both were considered tonight and deliberately left alone. They are written down as jobs so that whoever does them does not rediscover the analysis, and so that not doing them stays a choice.
+
+### Job 1 - make the hash identify a question, not a stem
+
+`question_hash` is `sha256(stem)`. The failure and the reason it cannot be fixed in passing are in the section above. The work, in order:
+
+1. One shared helper (the natural home is `src/lib/question-bank.ts`, which already computes the hash) that hashes **stem + the option texts in printed order**, with the stem-only form kept for the teacher's free-text questions that carry no options.
+2. Replace every call site with it. There are three: `src/lib/question-bank.ts` (`upsert(..., { onConflict: "question_hash" })`), `src/app/api/teacher/bank/questions/route.ts` (same upsert), and `src/app/api/student/quiz/[id]/route.ts` plus `src/app/api/student/exam-round/[id]/route.ts`, which compute and look up the same hash for practice questions.
+3. One transaction that rewrites `question_bank.question_hash` and `student_mistakes.question_hash` together, so no saved mistake is left pointing at a hash that no longer exists. Run `scripts/load-assert.py` before and after, and record the row counts on both sides.
+
+**It needs a written go-ahead from him before it runs**, because it changes what a student's saved mistake history points at. Until then the interim rule above stands: a loader whose row has a non-unique stem hashes stem + options and says so in the row's note.
+
+### Job 2 - a status that separates a model's answer from a derived one
+
+A model-derived answer (`answer_origin = model_draft`, `answer_status = derived` until four runs agree) currently prints under the same label as an answer we derived from a printed key: `ReviewCard.tsx` shows «نموذج الإجابة» only for `official` and «الإجابة المرجّحة» for everything else. The distinction exists in the data and not on screen.
+
+Adding a status value means touching every place that enumerates printable statuses. **Measured tonight, it is ten places, not eight:**
+
+- `src/lib/student-track.ts:11` - `PRINTABLE_ANSWER_STATUSES`, the shared list the student surfaces import
+- `src/lib/student-track.ts:17` (same file, the comment that states the rule the counter must follow)
+- `src/lib/question-bank-paper.ts:169` - the three-way check inside `isPrintable`
+- `src/lib/answer-provenance.ts:13` - the `AnswerStatus` type
+- `src/lib/answer-provenance.ts:68` - the tone mapping that decides the label's colour
+- `src/app/api/teacher/bank/browse/route.ts:48`
+- `src/app/api/teacher/bank/lessons/route.ts:41`
+- `src/app/api/teacher/bank/paper/route.ts:174`
+- `src/app/api/teacher/bank/paper/route.ts:311`
+- `src/app/api/teacher/bank/paper/route.ts:424`
+
+The failure mode of missing one is rows disappearing from a surface, which is worse than two kinds of answer sharing a label. So the change needs a test that asserts every one of the ten accepts the new value before the value is written to any row.
