@@ -80,3 +80,13 @@ Measured 20 Dec 17:09 against the bank: **`2026-physics:m1` holds 42 numbers, an
 - **m1 q34** - no row, no hold, no crop. Same.
 
 Two numbers in one paper is the kind of gap that gets found three times. Neither is built, and neither should be built from a guess: the m1 paper has to be read the way m6 q34 was.
+
+## Held for a missing figure, 20 Dec 17:11
+
+40 physics rows that were `needs_figure = true`, carried no figure, and whose status said servable are now `held` with `hold_reason = figure_missing`. 28 of them were reaching students because their text does not name a figure and `has_figure` was false, so neither of `isPrintable`'s figure gates caught them.
+
+They return to servable one row at a time, each with a crop verified against its page. What they need:
+
+- **2025 m3 (35 rows) and m4 (4 rows)** - no crop set exists for any of them. Needs the 2025 m3 and m4 papers.
+- **Emtehan ch1:l1 (13 rows)** - no crops cut. Needs the Emtehan pages.
+- m8 q42 is now a held row with its figure attached; it is a defective item, not a missing crop.

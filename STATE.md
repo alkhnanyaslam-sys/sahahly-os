@@ -1,3 +1,13 @@
+## 40 servable rows held because the figure was never attached, and m8 q42 loaded (20 Dec, 17:11)
+
+Two writes, both status corrections rather than content changes.
+
+**1. m8 q42 loaded as a held `item_defect` row** (`8d67e6ce-f5c3-4f34-83ff-0fcea31bb67b`), printed key ج, the cut figure attached. Re-derived from page 23 and checked against the crop: 2C in the top wire, left rectangle two 3C in parallel (6C), right rectangle two 2C in parallel (4C), 3C in the bottom wire. The 2C is in parallel with the series string 6C + 3C + 4C = 4/3 C, so **the total is 10/3 = 3.33 C**, and **no printed option carries it** (1C, 4C, 8C, 5C). The key's 8C matches no reading, and the nearest alternative node pairings give 5C and 3.92C. That was the last hold in m3-m9 without a row.
+
+**2. 40 physics rows moved from servable to `held` with `hold_reason = figure_missing`** - they are `needs_figure = true`, carry no figure, and their status claimed they were servable. **28 of them were actually reaching students**: their text does not name a figure, so `isPrintable`'s text gate did not catch them, and `has_figure` was false so its flag gate did not either. A student would have seen a question about a figure that was not there. Snapshot: `/downloads/snapshot-figure-missing-hold-20261220.json`.
+
+Physics by status: published_third_party 1,174 -> **1,137**, derived 32 -> **29**, held 68 -> **109**, official 308, missing 21. **Rows: 1,603 -> 1,604. Servable physics rows that need a figure and have none: 40 -> 0.** They come back one at a time as crops arrive; `docs/figures-awaiting-rows.md` lists which papers each needs.
+
 ## m6 q34 loaded as a hold, not built (20 Dec, 17:09)
 
 m6 q34 looked like the one missing physics number in m3-m9. It is not missing: it is an `item_defect` hold that was never loaded. Row `0f6e8110-7afa-41ac-b0f2-216a9cc149c1`, `answer_status = held`, `bank_row_id 2026-physics:m6:q34`, printed key ج, the cut figure attached.
