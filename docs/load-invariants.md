@@ -273,3 +273,11 @@ The ministry maths answer book cites its key pages three different ways inside o
 **And the divider is not the grid.** PDF 78 prints 77 and is a section divider; PDF 79 prints 78 and carries the grid. A citation to 78 was right all along and only its note was silent about which numbering it meant.
 
 **Of the 15 cited pages, one carries a grid read cell by cell; the other 14 carry a grid, but on 11 of them the check was the caption and item-count table rather than the cells - record that as a limitation, not a verification.**
+
+## A read basis must name the zoom and the crop, not just the page (06:35, 21 Dec)
+
+The same answer-grid cell read as ج at 6x and as ب at 13x, on the same native file. Letters that differ by a dot are not readable from a strip that averages several cells: the eye pattern-matches the row instead of the glyph.
+
+**So a read basis has to name the zoom and the crop size beside the page, and anything below about 12x on a 1260 px page is not a read.** On the emtehan ch2 l1 grid, 9 cells re-read at native single cell disagreed with 7 of the stored letters - the signature of a column-order read, not of scattered slips.
+
+**Consequence for a load: rows whose letters came from a downscaled render are held, not corrected.** Correcting them one by one against the same instrument is what produces a second wrong answer with a better note. The grid is re-read whole and written once.
