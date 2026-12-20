@@ -53,7 +53,26 @@ const cases = [
     expect: false,
     why: "الشكل مكتوب بالشكل اللي الـ renderer بيقراه.",
   },
+  {
+    name: "حرف الإجابة والفهرس بيتخالفوا",
+    row: { question: "اختر الإجابة الصحيحة", options: ["أ", "ب", "ج", "د"], key_letter: "أ", correct_index: 1 },
+    expect: true,
+    why: "الحرف بيشاور على الاختيار 0 والفهرس على 1: الصف بيصحح غلط.",
+  },
+  {
+    name: "حرف الإجابة موجود ومفيش فهرس",
+    row: { question: "اختر الإجابة الصحيحة", options: ["أ", "ب", "ج", "د"], key_letter: "ج", correct_index: null },
+    expect: true,
+    why: "الحرف معروف والفهرس ناقص: الصف مش هيقدر يصحح.",
+  },
+  {
+    name: "حرف وفهرس متوافقين",
+    row: { question: "اختر الإجابة الصحيحة", options: ["أ", "ب", "ج", "د"], key_letter: "ج", correct_index: 2 },
+    expect: false,
+    why: "الحرف والفهرس على نفس الاختيار.",
+  },
 ];
+
 
 
 let pass = 0;
