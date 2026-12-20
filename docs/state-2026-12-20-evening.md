@@ -1,0 +1,79 @@
+# State at 20 Dec 2026, 18:37 EET
+
+The record for whoever picks this up. Everything here was measured tonight; nothing is a
+recollection. Where a number moved, the movement is written, not just the new value.
+
+## Live vs pushed
+
+- **Live site serves `04d0c69`.** Deploys are capped by Vercel (`402 payment_required`,
+  `api-deployments-free-per-day`, remaining 0) until **2026-12-21T15:23:36Z = 17:23 EET tomorrow**.
+  A one-shot wake owns the deploy.
+- **Repo head `df36139`**, pushed. Chain tonight: `abc4fb6` (exam generator closed),
+  `df36139` (surfaces: no machinery for students or teachers), before that `6b986f1`
+  (passage FK), `9374b39`, `314697f`, `2faa3f8`, `193bff8`.
+
+## What the user asked for, and where it stands
+
+| instruction | state |
+|---|---|
+| AI exam generator under maintenance until a better model | **code, pushed, not live** - `src/lib/feature-status.ts` `AI_EXAM_GENERATOR.enabled = false`; page renders the maintenance card, both `/api/ai/*` routes return 503 before auth and before any model call; sidebar label marked. No path exists to flip it without a deploy: `platform_settings.maintenance_mode` exists but no code reads it. |
+| Bank generator must be excellent | open. The paper route already renders figures (`allow_figures`) and passages (dropped if text missing, rendered once per passage group). |
+| Images travel with the question; nothing references what it does not carry | open. |
+| `× ÷ + − =` print as real symbols; print font = platform font | partly measured, see below. |
+| Students and teachers see no counts, PDFs, bank or book links | **code, pushed, not live** - `/library` redirects students, both entry points removed, counts removed from quiz/new, ministry-practice, track copy, exam-round wording; bank totals removed from bank-paper; sidebar entries removed; provenance badges kept but book name and page removed. |
+| More than 20,000 questions | not reachable by projection yet: page counts for four books are not in our hands. See the table sent to main. |
+
+## The bank, measured 18:34
+
+**6,619 rows.** Per subject: إنجليزي 2,715 · فيزياء 1,607 · كيمياء 1,165 · أحياء 563 · جيولوجيا 110 ·
+ألماني 63 · فرنساوي 63 · عربي 51 · جغرافيا 44 · تاريخ 44 · فلسفة 44 · نفس واجتماع 44 · إيطالي 29 ·
+صيني 29 · إسباني 28 · رياضيات 20.
+
+**Passages:** 657 rows carry a `passage_id` (English 538, عربي 36, ألماني 24, فرنساوي 24, صيني 12,
+إيطالي 12, إسباني 11). 90 passage rows, 0 orphans, 0 dangling - the FK is `convalidated = true`.
+
+## Fixed tonight, with the check that makes it a fix
+
+1. **8 unit-3 Adwaa questions had a null `passage_id`** and their passage exists and matches
+   (`U3-Adwaa-Passage1`, travel sickness / K-Wells / ginger). Linked, not held. English linked
+   530 → 538.
+2. **6 passages were labelled `ar`** and their text is Italian (2), Spanish (2), Chinese (2).
+   Labels corrected; the text was right in every case, so no student was served a wrong-language
+   passage.
+3. **29 rows had `10−19` with U+2212 inside maths** in `options_latex`. katex prints that inline,
+   so a printed paper showed «10−19», which reads as a subtraction. Rewritten to `10^{-19}`;
+   digit sequence compared by value before and after on every row: identical. Zero rows now hold
+   a U+2212 inside maths.
+
+## Print, measured on a real PDF
+
+`/downloads/physics-paper-live.pdf` - a 40-question physics paper built on the live site and
+printed through headless Chrome. What the PDF shows:
+
+- **`÷` appears in zero rows bank-wide.** Division is a slash in 290 rows and inside LaTeX in 38.
+  So this is a text-normalisation problem, not a renderer problem.
+- **`×` is present in 109 rows.** The 6 asterisks are biology bullets («* من الشكل المقابل»), not
+  multiplication - a blanket `*`→`×` rule would corrupt them.
+- **Only 80 rows carry `stem_latex` and 513 carry `options_latex` out of 6,619**, so the rest print
+  whatever characters the row holds.
+- **18 rows (16 physics, 2 chemistry) carry a flattened exponent in the plain stem** - the
+  source's superscripts were reordered into inline digits - and cannot be fixed by conversion.
+  They need a re-read, and until then they print a wrong constant.
+- **katex prints in its own fonts, not Cairo.** The maths in a printed paper is a different
+  typeface from the platform. Two typefaces is standard; making the maths Cairo's metrics is
+  possible but risks the spacing of fractions and roots.
+
+## Open, in the order main set
+
+1. **Book attribution**: «كتاب الامتحان» is the الامتحان series - chemistry 623, biology 350,
+   physics 66. Not a mis-filing. **The genuinely unattributed rows are 292 with source
+   `publisher_key_backs` and 160 with source `quiz`** - those have no book at all.
+2. **Per-book gap count**: blocked on page counts for كتاب الامتحان, ألو أستاذ, المرجع أحياء and
+   الراقي, which the ingest agents hold and this box does not.
+3. **The runner**: four families are available here (Google AI Studio, Groq, Cloudflare Workers AI,
+   OpenRouter). Spec at `/downloads/runner-spec-m2-19-items-baa923d2.md`; the 19 items were sent to
+   main at 18:37 for its independent vote before any run goes out.
+4. **Print**: the symbol normalisation (classify the 290 slashes before replacing any), the 18
+   flattened stems, the font decision.
+5. **The DDL** for model-derived answers (`answer_origin` as the gate field, `model_answer_source`
+   as display text).
