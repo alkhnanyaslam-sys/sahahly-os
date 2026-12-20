@@ -586,3 +586,12 @@ The owner authorised the whole set without drafts. Written into `explanation`, M
 - **3 held, not written: `m1 q35`, `m1 q36`, `m2 q3`.** Their check_note is only the provenance stamp ("answer established from physics, not from a printed key") - no working to convert - and each answer comes from reading a drawing that is not uploaded. Writing a line would mean inventing the graph. They stay null until the figure or the working exists.
 
 NOTE DEFECT FOUND while converting: `m6 q28` (laser spot on a screen) has a check_note that reasons "doubling the distance doubles the radius, 0.3 -> 0.6 cm" and claims "agrees", but the stored answer is 0.3 cm. **The stored answer is right** - a laser beam is collimated, so the spot does not grow with distance - and the note was wrong. The explanation was written to the stored answer and the physics. The check_note itself still carries the wrong sentence and was not edited.
+
+## 2026-12-20 14:35 — explanations finished: 63 of 65 written, 2 held
+
+FINAL: 63 written, 0 reverted, **0 letter mismatches** (verification pass parses the last (أ/ب/ج/د) in every explanation and compares with correct_index). 2 still null:
+- `m1 q36` (ohmmeter, switches K1/K2/K3): I downloaded the uploaded figure. It shows the scale marks x, y, z but **no numbers on them**, so R1/R2 cannot be derived from what we hold. The stored 1/3 is unreproduced, not contradicted.
+- `m2 q3` (equivalent external resistance): I downloaded the figure and read it four ways. The right-hand frame edge joins the top-right corner, the mid-height wire and the bottom-right corner, which shorts both 8Ω diagonals; every reading I can construct gives **7.2, 7.7, 8 or 15.2Ω**, never the stored **4Ω**, which is not even among those values. **This is a disagreement, not an inability** - either the crop is missing a wire or the answer is wrong. NOT written.
+Both rows are live (needs_figure false, figures present), so a student can meet them today.
+
+`m1 q35` was the third provenance stamp and DID derive from its figure: V = I_g(R_g + R_m) with the line through (200, 5V_g) and (300, 7V_g) gives I_g = V_g/50 and R_g = 50Ω, matching the stored answer. Written.
