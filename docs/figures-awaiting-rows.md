@@ -6,7 +6,7 @@ Do not create these rows as a side effect of a figure load. A row invented to re
 
 | paper | question | printed page | crop in bucket `question-figures` | note |
 | --- | --- | --- | --- | --- |
-| m6 | q34 | 16 | `2026-physics-figures/2026-m6-q34.png` | crop ready |
+| ~~m6~~ | ~~q34~~ | 16 | `2026-physics-figures/2026-m6-q34.png` | **closed 17:09, 20 Dec: loaded as a held row `0f6e8110`, `answer_status = held`, `item_defect` with the derivation in `hold_reason`. It was never a missing row - it is a hold whose hold was never loaded.** |
 | m6 | q45 | — | none cut | no crop yet |
 | m7 | q45 | — | none cut | no crop yet |
 | m8 | q42 | 23 | `2026-physics-figures/2026-m8-q42.png` | crop ready; wrongly marked `not_needed` on the first read |

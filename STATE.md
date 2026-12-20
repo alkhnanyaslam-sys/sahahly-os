@@ -1,3 +1,13 @@
+## m6 q34 loaded as a hold, not built (20 Dec, 17:09)
+
+m6 q34 looked like the one missing physics number in m3-m9. It is not missing: it is an `item_defect` hold that was never loaded. Row `0f6e8110-7afa-41ac-b0f2-216a9cc149c1`, `answer_status = held`, `bank_row_id 2026-physics:m6:q34`, printed key ج, the cut figure attached.
+
+**Re-derived from the page, independently of the builder.** Left branch: V_B with r=0 in series with an ideal ammeter. Middle: R. Right: 5 Ω + a 20 V source with r=2 + 3 Ω, ideal voltmeter across the source terminals. The voltmeter's 19 V fixes the right-branch current at (20-19)/2 = 0.5 A - a charging source would read 21 V, so it is discharging. The left branch has r=0 and an ideal ammeter, so **V_B equals the voltage across the parallel section: 0.5x5 + 19 + 0.5x3 = 23 V.** R is 23 Ω or 11.5 Ω depending on which way the 1.5 A flows through the left branch; the drawing does not fix the direction. **No printed option carries V_B = 23 V**, so the item is defective whatever R is, and the printed key ج (7.5/15) comes from subtracting the 5 Ω and 3 Ω drops from 19 instead of adding them, then dividing by a mis-signed KCL current.
+
+**A reading that puts the 1.5 A through the 5 Ω and 3 Ω gives V_B = 31 V, and it is wrong: the ammeter is in the V_B branch, not in the outer loop.** The row's `hold_reason` says so, so a later agent re-deriving it will not have to guess which reading was used.
+
+**Physics: 1,603 rows, held 68. m3-m9 now have zero unbuilt numbers. The one remaining hold without a row is m8 q42** (its reason is in `holds-1187f09a.jsonl`; it needs the m8 paper to be loaded as a row).
+
 ## 25 physics rows corrected from published_third_party to held (20 Dec, 17:07)
 
 A sweep of all 474 `physics-aloostaz` rows found 22 whose `correct_index` is null while `answer_status` said `published_third_party`. The key was never captured - 21 of them already carry a figure, so they are figure questions whose key was lost. The quiz generator filters on a numeric key so no student could meet one, but the status itself was a false claim: any consumer trusting the status alone would serve a question with no answer.
