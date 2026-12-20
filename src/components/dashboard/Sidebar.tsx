@@ -117,6 +117,13 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     section: "الأدوات",
   },
   {
+    href: "/dashboard/bank-paper",
+    label: "ورقة من البنك",
+    icon: FileStack,
+    permission: "exam_generator.use",
+    section: "الأدوات",
+  },
+  {
     href: "/dashboard/summaries",
     label: "مولّد الملخصات",
     icon: NotebookPen,
