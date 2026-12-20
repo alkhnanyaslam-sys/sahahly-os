@@ -95,7 +95,9 @@ export async function POST(
     return Response.json({ error: "الكويز ده مش موجود." }, { status: 404 });
   }
 
-  const limitMs = session.time_limit_minutes * 60_000;
+  // كويز من غير وقت (time_limit_minutes = null) مفيش له سقف زمني.
+  const limitMs =
+    typeof session.time_limit_minutes === "number" ? session.time_limit_minutes * 60_000 : null;
 
   if (parsed.data.action === "start") {
     if (session.status === "ready") {
@@ -118,11 +120,12 @@ export async function POST(
     }
 
     if (session.status === "in_progress" && session.started_at) {
-      const remaining = new Date(session.started_at).getTime() + limitMs - Date.now();
+      const remaining =
+        limitMs === null ? null : new Date(session.started_at).getTime() + limitMs - Date.now();
       return Response.json({
         ok: true,
         questions: session.questions as PublicQuestion[],
-        remaining_ms: Math.max(0, remaining),
+        remaining_ms: remaining === null ? null : Math.max(0, remaining),
         subject: session.subject,
         topic: session.topic,
       });
@@ -231,7 +234,8 @@ export async function POST(
     return Response.json({ error: "مش قادرين نسلّم الكويز ده.", status: session.status }, { status: 409 });
   }
 
-  const deadline = new Date(session.started_at).getTime() + limitMs;
+  const deadline =
+    limitMs === null ? Number.POSITIVE_INFINITY : new Date(session.started_at).getTime() + limitMs;
   const late = Date.now() > deadline + GRACE_MS;
 
   const { data: keyRow } = await admin

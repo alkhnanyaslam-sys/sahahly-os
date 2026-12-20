@@ -13,6 +13,7 @@ interface Subject {
   id: string;
   name: string;
   language: string;
+  printable?: number;
 }
 
 const DIFFICULTIES = [
@@ -36,6 +37,8 @@ export default function NewQuizPage() {
   const [planLabel, setPlanLabel] = useState<string | null>(null);
   const [counts, setCounts] = useState<number[]>(ALL_COUNTS);
   const [minutes, setMinutes] = useState(15);
+  const [untimed, setUntimed] = useState(false);
+  const [trackId, setTrackId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
 
@@ -72,15 +75,23 @@ export default function NewQuizPage() {
         if (!response.ok) throw new Error("failed");
         const data = (await response.json()) as {
           subjects: Subject[];
+          track_id?: string | null;
+          track_subjects?: { id: string; name: string; printable: number }[];
           profile_subject_id?: string | null;
         };
         if (!cancelled) {
-          setSubjects(data.subjects);
-          // المادة اللي اختارها وقت التسجيل، لا أول مادة في القائمة.
+          const list: Subject[] = (data.track_subjects ?? []).map((item) => ({
+            id: item.id,
+            name: item.name,
+            language: "ar",
+            printable: item.printable,
+          }));
+          setTrackId(data.track_id ?? null);
+          setSubjects(list);
           const own = data.profile_subject_id
-            ? data.subjects.find((item) => item.id === data.profile_subject_id)
+            ? list.find((item) => item.id === data.profile_subject_id)
             : undefined;
-          const first = own ?? data.subjects[0];
+          const first = own ?? list[0];
           if (first) setSubject(first.name);
         }
       } catch {
@@ -114,7 +125,8 @@ export default function NewQuizPage() {
           topic: topic.trim() || undefined,
           difficulty,
           num_questions: count,
-          time_limit_minutes: minutes,
+          time_limit_minutes: untimed ? null : minutes,
+          source: "bank",
         }),
       });
       const body = (await response.json().catch(() => ({}))) as {
@@ -186,6 +198,7 @@ export default function NewQuizPage() {
                 {subjects.map((s) => (
                   <option key={s.id} value={s.name}>
                     {s.name}
+                    {typeof s.printable === "number" ? ` — ${s.printable} سؤال` : ""}
                   </option>
                 ))}
               </select>
@@ -255,7 +268,8 @@ export default function NewQuizPage() {
                 <select
                   id="quiz-time"
                   className="input"
-                  value={minutes}
+                  value={untimed ? 0 : minutes}
+                  disabled={untimed}
                   onChange={(e) => setMinutes(Number(e.target.value))}
                 >
                   {TIMES.map((n) => (
@@ -264,6 +278,14 @@ export default function NewQuizPage() {
                     </option>
                   ))}
                 </select>
+                <label className="mt-2 flex items-center gap-2 text-sm text-ink-soft">
+                  <input
+                    type="checkbox"
+                    checked={untimed}
+                    onChange={(e) => setUntimed(e.target.checked)}
+                  />
+                  من غير وقت
+                </label>
               </div>
             </div>
 

@@ -1,4 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { getStudentContext } from "@/lib/student-auth";
+import { studentTrackFor } from "@/lib/student-track";
 
 export const runtime = "nodejs";
 export const revalidate = 300;
@@ -16,6 +18,16 @@ async function currentProfileSubject(): Promise<string | null> {
 }
 
 export async function GET(request: Request) {
+  // مسار الطالب: مواده هو بس، ومع كل مادة العدد اللي فعلاً بيتطبع من البنك.
+  // الطالب اللي لسه مختارش مسار بيرجع track_id = null، والشاشة بتسأله سؤال واحد.
+  let track: Awaited<ReturnType<typeof studentTrackFor>> | null = null;
+  try {
+    const context = await getStudentContext();
+    if (context?.userId) track = await studentTrackFor(context.userId);
+  } catch {
+    track = null;
+  }
+
   // مادة الطالب المحفوظة من التسجيل، ليبدأ النموذج عليها بدل أول مادة في القائمة.
   const profileSubjectId = await currentProfileSubject();
   const language = new URL(request.url).searchParams.get("language");
@@ -70,6 +82,9 @@ export async function GET(request: Request) {
   }
 
   return Response.json({
+    track_id: track?.trackId ?? null,
+    track_name: track?.trackName ?? null,
+    track_subjects: track?.subjects ?? [],
     profile_subject_id: profileSubjectId,
     subjects: subjects.data ?? [],
     systems: systems.data ?? [],

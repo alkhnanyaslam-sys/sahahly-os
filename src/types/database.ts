@@ -155,12 +155,13 @@ export interface QuizSession {
   language: string;
   difficulty: "easy" | "medium" | "hard";
   num_questions: number;
-  time_limit_minutes: number;
+  /** null = كويز من غير وقت. */
+  time_limit_minutes: number | null;
   status: QuizSessionStatus;
   questions: QuizQuestion[];
   answers: Record<string, number | string> | null;
   score: number | null;
-  source: "ai" | "mistakes";
+  source: "ai" | "mistakes" | "bank";
   started_at: string | null;
   finished_at: string | null;
   created_at: string;

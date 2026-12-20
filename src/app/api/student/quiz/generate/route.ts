@@ -12,6 +12,7 @@ import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { harvestQuestions } from "@/lib/question-bank";
 import { styleGuideForStudent } from "@/lib/external-books";
+import { subjectAllowedForStudent, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -23,7 +24,10 @@ const bodySchema = z.object({
   topic: z.string().trim().max(200).optional(),
   difficulty: z.enum(["easy", "medium", "hard"]).default("medium"),
   num_questions: z.number().int().min(3).max(20),
-  time_limit_minutes: z.number().int().min(1).max(120),
+  /** null = كويز من غير وقت. */
+  time_limit_minutes: z.number().int().min(1).max(120).nullable().optional(),
+  /** bank = من بنك الأسئلة (الافتراضي)، material = من ملف الطالب. */
+  source: z.enum(["bank", "material"]).default("bank"),
   formats: z.array(z.enum(QUESTION_FORMATS)).min(1).optional(),
   /** لو موجود، الأسئلة تُبنى من نص الملف اللي الطالب رفعه. */
   material_id: z.string().uuid().optional(),
@@ -147,6 +151,79 @@ export async function POST(request: Request) {
     );
   }
 
+  // ===== كويز من البنك =====
+  // الطالب بياخد أسئلة موجودة فعلًا في بنكه، بنفس المادة اللي شاف عددها.
+  // الحارس هنا سيرفر: مادة مش من مسار الطالب بترجع 403 مهما كان اللي اتبعت.
+  if (input.source === "bank") {
+    const guard = await subjectAllowedForStudent(student.userId, input.subject);
+    if (!guard.allowed) {
+      return Response.json(
+        { error: "المادة دي مش من مواد مسارك. اختار مادة من مواد شعبتك." },
+        { status: 403 }
+      );
+    }
+    const pool = await admin
+      .from("question_bank")
+      .select("id, format, question, options, correct_index, explanation, model_answer, marks")
+      .eq("subject", input.subject)
+      .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
+      .or("needs_figure.is.null,needs_figure.eq.false")
+      .eq("figure_quarantined", false)
+      .or("model_answer.not.is.null,parts.not.is.null")
+      .limit(400);
+    if (pool.error) {
+      return Response.json({ error: "مقدرناش نقرا البنك. جرّب تاني." }, { status: 500 });
+    }
+    const rows = ((pool.data ?? []) as { id: string; format: string | null; question: string; options: unknown; correct_index: number | null; explanation: string | null; model_answer: string | null; marks: number | null }[])
+      .filter((row) => Array.isArray(row.options) && row.options.length >= 2 && typeof row.correct_index === "number");
+    if (rows.length < input.num_questions) {
+      return Response.json(
+        { error: `المادة دي فيها ${rows.length} سؤال جاهز بس، والكويز طالب ${input.num_questions}. قلّل العدد.` },
+        { status: 422 }
+      );
+    }
+    const picked = [...rows].sort(() => Math.random() - 0.5).slice(0, input.num_questions);
+    const { data: session, error: insertError } = await admin
+      .from("quiz_sessions")
+      .insert({
+        user_id: student.userId,
+        subject: input.subject,
+        topic: input.topic || null,
+        language: student.studyLanguage,
+        difficulty: input.difficulty,
+        num_questions: picked.length,
+        // null = كويز من غير وقت (العمود بقى يقبل null).
+        time_limit_minutes: input.time_limit_minutes ?? null,
+        source: "bank",
+        status: "generating",
+      })
+      .select("id")
+      .single();
+    if (insertError || !session) {
+      return Response.json({ error: "مقدرناش نعمل الكويز. جرّب تاني." }, { status: 500 });
+    }
+    const publicQuestions = picked.map((row, index) => ({
+      id: index + 1,
+      format: row.format ?? "mcq",
+      question: row.question,
+      options: row.options as string[],
+    }));
+    const answerKey = picked.map((row, index) => ({
+      id: index + 1,
+      format: row.format ?? "mcq",
+      correct_index: row.correct_index,
+      explanation: row.explanation ?? "",
+      model_answer: row.model_answer ?? "",
+      bank_row_id: row.id,
+    }));
+    await admin.from("quiz_answer_keys").insert({ session_id: session.id, answer_key: answerKey });
+    await admin
+      .from("quiz_sessions")
+      .update({ questions: publicQuestions, num_questions: publicQuestions.length, status: "ready" })
+      .eq("id", session.id);
+    return Response.json({ ok: true, session_id: session.id, source: "bank" }, { status: 201 });
+  }
+
   // نص المادة إن اختار الطالب: الأسئلة تقتبس منه بدل ذاكرة النموذج.
   let sourceText: string | null = null;
   if (input.material_id) {
@@ -179,7 +256,7 @@ export async function POST(request: Request) {
       language: student.studyLanguage,
       difficulty: input.difficulty,
       num_questions: input.num_questions,
-      time_limit_minutes: input.time_limit_minutes,
+      time_limit_minutes: input.time_limit_minutes ?? 0,
       status: "generating",
     })
     .select("id")
