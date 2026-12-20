@@ -404,3 +404,29 @@ I lifted twelve multi-part rows on the strength of the {n, stem, answer, options
 **Rule until the renderer prints part options:** a multi-part row whose parts carry option sets does not print. Essay parts, which have no options, print correctly - every part stem on the paper and every part answer on the answer sheet.
 
 **Two ways out, both product decisions:** render `part.options` under each part, or split a multi-part multiple-choice item into one row per part at load time (which needs the item's shared preamble on each row, and the id scheme already supports it: `q5p1`).
+
+## A printing is part of a row's identity (00:45, 21 Dec)
+
+The ministry source exists in more than one printing, and the same item number
+on the same printed page can be two distinct rows. First pair through: `p24:q7`
+and `p25:q7` are the same item, the same page and the same drawing, and differ
+only in the weight label - `w` in the English printing, `P` in the French one.
+Each stem names its own label, so the figures are not interchangeable and the
+rows are not duplicates.
+
+So nothing may collapse rows on (paper, printed page, item), or on the item
+number alone, or on the pair. A collapse drops one printing and leaves its
+questions pointing at a figure carrying the other printing's label - a row that
+loads, counts, prints and is wrong in a way no count can see.
+
+The mapping csv carries the pairing in each row's notes, so the test is the row,
+not the number.
+
+**Where this could already bite:** `scripts/match-staged.py` dedupes staged rows
+on `bank_row_id` when the file carries one (correct, and the comment there says
+why), but falls back to `key_of(stem, options)` when it does not - and it
+matches staged rows to bank rows by the same key with a default `--max-dist 3`
+on the stem. A pair differing by one label token is within that distance, so a
+file without ids, or a bank match, can call the French item the English one and
+skip it. The guard is to run that matcher with `--max-dist 0` on ministry
+printings, and to require `bank_row_id` on every row of a ministry load file.
