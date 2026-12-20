@@ -13,6 +13,13 @@
 
 export type CheckStatus = "ok" | "mismatch" | "unchecked" | "conceptual";
 
+/**
+ * حالة السؤال كما تظهر للمدرس. «verified» مش من الفحص الحسابي: معناها إن
+ * فاحصًا مستقلًا (exam-verifier) حل السؤال من نفسه وطابق الإجابة المطبوعة.
+ * بتتضاف هنا عشان التعريف يبقى واحد في المشروع، مش نسخة في كل ملف.
+ */
+export type ExamQuestionStatus = CheckStatus | "verified";
+
 export interface QuestionCheck {
   status: CheckStatus;
   /** سبب مختصر بالعربي يظهر للمدرس. */

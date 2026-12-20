@@ -19,6 +19,21 @@
  */
 import { GoogleGenAI, Type } from "@google/genai";
 
+/**
+ * الشكل المشترك للسؤال في بوابة المصدر. المسار بيسمّي الحقل question،
+ * والفحص بيسمّيه text؛ النوع بيقبل الاتنين عشان إعادة التسمية في أي ناحية
+ * ما تكسرش الفحص بصمت.
+ */
+export interface GroundingQuestion {
+  number: number;
+  text?: string;
+  question?: string;
+}
+
+function questionText(q: GroundingQuestion): string {
+  return (q.text ?? q.question ?? "").trim();
+}
+
 export interface GroundingResult {
   grounded: boolean;
   /** جملة واحدة تتحط جنب السؤال أو في اللوج. */
@@ -119,7 +134,7 @@ const JUDGE_INSTRUCTIONS = `أنت فاحص مصدر لأسئلة كويز مد�
 رجّع JSON فقط: {"items":[{"idx":<رقم السؤال زي ما هو>,"grounded":true/false,"reason":"سطر واحد"}]}`;
 
 async function judgeBatch(
-  questions: Array<{ number: number; text: string }>,
+  questions: GroundingQuestion[],
   sourceText: string
 ): Promise<GroundingResult[]> {
   const prompt = [
@@ -127,7 +142,7 @@ async function judgeBatch(
     sourceText.slice(0, 6000),
     "",
     "الأسئلة:",
-    ...questions.map((q, i) => `### سؤال ${i + 1}\n${q.text}`),
+    ...questions.map((q, i) => `### سؤال ${i + 1}\n${questionText(q)}`),
   ].join("\n");
 
   const model = (process.env.GROUNDING_MODEL ?? "").trim() || DEFAULT_MODEL;
@@ -177,7 +192,7 @@ async function judgeBatch(
  * الترتيب: تغطية لفظية رخيصة أول، وبعدها نداء موديل مجمّع للحالات الرمادية.
  */
 export async function checkQuizGrounding(
-  questions: Array<{ number: number; text: string }>,
+  questions: GroundingQuestion[],
   sourceText: string
 ): Promise<GroundingResult[]> {
   if (!sourceText.trim()) {
@@ -188,12 +203,12 @@ export async function checkQuizGrounding(
   const results: GroundingResult[] = questions.map((q) => ({
     grounded: true,
     reason: "",
-    overlap: lexicalOverlap(q.text, sourceText),
+    overlap: lexicalOverlap(questionText(q), sourceText),
   }));
 
   const uncertain: number[] = [];
   questions.forEach((q, i) => {
-    const words = contentWords(q.text).length;
+    const words = contentWords(questionText(q)).length;
     if (words >= MIN_CONTENT_WORDS && results[i].overlap < MIN_OVERLAP) {
       results[i] = {
         grounded: false,
