@@ -103,6 +103,9 @@ export default function BankPaper() {
   const [stage, setStage] = useState<StageKey>("secondary");
   const [subject, setSubject] = useState(SUBJECTS[0]);
   const [lessonKey, setLessonKey] = useState("");
+  // مفاتيح الدروس الموجودة فعلًا في المادة المختارة. القايمة دي بتحوّل خانة
+  // الدرس من نص حر لازم المدرس يحفظ مفتاحه بالحرف، لقايمة يختار منها؛ ولو
+  // القايمة رجعت فاضية بنسيب الخانة نص حر زي ما كانت، فالسلوك القديم شغال.
   const [count, setCount] = useState(10);
   const [totalMarks, setTotalMarks] = useState(10);
   const [allowFigures, setAllowFigures] = useState(false);
@@ -114,6 +117,7 @@ export default function BankPaper() {
   const [result, setResult] = useState<PaperResponse | null>(null);
   const [showAnswers, setShowAnswers] = useState(false);
   // العدّاد اللي جنب «عدد الأسئلة»: كام سؤال يقدر يطبع فعلًا، وكام مستني شكل.
+  const [lessons, setLessons] = useState<{ key: string; count: number }[]>([]);
   const [availability, setAvailability] = useState<{
     printable: number;
     figure_waiting: number;
@@ -124,6 +128,27 @@ export default function BankPaper() {
     blocked_other: number;
     total_in_bank: number;
   } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/teacher/bank/lessons?subject=${encodeURIComponent(subject)}`);
+        if (!response.ok) throw new Error("lessons");
+        const payload = (await response.json()) as { lessons?: { key: string; count: number }[] };
+        if (!alive) return;
+        const list = Array.isArray(payload.lessons) ? payload.lessons : [];
+        setLessons(list);
+        // مفتاح من مادة تانية كان هيفلتر الورقة لصفر من غير ما حد يفهم ليه.
+        setLessonKey((current) => (current && !list.some((item) => item.key === current) ? "" : current));
+      } catch {
+        if (alive) setLessons([]);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [subject]);
 
   useEffect(() => {
     let alive = true;
@@ -281,12 +306,27 @@ export default function BankPaper() {
 
           <label className="block text-sm">
             <span className="mb-1 block text-slate-600">الدرس (اختياري)</span>
-            <input
-              className="input w-full"
-              value={lessonKey}
-              onChange={(event) => setLessonKey(event.target.value)}
-              placeholder="مفاتيح الدروس زي ما هي في البنك"
-            />
+            {lessons.length > 0 ? (
+              <select
+                className="input w-full"
+                value={lessonKey}
+                onChange={(event) => setLessonKey(event.target.value)}
+              >
+                <option value="">كل دروس المادة</option>
+                {lessons.map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.key} ({item.count})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                className="input w-full"
+                value={lessonKey}
+                onChange={(event) => setLessonKey(event.target.value)}
+                placeholder="مفاتيح الدروس زي ما هي في البنك"
+              />
+            )}
           </label>
 
           <label className="block text-sm">
