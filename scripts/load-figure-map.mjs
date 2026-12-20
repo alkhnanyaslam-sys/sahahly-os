@@ -22,6 +22,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -33,6 +34,7 @@ const has = (name) => args.includes(name);
 const jsonlPath = flag("--jsonl");
 const mapPath = flag("--map");
 const batch = flag("--batch");
+const md5ManifestPath = flag("--md5-manifest");
 const doLoad = has("--load");
 
 // اسم ملف الخريطة لازم يكون FIGURE-MAP-<book>.json — مفيش FIGURE-MAP.json
@@ -44,7 +46,7 @@ if (mapPath && !/^FIGURE-MAP-.+\.json$/.test(mapBase)) {
 }
 
 if (!jsonlPath || !mapPath || !batch) {
-  console.error("usage: --jsonl FILE --map FILE --batch NAME [--load]");
+  console.error("usage: --jsonl FILE --map FILE --batch NAME [--md5-manifest FILE] [--load]");
   process.exit(2);
 }
 
@@ -61,8 +63,72 @@ const rows = fs
   .filter((line) => line.trim())
   .map((line) => JSON.parse(line));
 
-const map = JSON.parse(fs.readFileSync(mapPath, "utf8"));
+const rawMap = JSON.parse(fs.readFileSync(mapPath, "utf8"));
+/**
+ * الخريطة بتوصل بشكلين: كائن مفتاحه bank_row_id، أو قايمة مدخلات كل واحد فيه
+ * bank_row_id و file (وممكن order). الاتنين بيتحوّلوا لنفس الشكل هنا، لأن
+ * اللي بيفرق هو الصف مش شكل الملف.
+ */
+const map = {};
+if (Array.isArray(rawMap)) {
+  for (const entry of rawMap) {
+    const id = entry?.bank_row_id;
+    if (!id) continue;
+    const item = entry.order === undefined ? entry.file : { file: entry.file, order: entry.order };
+    if (map[id] === undefined) map[id] = Array.isArray(item) ? item : [item];
+    else map[id] = (Array.isArray(map[id]) ? map[id] : [map[id]]).concat(Array.isArray(item) ? item : [item]);
+  }
+} else {
+  Object.assign(map, rawMap);
+}
 const mapDir = path.dirname(path.resolve(mapPath));
+
+/**
+ * الاسم في الخريطة بييجي من غير لاحقة الهاش، والملف على القرص بلاحقة
+ * (`bio27-L01-Q012-28f0ed51.png`). فبندوّر على مطابقة واحدة بس: صفر مطابقات
+ * أو أكتر من واحدة = مش بنختار بالترتيب الأبجدي، بنوقف.
+ */
+/**
+ * بيان md5 اختياري: لما يكون موجود، المطابقة بتحصل على البايتات مش على الاسم.
+ * ده اللي بيفصل بين نسخة قديمة ونسخة مصحّحة من نفس الصورة لما الاتنين على القرص.
+ */
+const md5Manifest = new Map();
+if (md5ManifestPath) {
+  for (const line of fs.readFileSync(md5ManifestPath, "utf8").split("\n")) {
+    const [name, hash] = line.trim().split(/\s+/);
+    if (name && hash) md5Manifest.set(name, hash.toLowerCase());
+  }
+}
+
+function md5Of(file) {
+  return crypto.createHash("md5").update(fs.readFileSync(file)).digest("hex");
+}
+
+function resolveFigure(name) {
+  const direct = path.resolve(mapDir, name);
+  if (fs.existsSync(direct)) return { path: direct, ambiguous: null };
+  const dir = path.dirname(direct);
+  const ext = path.extname(name);
+  const stem = path.basename(name, ext);
+  let entries = [];
+  try {
+    entries = fs.readdirSync(dir);
+  } catch {
+    return { path: null, ambiguous: null };
+  }
+  const escaped = stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`^${escaped}-[0-9a-f]{6,}${ext.replace(".", "\\.")}$`);
+  const hits = entries.filter((f) => pattern.test(f)).sort();
+  const want = md5Manifest.get(path.basename(name));
+  if (want) {
+    const matching = hits.filter((f) => md5Of(path.join(dir, f)) === want);
+    if (matching.length === 1) return { path: path.join(dir, matching[0]), ambiguous: null };
+    if (matching.length > 1) return { path: null, ambiguous: matching };
+    return { path: null, ambiguous: null, md5Mismatch: `مفيش ملف md5 بتاعه ${want} (الموجود: ${hits.length})` };
+  }
+  if (hits.length === 1) return { path: path.join(dir, hits[0]), ambiguous: null };
+  return { path: null, ambiguous: hits.length > 1 ? hits : null };
+}
 
 /** أبعاد PNG من الهيدر، عشان الصف يحمل w/h زي بقية الصور. */
 function pngSize(buf) {
@@ -119,7 +185,12 @@ function decide(row) {
       printable: false,
     };
   }
-  const missing = mapped.filter((name) => !fs.existsSync(path.resolve(mapDir, name)));
+  const resolved = mapped.map((name) => ({ name, ...resolveFigure(name) }));
+  const missing = resolved
+    .filter((r) => !r.path)
+    .map((r) => (r.md5Mismatch ? `${r.name}: ${r.md5Mismatch}` : r.ambiguous ? `${r.name} (أكتر من مطابقة: ${r.ambiguous.join(", ")})` : r.name));
+  const resolvedPaths = resolved.filter((r) => r.path).map((r) => r.path);
+  const attachPairs = resolved.filter((r) => r.path).map((r) => ({ name: r.name, path: r.path }));
   if (malformed.length > 0 || missing.length > 0) {
     return {
       attach: null,
@@ -133,16 +204,35 @@ function decide(row) {
       unresolved: [...missing, ...malformed.map((m) => `order ${m.order}`)],
     };
   }
+  // ملفين مختلفين بنفس البايتات معناهم إن واحد منهم اتحفظ تحت اسم غلط. ده مش
+  // تكرار نسمح بيه: مجموعة صح كل صورها مختلفة. بنوقف ونسمّي الاتنين.
+  const byHash = new Map();
+  for (let i = 0; i < resolvedPaths.length; i += 1) {
+    const buf = fs.readFileSync(resolvedPaths[i]);
+    const hash = crypto.createHash("sha256").update(buf).digest("hex");
+    const previous = byHash.get(hash);
+    if (previous && previous !== mapped[i]) {
+      return {
+        attach: null,
+        needs_figure: true,
+        quarantined: false,
+        note: `صورتين بنفس البايتات: ${previous} و ${mapped[i]}`,
+        printable: false,
+        unresolved: [`${mapped[i]} مطابق بايت ببايت لـ ${previous}`],
+      };
+    }
+    byHash.set(hash, mapped[i]);
+  }
   if (border === "not-recorded" || border === null) {
     return {
-      attach: mapped,
+      attach: attachPairs,
       needs_figure: true,
       quarantined: false,
       note: "الشكل مرفوع وباقي تمرير الحدود",
       printable: false,
     };
   }
-  return { attach: mapped, needs_figure: false, quarantined: false, note: null, printable: true };
+  return { attach: attachPairs, needs_figure: false, quarantined: false, note: null, printable: true };
 }
 
 async function upload(localPath, storagePath) {
@@ -209,7 +299,7 @@ for (const { row, verdict } of results) {
   console.log(
     [
       row.bank_row_id,
-      verdict.attach ? `attach ${verdict.attach.map((f) => `${batch}/${path.basename(f)}`).join(" + ")}` : "attach -",
+      verdict.attach ? `attach ${verdict.attach.map((f) => `${batch}/${f.name}`).join(" + ")}` : "attach -",
       `needs_figure=${verdict.needs_figure}`,
       `quarantined=${verdict.quarantined}`,
       `printable=${verdict.printable}`,
@@ -231,9 +321,9 @@ for (const { row, verdict } of results) {
   try {
     const figures = [];
     if (verdict.attach) {
-      for (const name of verdict.attach) {
-        const storagePath = `${batch}/${path.basename(name)}`;
-        const size = await upload(path.resolve(mapDir, name), storagePath);
+      for (const figure of verdict.attach) {
+        const storagePath = `${batch}/${figure.name}`;
+        const size = await upload(figure.path, storagePath);
         figures.push({ path: storagePath, page: row.figure_crop?.page ?? null, w: size?.w ?? null, h: size?.h ?? null });
       }
     }
