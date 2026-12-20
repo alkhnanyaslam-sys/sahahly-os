@@ -66,7 +66,7 @@ export async function POST(request: Request) {
   const PAGE = 500;
   const MAX_ROWS = 5000;
   const columns =
-    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id";
+    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id, needs_figure";
   let rows: BankQuestion[] = [];
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     let page = admin
@@ -75,6 +75,10 @@ export async function POST(request: Request) {
       .eq("subject", input.subject)
       .in("answer_status", ["official", "derived", "published_third_party"])
       .not("model_answer", "is", null)
+      // الصفوف اللي محتاجة شكل أو خريطة أو جدول مش بتدخل ورقة: الورقة مش
+      // بترسم شكل، فالسؤال ده مش بيتحل من الورقة. بتتعد لوحدها في skipped
+      // عشان يبان كام سؤال مستني الشكل.
+      .or("needs_figure.is.null,needs_figure.eq.false")
       // الورقة عربي: البنك فيه كمان الطبعات الإنجليزية لنفس الامتحانات، وسؤال
       // إنجليزي في ورقة عربية بيبان للمدرس كأنه غلط. الصفوف القديمة مالهاش
       // لغة مسجّلة (null) فبتفضل داخلة.
@@ -167,6 +171,16 @@ export async function POST(request: Request) {
 
   // النماذج: بتبدأ من نفس الورقة اللي اتبنت، وكل صف بيتغيّر من مواصفة أرقام
   // متحققة. الصفوف اللي ملهاش مواصفة بتفضل زي ما هي، والورقة بتقول السبب.
+  // كام سؤال في المادة مستني شكل: بيتعد لوحده عشان يبان في الورقة كرقم.
+  const { count: figureWaitingRaw } = await admin
+    .from("question_bank")
+    .select("id", { count: "exact", head: true })
+    .eq("subject", input.subject)
+    .in("answer_status", ["official", "derived", "published_third_party"])
+    .not("model_answer", "is", null)
+    .eq("needs_figure", true);
+  const figureWaiting = figureWaitingRaw ?? 0;
+
   // تجميع القطعة: القطعة بتتطبع مرة واحدة فوق مجموعتها، فلازم أسئلتها تبقى
   // ورا بعضها في الورقة. الترتيب مستقر: أول ظهور للقطعة بيحدد مكان المجموعة،
   // والسؤال المستقل بيفضل في مكانه. من غير ده سؤالين لنفس القطعة بيطلعوا
@@ -251,7 +265,13 @@ export async function POST(request: Request) {
         source_page: row.source_page,
       })),
       count: result.count,
-      skipped: [...droppedForPassage, ...result.skipped],
+      skipped: [
+        ...droppedForPassage,
+        ...(figureWaiting > 0
+          ? [{ id: "needs_figure", reason: `${figureWaiting} سؤال مستني شكل ومش داخل الورقة` }]
+          : []),
+        ...result.skipped,
+      ],
       total_marks: result.totalMarks,
       shortfall: result.shortfall,
     },

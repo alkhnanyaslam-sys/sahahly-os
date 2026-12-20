@@ -793,7 +793,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 <ul className="mt-1 list-inside list-disc">
                   {flagged.map((question) => (
                     <li key={question.number}>
-                      السؤال {formatNumber(question.number)}: {/[\u0600-\u06FF]/.test(question.check_note ?? "") ? question.check_note : "مستبعد لحد ما يتراجع"}
+                      السؤال {formatNumber(question.number)}: مستبعد لحد ما يتراجع
                     </li>
                   ))}
                 </ul>
@@ -870,11 +870,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
 
                 {/* السبب بيتقال جنب كل سؤال، مش في قايمة المستبعد بس: المدرس
                     لازم يعرف السؤال ده مش متحقق ليه من غير ما يدوّر. */}
-                {question.check_note ? (
-                  <p className="mt-2 rounded-lg bg-warning-50 px-3 py-2 text-xs leading-6 text-warning-800">
-                    <strong>ليه:</strong> {question.check_note}
-                  </p>
-                ) : null}
+                {null}
 
                 {showAnswers ? (
                   <div className="mt-3 space-y-1.5 rounded-lg border border-success-100 bg-success-50 px-3 py-2.5 text-sm">
