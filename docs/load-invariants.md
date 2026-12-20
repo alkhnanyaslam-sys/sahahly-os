@@ -265,3 +265,11 @@ Ink measurement finds the extent of the drawing. It cannot know what the questio
 The case: four crops on one page, all measured correctly by ink and all four wrong for the question - one clipped circuit, one missing the X terminal the question asks about, one cutting the third of three graphs, one cutting a table's right column. Every one would have passed an ink test and failed a student.
 
 **So a crop is verified by looking at it against the question's own words, not by its bounding box.** The bbox says where the ink is; the stem says what has to be inside the box.
+
+## A book's page citations may have no single convention (06:30, 21 Dec)
+
+The ministry maths answer book cites its key pages three different ways inside one document: p17 and p24 cite the PDF page, p32 cites the PDF page while its own note claims the printed one, and p21 cites the printed page. **So the rule is not "this book's citations are PDF pages" - the rule is that this book's citations are unverified by convention and were settled paper by paper, with those three behaviours named.**
+
+**And the divider is not the grid.** PDF 78 prints 77 and is a section divider; PDF 79 prints 78 and carries the grid. A citation to 78 was right all along and only its note was silent about which numbering it meant.
+
+**Of the 15 cited pages, one carries a grid read cell by cell; the other 14 carry a grid, but on 11 of them the check was the caption and item-count table rather than the cells - record that as a limitation, not a verification.**
