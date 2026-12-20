@@ -329,3 +329,15 @@ The rule that found it: a row that cannot print is a row that was not loaded.
 - 143 are identified but uncropped (29 by filename, 114 by description); 398 name nothing at all.
 - 398 by book: كتاب الامتحان 221, no `source_book` 122, ألو أستاذ 22, الراقي 22, وزارة 9, others 3.
 - Invariant 3, measured on the printable filter: of 314 printable rows referencing a figure, 8 had no object. Seven were sentences in `figure_note` (row correct, note true); one was real, `refbio-2027:L2:Q043`, naming `refbio-2027_L2_Q043.png` which does not exist. Held.
+
+## 21:05 — the short-answer shape, and `figure_note` made a filename field
+
+**Short answers load and print.** `answer_status` takes `official`, `derived`, `published_third_party`, `held`, `missing` — `model_answer` is not a token. The pair that already existed (352 rows) is `answer_status: published_third_party` + `check_status: open_answer`, with `options: []`, `correct_index: null` and `model_answer` set. Chemistry essays 28-30 loaded in that shape: 3 rows, +3 printable, `provenance_class` publisher_printed_model_answer, `key_page` 17, printed answer text in `printed_answer`. **The printable filter keys on `model_answer`, which is exactly what a short answer has, so no loader gap exists for the other 32 essays.**
+
+**`figure_note` is a filename field, enforced.** 114 sentences moved to a new `figure_description` column with an audit note each; 44 rows had a sentence but a resolving `figures[]` path, so `figure_note` was set to that path; zero non-filename values remain.
+
+**Biology L02X: 49 rows upserted, 51 of 51 printable.** 22 objects uploaded for 20 named rows: Q034 and Q035 each carried a note saying the figure was uploaded while no object existed — their crops were on disk and were attached. Q043a and Q043b share one object. T1C1 Q026 re-cut replaced in place; re-cut queue is two.
+
+**Figure rows with no `source_book`: 122, of which 121 are `moe-2023-answers-obj-model1`.** One agent owns the whole set.
+
+**Single-`key_page` batches: 26.** Chemistry and biology ones are consistent with one grid page answering a block. The two that are not obviously grids are `moe+merged-chem` (44 rows, 23 printed pages, key_page 54) and `moe+merged-physics` (39 rows, 22 printed pages, key_page 69); each needs a page read before the field is relied on.
