@@ -63,3 +63,11 @@ Ministry practice required a figure to be present. For a written-answer mode tha
 Physics `needs_figure = true` read 58 at 2:51 and 63 at 3:16, after a load that cleared six of them. The eleven extra were the quality programme flagging twelve rows at 3:09 (one already set) - a concurrent writer nobody had told the load about. The load was correct; the count was the only instrument that could show it, and only because it was taken before the write.
 
 **So: before a bulk load, ask whether another agent is writing to `question_bank`, and record the before-count and any movement with its cause.** A count that moves with a named cause is history; a count that moves without one is a mystery the next agent re-investigates. A bulk load plus a concurrent single-row write is how a row ends up half-updated, and no md5 check catches that.
+
+## 12. The bank has two id spaces, and a lookup in the wrong one comes back empty with total confidence
+
+`paper_ref` holds `mN/qN` for the physics papers and `U/P/...` for English, and it is **null on the rows that were inserted by hand** - the gap fills, the placeholders, the rows that arrived from a second code path. `bank_row_id` holds the full key (`2026-physics:m9:q17`) and is populated on those same rows.
+
+So a search for a row that exists will return nothing if it is made in the wrong space, and empty reads as an answer. m5 q15 was reported as "may not have a row" because `paper_ref = m5/q15` is null on it; the row was there all along under `bank_row_id`.
+
+**Rule: every "there is no row for this" conclusion is checked in both spaces before it is reported**, and the report says which spaces were tried. The six genuinely row-less questions (m6 q34, m6 q45, m6 q46, m7 q45, m8 q42, m9 q45, m9 q46) were re-checked in `bank_row_id` specifically and return zero there as well.
