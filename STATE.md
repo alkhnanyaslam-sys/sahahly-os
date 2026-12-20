@@ -637,3 +637,13 @@ THE 137 needs_figure HOLDS: biology 62 (كتاب الامتحان) · physics 41
 THE 49 MISSING ANSWERS (own line, not holds): geology 22 · physics 21 · maths 5 · chemistry 1. A hold is a question we cannot print; a missing answer is a question nobody has answered.
 
 SERVING FILTER CHECK: quiz generate and the paper builder both use PRINTABLE_ANSWER_STATUSES = exactly the three; student-track uses the same constant. **But src/app/api/student/ministry-practice/route.ts had NO answer_status filter** - its gate was correct_index is null AND derived_index is not null. Measured today: **zero rows match that pair**, so the route serves nothing and the constraint has not moved a silent death there. But it was one load away from serving held/missing rows unfiltered, so I added .in(answer_status, PRINTABLE_ANSWER_STATUSES) to it. Typecheck and build green.
+
+## 2026-12-20 14:47 — a second unfiltered student door (graded exam round) closed; ministry-practice dark by a dead field
+
+derived_index is NULL on all 6,087 rows, so student/ministry-practice's gate (correct_index is null AND derived_index is not null) can never match - the mode has been dark since it was written, and its page shows the empty message. Under the nearest workable gate (no correct_index + trusted status) 15 rows would qualify: chemistry 10, biology 4, physics 1.
+
+SECOND UNFILTERED DOOR: drawQuestions in src/lib/question-bank.ts (used by the graded student/exam-round) filtered only on correct_index not null OR derived_agrees, with no answer_status and no needs_figure filter. 143 held rows passed it (137 needs_figure, 3 key_conflict, 2 needs_passage, 1 unclassified), 116 of them figure-less. Fixed: added PRINTABLE_ANSWER_STATUSES, needs_figure false, figure_quarantined false to drawQuestions and bankSubjects. Typecheck + build green.
+
+Deliberately NOT changed: src/app/student/ministry-practice/page.tsx uses the same dead gate for its subject counts; fixing it turns a dark feature on, which is a product decision.
+
+FIGURES MANIFEST for the reassigned agent: /downloads/figures-manifest-bio-chem.jsonl, 96 rows (biology 62 first, chemistry 34 second). Biology carries source_page 7-32 with order_on_page; chemistry has NO source_page on any of the 34 rows - the agent must locate by lesson block + question number.

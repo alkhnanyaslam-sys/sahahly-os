@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
 
 /**
  * بنك الأسئلة الجاهزة.
@@ -91,6 +92,11 @@ export async function drawQuestions(
     // أو إجابة مشتقة اتفق عليها نموذج تاني من عيلة مختلفة (derived_agrees).
     // اللي اختلفوا عليه مايدخلش جولة مصححة؛ مكانه وضع الإجابة المكتوبة.
     .or("correct_index.not.is.null,derived_agrees.is.true")
+    // نفس بوابة الكويز والورقة: الحالة اللي مش من التلاتة المسموحة مالهاش مكان
+    // في جولة مصححة، والسؤال اللي محتاج شكل ومفيش شكل مرفوع مايتعرضش للطالب هنا.
+    .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
+    .or("needs_figure.is.null,needs_figure.eq.false")
+    .eq("figure_quarantined", false)
     .eq("format", "mcq");
   if (input.level) query = query.eq("level", input.level);
   if (input.stage) query = query.eq("stage", input.stage);
@@ -122,6 +128,9 @@ export async function bankSubjects(admin: SupabaseClient): Promise<{ subject: st
     .from("question_bank")
     .select("subject")
     .or("correct_index.not.is.null,derived_agrees.is.true")
+    .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
+    .or("needs_figure.is.null,needs_figure.eq.false")
+    .eq("figure_quarantined", false)
     .eq("format", "mcq")
     .limit(2000);
   const counts = new Map<string, number>();
