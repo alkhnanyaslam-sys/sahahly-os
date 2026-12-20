@@ -227,3 +227,13 @@ Loaders must write `jsonb_build_array(...)`, and any check on figures should ass
 **So the extension is reverted and the blind spot is recorded instead.** A rule that holds 616 self-contained rows costs more than a row that slips through once, and the rows it would have held are mostly chemistry and biology questions about heating and extraction.
 
 **What is left is the honest position:** the word list catches 125 of the 128 figure rows in that chapter, q54 was caught by a person reading it, and the gate does not catch a labelled point on its own. When a stronger signal exists - the row's own `figure` field, which the ingest files carry - that is the field to gate on, not a regex over prose.
+
+## Our answer and the book's key are two different fields (05:10, 21 Dec)
+
+`correct_index` and `model_answer` are **our** answer. `key_letter` is **the book's**. On a row whose key is defective those two disagree by design, and the row is correct precisely because it keeps them apart.
+
+**A load file that sets the answer fields from the printed key silently converts a correct row into a wrong one**, and it does it while every count stays plausible. On the ministry `e6a54dc7` file the `answer_opt_index` column is the printed key's position, 1-based; applied as-is to `p32:q6` and `p34:q6` it moved both rows off the correct option (ج, هـ / e) and onto the book's wrong one (أ), leaving `check_status = verified_key_defective` intact and nothing else visibly changed.
+
+The catch came from the count not moving when the hold lifted: **the printable number was the only instrument that disagreed**, and only because the two rows it should have added did not appear. Same lesson as the letter/index conflict above - a count measures the question it asks.
+
+**Rule: on a key-defective row, never write `correct_index` or `model_answer` from the printed key.** Write them from the option the row's own answer text names, and leave `key_letter` alone unless the key itself was re-read on a page. When a ministry index is applied at all, it is `index - 1` (the column is 1-based) and it is applied only to rows where the key and our answer are the same option.
