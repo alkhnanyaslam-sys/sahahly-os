@@ -71,3 +71,11 @@ Physics `needs_figure = true` read 58 at 2:51 and 63 at 3:16, after a load that 
 So a search for a row that exists will return nothing if it is made in the wrong space, and empty reads as an answer. m5 q15 was reported as "may not have a row" because `paper_ref = m5/q15` is null on it; the row was there all along under `bank_row_id`.
 
 **Rule: every "there is no row for this" conclusion is checked in both spaces before it is reported**, and the report says which spaces were tried. The six genuinely row-less questions (m6 q34, m6 q45, m6 q46, m7 q45, m8 q42, m9 q45, m9 q46) were re-checked in `bank_row_id` specifically and return zero there as well.
+
+## 13. A page limit and a missing row produce the same output
+
+The first version of `scripts/load-figures.py` fetched 2,000 of 6,087 rows and reported every row beyond that as absent. A bulk fetch that stops at a limit and a row that does not exist look identical in the result, so **any "not found" from a bulk fetch is unproven until it is repeated as a targeted lookup** - one id, one query, which returns 0 or 1 and can never be truncated.
+
+The same holds for a lookup that succeeds against the wrong object: `paper_ref = m4/q12` found the 2025 row, saw a figure, and would have reported "already done" while the 2026 row the crop was cut for stayed empty. A confident answer about something else is as wrong as no answer.
+
+**Both were re-checked through the resolver that will do the loading** - nine row-less verdicts, all still absent - so the conclusion and the tool now agree by construction rather than by coincidence.
