@@ -186,6 +186,12 @@ function decide(row) {
     };
   }
   if (!mapped) {
+    // صف الدفعة نفسها بتقول إنه مش محتاج شكل (سؤال نصي بالكامل) — بنحترم
+    // كلامها بدل ما اللودر يعلّمه «مستني شكل» ويحبسه من الورقة. لو كانت
+    // بتكدب، بوّابة الطبع هي اللي هتمسكه لأنها بتقرا نص السؤال.
+    if (row.needs_figure === false) {
+      return { attach: null, needs_figure: false, quarantined: false, note: null, printable: true };
+    }
     return {
       attach: null,
       needs_figure: true,
