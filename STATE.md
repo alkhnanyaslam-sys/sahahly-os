@@ -414,3 +414,22 @@ Grading field: correct_index only; no app code reads key_letter/answer_label/pri
 Writes audit: 26 unfiltered admin writes, all owner-from-caller. 21 now read in full; the other 5 (assessments insert, groups insert, student/exam-dates, student/exam-round, notifications/dispatch) are owner-in-payload or cron-secret gated.
 
 Still blocked on the owner: 14 ministry passages (p11-p14 arts pp.1/3; p26-p28 sci pp.2/4/6/7) = 87 rows; 3 m1/m2 gap rows need content (figures already uploaded); raqi2-2025R2-Q46 needs a crop of the figure on printed page 105 (arrow X).
+
+## 2026-12-20 14:13 — FINAL for this run (not pushed)
+
+BANK 5,935 rows · 90 passages · printable 5,621 · can print a paper 5,621 (passage blocked 0) · figure blocked 218.
+The paper number now equals the printable number because every passage reference resolves.
+
+Late additions this run:
+- 14 ministry passages loaded (moe-2023-obj-p11..p14, p26..p28) from moe_passages-35480830.jsonl (sha256 e1981a62…398), source_page taken from the FILE not the rows, text verbatim including the two p28 page-break notes. Paper 27 was already اللغة الفرنسية in the bank (34 rows) — no label fix needed.
+- 4 m1/m2 rows loaded (2026-physics:m1:q35, m1:q36, m2:q3, m2:q18). answer_status established_from_physics -> 'derived' with the original in check_status + quality_flags.origin_status. All four figures uploaded to question-figures/2026-physics/.
+- Aloostaz notes: printed_answer_label -> key_letter on both flagged rows; 0 notes name it now.
+
+GATE VOCABULARY (tell every builder): answer_status must be one of official | derived | published_third_party. Anything else loads and never prints. row_state must be null or 'ready' ('printed' blocks). format='mcq' needs 4 options; other formats skip that rule.
+
+KNOWN GAPS: moe-2023-obj-p13-p2 has questions q7,q8,q10,q11,q12 — q9 has no row anywhere. raqi2-2025R2-Q46 needs the figure on printed page 105. 218 rows blocked on a figure.
+
+TODO NEXT RUN, in order:
+1. Regenerate the gem export so answer_label = letter(answer_index) and key_letter stays the printed letter; document both columns.
+2. Re-run the printable/paper numbers and the per-book table.
+3. Push (re-create the GitHub token first).
