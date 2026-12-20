@@ -629,3 +629,11 @@ TWO FIELD-SHAPE FIXES, recorded in check_note rather than applied silently:
 THE TRAP, AGAIN: I first set needs_figure=true on the 94 rows that carry a figure, copying the source's meaning ("this question has a figure"). In the bank that flag means "blocked because the figure is missing", so it would have blocked 94 complete rows. Flipped to false where figures.length > 0: 94 rows corrected, batch printable went 48 -> 136. **Third time this semantic has bitten; the rule is now: needs_figure is set from figures.length, never from the source.**
 
 FIGURES: 94 crops uploaded to `refbio-2027/<filename>.png`, attached by crops_map.csv (94 map rows, 94 zip entries, exact filename match both ways, zero extras).
+
+## 2026-12-20 14:43 — the 137 figure holds broken down; a fourth student path that ignores answer_status
+
+THE 137 needs_figure HOLDS: biology 62 (كتاب الامتحان) · physics 41 (وزارة 26, رزق 8, ألو أستاذ 7) · chemistry 34 (كتاب الامتحان). **96 of the 137 are biology+chemistry, which nobody is cropping tonight** - that is where the printable number is stuck. Only the 41 physics ones are in the figures agent's current queue.
+
+THE 49 MISSING ANSWERS (own line, not holds): geology 22 · physics 21 · maths 5 · chemistry 1. A hold is a question we cannot print; a missing answer is a question nobody has answered.
+
+SERVING FILTER CHECK: quiz generate and the paper builder both use PRINTABLE_ANSWER_STATUSES = exactly the three; student-track uses the same constant. **But src/app/api/student/ministry-practice/route.ts had NO answer_status filter** - its gate was correct_index is null AND derived_index is not null. Measured today: **zero rows match that pair**, so the route serves nothing and the constraint has not moved a silent death there. But it was one load away from serving held/missing rows unfiltered, so I added .in(answer_status, PRINTABLE_ANSWER_STATUSES) to it. Typecheck and build green.

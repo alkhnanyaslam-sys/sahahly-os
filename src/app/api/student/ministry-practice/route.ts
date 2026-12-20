@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
+import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
 
 export const runtime = "nodejs";
 
@@ -66,6 +67,9 @@ export async function GET(request: Request) {
     .from("question_bank")
     .select("id, subject, question, options, stage, year")
     .eq("subject", parsed.data.subject)
+    // نفس حكم باقي مسارات الطالب: الحالة اللي مش من التلاتة المسموحة مالهاش
+    // مكان هنا كمان، وإلا صف موقوف أو من غير إجابة كان هيوصل للطالب من الباب ده.
+    .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
     .is("correct_index", null)
     .not("derived_index", "is", null)
     .limit(60);
