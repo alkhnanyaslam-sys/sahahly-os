@@ -459,3 +459,10 @@ FIGURES: m3 crop q30 + 16 no-figure rows; m4 q10 REPLACED (old file was a whole-
 
 DRIVE WALL (for the page-120 request): file 1LE252swNrdxzhJAjJIAI4DwIN2hjN2hr = «جيم انجليزي 3ث.pdf», 228,757,089 bytes, owned by eslam.sheerif10@gmail.com. google-drive download fails: "download exceeds 26214400 byte limit" (25 MiB). The default Drive account does not see the file (notFound) — that is why the ingest agent's browser got "You need access". read-file is useless (no text layer).
 NEXT: render PDF page 32 / printed 120 through the cloud browser signed into eslam.sheerif10@gmail.com; screenshot at a zoom where four option lines are legible; crop items 19-23; send as PNG.
+
+## 2026-12-20 14:19 — browser route blocked on the wrong Google account
+
+Opened the Gem book Drive file in the cloud browser (config-h, the one whose guidance says it holds a Drive login). Drive answered "You need access" and the page footer says "You're signed in as reomohamed93@gmail.com". The file is owned by eslam.sheerif10@gmail.com. Stopped there per the owner's condition: do not sign in or hunt credentials.
+Lease released, site outcome recorded (drive.google.com, config-h, failed).
+UNBLOCK: the cloud browser's saved profile must be signed into eslam.sheerif10@gmail.com. Then: open the PDF, page 32, zoom until four option lines are legible, screenshot, crop items 19-23, send as PNG.
+Drive accounts on this Instinct: eslam.sheerif10@gmail.com (sees the file), nazmleyy.os@gmail.com, nazmley.os1@gmail.com (API default, returns notFound for the file).
