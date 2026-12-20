@@ -339,6 +339,23 @@ export default function BankPaper() {
         </section>
       )}
 
+      {result?.variants && result.variants.length > 1 && (() => {
+        const total = result.variants[0]?.questions.length ?? 0;
+        const maxChanged = Math.max(...result.variants.map((variant) => variant.changedCount));
+        return (
+          <section className="card no-print space-y-1 p-5 text-sm" style={{ color: PRINT_TOKENS.body }}>
+            <p className="font-semibold">
+              {maxChanged > 0
+                ? `النماذج هتغيّر أرقام ${maxChanged} من ${total} سؤال في الورقة دي.`
+                : `النماذج في الورقة دي متطابقة: 0 من ${total} سؤال اتغيّرت أرقامه.`}
+            </p>
+            <p className="text-slate-500">
+              السؤال اللي مفيش له مواصفة أرقام متحققة بيفضل بنفس نصه في كل النماذج، وده مقصود: مفيش تخمين في ورقة بتتطبع.
+            </p>
+          </section>
+        );
+      })()}
+
       {result?.variants && result.variants.length > 1 &&
         result.variants.map((variant) => (
           <section key={variant.index} className="print-sheet card space-y-5 p-6">
