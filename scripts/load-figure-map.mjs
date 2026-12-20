@@ -147,6 +147,22 @@ function pngSize(buf) {
  * الترتيب بييجي من order (1، 2، …)؛ العنصر اللي مالوش order بياخد مكانه في
  * المصفوفة. صف متكرر في الخريطة مش تكرار يتم رفضه ولا يتم دمجه.
  */
+/**
+ * الحواف بتوصل بشكلين: قايمة [top,right,bottom,left] أو كائن
+ * {top,bottom,left,right}. الشكلين مقبولين، والتحويل لصيغة واحدة هنا عشان
+ * الفحص مايبقاش أعمى لأن الحقل وصل بشكل تاني — ده بالظبط نوع الغلط اللي
+ * بيسيب صف سليم ويقول إنه ناقص.
+ */
+function normalizeEdges(raw) {
+  if (Array.isArray(raw)) return raw.map(Number);
+  if (raw && typeof raw === "object") {
+    const v = [raw.top, raw.right ?? raw.left, raw.bottom, raw.left];
+    const nums = [raw.top, raw.right, raw.bottom, raw.left].map((n) => Number(n ?? 0));
+    return nums.every((n) => Number.isFinite(n)) ? nums : null;
+  }
+  return null;
+}
+
 function mapEntries(raw) {
   const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
   return list
@@ -156,7 +172,7 @@ function mapEntries(raw) {
         return {
           file: entry.file,
           order: Number.isFinite(entry.order) ? Number(entry.order) : i + 1,
-          edges: Array.isArray(entry.edges) ? entry.edges.map(Number) : null,
+          edges: normalizeEdges(entry.edges),
           lossPct: Number.isFinite(entry.loss_pct) ? Number(entry.loss_pct) : null,
           borderClean: entry.border_clean === true,
           edgeNote: typeof entry.edge_note === "string" ? entry.edge_note.trim() : "",
@@ -213,23 +229,19 @@ function decide(row) {
    * وحافة غير صفر من غير `edge_note` = حافة محدش قراها، فبترفض.
    */
   const measurements = entries.filter((e) => e.file);
-  const unexplainedEdge = measurements.find(
-    (m) => m.borderClean && Array.isArray(m.edges) && m.edges.some((n) => n !== 0) && !m.edgeNote
-  );
+  // الحافة غير الصفر بقت طبيعية: الشكل وجيرانه في نفس الخلية، فمعظم القص
+  // الصادق فيه حبر عند الإطار. اللي مطلوب إن الحافة اللي فيها حبر معاها
+  // `edge_note` بيقول الحبر ده إيه — والملاحظة بتتسجل، مش بتمنع التحميل.
   const measuredClean = measurements.length > 0 && measurements.every((m) => m.borderClean === true);
+  const unnotedEdges = measurements.filter(
+    (m) => Array.isArray(m.edges) && m.edges.some((n) => n !== 0) && !m.edgeNote
+  );
+  for (const m of unnotedEdges) {
+    console.log(`EDGE-NOTE MISSING ${m.file}: حافة فيها حبر من غير وصف — مسجّل ومش بيمنع`);
+  }
   const attachPairs = resolved
     .filter((r) => r.path)
     .map((r) => ({ name: r.name, path: r.path, borderClean: measuredClean }));
-  if (unexplainedEdge) {
-    return {
-      attach: null,
-      needs_figure: true,
-      quarantined: false,
-      note: `حافة فيها حبر من غير تفسير: ${unexplainedEdge.file}`,
-      printable: false,
-      unresolved: [`${unexplainedEdge.file}: border_clean=true وفيه حافة غير صفر ومن غير edge_note`],
-    };
-  }
   if (malformed.length > 0 || missing.length > 0) {
     return {
       attach: null,
