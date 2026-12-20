@@ -28,6 +28,10 @@ export const SUBJECTS = [
   "الفلسفة والمنطق",
   "علم النفس والاجتماع",
   "الاقتصاد",
+  // قسم مستقل، مش مادة جوه قسم: الأزهر بيتباع ويتصحح لوحده، ومدرس الأزهر
+  // مايقابلش أسئلة الثانوي العام والعكس. لسه مفيش صفوف أزهر في البنك،
+  // والقسم بيبان فاضي لحد ما أول دفعة توصل.
+  "الأزهر",
 ] as const;
 
 export type Subject = (typeof SUBJECTS)[number];
@@ -58,6 +62,9 @@ export const SUBJECT_ALIASES: Record<string, Subject> = {
   geography: "الجغرافيا",
   history: "التاريخ",
   religion: "التربية الدينية الإسلامية",
+  azhar: "الأزهر",
+  azhari: "الأزهر",
+  azhar_subject: "الأزهر",
   philosophy: "الفلسفة والمنطق",
   psychology_sociology: "علم النفس والاجتماع",
   economics: "الاقتصاد",
