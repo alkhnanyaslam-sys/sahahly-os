@@ -12,9 +12,13 @@
 
 export type AnswerStatus = "official" | "derived" | "missing" | string;
 
+export type ProvenanceTone = "official" | "published" | "derived" | "none";
+
 export interface AnswerProvenance {
   /** إجابة معتمدة من الوزارة؟ */
   official: boolean;
+  /** لون الوسم: أخضر للوزارة، أزرق للمنشور في كتاب، أحمر للمستخرج. */
+  tone: ProvenanceTone;
   /** الوسم اللي بيتحط جنب الإجابة نفسها. */
   badge: string;
   /** سطر قصير تحت الإجابة يقول مصدرها. */
@@ -29,18 +33,44 @@ export interface AnswerSource {
   source?: string | null;
 }
 
-/** الوسم لكل إجابة، من حالة الإجابة في البنك. */
+/** مصدر الوزارة؟ بنعرفها من نص المصدر المخزّن، مش من حالة الإجابة. */
+function isMinistrySource(source?: string | null): boolean {
+  if (!source) return false;
+  return /وزار|moe\.gov|ministry/i.test(source);
+}
+
+/**
+ * الوسم لكل إجابة.
+ *
+ * قاعدة المالك (20 ديسمبر، 4:05 ص): «رسمية من الوزارة» بتتحط بس لما المصدر
+ * نفسه ملف من الوزارة. إجابة مطبوعة في كتاب خاص اسمها «إجابة منشورة» ومصدرها
+ * مكتوب جنبها. السبب إن المدرس بيسلّم الورقة للطلبة وهو فاكر الوزارة واقفة
+ * ورا الإجابة، فالمصدر بيان حقيقة لازم يكون صح.
+ */
 export function answerProvenance(input: AnswerSource): AnswerProvenance {
   const page =
     typeof input.sourcePage === "number" && Number.isFinite(input.sourcePage)
       ? ` (صفحة ${input.sourcePage})`
       : "";
+  const source = (input.source ?? "").trim();
+
+  if (input.status === "official" && isMinistrySource(source)) {
+    return {
+      official: true,
+      badge: "إجابة رسمية من الوزارة",
+      tone: "official",
+      note: `منقولة من مصدر الوزارة${page}`,
+    };
+  }
 
   if (input.status === "official") {
     return {
-      official: true,
-      badge: "إجابة رسمية",
-      note: `منقولة من مصدر الوزارة${page}`,
+      official: false,
+      badge: "إجابة منشورة",
+      tone: "published",
+      note: source
+        ? `الإجابة مطبوعة في «${source}»${page}، مش إجابة من الوزارة`
+        : `الإجابة مطبوعة في المصدر${page}، مش إجابة من الوزارة`,
     };
   }
 
@@ -48,13 +78,15 @@ export function answerProvenance(input: AnswerSource): AnswerProvenance {
     return {
       official: false,
       badge: "إجابة غير رسمية",
-      note: `الإجابات دي مش إجابة رسمية من الوزارة. دي إجابة مستخرجة أو محسوبة${page}`,
+      tone: "derived",
+      note: `إجابة مستخرجة أو محسوبة، مش مطبوعة في المصدر${page}`,
     };
   }
 
   return {
     official: false,
     badge: "بدون إجابة موثوقة",
+    tone: "none",
     note: "الإجابة دي مش موثوقة، والورقة مش المفروض تتطبع بيها",
   };
 }
@@ -64,7 +96,7 @@ export function answerProvenance(input: AnswerSource): AnswerProvenance {
  * مكتوب بلغة المدرس، ومش بيوعد بحاجة الورقة مش بتعملها.
  */
 export const ANSWER_SHEET_PROVENANCE_LINE =
-  "الإجابات الرسمية منقولة من مصدر الوزارة وبيتحط جنبها «إجابة رسمية». الإجابات المستخرجة أو المحسوبة مش إجابات رسمية من الوزارة، وبيتحط جنبها «إجابة غير رسمية». راجعها قبل ما توزّع الورقة.";
+  "كل إجابة وجنبها مصدرها: «إجابة منشورة» معناها إن الإجابة مطبوعة في المصدر المكتوب جنبها. «إجابة رسمية من الوزارة» بتتحط بس لما المصدر يكون ملف من الوزارة. «إجابة غير رسمية» معناها إن الإجابة محسوبة أو مستخرجة، مش مطبوعة في المصدر. راجعها قبل ما توزّع الورقة.";
 
 /** الورقة فيها إجابة واحدة على الأقل مش رسمية؟ */
 export function hasDerivedAnswers(rows: { answer_status: AnswerStatus }[]): boolean {

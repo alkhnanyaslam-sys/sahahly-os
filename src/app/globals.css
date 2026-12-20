@@ -113,7 +113,7 @@
   h3,
   h4 {
     font-weight: 700;
-    line-height: 1.35;
+    line-height: 1.3;
     letter-spacing: 0;
     text-wrap: balance;
   }
@@ -616,6 +616,37 @@ html.dark .divide-line > :not([hidden]) ~ :not([hidden]) {
   .print-sheet {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  /* سؤال وخياراته مايتقسمش على صفحتين: الخيارات اللي بتقع لوحدها فوق
+     السؤال اللي بعده بتتقري كأنها بتاعته. */
+  .print-sheet ol > li {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* عشر أسئلة بدرجة واحدة لازم يطلعوا ورقة واحدة: تقليل المسافات في الطباعة
+     بدل ما سؤالين يقعوا لوحدهم على صفحة تانية فاضية. */
+  .print-sheet ol > * + * {
+    margin-top: 2px !important;
+  }
+
+  .print-sheet {
+    font-size: 10pt;
+    padding: 10px !important;
+  }
+
+  .print-sheet ol {
+    line-height: 1.3;
+  }
+
+  /* الكلاسات على العناصر (text-sm, leading-7) بتغلب حجم الخط الموروث،
+     فلازم نقلّلها هي نفسها في الطباعة عشان الورقة تطلع صفحة واحدة. */
+  .print-sheet ol > li p,
+  .print-sheet ol > li li,
+  .print-sheet ol > li span {
+    font-size: 9.5pt !important;
+    line-height: 1.3 !important;
   }
 }
 

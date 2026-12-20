@@ -1,0 +1,25 @@
+import { spawn } from "node:child_process";
+const PORT = 9334;
+const APP = "http://localhost:3010";
+const chrome = spawn("/usr/bin/google-chrome", ["--headless=new","--disable-gpu","--no-sandbox",`--remote-debugging-port=${PORT}`,`--user-data-dir=/tmp/m-${Date.now()}`,"about:blank"],{stdio:"ignore"});
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+let wsUrl;
+for(let i=0;i<40;i++){try{const r=await fetch(`http://127.0.0.1:${PORT}/json/list`);const l=await r.json();const p=l.find(t=>t.type==="page");if(p?.webSocketDebuggerUrl){wsUrl=p.webSocketDebuggerUrl;break;}}catch{}await sleep(250);}
+const ws=new WebSocket(wsUrl);await new Promise((res,rej)=>{ws.onopen=res;ws.onerror=rej;});
+let id=0;const pending=new Map();
+ws.onmessage=(e)=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){pending.get(m.id)(m);pending.delete(m.id);}};
+const send=(method,params={})=>new Promise((res,rej)=>{const mid=++id;pending.set(mid,m=>m.error?rej(new Error(JSON.stringify(m.error))):res(m.result));ws.send(JSON.stringify({id:mid,method,params}));});
+const ev=async(expr)=>{const r=await send("Runtime.evaluate",{expression:expr,awaitPromise:true,returnByValue:true});return r.result.value;};
+await send("Page.enable");await send("Runtime.enable");
+await send("Page.navigate",{url:APP+"/login"});await sleep(3000);
+const creds=JSON.parse(await import("node:fs").then(fs=>fs.readFileSync("/tmp/demo.json","utf8")));
+await ev(`(()=>{const set=(el,v)=>{const s=Object.getOwnPropertyDescriptor(el.constructor.prototype,'value').set;s.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));};const ins=[...document.querySelectorAll('input')];set(ins.find(i=>i.type==='email')||ins[0],${JSON.stringify(creds.email)});set(document.querySelector('input[type=password]'),${JSON.stringify(creds.password)});[...document.querySelectorAll('button')].find(b=>/تسجيل الدخول/.test(b.textContent||'')).click();return 1;})()`);
+await sleep(4000);
+await send("Page.navigate",{url:APP+"/dashboard/bank-paper"});await sleep(3000);
+await ev(`(()=>{const setV=(el,v)=>{const s=Object.getOwnPropertyDescriptor(el.constructor.prototype,'value').set;s.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};const lab=(n)=>[...document.querySelectorAll('label')].find(l=>(l.textContent||'').includes(n));setV(document.querySelector('select'),'الفيزياء');setV(lab('عدد الأسئلة').querySelector('input'),'10');setV(lab('الدرجة الكلية').querySelector('input'),'10');[...document.querySelectorAll('button')].find(x=>/اعمل الورقة/.test(x.textContent||'')).click();return 1;})()`);
+await sleep(3500);
+await send("Emulation.setEmulatedMedia",{media:"print"});
+await sleep(500);
+const m = await ev(`(()=>{const sheet=document.querySelector('.print-sheet');const r=sheet.getBoundingClientRect();const cs=getComputedStyle(sheet);const lis=[...sheet.querySelectorAll('ol > li')].map(li=>Math.round(li.getBoundingClientRect().height));return {sheetH:Math.round(r.height), top:Math.round(r.top), pad:cs.padding, fontSize:cs.fontSize, lis, bodyH:document.body.scrollHeight, pageIn:11.69*96-0.5*96};})()`);
+console.log(JSON.stringify(m));
+ws.close();chrome.kill();

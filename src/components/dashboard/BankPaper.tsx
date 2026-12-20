@@ -308,10 +308,13 @@ export default function BankPaper() {
                     <span className="text-slate-500">{index + 1})</span>
                     <span
                       className="rounded-full px-2 py-0.5 text-xs font-semibold"
-                      style={{
-                        backgroundColor: provenance.official ? "#dcfce7" : "#fee2e2",
-                        color: provenance.official ? "#166534" : PRINT_TOKENS.danger,
-                      }}
+                      style={
+                        provenance.tone === "official"
+                          ? { backgroundColor: "#dcfce7", color: "#166534" }
+                          : provenance.tone === "published"
+                            ? { backgroundColor: "#e0f2fe", color: "#075985" }
+                            : { backgroundColor: "#fee2e2", color: PRINT_TOKENS.danger }
+                      }
                     >
                       {provenance.badge}
                     </span>

@@ -115,7 +115,7 @@ const summary = await evaluate(`(() => {
 console.log("page:", JSON.stringify(summary).slice(0, 700));
 
 fs.writeFileSync("/downloads/paper-physics.png", Buffer.from((await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true })).data, "base64"));
-const pdf = await send("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.4, marginBottom: 0.4, marginLeft: 0.4, marginRight: 0.4 });
+const pdf = await send("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.25, marginBottom: 0.25, marginLeft: 0.3, marginRight: 0.3 });
 fs.writeFileSync("/downloads/paper-physics.pdf", Buffer.from(pdf.data, "base64"));
 console.log("saved png+pdf");
 ws.close();
