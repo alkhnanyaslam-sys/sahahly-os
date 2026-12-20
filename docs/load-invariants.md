@@ -33,3 +33,17 @@ A load reports written / refused / total, and if those three do not equal the fi
 ## 6. An answer that will not reproduce is a figure suspect first
 
 Four false alarms in one night (m4 q18, m9 q39, m2 q3, and an expected m9 unblock) were all crops, not answers. Re-render from the page before touching a letter; hold with `answer_not_reproducible_from_figure` rather than rewriting an answer.
+
+## 7. Every incoming `answer_status` has a mapping, and an unknown one stops the batch
+
+`scripts/answer-status-map.py` is the single place a source vocabulary is translated. Run it against a file before loading:
+
+    python3 scripts/answer-status-map.py --check rows.jsonl
+
+It prints each distinct status and what it maps to, and **exits 1 naming any value it does not know**. There is no default branch: a silent default is how a row ends up stored, counted, and never printed.
+
+The source's own word is kept verbatim in `provenance_class`, so the distinction survives the mapping.
+
+## 8. Audit by who consumes the data, not by which route the conversation is about
+
+Two student-facing routes read `question_bank` without the serving filter on the same night: the written-practice route (whose gate matched zero rows, so it looked quiet rather than broken) and `drawQuestions` behind the graded exam round, where 143 held rows - 116 of them figure-less - could be drawn. The graded path was never mentioned in the conversation; it was found by enumerating every file that reads the table and testing each one's filter. Do that, not the thread of the day.
