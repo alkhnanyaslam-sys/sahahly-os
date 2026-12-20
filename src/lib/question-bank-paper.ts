@@ -131,13 +131,18 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
     // فاختيار فيه رموز من غير نسخة LaTeX ميتطبعش. الورقة الأقل الصح أحسن من
     // ورقة فيها اختيار بيكذب.
     const NOTATION = /[\^×÷√]|[\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207b\u207a]|10\s*-/;
-    const needsLatex = options.some((option) => typeof option === "string" && NOTATION.test(option));
+    // الفحص لكل اختيار لوحده، مش للقايمة كلها: صف فيه اختيار واحد بLaTeX
+    // وتلاتة برموز بايظة لازم يتوقف، مش يعدّي لأن فيه «نسخة LaTeX» موجودة.
     const latexOptions = Array.isArray((row as unknown as { options_latex?: unknown[] }).options_latex)
       ? ((row as unknown as { options_latex: unknown[] }).options_latex)
       : [];
-    const hasLatex = latexOptions.some((value) => typeof value === "string" && value.trim().length > 0);
-    if (needsLatex && !hasLatex) {
-      return { ok: false, reason: "اختيارات السؤال فيها رموز علمية ومفيش نسخة LaTeX ليها" };
+    const brokenIndex = options.findIndex((option, index) => {
+      if (typeof option !== "string" || !NOTATION.test(option)) return false;
+      const latex = latexOptions[index];
+      return !(typeof latex === "string" && latex.trim().length > 0);
+    });
+    if (brokenIndex >= 0) {
+      return { ok: false, reason: `الاختيار رقم ${brokenIndex + 1} فيه رموز علمية ومفيش نسخة LaTeX ليه` };
     }
   }
   return { ok: true };
