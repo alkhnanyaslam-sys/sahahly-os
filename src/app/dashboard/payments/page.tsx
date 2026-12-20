@@ -124,11 +124,22 @@ export default async function PaymentsPage() {
       .reduce((sum, row) => sum + Number(row.amount ?? 0), 0),
   };
 
-  const accounts: PortalAccount[] = (accountsResult.data ?? []).map((row) => ({
-    id: row.user_id as string,
-    name: (row.full_name as string) ?? "",
-    whatsapp: (row.whatsapp as string) ?? "",
-  }));
+  // عزل المستأجر: البروفايلات بتتقرا بمفتاح الخدمة (بيتجاوز RLS)، فلو مرّت زي ما هي
+  // كل مدرس بياخد أسماء كل الطلبة في المنصة وأرقام واتسابهم. بنقصّرها على حسابات
+  // طلبة المدرس ده قبل ما تتحوّل لأي حاجة بتتبعت للعميل.
+  const ownPortalIds = new Set(
+    students
+      .map((student) => student.portal_user_id)
+      .filter((id): id is string => Boolean(id))
+  );
+
+  const accounts: PortalAccount[] = (accountsResult.data ?? [])
+    .filter((row) => ownPortalIds.has(row.user_id as string))
+    .map((row) => ({
+      id: row.user_id as string,
+      name: (row.full_name as string) ?? "",
+      whatsapp: (row.whatsapp as string) ?? "",
+    }));
   const accountNameById = new Map(accounts.map((account) => [account.id, account.name]));
 
   const proofPaths = requests
