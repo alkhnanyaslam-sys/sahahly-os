@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
+import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
 import MinistryPracticeClient from "@/components/student/MinistryPracticeClient";
 
 export const metadata: Metadata = { title: "تدريب على أسئلة الوزارة" };
@@ -11,15 +12,20 @@ export default async function MinistryPracticePage() {
   const admin = createAdminClient();
 
   // المواد اللي فيها أسئلة وزارة بلا مفتاح مطبوع — دي اللي بتتدرب هنا.
+  // نفس بوابة الـ API بالحرف: لو الاتنين اختلفوا، الصفحة هتقول صفر والـ API
+  // هيرجع أسئلة، أو العكس — وده عيب جديد مكان العيب القديم.
   const { data } = await admin
     .from("question_bank")
-    .select("subject")
+    .select("subject, figures")
+    .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
     .is("correct_index", null)
-    .not("derived_index", "is", null)
+    .or("needs_figure.is.null,needs_figure.eq.false")
+    .eq("figure_quarantined", false)
     .limit(2000);
 
   const counts = new Map<string, number>();
-  for (const row of (data ?? []) as { subject: string }[]) {
+  for (const row of (data ?? []) as { subject: string; figures: unknown }[]) {
+    if (!Array.isArray(row.figures) || row.figures.length === 0) continue;
     counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);
   }
   const subjects = [...counts.entries()]

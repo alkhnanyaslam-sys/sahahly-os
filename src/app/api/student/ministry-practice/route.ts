@@ -35,6 +35,7 @@ interface PracticeRow {
   derived_index: number | null;
   derived_agrees: boolean | null;
   derived_dispute_note: string | null;
+  model_answer: string | null;
 }
 
 function optionsOf(value: unknown): string[] {
@@ -65,18 +66,23 @@ export async function GET(request: Request) {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("question_bank")
-    .select("id, subject, question, options, stage, year")
+    .select("id, subject, question, options, stage, year, figures")
     .eq("subject", parsed.data.subject)
     // نفس حكم باقي مسارات الطالب: الحالة اللي مش من التلاتة المسموحة مالهاش
     // مكان هنا كمان، وإلا صف موقوف أو من غير إجابة كان هيوصل للطالب من الباب ده.
     .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
+    // وضع الإجابة المكتوبة مكانه سؤال ماله مفتاح مطبوع. والباقي في الجولة المصححة.
     .is("correct_index", null)
-    .not("derived_index", "is", null)
+    .or("needs_figure.is.null,needs_figure.eq.false")
+    .eq("figure_quarantined", false)
     .limit(60);
 
   if (error) return Response.json({ error: "مقدرناش نجيب الأسئلة دلوقتي." }, { status: 500 });
 
-  const questions = ((data ?? []) as { id: string; subject: string; question: string; options: unknown; stage: string | null; year: number | null }[])
+  const questions = ((data ?? []) as { id: string; subject: string; question: string; options: unknown; stage: string | null; year: number | null; figures: unknown }[])
+    // الشرط اللي مينفعش يتشال: السؤال اللي بيعتمد على رسم ولازم الطالب يشوفه،
+    // ومفيش صورة مرفوعة معاه، مايتعرضش هنا. الصف نفسه مش موقوف؛ بس مكانه مش هنا.
+    .filter((row) => Array.isArray(row.figures) && row.figures.length > 0)
     .map((row) => ({
       id: row.id,
       question: row.question,
@@ -118,7 +124,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: row, error } = await admin
     .from("question_bank")
-    .select("id, subject, question, options, stage, year, derived_index, derived_agrees, derived_dispute_note")
+    .select("id, subject, question, options, stage, year, derived_index, derived_agrees, derived_dispute_note, model_answer")
     .eq("id", parsed.data.question_id)
     .maybeSingle();
 
@@ -126,10 +132,13 @@ export async function POST(request: Request) {
 
   const question = row as PracticeRow;
   const options = optionsOf(question.options);
+  // الإجابة المرجّحة: المفتاح المشتق لو موجود، وإلا إجابة الصف نفسها (model_answer).
+  // من غير السقوط ده كان الطالب بيكتب إجابته ومايشوفش حاجة، لأن derived_index فاضي
+  // في البنك كله — وده اللي كان مخلي الشاشة دي مقفولة من يوم ما اتكتبت.
   const derived =
     typeof question.derived_index === "number" && options[question.derived_index]
       ? options[question.derived_index]
-      : null;
+      : (question.model_answer ?? null);
 
   // eslint-disable-next-line
   await (admin.from("ministry_practice_answers") as any).insert({
