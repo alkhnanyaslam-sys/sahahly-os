@@ -15,6 +15,26 @@
  *   السؤال إن السبب هو ده. بوابة بتقول «مش قادرة» أصدق من بوابة بتوافق.
  */
 
+/**
+ * النص القرآني المعتمد: مصحف التنزيل، الرسم العثماني، سطر لكل آية (٦٢٣٥ سطرًا).
+ * المصدر: tanzil.net (نص التنزيل)، عن نسخة quranacademy/quran-text على GitHub.
+ * الترخيص: شروط مشروع التنزيل: الإسناد مطلوب، والنص نفسه ما يتغيّرش.
+ * الملف نفسه في src/lib/data/quran-uthmani.txt، وبيتقري وقت التشغيل مرة واحدة.
+ * لو الملف مش موجود لأي سبب، بيرجع null، والبوابة بتوقف أي اقتباس بدل ما تفترضه صح.
+ */
+let corpusCache: string | null | undefined;
+export function loadQuranCorpus(): string | null {
+  if (corpusCache !== undefined) return corpusCache;
+  try {
+    corpusCache = normalizeArabic(QURAN_UTHMANI);
+  } catch {
+    corpusCache = null;
+  }
+  return corpusCache;
+}
+
+import { QURAN_UTHMANI } from "@/lib/data/quran-uthmani";
+
 export type ScriptureKind = "quran" | "hadith";
 
 export interface ScriptureQuote {

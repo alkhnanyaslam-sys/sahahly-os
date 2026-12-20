@@ -2,6 +2,7 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { modulePrompt } from "@/lib/prompts/modules";
 import { gateExamHeader, headerGateNote } from "@/lib/exam-header-gate";
 import { findQuestionTextProblems, textProblemNote } from "@/lib/exam-text-guard";
+import { checkScripture, loadQuranCorpus } from "@/lib/exam-scripture-guard";
 import { verifyQuestionsSemantically } from "@/lib/exam-verifier";
 import { z } from "zod";
 import type { AiRubric, BoundingBox } from "@/types/database";
@@ -849,6 +850,26 @@ async function verifyGeneratedExams(
           ...question,
           check_status: "needs_review",
           check_note: textProblemNote(textProblems),
+          ...(figureNote ? { figure_note: figureNote } : {}),
+        });
+        continue;
+      }
+
+      // نص شرعي في السؤال: بيتقارن بنص معتمد حرف بحرف، والحديث بيتوقف دايمًا.
+      // المدونة مش موصولة لسه، فالبوابة بتوقف أي اقتباس قرآني بدل ما تفترض إنه صح:
+      // بوابة مش قادرة تشتغل لازم توقف الصف، مش تعدّيه.
+      const scripture = checkScripture(
+        question.text ?? "",
+        question.answer ?? "",
+        loadQuranCorpus()
+      );
+      if (!scripture.publishable) {
+        stats.checked += 1;
+        stats.filtered += 1;
+        questions.push({
+          ...question,
+          check_status: "needs_review",
+          check_note: scripture.note,
           ...(figureNote ? { figure_note: figureNote } : {}),
         });
         continue;
