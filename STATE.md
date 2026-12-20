@@ -444,3 +444,18 @@ Total 383 rows, 20 missing question numbers. Earlier 17-gap worklist missed m4 q
 
 NEXT RUN ORDER (from the owner): 1) export fix — answer_label from answer_index, key_letter stays printed letter, document both columns; 2) add conflict_verdict (book_wrong | bank_corrected | option_order | unresolved) and backfill; 3) the gem verdict writes; 4) push (re-create GitHub token first).
 Gem verdict writes still to do: q1 clear flag + key_letter c + printed_answer + rewritten note; q19 q22 q27 U3:P3:adwaa:q11 clear flag + printed_answer, keep history; U3:P1:lang-practice:q29 and U3:P3:adwaa:q29 keep flag, verdict book_wrong; U3:P2:lang-practice:q21 do NOT change until the book's printed option order arrives.
+
+## 2026-12-20 14:18 — export v2, conflict_verdict, model fix, Drive wall
+
+CODE (committed a644956, typecheck + build green):
+- src/lib/quiz-verify.ts now uses getModel() from src/lib/gemini.ts instead of `process.env.GEMINI_MODEL || "gemini-2.5-flash"`. The old default was a retired model and bypassed the RETIRED_MODELS guard. GEMINI_MODEL is set in Vercel for production only, so preview builds hit the retired default.
+- scripts/export-gem-english.py: the export generator. answer_label = abcd[answer_index]; key_letter stays the printed letter; both get *_source fields. Regenerating from the raw export reproduces gem-english-rows-v2.jsonl byte-for-byte (sha256 45e361c7…4b01).
+
+SCHEMA: conflict_verdict added, check constraint over (book_wrong, bank_corrected, option_order, key_slip, unresolved). One row carries one: gem-english-2027:U2:P3:adwaa:q39 = key_slip, printed_answer 'a', printed_key_conflict true, correct_index 1 untouched.
+
+EXPORTS SENT: gem-english-rows-v2.jsonl (1,153, sha256 45e361c7…) + gem-english-rows-COLUMNS.md; gem-english-u4-u6-story.jsonl (1,453, sha256 23ddd81b…) + the same COLUMNS.md. u4-u6+story: options[answer_index]==answer_text 1,141/1,141.
+
+FIGURES: m3 crop q30 + 16 no-figure rows; m4 q10 REPLACED (old file was a whole-row crop), m4 q30, m4 q38, 14 m4 no-figure rows cleared; m9/m4 crops for q12, m9 q17/q33/q34 uploaded to storage but those rows DO NOT EXIST (they are the per-model gaps).
+
+DRIVE WALL (for the page-120 request): file 1LE252swNrdxzhJAjJIAI4DwIN2hjN2hr = «جيم انجليزي 3ث.pdf», 228,757,089 bytes, owned by eslam.sheerif10@gmail.com. google-drive download fails: "download exceeds 26214400 byte limit" (25 MiB). The default Drive account does not see the file (notFound) — that is why the ingest agent's browser got "You need access". read-file is useless (no text layer).
+NEXT: render PDF page 32 / printed 120 through the cloud browser signed into eslam.sheerif10@gmail.com; screenshot at a zoom where four option lines are legible; crop items 19-23; send as PNG.
