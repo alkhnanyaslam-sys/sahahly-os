@@ -167,8 +167,31 @@ export async function POST(request: Request) {
 
   // النماذج: بتبدأ من نفس الورقة اللي اتبنت، وكل صف بيتغيّر من مواصفة أرقام
   // متحققة. الصفوف اللي ملهاش مواصفة بتفضل زي ما هي، والورقة بتقول السبب.
+  // تجميع القطعة: القطعة بتتطبع مرة واحدة فوق مجموعتها، فلازم أسئلتها تبقى
+  // ورا بعضها في الورقة. الترتيب مستقر: أول ظهور للقطعة بيحدد مكان المجموعة،
+  // والسؤال المستقل بيفضل في مكانه. من غير ده سؤالين لنفس القطعة بيطلعوا
+  // متفرقين والقطعة بتتطبع فوق أول واحد بس، فيبقى التاني بلا نص.
+  const orderedQuestions = (() => {
+    const out: typeof result.questions = [];
+    const placed = new Set<string>();
+    for (const row of result.questions) {
+      const pid = (row as unknown as { passage_id?: string | null }).passage_id ?? null;
+      if (!pid) {
+        out.push(row);
+        continue;
+      }
+      if (placed.has(pid)) continue;
+      placed.add(pid);
+      for (const other of result.questions) {
+        const opid = (other as unknown as { passage_id?: string | null }).passage_id ?? null;
+        if (opid === pid) out.push(other);
+      }
+    }
+    return out;
+  })();
+
   const variantSets = buildVariantSet(
-    result.questions.map((row) => ({
+    orderedQuestions.map((row) => ({
       id: row.id,
       question: row.question,
       answer: row.model_answer,
@@ -184,7 +207,7 @@ export async function POST(request: Request) {
     changedCount: set.changedCount,
     unchanged: set.unchanged,
     questions: set.rows.map((variantRow, i) => {
-      const original = result.questions[i];
+      const original = orderedQuestions[i];
       return {
         id: variantRow.id,
         question: variantRow.text,
@@ -199,6 +222,7 @@ export async function POST(request: Request) {
         options: original?.options ?? [],
         figures: figuresOf(original),
         passage: original?.passage_id ? passageText.get(original.passage_id) ?? null : null,
+        passage_id: original?.passage_id ?? null,
         changed: variantRow.changed,
         reason: variantRow.reason ?? null,
       };
@@ -209,7 +233,7 @@ export async function POST(request: Request) {
     {
       ok: true,
       variants: variantSets,
-      questions: result.questions.map((row) => ({
+      questions: orderedQuestions.map((row) => ({
         id: row.id,
         question: row.question,
         options: row.options,
@@ -220,6 +244,7 @@ export async function POST(request: Request) {
         has_figure: row.has_figure,
         figures: figuresOf(row),
         passage: row.passage_id ? passageText.get(row.passage_id) ?? null : null,
+        passage_id: row.passage_id ?? null,
         answer_status: row.answer_status,
         source: row.source,
         source_url: row.source_url,

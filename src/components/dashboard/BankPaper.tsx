@@ -15,6 +15,7 @@ interface PaperQuestion {
   question: string;
   options: unknown;
   passage?: string | null;
+  passage_id?: string | null;
   answer: string | null;
   marks: number;
   format: string;
@@ -41,6 +42,7 @@ interface PaperVariantQuestion {
   source_page: number | null;
   options: unknown;
   passage?: string | null;
+  passage_id?: string | null;
   figures?: { url: string; page: number | null; w: number | null; h: number | null }[];
   changed: boolean;
   reason: string | null;
@@ -377,11 +379,14 @@ export default function BankPaper() {
             </header>
 
             <ol className="space-y-4">
-              {variant.questions.map((question, index) => (
+              {variant.questions.map((question, index) => {
+                const prev = index > 0 ? variant.questions[index - 1] : null;
+                const showPassage = Boolean(question.passage) && (!prev || prev.passage_id !== question.passage_id);
+                return (
                 <li key={question.id} className="space-y-1">
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
-                      {question.passage && (
+                      {showPassage && question.passage && (
                         <div className="whitespace-pre-line rounded-md border border-slate-200 bg-slate-50 p-3 text-sm leading-8">
                           {bidiText(question.passage)}
                         </div>
@@ -411,7 +416,8 @@ export default function BankPaper() {
                     </ul>
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ol>
 
             <div className="border-t pt-3">
@@ -448,9 +454,12 @@ export default function BankPaper() {
           </header>
 
           <ol className="space-y-4">
-            {questions.map((question, index) => (
+            {questions.map((question, index) => {
+              const prev = index > 0 ? questions[index - 1] : null;
+              const showPassage = Boolean(question.passage) && (!prev || prev.passage_id !== question.passage_id);
+              return (
               <li key={question.id} className="space-y-1">
-                {question.passage && (
+                {showPassage && question.passage && (
                   <div className="whitespace-pre-line rounded-md border border-slate-200 bg-slate-50 p-3 text-sm leading-8">
                     {bidiText(question.passage)}
                   </div>
@@ -491,7 +500,8 @@ export default function BankPaper() {
                   </p>
                 )}
               </li>
-            ))}
+              );
+            })}
           </ol>
         </section>
       )}
