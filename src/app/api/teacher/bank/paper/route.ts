@@ -135,7 +135,20 @@ export async function POST(request: Request) {
     officialOnly: input.official_only ?? false,
   };
 
-  const result = selectPaper(rows, paperRequest);
+  // الترتيب اللي جاي من قاعدة البيانات ثابت (بالـ id)، والاختيار بيمشي عليه
+  // من الأول: يعني كل ورقة فيزياء من 20 سؤال كانت نفس الـ20 صف بالظبط، وأي
+  // صف في آخر البنك عمره ما بيوصل لورقة. بنخلط قبل الاختيار عشان كل بناء
+  // ورقة ياخد عيّنة مختلفة، والخلط بيحصل قبل التجميع فمجموعة القطعة بتفضل
+  // ورا بعضها.
+  const shuffled = (() => {
+    const copy = [...rows];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  })();
+  const result = selectPaper(shuffled, paperRequest);
 
   // الأشكال مقصوصة من صفحة المصدر ومخزّنة في bucket خاص: بنعمل روابط موقّعة
   // قصيرة العمر وقت بناء الورقة، مش روابط عامة دائمة.
