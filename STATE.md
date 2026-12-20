@@ -595,3 +595,9 @@ FINAL: 63 written, 0 reverted, **0 letter mismatches** (verification pass parses
 Both rows are live (needs_figure false, figures present), so a student can meet them today.
 
 `m1 q35` was the third provenance stamp and DID derive from its figure: V = I_g(R_g + R_m) with the line through (200, 5V_g) and (300, 7V_g) gives I_g = V_g/50 and R_g = 50Ω, matching the stored answer. Written.
+
+## 2026-12-20 14:36 — m6 q28 note corrected; m2 q3 handed to the figures agent
+
+`m6 q28` check_note replaced (guarded on the old wrong sentence): collimated-beam reasoning + an explicit CORRECTION line naming what the old note said and that it contradicted the row's own answer. The old sentence is NOT kept - unlike the q18 hold, where the wrong reason is the record of a decision, here it was a wrong derivation and leaving it beside the right one is worse than either alone.
+
+`m2 q3` reported to main with the re-render target: bucket `question-figures`, path `2026-physics/2026-m2-q3-8c77b8a7.png`, source_page 3 of «النموذج الاسترشادي الثاني». Stem asks for the whole circuit's external equivalent resistance, no named terminals, so the terminals are the battery's own. Four readings give 7.2 / 7.69 / 8 / 15.2 Ω against a stored 4 Ω; all four imply the two 8 Ω diagonals are bypassed or one is misconnected, i.e. a missing break in the right-hand frame edge is the likelier defect. **Answer untouched, explanation null, still live.** Hold it (`answer_status='held'`, `hold_reason='answer_not_reproducible_from_figure'`) only on main's word.
