@@ -310,3 +310,22 @@ index moved the printable count: biology 342 -> 493, maths 127 -> 253, geology
 82 -> 116, chemistry +2, physics +3, Spanish +1. Bank printable 6,278.
 
 The rule that found it: a row that cannot print is a row that was not loaded.
+
+## 21:10 — the field that prints, and the figure audit
+
+**Loader rule, generalised past chemistry.** `printed_answer` is a record; `model_answer` is what prints. Chemistry tranche 13 loaded 24 rows with `printed_answer` filled and `model_answer` null, so 19 loadable rows sat in the table and 2 could print. The printable-count assertion caught it (+2 where +19 was expected). The check belongs on the field that prints, in every subject, not only the one that failed.
+
+**Biology, three sets plus two more, all measured printable-in against printable-out.**
+- `bio2027-L2L1` 75 rows -> +47 printable: 28 of the 75 carried `needs_figure: true` with a named `figure_file` that had never been written. **A row can be `ready` and still need a figure.**
+- `bio2027-L02` 22 -> +22; `bio2027-T1C1` 9 -> +9.
+- المرجع CT1 Q019-Q030 + WZ1 Q001-Q030, 42 rows, 22 crops -> +42. The predicted `question_hash` block on WZ1 Q019-Q022 did not fire: the four pairs differ in wording, so they are near-duplicates the hash cannot see. Both editions sit in the bank under their own section strings.
+- `bio2027-T1C1-022` superseded the 009 file by `bank_row_id`: 22 rows, 12 of 12 crops uploaded under the unhashed row name and all 12 resolve.
+- التفوق final `0fb5defd`: 87 rows, supplement fields in their own columns (16 agrees / 3 letter_differs / 1 unexplained), all 30 verified rows still verified.
+
+**`figure_note` is a filename field.** A sentence in it is invisible to every check that joins on the name. 114 rows carry a description there rather than a name; they are crop work but need a name assigned.
+
+**Figure audit against the bucket itself, walked recursively (1,399 objects).** A flat listing had been undercounting it.
+- 1,300 rows reference a figure; **541 reference one with no object**.
+- 143 are identified but uncropped (29 by filename, 114 by description); 398 name nothing at all.
+- 398 by book: كتاب الامتحان 221, no `source_book` 122, ألو أستاذ 22, الراقي 22, وزارة 9, others 3.
+- Invariant 3, measured on the printable filter: of 314 printable rows referencing a figure, 8 had no object. Seven were sentences in `figure_note` (row correct, note true); one was real, `refbio-2027:L2:Q043`, naming `refbio-2027_L2_Q043.png` which does not exist. Held.
