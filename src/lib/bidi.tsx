@@ -21,7 +21,9 @@ import type { ReactNode } from "react";
 // أي حرف لاتيني، مش A-Z بس: الفرنساوي فيه é وè وà وç، ولما الحرف ده كان
 // بره النمط كان المقطع بيتقسم عنده، فالجملة الفرنسية كانت بتطلع مبعترة على
 // الصفحة الحقيقية (شوف «La distillation s / che du sel…»).
-const CANDIDATE = /[\p{Script=Latin}\p{Nd}][\p{Script=Latin}\p{Nd}()[\]{}+\-=/\\.,:;·'"%^_|<>*×÷√~\s]*/gu;
+// الأس المرتفع (10⁻³⁴) والمنخفض أرقام برضه: لما كانوا بره النمط، المقطع بيتقطع
+// عند «10» والأس بيتحط على الناحية الغلط (10⁻³⁴ تطلع ⁻³⁴10).
+const CANDIDATE = /[\p{Script=Latin}\p{Nd}\u00B2\u00B3\u00B9\u2070-\u209F][\p{Script=Latin}\p{Nd}\u00B2\u00B3\u00B9\u2070-\u209F()[\]{}+\-=/\\.,:;·'"%^_|<>*×÷√~\s]*/gu;
 
 export function bidiText(text: string): ReactNode {
   if (!text) return text;
