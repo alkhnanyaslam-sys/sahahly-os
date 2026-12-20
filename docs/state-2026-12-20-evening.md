@@ -252,3 +252,35 @@ those books meet. Four columns have already meant two things - `source_page`
 against `key_page`, `label` against `letter`, `needs_figure` as "waiting for"
 rather than "has", and `printed_answer` with three meanings. Any column that
 crosses a book boundary gets one written definition before the next load.
+
+## A backup that truncates the field is not a backup of that field (20 Dec, 22:35)
+
+`check_note` was appended to on every ministry row tonight, and the before-state
+kept in `text_before_repair` held only the first 400 characters of it. That made
+the obvious undo - "put the old note back" - impossible to do honestly: the
+remainder would have had to be reconstructed, which is a plausible value
+standing where evidence should be. The same fault as the `p29:q20` string, one
+level up.
+
+So the strip was not done. `audit_note` holds the four audit fields from the
+file, `check_note` holds the union, and the strip waits until it can be done by
+removing the exact appended substring and verifying the remainder against the
+pre-tonight length on every row where the full text was short enough to record.
+
+**The rule:** whatever snapshots a field must store the whole value or record
+that it stored part of it. A truncated before-state is a before-state for the
+first 400 characters only, and nobody reading it later will know that.
+
+## `answer_origin` comes from the file's provenance, never from a filled index
+
+A derived answer lands in `correct_index` exactly like a printed one, so the
+column that says "the book keyed this" cannot be inferred from the column that
+holds the answer. Applied by the row's own status:
+
+- printed letter and status not `derived` / `no_keyed_entry` -> `book_key`;
+- status `derived` with no printed letter, or `no_keyed_entry` -> `model_draft`;
+- a `parts` row with no index is still `book_key` if the book printed it.
+
+Tonight that moved 97 المرجع أحياء rows from `book_key` to `model_draft` (96
+`derived` plus one `no_keyed_entry`) and 2 maths `parts` rows the other way.
+Bank totals after: `book_key` 6,939 / `model_draft` 367 / `none` 185.
