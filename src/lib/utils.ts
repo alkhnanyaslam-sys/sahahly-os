@@ -202,9 +202,9 @@ export function chunk<T>(items: T[], size: number): T[][] {
 /** أسماء المواد كما تصل من قاعدة البيانات أو من إدخال الطالب، بالعربية دائمًا. */
 const SUBJECT_AR: Record<string, string> = {
   physics: "فيزياء",
-  math: "رياضيات",
-  mathematics: "رياضيات",
-  maths: "رياضيات",
+  math: "الرياضيات",
+  mathematics: "الرياضيات",
+  maths: "الرياضيات",
   chemistry: "كيمياء",
   biology: "أحياء",
   science: "علوم",

@@ -115,7 +115,12 @@ export default function BankPaper() {
   // مفاتيح الدروس الموجودة فعلًا في المادة المختارة. القايمة دي بتحوّل خانة
   // الدرس من نص حر لازم المدرس يحفظ مفتاحه بالحرف، لقايمة يختار منها؛ ولو
   // القايمة رجعت فاضية بنسيب الخانة نص حر زي ما كانت، فالسلوك القديم شغال.
-  const [count, setCount] = useState(10);
+  // العدد بيتخزّن كنص زي ما المدرس كتبه، والرقم بيتحسب منه. قبل كده كان
+  // setCount(Number(value) || 1) على حقل متحكّم فيه: مسح الخانة كان بيرجّعها
+  // 1 فورًا، فمدرس بيمسح ويكتب 5 كان بياخد 15 - والورقة تطلع خمساشر سؤال
+  // وهو طالب خمسة، والغلط يبان عليه هو مش على الشاشة.
+  const [countText, setCountText] = useState("10");
+  const count = Number(countText) || 0;
   const [totalMarks, setTotalMarks] = useState(10);
   // الأشكال مفتوحة افتراضيًا (قرار المالك، 20 ديسمبر): الورقة بتطبع الشكل مقصوص
   // من صفحة المصدر زي ما هو، والمدرس بيقفل الخيار لو مش عايزه. الافتراضي المقفول
@@ -218,7 +223,7 @@ export default function BankPaper() {
         body: JSON.stringify({
           subject,
           lesson_key: lessonKey.trim() ? lessonKey.trim() : null,
-          count,
+          count: Math.min(60, Math.max(1, count)),
           total_marks: totalMarks,
           allow_figures: allowFigures,
           format: format === "all" ? null : format,
@@ -351,8 +356,8 @@ export default function BankPaper() {
               type="number"
               min={1}
               max={60}
-              value={count}
-              onChange={(event) => setCount(Number(event.target.value) || 1)}
+              value={countText}
+              onChange={(event) => setCountText(event.target.value.replace(/[^\d]/g, ""))}
             />
             {availability && (
               <span className="mt-1 block text-xs leading-6 text-slate-500">
@@ -843,7 +848,7 @@ export default function BankPaper() {
               <button
                 type="button"
                 className="btn-secondary px-4 py-2"
-                onClick={() => { setCount(Math.max(3, Math.floor(count / 2))); void buildPaper(); }}
+                onClick={() => { setCountText(String(Math.max(3, Math.floor(Math.max(1, count) / 2)))); void buildPaper(); }}
               >
                 قلّل العدد
               </button>
