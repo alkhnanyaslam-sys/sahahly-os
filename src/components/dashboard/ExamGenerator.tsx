@@ -19,6 +19,8 @@ import { friendlyClientError } from "@/lib/ai-errors";
 import { superscript, toPrintSuperscript } from "@/lib/superscript";
 import { checkQuestion } from "@/lib/exam-check";
 
+// ملاحظة: طبقة الجودة عندها ExamQuestionStatus، بس الشكل اللي بيوصل للواجهة
+// هنا أوسع منه، فالنوع محلي مؤقتًا. اتطلب منهم يوسّعوا النوع المشترك.
 type CheckStatus = "ok" | "verified" | "unchecked" | "needs_review" | "conceptual";
 
 interface ExamQuestion {

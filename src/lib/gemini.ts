@@ -914,6 +914,9 @@ async function verifyGeneratedExams(
             check_status: "verified",
             check_note: verdict.note,
           };
+          // السؤال خرج من «من غير فحص» ودخل «متحقق»: العدّادين بيتحركوا مع
+          // بعض، وإلا السطر بيقول 30 سؤال و59 حكم على نفس الورقة.
+          stats.conceptual -= 1;
           stats.verified += 1;
         } else if (verdict.verdict === "disagree") {
           questions[index] = {
@@ -921,6 +924,8 @@ async function verifyGeneratedExams(
             check_status: "needs_review",
             check_note: verdict.note || "الفحص المستقل طلع إجابة مختلفة عن المطبوعة.",
           };
+          stats.conceptual -= 1;
+          stats.filtered += 1;
         }
       });
     }
