@@ -18,6 +18,7 @@ export const PRINTABLE_ANSWER_STATUSES = ["official", "derived", "published_thir
 export interface TrackSubject {
   id: string;
   name: string;
+  language?: string;
   printable: number;
   /** أسئلة في البنك بس لسه مش جاهزة للطبع (رموز، اختيارات، شكل). */
   waiting: number;
@@ -64,15 +65,20 @@ async function profileOf(userId: string): Promise<ProfileRow> {
  */
 export async function printableCountsBySubject(): Promise<Map<string, SubjectCount>> {
   const admin = createAdminClient();
+  // المفتاح مادة + لغة: فلتر «عربي بس» بتاع الورقة صح لورقة عربي وغلط لمادة
+  // إنجليزي أو فرنسي — لو اتطبق عليها بيصفّرها، والمادة تختفي ورا «بتنزل قريب»
+  // وكأنها ناقصة محتوى. فكل مادة بتتعد بلغتها هي.
   const counts = new Map<string, SubjectCount>();
-  const bump = (subject: string, key: keyof SubjectCount) => {
-    const current = counts.get(subject) ?? { printable: 0, waiting: 0, waitingSymbols: 0 };
+  const keyOf = (subject: string, language: string | null) => `${subject}\u0000${language ?? ""}`;
+  const bump = (subject: string, language: string | null, key: keyof SubjectCount) => {
+    const mapKey = keyOf(subject, language);
+    const current = counts.get(mapKey) ?? { printable: 0, waiting: 0, waitingSymbols: 0 };
     current[key] += 1;
-    counts.set(subject, current);
+    counts.set(mapKey, current);
   };
   const pageSize = 1000;
   const columns =
-    "subject, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts";
+    "subject, language, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts";
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await admin
       .from("question_bank")
@@ -85,22 +91,48 @@ export async function printableCountsBySubject(): Promise<Map<string, SubjectCou
       // أعلى من رقم شاشة المدرس بـ47 سؤال، والطالب بيفتكر إن عنده أكتر.
       .eq("figure_quarantined", false)
       .not("key_multi", "is", true)
-      .or("language.is.null,language.eq.ar")
       .range(from, from + pageSize - 1);
     if (error || !data || data.length === 0) break;
-    for (const row of data as unknown as (BankQuestion & { subject: string | null })[]) {
+    for (const row of data as unknown as (BankQuestion & { subject: string | null; language: string | null })[]) {
       if (!row.subject) continue;
       const verdict = isPrintable(row, false);
+      const language = row.language ?? null;
       if (verdict.ok) {
-        bump(row.subject, "printable");
+        bump(row.subject, language, "printable");
         continue;
       }
-      bump(row.subject, "waiting");
-      if ((verdict.reason ?? "").startsWith("الاختيار رقم")) bump(row.subject, "waitingSymbols");
+      bump(row.subject, language, "waiting");
+      if ((verdict.reason ?? "").startsWith("الاختيار رقم")) bump(row.subject, language, "waitingSymbols");
     }
     if (data.length < pageSize) break;
   }
   return counts;
+}
+
+
+/**
+ * اللغة اللي صفوف المادة المفروض تكون بيها.
+ *
+ * عمود language في جدول subjects مش بيفرّق: كل المواد مسجّلة "ar" حتى اللغة
+ * الإنجليزية، وصفوف مادة اللغة الإنجليزية مسجّلة "en". فالفلتر اللي بيقول
+ * "عربي بس" بيصفّر كل مواد اللغات — وده اللي حصل فعلًا وحوّل الإنجليزية من
+ * 1,182 لصفر. القاعدة هنا: مادة اللغة بتتقرا بلغة اللغة اللي بتدرّسها.
+ */
+export function contentLanguageOf(subjectName: string): string {
+  const name = subjectName.replace(/\s+/g, " ").trim();
+  const map: [string, string][] = [
+    ["الإنجليزية", "en"],
+    ["الفرنسية", "fr"],
+    ["الألمانية", "de"],
+    ["الإيطالية", "it"],
+    ["الإسبانية", "es"],
+    ["الصينية", "zh"],
+    ["اليابانية", "ja"],
+  ];
+  for (const [needle, code] of map) {
+    if (name.includes(needle)) return code;
+  }
+  return "ar";
 }
 
 /** مواد المسار مع العدد القابل للطبع لكل واحدة. */
@@ -120,16 +152,28 @@ export async function subjectsForTrack(trackId: string | null): Promise<TrackSub
     .from("subjects")
     .select("id, name, language")
     .eq("is_active", true)
-    .eq("language", "ar")
     .order("sort_order", { ascending: true });
 
-  return ((subjects ?? []) as { id: string; name: string }[])
+  const sum = (subjectName: string, language: string | null): SubjectCount => {
+    const own = counts.get(`${subjectName}\u0000${language ?? ""}`) ?? { printable: 0, waiting: 0, waitingSymbols: 0 };
+    // الصفوف اللي مالهاش لغة مسجّلة بتنفع للمادة في أي لغة.
+    const unlabelled = counts.get(`${subjectName}\u0000`) ?? { printable: 0, waiting: 0, waitingSymbols: 0 };
+    if (language === null) return own;
+    return {
+      printable: own.printable + unlabelled.printable,
+      waiting: own.waiting + unlabelled.waiting,
+      waitingSymbols: own.waitingSymbols + unlabelled.waitingSymbols,
+    };
+  };
+
+  return ((subjects ?? []) as { id: string; name: string; language: string | null }[])
     .filter((subject) => allowed.has(subject.id))
     .map((subject) => {
-      const count = counts.get(subject.name) ?? { printable: 0, waiting: 0, waitingSymbols: 0 };
+      const count = sum(subject.name, contentLanguageOf(subject.name));
       return {
         id: subject.id,
         name: subject.name,
+        language: contentLanguageOf(subject.name),
         printable: count.printable,
         waiting: count.waiting,
         waitingSymbols: count.waitingSymbols,

@@ -1,4 +1,5 @@
 import { buildVariantSet } from "@/lib/paper-variants";
+import { contentLanguageOf } from "@/lib/student-track";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
@@ -68,6 +69,7 @@ export async function POST(request: Request) {
   try {
     rows = await readPool(admin, {
       subject: input.subject,
+      language: await subjectLanguageOf(admin, input.subject),
       lessonKey: input.lesson_key ?? null,
       format: input.format ?? null,
       officialOnly: input.official_only ?? false,
@@ -278,9 +280,23 @@ export async function POST(request: Request) {
 const POOL_COLUMNS =
   "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts";
 
+/** لغة المادة المطلوبة، والافتراضي عربي. */
+async function subjectLanguageOf(
+  _admin: ReturnType<typeof createAdminClient>,
+  subject: string
+): Promise<string> {
+  return contentLanguageOf(subject);
+}
+
 async function readPool(
   admin: ReturnType<typeof createAdminClient>,
-  opts: { subject: string; lessonKey?: string | null; format?: string | null; officialOnly?: boolean }
+  opts: {
+    subject: string;
+    language?: string | null;
+    lessonKey?: string | null;
+    format?: string | null;
+    officialOnly?: boolean;
+  }
 ): Promise<BankQuestion[]> {
   const PAGE = 500;
   const MAX_ROWS = 5000;
@@ -305,10 +321,11 @@ async function readPool(
       // خمسة صفوف المفتاح المطبوع فيها أكتر من إجابة واحدة (All / B-C): مش
       // سؤال اختيار واحد، فمش بيدخل ورقة لحد ما حد يبص عليه.
       .not("key_multi", "is", true)
-      // الورقة عربي: البنك فيه كمان الطبعات الإنجليزية لنفس الامتحانات، وسؤال
-      // إنجليزي في ورقة عربية بيبان للمدرس كأنه غلط. الصفوف القديمة مالهاش
-      // لغة مسجّلة (null) فبتفضل داخلة.
-      .or("language.is.null,language.eq.ar")
+      // لغة الورقة = لغة المادة: البنك فيه كمان الطبعات الإنجليزية لنفس
+      // الامتحانات، وسؤال إنجليزي في ورقة عربية بيبان للمدرس كأنه غلط. الصفوف
+      // القديمة مالهاش لغة مسجّلة (null) فبتفضل داخلة. الفلتر ده كان مثبّت على
+      // "ar" فكان بيصفّر أي مادة إنجليزي أو فرنسي بالكامل.
+      .or(`language.is.null,language.eq.${opts.language ?? "ar"}`)
       .order("id", { ascending: true })
       .range(from, from + PAGE - 1);
     if (opts.lessonKey) page = page.eq("lesson_key", opts.lessonKey);
@@ -353,7 +370,13 @@ export async function GET(request: Request) {
   const admin = createAdminClient();
   let rows: BankQuestion[];
   try {
-    rows = await readPool(admin, { subject, lessonKey, format, officialOnly });
+    rows = await readPool(admin, {
+      subject,
+      language: await subjectLanguageOf(admin, subject),
+      lessonKey,
+      format,
+      officialOnly,
+    });
   } catch {
     return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
   }
@@ -379,6 +402,7 @@ export async function GET(request: Request) {
   }
   const blocked = blockedSymbols + blockedOptions + blockedFigureText + blockedOther;
 
+  const subjectLanguage = await subjectLanguageOf(admin, subject);
   // الصفوف اللي محتاجة شكل بره البركة فوق بالتصميم، فبتتعد باستعلام بشروط
   // البركة نفسها + needs_figure=true، عشان المجموع يبقى مقفول.
   let figureQuery = admin
@@ -390,7 +414,7 @@ export async function GET(request: Request) {
     .eq("needs_figure", true)
     .eq("figure_quarantined", false)
     .not("key_multi", "is", true)
-    .or("language.is.null,language.eq.ar");
+    .or(`language.is.null,language.eq.${subjectLanguage}`);
   if (lessonKey) figureQuery = figureQuery.eq("lesson_key", lessonKey);
   if (format) figureQuery = figureQuery.eq("format", format);
   if (officialOnly) figureQuery = figureQuery.eq("answer_status", "official");

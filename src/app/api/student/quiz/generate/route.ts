@@ -163,6 +163,14 @@ export async function POST(request: Request) {
         { status: 403 }
       );
     }
+    // لغة المادة المطلوبة، عشان البركة تتقرا بلغتها هي.
+    const { data: subjectRow } = await admin
+      .from("subjects")
+      .select("language")
+      .eq("name", input.subject)
+      .maybeSingle<{ language: string | null }>();
+    const subjectLanguage = subjectRow?.language ?? null;
+
     const pool = await admin
       .from("question_bank")
       .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts")
@@ -172,7 +180,9 @@ export async function POST(request: Request) {
       .eq("figure_quarantined", false)
       .or("model_answer.not.is.null,parts.not.is.null")
       .not("key_multi", "is", true)
-      .or("language.is.null,language.eq.ar")
+      // لغة المادة هي اللي بتحكم، مش العربي دايمًا: ورقة إنجليزي بتتجمّع من
+      // صفوف إنجليزي، ولو فلترنا عربي على كل مادة بيبقى الإنجليزي صفر.
+      .or(subjectLanguage ? `language.is.null,language.eq.${subjectLanguage}` : "language.not.is.null,language.is.null")
       .limit(400);
     if (pool.error) {
       return Response.json({ error: "مقدرناش نقرا البنك. جرّب تاني." }, { status: 500 });
