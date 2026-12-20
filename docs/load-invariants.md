@@ -85,3 +85,9 @@ The same holds for a lookup that succeeds against the wrong object: `paper_ref =
 `2026-physics-figures/2026-m5-q35.png` had no `page` and no `-recut` in its path. Both are tells: the method that cuts a figure records the printed page and names the file `-recut`, so a figure without either came from the earlier 330 dpi pass, before the method. That one was a text crop of a question whose options are four printed expressions with no drawing above the table, and it was withdrawn.
 
 **A figure without a page is suspect until a page is found for it.** The row still served, because nothing checks that a figure came from the current method - so the check is a human one, and this note is what it looks like.
+
+## 15. `item_defect` is a hold state, not a load state
+
+`scripts/answer-status-map.py` maps `item_defect` to `(held, "item_defect")`. `held` is outside `PRINTABLE_ANSWER_STATUSES`, so such a row is stored, keeps its printed letter and its note, and is never served. That is deliberate: a question whose printed stem leaves no settled answer is worse to serve than to withhold.
+
+**Any count that adds `item_defect` rows to loadable is wrong**, and the correct arithmetic for a staged manifest is `loadable = staged - item_defect - other holds`. Stating it here because the difference decides a projection: 623 staged with 76 `item_defect` is 547 loadable, not 623.
