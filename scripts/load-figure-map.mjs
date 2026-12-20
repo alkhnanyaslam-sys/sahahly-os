@@ -74,7 +74,9 @@ if (Array.isArray(rawMap)) {
   for (const entry of rawMap) {
     const id = entry?.bank_row_id;
     if (!id) continue;
-    const item = entry.order === undefined ? entry.file : { file: entry.file, order: entry.order };
+    // المدخل بيتساب كامل: القياس (edges/loss_pct) جواه، وتحويله لاسم ملف بس
+    // هو اللي بيرمي القياس ويسيب الصف مستني من غير سبب.
+    const item = { ...entry };
     if (map[id] === undefined) map[id] = Array.isArray(item) ? item : [item];
     else map[id] = (Array.isArray(map[id]) ? map[id] : [map[id]]).concat(Array.isArray(item) ? item : [item]);
   }
@@ -149,11 +151,16 @@ function mapEntries(raw) {
   const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
   return list
     .map((entry, i) => {
-      if (typeof entry === "string") return { file: entry, order: i + 1 };
+      if (typeof entry === "string") return { file: entry, order: i + 1, edges: null, lossPct: null };
       if (entry && typeof entry === "object" && typeof entry.file === "string") {
-        return { file: entry.file, order: Number.isFinite(entry.order) ? Number(entry.order) : i + 1 };
+        return {
+          file: entry.file,
+          order: Number.isFinite(entry.order) ? Number(entry.order) : i + 1,
+          edges: Array.isArray(entry.edges) ? entry.edges.map(Number) : null,
+          lossPct: Number.isFinite(entry.loss_pct) ? Number(entry.loss_pct) : null,
+        };
       }
-      return { file: null, order: i + 1 };
+      return { file: null, order: i + 1, edges: null, lossPct: null };
     })
     .sort((a, b) => a.order - b.order);
 }
@@ -190,7 +197,21 @@ function decide(row) {
     .filter((r) => !r.path)
     .map((r) => (r.md5Mismatch ? `${r.name}: ${r.md5Mismatch}` : r.ambiguous ? `${r.name} (أكتر من مطابقة: ${r.ambiguous.join(", ")})` : r.name));
   const resolvedPaths = resolved.filter((r) => r.path).map((r) => r.path);
-  const attachPairs = resolved.filter((r) => r.path).map((r) => ({ name: r.name, path: r.path }));
+  /**
+   * تمرير الحدود بييجي مع الخريطة من اللي قاسه وكيل الأشكال: أربع حواف و
+   * loss_pct. لو الأربعة صفر والفقد صفر، الصف بيتطبع في نفس اللحظة اللي
+   * الصورة بتترفع — مش بيستنى تمريرة تانية. ولو القياس مش موجود، الصورة
+   * بتترفع والصف بيفضل مستني زي دلوقتي: ده الاحتياطي الأمين، مش تخمين.
+   */
+  const measurements = entries.filter((e) => e.file);
+  const measuredClean =
+    measurements.length > 0 &&
+    measurements.every(
+      (m) => Array.isArray(m.edges) && m.edges.length === 4 && m.edges.every((n) => n === 0) && m.lossPct === 0
+    );
+  const attachPairs = resolved
+    .filter((r) => r.path)
+    .map((r) => ({ name: r.name, path: r.path, borderClean: measuredClean }));
   if (malformed.length > 0 || missing.length > 0) {
     return {
       attach: null,
@@ -224,6 +245,9 @@ function decide(row) {
     byHash.set(hash, mapped[i]);
   }
   if (border === "not-recorded" || border === null) {
+    if (measuredClean) {
+      return { attach: attachPairs, needs_figure: false, quarantined: false, note: null, printable: true };
+    }
     return {
       attach: attachPairs,
       needs_figure: true,
@@ -324,7 +348,13 @@ for (const { row, verdict } of results) {
       for (const figure of verdict.attach) {
         const storagePath = `${batch}/${figure.name}`;
         const size = await upload(figure.path, storagePath);
-        figures.push({ path: storagePath, page: row.figure_crop?.page ?? null, w: size?.w ?? null, h: size?.h ?? null });
+        figures.push({
+          path: storagePath,
+          page: row.figure_crop?.page ?? null,
+          w: size?.w ?? null,
+          h: size?.h ?? null,
+          border_clean: figure.borderClean === true,
+        });
       }
     }
     const updated = await updateRow(row, verdict, figures);
