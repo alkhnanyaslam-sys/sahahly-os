@@ -501,3 +501,12 @@ WRITES (all guarded):
 CODE: transform guard wired into src/app/api/student/quiz/generate/route.ts. After generation, every item goes through gateTransformedStatement(item, sourceText, null); pass keeps it, review and reject are withheld and logged with the guard's note. Typecheck clean. NOT yet committed/pushed at the time of writing.
 
 PATTERN for the column doc: of the flagged key conflicts in this bank, the largest class is OUR OWN TRANSCRIPTION, the second is the key mislabelling its own answer, and genuine book errors are the smallest class — the opposite of what the field name suggests.
+
+## 2026-12-20 14:23 — q13 settled, English book-error picture
+
+U6:P3:adwaa:q13: answer moved to d «All of these.» (index 3), model_answer «All of these.», key_letter b, printed_answer «All of these.», verdict key_slip, flag true. The key prints its WORD right and its LETTER wrong.
+
+ENGLISH BOOK-ERROR PICTURE (owner's words): two genuine book errors (the hyphenation item and the backshift item), one key slip (q39), one key word-under-wrong-letter (q13), one passage-supported override (U5 q17), and two that we thought were key problems and were our own transcription. THE LARGEST CLASS WAS US.
+Bank-wide: of 2,235 rows with a comparable key item, exactly 2 have the key's word at a different letter than it prints. The other 50 of a 52-row sweep were the sweep's own artifact - two passages sharing one number range.
+
+COMMUTATOR CHECK: searched every physics row's stem, check_note, solution and explanation for commutator / segments / المبدل / المبادل / مقطع / coil. ZERO rows reason from "segments equal coils"; the only two hits are wire cross-section (مقطع السلك) questions. Nothing to fix.
