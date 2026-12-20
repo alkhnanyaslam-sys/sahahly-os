@@ -577,3 +577,12 @@ WRITTEN into `explanation` (guarded on the field being empty, one row each, read
 - `2026-physics:m4:q12` (226 chars), `2026-physics:m7:q14` (181), `2026-physics:m9:q17` (213). MSA, booklet letter first, derivation in one clause, our letter last. The only three written; the rest wait for the owner's answer.
 
 COUNT CORRECTED: of the 392 2026-physics rows, 178 have a note over 40 chars but **only 65 carry reasoning**; 113 are the stub plus a hold suffix (held rows, no working). Of the 65: 47 are in ready shape (short, answer plus reason, no audit trail), 1 is clean but long (m9 q34, 590), 17 carry the audit trail inside the reasoning (m1 q35/q36 and m2 q3 are provenance stamps with no working at all; m6 q37 is 1,191 chars of derivation plus two layers of key history). **The earlier "141 rows carry a derivation" was my estimate and is withdrawn.**
+
+## 2026-12-20 14:34 — student explanations written for 62 of the 65 rows
+
+The owner authorised the whole set without drafts. Written into `explanation`, MSA, two lines each, guarded on the field being empty, letter at the end of every line equal to the row's stored `correct_index`:
+- 62 rows written, 0 reverted, **0 mismatches** in the verification pass (last parenthesised Arabic letter parsed out of every explanation and compared with correct_index).
+- The three live rows from earlier (m4 q12, m7 q14, m9 q17) are inside the 62.
+- **3 held, not written: `m1 q35`, `m1 q36`, `m2 q3`.** Their check_note is only the provenance stamp ("answer established from physics, not from a printed key") - no working to convert - and each answer comes from reading a drawing that is not uploaded. Writing a line would mean inventing the graph. They stay null until the figure or the working exists.
+
+NOTE DEFECT FOUND while converting: `m6 q28` (laser spot on a screen) has a check_note that reasons "doubling the distance doubles the radius, 0.3 -> 0.6 cm" and claims "agrees", but the stored answer is 0.3 cm. **The stored answer is right** - a laser beam is collimated, so the spot does not grow with distance - and the note was wrong. The explanation was written to the stored answer and the physics. The check_note itself still carries the wrong sentence and was not edited.
