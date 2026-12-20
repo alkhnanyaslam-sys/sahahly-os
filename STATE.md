@@ -555,3 +555,18 @@ Per model now: m4 44 rows (33 real notes, 1 fig-blocked) · m6 43 (26, 3) · m7 
 The 8 new rows blocked on uncropped figures are still the only thing between this set and 5,649 printable.
 
 HOLDS: docs/corpus/physics-2026-model-holds.jsonl is now 12 (q18 removed) and docs/corpus/physics-2026-model-holds-resolved.jsonl carries q18's reason + review_note + resolution. README explains both.
+
+## 2026-12-20 14:30 — printable corrected: 5,621 was never the platform's rule
+
+MEASURED FRESH at 5,944 rows, replicating `isPrintable` in code rather than trusting a two-field count:
+- trusted answer status: 5,752
+- less needs_figure=true: 5,641
+- less what isPrintable rejects: **5,603 a teacher can print**
+- less student-pool extras (figure_quarantined, key_multi, preferred, no model_answer): **5,565 a student can be served**
+
+The 38 between 5,641 and 5,603: 22 questions whose text names a figure with none uploaded, 2 has_figure with no figure, 10 options with scientific notation and no LaTeX (option 1 on eight), 4 row_state=waiting_confirmation. The other 38 are the student-pool extras.
+**The 5,621 in earlier wake prompts was `answer_status` + `needs_figure` only. That is not printable. Never quote it again.** The row count in those prompts was right; the printable figure was not.
+What moves printable without any load: figures. 238 of the 392 2026-physics rows already carry uploaded PNGs, and each one flips a row in.
+CLASS TO REMEMBER: the 22 rows that name a figure in text with none uploaded are figure-blocked but no flag says so. "How many wait on figures" needs needs_figure + the text net, not just the flag.
+
+STUDENT-FACING FACTS: the student quiz route selects question, options, correct_index, explanation, model_answer, figures, parts - it does NOT select check_note, printed_answer, key_letter or conflict_verdict. `conflict_verdict` is used nowhere in src. The only free text a student sees is `explanation`, rendered on the quiz page, the result page and the review card. All 392 2026-physics rows have explanation null, so a disagreement row currently shows our letter with no explanation. A student-facing line would go in `explanation`; no code change needed. NOT WRITTEN - wording to a student is main's call.
