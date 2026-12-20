@@ -480,3 +480,11 @@ ALOOSTAZ: u1c3-induction:q34 -> correct_index 3 (100 لفة, school book folds e
 RULE (owner): where a printed key disagrees with strict physics but agrees with the school book the exam is set from, the school book wins and the physics goes in the note. Where the key disagrees with both, it is a book error and gets the flag.
 
 COLUMN NOTE: printed_key_conflict catches a printed letter differing from our answer letter; it cannot catch a row where the letter agrees and the substance differs. Those need a page read.
+
+## 2026-12-20 14:20 (b) — q27 reordered to the book's option order
+
+physics-aloostaz:u2c7-laser:q27 options swapped [2]<->[3] so the row prints in the book's order:
+  [0] I/3، I   [1] I/9، I/9   [2] I، I/9   [3] I/9، I
+correct_index 3, model_answer «I/9، I», key_letter د, printed_answer د, flag null. options[correct_index]==model_answer.
+Old order kept in check_note. Guarded on the old option values.
+ألو أستاذ now has 0 flagged rows. Bank 5,935.
