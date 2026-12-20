@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Run the load gate on a row file before anything loads.
+
+Every loader calls this first: `require_clean(path)`. The gate is
+`src/lib/load-gate.ts` (checkLoadRow) run through tsx, the same code the quiz
+path uses. It never repairs and never deletes: it says which rows would hold and
+why, writes them to `<file>.holds.jsonl`, and returns non-zero.
+
+A row file that would hold stops at the door instead of landing in the bank.
+"""
+import os, subprocess, sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TSX = os.path.join(REPO, "node_modules", ".bin", "tsx")
+GATE = os.path.join(REPO, "scripts", "bench", "load-gate.ts")
+
+
+def run(path: str) -> int:
+    if not os.path.exists(TSX):
+        print("gate: tsx is not installed; run `pnpm add -D tsx`", file=sys.stderr)
+        return 2
+    holds = os.path.splitext(path)[0] + ".holds.jsonl"
+    proc = subprocess.run([TSX, GATE, path, "--out", holds],
+                          cwd=REPO, capture_output=True, text=True)
+    sys.stdout.write(proc.stdout)
+    if proc.stderr.strip():
+        sys.stderr.write(proc.stderr)
+    if proc.returncode != 0:
+        print(f"gate: rows would hold; see {holds}. Refusing to load.", file=sys.stderr)
+    return proc.returncode
+
+
+def require_clean(path: str) -> None:
+    """Raise SystemExit when the row file has rows that would hold."""
+    code = run(path)
+    if code != 0:
+        raise SystemExit(code)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("usage: scripts/gate_rows.py <rows.jsonl>", file=sys.stderr)
+        raise SystemExit(2)
+    raise SystemExit(run(sys.argv[1]))

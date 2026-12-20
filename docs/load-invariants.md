@@ -185,3 +185,13 @@ From 14:50 to 16:39 today the push was recorded as blocked because `vault write-
 **What it changes for loaders: passages must be written before the questions that reference them.** That ordering was already the only correct one; now it is the only one that runs.
 
 **The general rule: an invariant that someone remembers to query is an invariant that will eventually ship broken.** The query is the evidence that the data is clean today; the constraint is what keeps it clean tomorrow. Both, and the constraint second - a constraint added before the check fails on old rows with no explanation.
+
+## The gate at the door (21:12)
+
+`src/lib/load-gate.ts` — `checkLoadRow` — holds a row when a figure reference has no figure, when `needs_figure` is set with no figure, and when the question's script and the figure's labels disagree. It never repairs and never deletes.
+
+**It runs before every load, not only in the quiz path.** `scripts/gate_rows.py <rows.jsonl>` runs it through tsx, writes the rows that would hold to `<file>.holds.jsonl`, and exits non-zero. `pnpm gate:rows <file>` is the same thing. Loaders call `require_clean(path)` first, so a row file that would hold stops at the door instead of landing.
+
+Why it exists: rows referencing a figure without one went 138 -> 236 in a day while the only gate that caught it sat in the quiz path. **A gate protects the door it is hung on, and content arrives through several.** The 61 التفوق crops attached tonight are the manual repair of the same defect; the gate is what stops the next batch.
+
+`tsx` is a devDependency for this reason: it is used only by the gate runner.
