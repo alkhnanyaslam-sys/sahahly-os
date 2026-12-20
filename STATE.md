@@ -544,3 +544,14 @@ DRY RUN for the 51 (nothing written): every one of the 51 existing rows is a stu
 MAPPING RULE FOUND: in the source files needs_figure means "the question references a figure"; in the bank it means "blocked because no figure". The 3 flips (m4:q10, m4:q30, m4:q38) already have their PNGs uploaded in `figures`, so copying needs_figure blindly would block 3 complete rows. Set needs_figure from figures.length, never copy it from a source file.
 SNAPSHOT before any 51-row write: /downloads/physics-51-snapshot-c5fb5224.json (51 full rows as they stand).
 HOLDS: 13 recorded at docs/corpus/physics-2026-model-holds.jsonl with docs/corpus/README.md; m7 q18 keeps reason and review_note both.
+
+## 2026-12-20 14:29 — 51 replacements + m7 q18 done; the 61 split is 52 + 9, not 51 + 10
+
+REPLACEMENTS (guarded on the row being a stub): 51 written / 0 skipped / 0 refused, then m7 q18 as the 52nd. Every one of the 52 now carries the model set's note (201-1571 chars, min 201), a printed_answer, and needs_figure untouched: m4 q10, q30, q38 keep printing because they already have PNGs in `figures`. Zero stubs left among them. Snapshot untouched at /downloads/physics-51-snapshot-c5fb5224.json.
+
+**m7 q18 WAS ALREADY A STUB ROW IN THE BANK** (check_note «إجابة منشورة», correct_index 1 = ب = 30°, no printed letter). So the batch of 61 is **52 replacements + 9 inserts**, not 51 + 10 as main expected. It was replaced under the same stub guard; its note is 1,253 chars and printed_answer ب. Its question text differs from the file's by punctuation only; the answer index was identical, which is why the guard passed.
+
+Per model now: m4 44 rows (33 real notes, 1 fig-blocked) · m6 43 (26, 3) · m7 44 (38, 1) · m9 44 (21, 3). Bank 5,944 · printable 5,641 · figure-blocked 233.
+The 8 new rows blocked on uncropped figures are still the only thing between this set and 5,649 printable.
+
+HOLDS: docs/corpus/physics-2026-model-holds.jsonl is now 12 (q18 removed) and docs/corpus/physics-2026-model-holds-resolved.jsonl carries q18's reason + review_note + resolution. README explains both.
