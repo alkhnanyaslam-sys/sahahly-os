@@ -16,11 +16,10 @@ await ev(`(()=>{const set=(el,v)=>{const s=Object.getOwnPropertyDescriptor(el.co
 await sleep(4500);
 await send("Page.navigate",{url:APP+"/dashboard/bank-paper"});await sleep(3000);
 const out = await ev(`(async()=>{
-  const body={subject:'الفيزياء', lesson_key:'الوحدة الأولى/التيار الكهربى وقانون أوم', count:1, total_marks:2, allow_figures:true, official_only:false, format:null};
+  const body={subject:'الفيزياء', count:10, total_marks:10, variants:3, allow_figures:true, official_only:false, format:null};
   const r=await fetch('/api/teacher/bank/paper',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json();
-  const withFigs=(j.questions||[]).filter(q=>q.has_figure||(q.figures&&q.figures.length));
-  return {status:r.status, count:j.count, withFigs: withFigs.map(q=>({id:q.id, n:(q.figures||[]).length, url:(q.figures||[])[0]?.url?.slice(0,80)})), error:j.error};
+  return {status:r.status, count:j.count, variants:(j.variants||[]).map(v=>({label:v.label, factor:v.factor, changed:v.changedCount, unchanged:v.unchanged.length, q:v.questions.length})), error:j.error};
 })()`);
 console.log(JSON.stringify(out).slice(0,600));
 ws.close();chrome.kill();
