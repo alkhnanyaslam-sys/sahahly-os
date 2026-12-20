@@ -385,6 +385,7 @@ export async function GET(request: Request) {
   // فالمجموع طلع أكبر من إجمالي البركة — رقم صح لوحده وغلط جنب غيره.
   let printable = 0;
   let blockedSymbols = 0;
+  let blockedLatex = 0;
   let blockedOptions = 0;
   let blockedFigureText = 0;
   let blockedOther = 0;
@@ -395,12 +396,16 @@ export async function GET(request: Request) {
       continue;
     }
     const reason = verdict.reason ?? "";
-    if (reason.startsWith("الاختيار رقم")) blockedSymbols += 1;
+    // صفوف النسخة الرياضية الناقصة شغل تاني خالص: مش رموز مستنية تتكتب،
+    // دي نسخة اتكتبت وضيّعت كلام وبتتعاد. لو اتلمّت مع الرموز، اللي بيقرا
+    // «153 مستني رموز» هيفضل يكتب رموز في 81 صف مش محتاجها.
+    if (reason.includes("النسخة الرياضية")) blockedLatex += 1;
+    else if (reason.startsWith("الاختيار رقم")) blockedSymbols += 1;
     else if (reason.includes("اختيارات ناقصة")) blockedOptions += 1;
     else if (reason.includes("شكل")) blockedFigureText += 1;
     else blockedOther += 1;
   }
-  const blocked = blockedSymbols + blockedOptions + blockedFigureText + blockedOther;
+  const blocked = blockedSymbols + blockedLatex + blockedOptions + blockedFigureText + blockedOther;
 
   const subjectLanguage = await subjectLanguageOf(admin, subject);
   // الصفوف اللي محتاجة شكل بره البركة فوق بالتصميم، فبتتعد باستعلام بشروط
@@ -430,6 +435,7 @@ export async function GET(request: Request) {
     figure_waiting: figureWaiting,
     blocked,
     blocked_symbols: blockedSymbols,
+    blocked_latex: blockedLatex,
     blocked_options: blockedOptions,
     blocked_figure_text: blockedFigureText,
     blocked_other: blockedOther,

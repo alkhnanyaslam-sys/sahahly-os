@@ -116,6 +116,7 @@ export default function BankPaper() {
     printable: number;
     figure_waiting: number;
     blocked_symbols: number;
+    blocked_latex: number;
     blocked_options: number;
     blocked_figure_text: number;
     blocked_other: number;
@@ -139,6 +140,7 @@ export default function BankPaper() {
           printable?: number;
           figure_waiting?: number;
           blocked_symbols?: number;
+          blocked_latex?: number;
           blocked_options?: number;
           blocked_figure_text?: number;
           blocked_other?: number;
@@ -149,6 +151,7 @@ export default function BankPaper() {
           printable: body.printable ?? 0,
           figure_waiting: body.figure_waiting ?? 0,
           blocked_symbols: body.blocked_symbols ?? 0,
+          blocked_latex: body.blocked_latex ?? 0,
           blocked_options: body.blocked_options ?? 0,
           blocked_figure_text: body.blocked_figure_text ?? 0,
           blocked_other: body.blocked_other ?? 0,
@@ -304,6 +307,9 @@ export default function BankPaper() {
                     {[
                       availability.blocked_symbols > 0
                         ? `${availability.blocked_symbols} سؤال رموزه العلمية لسه ماتكتبتش`
+                        : null,
+                      availability.blocked_latex > 0
+                        ? `${availability.blocked_latex} سؤال نسخته الرياضية ناقصة كلمة وبتتعاد`
                         : null,
                       availability.figure_waiting > 0
                         ? `${availability.figure_waiting} سؤال مستني شكله بيتقص`
