@@ -89,3 +89,35 @@ that answer that can be checked.**
 Also recorded here: `answer_origin` answers "is there a key", **not** "is there an answer".
 130 of the 160 rows with `answer_origin = 'none'` carry a written `model_answer` and serve
 legitimately. Reading `none` as unanswered would re-derive 130 good rows for nothing.
+
+## What changed after the state above (18:37 to 18:50)
+
+**Database**
+- **Migration 039 applied** (`supabase/migrations/039_derived_answers.sql`): five derivation
+  columns, a validated check constraint on the agreement values, two indexes, and a backfill.
+  **Every derivation column in the table was empty** - `derived_agrees`, `derived_index` and
+  `derived_check_index` are null on all 6,619 rows - so the spec's agreed branch and its
+  `legacy-2/2` stamp both matched nothing. `answer_origin` now reads **book_key 6,189 ·
+  model_draft 270 · none 160**. The 270 are derived answers with no run behind them; they keep
+  serving because the «إجابة محلولة» badge discloses what they are.
+- **`answer_origin` answers "is there a key", not "is there an answer"**: 130 of the 160 `none`
+  rows carry a written `model_answer` and serve legitimately. The other 22 are geology
+  `raqi2-2025` rows already `row_state = 'rejected'`, so **zero rows came out of service**.
+- **211 rows, 412 replacements: algebraic ratios became ÷** (`\div` inside maths). Units
+  (`kJ/mol`), bare numeric fractions (`5/2`) and the 96 unclassified rows were left alone by
+  construction. Old text and the reason are in `text_before_repair` on every changed row.
+  340 rows still carry a slash, which is the expected number.
+
+**Code, on `night-2026-12-20` / PR #22**
+- **The gate refuses a stem that names a passage when `passage_id` is null** (`234f81a`), with a
+  tissue exception for «القطعة العضلية» - the one row it would otherwise have held for the wrong
+  reason.
+- **The landing hero panel holds the platform mark instead of `/showcase/dashboard.png`**, and
+  the header no longer says «لوحة اليوم» (`8cb2dc6`).
+- **The landing claim is «أكثر من ٤٠٠٠ سؤال جاهز» + «وبيزيد كل يوم»**, from
+  `PUBLISHED_QUESTION_CLAIM` in `src/config/site.ts`. Measured at 18:45: **6,589 of 6,619 rows
+  carry an answer**, so the published figure sits 2,589 below the truth.
+
+**Loader warning to carry into the physics load:** the physics rows now carry every answer field
+inside `parts[]`, including single-part rows. A loader reading a top-level `answer_letter` finds
+nothing and does not error - the subject then looks empty while the file is correct.
