@@ -21,6 +21,7 @@ interface PaperQuestion {
   has_figure: boolean;
   figures?: { url: string; page: number | null; w: number | null; h: number | null }[];
   answer_status: string;
+  check_status?: string | null;
   source: string | null;
   source_url: string | null;
   source_page: number | null;
@@ -34,6 +35,7 @@ interface PaperVariantQuestion {
   marks: number;
   format: string;
   answer_status: string;
+  check_status?: string | null;
   source: string | null;
   source_page: number | null;
   options: unknown;
@@ -394,7 +396,7 @@ export default function BankPaper() {
                     <ul className="grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
                       {(question.options as unknown[]).map((option, optionIndex) => (
                         <li key={optionIndex}>
-                          {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}) {String(option)}
+                          {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}) {bidiText(String(option))}
                         </li>
                       ))}
                     </ul>
@@ -411,11 +413,12 @@ export default function BankPaper() {
                     status: question.answer_status,
                     source: question.source,
                     sourcePage: question.source_page,
+                    checkStatus: question.check_status,
                   });
                   return (
                     <li key={question.id} className="flex flex-wrap items-center gap-2">
                       <span className="text-slate-500">{index + 1})</span>
-                      <span className="font-medium">{question.answer ?? "لا توجد إجابة محفوظة"}</span>
+                      <span className="font-medium">{question.answer ? bidiText(question.answer) : "لا توجد إجابة محفوظة"}</span>
                       <span className="text-xs text-slate-500">{provenance.badge}</span>
                       {question.reason && <span className="text-xs text-rose-600">({question.reason})</span>}
                     </li>
@@ -463,7 +466,7 @@ export default function BankPaper() {
                   <ul className="grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
                     {(question.options as unknown[]).map((option, optionIndex) => (
                       <li key={optionIndex}>
-                        {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}) {String(option)}
+                        {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}) {bidiText(String(option))}
                       </li>
                     ))}
                   </ul>
@@ -499,6 +502,7 @@ export default function BankPaper() {
                 status: question.answer_status,
                 sourcePage: question.source_page,
                 source: question.source,
+                checkStatus: question.check_status,
               });
               return (
                 <li key={question.id} className="space-y-1">

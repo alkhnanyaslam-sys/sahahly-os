@@ -27,6 +27,8 @@ export interface AnswerProvenance {
 
 export interface AnswerSource {
   status: AnswerStatus;
+  /** حالة الفحص المخزّنة مع الصف (verified / verified_magnitude / verified_key_defective). */
+  checkStatus?: string | null;
   /** رقم الصفحة في المصدر لو معروف. */
   sourcePage?: number | null;
   /** اسم المصدر كما هو مخزّن (وزارة / بنك / ...). */
@@ -64,12 +66,15 @@ export function answerProvenance(input: AnswerSource): AnswerProvenance {
   }
 
   if (input.status === "published_third_party") {
+    // مفتاح طرف تالت اتفحص بند بند على المادة مش زي إجابة مطبوعة في كتاب
+    // اتاخدت زي ما هي. الوسم بيقول الفرق، والمصدر بيتكتب تحت الاتنين.
+    const checked = input.checkStatus === "verified";
     return {
       official: false,
-      badge: "إجابة منشورة",
+      badge: checked ? "إجابة منشورة مفحوصة" : "إجابة منشورة",
       tone: "published",
       note: source
-        ? `الإجابة من «${source}»، مش إجابة من الوزارة${page}`
+        ? `الإجابة من «${source}»، ${checked ? "واتفحصت بند بند على المادة" : "مش إجابة من الوزارة"}${page}`
         : `الإجابة منشورة في مصدر خارجي، مش إجابة من الوزارة${page}`,
     };
   }

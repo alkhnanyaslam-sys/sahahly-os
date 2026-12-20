@@ -66,7 +66,7 @@ export async function POST(request: Request) {
   const PAGE = 500;
   const MAX_ROWS = 5000;
   const columns =
-    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language";
+    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status";
   let rows: BankQuestion[] = [];
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     let page = admin
@@ -168,6 +168,7 @@ export async function POST(request: Request) {
         marks: original?.marks ?? 1,
         format: original?.format ?? "mcq",
         answer_status: original?.answer_status ?? "missing",
+        check_status: (original as unknown as { check_status?: string | null })?.check_status ?? null,
         source: original?.source ?? null,
         source_page: original?.source_page ?? null,
         options: original?.options ?? [],

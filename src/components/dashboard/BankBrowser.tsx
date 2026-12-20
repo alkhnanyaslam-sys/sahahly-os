@@ -153,6 +153,7 @@ export default function BankBrowser() {
             status: row.answer_status,
             source: row.source,
             sourcePage: row.source_page,
+            checkStatus: row.check_status,
           });
           return (
             <article key={row.id} className="space-y-1 p-4">
