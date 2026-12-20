@@ -16,7 +16,8 @@ const images = fs
 
 async function main() {
   for (const img of images) {
-    const out = `${DIR}/bank-${img.replace(".png", "")}.json`;
+    const TAG = process.env.BANK_TAG || "";
+    const out = `${DIR}/bank-${img.replace(".png", "")}${TAG ? "-" + TAG : ""}.json`;
     if (fs.existsSync(out)) continue;
     const started = Date.now();
     try {
