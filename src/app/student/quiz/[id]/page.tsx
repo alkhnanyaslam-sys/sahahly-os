@@ -28,6 +28,10 @@ interface Question {
   options: string[];
   /** النص اللي السؤال بيتقرأ منه. null = السؤال مش بيشاور على قطعة. */
   passage?: string | null;
+  /** أشكال السؤال: روابط موقّعة وقت الفتح، مش مسارات. */
+  figures?: { url: string }[];
+  /** السؤال بيعلن شكل ومفيش رابط اتوقّع له. */
+  figure_unavailable?: boolean;
 }
 
 interface ReviewItem {
@@ -42,6 +46,8 @@ interface ReviewItem {
   scoring_points?: string[];
   answer_status?: string | null;
   source_book?: string | null;
+  figures?: { url: string }[];
+  figure_unavailable?: boolean;
 }
 
 interface Result {
@@ -74,6 +80,46 @@ function PassageBlock({ text, open }: { text: string; open?: boolean }) {
       </div>
     </details>
   );
+}
+
+/**
+ * شكل السؤال: مقصوص من صفحة المصدر، في bucket خاص، والرابط بيتوقّع وقت الفتح.
+ *
+ * بيتعرض بعرض الصندوق وبحجمه، مش متصغّر: تصغير الرسم بيلغي الأرقام والمحاور
+ * اللي السؤال بيسأل عنها. ولما المسار ما يتوقّعش (الملف اتشال من المخزن)،
+ * السؤال بيقول إن شكله مش متاح بدل ما يسأل الطالب عن رسم هو مش شايفه - ده نفس
+ * العيب اللي البوابة بتوقف عشانه، وهنا الطالب لوحده.
+ */
+function FigureBlock({
+  figures,
+  unavailable,
+}: {
+  figures?: { url: string }[];
+  unavailable?: boolean;
+}) {
+  if (figures && figures.length > 0) {
+    return (
+      <div className="mt-3 space-y-2">
+        {figures.map((figure, index) => (
+          <img
+            key={`${index}-${figure.url.slice(-24)}`}
+            src={figure.url}
+            alt="شكل السؤال"
+            className="w-full rounded-control border border-line bg-white"
+            style={{ objectFit: "contain" }}
+          />
+        ))}
+      </div>
+    );
+  }
+  if (unavailable) {
+    return (
+      <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        شكل السؤال مش متاح دلوقتي. بلّغ المدرس عن السؤال ده.
+      </p>
+    );
+  }
+  return null;
 }
 
 function formatClock(ms: number): string {
@@ -367,6 +413,10 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                   </p>
                 </div>
                 {q.passage ? <PassageBlock text={q.passage} /> : null}
+                <FigureBlock
+                  figures={r.figures ?? q.figures}
+                  unavailable={r.figure_unavailable ?? q.figure_unavailable}
+                />
                 {r.format && r.format !== "mcq" ? (
                   <div className="mt-3">
                     <p className="text-xs font-bold text-ink-muted">إجابتك</p>
@@ -535,6 +585,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           <h1 className={`mt-2 text-lg font-bold leading-8 text-ink ${bidi(q.question).align}`} dir={bidi(q.question).dir}>
             {q.question}
           </h1>
+          <FigureBlock figures={q.figures} unavailable={q.figure_unavailable} />
           {q.format && q.format !== "mcq" ? (
             <div className="mt-4">
               <p className="text-xs font-semibold text-sky-800">

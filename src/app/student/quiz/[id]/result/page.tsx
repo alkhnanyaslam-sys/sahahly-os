@@ -8,6 +8,7 @@ import { bidi } from "@/lib/text-dir";
 import StudentSections from "@/components/student/StudentSections";
 import { isolateNotation } from "@/lib/text-dir";
 import { subjectLabel } from "@/lib/utils";
+import { figurePathsInQuestions, figuresFor, signFigurePaths } from "@/lib/quiz-figures";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,8 @@ interface Question {
   id: number;
   question: string;
   options: string[];
+  /** أشكال مقصوصة من صفحة المصدر: مسارات في bucket خاص، مش روابط. */
+  figures?: { path?: string }[];
 }
 interface AnswerKeyItem {
   id: number;
@@ -56,6 +59,9 @@ export default async function QuizResultPage({
     .maybeSingle();
 
   const questions = (session.questions ?? []) as Question[];
+  // المراجعة بتعرض السؤال تاني، فشكله بيتوقّع هنا كمان: التوقيع اللي حصل وقت
+  // فتح الكويز عاش ساعة، والطالب بيرجع للصفحة دي بعدين.
+  const signedFigures = await signFigurePaths(admin, figurePathsInQuestions(questions));
   const key = (keyRow?.answer_key ?? []) as AnswerKeyItem[];
   const answers = (session.answers ?? {}) as Record<string, number>;
 
@@ -93,6 +99,7 @@ export default async function QuizResultPage({
           const chosen = answers[String(q.id)];
           const hasChosen = typeof chosen === "number";
           const correct = k ? chosen === k.correct_index : false;
+          const figures = figuresFor(q.figures, signedFigures);
           return (
             <li key={q.id} className="card p-4">
               <div className="flex items-start gap-2">
@@ -105,6 +112,23 @@ export default async function QuizResultPage({
                   {toArabicDigits(i + 1)}. {isolateNotation(q.question)}
                 </p>
               </div>
+              {figures.figures.length > 0 ? (
+                <div className="mt-3 space-y-2">
+                  {figures.figures.map((figure, figureIndex) => (
+                    <img
+                      key={figureIndex}
+                      src={figure.url}
+                      alt={`شكل السؤال ${toArabicDigits(i + 1)}`}
+                      className="w-full rounded-control border border-line bg-white"
+                      style={{ objectFit: "contain" }}
+                    />
+                  ))}
+                </div>
+              ) : figures.figure_unavailable ? (
+                <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                  شكل السؤال مش متاح دلوقتي.
+                </p>
+              ) : null}
               <ul className="mt-3 space-y-1.5">
                 {q.options.map((opt, oi) => (
                   <li

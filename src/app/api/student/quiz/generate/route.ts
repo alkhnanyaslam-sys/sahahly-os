@@ -17,6 +17,7 @@ import { harvestQuestions } from "@/lib/question-bank";
 import { styleGuideForStudent } from "@/lib/external-books";
 import { subjectAllowedForStudent, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
 import { passageTextsFor, passageFor } from "@/lib/passages";
+import { figurePathsOf } from "@/lib/quiz-figures";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -252,6 +253,10 @@ export async function POST(request: Request) {
       // النص اللي السؤال بيتقرأ منه. بيتبعت مع السؤال نفسه، مش بيتقرأ وقت
       // العرض: لو اتقرأ وقت العرض ومكانش موجود، الطالب بيشوف سؤال بلا نص.
       passage: passageByRowId.get(row.id) ?? null,
+      // أشكال السؤال: المسارات بس، زي ما هي في البنك. الرابط بيتوقّع وقت فتح
+      // الكويز (شوف lib/quiz-figures)، لأن رابط بيعيش ساعة في جلسة بتفتح بعد
+      // ساعة = سؤال مكسور بيشوفه الطالب اللي بيبطأ.
+      figures: figurePathsOf(row.figures).map((path) => ({ path })),
     }));
     const answerKey = picked.map((row, index) => ({
       id: index + 1,

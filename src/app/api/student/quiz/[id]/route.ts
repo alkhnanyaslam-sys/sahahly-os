@@ -2,6 +2,12 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
+import {
+  figurePathsInQuestions,
+  figuresFor,
+  signFigurePaths,
+  type FiguredQuestion,
+} from "@/lib/quiz-figures";
 
 export const runtime = "nodejs";
 
@@ -30,6 +36,26 @@ interface PublicQuestion {
   options: string[];
   /** النص اللي السؤال بيتقرأ منه، لو السؤال بيشاور على قطعة. */
   passage?: string | null;
+  /** أشكال مقصوصة من صفحة المصدر: مسارات في bucket خاص، مش روابط. */
+  figures?: { path?: string }[];
+}
+
+/**
+ * الأسئلة اللي بتوصل للطالب: نفس الصفوف المخزّنة وأشكالها موقّعة الآن.
+ *
+ * التوقيع هنا مش في مسار الإنشاء: الرابط الموقّع بيعيش ساعة، والكويز بيتفتح
+ * لما الطالب يفتحه، مش لما اتعمل. كويز اتعمل بالليل واتفتح الصبح بروابط ميتة
+ * = سؤال مكسور، واللي بيشوفه هو اللي بيبطأ.
+ */
+async function servedQuestions(
+  admin: ReturnType<typeof createAdminClient>,
+  stored: PublicQuestion[]
+): Promise<(PublicQuestion & FiguredQuestion)[]> {
+  const signed = await signFigurePaths(admin, figurePathsInQuestions(stored));
+  return stored.map((question) => ({
+    ...question,
+    ...figuresFor(question.figures, signed),
+  }));
 }
 interface AnswerKeyItem {
   id: number;
@@ -123,7 +149,7 @@ export async function POST(
       }
       return Response.json({
         ok: true,
-        questions: session.questions as PublicQuestion[],
+        questions: await servedQuestions(admin, session.questions as PublicQuestion[]),
         remaining_ms: limitMs,
         subject: session.subject,
         topic: session.topic,
@@ -135,7 +161,7 @@ export async function POST(
         limitMs === null ? null : new Date(session.started_at).getTime() + limitMs - Date.now();
       return Response.json({
         ok: true,
-        questions: session.questions as PublicQuestion[],
+        questions: await servedQuestions(admin, session.questions as PublicQuestion[]),
         remaining_ms: remaining === null ? null : Math.max(0, remaining),
         subject: session.subject,
         topic: session.topic,
@@ -262,6 +288,11 @@ export async function POST(
   const key = keyRow.answer_key as AnswerKeyItem[];
   const answers = parsed.data.answers;
 
+  // المراجعة بتعرض السؤال تاني، فشكله لازم يتوقّع تاني كمان: الرابط اللي اتوقّع
+  // مع فتح الكويز ممكن يكون خلص لو الطالب قعد أطول من ساعة.
+  const servedForReview = await servedQuestions(admin, session.questions as PublicQuestion[]);
+  const figuresById = new Map(servedForReview.map((question) => [question.id, question]));
+
   let score = 0;
   let mcqTotal = 0;
   const review = key.map((item) => {
@@ -282,6 +313,8 @@ export async function POST(
       scoring_points: item.scoring_points ?? [],
       answer_status: item.answer_status ?? null,
       source_book: item.source_book ?? null,
+      figures: figuresById.get(item.id)?.figures ?? [],
+      figure_unavailable: figuresById.get(item.id)?.figure_unavailable === true,
     };
   });
 
