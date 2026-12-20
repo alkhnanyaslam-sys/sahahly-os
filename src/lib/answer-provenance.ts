@@ -12,7 +12,7 @@
 
 export type AnswerStatus = "official" | "derived" | "published_third_party" | "missing" | string;
 
-export type ProvenanceTone = "official" | "published" | "derived" | "none";
+export type ProvenanceTone = "official" | "published" | "derived" | "question_official" | "none";
 
 export interface AnswerProvenance {
   /** إجابة معتمدة من الوزارة؟ */
@@ -100,6 +100,19 @@ export function answerProvenance(input: AnswerSource): AnswerProvenance {
       note: source
         ? `الإجابة مطبوعة في «${source}»${page}، مش إجابة من الوزارة`
         : `الإجابة مطبوعة في المصدر${page}، مش إجابة من الوزارة`,
+    };
+  }
+
+  // السؤال من ورقة الوزارة، لكن خلية المفتاح المطبوعة كانت معطوبة والإجابة
+  // اتعملت على المادة. الوسم بيفصل الحقيقتين: السؤال بتاع الوزارة، الإجابة لأ.
+  // تسميتها «إجابة رسمية» هي بالظبط الادّعاء اللي حالة derived اتعملت عشان
+  // نتجنبه.
+  if (input.status === "derived" && input.checkStatus === "verified_key_defective") {
+    return {
+      official: false,
+      badge: "سؤال الوزارة — الإجابة مستنتجة",
+      tone: "question_official",
+      note: `السؤال منقولة من ورقة الوزارة، وخلية المفتاح المطبوعة كانت معطوبة، والإجابة اتحققت من المادة${page}`,
     };
   }
 

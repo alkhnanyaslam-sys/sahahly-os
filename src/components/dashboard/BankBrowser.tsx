@@ -165,7 +165,9 @@ export default function BankBrowser() {
                       ? { backgroundColor: "#dcfce7", color: "#166534" }
                       : provenance.tone === "published"
                         ? { backgroundColor: "#e0f2fe", color: "#075985" }
-                        : { backgroundColor: "#fee2e2", color: "#b91c1c" }
+                        : provenance.tone === "question_official"
+                          ? { backgroundColor: "#fef3c7", color: "#92400e" }
+                          : { backgroundColor: "#fee2e2", color: "#b91c1c" }
                   }
                 >
                   {provenance.badge}

@@ -515,13 +515,15 @@ export default function BankPaper() {
                           ? { backgroundColor: "#dcfce7", color: "#166534" }
                           : provenance.tone === "published"
                             ? { backgroundColor: "#e0f2fe", color: "#075985" }
-                            : { backgroundColor: "#fee2e2", color: PRINT_TOKENS.danger }
+                            : provenance.tone === "question_official"
+                              ? { backgroundColor: "#fef3c7", color: "#92400e" }
+                              : { backgroundColor: "#fee2e2", color: PRINT_TOKENS.danger }
                       }
                     >
                       {provenance.badge}
                     </span>
                   </div>
-                  <p className="leading-7">{question.answer ?? "لا توجد إجابة محفوظة"}</p>
+                  <p className="leading-7">{question.answer ? bidiText(question.answer) : "لا توجد إجابة محفوظة"}</p>
                   <p className="text-xs" style={{ color: PRINT_TOKENS.muted }}>
                     {provenance.note}
                   </p>
