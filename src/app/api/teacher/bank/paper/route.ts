@@ -66,7 +66,7 @@ export async function POST(request: Request) {
   const PAGE = 500;
   const MAX_ROWS = 5000;
   const columns =
-    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page";
+    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language";
   let rows: BankQuestion[] = [];
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     let page = admin
@@ -75,6 +75,10 @@ export async function POST(request: Request) {
       .eq("subject", input.subject)
       .in("answer_status", ["official", "derived"])
       .not("model_answer", "is", null)
+      // الورقة عربي: البنك فيه كمان الطبعات الإنجليزية لنفس الامتحانات، وسؤال
+      // إنجليزي في ورقة عربية بيبان للمدرس كأنه غلط. الصفوف القديمة مالهاش
+      // لغة مسجّلة (null) فبتفضل داخلة.
+      .or("language.is.null,language.eq.ar")
       .order("id", { ascending: true })
       .range(from, from + PAGE - 1);
     if (input.lesson_key) page = page.eq("lesson_key", input.lesson_key);

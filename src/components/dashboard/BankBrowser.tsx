@@ -18,6 +18,9 @@ interface Row {
   options_count: number;
   has_figure: boolean;
   figures_count: number;
+  language: string | null;
+  check_status: string | null;
+  cross_confirmed: boolean;
 }
 
 const SUBJECTS = [
@@ -168,6 +171,24 @@ export default function BankBrowser() {
                 <span>{row.format === "mcq" ? "اختيار من متعدد" : "إجابة قصيرة"}</span>
                 <span>{row.marks ?? 1} درجة</span>
                 {row.options_count > 0 && <span>{row.options_count} اختيارات</span>}
+                {row.language === "en" && (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">إنجليزي</span>
+                )}
+                {row.cross_confirmed && (
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">
+                    متأكد من نسختين (عربي وإنجليزي)
+                  </span>
+                )}
+                {row.check_status === "verified_key_defective" && (
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-700">
+                    خلية المفتاح الرسمي كانت معطوبة — الإجابة متحققة من المادة
+                  </span>
+                )}
+                {row.check_status === "verified_magnitude" && (
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-700">
+                    المفتاح الرسمي بالمقدار بس
+                  </span>
+                )}
                 {row.figures_count > 0 && (
                   <span className="rounded-full bg-sky-50 px-2 py-0.5 text-sky-700">
                     فيه شكل مقصوص ({row.figures_count})
