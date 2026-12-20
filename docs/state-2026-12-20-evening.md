@@ -210,3 +210,22 @@ Invariant 2 counts translation pairs (the printed answer in the other language)
 and formatting differences, so it is read with that in mind: 173 rows, 12
 formatting only, and of the rest 8 were the pipe fault and the remainder are the
 five known answer disagreements plus translation pairs.
+
+### Correction to invariant 2, same night: `printed_answer` holds two different things
+
+Run across the whole bank, invariant 2 reads 651 rows, and most of those are not
+faults. The column means different things in different books:
+
+- **ministry (`moe-2023-answers-obj-model1`, 1,231 rows):** the printed text of
+  the keyed option. Compared against `options->>correct_index`, 165 differ, and
+  after the pipe repair those are translation pairs, formatting, and the five
+  known answer disagreements.
+- **`biology-emtehan-rev` (124 rows) and part of `2026-physics`:** the printed
+  **letter** (`د`, `أ`), not the option text. Never comparable to option text.
+- **`physics-aloostaz` (474 rows):** the option text, but sometimes with the
+  two quantities in the other order or with `10−4` instead of `10⁻⁴`, so a
+  string comparison fails on content that is the same.
+
+So invariant 2 is only a check where the column holds option text, and it needs
+order-insensitive and superscript-insensitive comparison before its count means
+anything. As written it is a report, not a gate. Invariants 1 and 3 are gates.
