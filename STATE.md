@@ -601,3 +601,13 @@ Both rows are live (needs_figure false, figures present), so a student can meet 
 `m6 q28` check_note replaced (guarded on the old wrong sentence): collimated-beam reasoning + an explicit CORRECTION line naming what the old note said and that it contradicted the row's own answer. The old sentence is NOT kept - unlike the q18 hold, where the wrong reason is the record of a decision, here it was a wrong derivation and leaving it beside the right one is worse than either alone.
 
 `m2 q3` reported to main with the re-render target: bucket `question-figures`, path `2026-physics/2026-m2-q3-8c77b8a7.png`, source_page 3 of «النموذج الاسترشادي الثاني». Stem asks for the whole circuit's external equivalent resistance, no named terminals, so the terminals are the battery's own. Four readings give 7.2 / 7.69 / 8 / 15.2 Ω against a stored 4 Ω; all four imply the two 8 Ω diagonals are bypassed or one is misconnected, i.e. a missing break in the right-hand frame edge is the likelier defect. **Answer untouched, explanation null, still live.** Hold it (`answer_status='held'`, `hold_reason='answer_not_reproducible_from_figure'`) only on main's word.
+
+## 2026-12-20 14:38 — per-subject counts delivered; m2 q3 fixed and released; m9 recut loaded
+
+COUNTS (5,944 rows): PAPER 5,603 · SERV 5,565 after m2 q3's release. Per subject at measurement: English 2,715 (2,709/2,699) · Physics 1,566 (1,440/1,433) · Chemistry 678 (636/617) · Biology 420 (287/286) · Geology 110 (88/88) · the rest small and fully printable except Maths 16 rows (3/3). Figure-blocked: 233 by flag + 181 caught by text only.
+
+m2 q3 FIXED: new 800 dpi crop at the same storage path (old bytes backed up to `...-old.png`, sha verified after upload), answer_status back to `derived`, hold cleared, answer untouched at 4Ω, explanation written. **The 4Ω needs the left frame edge to be one node with the battery in the middle branch - all four of my readings assumed the battery interrupts the left edge, which is what the low-res crop looked like.** No other row shared the old crop path.
+
+m9 RECUT: the zip does NOT contain q17/q33/q34; its 19 rows all already had figures, so it unblocked nothing. 21 files md5-verified, uploaded to new `-recut` paths (nothing overwritten), 19 rows repointed, old arrays snapshotted at /downloads/m9-figures-before-9dab7352.json. **q39 was NOT pointing at q40's graph** - its crop is the 3R / X_C=2R / X_L=R circuit matching its own stem.
+
+STANDING RULE (four crop-caused false alarms tonight: m4 q18, m9 q39, m2 q3, and the m9 recut expectation): when an answer will not reproduce, suspect the figure before the answer, and re-render from the page before touching a letter.
