@@ -97,7 +97,13 @@ const mapDir = path.dirname(path.resolve(mapPath));
 const md5Manifest = new Map();
 if (md5ManifestPath) {
   for (const line of fs.readFileSync(md5ManifestPath, "utf8").split("\n")) {
-    const [name, hash] = line.trim().split(/\s+/);
+    // بيان md5 بيوصل بصيغتين: «hash  name» (مخرجات md5sum) أو «name hash».
+    // الصيغة اللي فيها أول توكن 32 hex هي اللي بتتحاكم، مش موضع الكلمة.
+    const parts = line.trim().split(/\s+/).filter(Boolean);
+    if (parts.length < 2) continue;
+    const isHash = (t) => /^[0-9a-f]{32}$/i.test(t);
+    const hash = parts.find(isHash);
+    const name = parts.find((t) => !isHash(t));
     if (name && hash) md5Manifest.set(name, hash.toLowerCase());
   }
 }
