@@ -168,6 +168,9 @@ export default function BankPaper() {
     if (lessonKey.trim()) params.set("lesson_key", lessonKey.trim());
     if (format !== "all") params.set("format", format);
     if (officialOnly) params.set("official_only", "1");
+    // العدّاد يتبع الخانة: الأشكال مفتوحة افتراضيًا، فالرقم اللي بيتقال لازم
+    // يكون رقم الورقة اللي هتطلع، مش رقم الورقة والأشكال مقفولة.
+    if (allowFigures) params.set("allow_figures", "1");
     void (async () => {
       try {
         const response = await fetch(`/api/teacher/bank/paper?${params.toString()}`);
@@ -203,7 +206,7 @@ export default function BankPaper() {
     return () => {
       alive = false;
     };
-  }, [subject, lessonKey, format, officialOnly]);
+  }, [subject, lessonKey, format, officialOnly, allowFigures]);
 
   async function buildPaper() {
     setLoading(true);

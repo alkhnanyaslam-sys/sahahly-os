@@ -376,6 +376,10 @@ export async function GET(request: Request) {
   const lessonKey = (url.searchParams.get("lesson_key") ?? "").trim() || null;
   const format = (url.searchParams.get("format") ?? "").trim() || null;
   const officialOnly = url.searchParams.get("official_only") === "1";
+  // نفس الخيار اللي الورقة بتتبني بيه: العدّاد لازم يعدّ بالحكم اللي الورقة
+  // هتتطبع بيه. كان بيعدّ دايمًا والأشكال مقفولة، فلما الافتراضي بقى مفتوح
+  // الرقم اللي المدرس بيقراه بقى أصغر من اللي الورقة بتعمله.
+  const allowFigures = url.searchParams.get("allow_figures") === "1";
   const admin = createAdminClient();
   let rows: BankQuestion[];
   try {
@@ -393,13 +397,17 @@ export async function GET(request: Request) {
   // للمادة. أول نسخة كانت بتعدّ «المستني شكل» باستعلام تاني بشروط مختلفة،
   // فالمجموع طلع أكبر من إجمالي البركة — رقم صح لوحده وغلط جنب غيره.
   let printable = 0;
+  let printableWithFigures = 0;
   let blockedSymbols = 0;
   let blockedLatex = 0;
   let blockedOptions = 0;
   let blockedFigureText = 0;
   let blockedOther = 0;
   for (const row of rows) {
-    const verdict = isPrintable(row, false);
+    const verdict = isPrintable(row, allowFigures);
+    // نفس الصف بيتحسب بالحكمين: اللي بيطبع دلوقتي، واللي بيطبع لو الأشكال مفتوحة.
+    // الحقل ده كان بياخد نفس قيمة printable، يعني اسم بيوعد برقم مش موجود.
+    if ((allowFigures ? verdict : isPrintable(row, true)).ok) printableWithFigures += 1;
     if (verdict.ok) {
       printable += 1;
       continue;
@@ -440,7 +448,7 @@ export async function GET(request: Request) {
     subject,
     pool: rows.length,
     printable,
-    printable_with_figures: printable,
+    printable_with_figures: printableWithFigures,
     figure_waiting: figureWaiting,
     blocked,
     blocked_symbols: blockedSymbols,
