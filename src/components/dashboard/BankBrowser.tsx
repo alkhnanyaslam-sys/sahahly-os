@@ -212,11 +212,23 @@ export default function BankBrowser() {
                 {row.lesson_key && <span>{row.lesson_key}</span>}
               </div>
               <p className="leading-7">{bidiText(row.question)}</p>
-              {row.check_note && /[\u0600-\u06FF]/.test(row.check_note) && (
-                <p className="rounded-md bg-slate-50 p-2 text-xs leading-6 text-slate-600">
-                  {bidiText(row.check_note)}
-                </p>
-              )}
+              {row.check_note && (() => {
+                // الملاحظة اللي جاية من الوزارة مكتوبة بالإنجليزي، وبعضها هو
+                // المكان الوحيد اللي فيه الكلمات المسطّرة اللي السؤال بيسأل
+                // عليها — يعني من غيرها السؤال مش بيتحل. فمش بنخفيها، بنقول
+                // للمدرس إنها بالإنجليزي فوقها بالعربي.
+                const arabicLetters = (row.check_note.match(/[\u0600-\u06FF]/g) ?? []).length;
+                const latinLetters = (row.check_note.match(/[A-Za-z]/g) ?? []).length;
+                const writtenInArabic = arabicLetters >= latinLetters;
+                return (
+                  <div className="rounded-md bg-slate-50 p-2 text-xs leading-6 text-slate-600">
+                    {!writtenInArabic && (
+                      <span className="mb-1 block font-medium text-slate-500">ملاحظة على السؤال — مكتوبة بالإنجليزي:</span>
+                    )}
+                    {bidiText(row.check_note)}
+                  </div>
+                );
+              })()}
               <p className="text-xs text-slate-500">{provenance.note}</p>
             </article>
           );
