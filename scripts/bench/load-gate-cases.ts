@@ -35,7 +35,26 @@ const cases = [
     expect: true,
     why: "العلامة نفسها سبب كافٍ للتوقف.",
   },
+  {
+    name: "has_figure معلّم والشكل كائن مش مصفوفة",
+    row: { question: "ما هي وحدة قياس شدة التيار الكهربي؟", has_figure: true, figures: { path: "a.png" } },
+    expect: true,
+    why: "الـ renderer بيقرا المصفوفة بس، فالكائن مش هيرسم حاجة.",
+  },
+  {
+    name: "has_figure معلّم والشكل مصفوفة فاضية",
+    row: { question: "ما هي وحدة قياس شدة التيار الكهربي؟", has_figure: true, figures: [] },
+    expect: true,
+    why: "مصفوفة فاضية = الصفحة مش هترسم حاجة.",
+  },
+  {
+    name: "has_figure معلّم والشكل مصفوفة فيها عنصر",
+    row: { question: "ما هي وحدة قياس شدة التيار الكهربي؟", has_figure: true, figures: [{ path: "a.png" }] },
+    expect: false,
+    why: "الشكل مكتوب بالشكل اللي الـ renderer بيقراه.",
+  },
 ];
+
 
 let pass = 0;
 for (const c of cases) {
