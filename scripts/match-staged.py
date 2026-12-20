@@ -89,12 +89,40 @@ def main():
     ap.add_argument("--staged", required=True)
     ap.add_argument("--bank", default="/tmp/bank_all.json")
     ap.add_argument("--json", default="/tmp/match-result.json")
-    ap.add_argument("--max-dist", type=int, default=3,
-                    help="max edit distance on the stem to call it the same question with a typo")
+    ap.add_argument("--max-dist", type=int, default=None,
+                    help="max edit distance on the stem to call it the same question with a typo "
+                         "(default 3; 0 when every staged row carries a bank_row_id)")
+    ap.add_argument("--require-ids", action="store_true",
+                    help="refuse the file unless every row carries a bank_row_id")
     args = ap.parse_args()
 
     staged = [json.loads(l) for l in open(args.staged, encoding="utf-8") if l.strip()]
     bank = json.load(open(args.bank, encoding="utf-8"))
+
+    # A ministry printing exists in several languages, and the same item number on
+    # the same printed page can be two distinct rows that differ only in a label
+    # (w against P). Identity is the row, never the number, so a ministry file must
+    # name its rows: a file that falls back to stem distance can read the French
+    # item as the English one and skip it. See docs/load-invariants.md,
+    # "a printing is part of a row's identity".
+    missing = [r for r in staged if not r.get("bank_row_id")]
+    ministry = args.require_ids or any(
+        str(r.get("bank_row_id") or "").startswith("moe-")
+        or "وزارة التربية" in str(r.get("source_book") or "")
+        for r in staged
+    )
+    if ministry and missing:
+        sys.exit(
+            "refused: %d of %d rows carry no bank_row_id, and this file is a ministry "
+            "printing where a label-only difference makes two rows. Add the id to every "
+            "row, or pass --max-dist explicitly if the file is not a printing."
+            % (len(missing), len(staged))
+        )
+
+    # When every row names itself, distance is never used: say so with 0 rather than
+    # leaving a fuzzy default that could only ever do harm here.
+    if args.max_dist is None:
+        args.max_dist = 0 if not missing else 3
 
     # dedupe staged on content key
     seen = {}

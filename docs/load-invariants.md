@@ -430,3 +430,26 @@ on the stem. A pair differing by one label token is within that distance, so a
 file without ids, or a bank match, can call the French item the English one and
 skip it. The guard is to run that matcher with `--max-dist 0` on ministry
 printings, and to require `bank_row_id` on every row of a ministry load file.
+
+## When a default can lose a row, the operator asks for it (00:46, 21 Dec)
+
+`scripts/match-staged.py` matched staged rows to the bank on stem distance with a
+default of 3. On a ministry printing that default can read the French item as the
+English one and skip it - a row lost with no error, no count and no hole to see.
+The distance is not wrong; it exists because OCR'd stems do vary. What was wrong
+is that its most dangerous setting was also its silent one.
+
+**The change, scoped:** a ministry load file is refused unless every row carries a
+`bank_row_id`, and the refusal names how many do not. When every row does carry
+one, distance is never consulted, so the default becomes 0 - a no-op that makes
+the intent explicit. Files without ids keep the old default, because for them the
+fuzzy match is the point.
+
+**Why not 0 everywhere:** a global 0 turns a silent skip into a silent duplicate
+insert. Same damage, opposite direction, and harder to see because the bank only
+grows.
+
+**The rule:** when a default can lose a row, the default is wrong and the
+operator should have to ask for it. Same shape as the count that did not move and
+the regex that measured its own alphabet: a safe-looking default is a decision
+nobody made.
