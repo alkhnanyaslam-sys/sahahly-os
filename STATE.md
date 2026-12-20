@@ -466,3 +466,17 @@ Opened the Gem book Drive file in the cloud browser (config-h, the one whose gui
 Lease released, site outcome recorded (drive.google.com, config-h, failed).
 UNBLOCK: the cloud browser's saved profile must be signed into eslam.sheerif10@gmail.com. Then: open the PDF, page 32, zoom until four option lines are legible, screenshot, crop items 19-23, send as PNG.
 Drive accounts on this Instinct: eslam.sheerif10@gmail.com (sees the file), nazmleyy.os@gmail.com, nazmley.os1@gmail.com (API default, returns notFound for the file).
+
+## 2026-12-20 14:20 — PUSHED fb05add
+
+main = fb05add5f5880486575afcbf52822340509af45c, rebased onto 2c798ce, no force, typecheck clean at the pushed commit.
+Carries: 7a159fa (quiz-verify uses getModel(); scripts/export-gem-english.py), caf91e0 + fb05add (state).
+
+CONFLICT VERDICTS SET: q39 key_slip | lang-practice q29, adwaa q29, U4 test-yourself q23, U6 test-yourself q25 = book_wrong | U1 glimpse-e3 q5/q6 = unresolved + HELD (needs_passage: T/F item whose passage is not in the book) | U5:P3:glimpse-e3:q2 HELD (foreign_row).
+STILL WAITING on the English agent: U4:P3:adwaa:q34, U5:P3:adwaa:q17.
+
+ALOOSTAZ: u1c3-induction:q34 -> correct_index 3 (100 لفة, school book folds efficiency into the turns relation, كتاب المدرسة ص76); u2c7-laser:q27 -> answer UNCHANGED at index 2 (option «I/9، I» = the book's own working); printed_answer/key_letter recorded as د because the book's option order differs from ours.
+
+RULE (owner): where a printed key disagrees with strict physics but agrees with the school book the exam is set from, the school book wins and the physics goes in the note. Where the key disagrees with both, it is a book error and gets the flag.
+
+COLUMN NOTE: printed_key_conflict catches a printed letter differing from our answer letter; it cannot catch a row where the letter agrees and the substance differs. Those need a page read.
