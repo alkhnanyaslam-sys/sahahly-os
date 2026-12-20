@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   let query = admin
     .from("question_bank")
     .select(
-      "id, subject, stage, lesson_key, format, question, marks, answer_status, source, source_page, options",
+      "id, subject, stage, lesson_key, format, question, marks, answer_status, source, source_page, options, has_figure, figures",
       { count: "exact" }
     )
     .not("model_answer", "is", null)
@@ -71,6 +71,8 @@ export async function GET(request: Request) {
       source: r.source,
       source_page: r.source_page,
       options_count: options.length,
+      has_figure: r.has_figure === true,
+      figures_count: Array.isArray(r.figures) ? (r.figures as unknown[]).length : 0,
     };
   });
 

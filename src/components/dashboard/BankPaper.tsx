@@ -248,7 +248,7 @@ export default function BankPaper() {
               checked={allowFigures}
               onChange={(event) => setAllowFigures(event.target.checked)}
             />
-            اسمح بالأسئلة اللي فيها شكل (الورقة هتطلع من غير رسم الشكل)
+            اسمح بأسئلة فيها شكل (الشكل بيتطبع مقصوص من صفحة المصدر زي ما هو)
           </label>
         </div>
 

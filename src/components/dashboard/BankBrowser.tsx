@@ -16,6 +16,8 @@ interface Row {
   source: string | null;
   source_page: number | null;
   options_count: number;
+  has_figure: boolean;
+  figures_count: number;
 }
 
 const SUBJECTS = [
@@ -166,6 +168,16 @@ export default function BankBrowser() {
                 <span>{row.format === "mcq" ? "اختيار من متعدد" : "إجابة قصيرة"}</span>
                 <span>{row.marks ?? 1} درجة</span>
                 {row.options_count > 0 && <span>{row.options_count} اختيارات</span>}
+                {row.figures_count > 0 && (
+                  <span className="rounded-full bg-sky-50 px-2 py-0.5 text-sky-700">
+                    فيه شكل مقصوص ({row.figures_count})
+                  </span>
+                )}
+                {row.has_figure && row.figures_count === 0 && (
+                  <span className="rounded-full bg-rose-50 px-2 py-0.5 text-rose-700">
+                    محتاج شكل ومفيش شكل مرفوع
+                  </span>
+                )}
                 {row.lesson_key && <span>{row.lesson_key}</span>}
               </div>
               <p className="leading-7">{row.question}</p>
