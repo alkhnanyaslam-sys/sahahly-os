@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { generateQuizQuestions, QUESTION_FORMATS, type QuestionFormat } from "@/lib/gemini";
 import { verifyQuizQuestions } from "@/lib/quiz-verify";
+import { checkQuizGrounding } from "@/lib/quiz-grounding";
 import { trialState } from "@/lib/student-trial";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
@@ -230,6 +231,23 @@ export async function POST(request: Request) {
       throw new Error(
         `مقدرناش نجهّز ${input.num_questions} سؤال بمفاتيح موثوقة (اتجهّز ${items.length}).`
       );
+    }
+
+    // بوابة المصدر: لو الطالب رفع مادة، السؤال اللي مش منها بيتشال بدل ما
+    // يتقدّم للطالب على إنه من مادته. ولو اللي فضل أقل من تلاتة، الكويز
+    // بيقف ويقول الحقيقة بدل ما يكمّل من المعرفة العامة.
+    if (sourceText && sourceText.trim()) {
+      const grounding = await checkQuizGrounding(
+        items.map((q, index) => ({ number: index + 1, text: q.question })),
+        sourceText
+      );
+      const kept = items.filter((_, index) => grounding[index]?.grounded !== false);
+      if (kept.length < 3) {
+        throw new Error(
+          "المادة اللي رفعتها مش كفاية لعمل كويز منها. جرّب ترفع جزء أكبر من المادة، أو اعمل الكويز من غير ربط بملف."
+        );
+      }
+      items = kept;
     }
 
     // الأسئلة اللي عدّت الفحص بتتحفظ في بنك الأسئلة الجاهزة، فالجولات بعد كده
