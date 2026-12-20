@@ -45,6 +45,19 @@ const FIGURE_REFERENCES: RegExp[] = [
   /الشكل\s+(?:الذي|التي|التالي|الآتي|الصحيح|المرفق|أدناه)/,
   /أي\s+(?:شكل|رسم|منحنى)\s+(?:من|التالي|الآتي|صحيح)/,
   /(?:الرسم|المنحنى)\s+(?:الذي|التي|التالي|الآتي|الصحيح)/,
+  // إشارات بالفرنساوي والإنجليزي: أوراق اللغات في البنك فيها أسئلة فيزياء
+  // وكيمياء مطبوعة بالفرنساوي (ans_math_obj فيه الكيمياء باللغة الفرنسية).
+  // سؤال حقيقي «... comme dans la figure» عدّى من البوابة قبل كده وهو بيشاور
+  // على شكل مش موجود، واتعلّم متحقق.
+  /dans\s+la\s+figure/i,
+  /sur\s+la\s+figure/i,
+  /d'apr[èe]s\s+la\s+figure/i,
+  /comme\s+(?:le\s+montre|indiqu[ée]|montr[ée])/i,
+  /figure\s+ci-(?:dessous|contre|apr[èe]s)/i,
+  /sch[ée]ma\s+(?:ci-|suivant|contre)/i,
+  /in\s+the\s+(?:figure|diagram)/i,
+  /as\s+shown\s+(?:in|below)/i,
+  /(?:figure|diagram)\s+(?:below|above)/i,
 ];
 
 /** حروف/كلمات ربط بنشيلها مع العبارة عشان الجملة تفضل سليمة. */
