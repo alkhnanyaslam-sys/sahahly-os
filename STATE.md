@@ -1,3 +1,13 @@
+## Emtehan crops: 11 attached, 5 held again for the stem drawing; q53 corrected (20 Dec, 17:20)
+
+**Attached and printable:** `physics-emtehan:ch1:l1:mcq:q21, q22, q23, q37, q43, q44` - option crops uploaded to `question-figures/emtehan-figures/`, `has_figure = true`, `needs_figure = false`, returned to `published_third_party`.
+
+**Attached but held again** with `hold_reason = stem_figure_missing`: **q8, q45, q34p1, q34p2, q34p3** - the option crop is on the row, but the question also carries a drawing in its stem that is not cut. A row with drawn options and a missing stem drawing is the same defect one layer in.
+
+**q59, q60, q62 have no row in the bank.** Their letters are settled and their state is `needs_figure`, but there is nothing to attach to until the rows are loaded.
+
+**Chemistry q53 corrected:** printed letter ج (was د), key ج, `correct_index` 2 unchanged, status `published_third_party`, hold cleared. ch2:L2 stands at 70 rows: 67 published, 3 held - q35 and q38 `item_defect`, and **q52 held for a missing figure** (its stem asks for a graph and carries no crop). Emtehan chemistry 693 rows, 166 held.
+
 ## Emtehan figure crops attached, and the 2025 list is 65 not 39 (20 Dec, 17:19)
 
 **11 of the 14 Emtehan crops attached** to `physics-emtehan:ch1:l1:mcq:q8, q21, q22, q23, q34p1, q34p2, q34p3, q37, q43, q44, q45`, uploaded to `question-figures/emtehan-figures/` with sha256 and dimensions, `has_figure = true`, `needs_figure = false`, and each row returned to `published_third_party` from the `figure_missing` hold. **The other three - q59, q60, q62 - have no row in the bank**, so there is nothing to attach to.
