@@ -28,6 +28,8 @@ export interface BankQuestion {
   explanation: string | null;
   marks: number | null;
   has_figure: boolean;
+  /** أشكال مقصوصة من صفحة المصدر: [{ path, page, w, h, sha256 }]. */
+  figures?: unknown;
   answer_status: string;
   source: string | null;
   source_url: string | null;
@@ -66,7 +68,13 @@ export interface PaperResult {
 
 /** السؤال يصلح للطباعة؟ لازم إجابة موثوقة. */
 export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boolean; reason?: string } {
-  if (row.has_figure && !allowFigures) return { ok: false, reason: "فيه شكل مش هنقدر نرسمه" };
+  // السؤال اللي محتاج شكل: يتطبع بالشكل المقصوص من صفحة المصدر. ولو مفيش
+  // شكل مرفوع، ميتطبعش خالص — سؤال من غير رسمه مش سؤال، والسبب بيتقال بالنص.
+  const figureCount = Array.isArray(row.figures) ? row.figures.length : 0;
+  if (row.has_figure && figureCount === 0) {
+    return { ok: false, reason: "السؤال محتاج شكل ومفيش شكل مقصوص مرفوع معاه" };
+  }
+  if (row.has_figure && !allowFigures) return { ok: false, reason: "فيه شكل والمدرس مش سامح بالأسئلة اللي فيها شكل" };
   if (row.answer_status !== "official" && row.answer_status !== "derived") {
     return { ok: false, reason: "إجابته مش موثوقة" };
   }

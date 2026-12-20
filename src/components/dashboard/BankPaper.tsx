@@ -18,6 +18,7 @@ interface PaperQuestion {
   format: string;
   lesson_key: string | null;
   has_figure: boolean;
+  figures?: { url: string; page: number | null; w: number | null; h: number | null }[];
   answer_status: string;
   source: string | null;
   source_url: string | null;
@@ -325,9 +326,23 @@ export default function BankPaper() {
                     ))}
                   </ul>
                 )}
-                {question.has_figure && (
-                  <p className="pr-6 text-xs" style={{ color: PRINT_TOKENS.muted }}>
-                    السؤال ده فيه شكل، والشكل مش مطبوع في الورقة دي.
+                {Array.isArray(question.figures) && question.figures.length > 0 && (
+                  <div className="space-y-1 pr-6">
+                    {question.figures.map((figure, figureIndex) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={figureIndex}
+                        src={figure.url}
+                        alt={`شكل السؤال ${index + 1}`}
+                        className="max-w-full"
+                        style={{ maxHeight: 260, objectFit: "contain" }}
+                      />
+                    ))}
+                  </div>
+                )}
+                {question.has_figure && (!question.figures || question.figures.length === 0) && (
+                  <p className="pr-6 text-xs" style={{ color: PRINT_TOKENS.danger }}>
+                    السؤال ده محتاج شكل، والشكل مش مرفوع معاه — مينفعش يتطبع كده.
                   </p>
                 )}
               </li>

@@ -64,7 +64,7 @@ export async function POST(request: Request) {
   const PAGE = 500;
   const MAX_ROWS = 5000;
   const columns =
-    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, answer_status, source, source_url, source_page";
+    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, answer_status, source, source_url, source_page";
   let rows: BankQuestion[] = [];
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     let page = admin
@@ -99,6 +99,36 @@ export async function POST(request: Request) {
 
   const result = selectPaper(rows, paperRequest);
 
+  // الأشكال مقصوصة من صفحة المصدر ومخزّنة في bucket خاص: بنعمل روابط موقّعة
+  // قصيرة العمر وقت بناء الورقة، مش روابط عامة دائمة.
+  const paths = new Set<string>();
+  for (const row of result.questions) {
+    const figures = Array.isArray(row.figures) ? (row.figures as { path?: string }[]) : [];
+    for (const figure of figures) {
+      if (figure?.path) paths.add(figure.path);
+    }
+  }
+  const signed = new Map<string, string>();
+  if (paths.size > 0) {
+    const { data: urls } = await admin.storage
+      .from("question-figures")
+      .createSignedUrls([...paths], 3600);
+    for (const item of urls ?? []) {
+      if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+    }
+  }
+  const figuresOf = (row: BankQuestion) => {
+    const figures = Array.isArray(row.figures) ? (row.figures as { path?: string; page?: number; w?: number; h?: number }[]) : [];
+    return figures
+      .map((figure) => ({
+        url: figure.path ? signed.get(figure.path) ?? null : null,
+        page: figure.page ?? null,
+        w: figure.w ?? null,
+        h: figure.h ?? null,
+      }))
+      .filter((figure) => figure.url);
+  };
+
   return Response.json(
     {
       ok: true,
@@ -111,6 +141,7 @@ export async function POST(request: Request) {
         format: row.format,
         lesson_key: row.lesson_key,
         has_figure: row.has_figure,
+        figures: figuresOf(row),
         answer_status: row.answer_status,
         source: row.source,
         source_url: row.source_url,
