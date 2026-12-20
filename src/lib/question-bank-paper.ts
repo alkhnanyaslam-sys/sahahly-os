@@ -107,11 +107,38 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
     return { ok: false, reason: "مفيش إجابة مكتوبة" };
   }
   if (!row.question || !row.question.trim()) return { ok: false, reason: "نص السؤال فاضي" };
+  // السؤال بأجزاء: كل جزء لازم يكون له إجابة، والأب مش بيحمل إجابة واحدة.
+  // سؤال بأجزاء ومعه إجابة واحدة معناه إن حد كتب فوق حد، وده مش بيتطبع.
+  const parts = Array.isArray((row as unknown as { parts?: unknown[] }).parts)
+    ? ((row as unknown as { parts: { answer?: string | null }[] }).parts)
+    : null;
+  if (parts && parts.length > 0) {
+    const missing = parts.filter((part) => !String(part?.answer ?? "").trim()).length;
+    if (missing > 0) {
+      return { ok: false, reason: `${missing} جزء من السؤال من غير إجابة` };
+    }
+    if (String(row.model_answer ?? "").trim()) {
+      return { ok: false, reason: "سؤال بأجزاء ومعه إجابة واحدة — البيانات متضاربة" };
+    }
+  }
   // سؤال اختيار من متعدد بأقل من 4 اختيارات بيبان للمدرس كأنه غلط، ومهما
   // كان السبب (OCR ضيّع اختيار، أو خيار اتشال) مينفعش يتطبع.
   if (row.format === "mcq") {
     const options = Array.isArray(row.options) ? row.options : [];
     if (options.length < 4) return { ok: false, reason: "اختيارات ناقصة (أقل من 4)" };
+    // الرموز العلمية في الاختيارات بتتقلب في السطر العربي: «6.84×10^-5» بتتطبع
+    // «5−^10×6.84»، والطالب بيقراها غلط ومش عارف إن الموقع هو اللي بوّظها.
+    // فاختيار فيه رموز من غير نسخة LaTeX ميتطبعش. الورقة الأقل الصح أحسن من
+    // ورقة فيها اختيار بيكذب.
+    const NOTATION = /[\^×÷√]|[\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207b\u207a]|10\s*-/;
+    const needsLatex = options.some((option) => typeof option === "string" && NOTATION.test(option));
+    const latexOptions = Array.isArray((row as unknown as { options_latex?: unknown[] }).options_latex)
+      ? ((row as unknown as { options_latex: unknown[] }).options_latex)
+      : [];
+    const hasLatex = latexOptions.some((value) => typeof value === "string" && value.trim().length > 0);
+    if (needsLatex && !hasLatex) {
+      return { ok: false, reason: "اختيارات السؤال فيها رموز علمية ومفيش نسخة LaTeX ليها" };
+    }
   }
   return { ok: true };
 }

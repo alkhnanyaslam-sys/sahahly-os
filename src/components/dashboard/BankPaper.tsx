@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { bidiText } from "@/lib/bidi";
 import { MathText } from "@/lib/latex";
+import { SUBJECTS as CANONICAL_SUBJECTS } from "@/config/subjects";
 import { AlertCircle, FileText, Loader2, Printer } from "lucide-react";
 import { PRINT_TOKENS } from "@/config/palette";
 import {
@@ -19,6 +20,7 @@ interface PaperQuestion {
   passage_id?: string | null;
   stem_latex?: string | null;
   options_latex?: unknown;
+  parts?: { n?: number; stem?: string; stem_latex?: string | null; answer?: string }[] | null;
   answer: string | null;
   marks: number;
   format: string;
@@ -48,6 +50,7 @@ interface PaperVariantQuestion {
   passage_id?: string | null;
   stem_latex?: string | null;
   options_latex?: unknown;
+  parts?: { n?: number; stem?: string; stem_latex?: string | null; answer?: string }[] | null;
   figures?: { url: string; page: number | null; w: number | null; h: number | null }[];
   changed: boolean;
   reason: string | null;
@@ -84,26 +87,7 @@ const STAGES: { key: StageKey; label: string }[] = [
 /** حروف الاختيارات زي ما بتتطبع: أ ب ج د (مش أ ؤ إ ئ). */
 const ARABIC_LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];
 
-// أسماء المواد هنا لازم تطابق اللي مخزّن في البنك بالحرف. كانت «الدراسات
-// الاجتماعية» و«الرياضيات» وده كان معناه إن الجغرافيا (34 سؤال جاهز) مش
-// بتوصل لورقة خالص، لأن الشاشة بتسأل باسم مش موجود في القاعدة.
-const SUBJECTS = [
-  "الفيزياء",
-  "الكيمياء",
-  "الأحياء",
-  "اللغة العربية",
-  "اللغة الإنجليزية",
-  "اللغة الفرنسية",
-  "اللغة الألمانية",
-  "اللغة الإيطالية",
-  "رياضيات",
-  "الجغرافيا",
-  "التاريخ",
-  "التربية الدينية الإسلامية",
-  "الفلسفة والمنطق",
-  "علم النفس والاجتماع",
-  "الاقتصاد",
-];
+const SUBJECTS: string[] = [...CANONICAL_SUBJECTS];
 
 /**
  * ورقة من بنك الأسئلة.
@@ -516,6 +500,16 @@ export default function BankPaper() {
                   </p>
                   <span className="shrink-0 text-xs text-slate-500">({question.marks} درجة)</span>
                 </div>
+                {Array.isArray(question.parts) && question.parts.length > 0 && (
+                  <ol className="mt-1 space-y-2 pr-6">
+                    {question.parts.map((part, partIndex) => (
+                      <li key={partIndex} className="leading-7">
+                        <span className="ml-1 text-slate-500">{part.n ?? partIndex + 1})</span>{" "}
+                        {part.stem_latex ? <MathText text={part.stem_latex} /> : bidiText(part.stem ?? "")}
+                      </li>
+                    ))}
+                  </ol>
+                )}
                 {Array.isArray(question.figures) && question.figures.length > 0 && (
                   <div className="space-y-1 pr-6">
                     {question.figures.map((figure, figureIndex) => (
@@ -592,7 +586,18 @@ export default function BankPaper() {
                       {provenance.badge}
                     </span>
                   </div>
-                  <p className="leading-7">{question.answer ? bidiText(question.answer) : "لا توجد إجابة محفوظة"}</p>
+                  {Array.isArray(question.parts) && question.parts.length > 0 ? (
+                    <ol className="space-y-1 pr-6">
+                      {question.parts.map((part, partIndex) => (
+                        <li key={partIndex} className="leading-7">
+                          <span className="ml-1 text-slate-500">{part.n ?? partIndex + 1})</span>{" "}
+                          {part.answer ? bidiText(part.answer) : "لا توجد إجابة محفوظة"}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="leading-7">{question.answer ? bidiText(question.answer) : "لا توجد إجابة محفوظة"}</p>
+                  )}
                   <p className="text-xs" style={{ color: PRINT_TOKENS.muted }}>
                     {provenance.note}
                   </p>
