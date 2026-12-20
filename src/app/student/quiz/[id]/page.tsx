@@ -457,6 +457,16 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                   ))}
                 </ul>
                 )}
+                {/* الوسم على الاختيار من متعدد كمان، مش على المقالي بس: الطالب
+                    لازم يعرف الإجابة اللي قدامه دي مفتاح وزارة ولا إجابة مشتقة
+                    قبل ما يبني عليها مذاكرة. الدالة بتحسب الوسم لكل إجابة أصلاً،
+                    وكان بيتحسب ويتشال في الفرع ده بالذات. */}
+                {provenance.badge ? (
+                  <p className="mt-2 text-xs leading-6 text-ink-muted">
+                    <span className="font-bold">{provenance.badge}</span>
+                    {provenance.note ? <span className="text-ink-muted"> — {provenance.note}</span> : null}
+                  </p>
+                ) : null}
                 {r.chosen === null && (!r.format || r.format === "mcq") ? (
                   <p className="mt-2 text-xs font-semibold text-warning-700">ما جاوبتش على السؤال ده.</p>
                 ) : null}
