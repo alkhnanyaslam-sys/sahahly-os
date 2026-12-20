@@ -532,3 +532,15 @@ CORPUS MAP (per book and per subject file, never one global constant):
 - A textbook that answers the same question twice in two registers is not ambiguous; it is two questions. Record both readings against the row and flag the item.
 
 PENDING NOTES (to apply when the rows exist): m9 q17-style eddy-tube row -> syllabus silent, answer rests on physics. m4 q12-style ohmmeter overrule -> the syllabus method on p.44 confirms the reasoning (values differ, so not our numbers). m6 q34-style Kirchhoff hold -> laws confirmed on p.20/p.18, the reading of the drawn network is not. m8 q42-style capacitor hold -> series/parallel confirmed on pp.95-96/p.104, the reading of the drawing is not. physics-emtehan q38 -> P = I^2 R per p.99, both branches resistive so P2/P1 = 8, and the printed key's 4 is what you get if the resistance had stayed R.
+
+## 2026-12-20 14:28 — 9 gap rows loaded, 51-row dry run prepared, holds recorded
+
+LOADED: 9 written / 0 refused (the source files hold 60 rows; the other 51 collide with existing bank_row_ids and were NOT written). m4:q12; m6:q3, q37, q42; m7:q14, q38; m9:q17, q33, q34.
+Mapping used: subject الفيزياء, answer_status published_third_party, correct_index = answer_position-1 with options[correct_index]==answer_text verified per row, printed_answer taken from the letter the file states the booklet prints (m4:q12 -> د, m7:q14 -> أ, m9:q17 -> د; the rest equal our letter), check_note = physics_check + key_source verbatim so "[page not yet re-read natively]" survives on the 5 rows that carry it.
+8 of the 9 have needs_figure=true (only m7:q38 is printable): the papers' own figures are not cropped, so this load adds 1 printable row, not 9.
+Bank 5,944 · printable 5,641 · figure-blocked 233. Disagreements recorded: m4:q12 ours أ / key د; m7:q14 ours ج / key أ; m9:q17 ours ج / key د.
+
+DRY RUN for the 51 (nothing written): every one of the 51 existing rows is a stub («إجابة منشورة»), zero answer-letter changes (two independent sources agree on 51 of 51), 34 rows gain a printed_answer the bank did not have, 3 rows would flip needs_figure false->true.
+MAPPING RULE FOUND: in the source files needs_figure means "the question references a figure"; in the bank it means "blocked because no figure". The 3 flips (m4:q10, m4:q30, m4:q38) already have their PNGs uploaded in `figures`, so copying needs_figure blindly would block 3 complete rows. Set needs_figure from figures.length, never copy it from a source file.
+SNAPSHOT before any 51-row write: /downloads/physics-51-snapshot-c5fb5224.json (51 full rows as they stand).
+HOLDS: 13 recorded at docs/corpus/physics-2026-model-holds.jsonl with docs/corpus/README.md; m7 q18 keeps reason and review_note both.
