@@ -1,3 +1,7 @@
+**A row can pass the gate and print the wrong drawing.** The gate reads a flag; whether the drawing belongs to the question is not something any check answers yet - it is a known limit of the protection, not a bug in it. Measured 20 Dec: 2 of the first 12 crops in the 2025 m3/m4 set were wrong (q5 a mutual-induction figure in a flux-density question; q9 the top strip of q10's options in a question that needs no figure). The mechanism is a page carrying two questions: the crop is taken once and attached to the row nearest the top of it.
+
+**Existence is checked against the object, not the flag** - see `docs/figure-existence-check.md`: 27 rows name a path that is not in the bucket (all `held`), and 80 rows carry `has_figure` true with no figure object at all (one was servable; corrected).
+
 ## The 2025 m3/m4 figure set is attached: 45 crops, 20 rows are text-only (20 Dec, 17:29)
 
 **45 crops uploaded to `question-figures/2025-physics-figures/` and attached** to their rows by `bank_row_id`, every one md5-checked against the map before upload, `has_figure = true`, `needs_figure = false`, and the `figure_missing` holds cleared. **20 rows recorded `not_needed`** - no drawing anywhere on their page, each page read as a render before the decision - had `needs_figure` set false and their holds cleared. **65 rows covered, 0 errors, 0 rows missing from the bank.**
