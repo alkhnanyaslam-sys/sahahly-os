@@ -1,3 +1,13 @@
+## Emtehan figure crops attached, and the 2025 list is 65 not 39 (20 Dec, 17:19)
+
+**11 of the 14 Emtehan crops attached** to `physics-emtehan:ch1:l1:mcq:q8, q21, q22, q23, q34p1, q34p2, q34p3, q37, q43, q44, q45`, uploaded to `question-figures/emtehan-figures/` with sha256 and dimensions, `has_figure = true`, `needs_figure = false`, and each row returned to `published_third_party` from the `figure_missing` hold. **The other three - q59, q60, q62 - have no row in the bank**, so there is nothing to attach to.
+
+**Join method:** the map carries question and printed page but no `bank_row_id`. Joined on **question plus part** against the `bank_row_id` suffix, which is exact for this prefix; page numbers agreed on all 11 where the row had one. The three q34 parts needed the map's `part 1 of 3` normalised to the bank's `q34p1` - a join that had silently failed for them until it was fixed, which is the near-miss the substring warning was about.
+
+**Visually checked q43:** four Pw-t graphs, letters أ ب ج د inside circles, axes labelled, no stem text, no page chrome; the faint channel watermark crosses it and is a source artefact, as the map says.
+
+**The 2025 m3/m4 list is 65 rows, not 39** - m3 43, m4 22 - measured now against the bank rather than quoted from the doc. Written to `/downloads/figures-needed-2025-m3-m4-20261220.jsonl` with `bank_row_id`, `row_id`, model, question and source page for the figures agent.
+
 ## Explanations written, chemistry lesson 2 complete, and a check I got wrong (20 Dec, 17:19)
 
 **1. 294 physics-2026 explanations written** from the backfill agent's file, guarded on `explanation IS NULL OR ''`, matched on `id` with `bank_row_id` as a cross-check. Guards before the write: 294 of 294 ids present, 0 cross-check mismatches, 0 collisions. After: **358 of 394 physics-2026 rows carry a student explanation** (the agent's 376 became 394 because m6 q34 and m8 q42 were added tonight). **The explanation field is a cross-check on `correct_index`, not only a student aid** - forcing the answer to be stated in words made ten rows show a letter the stored key does not carry. Those ten are a candidate-key-error list, not a correction, and they need their own pass.
