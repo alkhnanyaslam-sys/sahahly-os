@@ -106,6 +106,43 @@ def answer_of(row):
     return None
 
 
+def answered_option(row):
+    """The option the row's own answer points at, or None.
+
+    The answer is carried three ways in these files: an index (0- or 1-based), a
+    letter label, or a printed answer cell. This resolves whichever is present to
+    the option text, so the answer text can be compared with the option it names.
+    """
+    options = row.get("options") or row.get("options_ar") or row.get("options_printed")
+    if isinstance(options, str):
+        options = [x for x in options.split("|") if x.strip()]
+    if isinstance(options, dict):
+        options = [options[k] for k in ("أ", "ب", "ج", "د") if k in options]
+    if not isinstance(options, list) or not options:
+        return None
+    base = row.get("index_base")
+    if isinstance(base, str):
+        base = 1 if base.strip().startswith("1") else 0
+    base = 0 if base is None else int(base)
+    for key in ("answer_index", "answer_opt_index", "correct_index"):
+        value = row.get(key)
+        if value is None:
+            continue
+        try:
+            i = int(value) - base
+        except (TypeError, ValueError):
+            continue
+        if 0 <= i < len(options):
+            return str(options[i])
+    for key in ("answer_label", "key_letter", "printed_answer_label"):
+        label = row.get(key)
+        if isinstance(label, str) and label.strip() in LETTERS:
+            i = LETTERS.index(label.strip())
+            if i < len(options):
+                return str(options[i])
+    return None
+
+
 def compare_affected(delivered_ids, affected_ids):
     """Rows delivered but not affected, and rows affected but never delivered.
 
@@ -133,6 +170,7 @@ def main():
     collisions = {}
     label_bad = []
     no_answer = []
+    answer_drift = []
     base_seen = set()
     for path in args.file:
         for line in open(path):
@@ -146,6 +184,13 @@ def main():
             delivered[rid] = path
             if answer_of(row) is None:
                 no_answer.append(rid)
+            option = answered_option(row)
+            answer = answer_of(row)
+            if option is not None and answer:
+                a = option.strip().lower()
+                b = answer.strip().lower()
+                if a not in b and b not in a:
+                    answer_drift.append((rid, option, answer))
             base = args.index_base
             if base is None:
                 for key in ("index_base", "answer_index_base", "printed_index_base"):
@@ -179,6 +224,18 @@ def main():
             print("  %s  %s=%s but %s=%s at index_base %d" % (rid, lf, lab, xf, idx, base))
         print("Nothing written. Fix the file or its index_base.")
         return 5
+    if answer_drift:
+        # A list, not a rewrite. The same answer is often written in two registers -
+        # a short label in the option and a full description in the answer text - and
+        # demanding equality would break rows like biology's q59, where the option is a
+        # bare marker and the answer text carries the meaning. The output is the list;
+        # a person reads it. docs/answer-comparison-rules.md has the three rules.
+        print("ANSWER TEXT AND THE OPTION IT POINTS AT DO NOT CONTAIN ONE ANOTHER (%d):"
+              % len(answer_drift))
+        for rid, option, answer in answer_drift[:40]:
+            print("  %s\n      option: %s\n      answer: %s" % (rid, option[:90], answer[:90]))
+        print("Not a refusal: this is the list to read, not a rewrite to run.")
+
     if no_answer:
         print("ROWS WITH NO ANSWER - these would land complete-looking and never print:")
         for rid in no_answer[:40]:
