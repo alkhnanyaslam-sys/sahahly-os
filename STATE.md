@@ -570,3 +570,10 @@ What moves printable without any load: figures. 238 of the 392 2026-physics rows
 CLASS TO REMEMBER: the 22 rows that name a figure in text with none uploaded are figure-blocked but no flag says so. "How many wait on figures" needs needs_figure + the text net, not just the flag.
 
 STUDENT-FACING FACTS: the student quiz route selects question, options, correct_index, explanation, model_answer, figures, parts - it does NOT select check_note, printed_answer, key_letter or conflict_verdict. `conflict_verdict` is used nowhere in src. The only free text a student sees is `explanation`, rendered on the quiz page, the result page and the review card. All 392 2026-physics rows have explanation null, so a disagreement row currently shows our letter with no explanation. A student-facing line would go in `explanation`; no code change needed. NOT WRITTEN - wording to a student is main's call.
+
+## 2026-12-20 14:32 — three student-facing explanations written; the "141" was wrong
+
+WRITTEN into `explanation` (guarded on the field being empty, one row each, read back byte-identical to the approved drafts):
+- `2026-physics:m4:q12` (226 chars), `2026-physics:m7:q14` (181), `2026-physics:m9:q17` (213). MSA, booklet letter first, derivation in one clause, our letter last. The only three written; the rest wait for the owner's answer.
+
+COUNT CORRECTED: of the 392 2026-physics rows, 178 have a note over 40 chars but **only 65 carry reasoning**; 113 are the stub plus a hold suffix (held rows, no working). Of the 65: 47 are in ready shape (short, answer plus reason, no audit trail), 1 is clean but long (m9 q34, 590), 17 carry the audit trail inside the reasoning (m1 q35/q36 and m2 q3 are provenance stamps with no working at all; m6 q37 is 1,191 chars of derivation plus two layers of key history). **The earlier "141 rows carry a derivation" was my estimate and is withdrawn.**
