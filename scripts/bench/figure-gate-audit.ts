@@ -8,8 +8,8 @@
  *
  * التشغيل: npx tsx scripts/bench/figure-gate-audit.ts
  */
-import { readFileSync } from "node:fs";
-import { gateFigureReference } from "../../src/lib/exam-figure-gate";
+import { readFileSync, writeFileSync } from "node:fs";
+import { gateFigureReference, findFigureReference } from "../../src/lib/exam-figure-gate";
 
 const PAT = readFileSync(
   process.env.SUPABASE_PAT_FILE ??
@@ -64,6 +64,7 @@ async function main() {
   const printable = new Map<string, number>();
   const bySubject = new Map<string, { refs: number; noFigure: number }>();
   const samples: { id: string; subject: string; text: string }[] = [];
+  const figureless: Record<string, unknown>[] = [];
 
   for (const row of rows) {
     const text = row.question ?? "";
@@ -84,6 +85,17 @@ async function main() {
       entry.noFigure++;
       bySubject.set(key, entry);
       if (samples.length < 6) samples.push({ id: row.id, subject: key, text: text.slice(0, 90) });
+      figureless.push({
+        id: row.id,
+        subject: row.subject,
+        reference: findFigureReference(text),
+        figure_attached: false,
+        has_figure: row.has_figure,
+        figures: row.figures,
+        answer_status: row.answer_status,
+        check_status: row.check_status,
+        source_url: row.source_url,
+      });
     }
   }
 
@@ -97,6 +109,9 @@ async function main() {
   }
   console.log("\nthose rows by answer_status/check_status:");
   for (const [k, v] of [...printable.entries()].sort((a, b) => b[1] - a[1])) console.log(`  ${k}: ${v}`);
+  const out = process.env.FIGURELESS_OUT ?? "/downloads/qa-figureless.jsonl";
+  writeFileSync(out, figureless.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  console.log(`\nwrote ${figureless.length} rows to ${out}`);
   console.log("\nsamples:");
   for (const s of samples) console.log(`  ${s.subject} | ${s.text}`);
 }

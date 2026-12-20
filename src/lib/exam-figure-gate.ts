@@ -141,6 +141,16 @@ export function gateFigureReference(input: string): FigureGateResult {
   };
 }
 
+/** العبارة اللي بتشاور على الشكل، زي ما هي في النص — للتقرير مش للتعديل. */
+export function findFigureReference(text: string): string | null {
+  const value = text ?? "";
+  for (const pattern of FIGURE_REFERENCES) {
+    const match = value.match(pattern);
+    if (match) return match[0];
+  }
+  return null;
+}
+
 /** كشف سريع من غير تعديل، للمكان اللي محتاج يعرف بس. */
 export function hasFigureReference(text: string): boolean {
   return FIGURE_REFERENCES.some((pattern) => pattern.test(text ?? ""));
