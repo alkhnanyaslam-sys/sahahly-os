@@ -33,13 +33,6 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     section: "العمل اليومي",
   },
   {
-    href: "/library",
-    label: "مكتبة الوزارة",
-    icon: BookOpen,
-    permission: "dashboard.view",
-    section: "الأدوات",
-  },
-  {
     href: "/dashboard/assessments",
     label: "الواجبات والامتحانات",
     icon: ClipboardList,
@@ -118,14 +111,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   },
   {
     href: "/dashboard/bank-paper",
-    label: "اعمل ورقة من البنك",
-    icon: FileStack,
-    permission: "exam_generator.use",
-    section: "الأدوات",
-  },
-  {
-    href: "/dashboard/bank-entry",
-    label: "بنك الأسئلة",
+    label: "اعمل ورقة أسئلة",
     icon: FileStack,
     permission: "exam_generator.use",
     section: "الأدوات",

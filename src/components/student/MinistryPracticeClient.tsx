@@ -118,7 +118,7 @@ export default function MinistryPracticeClient({
           >
             {subjects.map((item) => (
               <option key={item.subject} value={item.subject}>
-                {item.subject} ({toArabicDigits(item.count)} سؤال)
+                {item.subject}
               </option>
             ))}
           </select>

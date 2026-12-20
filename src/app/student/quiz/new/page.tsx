@@ -216,23 +216,10 @@ export default function NewQuizPage() {
                 {subjects.map((s) => (
                   <option key={s.id} value={s.name} disabled={s.printable === 0}>
                     {s.name}
-                    {typeof s.printable === "number"
-                      ? s.printable === 0
-                        ? " — لسه مفيش أسئلة (بتنزل قريب)"
-                        : ` — ${s.printable} سؤال`
-                      : ""}
+                    {s.printable === 0 ? " — لسه مفيش أسئلة (بتنزل قريب)" : ""}
                   </option>
                 ))}
               </select>
-              {selectedSubject && (selectedSubject.waiting ?? 0) > 0 && (
-                <p className="mt-2 text-xs leading-6 text-ink-muted">
-                  وفيه {selectedSubject.waiting} سؤال في {selectedSubject.name} لسه بيتظبط
-                  {(selectedSubject.waitingSymbols ?? 0) > 0
-                    ? ` (${selectedSubject.waitingSymbols} منهم رموز علمية لسه ماتكتبتش)`
-                    : ""}
-                  ، وبيدخل أول ما يتظبط.
-                </p>
-              )}
               {coming.length > 0 && (
                 <p className="mt-2 text-xs leading-6 text-ink-muted">
                   {coming.map((s) => s.name).join(" و")}

@@ -50,11 +50,11 @@ function isMinistrySource(source?: string | null): boolean {
  * ورا الإجابة، فالمصدر بيان حقيقة لازم يكون صح.
  */
 export function answerProvenance(input: AnswerSource): AnswerProvenance {
-  const page =
-    typeof input.sourcePage === "number" && Number.isFinite(input.sourcePage)
-      ? ` (صفحة ${input.sourcePage})`
-      : "";
-  const source = (input.source ?? "").trim();
+  // اسم المصدر ورقم الصفحة اتشالوا من الوسم بقرار صاحب المنصة (20 ديسمبر):
+  // الوسم بيقول نوع الإجابة (رسمية / منشورة / محلولة)، مش بيوريه منين جت.
+  // المصدر والصفحة أثر بيرجّع للكتاب، والكتاب مش حاجة المستخدم بيشوفها.
+  const page = "";
+  const source = "";
 
   if (input.status === "official" && isMinistrySource(source)) {
     return {

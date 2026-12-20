@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { BookOpen, ExternalLink } from "lucide-react";
 import { getStudentContext } from "@/lib/student-auth";
 import { toArabicDigits } from "@/lib/utils";
@@ -28,7 +29,12 @@ export default async function LibraryPage({
   const params = await searchParams;
   const [tree, student] = await Promise.all([libraryTree(), getStudentContext()]);
 
-  const own = await stageForGrade(student?.gradeId ?? null);
+  // مكتبة الوزارة ملفات PDF ولينكات كتب: دي أداة شغل داخلية، والطالب مالوش
+  // دعوة بيها. الطالب بيدخل على مادته ويلاقي اللي هو عايزه، مش على أرشيف
+  // الكتب. القرار من صاحب المنصة، 20 ديسمبر.
+  const own = await stageForGrade((student as { gradeId?: string | null } | null)?.gradeId ?? null);
+
+  if (student) redirect("/student");
   const ownStage = own?.stage ?? null;
   const stageParam = params.stage && params.stage !== "all" ? params.stage : null;
   const activeStage = stageParam ?? ownStage ?? null;

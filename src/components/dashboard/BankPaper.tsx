@@ -301,11 +301,13 @@ export default function BankPaper() {
             />
             {availability && (
               <span className="mt-1 block text-xs leading-6 text-slate-500">
-                المتاح للطبع دلوقتي: {availability.printable} سؤال من إجمالي{" "}
-                {availability.total_in_bank} في البنك للمادة دي.
-                {availability.total_in_bank > availability.printable && (
+                {/* الأرقام الكلية اتشالت بقرار صاحب المنصة (20 ديسمبر): المدرس
+                    بيشوف اللي هو محتاجه، مش حجم اللي عندنا. اللي بيفضل هنا
+                    هو النقص بس، ووقتها بس: لو طلب عدد أكبر من المتاح. */}
+                {availability.printable < count && (
                   <>
-                    {" "}والباقي مستني حاجة تتعمل قبل ما يطبع:{" "}
+                    المتاح للمادة دي دلوقتي {availability.printable} سؤال، وطلبت {count}.{" "}
+                    الباقي مستني حاجة تتعمل قبل ما يطبع:{" "}
                     {[
                       availability.blocked_symbols > 0
                         ? `${availability.blocked_symbols} سؤال رموزه العلمية لسه ماتكتبتش`

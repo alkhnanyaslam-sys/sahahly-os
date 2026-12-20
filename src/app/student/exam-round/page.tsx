@@ -32,7 +32,7 @@ export default async function ExamRoundPage() {
       <header>
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">جولات أسئلة الامتحان</h1>
         <p className="mt-1 text-sm leading-7 text-ink-soft">
-          جولة أسئلة من بنك الأسئلة الجاهزة، وكل غلطة بتروح لجدول المراجعة على طول.
+          جولة أسئلة على وقتك، وكل غلطة بتروح لجدول المراجعة على طول.
         </p>
       </header>
       <ExamRoundClient subjects={subjects} remaining={remaining} planLabel={plan.label} />

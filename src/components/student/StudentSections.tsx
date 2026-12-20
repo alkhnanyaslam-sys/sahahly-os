@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, FileText, PenLine, PlayCircle, RotateCcw, Sunrise, Tent, Wallet } from "lucide-react";
+import { FileText, PenLine, PlayCircle, RotateCcw, Sunrise, Tent, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SECTION_PALETTE } from "@/config/palette";
 
@@ -36,14 +36,10 @@ export const STUDENT_SECTIONS = [
     color: SECTION_PALETTE.indigo },
   { href: "/student/review-week", label: "جدول المراجعة", art: "/brand/sections/mistakes.svg", hint: "أسبوعك مقسّم", icon: PlayCircle,
     color: SECTION_PALETTE.violet },
-  { href: "/student/exam-round", label: "جولة امتحان", art: "/brand/sections/quiz.svg", hint: "أسئلة من البنك", icon: PlayCircle,
+  { href: "/student/exam-round", label: "جولة امتحان", art: "/brand/sections/quiz.svg", hint: "على وقتك", icon: PlayCircle,
     color: SECTION_PALETTE.emerald },
   { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", art: "/brand/sections/quiz.svg", hint: "إجابة مكتوبة", icon: PenLine,
     color: SECTION_PALETTE.amber },
-  // المكتبة مش سابع صندوق في الشبكة: الشبكة تسعة متوازنين، فالمكتبة بتظهر في
-  // الشريط الرفيع وكارت جوّه «موادي»، والمكان اللي الطالب بيدوّر فيه على كتاب.
-  { href: "/library", label: "مكتبة الوزارة", art: "/brand/sections/materials.svg", hint: "كتب الوزارة", icon: BookOpen,
-    color: SECTION_PALETTE.cyan, barOnly: true },
 ] as const;
 
 /** الأقسام اللي بتظهر كصناديق في الشبكة (المكتبة شريط بس). */
