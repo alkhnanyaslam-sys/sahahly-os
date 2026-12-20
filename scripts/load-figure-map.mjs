@@ -158,6 +158,8 @@ function mapEntries(raw) {
           order: Number.isFinite(entry.order) ? Number(entry.order) : i + 1,
           edges: Array.isArray(entry.edges) ? entry.edges.map(Number) : null,
           lossPct: Number.isFinite(entry.loss_pct) ? Number(entry.loss_pct) : null,
+          borderClean: entry.border_clean === true,
+          edgeNote: typeof entry.edge_note === "string" ? entry.edge_note.trim() : "",
         };
       }
       return { file: null, order: i + 1, edges: null, lossPct: null };
@@ -198,20 +200,30 @@ function decide(row) {
     .map((r) => (r.md5Mismatch ? `${r.name}: ${r.md5Mismatch}` : r.ambiguous ? `${r.name} (أكتر من مطابقة: ${r.ambiguous.join(", ")})` : r.name));
   const resolvedPaths = resolved.filter((r) => r.path).map((r) => r.path);
   /**
-   * تمرير الحدود بييجي مع الخريطة من اللي قاسه وكيل الأشكال: أربع حواف و
-   * loss_pct. لو الأربعة صفر والفقد صفر، الصف بيتطبع في نفس اللحظة اللي
-   * الصورة بتترفع — مش بيستنى تمريرة تانية. ولو القياس مش موجود، الصورة
-   * بتترفع والصف بيفضل مستني زي دلوقتي: ده الاحتياطي الأمين، مش تخمين.
+   * تمرير الحدود قرار اللي قرا الصفحة، مش رقم الحافة. وكيل الأشكال بيقرا
+   * القص ضد صفحته وبيقول `border_clean`، و`edges`/`loss_pct` دليل جنبه:
+   * حافة فيها حبر من قاعدة الكتاب أو من نص جنبها مش قص مقطوع، وقاعدة
+   * «الحافة = صفر» كانت هتحبس 24 قص سليم من 34.
+   * وحافة غير صفر من غير `edge_note` = حافة محدش قراها، فبترفض.
    */
   const measurements = entries.filter((e) => e.file);
-  const measuredClean =
-    measurements.length > 0 &&
-    measurements.every(
-      (m) => Array.isArray(m.edges) && m.edges.length === 4 && m.edges.every((n) => n === 0) && m.lossPct === 0
-    );
+  const unexplainedEdge = measurements.find(
+    (m) => m.borderClean && Array.isArray(m.edges) && m.edges.some((n) => n !== 0) && !m.edgeNote
+  );
+  const measuredClean = measurements.length > 0 && measurements.every((m) => m.borderClean === true);
   const attachPairs = resolved
     .filter((r) => r.path)
     .map((r) => ({ name: r.name, path: r.path, borderClean: measuredClean }));
+  if (unexplainedEdge) {
+    return {
+      attach: null,
+      needs_figure: true,
+      quarantined: false,
+      note: `حافة فيها حبر من غير تفسير: ${unexplainedEdge.file}`,
+      printable: false,
+      unresolved: [`${unexplainedEdge.file}: border_clean=true وفيه حافة غير صفر ومن غير edge_note`],
+    };
+  }
   if (malformed.length > 0 || missing.length > 0) {
     return {
       attach: null,
