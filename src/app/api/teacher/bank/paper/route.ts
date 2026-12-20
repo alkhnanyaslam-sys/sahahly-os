@@ -66,7 +66,7 @@ export async function POST(request: Request) {
   const PAGE = 500;
   const MAX_ROWS = 5000;
   const columns =
-    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status";
+    "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id";
   let rows: BankQuestion[] = [];
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     let page = admin
@@ -92,6 +92,31 @@ export async function POST(request: Request) {
     rows = rows.concat(batch);
     if (batch.length < PAGE) break;
   }
+
+  // النص المقروء (القطع) بيتقرأ مرة واحدة لكل ورقة. الصف اللي بيشاور على قطعة
+  // مش موجودة مايتطبعش خالص: سؤال لغة من غير قطعه مش سؤال، وطبعه بيعلم الطالب
+  // إنه يخمّن.
+  const passageIds = [...new Set(rows.map((row) => row.passage_id).filter((id): id is string => Boolean(id)))];
+  const passageText = new Map<string, string>();
+  if (passageIds.length > 0) {
+    const { data: passages, error: passageError } = await admin
+      .from("passages")
+      .select("id, text")
+      .in("id", passageIds);
+    if (passageError) {
+      return Response.json({ error: "مقدرناش نقرا القطع دلوقتي. جرّب تاني." }, { status: 500 });
+    }
+    for (const passage of (passages ?? []) as { id: string; text: string }[]) {
+      passageText.set(passage.id, passage.text);
+    }
+  }
+  const droppedForPassage: { id: string; reason: string }[] = [];
+  rows = rows.filter((row) => {
+    if (!row.passage_id) return true;
+    if (passageText.has(row.passage_id)) return true;
+    droppedForPassage.push({ id: row.id, reason: "القطعة اللي السؤال بيشاور عليها مش موجودة" });
+    return false;
+  });
 
   const paperRequest: PaperRequest = {
     subject: input.subject,
@@ -173,6 +198,7 @@ export async function POST(request: Request) {
         source_page: original?.source_page ?? null,
         options: original?.options ?? [],
         figures: figuresOf(original),
+        passage: original?.passage_id ? passageText.get(original.passage_id) ?? null : null,
         changed: variantRow.changed,
         reason: variantRow.reason ?? null,
       };
@@ -193,12 +219,14 @@ export async function POST(request: Request) {
         lesson_key: row.lesson_key,
         has_figure: row.has_figure,
         figures: figuresOf(row),
+        passage: row.passage_id ? passageText.get(row.passage_id) ?? null : null,
         answer_status: row.answer_status,
         source: row.source,
         source_url: row.source_url,
         source_page: row.source_page,
       })),
       count: result.count,
+      skipped: [...droppedForPassage, ...result.skipped],
       total_marks: result.totalMarks,
       shortfall: result.shortfall,
     },

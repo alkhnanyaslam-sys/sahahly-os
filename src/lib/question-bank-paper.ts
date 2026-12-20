@@ -30,6 +30,8 @@ export interface BankQuestion {
   has_figure: boolean;
   /** أشكال مقصوصة من صفحة المصدر: [{ path, page, w, h, sha256 }]. */
   figures?: unknown;
+  /** القطعة اللي السؤال بيقرأ فيها، لو السؤال لغة. */
+  passage_id?: string | null;
   answer_status: string;
   source: string | null;
   source_url: string | null;

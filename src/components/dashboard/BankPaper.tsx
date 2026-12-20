@@ -14,6 +14,7 @@ interface PaperQuestion {
   id: string;
   question: string;
   options: unknown;
+  passage?: string | null;
   answer: string | null;
   marks: number;
   format: string;
@@ -39,6 +40,7 @@ interface PaperVariantQuestion {
   source: string | null;
   source_page: number | null;
   options: unknown;
+  passage?: string | null;
   figures?: { url: string; page: number | null; w: number | null; h: number | null }[];
   changed: boolean;
   reason: string | null;
@@ -378,10 +380,17 @@ export default function BankPaper() {
               {variant.questions.map((question, index) => (
                 <li key={question.id} className="space-y-1">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="font-medium leading-7">
-                      <span className="ml-2 text-slate-500">{index + 1})</span>
-                      {bidiText(question.question)}
-                    </p>
+                    <div className="space-y-1">
+                      {question.passage && (
+                        <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm leading-8">
+                          {bidiText(question.passage)}
+                        </div>
+                      )}
+                      <p className="font-medium leading-7">
+                        <span className="ml-2 text-slate-500">{index + 1})</span>
+                        {bidiText(question.question)}
+                      </p>
+                    </div>
                     <span className="shrink-0 text-xs text-slate-500">({question.marks} درجة)</span>
                   </div>
                   {Array.isArray(question.figures) && question.figures.length > 0 && (
