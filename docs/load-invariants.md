@@ -257,3 +257,11 @@ Three page fields sit on the same row and they do not mean the same thing: `sour
 **Bank-wide: 6,232 rows carry a `source_page`; 2,072 also carry a `book_page` and the two differ; 3,697 carry no printed page at all**, so their only page reference means nothing without the block file beside it.
 
 **Rule: a page field travels with its file, or it is a number that points somewhere.** When a page is cited as evidence, name the document it belongs to, and prefer `book_page` when a person will open the book.
+
+## A tight box is not a complete figure (06:20, 21 Dec)
+
+Ink measurement finds the extent of the drawing. It cannot know what the question needs. **Completeness is defined by the question, and only opening the crop shows the missing terminal.**
+
+The case: four crops on one page, all measured correctly by ink and all four wrong for the question - one clipped circuit, one missing the X terminal the question asks about, one cutting the third of three graphs, one cutting a table's right column. Every one would have passed an ink test and failed a student.
+
+**So a crop is verified by looking at it against the question's own words, not by its bounding box.** The bbox says where the ink is; the stem says what has to be inside the box.
