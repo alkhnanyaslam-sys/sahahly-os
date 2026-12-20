@@ -33,6 +33,8 @@ export interface BankQuestion {
   explanation: string | null;
   marks: number | null;
   has_figure: boolean;
+  /** العلامة اللي بتقول إن السؤال محتاج رسم - وهي الحكم في isPrintable. */
+  needs_figure?: boolean | null;
   /** أشكال مقصوصة من صفحة المصدر: [{ path, page, w, h, sha256 }]. */
   figures?: unknown;
   /** القطعة اللي السؤال بيقرأ فيها، لو السؤال لغة. */
@@ -112,6 +114,15 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
   // السؤال اللي محتاج شكل: يتطبع بالشكل المقصوص من صفحة المصدر. ولو مفيش
   // شكل مرفوع، ميتطبعش خالص — سؤال من غير رسمه مش سؤال، والسبب بيتقال بالنص.
   const figureCount = Array.isArray(row.figures) ? row.figures.length : 0;
+  // العلامة هي الحكم، مش النص. needs_figure معناها إن السؤال محتاج رسم، ومفيش
+  // رسم مرفوع = ميتطبعش. قايمة الكلمات اللي تحت بقت احتياطي للحالات اللي
+  // العلامة فيها ناقصة، مش الاختبار الأساسي: كل صياغة جديدة («يوضح الشكل»،
+  // «من الشكل:») كانت بتفتح خرقة جديدة، و٢٨ صف كان بيتسلّم للطالب بلا شكله
+  // لأن نصه مش في القايمة. الاختبار على الخاصية، مش على المثال.
+  const needsFigure = row.needs_figure === true;
+  if (needsFigure && figureCount === 0) {
+    return { ok: false, reason: "السؤال محتاج شكل ومفيش شكل مقصوص مرفوع معاه" };
+  }
   // شبكة أمان للنص: لو السؤال نفسه بيشاور على شكل أو جدول أو خريطة ومفيش صورة
   // مرفوعة، ميتطبعش حتى لو علامة has_figure ناقصة. العلامة جاية من مسار
   // الاستخراج، ومسار الاستخراج بيغلط؛ النص مش بيغلط.
@@ -122,7 +133,11 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
   if (row.has_figure && figureCount === 0) {
     return { ok: false, reason: "السؤال محتاج شكل ومفيش شكل مقصوص مرفوع معاه" };
   }
-  if (row.has_figure && !allowFigures) return { ok: false, reason: "فيه شكل والمدرس مش سامح بالأسئلة اللي فيها شكل" };
+  // نفس المنطق في اتجاه المدرس: اللي بيحدد إن فيه شكل هو وجود الشكل نفسه،
+  // مش العلامة. صف عنده شكل مرفوع ومدرس مش سامح بالشكل = ميتطبعش.
+  if (figureCount > 0 && !allowFigures) {
+    return { ok: false, reason: "فيه شكل والمدرس مش سامح بالأسئلة اللي فيها شكل" };
+  }
   if (
     row.answer_status !== "official" &&
     row.answer_status !== "derived" &&
