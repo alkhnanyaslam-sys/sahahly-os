@@ -39,6 +39,45 @@ export interface TextProblem {
   note: string;
 }
 
+
+/**
+ * خلط الحروف: رمز علمي بيتكتب بحرف عربي وسط حروف لاتينية، أو حرف لاتيني جوه
+ * كلمة عربية. اتشافت في التشغيلات من نص نضيف مش من صورة: المصدر كتب
+ * «الأوربيتالات d,f» والمولّد كتب «الأوربيتالات ف,f» — حرف d بقى ف.
+ *
+ * القاعدة مش قايمة على كلمات الفيزياء، فهي بتغطي الكيمياء والرياضيات
+ * والأحياء مرة واحدة: أي رمز فيه عربي ولاتيني مع بعض مش سليم، لأن الرمز
+ * العلمي بيتكتب بحروف لاتينية والأرقام، والكلمة العربية بتتكتب بحروف عربية.
+ */
+const ARABIC_LETTER = /[\u0621-\u064A]/;
+const LATIN_LETTER = /[A-Za-z]/;
+
+/** كلمة واحدة فيها الحروفين: «الأوmية»، «xالمقاومة». */
+function mixedScriptTokens(text: string): string[] {
+  const found: string[] = [];
+  for (const token of text.split(/[\s،؛:()\[\]{}"'«»]+/)) {
+    if (!token) continue;
+    if (ARABIC_LETTER.test(token) && LATIN_LETTER.test(token)) found.push(token);
+  }
+  return found;
+}
+
+/**
+ * قائمة رموز مفردة فيها عربي ولاتيني مع بعض: «ف,f»، «(d، ف)». الرمز الواحد
+ * العربي لوحده مش مشكلة (زي «ف» للإزاحة في الفيزياء المصرية)، والمشكلة هي
+ * الخلط جوه نفس القائمة.
+ */
+const SYMBOL_LIST = /(?:[\u0621-\u064A]|[A-Za-z])(?:\s*[,،]\s*(?:[\u0621-\u064A]|[A-Za-z]))+/g;
+
+function mixedSymbolLists(text: string): string[] {
+  const out: string[] = [];
+  for (const match of text.match(SYMBOL_LIST) ?? []) {
+    const letters = match.replace(/[\s,،]/g, "");
+    if (ARABIC_LETTER.test(letters) && LATIN_LETTER.test(letters)) out.push(match.trim());
+  }
+  return out;
+}
+
 /** بترجع المشاكل اللي في نص واحد (سؤال أو إجابة أو خطوة). */
 export function findTextProblems(text: string): TextProblem[] {
   const problems: TextProblem[] = [];
@@ -63,6 +102,14 @@ export function findTextProblems(text: string): TextProblem[] {
 
   const triple = text.match(TRIPLE_LETTER);
   if (triple) push(triple[0], "حرف مكرر زيادة");
+
+  // رمز علمي مخلوط: عربي ولاتيني في نفس الكلمة أو نفس قائمة الرموز.
+  for (const token of mixedScriptTokens(text)) {
+    push(token, "الرمز العلمي لازم يبقى بحروف لاتينية: فيه حرف عربي جوه الرمز");
+  }
+  for (const list of mixedSymbolLists(text)) {
+    push(list, "قائمة رموز فيها حرف عربي وحرف لاتيني مع بعض");
+  }
 
   return problems;
 }

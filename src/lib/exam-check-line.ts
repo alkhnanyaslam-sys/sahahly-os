@@ -76,10 +76,12 @@ export function formatExamCheckLine(stats: ExamCheckStatsLike): string {
     many: "سؤالًا",
   });
 
-  const parts = [questions, `${num(stats.passed)} عدّى`];
-
-  // سؤال الشرح بيتقال لوحده: «عدّى» معناها إن الفحص شاف أرقام ووافق عليها.
-  if (conceptual > 0) parts.push(`${num(conceptual)} شرح`);
+  // «عدّى» معناها إن الفحص شاف أرقام ووافق عليها. السؤال اللي مفيهوش حسابات
+  // ما اتفحصش خالص، فبيتكتب «من غير فحص» مش «شرح»: المدرس بيقرا «شرح» على
+  // إنها تصنيف عادي ويطبع، والصح إنه يشوف إن السؤال ده محدش فحصه.
+  const parts = [questions];
+  if (stats.passed > 0) parts.push(`${num(stats.passed)} عدّى`);
+  if (conceptual > 0) parts.push(`${num(conceptual)} من غير فحص`);
 
   // الأسئلة اللي الفحص الحسابي ما قدرش يتحقق منها بتتقال صريح: «راجع»،
   // وإلا السطر بيتقري «كله عدّى» وفيه سؤال معلّم إنه محتاج مراجعة.

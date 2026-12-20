@@ -833,8 +833,8 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                       </span>
                     ) : null}
                     {question.check_status === "conceptual" ? (
-                      <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink-muted">
-                        سؤال شرح — مفيش أرقام للفحص
+                      <span className="rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold text-warning-700">
+                        متحققش — مفيش فحص على السؤال ده
                       </span>
                     ) : null}
                     {question.check_status === "unchecked" ? (
