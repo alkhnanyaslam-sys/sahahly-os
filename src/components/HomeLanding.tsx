@@ -232,18 +232,24 @@ export default function HomeLanding({
                 <span className="size-2 rounded-full bg-line-strong" />
                 <span className="size-2 rounded-full bg-line-strong" />
                 <span className="size-2 rounded-full bg-line-strong" />
-                <span className="mr-auto text-[11px] font-semibold text-ink-muted">لوحة اليوم · نظملي</span>
+                <span className="mr-auto text-[11px] font-semibold text-ink-muted">نظملي · NAZEMLY OS</span>
               </div>
               {/* اللوحة كاملة بعرض العمود: مفيش كارت مقصوص ولا نص متقطوع في أي عرض. */}
               {/* المكان ده كان فيه صورة شاشة لوحة اليوم. اتشالت بقرار صاحب
                   المنصة (٢٠ ديسمبر): الزائر بيشوف العلامة، مش صورة من جوه
                   النظام. نفس المقاس ونفس الإطار، فالعمود مش بيتقفّل. */}
-              <div className="flex aspect-[504/460] items-center justify-center overflow-hidden rounded-[0.875rem] border border-line bg-surface-muted">
-                <div className="flex flex-col items-center gap-3 text-ink">
-                  <BrandMark className="h-20 w-20 text-sky-600" />
-                  <span className="text-lg font-extrabold tracking-tight">NAZEMLY OS</span>
-                  <span className="text-sm font-bold text-ink-muted">نظملي</span>
+              {/* مش إطار فاضي وعلامة صغيرة في نصه: ده بيتقري كصورة مالبستش.
+                  العلامة كبيرة، وتحتها سطر بيقول المنصة بتعمل إيه، والارتفاع
+                  اتقصّ عشان المساحة تبان مقصودة مش فاضلة. */}
+              <div className="flex aspect-[504/340] flex-col items-center justify-center gap-4 overflow-hidden rounded-[0.875rem] border border-line bg-surface-muted px-6 text-center">
+                <BrandMark className="h-24 w-24 text-sky-600" />
+                <div className="text-ink">
+                  <p className="text-xl font-extrabold tracking-tight">NAZEMLY OS</p>
+                  <p className="mt-1 text-sm font-bold text-ink-muted">نظملي</p>
                 </div>
+                <p className="max-w-[19rem] text-[13px] font-semibold leading-6 text-ink-soft">
+                  تصحيح آلي، حضور بالكود، واشتراكات — على شاشة واحدة
+                </p>
               </div>
             </div>
           </motion.figure>
