@@ -205,3 +205,15 @@ Eleven rows written tonight carried `figures` as a bare JSON object. Every one o
 **Why the printable count did not catch it:** the printable predicate asks whether the row has an answer, not whether its figure is shaped the way the renderer reads. A row can be printable and figureless on the page at the same time. That is the same lesson as the flag that over-caught: **the count measures the query, the page measures the row.**
 
 Loaders must write `jsonb_build_array(...)`, and any check on figures should assert `jsonb_typeof(figures) = 'array'` rather than `figures is not null`.
+
+## A row can be printable, render correctly, and mark the wrong answer (02:20, 21 Dec)
+
+`p21:q36` printed all night with `key_letter = B` while `correct_index = 1` pointed at option B and the page printed A. Every printable condition was satisfied, the figure rendered, and a student who answered correctly was marked wrong. The count could not see it: **the printable predicate asks whether a row has an answer, never whether its two answer fields agree.**
+
+**The invariant, bank-wide: 5,365 rows carry at least two options and a letter. 44 have a `correct_index` that points at a different option than the letter names. 24 have a letter and no index at all.** The two fields are written by different code paths, so they drift.
+
+**The gate holds both shapes**, with separate reasons, because they are different defects: a conflicting index marks the wrong answer, a null index cannot mark at all. `letterIndex()` normalises Arabic and Latin letters to one position; a letter it cannot read is left alone rather than guessed.
+
+**And the fix is a page read, not a preference between the two fields.** On `p21:q36` the letter was wrong and the index was stale; on `biology-tafawwoq:ch01:q12` the letter is right and the answer text is a transcription slip. Reading the key grid cell decides both fields.
+
+**The general rule: a count measures the question it asks.** Three times in one night the bank was printable and the page was wrong - figures stored as objects, paths that resolve but were never signed, and a letter and an index that disagree. Each needed a different check, and none of them was the count.

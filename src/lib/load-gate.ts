@@ -21,6 +21,10 @@ export interface LoadRow {
   needs_figure?: boolean | null;
   /** الصف بيقول إن معه شكل. */
   has_figure?: boolean | null;
+  /** حرف الإجابة المطبوع. */
+  key_letter?: string | null;
+  /** فهرس الاختيار الصح في options. */
+  correct_index?: number | null;
   /** لغة الصف إن كانت مسجّلة. */
   language?: string | null;
   source?: string | null;
@@ -68,6 +72,18 @@ export function figureArray(row: LoadRow): unknown[] | null {
   return Array.isArray(row.figures) && row.figures.length > 0 ? row.figures : null;
 }
 
+const LETTER_INDEX: Record<string, number> = { أ: 0, ا: 0, ب: 1, ج: 2, د: 3, هـ: 4, ه: 4 };
+
+/** فهرس الاختيار اللي حرف الإجابة بيشاور عليه، أو null لو الحرف مش مفهوم. */
+export function letterIndex(letter: string | null | undefined): number | null {
+  const k = (letter ?? "").trim();
+  if (!k) return null;
+  const c = k[0];
+  if (c in LETTER_INDEX) return LETTER_INDEX[c];
+  if (/[A-Za-z]/.test(c)) return c.toUpperCase().charCodeAt(0) - 65;
+  return null;
+}
+
 export function checkLoadRow(row: LoadRow): LoadVerdict {
   const reasons: string[] = [];
   const question = row.question ?? "";
@@ -101,6 +117,18 @@ export function checkLoadRow(row: LoadRow): LoadVerdict {
   //    كائن JSON واحد أو نص بيتحسب «معه شكل» في الجدول، والـ renderer بيرميه.
   if (row.has_figure === true && figureArray(row) === null) {
     reasons.push("الصف معلّم has_figure والشكل مش مصفوفة غير فاضية (الـ renderer مش هيرسمه)");
+  }
+
+  // 5) حرف الإجابة والفهرس بيتخالفوا: الصف بيصحح إجابة تانية غير اللي بيعرضها.
+  //    ده أخطر من صف ناقص، لأن الصف بيطبع وبيصحح غلط.
+  const options = Array.isArray(row.options) ? row.options : null;
+  const li = letterIndex(row.key_letter);
+  if (li !== null && options && options.length >= 2) {
+    if (row.correct_index === null || row.correct_index === undefined) {
+      reasons.push(`حرف الإجابة (${row.key_letter}) موجود ومفيش فهرس اختيار - الصف مش هيقدر يصحح`);
+    } else if (row.correct_index !== li) {
+      reasons.push(`حرف الإجابة (${row.key_letter}) بيشاور على الاختيار ${li} والفهرس بيشاور على ${row.correct_index}`);
+    }
   }
 
   return { hold: reasons.length > 0, reasons };
