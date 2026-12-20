@@ -91,3 +91,11 @@ The same holds for a lookup that succeeds against the wrong object: `paper_ref =
 `scripts/answer-status-map.py` maps `item_defect` to `(held, "item_defect")`. `held` is outside `PRINTABLE_ANSWER_STATUSES`, so such a row is stored, keeps its printed letter and its note, and is never served. That is deliberate: a question whose printed stem leaves no settled answer is worse to serve than to withhold.
 
 **Any count that adds `item_defect` rows to loadable is wrong**, and the correct arithmetic for a staged manifest is `loadable = staged - item_defect - other holds`. Stating it here because the difference decides a projection: 623 staged with 76 `item_defect` is 547 loadable, not 623.
+
+## 16. A `reasoned_override` row is never loaded on the strength of the reasoning that created it
+
+It is the highest-error-rate row class in the corpus, because it is the only class where our judgement replaces a printed authority and there is nothing above it to catch us.
+
+`chemistry-emtehan:ch1:L3:prev:040` was loaded as `derived` with our answer أ. On independent re-derivation it did not survive: **أ and ب are both true on that stem**, so there is no defensible unique replacement. It is now `held` with `hold_reason = item_defect`, the answer is back to the printed ج, and the note records that the printed key is also wrong - the question has two right answers and the book picked a third.
+
+**The rule: a `reasoned_override` row loads as `held` with a note naming what would settle it, and only becomes `derived` after an independent re-derivation by exhaustion.** Loading first and correcting later is how a wrong answer reaches a student; "we caught it in two minutes" is luck about who was looking, not a control.
