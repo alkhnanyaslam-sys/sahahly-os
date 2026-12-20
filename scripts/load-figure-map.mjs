@@ -1,18 +1,24 @@
 #!/usr/bin/env node
 /**
- * تحميل صور الأسئلة من ملف خريطة (figure map).
+ * تحميل صور الأسئلة من ملف خريطة (figure map) — النسخة الكاملة.
  *
  * القاعدة: اللودر بيقرا خريطة، مش glob ومش اسم بيركّبه بنفسه.
- * الـ figure_file اللي جوه الصف اقتراح بس: الملف الحقيقي بيوصل بلاحقة hash
- * (q3-d3c5867b.png) والل Ingres مبيعرفهاش وقت كتابة الصف، فمفيش طريقة
- * نستنتجها. اللي بيفصل هو ملف الخريطة اللي بيتسلّم جنب الـ JSONL:
+ * `figure_file` اللي جوه الصف اقتراح بس: الملف الحقيقي بيوصل بلاحقة hash
+ * (q3-d3c5867b.png) وال Ingres مبيعرفهاش وقت كتابة الصف. اللي بيفصل هو ملف
+ * الخريطة اللي بيتسلّم جنب الـ JSONL:
  *   { "<bank_row_id>": "<اسم الملف كما هو على القرص>" }
- * مفتاح مش موجود = مفيش شكل للصف ده. مش خطأ، ومش تخمين.
+ * مفتاح مش موجود = مفيش شكل للصف ده (بيتحجز، مش خطأ).
+ *
+ * القواعد المعتمدة:
+ *  - figure_crop.status = "unshippable" → مفيش إرفاق، والصف بيتحجز ومتحجوز
+ *    (needs_figure + figure_quarantined) والسبب بيتكتب في figure_note.
+ *  - border_clean = "not-recorded" → بيترفق، وبيتحجز (needs_figure) لحد
+ *    ما تمرير الحدود يتعمل.
+ *  - shipped + border_clean مسجّل → بيترفق، وبيبقى قابل للطبع.
  *
  * الاستخدام:
- *   node scripts/load-figure-map.mjs --jsonl rows.jsonl --map map.json --batch bio2027-L01 [--dry-run] [--load]
- *
- * بدون --load مفيش أي كتابة في قاعدة البيانات.
+ *   node scripts/load-figure-map.mjs --jsonl rows.jsonl --map map.json --batch NAME [--load]
+ * بدون --load مفيش أي كتابة.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -27,12 +33,19 @@ const has = (name) => args.includes(name);
 const jsonlPath = flag("--jsonl");
 const mapPath = flag("--map");
 const batch = flag("--batch");
-const dryRun = !has("--load");
+const doLoad = has("--load");
 
 if (!jsonlPath || !mapPath || !batch) {
   console.error("usage: --jsonl FILE --map FILE --batch NAME [--load]");
   process.exit(2);
 }
+
+const envText = fs.existsSync(".env.local") ? fs.readFileSync(".env.local", "utf8") : "";
+const envGet = (key) =>
+  (envText.match(new RegExp("^" + key + "=(.*)$", "m")) || [])[1]?.trim().replace(/^"|"$/g, "") ?? "";
+const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? envGet("NEXT_PUBLIC_SUPABASE_URL");
+const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? envGet("SUPABASE_SERVICE_ROLE_KEY");
+const BUCKET = "question-figures";
 
 const rows = fs
   .readFileSync(jsonlPath, "utf8")
@@ -43,13 +56,19 @@ const rows = fs
 const map = JSON.parse(fs.readFileSync(mapPath, "utf8"));
 const mapDir = path.dirname(path.resolve(mapPath));
 
+/** أبعاد PNG من الهيدر، عشان الصف يحمل w/h زي بقية الصور. */
+function pngSize(buf) {
+  if (buf.length < 24) return null;
+  if (buf.readUInt32BE(0) !== 0x89504e47) return null;
+  return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+}
+
 function decide(row) {
   const crop = row.figure_crop ?? {};
   const status = crop.status ?? null;
   const border = crop.border_clean ?? null;
   const mapped = map[row.bank_row_id];
 
-  // 1) الشكل نفسه مش قابل للتسليم: مفيش إرفاق، والصف بيتحجز مع السبب.
   if (status === "unshippable") {
     return {
       attach: null,
@@ -59,8 +78,6 @@ function decide(row) {
       printable: false,
     };
   }
-
-  // 2) مفيش مفتاح في الخريطة: مفيش صورة للصف، وبيتحجز زي أي صف مستني شكل.
   if (!mapped) {
     return {
       attach: null,
@@ -70,7 +87,6 @@ function decide(row) {
       printable: false,
     };
   }
-
   const file = path.resolve(mapDir, mapped);
   if (!fs.existsSync(file)) {
     return {
@@ -81,8 +97,6 @@ function decide(row) {
       printable: false,
     };
   }
-
-  // 3) الشكل اتسلّم بس تمرير الحدود لسه ماتعملش: بيترفق وبيتحجز.
   if (border === "not-recorded" || border === null) {
     return {
       attach: mapped,
@@ -92,14 +106,55 @@ function decide(row) {
       printable: false,
     };
   }
-
-  // 4) جاهز.
   return { attach: mapped, needs_figure: false, quarantined: false, note: null, printable: true };
 }
 
-const results = rows.map((row) => ({ row, verdict: decide(row) }));
+async function upload(localPath, storagePath) {
+  const body = fs.readFileSync(localPath);
+  const res = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${storagePath}`, {
+    method: "POST",
+    headers: {
+      apikey: SB_KEY,
+      Authorization: `Bearer ${SB_KEY}`,
+      "Content-Type": "image/png",
+      "x-upsert": "true",
+    },
+    body,
+  });
+  if (!res.ok) throw new Error(`upload ${storagePath}: ${res.status} ${(await res.text()).slice(0, 160)}`);
+  return pngSize(body);
+}
 
-console.log(`rows: ${results.length}  map keys: ${Object.keys(map).length}  batch: ${batch}`);
+async function updateRow(row, verdict, storagePath, size) {
+  const payload = {
+    needs_figure: verdict.needs_figure,
+    figure_quarantined: verdict.quarantined,
+    figure_note: verdict.note,
+    figures: verdict.attach
+      ? [{ path: storagePath, page: row.figure_crop?.page ?? null, w: size?.w ?? null, h: size?.h ?? null }]
+      : null,
+  };
+  const res = await fetch(
+    `${SB_URL}/rest/v1/question_bank?bank_row_id=eq.${encodeURIComponent(row.bank_row_id)}`,
+    {
+      method: "PATCH",
+      headers: {
+        apikey: SB_KEY,
+        Authorization: `Bearer ${SB_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation",
+      },
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res.ok) throw new Error(`update ${row.bank_row_id}: ${res.status} ${(await res.text()).slice(0, 160)}`);
+  const out = await res.json();
+  if (!Array.isArray(out) || out.length !== 1) throw new Error(`update ${row.bank_row_id}: matched ${out.length ?? 0} rows`);
+  return out[0];
+}
+
+const results = rows.map((row) => ({ row, verdict: decide(row) }));
+console.log(`rows: ${results.length}  map keys: ${Object.keys(map).length}  batch: ${batch}  mode: ${doLoad ? "LOAD" : "dry-run"}`);
 for (const { row, verdict } of results) {
   console.log(
     [
@@ -108,16 +163,40 @@ for (const { row, verdict } of results) {
       `needs_figure=${verdict.needs_figure}`,
       `quarantined=${verdict.quarantined}`,
       `printable=${verdict.printable}`,
-      verdict.note ? `note: ${verdict.note.slice(0, 70)}` : "",
+      verdict.note ? `note: ${verdict.note.slice(0, 60)}` : "",
     ].join(" | ")
   );
 }
-
 const printable = results.filter((r) => r.verdict.printable).length;
 console.log(`printable after load: ${printable} of ${results.length}`);
 
-if (dryRun) {
+if (!doLoad) {
   console.log("DRY RUN: nothing written.");
   process.exit(0);
 }
-console.log("--load given; upload and DB write are the next step (not implemented in this dry-run version).");
+
+let ok = 0;
+const failures = [];
+for (const { row, verdict } of results) {
+  try {
+    let storagePath = null;
+    let size = null;
+    if (verdict.attach) {
+      storagePath = `${batch}/${path.basename(verdict.attach)}`;
+      size = await upload(path.resolve(mapDir, verdict.attach), storagePath);
+    }
+    const updated = await updateRow(row, verdict, storagePath, size);
+    ok += 1;
+    console.log(
+      `WROTE ${row.bank_row_id} figures=${JSON.stringify(updated.figures)} needs_figure=${updated.needs_figure} quarantined=${updated.figure_quarantined}`
+    );
+  } catch (error) {
+    failures.push({ id: row.bank_row_id, error: String(error).slice(0, 200) });
+    console.error("FAIL", row.bank_row_id, String(error).slice(0, 200));
+  }
+}
+console.log(`written: ${ok}  failed: ${failures.length}`);
+if (failures.length > 0) {
+  fs.writeFileSync("/tmp/figure-load-failures.json", JSON.stringify(failures, null, 1));
+  process.exit(1);
+}
