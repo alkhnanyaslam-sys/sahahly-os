@@ -32,7 +32,12 @@ export function bidiText(text: string): ReactNode {
   while ((match = CANDIDATE.exec(text)) !== null) {
     const raw = match[0];
     const core = raw.replace(/\s+$/, "");
-    if (!/\p{Script=Latin}/u.test(core)) continue;
+    // مقطع زي «2/3» أو «3×10» مفيهوش حرف لاتيني، بس هو معادلة برضه: في سياق
+    // عربي بيتعرض معكوس («2/3» تطلع «3/2»)، وده خيار إجابة غلط في ورقة امتحان.
+    // الأرقام لوحدها من غير علامة حسابية بتتساب زي ما هي عشان الأرقام العادية
+    // في الكلام ماتتغيّرش.
+    const looksLikeFormula = /\p{Script=Latin}/u.test(core) || /[0-9]\s*[\/+\-=×÷^*·.]\s*[0-9]/.test(core);
+    if (!looksLikeFormula) continue;
     const start = match.index;
     if (start > last) parts.push(text.slice(last, start));
     parts.push(
