@@ -32,6 +32,20 @@ export interface VerifyResult {
   solver_answer: string;
 }
 
+/**
+ * سؤال صح/خطأ: إجابته حالتين بس، فموافقة الفاحص عليه معناها حظ بنسبة ٥٠٪
+ * مش فحص. في اختبار الاتفاق الكاذب (scripts/bench/verifier-false-agreement.ts)
+ * الفاحص رفض ٥ من ٦ إجابات غلط، والوحيد اللي وافق عليه كان سؤال صح/خطأ —
+ * وهو نفس النوع اللي غلط فيه قبل كده على ورقة علم النفس. عشان كده الأسئلة
+ * دي بتترجع «متحققش» بدل «متحقق»، لحد ما يبقى فيه فحص بيشتغل عليها فعلًا.
+ */
+export function isBinaryQuestion(question: VerifiableQuestion): boolean {
+  const bare = question.answer.replace(/[.\s"«»]/g, "").trim();
+  if (/^(صح|خطأ|خطا|صواب|true|false|نعم|لا)$/.test(bare)) return true;
+  const text = question.text.replace(/\s+/g, " ");
+  return /صح.*(أو|ام|أم).*خطأ/.test(text) || (/ضع علامة/.test(text) && /(صح|خطأ)/.test(text));
+}
+
 export interface VerifiableQuestion {
   text: string;
   answer: string;
@@ -99,6 +113,10 @@ export async function verifyQuestionSemantically(
 
   if (!question.text.trim() || !question.answer.trim()) {
     return unverifiable("السؤال أو إجابته فاضية، مفيش حاجة تتحقق.");
+  }
+
+  if (isBinaryQuestion(question)) {
+    return unverifiable("سؤال صح/خطأ: الفحص المستقل مش بيقدر يفرّق فيه، فراجعه بنفسك.");
   }
 
   const prompt = [
