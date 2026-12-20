@@ -113,8 +113,13 @@ export async function POST(request: Request) {
     const { data: urls } = await admin.storage
       .from("question-figures")
       .createSignedUrls([...paths], 3600);
+    const storageBase = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}/storage/v1`;
     for (const item of urls ?? []) {
-      if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl);
+      // supabase-js بيرجّع signedURL (بحروف كبيرة) ومسار نسبي، مش رابط كامل.
+      const raw = (item as { signedURL?: string; signedUrl?: string }).signedURL ?? item.signedUrl;
+      if (item.path && raw) {
+        signed.set(item.path, raw.startsWith("http") ? raw : `${storageBase}${raw}`);
+      }
     }
   }
   const figuresOf = (row: BankQuestion) => {

@@ -99,14 +99,25 @@ const result = await evaluate(`(() => {
   const labelOf = (needle) => [...document.querySelectorAll('label')].find(l => (l.textContent || '').includes(needle));
   const subjectSelect = document.querySelector('select');
   setV(subjectSelect, 'الفيزياء');
+  const lesson = document.querySelector('input[placeholder*="مفاتيح الدروس"]') || labelOf('الدرس').querySelector('input');
+  setV(lesson, 'الوحدة الأولى/التيار الكهربى وقانون أوم');
   const count = labelOf('عدد الأسئلة').querySelector('input'); setV(count, '10');
   const marks = labelOf('الدرجة الكلية').querySelector('input'); setV(marks, '10');
+  const figBox = [...document.querySelectorAll('input[type=checkbox]')].find(c => (c.closest('label')?.textContent || '').includes('اسمح بأسئلة فيها شكل'));
+  if (figBox && !figBox.checked) figBox.click();
   return { subject: subjectSelect.value, count: count.value, marks: marks.value };
 })()`);
 console.log("form set:", JSON.stringify(result));
 await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(x => /اعمل الورقة|ابن|ورقة/.test(x.textContent || '')); if (!b) return 'no button'; b.click(); return b.textContent.trim(); })()`).then((v) => console.log("clicked:", v));
 await sleep(3000);
 await waitFor("document.body.innerText.includes('درجة')", "paper rows");
+// الصور لازم تكون اتحمّلت قبل الطباعة، وإلا الورقة تطبع من غير الشكل.
+for (let i = 0; i < 40; i++) {
+  const pending = await evaluate("[...document.images].filter(im => !im.complete || im.naturalWidth === 0).length").catch(() => 0);
+  if (pending === 0) break;
+  await sleep(250);
+}
+console.log("images loaded:", await evaluate("[...document.images].map(im => im.naturalWidth + 'x' + im.naturalHeight).join(',')"));
 const summary = await evaluate(`(() => {
   const t = document.body.innerText;
   const qs = [...document.querySelectorAll('[class*=border]')].length;
@@ -114,9 +125,9 @@ const summary = await evaluate(`(() => {
 })()`);
 console.log("page:", JSON.stringify(summary).slice(0, 700));
 
-fs.writeFileSync("/downloads/paper-physics.png", Buffer.from((await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true })).data, "base64"));
+fs.writeFileSync("/downloads/paper-figure.png", Buffer.from((await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true })).data, "base64"));
 const pdf = await send("Page.printToPDF", { printBackground: true, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.25, marginBottom: 0.25, marginLeft: 0.3, marginRight: 0.3 });
-fs.writeFileSync("/downloads/paper-physics.pdf", Buffer.from(pdf.data, "base64"));
+fs.writeFileSync("/downloads/paper-figure.pdf", Buffer.from(pdf.data, "base64"));
 console.log("saved png+pdf");
 ws.close();
 chrome.kill();

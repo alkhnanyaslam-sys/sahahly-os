@@ -127,22 +127,34 @@ export function selectPaper(
     unique.push(row);
   }
 
-  const picked: BankQuestion[] = [];
-  let marks = 0;
+  // اختيار الأسئلة: بنجرّب استراتيجيتين وناخد الأحسن، عشان الحجز اللي بيحمي
+  // عدد الأسئلة ميقفلش الورقة لما البنك كله درجاته أعلى من المتوسط.
+  //  - "reserve": بترفض الصف اللي بيسدّ الطريق على الأسئلة الباقية (10 أسئلة
+  //    بـ10 درجات من صفوف درجة ودرجتين).
+  //  - "plain": بتاخد بأي ترتيب لحد الدرجة الكلية (لما الحجز مستحيل أصلًا).
+  const pick = (reserve: boolean) => {
+    const chosen: BankQuestion[] = [];
+    let total = 0;
+    for (const row of unique) {
+      if (chosen.length >= request.count && total >= request.totalMarks) break;
+      const rowMarks = row.marks ?? 1;
+      if (total + rowMarks > request.totalMarks && chosen.length > 0) continue;
+      if (reserve && chosen.length > 0) {
+        const remainingQuestions = request.count - chosen.length - 1;
+        if (total + rowMarks + remainingQuestions > request.totalMarks) continue;
+      }
+      chosen.push(row);
+      total += rowMarks;
+    }
+    return { chosen, total };
+  };
 
-  for (const row of unique) {
-    if (picked.length >= request.count && marks >= request.totalMarks) break;
-    const rowMarks = row.marks ?? 1;
-    // منسمحش بتجاوز الدرجة الكلية: سؤال زيادة معناها ورقة بدرجة غلط.
-    if (marks + rowMarks > request.totalMarks && picked.length > 0) continue;
-    // وكل سؤال متبقّي لازم يلاقي درجة واحدة على الأقل، وإلا الورقة بتخلص
-    // درجاتها قبل عددها: طلب 10 أسئلة بـ10 درجات كان بيرجع 9 لأن سؤال
-    // درجتين اتاخد في الأول. بنرفض الصف اللي بيسدّ الطريق على الباقي.
-    const remainingQuestions = request.count - picked.length - 1;
-    if (marks + rowMarks + remainingQuestions > request.totalMarks && picked.length > 0) continue;
-    picked.push(row);
-    marks += rowMarks;
-  }
+  const reserving = pick(true);
+  const plain = pick(false);
+  const better =
+    reserving.chosen.length >= plain.chosen.length ? reserving : plain;
+  const picked = better.chosen;
+  let marks = better.total;
 
   const missingQuestions = Math.max(0, request.count - picked.length);
   const missingMarks = Math.max(0, request.totalMarks - marks);

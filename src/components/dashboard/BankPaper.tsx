@@ -289,7 +289,7 @@ export default function BankPaper() {
       </section>
 
       {shortfall && (
-        <section className="card space-y-2 p-5 text-sm" style={{ color: PRINT_TOKENS.body }}>
+        <section className="card no-print space-y-2 p-5 text-sm" style={{ color: PRINT_TOKENS.body }}>
           <p className="font-semibold">البنك مش كفاية للطلب ده</p>
           <p>{shortfall.message}</p>
           <p className="text-slate-500">
@@ -317,15 +317,6 @@ export default function BankPaper() {
                   </p>
                   <span className="shrink-0 text-xs text-slate-500">({question.marks} درجة)</span>
                 </div>
-                {Array.isArray(question.options) && question.options.length > 0 && (
-                  <ul className="grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
-                    {(question.options as unknown[]).map((option, optionIndex) => (
-                      <li key={optionIndex}>
-                        {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}) {String(option)}
-                      </li>
-                    ))}
-                  </ul>
-                )}
                 {Array.isArray(question.figures) && question.figures.length > 0 && (
                   <div className="space-y-1 pr-6">
                     {question.figures.map((figure, figureIndex) => (
@@ -339,6 +330,15 @@ export default function BankPaper() {
                       />
                     ))}
                   </div>
+                )}
+                {Array.isArray(question.options) && question.options.length > 0 && (
+                  <ul className="grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
+                    {(question.options as unknown[]).map((option, optionIndex) => (
+                      <li key={optionIndex}>
+                        {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}) {String(option)}
+                      </li>
+                    ))}
+                  </ul>
                 )}
                 {question.has_figure && (!question.figures || question.figures.length === 0) && (
                   <p className="pr-6 text-xs" style={{ color: PRINT_TOKENS.danger }}>
