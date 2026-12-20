@@ -284,3 +284,29 @@ holds the answer. Applied by the row's own status:
 Tonight that moved 97 المرجع أحياء rows from `book_key` to `model_draft` (96
 `derived` plus one `no_keyed_entry`) and 2 maths `parts` rows the other way.
 Bank totals after: `book_key` 6,939 / `model_draft` 367 / `none` 185.
+
+## Load record: chemistry ch2, four rows recovered (20 Dec, 22:43)
+
+Chemistry was 426 of the 430 rows built for ch2. The four missing rows:
+
+- `chemistry-emtehan:ch2:L3:q18` - from `TRANCHE-03a`, held (`answer_cell_disagrees_with_chemistry`)
+- `chemistry-emtehan:ch2:L3:q23` - from `TRANCHE-03b2`, loadable, index 3
+- `chemistry-emtehan:ch2:L3:q28` - from `TRANCHE-03b2`, loadable, index 3
+- `chemistry-emtehan:ch2:L3:q31` - from `TRANCHE-03b2`, held (`option_underspecified`)
+
+**Why they went missing:** the 20:15 load took the nine files that had just
+arrived and did not re-check the two files that had loaded earlier and lost
+four. A load that trusts its own previous load is how 124 maths rows sat outside
+a table while the subject showed three questions.
+
+After the backfill: ch2 430 of 430, chemistry 961 = 971 minus the 10 essays that
+were deliberately not loaded.
+
+## `model_answer` was the quiet half of the printable rule
+
+373 rows across six subjects carried a `correct_index` and no `model_answer`, so
+they were in the table and could not print. Filling it from the option at the
+index moved the printable count: biology 342 -> 493, maths 127 -> 253, geology
+82 -> 116, chemistry +2, physics +3, Spanish +1. Bank printable 6,278.
+
+The rule that found it: a row that cannot print is a row that was not loaded.
