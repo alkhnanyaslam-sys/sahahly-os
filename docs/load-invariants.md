@@ -356,3 +356,13 @@ Adding a status value means touching every place that enumerates printable statu
 - `src/app/api/teacher/bank/paper/route.ts:424`
 
 The failure mode of missing one is rows disappearing from a surface, which is worse than two kinds of answer sharing a label. So the change needs a test that asserts every one of the ten accepts the new value before the value is written to any row.
+
+## Every load file declares its index base (23:05, 20 Dec)
+
+Two files arrived tonight with two index bases, both plausible and both silent: the chemistry tranche 22 file is **0-based** (`answer_index: 3` with label د, the fourth option) and the ministry file is **1-based** (`answer_opt_index: 2` with key B). Read either one as the other and every answer lands one option short - the row still has an answer, still prints, and is wrong.
+
+The chemistry file was read as 1-based on the first pass and all three rows were written one option short. The label caught it: د must be the fourth option, and py:12's Kc recomputes to 49.56, which is the file's ب. A label check is a good confirmation and a poor sole defence, because it only works when the file carries labels beside its indexes.
+
+**Requirement:** every load file declares `"index_base": 0` or `1`, on each row or at the file level, and a loader that finds no base **refuses the file**. `scripts/load-assert.py` enforces it: no base exits 4, a base that makes a label disagree with its index exits 5 and prints the rows, and a file that mixes bases exits 4.
+
+**What the check found on the first run, beyond the file I was loading:** the 1236-row ministry file, at its own 1-based base, has exactly one row where the letter and the index disagree - `moe-2023-answers-obj-model1:p35:q25`, key letter ج with `answer_opt_index` 4. One of the two is wrong and the row is currently in the bank on its letter. It is the only such row in 1236, which is what a check looks like when the file is otherwise sound.

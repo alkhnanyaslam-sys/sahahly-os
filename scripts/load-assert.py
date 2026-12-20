@@ -23,6 +23,9 @@ import urllib.error
 import urllib.request
 
 
+LETTERS = ["أ", "ب", "ج", "د"]
+
+
 def env_value(key):
     for path in ("/tmp/sahahly/.env.local", os.path.join(os.getcwd(), ".env.local")):
         if not os.path.exists(path):
@@ -56,8 +59,9 @@ def hash_of(row):
     """
     if row.get("question_hash"):
         return row["question_hash"]
-    stem = (row.get("question") or row.get("stem") or "").strip()
-    opts = row.get("options")
+    stem = (row.get("question") or row.get("stem") or row.get("stem_ar")
+            or row.get("question_ar") or "").strip()
+    opts = row.get("options") or row.get("options_ar") or row.get("options_printed")
     if isinstance(opts, dict):
         opts = [opts[k] for k in ("أ", "ب", "ج", "د") if k in opts]
     if isinstance(opts, list) and opts:
@@ -69,11 +73,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", action="append", required=True)
     ap.add_argument("--expect", type=int, default=None, help="rows the file is expected to deliver")
+    ap.add_argument("--index-base", type=int, choices=(0, 1), default=None,
+                    help="0 or 1: the base of every *_index field in this file. Required unless each row carries index_base.")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
 
     delivered = {}
     collisions = {}
+    label_bad = []
+    base_seen = set()
     for path in args.file:
         for line in open(path):
             line = line.strip()
@@ -84,8 +92,35 @@ def main():
             if not rid:
                 continue
             delivered[rid] = path
+            base = args.index_base if args.index_base is not None else row.get("index_base")
+            if base is None:
+                print("REFUSED: %s has no index base. Every load file declares \"index_base\": 0 or 1"
+                      " (or pass --index-base), because two files with two bases both look plausible and"
+                      " both fail silently: the chemistry tranche 22 file was 0-based and the ministry file"
+                      " is 1-based, and reading one as the other writes every answer one option short."
+                      % path)
+                return 4
+            base = int(base)
+            base_seen.add(base)
+            for lf, xf in (("answer_label", "answer_index"), ("key_letter", "answer_opt_index"),
+                           ("printed_answer_label", "printed_answer_index")):
+                lab, idx = row.get(lf), row.get(xf)
+                if lab is None or idx is None:
+                    continue
+                if lab in LETTERS and int(idx) - base != LETTERS.index(lab):
+                    label_bad.append((rid, lf, lab, xf, idx, base))
             h = hash_of(row)
             collisions.setdefault(h, []).append(rid)
+
+    if label_bad:
+        print("LABEL DISAGREES WITH INDEX under the declared base - these rows would print the wrong option:")
+        for rid, lf, lab, xf, idx, base in label_bad[:20]:
+            print("  %s  %s=%s but %s=%s at index_base %d" % (rid, lf, lab, xf, idx, base))
+        print("Nothing written. Fix the file or its index_base.")
+        return 5
+    if len(base_seen) > 1:
+        print("REFUSED: the file mixes index bases %s." % sorted(base_seen))
+        return 4
 
     dups = {h: ids for h, ids in collisions.items() if len(ids) > 1}
     if dups:
