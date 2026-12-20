@@ -299,3 +299,9 @@ Three times in one night, in three different fields, a plausible number pointed 
 Page 11 of the emtehan book prints seven numerals - 11 to 17 - and the bank holds seven rows on that page: q11p1, q11p2, q12, q13, q14, q16, q17. **Item 11 is split into two rows and printed 15 has no row at all.** Seven numerals, seven rows, one question missing, and the page reads as complete to anyone comparing counts.
 
 **Two numbers agreeing is not evidence that they describe the same thing.** It is evidence that they are equal, for whatever reason they happen to be equal - and tonight that reason was a split row standing in for a missing one.
+
+## A detector's silence is not a page's silence (06:50, 21 Dec)
+
+A red-tuned numeral detector reported "no numerals" on pages printed in blue, and that negative was read as "this page cannot be checked". Both readings were wrong in the same direction: the page had numerals, and the check was possible all along.
+
+**An instrument that finds nothing has reported on itself, not on the document.** When a negative decides whether a check can run, the next question is what the instrument was looking for, and the answer has to come from the page rather than from the tool.
