@@ -15,11 +15,42 @@ TSX = os.path.join(REPO, "node_modules", ".bin", "tsx")
 GATE = os.path.join(REPO, "scripts", "bench", "load-gate.ts")
 
 
+def _normalise(path: str) -> str:
+    """Feed the gate the bank's column names.
+
+    Ingest files carry `requires_figure`; the gate reads `needs_figure`. A file
+    that spells it the other way passes the gate silently - the same shape as
+    every other mapping defect found tonight. Rows are copied with the alias
+    added and nothing else touched.
+    """
+    import json, tempfile
+    out, changed = [], False
+    for line in open(path, encoding="utf-8"):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            out.append(line.rstrip("\n"))
+            continue
+        if "needs_figure" not in row and "requires_figure" in row:
+            row["needs_figure"] = row["requires_figure"]
+            changed = True
+        out.append(json.dumps(row, ensure_ascii=False))
+    if not changed:
+        return path
+    fd, tmp = tempfile.mkstemp(suffix=".jsonl")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(out) + "\n")
+    return tmp
+
+
 def run(path: str) -> int:
     if not os.path.exists(TSX):
         print("gate: tsx is not installed; run `pnpm add -D tsx`", file=sys.stderr)
         return 2
     holds = os.path.splitext(path)[0] + ".holds.jsonl"
+    path = _normalise(path)
     proc = subprocess.run([TSX, GATE, path, "--out", holds],
                           cwd=REPO, capture_output=True, text=True)
     sys.stdout.write(proc.stdout)
