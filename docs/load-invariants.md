@@ -237,3 +237,13 @@ Loaders must write `jsonb_build_array(...)`, and any check on figures should ass
 The catch came from the count not moving when the hold lifted: **the printable number was the only instrument that disagreed**, and only because the two rows it should have added did not appear. Same lesson as the letter/index conflict above - a count measures the question it asks.
 
 **Rule: on a key-defective row, never write `correct_index` or `model_answer` from the printed key.** Write them from the option the row's own answer text names, and leave `key_letter` alone unless the key itself was re-read on a page. When a ministry index is applied at all, it is `index - 1` (the column is 1-based) and it is applied only to rows where the key and our answer are the same option.
+
+## When a note and the fields disagree, the note wins (05:45, 21 Dec)
+
+The note is written after the read, by whoever did the reading. The fields are what a later process derived from it, and a later process can take an older ruling, or take the wrong half of a note that contains two.
+
+**So: if a note contains two rulings, the later one governs. If a note contradicts the fields, read the note.**
+
+Twice tonight the note was right and the data had the older ruling. `gem-english-2027:U6:P3:adwaa:q13` carried a 02:30 line that moved the index to 1 and a later line ruling that the key's word «All of these» was right and the answer moved to d; the row marked b. `moe-2023-answers-obj-model1:p19:q36` carried a revert that withdrew its key-defect accusation and returned it to verified, while `check_status` still said `verified_key_defective` and the answer text was still option 2's.
+
+**And the corollary for accusations: a defect label is a claim about someone else's book.** A style preference dressed as an error - a hyphen where the book prints both forms - costs more than the row is worth. Withdrawn on the owner's call at 05:45, and the row prints our answer with no accusation attached.
