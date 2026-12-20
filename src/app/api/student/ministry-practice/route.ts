@@ -66,7 +66,7 @@ export async function GET(request: Request) {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("question_bank")
-    .select("id, subject, question, options, stage, year, figures")
+    .select("id, subject, question, options, options_latex, stage, year, figures")
     .eq("subject", parsed.data.subject)
     // نفس حكم باقي مسارات الطالب: الحالة اللي مش من التلاتة المسموحة مالهاش
     // مكان هنا كمان، وإلا صف موقوف أو من غير إجابة كان هيوصل للطالب من الباب ده.
@@ -127,6 +127,9 @@ export async function GET(request: Request) {
       id: row.id,
       question: row.question,
       options: optionsOf(row.options),
+      // النسخة الرياضية للاختيارات: السطح اللي بيرسم الاختيار لازم يقراها،
+      // وإلا اختيار فيه ^ أو × بيتطبع بعلامات LaTeX الخام للطالب.
+      options_latex: optionsOf((row as unknown as { options_latex?: unknown }).options_latex),
       stage: row.stage,
       year: row.year,
       figures,

@@ -3,11 +3,14 @@
 import { useState } from "react";
 import { CheckCircle2, Loader2, PenLine, TriangleAlert } from "lucide-react";
 import { toArabicDigits } from "@/lib/utils";
+import { MathText } from "@/lib/latex";
 
 interface PracticeQuestion {
   id: string;
   question: string;
   options: string[];
+  /** النسخة الرياضية لكل اختيار بنفس الترتيب؛ الفاضي معناه اعرض النص الخام. */
+  options_latex?: string[];
   stage: string | null;
   year: number | null;
   /** أشكال السؤال كروابط موقّعة مؤقتة - الشكل جزء من السؤال، مش زينة. */
@@ -172,7 +175,12 @@ export default function MinistryPracticeClient({
               {current.options.map((option, position) => (
                 <li key={position}>
                   <span className="font-bold text-ink-muted">{toArabicDigits(position + 1)}. </span>
-                  {option}
+                  {(() => {
+                    const latex = current.options_latex?.[position];
+                    return typeof latex === "string" && latex.trim()
+                      ? <MathText text={latex} />
+                      : option;
+                  })()}
                 </li>
               ))}
             </ol>
