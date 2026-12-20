@@ -56,7 +56,16 @@ export async function GET() {
     .eq("user_id", student.userId)
     .lte("last_seen_at", new Date().toISOString());
 
-  return Response.json({ ok: true, due: count ?? 0, questions: data ?? [] });
+  // سؤال مكتوب بلا نقاط تصحيح مالوش كارت مراجعة: الطالب بيكتب إجابة، يشوف
+  // الإجابة، ومايلاقيش حاجة يقيّم بيها نفسه ولا طريقة يخلّص بيها الكارت.
+  // (scoring_points فاضي في البنك كله دلوقتي، فده بيشيل الأسئلة المكتوبة من
+  // قائمة المراجعة لحد ما النقاط تتكتب - وهو أحسن من كارت مسدود.)
+  const questions = ((data ?? []) as { format?: string | null; scoring_points?: unknown }[]).filter(
+    (row) =>
+      (row.format ?? "mcq") === "mcq" ||
+      (Array.isArray(row.scoring_points) && row.scoring_points.length > 0)
+  );
+  return Response.json({ ok: true, due: count ?? 0, questions });
 }
 
 /** إجابة على سؤال مراجعة: تُصحّح على السيرفر، ثم يُحدَّد موعدها القادم. */

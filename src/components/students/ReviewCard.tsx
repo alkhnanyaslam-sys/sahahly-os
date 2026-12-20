@@ -198,6 +198,8 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                   >
                     {question?.model_answer}
                   </p>
+{points.length > 0 ? (
+                  <>
                   <p className="mt-3 text-xs font-bold text-ink">علّم النقاط اللي إجابتك غطتها</p>
                   <ul className="mt-2 space-y-1.5">
                     {points.map((point, index) => {
@@ -235,6 +237,8 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                       احفظ تقييمي
                     </button>
                   ) : null}
+                  </>
+                ) : null}
                 </div>
               )}
 

@@ -301,6 +301,9 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             // بيدّي ورقة مش بتاعتنا سلطة مش بتاعتها.
             const officialAnswer = r.answer_status === "official";
             const answerLabel = officialAnswer ? "نموذج الإجابة" : "الإجابة المرجّحة";
+            // مفيش نقاط تصحيح مسجّلة = مفيش تقييم ذاتي. من غير الشرط ده الطالب
+            // بيشوف عنوان «علّم النقاط» وتحته لستة فاضية وزر بيحفظ صفر.
+            const hasPoints = (r.scoring_points ?? []).length > 0;
             return (
               <motion.li
                 key={q.id}
@@ -336,6 +339,8 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                       {r.model_answer}
                     </p>
 
+{hasPoints ? (
+                    <>
                     <p className="mt-3 text-xs font-bold text-ink">
                       علّم النقاط اللي إجابتك غطتها، نقطة نقطة
                     </p>
@@ -373,6 +378,8 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                     >
                       {savedMarks[String(q.id)] ? "تقييمك اتحفظ" : "احفظ تقييمي"}
                     </button>
+                    </>
+                  ) : null}
                     <button
                       type="button"
                       onClick={() => void saveSelfMark(q.id, (r.scoring_points ?? []).length, true)}
