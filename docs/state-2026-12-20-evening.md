@@ -341,3 +341,19 @@ The rule that found it: a row that cannot print is a row that was not loaded.
 **Figure rows with no `source_book`: 122, of which 121 are `moe-2023-answers-obj-model1`.** One agent owns the whole set.
 
 **Single-`key_page` batches: 26.** Chemistry and biology ones are consistent with one grid page answering a block. The two that are not obviously grids are `moe+merged-chem` (44 rows, 23 printed pages, key_page 54) and `moe+merged-physics` (39 rows, 22 printed pages, key_page 69); each needs a page read before the field is relied on.
+
+## 21:17 — ministry provenance mapped, essays load, multi-answer cells carried
+
+**Ministry reload `d59b8bb7` verified against `a714f6c6` field by field:** 1,233 ids in both, none added or removed, exactly two rows touched (`p15:q29`, `p15:q31`) with exactly `note`, `merged_from` and `alternates` moved. Old note kept in `text_before_repair`. Printable ministry unchanged at 1,047.
+
+**Ministry provenance now maps onto the bank's columns.** `key_file` from `source_key_file`, a new `source_paper_url` column, and `source_book` set where null. **Bookless figure rows 122 -> 0.** The 122 were a mapping artefact: the ministry schema has no `source_book`, and a fully sourced row looked bookless.
+
+**`key_page` convention:** `moe+merged-physics` normalised 69 -> 68 (39 rows); the chemistry merged batch is already printed-page 54 (44 rows) and left alone. One 46-row grid per ministry paper is the normal shape, not an anomaly.
+
+**Essays load and print.** Short-answer shape: `answer_status: published_third_party` + `check_status: open_answer`, empty options, null `correct_index`, `model_answer` set, `answer_origin` book_key. Chemistry now holds 29 short-answer rows (18 pre-existing + 11 tonight across tranches 14b, 15, 16). `key_page_note` on the repeated-badge rows survives in `key_note`.
+
+**Multi-answer cells: `key_cell_text` added.** Text column carrying the printed ministry cell (`ALL`, `B,C`); `correct_index` stays a single integer. **The bank holds five such rows, not seven** — `p19:q23`, `p20:q23`, `p21:q23` (all) and `p20:q24`, `p21:q24` (B-C). All five keep `key_multi` true and stay outside the printable set.
+
+**التفوق figures batch 1: 16 of 16 uploaded, 16 rows printable.** `figure_description` corrected on q17 from six shapes to four (the worklist overcounted; the page has four), q06/q18 marked as option-artwork figures, q22 marked as no-numerals, q09's arrowhead-at-edge noted as a near-miss.
+
+**Bank 7,712 rows, 6,466 printable.**
