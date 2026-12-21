@@ -130,25 +130,7 @@ const FIGURE_WORDS = [
   "figure (", "fig.", "fig (", "the graph", "graph below", "graph above",
   "diagram below", "diagram above", "shown below", "shown above", "figure below",
   "figure above",
-  // الخرم اللي كان بيعدّي أسئلة بلا رسمها: الصيغ دي مش في القايمة فوق، فصف
-  // بيقول «الجدول الآتي» أو «From the following scheme» كان بيتطبع بلا جدوله.
-  // ٣٧ صف ظاهر للطالب اتلقوا بالطريقة دي (٢٢/١٢). الهمزة والتاء المربوطة
-  // مكتوبين بالشكلين لأن نص الكتب مش موحّد.
-  "الجدول الآتي", "الجدول الاتي", "الجدول التالى", "الجدول الموضح",
-  "الجدول المجاور", "الجدول أدناه", "الجدول أعلاه", "هذا الجدول", "هذه الجدول",
-  "من الجدول", "في الجدول", "بالجدول", "المخطط", "الخريطة", "خريطة",
-  "following scheme", "following diagram", "following table", "following graph",
-  "table below", "table above", "scheme below", "scheme above",
-  "diagramme suivant", "schéma suivant", "diagramme ci",
 ];
-
-/**
- * «الجدول الدوري» اسم جدول مندليف، مش رسم. من غير الاستثناء ده، «في الجدول»
- * و«من الجدول» اللي فوق كانوا هيحبسوا كل سؤال كيمياء بيقول «عناصر الفئة d في
- * الجدول الدوري». بنشيل الاسم من النص قبل الاختبار، فالاختبار يفضل على إشارة
- * للرسم بس.
- */
-const NOT_A_FIGURE = ["الجدول الدوري", "الجدول الدورى"];
 
 /**
  * «الشكل (1)» و«والشكل (٢)»: الشكل برقم قوسين. القايمة اللي فوق فيها «في الشكل»
@@ -175,10 +157,8 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
   // شبكة أمان للنص: لو السؤال نفسه بيشاور على شكل أو جدول أو خريطة ومفيش صورة
   // مرفوعة، ميتطبعش حتى لو علامة has_figure ناقصة. العلامة جاية من مسار
   // الاستخراج، ومسار الاستخراج بيغلط؛ النص مش بيغلط.
-  let textForFigures = row.question ?? "";
-  for (const word of NOT_A_FIGURE) textForFigures = textForFigures.split(word).join(" ");
-  const namesAFigure = FIGURE_WORDS.some((word) => textForFigures.includes(word))
-    || FIGURE_NUMBERED.test(textForFigures);
+  const namesAFigure = FIGURE_WORDS.some((word) => (row.question ?? "").includes(word))
+    || FIGURE_NUMBERED.test(row.question ?? "");
   if (namesAFigure && figureCount === 0) {
     return { ok: false, reason: "السؤال بيشاور على شكل ومفيش شكل مقصوص مرفوع معاه" };
   }
