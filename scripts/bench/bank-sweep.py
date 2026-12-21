@@ -164,6 +164,27 @@ def c3_letter(row):
     return None
 
 
+FIG_SQL = """
+select q.id, q.subject, f->>'path' as path
+from question_bank q, jsonb_array_elements(q.figures) f
+where q.figures is not null
+  and jsonb_typeof(q.figures) = 'array'
+  and coalesce(f->>'path','') <> ''
+  and not exists (
+    select 1 from storage.objects o
+    where o.bucket_id = 'question-figures' and o.name = f->>'path'
+  )
+order by q.subject, q.id
+"""
+
+
+def c4_figures():
+    """كل مسار شكل لازم يفتح على أوبجكت موجود. صف بيفضى على لا شيء = صورة مش
+    موجودة، والمدرّس بيطبع سؤال بشكله ناقص."""
+    rows = sql(FIG_SQL)
+    return [("C4", r["id"], r.get("subject"), f"مسار الشكل مش موجود في البكت: {r['path']}") for r in rows]
+
+
 def main():
     limit = None
     since = None
@@ -192,6 +213,8 @@ def main():
                 findings.append((f[0], r["id"], r.get("subject"), f[1]))
         if since:
             new_rows += 1
+    for f in c4_figures():
+        findings.append(f)
     elapsed = round(time.time() - t0, 1)
     print(f"rows swept: {len(rows)} | printable {len(printable)} | held {len(held)}" + (f" | new since {since}: {new_rows}" if since else ""))
     print(f"findings: {len(findings)}  |  wall time: {elapsed}s  |  model calls: 0")
@@ -201,6 +224,11 @@ def main():
         print(f"{f[0]} | {f[1]} | {f[2]} | {f[3]}")
     json.dump({"last_sweep": time.strftime("%Y-%m-%dT%H:%M:%S+02:00"), "rows": len(rows),
                "findings": len(findings)}, open(STATE, "w"))
+    # الفحص اللي مايقدرش يفشل هو إعادة صياغة: المسح بيرجع بكود خطأ لما يلاقي حاجة.
+    if findings:
+        print(f"\nFAIL: {len(findings)} findings")
+        sys.exit(2)
+    print("clean")
 
 
 if __name__ == "__main__":
