@@ -128,8 +128,25 @@ async function processUpload(uploadId: string): Promise<{ points: number; lines:
     return { points: 0, lines: 0 };
   }
 
-  const classification = await classifyDocument({ text: prepared.repaired });
-  const quality = await assessQuality({ text: prepared.repaired });
+  // فشل الـAI مش فشل رفع: الطالب رفع ملفه، وده حصل. التقييم اللي ما اشتغلش
+  // يروح مراجعة بشرية بسببه المكتوب، مش شاشة خطأ ومش محاولات بتخلص بالفشل.
+  let classification: Awaited<ReturnType<typeof classifyDocument>>;
+  let quality: Awaited<ReturnType<typeof assessQuality>>;
+  try {
+    classification = await classifyDocument({ text: prepared.repaired });
+    quality = await assessQuality({ text: prepared.repaired });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await db
+      .from("contest_uploads")
+      .update({
+        processing_status: "processed",
+        review_status: "needs_review",
+        classification: { ai_error: message.slice(0, 300) },
+      })
+      .eq("id", uploadId);
+    return { points: 0, lines: 0 };
+  }
   const needsHuman =
     classification.needs_human_review || quality.needs_human_review || classification.confidence < 0.6;
 
@@ -162,13 +179,26 @@ async function processUpload(uploadId: string): Promise<{ points: number; lines:
     },
     rules
   );
-  for (const line of lines) {
-    await db.rpc("contest_award_points", {
-      p_upload_id: uploadId,
-      p_event_type: line.event_type,
-      p_points: line.points,
-      p_reason: line.reason,
-    });
+  try {
+    for (const line of lines) {
+      await db.rpc("contest_award_points", {
+        p_upload_id: uploadId,
+        p_event_type: line.event_type,
+        p_points: line.points,
+        p_reason: line.reason,
+      });
+    }
+  } catch (error) {
+    // الملف مقبول بس النقاط ما اتسجلتش: يروح مراجعة، والرفع يفضل ناجح.
+    const message = error instanceof Error ? error.message : String(error);
+    await db
+      .from("contest_uploads")
+      .update({
+        review_status: "needs_review",
+        classification: { award_error: message.slice(0, 300) },
+      })
+      .eq("id", uploadId);
+    return { points: 0, lines: 0 };
   }
   return { points: totalAward(lines), lines: lines.length };
 }
