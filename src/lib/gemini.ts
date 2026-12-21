@@ -1582,6 +1582,13 @@ function systemInstructionToText(config: GenerateContentParams["config"]): strin
 interface GenerateOptions {
   feature: string;
   validate?: (text: string) => void;
+  /**
+   * سلسلة موديلات لهذا النداء بدل السلسلة العامة. بتتستخدم لما سطح معيّن
+   * يبقى موديله الأول مش متاح على المفتاح اللي شغال: المدرّس مثلًا كان كل
+   * نداء بيبلع محاولة فاشلة على 3.1 (حد معدل) قبل ما 3.5 يرد، وده 12 ثانية
+   * صمت في أول تحليل بيشوفه الطالب.
+   */
+  models?: string[];
 }
 
 /**
@@ -1647,7 +1654,7 @@ async function generateContent(
     return result;
   }
 
-  const chain = modelChain();
+  const chain = options?.models?.length ? options.models : modelChain();
   for (const model of chain) {
     try {
       const result = await callModel(model);
@@ -1862,7 +1869,22 @@ export async function coachReply(input: { prompt: string; feature?: string }): P
       config: { temperature: 0.4 },
     },
     undefined,
-    { feature: input.feature ?? "quiz-coach" }
+    {
+      feature: input.feature ?? "quiz-coach",
+      // المدرّس بيبدأ بـ3.5: على مفتاح المنصة 3.1 بيرجع «حد معدل» في كل نداء،
+      // والطالب بيقعد مستني التحليل. لو 3.5 وقع، السلسلة بتكمّل زي ما هي.
+      models: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"],
+    }
+  );
+  // قياس التكلفة الحقيقية: التوكنز اللي الطلب استهلكها فعلًا. سطر واحد في اللوج
+  // لكل نداء، عشان «الكويز بيكلّف كام» يتقاس من الاستخدام مش من تقدير.
+  const usage = response.usageMetadata;
+  console.info(
+    `[coach] usage ${JSON.stringify({
+      prompt_tokens: usage?.promptTokenCount ?? null,
+      output_tokens: usage?.candidatesTokenCount ?? null,
+      total_tokens: usage?.totalTokenCount ?? null,
+    })}`
   );
   return (response.text ?? "").trim();
 }

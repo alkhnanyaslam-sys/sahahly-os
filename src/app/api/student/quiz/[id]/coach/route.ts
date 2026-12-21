@@ -2,16 +2,28 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { coachReply } from "@/lib/gemini";
-import { coachSystemPrompt, openingInstruction, type CoachItem } from "@/lib/prompts/coach";
+import {
+  FLAG_LABELS,
+  coachSystemPrompt,
+  openingInstruction,
+  type CoachItem,
+} from "@/lib/prompts/coach";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 /**
  * المدرّس اللي بيقعد مع الطالب بعد الكويز.
  *
  * طلب صاحب المنصة (21 ديسمبر): التحليل بييجي للطالب من نفسه أول ما يفتح، وبعدها
- * بيسأل عن أي سؤال. الإجابة الصح بتتقرأ من صف البنك اللي الكويز اتولّد منه -
- * الشات مش مصدر حقيقة تاني، وممنوع يستنتج إجابة غير اللي في الصف.
+ * بيسأل عن أي سؤال. وتعديله 02:02: المدرّس بيشرح من معرفته الكاملة، إلا «إيه
+ * الإجابة الصح على السؤال ده» فبتتقرأ من الصف المخزّن وبتغلب أي رأي تاني.
+ *
+ * حاجة مهمة عن مصدر الإجابة: الإجابة مش في quiz_sessions.questions. الجلسة
+ * بتخزّن الأسئلة اللي الطالب بيشوفها بس (من غير الإجابة)، والإجابة في
+ * quiz_answer_keys. أول نسخة من المسار ده كانت بتقرأ correct_index من
+ * session.questions، يعني كل سؤال كان بيوصل للمدرّس «إجابته مش محسومة» - والغلط
+ * ده مش بيبان في الشكل، بيبان في إن المدرس بيسيب التصحيح كله.
  */
 
 const bodySchema = z.object({
@@ -23,9 +35,34 @@ interface SessionQuestion {
   id: number;
   question: string;
   options?: string[];
-  correct_index?: number | null;
   format?: string;
+}
+
+interface AnswerKeyItem {
+  id: number;
+  format?: string;
+  correct_index: number | null;
   answer_status?: string | null;
+  bank_row_id?: string | null;
+}
+
+interface BankRow {
+  id: string;
+  check_status?: string | null;
+  row_state?: string | null;
+  check_note?: string | null;
+  answer_status?: string | null;
+}
+
+/** الوسوم اللي بتتقال للطالب: عيب مؤكد، أو سؤال مش بيخدم. */
+function flagsOf(row: BankRow | undefined): string[] {
+  if (!row) return [];
+  const labels: string[] = [];
+  for (const raw of [row.check_status, row.row_state]) {
+    const label = raw ? FLAG_LABELS[raw] : undefined;
+    if (label && !labels.includes(label)) labels.push(label);
+  }
+  return labels;
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -63,19 +100,51 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (error) return Response.json({ error: "مقدرناش نقرا الكويز دلوقتي." }, { status: 500 });
   if (!session) return Response.json({ error: "الكويز ده مش موجود." }, { status: 404 });
 
+  const { data: keyRow } = await admin
+    .from("quiz_answer_keys")
+    .select("answer_key")
+    .eq("session_id", id)
+    .maybeSingle();
+
+  const keyById = new Map<number, AnswerKeyItem>();
+  for (const item of ((keyRow?.answer_key ?? []) as AnswerKeyItem[])) {
+    if (typeof item?.id === "number") keyById.set(item.id, item);
+  }
+
+  // صفوف البنك اللي الكويز اتولّد منها: منها بنقرا الوسوم وحالة الإجابة النهارده.
+  const bankIds = [...new Set(
+    [...keyById.values()].map((k) => k.bank_row_id).filter((v): v is string => typeof v === "string")
+  )];
+  const bankById = new Map<string, BankRow>();
+  if (bankIds.length > 0) {
+    const { data: rows } = await admin
+      .from("question_bank")
+      .select("id, check_status, row_state, check_note, answer_status")
+      .in("id", bankIds);
+    for (const row of ((rows ?? []) as BankRow[])) bankById.set(row.id, row);
+  }
+
   const questions = (session.questions ?? []) as SessionQuestion[];
   const answers = (session.answers ?? {}) as Record<string, number | string>;
 
-  const items: CoachItem[] = questions.map((q, index) => ({
-    id: String(q.id),
-    number: index + 1,
-    question: q.question,
-    options: Array.isArray(q.options) ? q.options : [],
-    correct_index: typeof q.correct_index === "number" ? q.correct_index : null,
-    chosen: answers[String(q.id)] ?? null,
-    format: q.format ?? "mcq",
-    answer_status: q.answer_status ?? null,
-  }));
+  const items: CoachItem[] = questions.map((q, index) => {
+    const key = keyById.get(q.id);
+    const bank = key?.bank_row_id ? bankById.get(key.bank_row_id) : undefined;
+    const note = typeof bank?.check_note === "string" ? bank.check_note.trim() : "";
+    return {
+      id: String(q.id),
+      number: index + 1,
+      question: q.question,
+      options: Array.isArray(q.options) ? q.options : [],
+      correct_index: typeof key?.correct_index === "number" ? key.correct_index : null,
+      chosen: answers[String(q.id)] ?? null,
+      format: key?.format ?? q.format ?? "mcq",
+      answer_status: key?.answer_status ?? null,
+      answer_status_now: bank?.answer_status ?? null,
+      flags: flagsOf(bank),
+      flag_note: note ? note.slice(0, 300) : null,
+    };
+  });
 
   if (items.length === 0) return Response.json({ error: "الكويز ده مفيهوش أسئلة." }, { status: 400 });
 
