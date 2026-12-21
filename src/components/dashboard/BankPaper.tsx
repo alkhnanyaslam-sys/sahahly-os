@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { bidiText } from "@/lib/bidi";
 import { latexFaithful } from "@/lib/question-bank-paper";
 import { MathText } from "@/lib/latex";
+import { lessonLabel } from "@/lib/lesson-label";
 import { SUBJECTS as CANONICAL_SUBJECTS } from "@/config/subjects";
 import { AlertCircle, FileText, Loader2, Printer } from "lucide-react";
 import { PRINT_TOKENS } from "@/config/palette";
@@ -335,7 +336,7 @@ export default function BankPaper() {
                 <option value="">كل دروس المادة</option>
                 {lessons.map((item) => (
                   <option key={item.key} value={item.key}>
-                    {item.key} ({item.count})
+                    {lessonLabel(item.key)} ({item.count})
                   </option>
                 ))}
               </select>

@@ -5,6 +5,7 @@ import { Loader2, Search } from "lucide-react";
 import { answerProvenance } from "@/lib/answer-provenance";
 import { bidiText } from "@/lib/bidi";
 import { SUBJECTS } from "@/config/subjects";
+import { lessonLabel } from "@/lib/lesson-label";
 
 interface Row {
   id: string;
@@ -204,7 +205,7 @@ export default function BankBrowser() {
                     محتاج شكل ومفيش شكل مرفوع
                   </span>
                 )}
-                {row.lesson_key && <span>{row.lesson_key}</span>}
+                {row.lesson_key && <span>{lessonLabel(row.lesson_key)}</span>}
               </div>
               <p className="leading-7">{bidiText(row.question)}</p>
               {/* ملاحظة الوزارة داخلية: بتفضل في قاعدة البيانات وبتتخفي عن المدرس، زي قرار المالك 08:50. */}
