@@ -43,7 +43,7 @@ export default async function MinistryPracticePage() {
       </header>
       {subjects.length === 0 ? (
         <p className="rounded-panel border border-line bg-surface p-4 text-sm leading-8 text-ink-soft">
-          لسه مفيش أسئلة وزارة جاهزة للتدريب المكتوب. جرّب تاني بعد شوية.
+          أسئلة الوزارة للتدريب المكتوب جاري الإضافة. القسم شغّال، والمحتوى بيزيد كل يوم.
         </p>
       ) : (
         <MinistryPracticeClient subjects={subjects} />

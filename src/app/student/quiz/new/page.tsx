@@ -206,8 +206,7 @@ export default function NewQuizPage() {
           <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
             {available.length === 0 ? (
               <p className="rounded-card border border-line bg-surface-muted px-4 py-3.5 text-sm leading-7 text-ink-soft">
-                مواد صفك لسه بتتراجع، ومفيش أسئلة جاهزة دلوقتي. جرّب تاني بعد شوية أو كلّمنا على
-                واتساب.
+                مواد صفك جاري الإضافة. بنجهّز أسئلتها وبتظهر أول ما تبقى جاهزة — مش محتاج تعمل حاجة.
               </p>
             ) : null}
 

@@ -53,7 +53,7 @@ export default function MinistryPracticeClient({
         return;
       }
       if (body.questions.length === 0) {
-        setError("المادة دي مفيهاش أسئلة وزارة للتدريب المكتوب دلوقتي.");
+        setError("أسئلة المادة دي جاري الإضافة. جرّب مادة تانية، أو ارجع لها بعد شوية.");
         return;
       }
       setQuestions(body.questions);
