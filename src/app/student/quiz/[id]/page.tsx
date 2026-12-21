@@ -28,7 +28,7 @@ interface Question {
   /** النص اللي السؤال بيتقرأ منه. null = السؤال مش بيشاور على قطعة. */
   passage?: string | null;
   /** أشكال السؤال: روابط موقّعة وقت الفتح، مش مسارات. */
-  figures?: { url: string }[];
+  figures?: { url: string; path?: string }[];
   /** السؤال بيعلن شكل ومفيش رابط اتوقّع له. */
   figure_unavailable?: boolean;
 }
@@ -98,28 +98,34 @@ function FigureBlock({
   figures,
   unavailable,
 }: {
-  figures?: { url: string }[];
+  figures?: { url: string; path?: string }[];
   unavailable?: boolean;
 }) {
   if (figures && figures.length > 0) {
     return (
       <div className="mt-3 space-y-2">
-        {figures.map((figure, index) => (
-          <a
-            key={`${index}-${figure.url.slice(-24)}`}
-            href={figure.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block"
-          >
-            <img
-              src={figure.url}
-              alt="شكل السؤال"
-              className="max-h-[70vh] w-full rounded-control border border-line bg-white object-contain"
-              style={{ objectFit: "contain" }}
-            />
-          </a>
-        ))}
+        {figures.map((figure, index) => {
+          // العارض بياخد المسار ويوقّعه من جديد، فيفتح الصورة بعرضها الطبيعي.
+          const href = figure.path
+            ? `/figure-viewer?path=${encodeURIComponent(figure.path)}`
+            : figure.url;
+          return (
+            <a
+              key={`${index}-${figure.url.slice(-24)}`}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block"
+            >
+              <img
+                src={figure.url}
+                alt="شكل السؤال"
+                className="max-h-[70vh] w-full rounded-control border border-line bg-white object-contain"
+                style={{ objectFit: "contain" }}
+              />
+            </a>
+          );
+        })}
       </div>
     );
   }

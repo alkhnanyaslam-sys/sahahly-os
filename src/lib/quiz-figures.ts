@@ -70,6 +70,14 @@ export async function signFigurePaths(
 
 export interface FigureUrl {
   url: string;
+  /**
+   * مسار الشكل في المخزن. العارض (`/figure-viewer`) بياخده ويوقّعه من جديد،
+   * فالرابط الموقّع بيفضل ساعة واحدة ومش بيتخزن في أي حاجة.
+   */
+  path?: string;
+  /** مقاس الشكل المخزّن، لو الصف بيعرفه. العارض بيستخدمه للتنبيه بس. */
+  w?: number | null;
+  h?: number | null;
 }
 
 export interface FiguredQuestion {
@@ -84,10 +92,24 @@ export function figuresFor(
   signed: Map<string, string>
 ): FiguredQuestion {
   const paths = figurePathsOf(figures);
-  const urls = paths
-    .map((path) => signed.get(path) ?? null)
-    .filter((url): url is string => Boolean(url))
-    .map((url) => ({ url }));
+  const sizes = new Map<string, { w: number | null; h: number | null }>();
+  if (Array.isArray(figures)) {
+    for (const figure of figures as { path?: unknown; w?: unknown; h?: unknown }[]) {
+      const path = typeof figure?.path === "string" ? figure.path.trim() : "";
+      if (!path) continue;
+      sizes.set(path, {
+        w: typeof figure.w === "number" ? figure.w : null,
+        h: typeof figure.h === "number" ? figure.h : null,
+      });
+    }
+  }
+  const urls: FigureUrl[] = [];
+  for (const path of paths) {
+    const url = signed.get(path);
+    if (!url) continue;
+    const size = sizes.get(path) ?? { w: null, h: null };
+    urls.push({ url, path, w: size.w, h: size.h });
+  }
   if (urls.length > 0) return { figures: urls };
   return paths.length > 0 ? { figures: [], figure_unavailable: true } : { figures: [] };
 }

@@ -165,22 +165,27 @@ export default async function QuizResultPage({
               </div>
               {figures.figures.length > 0 ? (
                 <div className="mt-3 space-y-2">
-                  {figures.figures.map((figure, figureIndex) => (
-                    <a
-                      key={figureIndex}
-                      href={figure.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block"
-                    >
-                      <img
-                        src={figure.url}
-                        alt={`شكل السؤال ${toArabicDigits(i + 1)}`}
-                        className="max-h-[70vh] w-full rounded-control border border-line bg-white object-contain"
-                        style={{ objectFit: "contain" }}
-                      />
-                    </a>
-                  ))}
+                  {figures.figures.map((figure, figureIndex) => {
+                    const href = figure.path
+                      ? `/figure-viewer?path=${encodeURIComponent(figure.path)}`
+                      : figure.url;
+                    return (
+                      <a
+                        key={figureIndex}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block"
+                      >
+                        <img
+                          src={figure.url}
+                          alt={`شكل السؤال ${toArabicDigits(i + 1)}`}
+                          className="max-h-[70vh] w-full rounded-control border border-line bg-white object-contain"
+                          style={{ objectFit: "contain" }}
+                        />
+                      </a>
+                    );
+                  })}
                 </div>
               ) : figures.figure_unavailable ? (
                 <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
