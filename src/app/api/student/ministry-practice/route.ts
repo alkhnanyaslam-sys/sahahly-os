@@ -69,7 +69,7 @@ export async function GET(request: Request) {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("question_bank")
-    .select("id, subject, question, options, options_latex, stage, year, figures")
+    .select("id, subject, question, options, options_latex, stage, year, figures, needs_figure")
     .eq("subject", parsed.data.subject)
     // نفس حكم باقي مسارات الطالب: الحالة اللي مش من التلاتة المسموحة مالهاش
     // مكان هنا كمان، وإلا صف موقوف أو من غير إجابة كان هيوصل للطالب من الباب ده.
@@ -79,7 +79,7 @@ export async function GET(request: Request) {
     // مالوش وجود: صفر من 774 صف وزارة، والقسم بيوري الطالب فاضي.
     // القرار (21 ديسمبر): أسئلة الوزارة تظهر بمفاتيحها، والطالب يجاوب ويتصحح.
     // الصف اللي بلا مفتاح بيفضل داخل برضه - بيتعامل كمكتوب.
-    .or("needs_figure.is.null,needs_figure.eq.false")
+    .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
     .eq("figure_quarantined", false)
     // العنوان بيقول «أسئلة الوزارة»، فالفلتر بيقول نفس الكلام.
     .like("source_book", `${MINISTRY_SOURCE_BOOK}%`)
@@ -89,8 +89,15 @@ export async function GET(request: Request) {
 
   // الشرط اللي مينفعش يتشال: السؤال اللي بيعتمد على رسم ولازم الطالب يشوفه،
   // ومفيش صورة مرفوعة معاه، مايتعرضش هنا. الصف نفسه مش موقوف؛ بس مكانه مش هنا.
-  const withFigures = ((data ?? []) as { id: string; subject: string; question: string; options: unknown; stage: string | null; year: number | null; figures: unknown }[])
-    .filter((row) => Array.isArray(row.figures) && row.figures.length > 0)
+  // نفس قاعدة الكويز بالحرف: الصف يتشال **بس** لو محتاج شكل ومفيش شكل مرفوع.
+  // قبل كده كان الشرط «لازم يكون معاه شكل»، وده كان بيفضي القسم في ٩ مواد
+  // كاملة لأن أسئلة الوزارة فيها مفيش صور — والطالب كان بيشوف «غير متاح».
+  const withFigures = ((data ?? []) as { id: string; subject: string; question: string; options: unknown; stage: string | null; year: number | null; figures: unknown; needs_figure?: boolean | null }[])
+    .filter((row) => {
+      const count = Array.isArray(row.figures) ? row.figures.length : 0;
+      if (row.needs_figure === true && count === 0) return false;
+      return true;
+    })
     .sort(() => Math.random() - 0.5)
     .slice(0, 10);
 

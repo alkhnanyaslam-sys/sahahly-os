@@ -16,17 +16,21 @@ export default async function MinistryPracticePage() {
   // هيرجع أسئلة، أو العكس — وده عيب جديد مكان العيب القديم.
   const { data } = await admin
     .from("question_bank")
-    .select("subject, figures")
+    .select("subject, figures, needs_figure")
     .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
-    .is("correct_index", null)
-    .or("needs_figure.is.null,needs_figure.eq.false")
+    // كان هنا `.is("correct_index", null)` — يعني أسئلة الوزارة اللي بلا مفتاح
+    // مطبوع بس. المشغّل ملّى مفاتيح الوزارة (1198 صف كلهم عندهم مفتاح)، فكانت
+    // الشرط بيرجّع صفر دايمًا والقسم بيقول «غير متاح» في ٩ مواد كاملة.
+    .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
     .eq("figure_quarantined", false)
     .like("source_book", `${MINISTRY_SOURCE_BOOK}%`)
     .limit(2000);
 
+  // نفس قاعدة الـAPI: الصف يتشال بس لو محتاج شكل ومفيش شكل مرفوع.
   const counts = new Map<string, number>();
-  for (const row of (data ?? []) as { subject: string; figures: unknown }[]) {
-    if (!Array.isArray(row.figures) || row.figures.length === 0) continue;
+  for (const row of (data ?? []) as { subject: string; figures: unknown; needs_figure?: boolean | null }[]) {
+    const figureCount = Array.isArray(row.figures) ? row.figures.length : 0;
+    if (row.needs_figure === true && figureCount === 0) continue;
     counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);
   }
   const subjects = [...counts.entries()]
