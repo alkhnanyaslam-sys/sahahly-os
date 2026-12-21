@@ -194,7 +194,9 @@ export async function POST(request: Request) {
     await db.from("contest_otp_challenges").update({ consumed_at: now }).eq("id", challenge.id);
     await db
       .from("contest_participants")
-      .update({ whatsapp_verified_at: now, participant_status: "active", updated_at: now })
+      // التحقق يثبت ملكية الرقم بس. الحالة "active" بابها الموافقة من شاشة الأدمن
+      // وحدها، ومش بتتكتب من مسار التحقق — وإلا أي حد يعرف كود يتخطى الموافقة.
+      .update({ whatsapp_verified_at: now, updated_at: now })
       .eq("id", participant.id);
     await record("inbound_verified");
   }

@@ -127,7 +127,8 @@ export async function POST(request: Request) {
 
   const { error: updateError } = await db
     .from("contest_participants")
-    .update({ whatsapp_verified_at: now, participant_status: "active" })
+    // نفس القاعدة: التحقق ملكية، والتفعيل موافقة. الحالة بتتغير من شاشة الأدمن بس.
+    .update({ whatsapp_verified_at: now })
     .eq("id", participant.id);
 
   if (updateError) {
