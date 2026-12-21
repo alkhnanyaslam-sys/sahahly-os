@@ -126,7 +126,9 @@ def row_values(row, fig_path):
     # الشرح إلزامي (قرار المالك، 21 ديسمبر): صف من غير شرح مابيتحمّلش.
     # explanation_source بيقول الشرح ده مطبوع في الكتاب ولا مكتوب للصف،
     # عشان الطالب والمدرس يعرفوا الفرق من غير ما يسألوا.
-    explanation = (row.get("explanation") or "").strip()
+    # الحزم بتكتب الاسمين: explanation و explanation_text. الاتنين مقبولين،
+    # والمطلوب إن واحد منهم يكون فيه نص فعلاً.
+    explanation = (row.get("explanation") or row.get("explanation_text") or "").strip()
     explanation_source = row.get("explanation_source")
     explanation_page = row.get("explanation_page")
     if not explanation:
@@ -163,6 +165,9 @@ def row_values(row, fig_path):
         "explanation": explanation,
         "explanation_source": explanation_source or ("printed_explanation" if row.get("answer_source") else "ai_explanation"),
         "explanation_page": explanation_page,
+        # ملاحظة للطالب لما الإجابة المخزّنة تختلف عن المفتاح المطبوع: الكتاب
+        # غلط والصف بيتحمل. مش علامة شك، ولا بتتشال.
+        "answer_note": row.get("answer_note"),
     }
 
 
@@ -171,7 +176,7 @@ INSERT_COLUMNS = [
     "correct_index", "model_answer", "marks", "question_hash", "key_page", "answer_status",
     "lesson_key", "load_batch", "row_state", "language", "needs_figure", "key_letter",
     "provenance_class", "answer_origin", "figures", "answer_confirmed",
-    "explanation", "explanation_source", "explanation_page",
+    "explanation", "explanation_source", "explanation_page", "answer_note",
 ]
 
 
