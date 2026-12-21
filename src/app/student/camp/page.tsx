@@ -88,7 +88,6 @@ export default async function CampPage() {
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-4xl lg:px-8">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-sky-800">المعسكر</p>
           <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">
             خطتك لحد الامتحان
           </h1>

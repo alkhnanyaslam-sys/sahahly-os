@@ -85,7 +85,7 @@ export default function StudentSections({
         <StudentBack />
         {current ? (
           <div
-            className="mt-3 flex items-center gap-3 rounded-card border p-3"
+            className="mt-2 flex items-center gap-2.5 rounded-card border px-2.5 py-2"
             style={{
               backgroundColor: current.color.tint,
               borderColor: current.color.mid,
@@ -98,14 +98,14 @@ export default function StudentSections({
               width={640}
               height={400}
               aria-hidden="true"
-              className="h-16 w-24 shrink-0 rounded-lg object-cover"
+              className="h-11 w-16 shrink-0 rounded-lg object-cover"
               style={{ backgroundColor: current.color.tint }}
             />
             <div className="min-w-0">
-              <p className="truncate text-lg font-extrabold leading-tight" style={{ color: current.color.deep }}>
+              <p className="truncate text-base font-extrabold leading-tight" style={{ color: current.color.deep }}>
                 {current.label}
               </p>
-              <p className="mt-0.5 truncate text-xs leading-5" style={{ color: current.color.strong }}>
+              <p className="mt-0.5 truncate text-[11px] leading-4" style={{ color: current.color.strong }}>
                 {current.hint}
               </p>
             </div>
@@ -117,7 +117,7 @@ export default function StudentSections({
 
   return (
     <nav aria-label="أقسامك" className={className}>
-      <ul className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
         {STUDENT_SECTIONS.map((section) => {
           const Icon = section.icon;
           const active = isActive(pathname, section.href);
