@@ -61,6 +61,7 @@ async function main() {
   let noFigure = 0;
   let latin = 0;
   let noFigureLatin = 0;
+  let noFigureFlagged = 0;
   const printable = new Map<string, number>();
   const bySubject = new Map<string, { refs: number; noFigure: number }>();
   const samples: { id: string; subject: string; text: string }[] = [];
@@ -77,6 +78,7 @@ async function main() {
     if (!hasAnyFigure(row)) {
       noFigure++;
       if (isLatin) noFigureLatin++;
+      if (row.needs_figure === true) noFigureFlagged++;
       const status = `${row.answer_status ?? '-'}/${row.check_status ?? '-'}`;
       printable.set(status, (printable.get(status) ?? 0) + 1);
       const key = row.subject ?? "(null)";
@@ -91,6 +93,7 @@ async function main() {
         reference: findFigureReference(text),
         figure_attached: false,
         has_figure: row.has_figure,
+        needs_figure: row.needs_figure,
         figures: row.figures,
         answer_status: row.answer_status,
         check_status: row.check_status,
@@ -103,6 +106,7 @@ async function main() {
   console.log(`reference a figure at all: ${refs} (${latin} of them written in Latin script)`);
   console.log(`reference a figure and carry none: ${noFigure} (${noFigureLatin} Latin script, ${noFigure - noFigureLatin} Arabic)`);
   console.log(`would be held by the gate (reference is load-bearing): ${held}`);
+  console.log(`of those without a figure, already flagged needs_figure: ${noFigureFlagged} (still printable: ${noFigure - noFigureFlagged})`);
   console.log("\nby subject (rows that reference a figure and carry none):");
   for (const [subject, v] of [...bySubject.entries()].sort((a, b) => b[1].noFigure - a[1].noFigure)) {
     console.log(`  ${subject}: ${v.noFigure}`);
