@@ -24,6 +24,11 @@ const bodySchema = z.object({
   allow_figures: z.boolean().optional(),
   official_only: z.boolean().optional(),
   variants: z.number().int().min(1).max(4).optional(),
+  // أداة تطوير بس: تطبع صفوفًا بعينها بدل الاختيار العشوائي، عشان يتحقق
+  // إصلاح على ورقة حقيقية من غير ما يبني عشر ورقات لحد ما الصف يطلع.
+  // البوابة على البيئة مش على البارامتر: لازم NAZEMLY_DEV_PAPER_IDS=1
+  // والبيئة مش production، وإلا الحقل بيتجاهل تمامًا.
+  ids: z.array(z.string().trim().min(1).max(200)).max(60).optional(),
 });
 
 /**
@@ -66,15 +71,41 @@ export async function POST(request: Request) {
   // شريحة مقطوعة ومرتبة عشوائيًا، فورقة فيها 457 سؤال بإجابة كانت بتطلع
   // ناقصة 9 من 10. بنقرا صفحة صفحة لحد الآخر، وبنستبعد من السيرفر الصفوف
   // اللي مش هتتطبع أصلًا (من غير إجابة).
+  // البوابة: متغير بيئة + مش production. البارامتر لوحده مش كفاية.
+  const devIds =
+    process.env.NAZEMLY_DEV_PAPER_IDS === "1" && process.env.NODE_ENV !== "production" && input.ids?.length
+      ? input.ids
+      : null;
+
   let rows: BankQuestion[];
   try {
-    rows = await readPool(admin, {
-      subject: input.subject,
-      language: await subjectLanguageOf(admin, input.subject),
-      lessonKey: input.lesson_key ?? null,
-      format: input.format ?? null,
-      officialOnly: input.official_only ?? false,
-    });
+    if (devIds) {
+      const { data: pickedRows, error: pickedError } = await admin
+        .from("question_bank")
+        .select(POOL_COLUMNS + ", bank_row_id")
+        .in("bank_row_id", devIds);
+      if (pickedError) throw pickedError;
+      const byKey = new Map(
+        ((pickedRows ?? []) as unknown as (BankQuestion & { bank_row_id: string })[]).map((row) => [
+          row.bank_row_id,
+          row,
+        ])
+      );
+      rows = devIds
+        .map((id) => byKey.get(id))
+        .filter((row): row is BankQuestion & { bank_row_id: string } => Boolean(row));
+      if (rows.length === 0) {
+        return Response.json({ error: "مفيش صف بالمعرّفات دي." }, { status: 404 });
+      }
+    } else {
+      rows = await readPool(admin, {
+        subject: input.subject,
+        language: await subjectLanguageOf(admin, input.subject),
+        lessonKey: input.lesson_key ?? null,
+        format: input.format ?? null,
+        officialOnly: input.official_only ?? false,
+      });
+    }
   } catch {
     return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
   }
