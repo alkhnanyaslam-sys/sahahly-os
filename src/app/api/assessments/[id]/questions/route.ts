@@ -108,6 +108,30 @@ export async function POST(
     return Response.json({ error: "مفيش أسئلة في النص ده." }, { status: 422 });
   }
 
+  // حارس على رقم الإجابة: correct_index بره مدى اختياراته = سطر مش مفهوم،
+  // والحفظ بيترفض. الفحص ده ممكن يفشل فعلًا - وده الفرق بينه وبين إعادة صياغة.
+  // (21 ديسمبر، 03:55: الواجبات بتتكتب بيد المدرس ومعاها اختياراتها، فمفيش نص
+  // إجابة يتقارن بيه؛ اللي ممكن يغلط هو رقم يشاور على اختيار مش موجود.)
+  const outOfRange = result.questions
+    .map((question, index) => ({ index, question }))
+    .filter(({ question }) => {
+      const options = Array.isArray(question.options) ? question.options : [];
+      const at = question.correct_index;
+      return options.length < 2 || typeof at !== "number" || at < 0 || at >= options.length;
+    });
+  if (outOfRange.length > 0) {
+    return Response.json(
+      {
+        error: "فيه أسئلة رقم إجابتها مش موجود في اختياراتها. صلّحها الأول.",
+        errors: outOfRange.map(({ index, question }) => ({
+          line: index + 1,
+          message: `رقم الإجابة ${question.correct_index} والاختيارات ${Array.isArray(question.options) ? question.options.length : 0}`,
+        })),
+      },
+      { status: 422 }
+    );
+  }
+
   const admin = createAdminClient();
   const rows = result.questions.map((question, index) => ({
     assessment_id: id,
