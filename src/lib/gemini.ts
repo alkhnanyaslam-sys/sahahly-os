@@ -505,6 +505,197 @@ const generatedExamsSchema = z.object({
 
 export type GeneratedExams = z.output<typeof generatedExamsSchema>;
 
+/**
+ * سؤال راجع من الموديل: إما سليم، أو ناقص ومعه سبب النقص.
+ * السؤال الناقص مش بيتشال: بيتحفظ «محتاج مراجعة» بنصه اللي اتقرأ، عشان المدرس
+ * يصلّحه بدل ما يختفي من غير أثر.
+ */
+type RawExamQuestion = z.output<typeof examQuestionSchema> & { parse_error?: string };
+
+/** يشيل سياج الكود اللي الموديل بيلفّ بيه الـJSON. */
+function stripFences(text: string): string {
+  return text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+}
+
+/**
+ * يقفل أقواس نص اتقطع في آخره. بيرجّع null لو القطع جوه نص مفتوح، لأن اللي
+ * جواه نص مش سؤال كامل.
+ */
+function closeOpenBrackets(prefix: string): string | null {
+  let inString = false;
+  let escaped = false;
+  const stack: string[] = [];
+  for (const char of prefix) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{" || char === "[") stack.push(char);
+    else if (char === "}" || char === "]") stack.pop();
+  }
+  if (inString) return null;
+  let out = prefix;
+  while (stack.length > 0) {
+    const open = stack.pop();
+    out += open === "{" ? "}" : "]";
+  }
+  return out;
+}
+
+/**
+ * رد اتقطع في آخره (حد التوكنز أو انقطاع الشبكة): بنجرّب نرتّب اللي خلص.
+ * بنقصّ لآخر فاصلة كاملة ونقفل الأقواس، فأسئلة النموذج اللي خلصت بتفضل
+ * موجودة بدل ما الورقة كلها تسقط.
+ */
+function repairTruncatedJson(text: string): unknown | null {
+  const cuts: number[] = [];
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === ",") cuts.push(i);
+  }
+  for (let attempt = 0; attempt < Math.min(cuts.length, 400); attempt += 1) {
+    const cut = cuts[cuts.length - 1 - attempt];
+    const closed = closeOpenBrackets(text.slice(0, cut));
+    if (!closed) continue;
+    try {
+      return JSON.parse(closed);
+    } catch {
+      // جرّب فاصلة أقدم.
+    }
+  }
+  return null;
+}
+
+/** سبب مختصر بالعربي لسؤال ما عدّاش الصيغة. */
+function questionParseNote(error: z.ZodError): string {
+  const issues = error.issues.slice(0, 2).map((issue) => {
+    const field = issue.path.length > 0 ? issue.path.join(".") : "السؤال";
+    return `${field}: ${issue.message}`;
+  });
+  return `سؤال رجع من الموديل بصيغة ناقصة (${issues.join("، ")}). اكتبه أو احذفه قبل الطباعة.`;
+}
+
+/** سؤال ناقص: بنحفظ اللي اتقرأ منه ونعلّمه للمراجعة بدل ما نرميه. */
+function salvageExamQuestion(raw: unknown, fallbackNumber: number): RawExamQuestion {
+  const source = (raw ?? {}) as Record<string, unknown>;
+  const parsed = examQuestionSchema.safeParse(source);
+  if (parsed.success) return parsed.data;
+  const text = typeof source.text === "string" ? source.text.trim() : "";
+  return {
+    number:
+      typeof source.number === "number" && Number.isInteger(source.number)
+        ? source.number
+        : fallbackNumber,
+    text: text || "سؤال لم يكتمل في رد الموديل.",
+    marks: 0,
+    answer: typeof source.answer === "string" ? source.answer : "",
+    solution_steps: typeof source.solution_steps === "string" ? source.solution_steps : "",
+    parse_error: questionParseNote(parsed.error),
+  };
+}
+
+export interface ParsedExamResponse {
+  value: {
+    title: string;
+    coverage_note: string;
+    header: z.output<typeof examHeaderSchema>;
+    models: Array<{ label: string; questions: RawExamQuestion[] }>;
+  };
+  /** عدد الأسئلة اللي رجعت ناقصة واتحفظت للمراجعة. */
+  salvaged: number;
+  /** الرد كان مقطوعًا في آخره. */
+  truncated: boolean;
+  /** نماذج رجعت من غير أي سؤال (اتقطع الرد قبلها) واتشالت من النتيجة. */
+  empty_models: number;
+}
+
+/**
+ * يقرأ رد مولّد الامتحانات سؤالًا بسؤال.
+ *
+ * السبب: التحقق كان على الرد كله مرة واحدة، فسؤال واحد ناقص (marks نص، أو
+ * number بالحروف) كان بيسقّط النماذج التلاتة كلها برسالة «الرد لا يطابق
+ * الصيغة». دلوقتي الغلاف بيتحقق مرة، وكل سؤال بيتحقق لوحده: السليم بيمشي،
+ * والناقص بيتحفظ «محتاج مراجعة» بنصه وسببه. ولو الرد اتقطع في آخره، بنرتّب
+ * الأسئلة اللي خلصت بدل ما نسقط الورقة.
+ */
+function parseExamResponse(text: string | undefined): ParsedExamResponse {
+  if (!text) throw new Error("الخدمة مرجّعتش رد. جرّب تاني.");
+  const cleaned = stripFences(text);
+  let raw: unknown;
+  let truncated = false;
+  try {
+    raw = JSON.parse(cleaned);
+  } catch {
+    raw = repairTruncatedJson(cleaned);
+    if (raw === null) throw new Error("رد الذكاء الاصطناعي ليس JSON صالحًا.");
+    truncated = true;
+  }
+
+  const envelope = raw as Record<string, unknown> | null;
+  if (
+    !envelope ||
+    typeof envelope !== "object" ||
+    !Array.isArray(envelope.models) ||
+    envelope.models.length === 0
+  ) {
+    throw new Error("رد الذكاء الاصطناعي لا يطابق الصيغة المطلوبة.");
+  }
+
+  const header = examHeaderSchema.safeParse(envelope.header ?? {});
+  let salvaged = 0;
+  const models = envelope.models.map((entry, modelIndex) => {
+    const model = (entry ?? {}) as Record<string, unknown>;
+    const label =
+      typeof model.label === "string" && model.label.trim().length > 0
+        ? model.label
+        : (["أ", "ب", "ج", "د", "هـ"][modelIndex] ?? `نموذج ${modelIndex + 1}`);
+    const list = Array.isArray(model.questions) ? model.questions : [];
+    const questions = list.map((question, questionIndex) => {
+      const ok = examQuestionSchema.safeParse(question);
+      if (ok.success) return ok.data;
+      salvaged += 1;
+      const before = (question ?? {}) as { number?: unknown };
+      const fallback =
+        typeof before.number === "number" ? before.number : questionIndex + 1;
+      return salvageExamQuestion(question, fallback);
+    });
+    return { label, questions };
+  });
+
+  // ولا سؤال في أي نموذج: مفيش حاجة تتسلّم للمدرس، فده فشل حقيقي.
+  if (models.every((model) => model.questions.length === 0)) {
+    throw new Error("رد الذكاء الاصطناعي لا يطابق الصيغة المطلوبة.");
+  }
+
+  // نموذج من غير ولا سؤال (رد اتقطع قبل ما يبدأ) مش بنسلّمه فاضي.
+  const filled = models.filter((model) => model.questions.length > 0);
+  const emptyModels = models.length - filled.length;
+
+  return {
+    value: {
+      title: typeof envelope.title === "string" ? envelope.title : "",
+      coverage_note: typeof envelope.coverage_note === "string" ? envelope.coverage_note : "",
+      header: header.success ? header.data : examHeaderSchema.parse({}),
+      models: filled,
+    },
+    salvaged,
+    truncated,
+    empty_models: emptyModels,
+  };
+}
+
 const examResponseSchema = {
   type: Type.OBJECT,
   properties: {
@@ -643,7 +834,7 @@ export async function generateParallelExams(
     (model) => {
       answeredModel = model;
     }
-  , { feature: "exam_generation", validate: (text) => { parseJson(text, generatedExamsSchema); } });
+  , { feature: "exam_generation", validate: (text) => { parseExamResponse(text); } });
 
   input.onUsage?.({
     prompt: response.usageMetadata?.promptTokenCount ?? 0,
@@ -651,18 +842,32 @@ export async function generateParallelExams(
     total: response.usageMetadata?.totalTokenCount ?? 0,
   });
 
-  const parsed = parseJson(response.text, generatedExamsSchema);
+  const parsedResponse = parseExamResponse(response.text);
+  const parsed = parsedResponse.value;
+  // ملاحظة المدرس عن الأسئلة الناقصة: تفضل في تغطية الورقة بدل ما تختفي.
+  const salvageNote = [
+    parsedResponse.salvaged > 0
+      ? `رجعت ${parsedResponse.salvaged} سؤالًا بصيغة ناقصة واتحطت «محتاج مراجعة» بدل ما تسقط الورقة${parsedResponse.truncated ? " (رد الموديل كان مقطوعًا)" : ""}.`
+      : "",
+    parsedResponse.empty_models > 0
+      ? `رد الموديل اتقطع قبل ${parsedResponse.empty_models} نموذج، فاتسلّم ${parsedResponse.value.models.length} نموذج بدل ${parsedResponse.value.models.length + parsedResponse.empty_models}. جرّب تاني لو محتاج النموذج الناقص.`
+      : "",
+  ].filter(Boolean).join(" ");
+  const parsedWithSalvage = {
+    ...parsed,
+    coverage_note: [parsed.coverage_note, salvageNote].filter(Boolean).join(" "),
+  };
 
   // بوابة الترويسة: أي اسم مدرسة أو تاريخ أو صف مش موجود في النص الأصلي بيتشال.
   // لو المصدر صورة من غير نص مستخرج، مفيش حاجة نقارن بيها: البوابة بتقف
   // بدل ما تفضّي ترويسة صحيحة. (الامتحان النصي هو اللي بيتحرس.)
   const canGate = Boolean(input.sourceText?.trim());
   const { header: gatedHeader, gate } = canGate
-    ? gateExamHeader(parsed.header, input.sourceText)
-    : { header: parsed.header, gate: { removed: [], removedLines: [] } };
+    ? gateExamHeader(parsedWithSalvage.header, input.sourceText)
+    : { header: parsedWithSalvage.header, gate: { removed: [], removedLines: [] } };
   const gateNote = headerGateNote(gate);
   const parsedWithGate = {
-    ...parsed,
+    ...parsedWithSalvage,
     header: gatedHeader,
     coverage_note: [parsed.coverage_note, gateNote].filter(Boolean).join(" "),
   };
@@ -796,7 +1001,12 @@ export async function regenerateQuestion(args: {
  * بيتعلّم «محتاج مراجعة» عشان ما يتطبعش على ورق الطلبة.
  */
 async function verifyGeneratedExams(
-  exams: z.output<typeof generatedExamsSchema>,
+  exams: {
+    title: string;
+    coverage_note: string;
+    header: z.output<typeof examHeaderSchema>;
+    models: Array<{ label: string; questions: RawExamQuestion[] }>;
+  },
   context: {
     sourceText?: string;
     sourceFile?: InlineFile | null;
@@ -821,6 +1031,19 @@ async function verifyGeneratedExams(
 
     for (const raw of model.questions) {
       let question = normalizeQuestion(raw);
+
+      // سؤال ما عدّاش الصيغة أصلًا: بيتسجل للمراجعة بسببه، ومش بيتطبع.
+      // التوقف هنا مقصود: الفحوص اللي تحت بتفترض سؤالًا كاملًا.
+      if (raw.parse_error) {
+        stats.checked += 1;
+        stats.filtered += 1;
+        questions.push({
+          ...question,
+          check_status: "needs_review",
+          check_note: raw.parse_error,
+        });
+        continue;
+      }
 
       // بوابة الشكل قبل أي فحص: سؤال بيشاور على شكل مش موجود ما يتطبعش.
       const gate = gateFigureReference(question.text);
