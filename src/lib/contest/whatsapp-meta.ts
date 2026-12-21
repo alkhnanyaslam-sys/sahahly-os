@@ -187,3 +187,57 @@ export function parseStatusEvents(payload: unknown): MetaStatusEvent[] {
 
   return events;
 }
+
+export interface MetaInboundMessage {
+  messageId: string;
+  from: string;
+  text: string | null;
+  timestamp: string | null;
+  type: string;
+}
+
+/**
+ * استخراج الرسائل الواردة (الطالب بيبعت هو الأول) من جسم الـ webhook.
+ *
+ * الفلو مقصود: مفيش رسالة مُبادَرة مننا، فالطالب هو اللي بيبعت الكود على رقم
+ * المسابقة. أي رسالة مش نص (صورة، صوت، ستيكر) بترجع بنص null وتتعامل بأمان
+ * فوق — مش بنفترض إن كل اللي جاي كود.
+ */
+export function parseInboundMessages(payload: unknown): MetaInboundMessage[] {
+  const out: MetaInboundMessage[] = [];
+  const root = payload as { entry?: unknown } | null;
+  const entries = Array.isArray(root?.entry) ? (root?.entry as unknown[]) : [];
+
+  for (const entry of entries) {
+    const changes = (entry as { changes?: unknown })?.changes;
+    if (!Array.isArray(changes)) continue;
+    for (const change of changes) {
+      const value = (change as { value?: unknown })?.value as
+        | { messages?: unknown }
+        | undefined;
+      const messages = value?.messages;
+      if (!Array.isArray(messages)) continue;
+      for (const message of messages) {
+        const row = message as {
+          id?: unknown;
+          from?: unknown;
+          type?: unknown;
+          timestamp?: unknown;
+          text?: { body?: unknown };
+        };
+        if (typeof row.id !== "string" || typeof row.from !== "string") continue;
+        const body =
+          typeof row.text?.body === "string" ? row.text.body.slice(0, 500) : null;
+        out.push({
+          messageId: row.id,
+          from: row.from,
+          text: body,
+          timestamp: typeof row.timestamp === "string" ? row.timestamp : null,
+          type: typeof row.type === "string" ? row.type : "unknown",
+        });
+      }
+    }
+  }
+
+  return out;
+}

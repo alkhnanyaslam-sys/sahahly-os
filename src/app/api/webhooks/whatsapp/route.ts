@@ -1,6 +1,12 @@
 import { contestDb } from "@/lib/contest/db";
 import crypto from "node:crypto";
-import { metaConfig, parseStatusEvents, verifyWebhookSignature } from "@/lib/contest/whatsapp-meta";
+import { codeMatches } from "@/lib/contest/otp";
+import {
+  metaConfig,
+  parseInboundMessages,
+  parseStatusEvents,
+  verifyWebhookSignature,
+} from "@/lib/contest/whatsapp-meta";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +24,7 @@ export async function GET(request: Request) {
   const mode = url.searchParams.get("hub.mode");
   const token = url.searchParams.get("hub.verify_token");
   const challenge = url.searchParams.get("hub.challenge");
-  const expected = (process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN ?? "").trim();
+  const expected = (process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN ?? process.env.WHATSAPP_VERIFY_TOKEN ?? "").trim();
 
   // المقارنة بوقت ثابت: توكن التحقق سرّ زي أي سرّ.
   const tokenMatches = (() => {
@@ -100,6 +106,99 @@ export async function POST(request: Request) {
     }
   }
 
+  // الرسائل الواردة: الطالب هو اللي بيبعت الكود، مفيش رسالة مُبادَرة مننا.
+  // كل خطوة بتتسجل في contest_whatsapp_events بمفتاح فريد، فإعادة إرسال Meta
+  // لنفس الحدث ما بتكررش الأثر. أي رسالة مش كود بتتعامل بأمان ونرد 200.
+  const inbound = parseInboundMessages(payload);
+  for (const message of inbound) {
+    const digits = message.from.replace(/\D/g, "");
+    const tail = digits.slice(-10);
+    const wamid = message.messageId.slice(0, 200);
+    const code = message.text ? (message.text.match(/\d{4,8}/)?.[0] ?? null) : null;
+
+    const record = async (eventType: string) => {
+      await db.from("contest_whatsapp_events").upsert(
+        {
+          wamid,
+          event_type: eventType,
+          recipient: digits.slice(0, 30) || null,
+          payload: { from: digits, type: message.type },
+        },
+        { onConflict: "wamid,event_type", ignoreDuplicates: true }
+      );
+    };
+
+    if (!tail) {
+      await record("inbound_no_sender");
+      continue;
+    }
+    if (!code) {
+      await record("inbound_no_code");
+      continue;
+    }
+
+    const { data: participants } = await db
+      .from<{ id: string; whatsapp_verified_at: string | null }>("contest_participants")
+      .select("id, whatsapp_verified_at")
+      .like("whatsapp_number", `%${tail}`)
+      .limit(3);
+
+    const participant = participants?.[0];
+    if (!participant) {
+      await record("inbound_unknown_number");
+      continue;
+    }
+    if (participant.whatsapp_verified_at) {
+      await record("inbound_already_verified");
+      continue;
+    }
+
+    const { data: challenges } = await db
+      .from<{
+        id: string;
+        code_hash: string;
+        expires_at: string;
+        attempts: number;
+        max_attempts: number;
+      }>("contest_otp_challenges")
+      .select("id, code_hash, expires_at, attempts, max_attempts")
+      .eq("participant_id", participant.id)
+      .is("consumed_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    const challenge = challenges?.[0];
+    if (!challenge) {
+      await record("inbound_no_challenge");
+      continue;
+    }
+    if (Date.parse(challenge.expires_at) <= Date.now()) {
+      await record("inbound_expired");
+      continue;
+    }
+    if (challenge.attempts >= challenge.max_attempts) {
+      await record("inbound_exhausted");
+      continue;
+    }
+
+    if (!codeMatches(participant.id, code, challenge.code_hash)) {
+      await db
+        .from("contest_otp_challenges")
+        .update({ attempts: challenge.attempts + 1 })
+        .eq("id", challenge.id);
+      await record("inbound_bad_code");
+      continue;
+    }
+
+    const now = new Date().toISOString();
+    await db.from("contest_otp_challenges").update({ consumed_at: now }).eq("id", challenge.id);
+    await db
+      .from("contest_participants")
+      .update({ whatsapp_verified_at: now, participant_status: "active", updated_at: now })
+      .eq("id", participant.id);
+    await record("inbound_verified");
+  }
+
   // Meta بيعيد المحاولة لو ما ردّناش 200، فبنرد 200 بعد ما نسجل.
-  return Response.json({ received: events.length });
+  return Response.json({ received: events.length, messages: inbound.length });
 }

@@ -27,6 +27,7 @@ export interface ContestQuery<T> extends PromiseLike<QueryResult<T[]>> {
   gte: (column: string, value: unknown) => ContestQuery<T>;
   lte: (column: string, value: unknown) => ContestQuery<T>;
   is: (column: string, value: unknown) => ContestQuery<T>;
+  like: (column: string, pattern: string) => ContestQuery<T>;
   order: (column: string, options?: { ascending?: boolean }) => ContestQuery<T>;
   limit: (count: number) => ContestQuery<T>;
   single: () => Promise<QueryResult<T>>;

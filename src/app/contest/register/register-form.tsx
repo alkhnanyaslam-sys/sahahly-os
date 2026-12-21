@@ -33,6 +33,12 @@ export default function RegisterForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // كود بيبعته الطالب هو من واتسابه: مفيش رسالة صادرة مننا، ومفيش فلوس.
+  const [whatsappLink, setWhatsappLink] = useState<{
+    code: string;
+    wa_link: string;
+    expires_in_seconds: number;
+  } | null>(null);
 
   function update<K extends keyof Initial>(key: K, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -55,12 +61,45 @@ export default function RegisterForm({
           })),
         }),
       });
-      const payload = (await response.json()) as { error?: string; next?: string };
+      const payload = (await response.json()) as {
+        error?: string;
+        next?: string;
+        needs_whatsapp_verification?: boolean;
+      };
       if (!response.ok) {
         setError(payload.error ?? "مقدرناش نحفظ بياناتك.");
         return;
       }
       setSaved(true);
+
+      // تأكيد الرقم بيتم برسالة من الطالب نفسه، مش مننا. بنجيب الكود واللينك
+      // وبنعرضهم هنا بدل ما نحوله لصفحة تانية.
+      if (payload.needs_whatsapp_verification) {
+        const linkResponse = await fetch("/api/contest/otp/link", { method: "POST" });
+        const linkPayload = (await linkResponse.json()) as {
+          status?: string;
+          code?: string;
+          wa_link?: string;
+          expires_in_seconds?: number;
+          error?: string;
+        };
+        if (linkResponse.ok && linkPayload.status === "link" && linkPayload.wa_link) {
+          setWhatsappLink({
+            code: linkPayload.code ?? "",
+            wa_link: linkPayload.wa_link,
+            expires_in_seconds: linkPayload.expires_in_seconds ?? 600,
+          });
+          return;
+        }
+        if (linkResponse.ok && linkPayload.status === "already_verified") {
+          router.push(payload.next ?? "/contest/upload");
+          router.refresh();
+          return;
+        }
+        setError(linkPayload.error ?? "اتحفظت بياناتك، ومقدرناش نجهّز كود الواتساب. جرّب تاني.");
+        return;
+      }
+
       router.push(payload.next ?? "/contest/upload");
       router.refresh();
     } catch {
@@ -88,6 +127,29 @@ export default function RegisterForm({
         <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
           بياناتك محفوظة. تأكيد رقم الواتساب لسه ناقص، وتقدر تكمله من صفحة الرفع.
         </p>
+      ) : null}
+
+      {whatsappLink ? (
+        <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-4">
+          <p className="text-sm font-bold text-sky-900">ابعت الرسالة من واتساب وهنفعّلك الحساب.</p>
+          <p className="mt-1 text-sm leading-7 text-sky-900/80">
+            الكود بتاعك:{" "}
+            <span className="font-mono text-base font-extrabold tracking-wider">{whatsappLink.code}</span>{" "}
+            — اضغط الزرار، وواتساب هيفتح بالكود جاهز. ابعت الرسالة زي ما هي.
+          </p>
+          <a
+            href={whatsappLink.wa_link}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white"
+          >
+            افتح واتساب وابعت الكود
+          </a>
+          <p className="mt-2 text-xs text-sky-900/60">
+            الكود صالح {Math.round(whatsappLink.expires_in_seconds / 60)} دقايق. لو خلص، اضغط «احفظ» تاني
+            وهنجيب واحد جديد.
+          </p>
+        </div>
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">

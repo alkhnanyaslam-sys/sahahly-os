@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { planAwards, totalAward, DEFAULT_POINT_RULES, rulesToMap } from "./points";
 import { signatureMatches, sha256, safeFileName, validateIntent, uploadPath } from "./upload";
 import { hashCode, codeMatches, generateOtpCode } from "./otp";
-import { parseStatusEvents, verifyWebhookSignature } from "./whatsapp-meta";
+import { parseInboundMessages, parseStatusEvents, verifyWebhookSignature } from "./whatsapp-meta";
 import { cairoDateKey } from "./time";
 
 /**
@@ -165,6 +165,36 @@ check("الـ webhook: بيقرا الحالات ويسيب أي شكل تاني
   assert.equal(events[0]?.status, "delivered");
   assert.deepEqual(parseStatusEvents(null), []);
   assert.deepEqual(parseStatusEvents({ entry: "nope" }), []);
+});
+
+check("webhook: الرسائل الواردة (الطالب بيبعت الكود) بتتقري من غير افتراضات", () => {
+  const payload = {
+    entry: [
+      {
+        changes: [
+          {
+            value: {
+              messages: [
+                { id: "wamid.IN1", from: "201016295024", type: "text", timestamp: "1766300000", text: { body: "كود المسابقة: 483920" } },
+                { id: "wamid.IN2", from: "201000000000", type: "image", timestamp: "1766300001" },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  };
+  const messages = parseInboundMessages(payload);
+  assert.equal(messages.length, 2);
+  assert.equal(messages[0]?.from, "201016295024");
+  assert.equal(messages[0]?.text, "كود المسابقة: 483920");
+  // رسالة مش نص بترجع null ومش بتفشل — اللي فوق بيتعامل معاها بأمان.
+  assert.equal(messages[1]?.text, null);
+  assert.equal(messages[1]?.type, "image");
+  assert.deepEqual(parseInboundMessages(null), []);
+  assert.deepEqual(parseInboundMessages({ entry: "nope" }), []);
+  // استخراج الكود من نص فيه كلام حواليه.
+  assert.equal(messages[0]?.text?.match(/\d{4,8}/)?.[0], "483920");
 });
 
 check("يوم القاهرة: منتصف ليل UTC مش منتصف ليل القاهرة", () => {
