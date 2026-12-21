@@ -131,10 +131,10 @@ export async function POST(request: Request) {
     await admin.auth.admin.createUser({
       email: d.email,
       password: d.password,
-      // الطالب بيدخل على طول: مفيش كود بريد في مسار الطالب، لأن مفيش حاجة
-      // حساسة محتاجة تأكيد، وأي خطوة زيادة هنا بتقفل الباب على طالب عايز يذاكر.
-      // (المدرس لسه بيأكد بريده بكود، وده مقصود.)
-      email_confirm: true,
+      // نفس منطق المدرس بالحرف: الإعداد EMAIL_VERIFICATION هو اللي بيحكم،
+      // مش قيمة مكتوبة في الكود. لو التحقق شغال، الحساب يفضل غير مؤكد لحد
+      // ما الطالب يكتب الكود اللي وصله؛ ولو مقفول، يدخل على طول زي الأول.
+      email_confirm: !needsVerification,
       user_metadata: { name: d.full_name, role: "student" },
     });
 
@@ -165,5 +165,32 @@ export async function POST(request: Request) {
     return fail("مقدرناش نحفظ بيانات الطالب. جرّب تاني.", 500);
   }
 
-  return Response.json({ ok: true }, { status: 201 });
+  if (!needsVerification) {
+    return Response.json({ ok: true }, { status: 201 });
+  }
+
+  const code = generateCode();
+  try {
+    await sendCodeMail(d.email, code, d.full_name);
+  } catch {
+    // الحساب اتعمل والكود مشي: بنمسح الحساب عشان مايفضلش حساب معلّق
+    // صاحبه مش قادر يدخل ومفيش كود بيوصله.
+    await admin.auth.admin.deleteUser(created.user.id);
+    return fail("مقدرناش نبعت كود التأكيد على البريد ده. جرّب تاني بعد شوية.", 502);
+  }
+
+  const state = freshState(code, created.user.id);
+  await admin.auth.admin.updateUserById(created.user.id, {
+    app_metadata: { ...(created.user.app_metadata ?? {}), verify: state },
+  });
+
+  return Response.json(
+    {
+      ok: true,
+      needs_verification: true,
+      email: d.email,
+      verify_token: signVerifyToken(created.user.id),
+    },
+    { status: 201 }
+  );
     }

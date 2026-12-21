@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import AuthShell from "@/components/AuthShell";
+import VerifyEmailStep from "@/components/VerifyEmailStep";
 
 function StudentLoginForm() {
   const router = useRouter();
@@ -18,6 +19,10 @@ function StudentLoginForm() {
       : null
   );
   const [loading, setLoading] = useState(false);
+  // لما الحساب يطلع غير مؤكد، بنبعتله كود جديد وبنعرضله شاشة الكود هنا نفسها
+  // بدل ما نرميه على رسالة مسدودة.
+  const [verifyToken, setVerifyToken] = useState<string | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -41,6 +46,8 @@ function StudentLoginForm() {
         // حساب قديم بريده مش متأكد: كلمة السر الصح بتأكّده وبتدخّله،
         // بدل ما يتقفل بره حسابه ومفيش كود بيوصله أصلاً.
         if (signInError?.message.toLowerCase().includes("not confirmed")) {
+          // مسار الحسابات القديمة: شغال بس لما التحقق بالبريد مقفول.
+          // لما يكون شغال، الراوت ده بيرفض (403) وبنكمّل على الكود.
           const confirmed = await fetch("/api/student/confirm-email", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -58,6 +65,30 @@ function StudentLoginForm() {
               return;
             }
           }
+
+          // كلمة السر صح والبريد هو اللي ناقص: نبعت كود جديد ونعرض الشاشة.
+          const resent = await fetch("/api/student/resend-verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email.trim(), password }),
+          }).catch(() => null);
+          const resentBody = (await resent?.json().catch(() => ({}))) as {
+            verify_token?: string;
+            error?: string;
+          };
+
+          if (resent?.ok && resentBody.verify_token) {
+            setVerifyToken(resentBody.verify_token);
+            setLoading(false);
+            return;
+          }
+
+          setVerifyError(resentBody.error ?? null);
+          setError(
+            `بريدك لسه مش متأكد (${email.trim()}). اطلب كود جديد واكتبه، وبعد كده ادخل من هنا.`
+          );
+          setLoading(false);
+          return;
         }
         setError("الإيميل أو كلمة السر مش صح.");
         setLoading(false);
@@ -96,6 +127,23 @@ function StudentLoginForm() {
       setError("مفيش اتصال. جرّب تاني.");
       setLoading(false);
     }
+  }
+
+  if (verifyToken) {
+    return (
+      <div className="mt-7">
+        <VerifyEmailStep
+          email={email.trim()}
+          token={verifyToken}
+          password={password}
+          next={searchParams.get("next") ?? "/student"}
+          buttonClassName="btn-student"
+        />
+        {verifyError ? (
+          <p className="mt-3 text-center text-sm text-danger-600">{verifyError}</p>
+        ) : null}
+      </div>
+    );
   }
 
   return (
