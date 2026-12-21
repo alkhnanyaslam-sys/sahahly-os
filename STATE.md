@@ -22,6 +22,8 @@
 
 **Measured on the 45 questions saved from the six photo runs:** 9 go from "handed to the model" to computed by the gate, 0 change to held, 0 previously verified question changes. Of the 9, three are input 01's displacement questions - the ones held when the model went silent; the other six already agreed in sign and moved because of the constant fix. End to end offline on the input-01 payload: 3 of 3 printable, the independent verifier is not called at all. `scripts/bench/direction-cases.ts` covers the seven direction cases, four of which must not pass; `direction-end-to-end.ts` covers the whole path. `rounding-cases`, `no-verdict-cases`, `tsc` and `next build` all pass.
 
+**Every question that prints this way carries a trail (`640b5cc`).** `verification_note` says which route it took - «اتطبع بقاعدة كلمة الاتجاه (20) · سطر عربي في خطوات الحل · مفيش فاحص مستقل» - stored on the question (not shown to the teacher) and written into `exam_check_log.note`. A complaint about a printed question points at its route instead of being guessed at.
+
 **What a reader of this should know:** `ok` from the gate means the numbers agree, and such a question prints without the independent verifier looking at it. That is the gate's existing design, but nine more questions now take that path, so a question with consistent arithmetic and a wrong stem can print. All of it is offline - no real-model run after the change, because the free-tier quota is spent until about 10:05 on 22 Dec. The remaining 36 questions behave exactly as before.
 
 ## Phone-photo input: six real photos, five defects, and what is still open (21 Dec, 15:50)
