@@ -10,6 +10,18 @@
 - The truncated-response repair was exercised on a synthetic slice (72% of a valid payload, cut at a friendly boundary), **not** on a real model reply cut inside a string or a key.
 - The upload type sniffer was checked against real JPEG, PNG and PDF bytes, but **PNG and WebP never went through the model**, and the HEIC refusal was checked with a synthetic header, not an iPhone photo.
 
+## The arithmetic gate drops a labelled line, and that is why two questions were held (21 Dec, 18:25)
+
+**The parser reads `-50 - (-30)` correctly.** The earlier note that blamed the parenthesised negative was wrong; measured offline with `checkQuestion` on the exact text from input 01.
+
+**Two real causes, both in `src/lib/exam-check.ts`:**
+1. A solution line written the way Arabic textbooks write it - «المسافة المقطوعة = 50 + 30» - has Arabic prose on the left. The left side does not tokenize, the whole pair is skipped, and a result with no variable (`80`) is never recorded as a value the steps reached. `values` stays empty, the gate returns `conceptual` with "الفحص الحسابي مقدرش يقرأ أرقام السؤال", and the question goes to the independent verifier. Measured: the same question with the label stripped is computed immediately.
+2. Strip the label and the question still does not pass: the answer says «20 مترًا في اتجاه الغرب» while the steps reach `-20`, so the gate reports a contradiction. Fixing the reading alone would move the question from "held because the model was silent" to "held for an arithmetic contradiction" - still not printed.
+
+**Open decision, with the owner:** is a magnitude match (`20` against `-20`) enough when the direction is written in the answer text? My recommendation is yes for displacement and velocity whose direction is in words, and no where the sign itself is the answer (negative acceleration, current direction). The change is two edits in the gate and can be measured on 40+ real generated questions already saved under `/downloads/testcorpus/runs/` without any API call.
+
+**Not changed before launch without that decision.** Loosening a safety gate turns a false hold into a false pass, and a false pass prints a wrong question. Today the question is held, not printed unchecked.
+
 ## Phone-photo input: six real photos, five defects, and what is still open (21 Dec, 15:50)
 
 **Every question generator was run on phone photos of real book pages, not clean PDF renders.** Six inputs built from the Ministry of Education physics book (Secondary 1, 200 dpi render, then perspective tilt, cast shadow, uneven light, sensor grain, blur, downscale and JPEG 40-62): a content page, an exercise page, a hard-condition page, the same page with blue handwriting across the print, a ministry paper typeset in Amiri, and a 900px q30 worst case. Inputs and per-run JSON are under `/downloads/testcorpus/`.
