@@ -140,3 +140,24 @@ draws only rows whose key is present or derived and agreed.
   round drew on `answer_status` and `correct_index` alone, so 99 `held` and 8
   `superseded` rows could be drawn. Fixed by allowing null-or-ready, not by
   excluding null.
+
+## Provenance has no default
+
+`provenance_class` may not carry a default value. Two load bundles
+(`physics-2026-12-20`, `chem-2026-12-20`) wrote
+`provenance_class = 'publisher_printed_key'` as a default on every row, so 411
+rows in the bank claimed a printed key that was never there. They were corrected
+to `reasoned_only` on 21 Dec. A default turns "the bundle did not say" into a
+claim, and nothing downstream can tell the difference.
+
+It is derived from evidence that is on the row:
+
+| Evidence on the row | Value |
+| --- | --- |
+| `printed_answer`, `paper_ref` or `derivation` | `publisher_key_backs` |
+| a stored answer and nothing else | `reasoned_only` |
+| nothing at all | `missing`, stated explicitly |
+| the loader cannot tell | `null` plus a `needs_provenance` flag, and it writes no value |
+
+**`null` means the loader did not ask. `missing` means it asked and found
+nothing.** Collapsing the two is what produced the 411.
