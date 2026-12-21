@@ -235,3 +235,40 @@ is **allowed** (reading it as missing would have removed 7,829 rows),
 `provenance_class` empty is **not asked** rather than `missing` (that is what
 produced the 411), and `derived_agrees` is empty on 8,762 of 8,762 — a
 verification path that was never built, not a column left blank.
+
+## The three answer columns, and why they move together
+
+`key_letter` is the letter the book printed. `correct_index` is the answer we
+serve. `answer_index` is the position of the answer inside the options array
+in the source the row was derived from. They are three different claims, and a
+row can carry all three.
+
+**`question_bank` has no `answer_index` column.** Checked on 21 Dec against
+`information_schema.columns` across every schema: zero tables carry it. It
+lives in the derivation exports, not in the served table. So a query that asks
+"how many rows have `correct_index` <> `answer_index`" cannot be answered in
+the bank; the answerable question is `correct_index` against the printed
+letter in `key_letter`.
+
+What the code reads, checked file by file on 21 Dec:
+
+- **Loader** (`scripts/load-bundle.py`, line 247) writes `correct_index` from
+  the derivation's index. It never writes `answer_index`.
+- **Display** (`src/lib/question-bank.ts` lines 89-98 and 118-120,
+  `ministry-practice` line 77, `quiz/generate` lines 192-229) reads
+  `correct_index` only, and `quiz/generate` drops any row whose
+  `correct_index` is not a number.
+- **Grading** copies `correct_index` into the quiz item's stored key and
+  compares the chosen index against it (`resolveCorrectIndex`). One column,
+  one path.
+
+**The rule that follows.** Any pass that rewrites the options array must move
+all three at once: the printed letter, our served index, and the position in
+the array. Tranche 37 moved only the array position, and the two rows it hurt
+(`ch3:L2:py:12`, `ch3:L2:py:23`) kept a `correct_index` pointing at the old
+array. A pass that rewrites an array and leaves `correct_index` behind is a
+grading bug, not a data tidy-up.
+
+**A guard on the old value is what makes a key change safe.** The 21 Dec
+tranche changed `correct_index` 1 -> 2 and `key_letter` -> ج only on rows that
+still held the old value. Anything that had already moved refused the write.
