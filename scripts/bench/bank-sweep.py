@@ -45,6 +45,7 @@ def norm(s):
         s = s.replace(k, v)
     s = s.lower().replace("−", "-").replace("–", "-")
     s = re.sub(r"[\u064B-\u0652\u0670\u0640]", "", s)
+    s = re.sub(r"[·•⋅∙]", "", s)
     return re.sub(r"[\s\.\u00a0،,]+", "", s).replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ى", "ي").replace("ة", "ه")
 
 
@@ -173,14 +174,38 @@ def c2_membership(row):
         return None
     if ans in keyed or keyed in ans:
         return None
-    # ترتيب مختلف لنفس المحتوى مش عيب: نقارن مجموع الكلمات
+    # الكلمات من النص الخام مش من المتفلطح: norm() بتشيل المسافات فبتلزق الكلمات.
+    raw_ans = row.get("model_answer") or ""
+    raw_key = opts[ci]
+
     def toks(x):
-        return {t for t in re.split(r"[\s\-/،,;:.()\[\]]+", x) if len(t) > 1}
-    ta, tk = toks(ans), toks(keyed)
-    if ta and tk and (ta <= tk or tk <= ta):
+        x = (x or "").lower()
+        x = re.sub(r"[\u064B-\u0652\u0670\u0640]", "", x)
+        return {t for t in re.split(r"[\s\-/،,;:.()\[\]|]+", x) if len(t) > 1}
+    ta, tk = toks(raw_ans), toks(raw_key)
+    longer = len(raw_key) >= 1.25 * max(1, len(raw_ans))
+    # الاحتواء بالكلمات بيعدّي بس لما الخيار أطول فعلًا. من غير شرط الطول،
+    # «Kc < 1» و«Kc > 1» ليهم نفس الكلمات وبيعدّوا، والقيمتين المقلوبتين كمان.
+    if longer and ta and tk and (ta <= tk or tk <= ta):
         return None
-    if ta and tk and len(ta & tk) / max(1, len(ta | tk)) >= 0.6:
+    # إجابة مختصرة ضد خيار مفصّل: الخيار أطول 1.25 مرة على الأقل وكلمات الإجابة
+    # كلها جواه. الشرط على الطول ضروري، لأن «Kc < 1» و«Kc > 1» ليهم نفس الكلمات
+    # ونفس الطول، وأي حكم بالكلمات بس هيسكت على إشارة مقلوبة (0006823d).
+    if longer and ta and tk and len(ta & tk) / max(1, len(ta)) >= 0.7:
         return None
+    # (ح) أقواس: «()XL = XC» ضد «(XL = XC)»، و«)M (n = 3» ضد «M (n = 3)»،
+    # و«Feutrage (frittage)» ضد «Feutrage» — نفس النص بعلامات ترقيم مختلفة.
+    for strip in (lambda x: re.sub(r"[()\[\]{}]", "", x),
+                  lambda x: re.sub(r"\([^()]*\)|\[[^\[\]]*\]", "", x)):
+        if strip(ans) and strip(ans) == strip(keyed):
+            return None
+    # (ج) ترجمة: الإجابة بلغة والخيار بلغة تانية — الحكم للفهرس مش للنص
+    ar = re.compile(r"[\u0600-\u06ff]")
+    la = re.compile(r"[A-Za-z]")
+    if (la.search(ans) and ar.search(keyed) and not ar.search(ans)) or \
+       (ar.search(ans) and la.search(keyed) and not la.search(keyed) is None and not ar.search(keyed)):
+        return None
+
     # نفس الحروف بالظبط بترتيب مختلف = نفس النص مكتوب غلط (الرتابط/الترابط،
     # حاملني/حاملين، np=n2i/np=nᵢ²). الخيار اللي بيتقدم للطالب سليم والمفتاح
     # بالفهرس، فده مش عيب بيوصل لحد. الشرط: 3 حروف على الأقل، لأن «45» و«54»
@@ -360,6 +385,32 @@ SELF_CASES = [
             "options": ["4 × 10¹⁴ cm⁻³ و 1 × 10⁶ cm⁻³", "4 × 10¹⁴ cm⁻³ و 2 × 10¹⁰ cm⁻³",
                         "2 × 10¹⁰ cm⁻³ و 2 × 10¹⁰ cm⁻³", "1 × 10⁶ cm⁻³ و 4 × 10¹⁴ cm⁻³"]},
      True, "9e9f85d7: نفس القيمين بترتيب مقلوب — لازم تفضل إنذار"),
+    ("C2", {"format": "mcq", "correct_index": 1, "model_answer": "decreases / decreases",
+            "options": ["x", "thermal energy decreases / total resistance decreases", "y", "z"]},
+     False, "013bb678: إجابة مختصرة ضد خيار كامل"),
+    ("C2", {"format": "mcq", "correct_index": 2, "model_answer": "lambda1 decreases, lambda2 and lambda3 unchanged, intensity increases",
+            "options": ["a", "b", "lambda1 decreases / lambda2 does not change / lambda3 does not change / intensity increases", "d"]},
+     False, "5b5d4c9a: صياغة مختلفة لنفس المحتوى"),
+    ("C2", {"format": "mcq", "correct_index": 1, "model_answer": "Thermal decomposition - oxidation - reduction",
+            "options": ["أ", "انحلال حراري - أكسدة - اختزال", "ج", "د"]},
+     False, "3d2e5d66: إجابة إنجليزي وخيار عربي"),
+    ("C2", {"format": "mcq", "correct_index": 2, "model_answer": "يتفق تردد المصدر مع تردد الدائرة ()XL = XC",
+            "options": ["أ", "ب", "يتفق تردد المصدر مع تردد الدائرة (XL = XC)", "د"]},
+     False, "96bc825e: أقواس فاضية"),
+    ("C2", {"format": "mcq", "correct_index": 1, "model_answer": ")M (n = 3",
+            "options": ["أ", "M (n = 3)", "ج", "د"]}, False, "edd4608a: قوس مقفول في مكانه الغلط"),
+    ("C2", {"format": "mcq", "correct_index": 2, "model_answer": "Feutrage (frittage) - réduction - production de l'acier",
+            "options": ["a", "b", "Feutrage - réduction - production de l'acier.", "d"]},
+     False, "c884d0cc: مرادف بين قوسين"),
+    ("C2", {"format": "mcq", "correct_index": 3, "model_answer": "N /A.m",
+            "options": ["a", "b", "c", "N/A·m"]}, False, "4137afb9: نقطة وسطية في الوحدة"),
+    ("C2", {"format": "mcq", "correct_index": 1, "model_answer": "العكسى ويقل [O2]",
+            "options": ["الطردى ويزداد [NH3]", "العكسى ويزداد [NH3]", "العكسى ويقل [O2]", "الطردى ويقل [N2]"]},
+     True, "2cf624f3: نفس الطول وتعارض حقيقي — لازم يفضل إنذار"),
+    ("C2", {"format": "mcq", "correct_index": 0, "model_answer": "(X) : Br2(g) ، (Y) : I2(v)",
+            "options": ["(X) : NO2(g) ، (Y) : I2(v)", "(X) : HBr(g) ، (Y) : HI(g)",
+                        "(X) : HCl(g) ، (Y) : Br2(v)", "(X) : Br2(g) ، (Y) : I2(v)"]},
+     True, "83fd6d7d: غازين مختلفين — لازم يفضل إنذار"),
     ("C3", {"format": "mcq", "correct_index": 1, "key_letter": "ج", "options": ["a", "b", "c", "d"]}, True, "حرف ج على فهرس 1"),
     ("C3", {"format": "mcq", "correct_index": 1, "key_letter": "ب", "options": ["a", "b", "c", "d"]}, False, "حرف ب على فهرس 1"),
     ("C3", {"format": "mcq", "correct_index": None, "key_letter": None, "options": ["a", "b", "c", "d"]}, True, "خيارات من غير مفتاح"),
