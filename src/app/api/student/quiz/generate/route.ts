@@ -178,7 +178,7 @@ export async function POST(request: Request) {
     const hiddenBooks = await hiddenSourceBooks(admin);
     const pool = await admin
       .from("question_bank")
-      .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book")
+      .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group")
       .eq("subject", input.subject)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
       // الصف اللي محتاج شكل و**مرفوع معاه شكل** بيدخل الكويز: ده السؤال كامل،
@@ -242,7 +242,33 @@ export async function POST(request: Request) {
         { status: 422 }
       );
     }
-    const picked = [...rows].sort(() => Math.random() - 0.5).slice(0, input.num_questions);
+    // السؤال الواحد المطبوع في كتابين كان ممكن ييجي مرتين في نفس الكويز،
+    // وده بيبان للطالب كأنه غلط في التصحيح. الصفوف المتطابقة بتتحمل نفس
+    // duplicate_group، والكويز بياخد نسخة واحدة بس من كل مجموعة. المجموعة
+    // اللي ملهاش عمود (null) بتعدي زي ما هي، فالتغيير ده مابيشيلش أي سؤال
+    // مالهوش توأم. ولو الحصيلة بعد الحذف قلت عن المطلوب، بنكمّل من النسخ
+    // الزيادة بدل ما الكويز يطلع ناقص.
+    const shuffled = [...rows].sort(() => Math.random() - 0.5);
+    const seenGroups = new Set<string>();
+    const unique: typeof shuffled = [];
+    const spares: typeof shuffled = [];
+    for (const row of shuffled) {
+      const group = row.duplicate_group ?? null;
+      if (!group) {
+        unique.push(row);
+        continue;
+      }
+      if (seenGroups.has(group)) {
+        spares.push(row);
+        continue;
+      }
+      seenGroups.add(group);
+      unique.push(row);
+    }
+    const picked = unique.slice(0, input.num_questions);
+    if (picked.length < input.num_questions) {
+      picked.push(...spares.slice(0, input.num_questions - picked.length));
+    }
     const { data: session, error: insertError } = await admin
       .from("quiz_sessions")
       .insert({
