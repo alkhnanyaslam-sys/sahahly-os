@@ -96,7 +96,15 @@ export async function POST(request: Request) {
     if (!material) return Response.json({ error: "الملف ده مش موجود." }, { status: 404 });
     if (material.text_state !== "ok" || !material.extracted_text) {
       return Response.json(
-        { error: "الملف ده مش مقروء، فمفيش ملخص منه. ارفع نسخة أوضح." },
+        {
+          // «scanned» حكم الموديل على الملف إنه مش مقروء - ده عيب الملف فعلًا.
+          // «failed» عطل عندنا وقت المعالجة، والرسالة اللي بتتهم الملف بتخلي
+          // الطالب يعيد الرفع وهو مش غلطان.
+          error:
+            material.text_state === "scanned"
+              ? "الملف ده مش مقروء، فمفيش ملخص منه. ارفع نسخة أوضح."
+              : "الملف اترفع بس معالجته وقفت. جرّب تاني بعد شوية.",
+        },
         { status: 422 }
       );
     }

@@ -11,7 +11,7 @@ import { checkQuizGrounding } from "@/lib/quiz-grounding";
 import { gateTransformedStatement } from "@/lib/exam-transform-guard";
 import { trialState } from "@/lib/student-trial";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
-import { aiErrorCode, logAiError } from "@/lib/ai-errors";
+import { aiErrorCode, aiErrorMessage, logAiError } from "@/lib/ai-errors";
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { harvestQuestions } from "@/lib/question-bank";
@@ -539,7 +539,7 @@ export async function POST(request: Request) {
     // السبب الحقيقي في اللوج فقط؛ الرد للمستخدم جملة عربية بلا أي كود.
     logAiError("quiz-generate", error);
     return Response.json(
-      { error: "مقدرناش نولّد الأسئلة. جرّب تاني.", code: aiErrorCode(error) },
+      { error: aiErrorMessage(error, "مقدرناش نولّد الأسئلة. جرّب تاني."), code: aiErrorCode(error) },
       { status: 502 }
     );
   }

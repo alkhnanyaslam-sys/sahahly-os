@@ -62,7 +62,12 @@ export async function POST(request: Request) {
   if (!row) return Response.json({ error: "الملف ده مش موجود." }, { status: 404 });
   if (row.text_state !== "ok" || !row.extracted_text) {
     return Response.json(
-      { error: "الملف ده مش مقروء، فمفيش ملخص منه. ارفع نسخة أوضح." },
+      {
+        error:
+          row.text_state === "scanned"
+            ? "الملف ده مش مقروء، فمفيش ملخص منه. ارفع نسخة أوضح."
+            : "الملف اترفع بس معالجته وقفت. جرّب تاني بعد شوية.",
+      },
       { status: 422 }
     );
   }
