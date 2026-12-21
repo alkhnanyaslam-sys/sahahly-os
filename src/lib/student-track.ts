@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { hiddenSourceBooks, inList } from "@/lib/source-books";
+import { passageTextsFor } from "@/lib/passages";
 
 /**
  * مسار الطالب (شعبة): علمي علوم، علمي رياضة، أدبي، أزهر.
@@ -99,7 +100,7 @@ export async function printableCountsBySubject(): Promise<Map<string, SubjectCou
   const hidden = await hiddenSourceBooks(admin);
   const pageSize = 1000;
   const columns =
-    "subject, language, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts, answer_confirmed, row_state";
+    "subject, language, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id";
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await admin
       .from("question_bank")
@@ -112,13 +113,44 @@ export async function printableCountsBySubject(): Promise<Map<string, SubjectCou
       // أعلى من رقم شاشة المدرس بـ47 سؤال، والطالب بيفتكر إن عنده أكتر.
       .eq("figure_quarantined", false)
       .not("key_multi", "is", true)
+      // الكويز بياخد النسخة المفضّلة بس لما الصف له توأم: العدّاد بيعدّ اللي
+      // الكويز بياخده فعلًا، مش اللي في الجدول.
+      .or("preferred.is.null,preferred.eq.true")
       .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null")
       .range(from, from + pageSize - 1);
     if (error || !data || data.length === 0) break;
-    for (const row of data as unknown as (BankQuestion & { subject: string | null; language: string | null })[]) {
+    // القطع: الصف اللي بيشاور على قطعة مش موجودة الكويز بيشيله، فالعدّاد بيشيله
+    // كمان. الفشل بيقفل: لو قراءة القطع وقعت، الصفوف اللي بتشاور على قطعة
+    // بتتحسب «مستنية» مش «جاهزة».
+    let passageTexts: Map<string, string> | null = null;
+    const passageIds = (data as unknown as { passage_id?: string | null }[]).map((row) => row.passage_id ?? null);
+    if (passageIds.some(Boolean)) {
+      try {
+        passageTexts = await passageTextsFor(admin, passageIds);
+      } catch {
+        passageTexts = null;
+      }
+    }
+    for (const row of data as unknown as (BankQuestion & { subject: string | null; language: string | null; correct_index?: number | null; passage_id?: string | null })[]) {
       if (!row.subject) continue;
-      const verdict = isPrintable(row, true);
       const language = row.language ?? null;
+      // نفس شكل الكويز: أقل من اختيارين، أو مفتاح مش رقمي، أو صف بأجزاء —
+      // الكويز بيفلترهم قبل ما يسأل isPrintable، فالعدّاد بيفلترهم برضه.
+      const quizShaped =
+        Array.isArray(row.options) &&
+        row.options.length >= 2 &&
+        typeof row.correct_index === "number" &&
+        !(Array.isArray((row as unknown as { parts?: unknown[] }).parts) &&
+          ((row as unknown as { parts: unknown[] }).parts.length > 0));
+      if (!quizShaped) {
+        bump(row.subject, language, "waiting");
+        continue;
+      }
+      if (row.passage_id && !passageTexts?.has(row.passage_id)) {
+        bump(row.subject, language, "waiting");
+        continue;
+      }
+      const verdict = isPrintable(row, true);
       if (verdict.ok) {
         bump(row.subject, language, "printable");
         continue;
