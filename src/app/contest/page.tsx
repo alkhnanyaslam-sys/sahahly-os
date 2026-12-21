@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getContestContext } from "@/lib/contest/auth";
-import { participantStats, leaderboardFor } from "@/lib/contest/stats";
+import { participantStats, leaderboardFor, prizeProgress } from "@/lib/contest/stats";
 import { CONTEST_CONSENTS } from "@/lib/contest/config";
 
 export const dynamic = "force-dynamic";
@@ -59,7 +59,9 @@ export default async function ContestLandingPage() {
   }
 
   const { contest, participant } = context;
-  const stats = participant ? await participantStats(contest.id, participant.id) : null;
+  const [stats, prize] = participant
+    ? await Promise.all([participantStats(contest.id, participant.id), prizeProgress(contest.id)])
+    : [null, null];
   const top = await leaderboardFor(contest.id, { limit: 3 });
 
   return (
@@ -113,6 +115,40 @@ export default async function ContestLandingPage() {
               <p className="mt-1 text-2xl font-extrabold text-sky-700">{card.value}</p>
             </div>
           ))}
+        </section>
+      ) : null}
+
+      {prize ? (
+        <section className="rounded-3xl border border-sky-200 bg-sky-50/70 p-6 shadow-sm">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-sky-900">طريقك للجايزة</h2>
+              <p className="mt-1 text-sm text-sky-900/80">
+                الجايزة على أسئلة جديدة مش موجودة عندنا، مش على عدد الملفات.
+              </p>
+            </div>
+            <p className="text-2xl font-extrabold text-sky-800">
+              {prize.newQuestions} <span className="text-sm font-bold">من {prize.threshold}</span>
+            </p>
+          </div>
+          <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-white">
+            <div
+              className="h-full rounded-full bg-sky-600 transition-all"
+              style={{
+                width: `${Math.min(100, Math.round((prize.newQuestions / Math.max(1, prize.threshold)) * 100))}%`,
+              }}
+            />
+          </div>
+          {prize.eligible ? (
+            <p className="mt-3 rounded-xl bg-emerald-100 px-3 py-2 text-sm font-bold text-emerald-900">
+              وصلت للحد. الجايزة بتتأكد من فريق المسابقة قبل الصرف.
+            </p>
+          ) : (
+            <p className="mt-3 text-xs text-sky-900/70">
+              فاضل {Math.max(0, prize.threshold - prize.newQuestions)} سؤالًا جديدًا. السؤال الموجود عندنا أو المرفوع
+              قبل كده في المسابقة ما بيتحسبش.
+            </p>
+          )}
         </section>
       ) : null}
 

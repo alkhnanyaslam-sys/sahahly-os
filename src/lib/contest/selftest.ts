@@ -5,6 +5,7 @@ import { signatureMatches, sha256, safeFileName, validateIntent, uploadPath } fr
 import { hashCode, codeMatches, generateOtpCode } from "./otp";
 import { parseInboundMessages, parseStatusEvents, verifyWebhookSignature } from "./whatsapp-meta";
 import { cairoDateKey } from "./time";
+import { questionCountFor } from "./quiz-policy";
 
 /**
  * اختبارات وحدة المسابقة: بتشتغل بـ tsx وحدها، بلا مكتبة اختبار.
@@ -202,6 +203,18 @@ check("يوم القاهرة: منتصف ليل UTC مش منتصف ليل ال�
   assert.equal(cairoDateKey(utcLate), "2026-12-22");
   const utcEarly = new Date("2026-12-21T10:00:00Z"); // 12:00 القاهرة يوم 21
   assert.equal(cairoDateKey(utcEarly), "2026-12-21");
+});
+
+check("الأسئلة: العدد بيتحدد من طول النص مش من رقم ثابت", () => {
+  assert.equal(questionCountFor(800, 90), 5);
+  assert.equal(questionCountFor(3000, 90), 8);
+  assert.equal(questionCountFor(9000, 90), 10);
+  assert.equal(questionCountFor(20000, 90), 15);
+});
+
+check("الأسئلة: جودة ضعيفة بتقلل العدد حتى مع نص طويل", () => {
+  assert.equal(questionCountFor(20000, 40), 8);
+  assert.equal(questionCountFor(20000, 80), 15);
 });
 
 if (failures.length > 0) {

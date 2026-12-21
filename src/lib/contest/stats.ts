@@ -42,6 +42,28 @@ export async function participantStats(
   };
 }
 
+export interface PrizeProgress {
+  newQuestions: number;
+  threshold: number;
+  eligible: boolean;
+}
+
+/** تقدّم المشارك نحو حد الجايزة. الدالة بترجّع صف صاحبه فقط. */
+export async function prizeProgress(contestId: string): Promise<PrizeProgress | null> {
+  const db = contestDb();
+  const { data } = await db.rpc<Array<{ new_questions: number; prize_threshold: number; eligible: boolean }>>(
+    "contest_prize_progress",
+    { p_contest_id: contestId }
+  );
+  const row = data?.[0];
+  if (!row) return null;
+  return {
+    newQuestions: row.new_questions ?? 0,
+    threshold: row.prize_threshold ?? 0,
+    eligible: Boolean(row.eligible),
+  };
+}
+
 export async function leaderboardFor(
   contestId: string,
   options: { limit?: number; centerId?: string | null } = {}

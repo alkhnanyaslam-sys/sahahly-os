@@ -43,9 +43,15 @@ export async function POST(request: Request) {
 
   const { contest, participant } = context;
 
-  if (!participant.whatsapp_verified_at) {
+  // البوابة على حالة المشاركة، مش على التحقق: التحقق اليدوي بيحصل في شاشة
+  // الإدارة، وهي اللي بتفعّل المشاركة. مسار الواتساب التلقائي لسه مبني
+  // وجاهز، بس التسجيل مش واقف عليه.
+  if (participant.participant_status !== "active") {
     return Response.json(
-      { error: "أكّد رقم واتسابك الأول عشان تقدر ترفع.", needs_verification: true },
+      {
+        error: "مشاركتك لسه مستنية موافقة. هتقدر ترفع أول ما تتفعّل.",
+        needs_approval: true,
+      },
       { status: 403 }
     );
   }

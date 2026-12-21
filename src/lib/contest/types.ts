@@ -21,6 +21,7 @@ export interface ContestRow {
   points_per_file_max: number;
   points_per_day_max: number;
   uploads_per_day_max: number;
+  prize_threshold: number;
   created_at: string;
   updated_at: string;
 }
@@ -41,6 +42,7 @@ export interface ParticipantRow {
   center_id: string | null;
   grade_id: string | null;
   participant_status: ParticipantStatus;
+  new_questions_count: number;
   created_at: string;
   updated_at: string;
 }
@@ -67,6 +69,13 @@ export interface UploadRow {
   classification: Record<string, unknown> | null;
   rejection_reason: string | null;
   duplicate_of: string | null;
+  // الأعمدة اللي migration 052_contest_extracted_text بيضيفها، ونفس الباتش
+  // بيقراها في pipeline.ts — الحقل ناقص من الـinterface في الباتش الأصلي.
+  extracted_text: string | null;
+  extracted_pages: unknown | null;
+  text_state: "pending" | "ok" | "scanned" | "failed";
+  extracted_chars: number | null;
+  extracted_at: string | null;
   created_at: string;
   updated_at: string;
 }

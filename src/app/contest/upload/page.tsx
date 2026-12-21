@@ -18,20 +18,17 @@ export default async function UploadPage() {
         </p>
       </header>
 
-      {!participant.whatsapp_verified_at ? (
+      {participant.participant_status !== "active" ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-bold">أكّد رقم واتسابك الأول.</p>
+          <p className="font-bold">مشاركتك لسه مستنية موافقة.</p>
           <p className="mt-1 leading-6">
-            التحقق بيأكد إن الرقم بتاعك فعلًا. تقدر تكمله من{" "}
-            <Link href="/contest/register" className="font-bold underline">
-              صفحة بياناتك
-            </Link>
-            .
+            بنراجع بيانات كل مشارك قبل ما يرفع، عشان المحتوى يبقى جدير بالنقاط. هتوصلك موافقة
+            على رقم واتسابك اللي سجلته.
           </p>
         </div>
       ) : null}
 
-      <UploadClient verified={Boolean(participant.whatsapp_verified_at)} />
+      <UploadClient verified={participant.participant_status === "active"} />
     </div>
   );
 }
