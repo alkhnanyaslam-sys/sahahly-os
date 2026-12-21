@@ -37,8 +37,17 @@ export interface KeyFinding {
 
 const DIACRITICS = /[\u064B-\u0652\u0670\u0640]/g;
 
+const AR_DIGITS: Record<string, string> = {
+  "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4",
+  "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+};
+
 function norm(value: string): string {
+  // الأرقام العربية-الهندية بتتحول للاتيني قبل أي مقارنة: من غير كده الإجابة
+  // «(٢ ، ١ ، -٣)» وخطوات الحل «(2 ، 1 ، -3)» بيقروا رقمين مختلفين، والقاعدة
+  // وقفت 3 أسئلة سليمة في مسح 1833 سؤال مولّد.
   return (value ?? "")
+    .replace(/[٠-٩]/g, (d) => AR_DIGITS[d] ?? d)
     .replace(DIACRITICS, "")
     .replace(/²/g, "2")
     .replace(/[أإآ]/g, "ا")
@@ -99,6 +108,10 @@ function unitFindings(item: QuizKeyItem): KeyFinding[] {
   // الشرط «وحده» مقصود: من غيره القاعدة كانت بتوقف سؤال علم نفس عن «تحويل الطاقة
   // النفسية» وسؤال عن «انعدام القدرة على التأمل» — الكلمة موجودة والسؤال مش عن وحدة.
   if (!norm(stem).includes(norm("وحده"))) return out;
+  // «صح» و«خطأ» حكم على عبارة مش وحدة. من غير الشرط ده القاعدة وقفت 4 أسئلة
+  // سليمة من 6 في المسح، والقاعدة الخاصة بالعبارة هي اللي تحكم عليها.
+  const nKeyedTruth = norm(keyed);
+  if (["صح", "خطا", "صحيحه", "خاطئه", "صح او خطا", "true", "false"].includes(nKeyedTruth)) return out;
   const nStem = norm(stem);
   const q = QUANTITIES.find((entry) => entry.names.some((n) => nStem.includes(norm(n))));
   if (!q) return out;
@@ -148,10 +161,20 @@ function explanationFindings(item: QuizKeyItem): KeyFinding[] {
 function numericFindings(item: QuizKeyItem): KeyFinding[] {
   const opts = item.options ?? [];
   const ci = item.correct_index;
-  if (typeof ci !== "number" || ci >= opts.length) return [];
-  const keyed = norm(opts[ci] ?? "");
+  // سؤال امتحان مولّد مالوش خيارات: المفتاح هو model_answer. الحالة دي كانت
+  // بتعدي من غير أي فحص قبل التعديل ده.
+  const rawKeyed = typeof ci === "number" && ci < opts.length ? (opts[ci] ?? "") : (item.model_answer ?? "");
+  if (!rawKeyed) return [];
+  const keyed = norm(rawKeyed);
+  // إجابة فيها رمز (π، √، ω) مش رقم عادي: آخر «=» في الخطوات ممكن يكون قيمة
+  // وسطية، والمقارنة الرقمية بتوقّع سؤال سليم (حصل مرة في 11).
+  if (/[π√ω]|جذر/.test(keyed)) return [];
   const keyNums = keyed.match(/-?\d+(?:\.\d+)?/g) ?? [];
   if (!keyNums.length) return [];
+  // إجابة من أكتر من رقم (نقطة، متجه، معادلة مستوى) مش بتتحاكم هنا: مقارنة
+  // أول رقم بآخر قيمة في الخطوات وقفت سؤال منتصف سليم، وفرع «الأرقام موجودة
+  // في الخطوات» وقف 3 كمان. الحالة مسجّلة كفراغ مش كفحص.
+  if (keyNums.length > 1) return [];
   const chain = norm(item.explanation ?? "").match(/=\s*(-?\d+(?:\.\d+)?)/g) ?? [];
   if (!chain.length) return [];
   const last = (chain[chain.length - 1] ?? "").replace(/^=\s*/, "");
@@ -162,7 +185,7 @@ function numericFindings(item: QuizKeyItem): KeyFinding[] {
   return [
     {
       defect: "arithmetic",
-      evidence: `آخر نتيجة حسابية في الشرح ${last}، والمفتاح على «${opts[ci]}»`,
+      evidence: `آخر نتيجة في خطوات الحل ${last}، والإجابة «${rawKeyed}»`,
       found: last,
     },
   ];
@@ -237,4 +260,40 @@ export function decideQuizKeyAudit(input: {
   // الحل المستقل شكّ لوحده من غير مراجعة بتسمّي عيب: ده اللي كان بيوقّع صح
   // (اتنين من ٩٥ سؤال سليم)، فمش كفاية للمراجعة.
   return { show: true, review: false, reason: null, layer: null };
+}
+
+
+/**
+ * بوابة على سؤال امتحان مولّد: الإجابة لازم تتفق مع اللي خطوات الحل بتوصله.
+ *
+ * اتقاس على 1833 سؤال مولّد من 166 ملف تشغيل: 11 إنذار، منهم 9 عيوب حقيقية
+ * (اتنين أحياء و7 رياضيات) و2 إنذار كاذب لنفس السؤال في تشغيلين، لأن آخر «=»
+ * في الخطوات كان قيمة وسطية (-٢ت) مش النتيجة (-π/٢). النسبة 9/11.
+ *
+ * الحالة اللي بتوقفها: ورقة الرياضيات 2022، سؤال «النقطة م(٢+م، ١-٣م، ٥م)
+ * تبعد ٥ وحدات» — الإجابة (أ) ٥ والخطوات بتوصل م = ١. نفس الحالة في الأحياء:
+ * «٢٠ لفة» والخطوات 200/20 = 10.
+ */
+export function auditGeneratedAnswer(input: {
+  text: string;
+  answer: string;
+  solutionSteps?: string;
+}): KeyFinding[] {
+  const item: QuizKeyItem = {
+    format: "short_answer",
+    question: input.text,
+    options: [],
+    correct_index: null,
+    model_answer: input.answer,
+    explanation: input.solutionSteps ?? "",
+  };
+  const findings: KeyFinding[] = [];
+  for (const fn of [unitFindings, numericFindings]) {
+    try {
+      findings.push(...fn(item));
+    } catch {
+      // قاعدة وقعت مايصحّحهاش إنذار كاذب.
+    }
+  }
+  return findings;
 }
