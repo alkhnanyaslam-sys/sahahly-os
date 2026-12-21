@@ -25,7 +25,9 @@ import { SHARED_VOICE_RULES } from "@/lib/prompts/voice";
 const DEFAULT_MODEL = "gemini-3.1-flash-lite";
 
 /** موديلات بديلة تُجرَّب بالترتيب لو الأساسي رجع عطلًا مؤقتًا أو اتوقف. */
-const FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
+// 2.5 اتشالت من السلسلة: بترجع 404 «no longer available to new users»، فكانت
+// بتتجرّب كملاذ أخير وتفشل دائمًا - محاولة ضايعة ووقت زيادة في أطول لحظة.
+const FALLBACK_MODELS = ["gemini-3.5-flash-lite"];
 
 /** موديلات جوجل وقفتها: متغير البيئة مش مسموح يرجّعنا لها. */
 const RETIRED_MODELS = new Set(["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]);
@@ -1878,15 +1880,22 @@ async function generateContent(
   }
 
   const chain = options?.models?.length ? options.models : modelChain();
-  for (const model of chain) {
-    try {
-      const result = await callModel(model);
-      if (model !== chain[0]) console.info(`[gemini] answered by fallback model ${model}`);
-      onModelUsed?.(model);
-      await logAiRequest({ feature, provider: "google", model, attempts, outcome: "ok" });
-      return result;
-    } catch {
-      // نكمّل: الموديل اللي بعده، وبعد كده مزوّد تاني.
+  // دورتين على السلسلة. جولة واحدة كانت بتفشل لما موديلين جوجل يرجّعوا 503
+  // «ضغط عالي» في نفس اللحظة: قياس على ٥ صور تليفون، ٢ منهم فشلوا تمامًا
+  // (404 من موديل متقاعد + 503 من الاتنين)، والطالب بياخد «ارفع نسخة أوضح»
+  // وهو رافع صورة سليمة. الضغط بيهدى في ثواني، فدورة تانية أرخص من رسالة غلط.
+  for (let round = 0; round < 2; round += 1) {
+    if (round > 0) await new Promise((resolve) => setTimeout(resolve, 3000));
+    for (const model of chain) {
+      try {
+        const result = await callModel(model);
+        if (model !== chain[0]) console.info(`[gemini] answered by fallback model ${model}`);
+        onModelUsed?.(model);
+        await logAiRequest({ feature, provider: "google", model, attempts, outcome: "ok" });
+        return result;
+      } catch {
+        // نكمّل: الموديل اللي بعده، وبعد كده مزوّد تاني.
+      }
     }
   }
 
