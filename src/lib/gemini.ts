@@ -766,6 +766,37 @@ export interface GenerateExamInput {
 }
 
 /**
+ * يسجّل حكم كل سؤال اتولّد في exam_check_log.
+ *
+ * مش تجميعة: التجميعة بتقول «١٢ من ٢٧ مش متحققين» ومش بتقول أنهي ١٢. الصف
+ * لكل سؤال هو اللي بيخلي العدد قابل للقياس وللإصلاح.
+ */
+async function logExamCheck(
+  result: GeneratedExamsResult,
+  modelUsed: string
+): Promise<void> {
+  try {
+    const { createAdminClient } = await import("@/lib/supabase/server");
+    const admin = createAdminClient();
+    const rows = result.models.flatMap((model) =>
+      model.questions.map((question) => ({
+        feature: "exam_generation",
+        model_used: modelUsed,
+        model_label: model.label,
+        question_number: question.number,
+        verdict: question.check_status,
+        note: (question.check_note ?? "").slice(0, 500),
+      }))
+    );
+    if (rows.length === 0) return;
+    const { error } = await (admin.from("exam_check_log") as any).insert(rows);
+    if (error) console.warn(`[exam-check-log] insert failed: ${error.code ?? ""} ${error.message}`);
+  } catch (error) {
+    console.warn(`[exam-check-log] skipped: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/**
  * يولّد نماذج امتحانية موازية (أ، ب، ج) بأرقام وصياغة مختلفة مع نماذج الإجابة.
  */
 export async function generateParallelExams(
@@ -880,6 +911,11 @@ export async function generateParallelExams(
     subject: input.subject,
     startedAt,
   });
+
+  // سجل الحكم: صف لكل سؤال، عشان نعرف بعد كده كام سؤال طبع من غير حكم.
+  // best-effort: لو الجدول لسه مش موجود (الترحيل ما اتطبقش) التوليد بيكمل
+  // زي ما هو - السجل ما ينفعش يوقف ورق المدرس.
+  await logExamCheck(verified, answeredModel || getModel());
 
   return { ...verified, model_used: answeredModel || getModel() };
 }

@@ -4,7 +4,7 @@
 
 **Three states now, not two.** `verified` prints. `disagree` is held. A new `no_verdict` - the checker never answered - is held too, with the note "الفحص المستقل ما اشتغلش دلوقتي، فالسؤال مش متطبع". A policy verdict still prints: a صح/خطأ question the checker declines to judge stays `conceptual` on purpose, because that is its answer, not its silence. `scripts/bench/no-verdict-cases.ts` proves it: with the checker stubbed to 503, two conceptual questions come back `needs_review`, `filtered: 2`, `conceptual: 0`.
 
-**There is no count of how many questions printed without a verdict, and there cannot be.** `conceptual` is computed per request and never stored - not in `question_bank`, not in `quiz_sessions`. The number asked for does not exist; getting it needs the status logged at print time.
+**The count now exists, from the moment the migration is applied.** `exam_check_log` (`db/migrations/2026-12-21-exam-check-log.sql`) takes one row per generated question - model, label, question number, verdict, note. The insert is best-effort: if the table is not there yet the generation still returns, so nothing breaks before the migration runs. Until it is applied, no count exists - `conceptual` was never stored anywhere before.
 
 **Two things in today's work are proven at the wrong level, recorded so nobody quotes them as verified:**
 - The truncated-response repair was exercised on a synthetic slice (72% of a valid payload, cut at a friendly boundary), **not** on a real model reply cut inside a string or a key.
