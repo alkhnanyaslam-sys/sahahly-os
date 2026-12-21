@@ -185,7 +185,50 @@ def c4_figures():
     return [("C4", r["id"], r.get("subject"), f"مسار الشكل مش موجود في البكت: {r['path']}") for r in rows]
 
 
+SELF_CASES = [
+    ("C1", {"format": "short_answer", "model_answer": "4", "solution": "الخطوات: 3 - 2 = 1", "options": []}, True, "إجابة 4 والحل بينتهي 1"),
+    ("C1", {"format": "short_answer", "model_answer": "4", "solution": "3 + 1 = 4", "options": []}, False, "إجابة 4 والحل بينتهي 4"),
+    ("C1", {"format": "short_answer", "model_answer": "30°", "solution": "= 2", "options": []}, False, "إجابة فيها وحدة (مش رقم صافي)"),
+    ("C2", {"format": "mcq", "correct_index": 2, "model_answer": "0.417 mol",
+            "options": ["0.225 mol", "0.417 mol", "0.305 mol", "0.610 mol"]}, True, "الإجابة في خيار تاني"),
+    ("C2", {"format": "mcq", "correct_index": 1, "model_answer": "0.417 mol",
+            "options": ["0.225 mol", "0.417 mol", "0.305 mol", "0.610 mol"]}, False, "الإجابة على الخيار الصح"),
+    ("C2", {"format": "mcq", "correct_index": 1, "model_answer": "١٠ : ١.",
+            "options": ["١ : ٢٠.", "١٠ : ١.", "١ : ١٠.", "٢٠ : ١."]}, False, "نفس النص بالظبط"),
+    ("C3", {"format": "mcq", "correct_index": 1, "key_letter": "ج", "options": ["a", "b", "c", "d"]}, True, "حرف ج على فهرس 1"),
+    ("C3", {"format": "mcq", "correct_index": 1, "key_letter": "ب", "options": ["a", "b", "c", "d"]}, False, "حرف ب على فهرس 1"),
+    ("C3", {"format": "mcq", "correct_index": None, "key_letter": None, "options": ["a", "b", "c", "d"]}, True, "خيارات من غير مفتاح"),
+    ("C3", {"format": "mcq", "correct_index": 3, "key_letter": "t", "options": ["a", "b", "c", "d"]}, False, "حرف t = صح/خطأ"),
+]
+
+FIG_NEGATIVE = """select count(*) as n from question_bank q, jsonb_array_elements(q.figures) f
+where q.figures is not null and jsonb_typeof(q.figures)='array'
+  and coalesce(f->>'path','') <> '' and not exists (select 1 from storage.objects o where false)"""
+
+
+def self_test():
+    """كل فحص لازم يتشاف بيفشل. الفحص اللي مااتشافش بيفشل مااتجربش."""
+    fns = {"C1": c1_working, "C2": c2_membership, "C3": c3_letter}
+    ok = 0
+    bad = 0
+    for check, row, must_fire, name in SELF_CASES:
+        got = fns[check](row) is not None
+        good = got == must_fire
+        ok += 1 if good else 0
+        bad += 0 if good else 1
+        print(f"{'ok  ' if good else 'FAIL'} {check} {name} (متوقع {'إنذار' if must_fire else 'سكوت'})")
+    n = sql(FIG_NEGATIVE)[0]["n"]
+    good = n > 0
+    ok += 1 if good else 0
+    bad += 0 if good else 1
+    print(f"{'ok  ' if good else 'FAIL'} C4 negative control flags {n} paths when nothing resolves")
+    print(f"\n{ok}/{ok+bad} self-test cases")
+    sys.exit(0 if bad == 0 else 3)
+
+
 def main():
+    if "--self-test" in sys.argv:
+        self_test()
     limit = None
     since = None
     for i, a in enumerate(sys.argv):
