@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { hiddenSourceBooks, inList } from "@/lib/source-books";
 import { passageTextsFor } from "@/lib/passages";
+import { canReadBooks } from "@/lib/books-gate";
 
 /**
  * مسار الطالب (شعبة): علمي علوم، علمي رياضة، أدبي، أزهر.
@@ -84,7 +85,9 @@ async function profileOf(userId: string): Promise<ProfileRow> {
  * أكبر من اللي ممكن يوصله، والكويز بياخد من نفس البركة الواسعة. دلوقتي العدّاد
  * والكويز والورقة بيستخدموا نفس الدالة، والفرق بيتقال بالنص: كام سؤال مستني.
  */
-export async function printableCountsBySubject(): Promise<Map<string, SubjectCount>> {
+export async function printableCountsBySubject(
+  bookGateOpen = false
+): Promise<Map<string, SubjectCount>> {
   const admin = createAdminClient();
   // المفتاح مادة + لغة: فلتر «عربي بس» بتاع الورقة صح لورقة عربي وغلط لمادة
   // إنجليزي أو فرنسي — لو اتطبق عليها بيصفّرها، والمادة تختفي ورا «بتنزل قريب»
@@ -100,7 +103,7 @@ export async function printableCountsBySubject(): Promise<Map<string, SubjectCou
   const hidden = await hiddenSourceBooks(admin);
   const pageSize = 1000;
   const columns =
-    "subject, language, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id";
+    "subject, language, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await admin
       .from("question_bank")
@@ -117,6 +120,9 @@ export async function printableCountsBySubject(): Promise<Map<string, SubjectCou
       // الكويز بياخده فعلًا، مش اللي في الجدول.
       .or("preferred.is.null,preferred.eq.true")
       .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null")
+      // بوابة الكتب نفسها اللي الكويز بيسألها: اللي مقفولة عليه البوابة مش
+      // هيشوف سؤال تجاري، فالعدّاد مايعدّهولوش. الافتراضي مقفول، والغياب مش فتح.
+      .like("source_book", bookGateOpen ? "%" : `${MINISTRY_SOURCE_BOOK}%`)
       .range(from, from + pageSize - 1);
     if (error || !data || data.length === 0) break;
     // القطع: الصف اللي بيشاور على قطعة مش موجودة الكويز بيشيله، فالعدّاد بيشيله
@@ -190,9 +196,12 @@ export function contentLanguageOf(subjectName: string): string {
 }
 
 /** مواد المسار مع العدد القابل للطبع لكل واحدة. */
-export async function subjectsForTrack(trackId: string | null): Promise<TrackSubject[]> {
+export async function subjectsForTrack(
+  trackId: string | null,
+  bookGateOpen = false
+): Promise<TrackSubject[]> {
   const admin = createAdminClient();
-  const counts = await printableCountsBySubject();
+  const counts = await printableCountsBySubject(bookGateOpen);
   if (!trackId) return [];
 
   const { data: links } = await admin
@@ -251,11 +260,16 @@ export async function studentTrackFor(userId: string): Promise<StudentTrackConte
     .select("name")
     .eq("id", profile.track_id)
     .maybeSingle<{ name: string }>();
+  // نفس حساب الكويز بالحرف: البوابة على إيميل صاحب الحساب، والفشل بيقفل.
+  const callerEmail = await admin.auth.admin
+    .getUserById(userId)
+    .then((result) => result.data.user?.email ?? null)
+    .catch(() => null);
   return {
     trackId: profile.track_id,
     trackName: track?.name ?? null,
     gradeId: profile.grade_id,
-    subjects: await subjectsForTrack(profile.track_id),
+    subjects: await subjectsForTrack(profile.track_id, canReadBooks(callerEmail)),
   };
 }
 
