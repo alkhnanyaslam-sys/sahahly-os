@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
+import QuizCoach from "@/components/student/QuizCoach";
 import StudentSections from "@/components/student/StudentSections";
 import { isolateNotation } from "@/lib/text-dir";
 import { subjectLabel } from "@/lib/utils";
@@ -90,6 +91,18 @@ export default async function QuizResultPage({
             اللوحة
           </Link>
         </div>
+      </div>
+
+      {/* المدرّس بيقعد هنا: التحليل بييجي لوحده، وكل سؤال في المراجعة ليه زرار
+          يفتح سؤاله عنده، عشان الطالب يسأل عن غلطة وهو واقف عليها. */}
+      <div className="mt-6">
+        <QuizCoach
+          quizId={id}
+          items={questions.map((q, index) => ({
+            number: index + 1,
+            label: (q.question ?? "").slice(0, 60),
+          }))}
+        />
       </div>
 
       <h2 className="mb-3 mt-6 text-lg font-bold text-ink">مراجعة الإجابات</h2>

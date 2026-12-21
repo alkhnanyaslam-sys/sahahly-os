@@ -1844,3 +1844,25 @@ function assertSummaryComplete(
     need(content.marking_notes.length >= 2, "الملخص المتقدم رجع من غير ملاحظات تصحيح.");
   }
 }
+
+/**
+ * رد المدرّس اللي بيقعد مع الطالب بعد الكويز.
+ *
+ * سطح نصّي حر: بياخد البرومبت كامل ويرجّع نص. الموديل مش محدد بالاسم، فالراوتر
+ * بيجرّب سلسلته لو الأساسي وقع - نفس مسار باقي الأسطح، عشان عطل مزوّد واحد
+ * ما يقفلش الشات.
+ */
+export async function coachReply(input: { prompt: string; feature?: string }): Promise<string> {
+  const ai = getClient();
+  const response = await generateContent(
+    ai,
+    {
+      model: "",
+      contents: [{ role: "user", parts: [{ text: input.prompt }] }],
+      config: { temperature: 0.4 },
+    },
+    undefined,
+    { feature: input.feature ?? "quiz-coach" }
+  );
+  return (response.text ?? "").trim();
+}
