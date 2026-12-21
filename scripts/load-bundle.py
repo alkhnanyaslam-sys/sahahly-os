@@ -152,8 +152,13 @@ def row_values(row, fig_path):
     answer = row.get("printed_model_answer") or row.get("answer_text") or ""
     # نص إجابة بيقف على حركة = اتقطع في نص الكلمة (حصل فعلاً في دفعة كيان:
     # «بِوُ» وصلت كده). بنوقف الصف بدل ما ننشر إجابة مقطوعة.
+    # الحركة على آخر كلمة عادية في نص مشكول بالكامل («أَبَاعِدُ»)، فالمؤشر
+    # مش الحركة نفسها: القطع بيسيب كلمة قصيرة ورا الحركة («بِوُ»). بنوقف
+    # الصف بس لو آخر كلمة بعد شيل الحركات حرفين أو أقل.
     if answer.strip() and answer.strip()[-1] in "\u064e\u064f\u0650\u0652\u0651\u064b\u064c\u064d":
-        return {"__error__": "answer text ends mid-word (cut before a terminator)"}
+        last = re.sub("[\u064b-\u0652\u0670]", "", answer.strip().split()[-1])
+        if len(last) <= 2:
+            return {"__error__": "answer text ends mid-word (cut before a terminator)"}
     # الشرح إلزامي (قرار المالك، 21 ديسمبر): صف من غير شرح مابيتحمّلش.
     # explanation_source بيقول الشرح ده مطبوع في الكتاب ولا مكتوب للصف،
     # عشان الطالب والمدرس يعرفوا الفرق من غير ما يسألوا.
