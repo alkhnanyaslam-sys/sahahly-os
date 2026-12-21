@@ -38,6 +38,26 @@ interface PracticeRow {
   model_answer: string | null;
 }
 
+/**
+ * «بيّن من الفقرة الثانية…» سؤال من غير الفقرة اللي بيتكلم عنها = سؤال مستحيل.
+ * النص متخزن في جدول `passages` ومربوط بـ`question_bank.passage_id`، وكان
+ * الاستعلام فوق مش بيجيب العمود ده خالص، فالرد كان بيطلع السؤال لوحده.
+ * (٢١ ديسمبر ٢٠٢٦ — لقطة المالك: «يبن من الفقرة الثانية» ومفيش فقرة فوقه.)
+ */
+async function passagesFor(
+  admin: ReturnType<typeof createAdminClient>,
+  rows: { passage_id?: string | null }[],
+): Promise<Map<string, string>> {
+  const ids = [...new Set(rows.map((row) => row.passage_id).filter((id): id is string => typeof id === "string" && id.length > 0))];
+  const out = new Map<string, string>();
+  if (ids.length === 0) return out;
+  const { data } = await admin.from("passages").select("id, text").in("id", ids);
+  for (const item of (data ?? []) as { id: string; text: string | null }[]) {
+    if (item.text && item.text.trim()) out.set(item.id, item.text.trim());
+  }
+  return out;
+}
+
 function optionsOf(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string");
@@ -69,7 +89,7 @@ export async function GET(request: Request) {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("question_bank")
-    .select("id, subject, question, options, options_latex, stage, year, figures, needs_figure")
+    .select("id, subject, question, options, options_latex, stage, year, figures, needs_figure, passage_id")
     .eq("subject", parsed.data.subject)
     // نفس حكم باقي مسارات الطالب: الحالة اللي مش من التلاتة المسموحة مالهاش
     // مكان هنا كمان، وإلا صف موقوف أو من غير إجابة كان هيوصل للطالب من الباب ده.
@@ -128,6 +148,9 @@ export async function GET(request: Request) {
     }
   }
 
+  // نص الفقرة/القطعة اللي السؤال بيشاور عليها، مرة واحدة لكل الأسئلة.
+  const passageText = await passagesFor(admin, withFigures as { passage_id?: string | null }[]);
+
   // صف شكلُه مش موجود في المخزن مكانه مش هنا: السؤال بيتشال، مش بيتعرض ناقص.
   const questions = withFigures
     .map((row) => ({
@@ -148,6 +171,10 @@ export async function GET(request: Request) {
     .map(({ row, figures }) => ({
       id: row.id,
       question: row.question,
+      // الفقرة بتتبعت مع السؤال نفسه، والواجهة بترسمها فوقه.
+      passage: (row as unknown as { passage_id?: string | null }).passage_id
+        ? passageText.get((row as unknown as { passage_id?: string | null }).passage_id as string) ?? null
+        : null,
       options: optionsOf(row.options),
       // النسخة الرياضية للاختيارات: السطح اللي بيرسم الاختيار لازم يقراها،
       // وإلا اختيار فيه ^ أو × بيتطبع بعلامات LaTeX الخام للطالب.

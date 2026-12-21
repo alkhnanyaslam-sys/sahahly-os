@@ -15,6 +15,9 @@ interface PracticeQuestion {
   year: number | null;
   /** أشكال السؤال كروابط موقّعة مؤقتة - الشكل جزء من السؤال، مش زينة. */
   figures?: { url: string }[];
+  /** نص الفقرة/القطعة اللي السؤال بيشاور عليها. سؤال «من الفقرة الثانية»
+   *  من غير الفقرة مستحيل، والنص ده جاي من جدول `passages`. */
+  passage?: string | null;
 }
 
 interface Reveal {
@@ -156,6 +159,16 @@ export default function MinistryPracticeClient({
               {current.year ? ` — ${toArabicDigits(current.year)}` : ""}
             </span>
           </div>
+          {current.passage ? (
+            <div className="mt-3 rounded-control border border-line bg-surface-muted p-4">
+              <p className="text-caption font-bold text-ink-muted">اقرأ النص، وبعدين جاوب:</p>
+              <div className="mt-2 space-y-2 text-sm leading-8 text-ink-soft">
+                {current.passage.split(/\n+/).filter((part) => part.trim()).map((part, partIndex) => (
+                  <p key={partIndex}>{part.trim()}</p>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <p className="mt-3 text-base font-bold leading-9 text-ink">{current.question}</p>
           {current.figures && current.figures.length > 0 ? (
             <div className="mt-3 space-y-2">
@@ -196,18 +209,18 @@ export default function MinistryPracticeClient({
             rows={5}
             disabled={Boolean(reveal)}
             placeholder="اكتب الحل بخطواته زي ما هتكتبه في الورقة."
-            className="mt-2 w-full rounded-control border border-line bg-white px-3 py-2 text-sm leading-8 text-ink disabled:bg-slate-50"
+            className="mt-2 w-full rounded-control border border-line bg-white px-3 py-2 text-sm leading-8 text-ink disabled:bg-slate-100 disabled:text-slate-700"
           />
 
           {reveal ? (
-            <div className="mt-4 rounded-control border border-line bg-slate-50 p-4">
+            <div className="mt-4 rounded-control border border-line bg-slate-50 p-4 text-slate-900">
               {reveal.probable_answer ? (
-                <p className="text-sm leading-8 text-ink">
+                <p className="text-sm leading-8 text-slate-900">
                   <span className="font-extrabold">الإجابة المرجّحة: </span>
                   {reveal.probable_answer}
                 </p>
               ) : (
-                <p className="text-sm leading-8 text-ink">مفيش إجابة مرجّحة متاحة للسؤال ده.</p>
+                <p className="text-sm leading-8 text-slate-900">مفيش إجابة مرجّحة متاحة للسؤال ده.</p>
               )}
               {reveal.disputed ? (
                 <p className="mt-2 flex items-start gap-2 text-sm leading-8 text-amber-900">
@@ -231,7 +244,7 @@ export default function MinistryPracticeClient({
               <button
                 type="button"
                 onClick={next}
-                className="rounded-control bg-ink px-4 py-2 text-sm font-bold text-white"
+                className="rounded-control bg-slate-900 px-4 py-2 text-sm font-bold text-white"
               >
                 السؤال اللي بعده
               </button>
