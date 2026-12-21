@@ -128,3 +128,15 @@ draws only rows whose key is present or derived and agreed.
   L1:Q142, L1:Q143, L2:Q105-Q109). They are held. A row cannot be shown as a
   multiple-choice item with no choices, and the defect is in the load, not in
   the classification.
+
+- **An empty column is not a missing value.** Three columns on this table carry a
+  meaning in their null, and it is a different meaning each time: `q_printed`
+  null means "not known" (not "same as the row number"), `row_state` null means
+  "allowed" (the same way `isPrintable` reads it), and `derived_agrees` null
+  means "the derivation pass never ran". Reading any of them as the obvious
+  default is how a filter removes 7,829 good rows or serves 99 held ones.
+- **`drawQuestions` ignored `row_state` until 21 Dec.** The print path
+  (`isPrintable`) refused any row whose `row_state` was not `ready`; the graded
+  round drew on `answer_status` and `correct_index` alone, so 99 `held` and 8
+  `superseded` rows could be drawn. Fixed by allowing null-or-ready, not by
+  excluding null.
