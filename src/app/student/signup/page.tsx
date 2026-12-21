@@ -147,7 +147,12 @@ export default function StudentSignupPage() {
   // مواد الطالب = مواد صفه (وشعبته) من subject_grades، ومفلترة بلغة الدراسة.
   // لو الصف مش متحدد (طالب برّه مصر) بترجع مواد اللغة كلها زي الأول.
   const subjectsForLanguage = useMemo(() => {
-    const byLanguage = options.subjects.filter((s) => s.language === language);
+    // العربي والإنجليزي إلزاميين لكل طالب ثانوي عام، بغض النظر عن شعبيته أو
+    // لغة دراسته. الفلتر اللي تحت بيشيل الإنجليزي من طالب «أدرس بالعربي»
+    // (لغتها مسجّلة en)، فالاستثناء هنا مقصور على المادتين دول وبس - مش على
+    // كل مادة لغوية، عشان طالب الفرنساوي مايتعرضش عليه الألماني والإيطالي.
+    const ALWAYS = new Set(["اللغة العربية", "اللغة الإنجليزية", "English"]);
+    const byLanguage = options.subjects.filter((s) => s.language === language || ALWAYS.has(s.name));
     const links = options.subject_grades ?? [];
     if (!gradeId || links.length === 0) return byLanguage;
     const gradeHasTracks = options.grades.find((g) => g.id === gradeId)?.has_tracks ?? false;
