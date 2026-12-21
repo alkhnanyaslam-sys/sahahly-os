@@ -132,6 +132,64 @@ def normalise(row):
     return row
 
 
+
+# ---------------------------------------------------------------------------
+# مجموعة الخيارات المقبولة (accepted_indices)
+#
+# صف فيه خيارين بنفس النص: الطالب اللي بيختار التوأم بيتحسب غلط وهو صح. القرار
+# (21 ديسمبر): الصف ده مابيتوقفش، بيتحمل ومعه مجموعة كل الخيارات اللي نصها
+# مساوي لنص الخيار الصح. العمود فيه check constraint: الطول >= 2 ولازم يحتوي
+# correct_index.
+# ---------------------------------------------------------------------------
+_DIA = re.compile("[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]")
+_AR = "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669"
+_FA = "\u06f0\u06f1\u06f2\u06f3\u06f4\u06f5\u06f6\u06f7\u06f8\u06f9"
+_SUP = {"\u2070": "0", "\u00b9": "1", "\u00b2": "2", "\u00b3": "3", "\u2074": "4",
+        "\u2075": "5", "\u2076": "6", "\u2077": "7", "\u2078": "8", "\u2079": "9",
+        "\u207b": "-", "\u207a": "+"}
+
+
+def norm_option(value):
+    """نفس تطبيع src/lib/answer-index.ts بالحرف."""
+    if value is None:
+        return ""
+    text = str(value)
+    text = re.sub("[\u0660-\u0669]", lambda m: str(_AR.index(m.group())), text)
+    text = re.sub("[\u06f0-\u06f9]", lambda m: str(_FA.index(m.group())), text)
+    text = _DIA.sub("", text)
+    for a, b in _SUP.items():
+        text = text.replace(a, b)
+    text = text.replace("\u2212", "-").replace("\u2013", "-").replace("\u2014", "-").replace("\u061b", ",")
+    return re.sub(r"\s+", "", text).lower()
+
+
+def derive_accepted(options, index):
+    """كل الفهارس اللي نصها زي نص الخيار الصح، أو None لو مفيش تكرار."""
+    if not isinstance(options, list) or not isinstance(index, int) or not (0 <= index < len(options)):
+        return None
+    target = norm_option(options[index])
+    if not target:
+        return None
+    group = sorted(i for i, option in enumerate(options) if norm_option(option) == target)
+    return group if len(group) >= 2 else None
+
+
+def checked_accepted(declared, options, index, bank_row_id):
+    """المجموعة الجاية من الحزمة بتتحقق، ومابنثقش فيها على طول."""
+    if declared is not None:
+        if not isinstance(declared, list) or not all(isinstance(i, int) and not isinstance(i, bool) for i in declared):
+            return {"__error__": "accepted_indices is not a list of integers"}
+        group = sorted(set(declared))
+        if len(group) < 2:
+            return {"__error__": "accepted_indices has fewer than two indices"}
+        if not isinstance(index, int) or index not in group:
+            return {"__error__": "accepted_indices does not contain correct_index"}
+        if any(i < 0 or i >= len(options) for i in group):
+            return {"__error__": "accepted_indices has an index outside the options"}
+        return group
+    return derive_accepted(options, index)
+
+
 def row_values(row, fig_path):
     options = row.get("options")
     if isinstance(options, dict):
@@ -174,6 +232,9 @@ def row_values(row, fig_path):
             explanation_source = explanation_source or "ai_explanation"
     if not explanation:
         return {"__error__": "no explanation on the row"}
+    accepted = checked_accepted(row.get("accepted_indices"), opts, index, row.get("bank_row_id"))
+    if isinstance(accepted, dict) and accepted.get("__error__"):
+        return accepted
     return {
         "bank_row_id": row["bank_row_id"],
         "subject": SUBJECT_AR.get(str(row.get("subject") or "").lower(), row.get("subject")),
@@ -205,6 +266,7 @@ def row_values(row, fig_path):
         # غلط والصف بيتحمل. مش علامة شك، ولا بتتشال.
         "answer_note": row.get("answer_note"),
         "answer_bullets_ar": row.get("answer_bullets_ar"),
+        "accepted_indices": json.dumps(accepted) if accepted else None,
     }
 
 
@@ -214,6 +276,7 @@ INSERT_COLUMNS = [
     "lesson_key", "load_batch", "row_state", "language", "needs_figure", "key_letter",
     "provenance_class", "answer_origin", "figures", "answer_confirmed",
     "explanation", "explanation_source", "explanation_page", "answer_note", "answer_bullets_ar",
+    "accepted_indices",
 ]
 
 
@@ -335,7 +398,7 @@ def main():
             columns = ("figures", "needs_figure")
             guard = "figures is null"
         else:
-            columns = ("options", "correct_index", "model_answer", "answer_status", "figures", "needs_figure", "question_hash", "explanation", "explanation_source")
+            columns = ("options", "correct_index", "model_answer", "answer_status", "figures", "needs_figure", "question_hash", "explanation", "explanation_source", "accepted_indices")
             guard = "model_answer is null"
         sets = ["%s=%s" % (column, esc(values.get(column))) for column in columns]
         result = sql(
