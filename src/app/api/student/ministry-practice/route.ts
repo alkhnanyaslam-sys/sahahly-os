@@ -107,7 +107,9 @@ export async function GET(request: Request) {
   // العكس. الاتنين اتصلحوا مع بعض.
   const paths = new Set<string>();
   for (const row of withFigures) {
-    for (const figure of row.figures as { path?: string }[]) {
+    // صف مش محتاج شكل بيوصل هنا و`figures` عنده null — لازم نتأكد إنها مصفوفة
+    // قبل التوقيع، وإلا المسار كله بيرجع 500 (حصل في البناء المحلي 21 ديسمبر).
+    for (const figure of (Array.isArray(row.figures) ? (row.figures as { path?: string }[]) : [])) {
       if (figure?.path) paths.add(figure.path);
     }
   }
@@ -130,7 +132,10 @@ export async function GET(request: Request) {
   const questions = withFigures
     .map((row) => ({
       row,
-      figures: (row.figures as { path?: string }[])
+      // `figures` ممكن تكون null على صف سليم مش محتاج شكل — بعد ما شيلنا فلتر
+      // "لازم يكون فيه شكل"، الصفوف دي بتوصل هنا لأول مرة. لازم نتأكد إنها مصفوفة
+      // قبل ما نلف عليها، وإلا القسم كله بيرجع 500 (حصل فعلًا في البناء المحلي).
+      figures: (Array.isArray(row.figures) ? (row.figures as { path?: string }[]) : [])
         .map((figure) => (figure?.path ? signed.get(figure.path) ?? null : null))
         .filter((url): url is string => Boolean(url))
         .map((url) => ({ url })),
