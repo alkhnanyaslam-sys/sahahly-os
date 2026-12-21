@@ -46,6 +46,26 @@ export function normaliseAnswerText(value: unknown): string {
   return text.toLowerCase();
 }
 
+
+const NUMERIC = /^[0-9]+(?:[.,/][0-9]+)*$/;
+
+/**
+ * الاحتواء لازم يكون على حدود الرقم، مش على الحروف.
+ *
+ * «١٠» موجودة جوه «١٠٠» كنص، ومش موجودة كقيمة. البحث النصّي الخام كان بيخلي
+ * ٧١٩ صف «أكتر من خيار بيطابق»، أغلبهم بسبب ده. القاعدة: لو النص الأقصر رقم
+ * خالص، مايتقبلش غير لو اللي حواليه في النص الأطول مش أرقام.
+ */
+function containsAligned(longer: string, shorter: string): boolean {
+  if (!shorter) return false;
+  const at = longer.indexOf(shorter);
+  if (at < 0) return false;
+  if (!NUMERIC.test(shorter)) return true;
+  const before = at > 0 ? longer[at - 1] : "";
+  const after = at + shorter.length < longer.length ? longer[at + shorter.length] : "";
+  return !/[0-9.,/]/.test(before) && !/[0-9.,/]/.test(after);
+}
+
 /**
  * يرجّع الخيار الصح: من النص لو خيار واحد بس بيطابق، وإلا من الرقم المخزّن.
  * `options` و`answerText` زي ما هما في الصف، و`stored` هو correct_index.
@@ -67,7 +87,9 @@ export function resolveCorrectIndex(input: {
   options.forEach((option, index) => {
     const text = normaliseAnswerText(option);
     if (!text) return;
-    if (text === answer || text.includes(answer) || answer.includes(text)) matches.push(index);
+    if (text === answer || containsAligned(text, answer) || containsAligned(answer, text)) {
+      matches.push(index);
+    }
   });
 
   if (matches.length === 1) return { index: matches[0], source: "text", matches };
