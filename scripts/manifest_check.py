@@ -22,7 +22,12 @@ if len(sys.argv) < 3:
 BUNDLE = sys.argv[1]
 VERIFIED = sys.argv[2]
 ROOT = sys.argv[3] if len(sys.argv) > 3 else ''
-STALE = '/downloads/figs/stale_pre_recut'
+if ROOT and not os.environ.get('STALE_DIR'):
+    STALE = ROOT + '/downloads/figs/stale_pre_recut'
+# فولدر القصاصات الملغية بيتقرا من ROOT زي باقي المسارات: الفحص اللي بيدوّر
+# على مسار مطلق بينما الملفات متجهزة في مكان تاني بيمشي على مجموعة فاضية
+# ويطبع PASSED - وده بالظبط اللي حصل مع ورقة 19 قبل كده.
+STALE = os.environ.get('STALE_DIR') or STALE
 PREFIX = 'p19_'
 
 pat = re.compile(r'^(q(\d+)[ab]?)\s+(\S+\.png)\s+(\d+)x(\d+)\s+(\d+) B\s+')
@@ -35,33 +40,55 @@ for line in open(VERIFIED):
 
 problems, checked, refd = [], 0, set()
 # --- superseded-crop declaration: required, zero included -------------------
-# An empty set and a lost directory look identical from outside, so the paper
-# must state its count in the record and in every bundle row, and the count must
-# agree with the files actually present. A missing directory is a failure, not a pass.
+# القصاصة الملغية في حالتين، والسجل لازم يقول أي واحدة: إما محفوظة (البايتات
+# موجودة في stale_pre_recut)، أو اتكتبت فوقها في مكانها (مفيش بايتات أصلاً
+# ومش هتبقى). التصريح بصفر حالة كاملة، والتصريح بعدد من غير تفصيل حالة ناقص.
+# الفايدة الحقيقية في القاعدة التانية: «اتكتبت فوقها» بتتحول من مهرب من الفحص
+# لادعاء ممكن الحزمة تتكشف لو كدبت فيه - لو فيه ملف بالاسم ده، الورقة بترسب.
 DECL = None
-md = re.search(r'^SUPERSEDED[ \t]+(\d+)(?:[ \t]+(\S.*))?$', open(VERIFIED, encoding='utf-8').read(), re.M)
+text = open(VERIFIED, encoding='utf-8').read()
+md = re.search(r'^SUPERSEDED[ \t]+(\d+)(?:[ \t]+kept=(\d+)[ \t]+overwritten=(\d+))?(?:[ \t]+(.*))?$', text, re.M)
 if not md:
-    problems.append('VERIFIED.txt carries no SUPERSEDED line: this paper does not state how many superseded crops it holds')
+    problems.append('VERIFIED.txt carries no SUPERSEDED line in the form "SUPERSEDED <n> kept=<k> overwritten=<m>"')
 else:
-    DECL = (int(md.group(1)), [n for n in (md.group(2) or '').split() if n != 'none'])
-# A zero declaration is a complete statement: there is nothing to look for, so a
-# missing directory is fine and the check passes for the right reason. Above zero
-# the directory is part of the claim, and its absence is a failure - that is the
-# difference between 'none' and 'I do not know'.
-if not os.path.isdir(STALE):
-    if DECL is None or DECL[0] > 0:
-        problems.append('the superseded-crop directory %s is missing, so the superseded check cannot run' % STALE)
-    stale_names = set()
-else:
-    stale_names = set(os.listdir(STALE))
+    total = int(md.group(1))
+    kept_n = int(md.group(2)) if md.group(2) is not None else None
+    over_n = int(md.group(3)) if md.group(3) is not None else None
+    names = [n for n in (md.group(4) or '').split() if n != 'none']
+    DECL = dict(total=total, kept=kept_n, overwritten=over_n, names=names)
+    if kept_n is None or over_n is None:
+        problems.append('SUPERSEDED line does not state both counts: expected "SUPERSEDED <n> kept=<k> overwritten=<m>"')
+    elif kept_n + over_n != total:
+        problems.append('SUPERSEDED declares %d crops but kept=%d plus overwritten=%d is %d' % (total, kept_n, over_n, kept_n + over_n))
+
+stale_names = set(os.listdir(STALE)) if os.path.isdir(STALE) else set()
+if DECL is not None and DECL.get('kept') and not os.path.isdir(STALE):
+    problems.append('SUPERSEDED declares %d kept crops but the directory %s is missing' % (DECL['kept'], STALE))
 mine = sorted(n for n in stale_names if n.startswith(PREFIX))
-if DECL is not None and (DECL[0] != len(mine) or sorted(DECL[1]) != mine):
-    problems.append('SUPERSEDED declares %d %s, the directory holds %d %s for this paper' % (DECL[0], DECL[1] or 'none', len(mine), mine or 'none'))
+if DECL is not None and DECL.get('kept') is not None and DECL['kept'] != len(mine):
+    problems.append('SUPERSEDED declares kept=%d but the directory holds %d for this paper: %s' % (DECL['kept'], len(mine), mine or 'none'))
+
 rows = [json.loads(l) for l in open(BUNDLE)]
 for r in rows:
     qno = int(r['qno'])
-    if not isinstance(r.get('superseded_crops'), list):
+    crops = r.get('superseded_crops')
+    if not isinstance(crops, list):
         problems.append('%d: row carries no superseded_crops array' % qno)
+    else:
+        for entry in crops:
+            if not isinstance(entry, dict) or 'name' not in entry or 'disposition' not in entry:
+                problems.append('%d: superseded_crops entry is not {name, disposition}' % qno)
+                continue
+            disp = entry['disposition']
+            if disp not in ('kept', 'overwritten'):
+                problems.append('%d: disposition %r is not kept or overwritten' % (qno, disp))
+            elif disp == 'kept' and entry['name'] not in stale_names:
+                problems.append('%d: %s declared kept but the file is not in %s' % (qno, entry['name'], STALE))
+            elif disp == 'overwritten' and entry['name'] in stale_names:
+                problems.append('%d: %s declared overwritten but the file is present - the archive contradicts the record' % (qno, entry['name']))
+        declared = {e.get('name') for e in crops if isinstance(e, dict)}
+        if DECL is not None and DECL.get('names') and declared != set(DECL['names']):
+            problems.append('%d: row superseded_crops do not match the SUPERSEDED line' % qno)
     figs = r.get('figures') or ([{'file': r['figure_file'], 'role': ''}] if r.get('figure_file') else [])
     if not figs:
         if r.get('needs_figure') is not False:
@@ -107,7 +134,7 @@ if os.path.isdir(figdir):
         if f.startswith('p19_') and f.endswith('.png') and 'pageproof' not in f and f not in refd:
             orphans.append(f)
 
-print('superseded declaration: %s' % ('%d %s' % (DECL[0], DECL[1] or 'none') if DECL else 'MISSING'))
+print('superseded declaration: %s' % ('%d kept=%s overwritten=%s' % (DECL['total'], DECL['kept'], DECL['overwritten']) if DECL else 'MISSING'))
 print('rows in bundle: %d' % len(rows))
 print('figure rows: %d' % sum(1 for r in rows if r.get('figure_file')))
 print('no-figure rows: %d' % sum(1 for r in rows if not r.get('figure_file')))
