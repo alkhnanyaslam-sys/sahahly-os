@@ -17,9 +17,36 @@ export default function MaterialUpload({ pageCap = PDF_PAGE_CAP, planLabel }: { 
     setError(null);
     setOk(null);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/student/material/upload", { method: "POST", body });
+      // رفع على مرحلتين: السيرفر بيفتح رابطًا موقّعًا، والمتصفح بيرفع الملف
+      // على التخزين مباشرة، وبعدين السيرفر بيقرا الكائن ويتحقق منه. الملف
+      // مابيعديش من دالة السيرفر، فحد 4.5 ميجابايت بتاع Vercel مالوش علاقة
+      // بحجمه - قبل كده كل ملف أكبر من 4.5 كان بيترفض قبل ما الكود يشتغل.
+      const ticketRes = await fetch("/api/student/material/upload-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ size: file.size }),
+      });
+      const ticket = await ticketRes.json().catch(() => ({}));
+      if (!ticketRes.ok || !ticket?.signedUrl || !ticket?.path) {
+        setError(friendlyClientError(ticket?.error, "مقدرناش نجهّز الرفع. جرّب تاني."));
+        return;
+      }
+
+      const putRes = await fetch(ticket.signedUrl as string, {
+        method: "PUT",
+        headers: { "Content-Type": "application/pdf", "x-upsert": "false" },
+        body: file,
+      });
+      if (!putRes.ok) {
+        setError("مقدرناش نرفع الملف للتخزين. جرّب تاني.");
+        return;
+      }
+
+      const res = await fetch("/api/student/material/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: ticket.path, name: file.name }),
+      });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(friendlyClientError(json?.reason ?? json?.error, "مقدرناش نرفع الملف. جرّب تاني."));

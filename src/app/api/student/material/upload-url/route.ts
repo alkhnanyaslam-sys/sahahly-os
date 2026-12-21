@@ -1,0 +1,64 @@
+import crypto from "node:crypto";
+import { createAdminClient } from "@/lib/supabase/server";
+import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
+import { studentPlanFor } from "@/lib/student-plan";
+import { packageAllowed, packageOffMessage } from "@/lib/packages";
+import { createUploadTicket } from "@/lib/storage-upload";
+
+export const runtime = "nodejs";
+
+const MAX_BYTES = 15 * 1024 * 1024;
+const BUCKET = "student-material";
+
+function sameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * الخطوة الأولى من الرفع: السيرفر بيفتح رابطًا موقّعًا والمتصفح بيرفع عليه.
+ * الملف مابيعديش من الدالة، فالحد 4.5 ميجابايت بتاع Vercel مالوش علاقة بالملف
+ * خالص - وده الفرق بين رفع 15 ميجا ورفض كل حاجة فوق 4.5.
+ */
+export async function POST(request: Request) {
+  if (!sameOrigin(request)) {
+    return Response.json({ error: "الطلب ده مش مسموح من هنا." }, { status: 403 });
+  }
+
+  let student;
+  try {
+    student = await requireApiStudent();
+  } catch (error) {
+    const response = studentAuthErrorResponse(error);
+    if (response) return response;
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
+  }
+
+  const body = (await request.json().catch(() => null)) as { size?: unknown } | null;
+  const size = typeof body?.size === "number" ? body.size : null;
+  if (size === null || size <= 0) {
+    return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
+  }
+  if (size > MAX_BYTES) {
+    return Response.json({ error: "الملف أكبر من 15 ميجابايت. صغّره وجرّب تاني." }, { status: 413 });
+  }
+
+  const plan = await studentPlanFor(student.userId);
+  if (!(await packageAllowed("student", plan.plan, student.userId))) {
+    return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
+  }
+
+  const admin = createAdminClient();
+  const path = `${student.userId}/${crypto.randomUUID()}.pdf`;
+  const ticket = await createUploadTicket(admin, BUCKET, path);
+  if (!ticket.ok) {
+    return Response.json({ error: "مقدرناش نجهّز الرفع. جرّب تاني." }, { status: 500 });
+  }
+
+  return Response.json({ ok: true, ...ticket.ticket, max_bytes: MAX_BYTES }, { status: 200 });
+}

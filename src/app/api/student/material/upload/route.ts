@@ -7,6 +7,7 @@ import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { countPdfPages, pdfPageCapMessage } from "@/lib/pdf-pages";
+import { discardStoredObject, looksLikePdf, pathBelongsToUser, readStoredObject } from "@/lib/storage-upload";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -14,6 +15,7 @@ export const maxDuration = 60;
 const MAX_BYTES = 15 * 1024 * 1024;
 const DAILY_UPLOADS = 3;
 const TEXT_CAP = 20_000;
+const BUCKET = "student-material";
 
 function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
@@ -25,6 +27,11 @@ function sameOrigin(request: Request): boolean {
   }
 }
 
+/**
+ * الخطوة التانية من الرفع: الملف بقى في التخزين، والسيرفر بيقراه ويتحقق منه
+ * ويسجّل الصف. الراوت ده مابيستقبلش بايتات من الطلب، فحد 4.5 ميجابايت بتاع
+ * Vercel مالوش علاقة بحجم الملف - اللي بيحدد الحجم هو الفحص تحت.
+ */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) {
     return Response.json({ error: "الطلب ده مش مسموح من هنا." }, { status: 403 });
@@ -39,31 +46,29 @@ export async function POST(request: Request) {
     return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
+  const body = (await request.json().catch(() => null)) as { path?: unknown; name?: unknown } | null;
+  const path = typeof body?.path === "string" ? body.path : "";
+  const name = typeof body?.name === "string" ? body.name : "";
+  if (!pathBelongsToUser(path, student.userId)) {
     return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
-  const file = form.get("file");
-  if (!(file instanceof File)) {
-    return Response.json({ error: "ارفع ملف PDF." }, { status: 400 });
+  const admin = createAdminClient();
+  const stored = await readStoredObject(admin, BUCKET, path, MAX_BYTES);
+  if (!stored.ok) {
+    return Response.json({ error: stored.reason }, { status: stored.status });
   }
-  if (file.size > MAX_BYTES) {
-    return Response.json({ error: "الملف أكبر من 15 ميجابايت. صغّره وجرّب تاني." }, { status: 413 });
-  }
+  const buffer = stored.object.bytes;
 
-  const buffer = Buffer.from(await file.arrayBuffer());
   // فحص التوقيع الفعلي، لا الامتداد ولا نوع المُعلن.
-  if (buffer.subarray(0, 5).toString("latin1") !== "%PDF-") {
+  if (!looksLikePdf(buffer)) {
+    await discardStoredObject(admin, BUCKET, path);
     return Response.json({ error: "الملف مش PDF صالح." }, { status: 415 });
   }
 
-  const admin = createAdminClient();
-
   // منع التكرار بـ SHA-256: نفس الملف بالبايت لو اترفع قبل كده لنفس الطالب،
-  // بنرجّعه بدل ما نقراه تاني ونطلع ملخص تاني ونحرق استدعاء موديل.
+  // بنرجّعه بدل ما نقراه تاني ونطلع ملخص تاني ونحرق استدعاء موديل. الكائن
+  // الجديد بيتشال عشان مافضلش نسخة مكررة في التخزين.
   const contentHash = crypto.createHash("sha256").update(buffer).digest("hex");
   const { data: existing } = await admin
     .from("student_materials")
@@ -73,6 +78,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (existing) {
+    await discardStoredObject(admin, BUCKET, path);
     return Response.json(
       {
         ok: true,
@@ -91,10 +97,12 @@ export async function POST(request: Request) {
   // بتتفرض هنا على السيرفر مش في الشاشة بس.
   const plan = await studentPlanFor(student.userId);
   if (!(await packageAllowed("student", plan.plan, student.userId))) {
+    await discardStoredObject(admin, BUCKET, path);
     return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
   }
-  const pages = await countPdfPages(file);
+  const pages = await countPdfPages(buffer);
   if (pages !== null && pages > plan.limits.pdfPagesPerFile) {
+    await discardStoredObject(admin, BUCKET, path);
     return Response.json(
       { error: pdfPageCapMessage(pages, plan.limits.pdfPagesPerFile, plan.label) },
       { status: 413 }
@@ -115,6 +123,7 @@ export async function POST(request: Request) {
   const { count: usedFiles } = await filesQuery;
 
   if ((usedFiles ?? 0) >= plan.limits.filesPerMonth) {
+    await discardStoredObject(admin, BUCKET, path);
     return Response.json(
       {
         error: lifetime
@@ -128,6 +137,7 @@ export async function POST(request: Request) {
   // الحد اليومي بعد فحص التكرار: الملف المكرر مش بياخد خانة من حد اليوم،
   // لأنه أصلاً متقرا ومتلخص قبل كده.
   if (!(await allowRequest("student-material-upload", student.userId, 86_400, DAILY_UPLOADS))) {
+    await discardStoredObject(admin, BUCKET, path);
     return Response.json(
       { error: `الحد اليومي ${DAILY_UPLOADS} ملفات. جرّب بكرة.` },
       { status: 429 }
@@ -138,8 +148,8 @@ export async function POST(request: Request) {
     .from("student_materials")
     .insert({
       user_id: student.userId,
-      storage_path: "pending",
-      file_name: file.name.slice(0, 120) || "material.pdf",
+      storage_path: path,
+      file_name: (name || "material.pdf").slice(0, 120),
       byte_size: buffer.byteLength,
       content_hash: contentHash,
     })
@@ -147,21 +157,10 @@ export async function POST(request: Request) {
     .single<{ id: string }>();
 
   if (insertError || !row) {
+    await discardStoredObject(admin, BUCKET, path);
     return Response.json({ error: "مقدرناش نحفظ الملف. جرّب تاني." }, { status: 500 });
   }
   const materialId = row.id;
-
-  const path = `${student.userId}/${materialId}.pdf`;
-  const { error: uploadError } = await admin.storage
-    .from("student-material")
-    .upload(path, buffer, { contentType: "application/pdf", upsert: false });
-
-  if (uploadError) {
-    await admin.from("student_materials").delete().eq("id", materialId);
-    return Response.json({ error: "مقدرناش نرفع الملف. جرّب تاني." }, { status: 500 });
-  }
-
-  await admin.from("student_materials").update({ storage_path: path }).eq("id", materialId);
 
   try {
     const read = await readMaterialPdf({
@@ -199,7 +198,7 @@ export async function POST(request: Request) {
 
     // النص الكامل بجوار الملف؛ لو الرفع فشل منسجّلش مسارًا مش موجود.
     const { error: textUploadError } = await admin.storage
-      .from("student-material")
+      .from(BUCKET)
       .upload(textPath, Buffer.from(full, "utf-8"), { contentType: "text/plain", upsert: true });
 
     await admin

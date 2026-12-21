@@ -20,9 +20,14 @@ export const PDF_PAGE_CAP = 40;
  * (/Type /Page) وبياخد أكبر قيمة /Count في الفهرس لو مالقهاش.
  * بيرجّع null لو مقدرش يحدد، وساعتها الرفع بيكمل والسيرفر هو اللي يفصل.
  */
-export async function countPdfPages(file: File): Promise<number | null> {
+/**
+ * بياخد File من المتصفح، أو Buffer من السيرفر بعد الرفع المباشر للتخزين.
+ * نفس العد في الحالتين: الملف بقى مش من الطلب، فالدالة مالهاش لازمة تتقيد بنوع
+ * واحد - والحاجة الوحيدة اللي بتفرق إن البايتات جاهزة مش محتاجة arrayBuffer.
+ */
+export async function countPdfPages(file: File | Buffer): Promise<number | null> {
   try {
-    const buffer = new Uint8Array(await file.arrayBuffer());
+    const buffer = Buffer.isBuffer(file) ? new Uint8Array(file) : new Uint8Array(await (file as File).arrayBuffer());
     let text = "";
     const chunk = 8192;
     for (let i = 0; i < buffer.length; i += chunk) {

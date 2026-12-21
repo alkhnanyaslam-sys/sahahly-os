@@ -28,7 +28,9 @@ if ROOT and not os.environ.get('STALE_DIR'):
 # على مسار مطلق بينما الملفات متجهزة في مكان تاني بيمشي على مجموعة فاضية
 # ويطبع PASSED - وده بالظبط اللي حصل مع ورقة 19 قبل كده.
 STALE = os.environ.get('STALE_DIR') or STALE
-PREFIX = 'p19_'
+# بادئة الورقة بتتاخد من أسماء ملفاتها نفسها، مش ثابتة في الملف: النسخة اللي
+# كان فيها 'p19_' بتعدّ صفر قصاصة لأي ورقة تانية وتطبع FAIL بحق.
+PREFIX = os.environ.get('PAPER_PREFIX') or ''
 
 pat = re.compile(r'^(q(\d+)[ab]?)\s+(\S+\.png)\s+(\d+)x(\d+)\s+(\d+) B\s+')
 ver = {}
@@ -69,6 +71,14 @@ if DECL is not None and DECL.get('kept') is not None and DECL['kept'] != len(min
     problems.append('SUPERSEDED declares kept=%d but the directory holds %d for this paper: %s' % (DECL['kept'], len(mine), mine or 'none'))
 
 rows = [json.loads(l) for l in open(BUNDLE)]
+if not PREFIX:
+    for _r in rows:
+        _figs = _r.get('figures') or ([{'file': _r['figure_file']}] if _r.get('figure_file') else [])
+        if _figs:
+            _name = os.path.basename(_figs[0]['file'])
+            if '_q' in _name:
+                PREFIX = _name.split('_q')[0] + '_'
+                break
 for r in rows:
     qno = int(r['qno'])
     crops = r.get('superseded_crops')
