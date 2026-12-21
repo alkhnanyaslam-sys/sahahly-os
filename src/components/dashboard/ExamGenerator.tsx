@@ -259,10 +259,10 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
       const printable = printableQuestions(model);
       const questions = printable
         .map(
-          (q) => `
+          (q, index) => `
         <div class="q">
           <div class="q-head">
-            <span class="q-num">السؤال ${q.number}</span>
+            <span class="q-num">السؤال ${index + 1}</span>
             <span class="q-marks"><bdi dir="ltr">(${q.marks} درجة)</bdi></span>
           </div>
           <div class="q-text">${toPrintSuperscript(escapeHtml(q.text))}</div>
@@ -286,10 +286,10 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
       const excluded = model.questions.filter((q) => q.check_status === "needs_review");
       const answers = printable
         .map(
-          (q) => `
+          (q, index) => `
         <div class="q">
           <div class="q-head">
-            <span class="q-num">السؤال ${q.number}</span>
+            <span class="q-num">السؤال ${index + 1}</span>
             <span class="q-marks"><bdi dir="ltr">(${q.marks} درجة)</bdi></span>
           </div>
           <div class="ans"><strong>الإجابة:</strong> ${toPrintSuperscript(escapeHtml(q.answer))}</div>
