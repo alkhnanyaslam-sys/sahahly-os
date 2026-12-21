@@ -27,6 +27,8 @@ export interface LoadRow {
   correct_index?: number | null;
   /** سبب مكتوب لاختلاف الحرف المطبوع عن اللي بنصحح بيه. */
   audit_note?: string | null;
+  /** نوع الصف: true_false بيحمل t/f مش حروف خيارات. */
+  format?: string | null;
   /** لغة الصف إن كانت مسجّلة. */
   language?: string | null;
   source?: string | null;
@@ -152,7 +154,17 @@ export function checkLoadRow(row: LoadRow): LoadVerdict {
   const options = Array.isArray(row.options) ? row.options : null;
   const li = letterIndex(row.key_letter);
   let mismatch: LoadVerdict["mismatch"] = "none";
-  if (li !== null && options && options.length >= 2) {
+  // صف صح/خطأ مش بيحمل حرف خيار: t و f معناهم صح وخطأ، مش الاختيار 20 و6.
+  // و`letterIndex` بتحوّل أي حرف لاتيني لرقم أبجدي، فالفحص كان بيطلّع اختلاف
+  // وهمي على ٩ صفوف إنجليزي و٣ صفوف «جميع الإجابات صحيحة» (all = 0؟).
+  const trueFalse = row.format === "true_false";
+  const unmappable = li !== null && options !== null && li >= options.length;
+  if (unmappable && !trueFalse) {
+    warnings.push(
+      `حرف الإجابة (${row.key_letter}) مش بيشاور على أي خيار: الصف عنده ${options.length} خيارات، والحرف بيتحوّل للفهرس ${li}`
+    );
+  }
+  if (!trueFalse && li !== null && !unmappable && options && options.length >= 2) {
     if (row.correct_index === null || row.correct_index === undefined) {
       reasons.push(`حرف الإجابة (${row.key_letter}) موجود ومفيش فهرس اختيار - الصف مش هيقدر يصحح`);
     } else if (row.correct_index !== li) {

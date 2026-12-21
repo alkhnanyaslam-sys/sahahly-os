@@ -78,6 +78,18 @@ const cases = [
     why: "audit_note فيه مسافات بس = مفيش سبب مكتوب، فالاختلاف صامت والصف بيتوقف.",
   },
   {
+    name: "صف صح/خطأ بحرف t وفهرس 0",
+    row: { question: "الماء يغلي عند 100 درجة.", options: ["صح", "خطأ"], key_letter: "t", correct_index: 0, format: "true_false" },
+    expect: false,
+    why: "t معناها صح مش الاختيار رقم 20. المقارنة الأبجدية كانت بتطلّع اختلاف وهمي.",
+  },
+  {
+    name: "حرف بيشاور على خيار مش موجود في الصف",
+    row: { question: "اختر الإجابة الصحيحة", options: ["أ", "ب", "ج", "د"], key_letter: "f", correct_index: 0 },
+    expect: false,
+    why: "f مش حرف خيار في صف عربي من ٤ خيارات: بيتحول لتحذير، مش رفض.",
+  },
+  {
     name: "حرف الإجابة موجود ومفيش فهرس",
     row: { question: "اختر الإجابة الصحيحة", options: ["أ", "ب", "ج", "د"], key_letter: "ج", correct_index: null },
     expect: true,
