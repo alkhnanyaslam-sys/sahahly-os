@@ -99,7 +99,7 @@ export async function drawQuestions(
     // نفس بوابة الكويز والورقة: الحالة اللي مش من التلاتة المسموحة مالهاش مكان
     // في جولة مصححة، والسؤال اللي محتاج شكل ومفيش شكل مرفوع مايتعرضش للطالب هنا.
     .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
-    .or("needs_figure.is.null,needs_figure.eq.false")
+    .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
     .eq("figure_quarantined", false)
     // حالة الصف: الفاضي معناه «مسموح»، زي isPrintable بالحرف. و`.neq` هنا
     // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
@@ -136,7 +136,7 @@ export async function bankSubjects(admin: SupabaseClient): Promise<{ subject: st
     .select("subject")
     .or("correct_index.not.is.null,derived_agrees.is.true")
     .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
-    .or("needs_figure.is.null,needs_figure.eq.false")
+    .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
     .eq("figure_quarantined", false)
     // حالة الصف: الفاضي معناه «مسموح»، زي isPrintable بالحرف. و`.neq` هنا
     // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.

@@ -9,7 +9,7 @@ import { hiddenSourceBooks, inList } from "@/lib/source-books";
  * جنب المادة هو عدد الأسئلة اللي فعلاً بتطبع من البنك، مش عدد صفوف خام.
  * عشان الرقم ما يوعدش بحاجة مش موجودة، العدّاد هنا بيستخدم نفس شرط مسار الورقة:
  *   answer_status في (official, derived, published_third_party)
- *   و needs_figure مش true
+ *   و needs_figure مش true إلا لو الشكل مرفوع معاه
  *   و (model_answer موجود أو السؤال بأجزاء)
  * أي تغيير في الشرط ده لازم يتعمل هنا وفي مسار الورقة في نفس اللحظة.
  */
@@ -105,7 +105,7 @@ export async function printableCountsBySubject(): Promise<Map<string, SubjectCou
       .from("question_bank")
       .select(columns)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
-      .or("needs_figure.is.null,needs_figure.eq.false")
+      .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
       .or("model_answer.not.is.null,parts.not.is.null")
       // نفس شروط الورقة بالحرف: الشكل المشكوك فيه، والسؤال بمفتاح مزدوج،
       // والسؤال مش العربي كله بره الحساب. من غير التلاتة دول العدّاد بيطلع
@@ -117,7 +117,7 @@ export async function printableCountsBySubject(): Promise<Map<string, SubjectCou
     if (error || !data || data.length === 0) break;
     for (const row of data as unknown as (BankQuestion & { subject: string | null; language: string | null })[]) {
       if (!row.subject) continue;
-      const verdict = isPrintable(row, false);
+      const verdict = isPrintable(row, true);
       const language = row.language ?? null;
       if (verdict.ok) {
         bump(row.subject, language, "printable");
