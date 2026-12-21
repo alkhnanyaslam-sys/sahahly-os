@@ -86,6 +86,7 @@ export default async function CampPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-4xl lg:px-8">
+      <StudentSections variant="bar" />
       <header className="flex items-start justify-between gap-3">
         <div>
           <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">
@@ -97,7 +98,6 @@ export default async function CampPage() {
                   </div>
       </header>
 
-      <StudentSections variant="bar" />
 
       <section className="mt-5 rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
         <h2 className="flex items-center gap-2 text-sm font-bold text-sky-900">

@@ -121,6 +121,7 @@ export default async function StudentPaymentsPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
+      <StudentSections variant="bar" />
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-ink-muted">حسابك</p>
@@ -131,7 +132,6 @@ export default async function StudentPaymentsPage() {
                   </div>
       </header>
 
-      <StudentSections variant="bar" />
 
       <div
         className={`mt-4 rounded-card border px-4 py-3 text-sm ${

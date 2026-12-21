@@ -16,6 +16,7 @@ export default async function StudentNotificationsPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
+      <StudentSections variant="bar" />
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-ink-muted">من مدرسك</p>
@@ -26,7 +27,6 @@ export default async function StudentNotificationsPage() {
                   </div>
       </header>
 
-      <StudentSections variant="bar" />
 
       <div className="mt-5">
         <NotificationList items={items} teacher={teacher} />

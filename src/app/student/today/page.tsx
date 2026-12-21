@@ -73,6 +73,7 @@ export default async function StudentTodayPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-4xl lg:px-8">
+      <StudentSections variant="bar" className="mt-4" />
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="text-caption font-semibold text-ink-muted">
@@ -87,7 +88,6 @@ export default async function StudentTodayPage() {
                   </div>
       </header>
 
-      <StudentSections variant="bar" className="mt-4" />
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start">
         <div className="space-y-4">
