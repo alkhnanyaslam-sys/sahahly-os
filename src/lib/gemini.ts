@@ -1172,6 +1172,17 @@ async function verifyGeneratedExams(
           };
           stats.conceptual -= 1;
           stats.filtered += 1;
+        } else if (verdict.verdict === "no_verdict") {
+          // الفاحص ما ردش. «مفيش حكم» مش «مفهومي»: السؤال ما يتطبعش.
+          // قبل كده كان بيفضل conceptual، وconceptual بيتطبع - يعني يوم زحمة
+          // كان بيبقى يوم أسئلة غير متحققة على ورق الطلبة.
+          questions[index] = {
+            ...questions[index],
+            check_status: "needs_review",
+            check_note: verdict.note || "الفحص المستقل ما اشتغلش دلوقتي، فالسؤال مش متطبع. جرّب تاني.",
+          };
+          stats.conceptual -= 1;
+          stats.filtered += 1;
         }
       });
     }
