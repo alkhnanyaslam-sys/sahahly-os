@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { contestDb } from "@/lib/contest/db";
 import { claimJobs, completeJob, failJob, uploadJobsState } from "@/lib/contest/jobs";
 import { classifyDocument, assessQuality } from "@/lib/contest/ai";
+import { prepareForExtraction } from "@/lib/ministry-extract";
 import { planAwards, totalAward, rulesToMap, DEFAULT_POINT_RULES } from "@/lib/contest/points";
 import type { JobRow, PointRuleRow, UploadRow } from "@/lib/contest/types";
 
@@ -103,8 +104,32 @@ async function processUpload(uploadId: string): Promise<{ points: number; lines:
     throw new Error("النص المستخرج أقل من 200 حرف — الملف مش مقروء");
   }
 
-  const classification = await classifyDocument({ text });
-  const quality = await assessQuality({ text });
+  // بوابة جودة النص قبل أي تقييم: النص العربي المستخرج من PDFs كتير بيطلع
+  // أشكال عرض معزولة أو بترتيب بصري، والتقييم عليه بيدي صفر لطالب رفع ملف سليم.
+  // القرار هنا: النص التالف يروح مراجعة بشرية، مايتقيّمش خالص.
+  const prepared = prepareForExtraction(text);
+  if (prepared.route !== "text") {
+    await db
+      .from("contest_uploads")
+      .update({
+        processing_status: "processed",
+        review_status: "needs_review",
+        classification: {
+          extraction: {
+            route: prepared.route,
+            verdict: prepared.verdict,
+            arabic_ratio: prepared.arabicRatio,
+            short_tokens: prepared.shortTokens,
+            note: prepared.note,
+          },
+        },
+      })
+      .eq("id", uploadId);
+    return { points: 0, lines: 0 };
+  }
+
+  const classification = await classifyDocument({ text: prepared.repaired });
+  const quality = await assessQuality({ text: prepared.repaired });
   const needsHuman =
     classification.needs_human_review || quality.needs_human_review || classification.confidence < 0.6;
 
