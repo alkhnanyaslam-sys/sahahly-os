@@ -43,6 +43,8 @@ export interface GroundingResult {
 }
 
 const DEFAULT_MODEL = "gemini-3.1-flash-lite";
+/** موديلات بديلة: الموديل الصغير بيرجع 503 «ضغط عالي» في وقت الذروة. */
+const FALLBACK_MODELS = ["gemini-3.5-flash-lite"];
 const BATCH = 6;
 /** أقل تغطية لفظية نقبلها قبل ما نسأل الموديل أصلًا. */
 const MIN_OVERLAP = 0.3;
@@ -150,10 +152,17 @@ async function judgeBatch(
   // إعادة المحاولة على 429: الحصة المجانية 15 طلب في الدقيقة، والفشل العابر
   // مش معناه إن السؤال مش من المادة. من غير الإعادة، طالب بياخد «مش من
   // مادتك» وهو رافع مادته — غلط في الاتجاه اللي بيقلق الطالب.
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  const chain = Array.from(new Set([model, ...FALLBACK_MODELS]));
+  // دورتين على السلسلة: الأولى بلا انتظار (الموديل اللي مشغول بنعديه فورًا)،
+  // والتانية بعد وقفة قصيرة. الانتظار الطويل جوه الطلب بيخلي الطالب يستنى
+  // دقيقة عشان يعرف إن الفحص مشغول.
+  for (let round = 0; round < 2; round += 1) {
+  if (round > 0) await new Promise((resolve) => setTimeout(resolve, 3000));
+  for (const candidate of chain) {
+  {
     try {
       const response = await getClient().models.generateContent({
-        model,
+        model: candidate,
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         config: {
           systemInstruction: JUDGE_INSTRUCTIONS,
@@ -183,19 +192,26 @@ async function judgeBatch(
                 return String(error);
               }
             })();
-      const rateLimited =
-        message.includes("429") || message.includes("RESOURCE_EXHAUSTED") || message.includes("quota");
-      if (rateLimited && attempt < 2) {
-        await new Promise((resolve) => setTimeout(resolve, 20000));
-        continue;
+      const transient =
+        message.includes("429") ||
+        message.includes("RESOURCE_EXHAUSTED") ||
+        message.includes("quota") ||
+        message.includes("503") ||
+        message.includes("UNAVAILABLE") ||
+        message.includes("high demand");
+      console.warn(`[quiz-grounding] ${candidate} فشل فحص المصدر: ${message.slice(0, 160)}`);
+      if (!transient) {
+        // رد مش مفهوم مش عطل عابر: مفيش فايدة من موديل تاني.
+        return questions.map(() => ({
+          grounded: false,
+          reason: "فحص المصدر مش اشتغل دلوقتي، فالسؤال ده مش متأكد إنه من المادة.",
+          overlap: 0,
+        }));
       }
-      console.warn(`[quiz-grounding] فشل فحص المصدر: ${message.slice(0, 200)}`);
-      return questions.map(() => ({
-        grounded: false,
-        reason: "فحص المصدر مش اشتغل دلوقتي، فالسؤال ده مش متأكد إنه من المادة.",
-        overlap: 0,
-      }));
+      break;
     }
+  }
+  }
   }
 
   return questions.map(() => ({
