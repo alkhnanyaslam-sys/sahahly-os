@@ -35,6 +35,7 @@ async function main() {
   console.log("statuses:", JSON.stringify(questions.map((q) => q.check_status)));
   console.log("stats:", JSON.stringify(res.check_stats));
   console.log("fetch calls:", calls, "(1 = generation only, no verifier)");
+  for (const q of questions) console.log("verification_note:", q.verification_note ?? "(none)");
   const printable = questions.filter((q) => q.check_status !== "needs_review").length;
   const ok = printable === questions.length && calls === 1;
   console.log(ok ? "PASS: all three print, no verifier call" : `FAIL: ${printable}/${questions.length} printable, ${calls} calls`);

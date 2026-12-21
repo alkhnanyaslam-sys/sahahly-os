@@ -785,7 +785,9 @@ async function logExamCheck(
         model_label: model.label,
         question_number: question.number,
         verdict: question.check_status,
-        note: (question.check_note ?? "").slice(0, 500),
+        // الأثر أولًا: «اتطبع بقاعدة كلمة الاتجاه · سطر عربي · مفيش فاحص
+        // مستقل» هو اللي بيرجّعك للصف لما حد يشتكي من سؤال مطبوع.
+        note: (question.verification_note ?? question.check_note ?? "").slice(0, 500),
       }))
     );
     if (rows.length === 0) return;
@@ -928,6 +930,12 @@ export type ExamQuestionResult = z.output<typeof examQuestionSchema> & {
   /** verified = فاحص تاني حلّ السؤال لوحده وطابق الإجابة المطبوعة. */
   check_status: "ok" | "verified" | "unchecked" | "needs_review" | "conceptual";
   check_note: string;
+  /**
+   * أثر: السؤال عدّى بأي مسار بالظبط. لما حد يشتكي من سؤال مطبوع، ده اللي
+   * بيرجّعك للصف: «اتطبع بقاعدة كلمة الاتجاه · سطر عربي · مفيش فاحص مستقل».
+   * مالوش علاقة بنص بيظهر للمدرس.
+   */
+  verification_note?: string;
   /** اتشالت منه إشارة شكل واتعاد صياغته، أو اتوقف عشان الشكل مش موجود. */
   figure_note?: string;
 };
@@ -1167,6 +1175,7 @@ async function verifyGeneratedExams(
         ...question,
         check_status: status === "mismatch" ? "needs_review" : status,
         check_note: note,
+        ...(status === "ok" && check.trace ? { verification_note: check.trace } : {}),
         ...(figureNote ? { figure_note: figureNote } : {}),
       });
     }

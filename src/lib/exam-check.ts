@@ -31,6 +31,12 @@ export interface QuestionCheck {
   note: string;
   /** القيم اللي الخطوات وصلت لها. */
   solved: Record<string, number>;
+  /**
+   * أثر: السؤال عدّى بأي مسار. لما حد يشتكي من سؤال مطبوع، ده اللي بيرجّعك
+   * للصف بدل ما تخمّن. بيتحفظ مع السؤال في verification_note وبيتكتب في
+   * exam_check_log. مش نص بيظهر للمدرس.
+   */
+  trace?: string;
 }
 
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
@@ -443,7 +449,7 @@ function solveLine(
    * يتحوّل للموديل بدل ما الفحص يحسبه.
    */
   reached?: Set<number>
-): { ok: boolean; note?: string; parsed?: boolean } {
+): { ok: boolean; note?: string; parsed?: boolean; constant?: boolean } {
   const parts = line
     .split("=")
     .map((part) => part.trim())
@@ -542,7 +548,12 @@ function solveLine(
     }
   }
 
-  return { ok: true, note: solvedAny || recordedConstant ? "solved" : undefined, parsed };
+  return {
+    ok: true,
+    note: solvedAny || recordedConstant ? "solved" : undefined,
+    parsed,
+    ...(recordedConstant ? { constant: true } : {}),
+  };
 }
 
 function formatNumber(value: number): string {
@@ -620,6 +631,7 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
 
   let parsedAny = false;
   let unparsedLines = 0;
+  let recordedConstantLines = 0;
 
   // كل قيمة وصلتلها الخطوات، مش آخر قيمة بس: في سؤال متعدد المطالب القيمة
   // بتتغيّر من مطلوب لمطلوب، والاتنين إجابات صح.
@@ -632,6 +644,7 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
     }
     if (result.note === "solved") parsedAny = true;
     if (result.parsed === false) unparsedLines += 1;
+    if (result.constant) recordedConstantLines += 1;
     for (const value of values.values()) seenValues.add(value);
   }
   for (const value of reached) seenValues.add(value);
@@ -663,6 +676,7 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
   // والإشارة مخالفة، ده تناقض مؤكد مش سطر مش مقروء: «20 مترًا شرقًا» مقابل
   // -20 معناها الاتجاه نفسه غلط، والسؤال يتحجب بدل ما يروح للموديل.
   const contradictions: Array<{ value: number; sign: 1 | -1 }> = [];
+  const byDirection: number[] = [];
   const missing = answerNumbers
     .filter(({ value, index }) => {
       if (solvedValues.some((solved) => nearlyWithPrefix(solved, value, true))) return false;
@@ -678,6 +692,7 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
             nearlyWithPrefix(Math.abs(solved), Math.abs(value), true) && Math.sign(solved) === sign
         );
         if (!agrees) contradictions.push({ value, sign });
+        else byDirection.push(value);
         return false;
       }
       return true;
@@ -729,7 +744,18 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
     };
   }
 
-  return { status: "ok", note: "", solved: toObject(values) };
+  const traceParts: string[] = [];
+  if (byDirection.length > 0) traceParts.push(`اتطبع بقاعدة كلمة الاتجاه (${byDirection.map(formatNumber).join(" و")})`);
+  if (recordedConstantLines > 0) traceParts.push("سطر عربي في خطوات الحل");
+  // السؤال اللي البوابة بتقول عليه ok بيطبع من غير ما الفاحص المستقل يبص له،
+  // فلازم ده يبقى مكتوب في الأثر مش مفهوم ضمنًا.
+  traceParts.push("مفيش فاحص مستقل");
+  return {
+    status: "ok",
+    note: "",
+    solved: toObject(values),
+    ...(traceParts.length > 0 ? { trace: traceParts.join(" · ") } : {}),
+  };
 }
 
 function toObject(values: Map<string, number>): Record<string, number> {
