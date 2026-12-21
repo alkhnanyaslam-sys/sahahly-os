@@ -101,6 +101,9 @@ export async function drawQuestions(
     .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
     .or("needs_figure.is.null,needs_figure.eq.false")
     .eq("figure_quarantined", false)
+    // حالة الصف: الفاضي معناه «مسموح»، زي isPrintable بالحرف. و`.neq` هنا
+    // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
+    .or("row_state.is.null,row_state.eq.ready")
     .eq("format", "mcq");
   if (input.level) query = query.eq("level", input.level);
   if (input.stage) query = query.eq("stage", input.stage);
@@ -135,6 +138,9 @@ export async function bankSubjects(admin: SupabaseClient): Promise<{ subject: st
     .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
     .or("needs_figure.is.null,needs_figure.eq.false")
     .eq("figure_quarantined", false)
+    // حالة الصف: الفاضي معناه «مسموح»، زي isPrintable بالحرف. و`.neq` هنا
+    // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
+    .or("row_state.is.null,row_state.eq.ready")
     .eq("format", "mcq")
     .limit(2000);
   const counts = new Map<string, number>();
