@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { GoogleGenAI } from "@google/genai";
 import { failoverAcrossProviders } from "@/lib/ai-router";
 import { groundQuotes, normalizeForMatch } from "@/lib/summary-ground";
 
@@ -56,6 +57,95 @@ const GUARD = [
   "لا تخترع معلومة غير موجودة في النص. لو المعلومة مش موجودة، اكتب null.",
 ].join("\n");
 
+
+/**
+ * جيميني الأول، والباقي احتياط.
+ *
+ * السبب: failoverAcrossProviders فيه Groq وOpenRouter بس. ولما مفتاح Groq
+ * مش موجود والـOpenRouter بيرجّع JSON مش مطابق للمخطط، التصنيف بيفشل — وده
+ * بيحوّل كل ملف لمراجعة بشرية. جيميني موجود وشغال فعلًا (الرؤية بتستخدمه).
+ */
+const GEMINI_TEXT_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
+
+async function geminiJson(system: string, prompt: string): Promise<string> {
+  const apiKey = (process.env.GEMINI_API_KEY ?? "").trim();
+  if (!apiKey) throw new Error("GEMINI_API_KEY غير مضبوط.");
+  const ai = new GoogleGenAI({ apiKey });
+  let lastError: unknown = null;
+  for (const model of GEMINI_TEXT_MODELS) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts: [{ text: `${system}\n\n${prompt}` }] }],
+        config: { temperature: 0.1, responseMimeType: "application/json", maxOutputTokens: 1500 },
+      });
+      const text = (response.text ?? "").trim();
+      if (text.length === 0) throw new Error("رد فارغ من جيميني.");
+      return text;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("كل موديلات جيميني فشلت.");
+}
+
+
+/**
+ * جيميني بيرجّع أحيانًا نفس القيم بأنواع مختلفة (confidence كنص، warnings = null).
+ * الرفض هنا معناه «كل المزوّدين فشلوا» وملف بيروح مراجعة بلا سبب حقيقي،
+ * فبنطبّع الأنواع قبل التحقق بدل ما نرمي.
+ */
+function lenientJson(raw: string): unknown {
+  const cleaned = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  return JSON.parse(cleaned);
+}
+
+function asNumber(value: unknown, fallback = 0): number {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string") {
+    const parsed = Number(value.trim());
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return fallback;
+}
+
+function asBool(value: unknown): boolean {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") return value.trim().toLowerCase() === "true";
+  return false;
+}
+
+function normalizeClassification(raw: unknown): unknown {
+  const obj = (raw ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  return {
+    subject: str(obj.subject),
+    chapter: str(obj.chapter),
+    lesson: str(obj.lesson),
+    grade: str(obj.grade),
+    document_type: str(obj.document_type) ?? "other",
+    confidence: Math.max(0, Math.min(1, asNumber(obj.confidence, 0))),
+    needs_human_review: asBool(obj.needs_human_review),
+    warnings: Array.isArray(obj.warnings) ? obj.warnings.filter((w) => typeof w === "string").slice(0, 10) : [],
+  };
+}
+
+function normalizeQuality(raw: unknown): unknown {
+  const obj = (raw ?? {}) as Record<string, unknown>;
+  return {
+    quality_score: asNumber(obj.quality_score, 0),
+    clarity: asNumber(obj.clarity, 0),
+    completeness: asNumber(obj.completeness, 0),
+    relevance: asNumber(obj.relevance, 0),
+    organisation: asNumber(obj.organisation, 0),
+    originality_note: typeof obj.originality_note === "string" ? obj.originality_note : "",
+    evidence: Array.isArray(obj.evidence) && obj.evidence.length > 0
+      ? obj.evidence.filter((e) => typeof e === "string").slice(0, 6)
+      : ["لا يوجد دليل نصي في الرد — مراجعة بشرية."],
+    needs_human_review: asBool(obj.needs_human_review),
+  };
+}
+
 /**
  * تصنيف الملف على منهج الثانوية العامة.
  * لو المادة مش واضحة، subject بترجع null وneeds_human_review بترجع true،
@@ -67,6 +157,25 @@ export async function classifyDocument(input: {
   trackHint?: string | null;
 }): Promise<Classification> {
   const excerpt = input.text.slice(0, 12000);
+  try {
+    const raw = await geminiJson(
+      `${GUARD}\nأنت تصنّف ملفات مذاكرة مصرية للثانوية العامة. أعد JSON فقط.`,
+      [
+        `الصف: ${input.gradeHint ?? "غير محدد"}`,
+        `الشعبة: ${input.trackHint ?? "غير محددة"}`,
+        "استخرج: المادة، الفصل، الدرس، الصف، نوع الملف، وثقة من 0 إلى 1.",
+        "لو أي حقل مش واضح من النص، اتركه null ولا تخمّنه.",
+        "confidence أقل من 0.6 معناها needs_human_review = true.",
+        "",
+        "<<<FILE>>>",
+        excerpt,
+        "<<<END FILE>>>",
+      ].join("\n")
+    );
+    return classificationSchema.parse(normalizeClassification(lenientJson(raw)));
+  } catch {
+    // جيميني ما رجعش JSON مطابق: نكمّل على المزوّدين التانيين زي الأول.
+  }
   const result = await failoverAcrossProviders({
     feature: "contest_document_classification",
     system: `${GUARD}\nأنت تصنّف ملفات مذاكرة مصرية للثانوية العامة. أعد JSON فقط.`,
@@ -97,6 +206,23 @@ export async function classifyDocument(input: {
  */
 export async function assessQuality(input: { text: string }): Promise<Quality> {
   const excerpt = input.text.slice(0, 12000);
+  try {
+    const raw = await geminiJson(
+      `${GUARD}\nأنت تقيّم جودة ملف مذاكرة من حيث الوضوح والاكتمال والصلة والتنظيم. أعد JSON فقط.`,
+      [
+        "قيّم من 0 إلى 100: الوضوح، الاكتمال، الصلة بالمنهج، التنظيم، وجودة عامة.",
+        "اكتب في evidence من 1 إلى 6 جمل قصيرة من النص نفسه تبرر الدرجات.",
+        "لو النص مقطوع أو غير مقروء، اخفض الدرجة واطلب مراجعة بشرية.",
+        "",
+        "<<<FILE>>>",
+        excerpt,
+        "<<<END FILE>>>",
+      ].join("\n")
+    );
+    return qualitySchema.parse(normalizeQuality(lenientJson(raw)));
+  } catch {
+    // نفس المنطق: احتياط على المزوّدين التانيين.
+  }
   const result = await failoverAcrossProviders({
     feature: "contest_quality_assessment",
     system: `${GUARD}\nأنت تقيّم جودة ملف مذاكرة من حيث الوضوح والاكتمال والصلة والتنظيم. أعد JSON فقط.`,
