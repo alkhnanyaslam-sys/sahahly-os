@@ -37,8 +37,12 @@ export async function transcribePdfWithVision(
 
   const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const { createCanvas } = await import("@napi-rs/canvas");
+  // pdfjs بينقل الـbuffer للـworker، والـbuffer اللي جاي من التخزين ممكن يكون
+  // شريحة من Buffer مش قابلة للنقل ("Cannot transfer object of unsupported type").
+  // نسخة مستقلة بتحل ده.
+  const standalone = bytes.slice().buffer as ArrayBuffer;
   const task = pdfjs.getDocument({
-    data: bytes,
+    data: standalone,
     useSystemFonts: false,
     isEvalSupported: false,
     useWorkerFetch: false,

@@ -95,6 +95,9 @@ async function processUpload(uploadId: string): Promise<{ points: number; lines:
   if (dlError || !blob) throw new Error("تنزيل الملف فشل");
 
   const bytes = new Uint8Array(await blob.arrayBuffer());
+  // pdfjs بينقل الـbuffer للـworker ويفضل detached بعد أول قراءة، فبنحتفظ بنسخة
+  // سليمة للرؤية قبل أي استخراج نص.
+  const pristine = bytes.slice();
   const digest = crypto.createHash("sha256").update(bytes).digest("hex");
   if (upload.sha256_hash && digest !== upload.sha256_hash) {
     throw new Error("بصمة الملف مش مطابقة للمسجّل عند الرفع");
@@ -131,7 +134,7 @@ async function processUpload(uploadId: string): Promise<{ points: number; lines:
     if (prepared.route === "skip" && !isPdf) return reviewOnly("extraction_skip");
     const visionPages = 3;
     try {
-      const vision = await transcribePdfWithVision(bytes, { maxPages: visionPages, budgetMs: 50000 });
+      const vision = await transcribePdfWithVision(pristine, { maxPages: visionPages, budgetMs: 50000 });
       if (vision.totalPages > visionPages) {
         return reviewOnly("document_too_long_for_vision", { vision: { total_pages: vision.totalPages, read_pages: vision.pages } });
       }
