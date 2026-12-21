@@ -42,12 +42,15 @@ export default async function MinistryPracticePage() {
       <header>
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">تدريب على أسئلة الوزارة</h1>
         <p className="mt-1 text-sm leading-7 text-ink-soft">
-          أسئلة من امتحانات الوزارة بلا مفتاح مطبوع: تكتب إجابتك، وتشوف الإجابة المرجّحة، وتراجعها بنفسك.
+          أسئلة امتحانات الوزارة الرسمية، بمفاتيح الإجابة الرسمية.
+        </p>
+        <p className="mt-1 text-caption leading-7 text-ink-muted">
+          الأسئلة من أوراق الوزارة المنشورة، والإجابة اللي بتتصحح بيها هي إجابة نموذج الوزارة نفسه.
         </p>
       </header>
       {subjects.length === 0 ? (
         <p className="rounded-panel border border-line bg-surface p-4 text-sm leading-8 text-ink-soft">
-          أسئلة الوزارة للتدريب المكتوب جاري الإضافة. القسم شغّال، والمحتوى بيزيد كل يوم.
+          جاري الإضافة.
         </p>
       ) : (
         <MinistryPracticeClient subjects={subjects} />
