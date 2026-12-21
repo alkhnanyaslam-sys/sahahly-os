@@ -49,6 +49,9 @@ export default async function ContestRegisterPage() {
           email: Boolean(context.email) && emailOtpConfigured(),
           whatsapp: whatsappLinkConfigured(),
         }}
+        verificationOpenInitially={
+          Boolean(context.participant) && !(context.participant ? isVerified(context.participant) : false)
+        }
       />
     </div>
   );

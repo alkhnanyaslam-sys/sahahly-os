@@ -22,6 +22,7 @@ export default function RegisterForm({
   decisionNote,
   emailMasked,
   channels,
+  verificationOpenInitially,
 }: {
   initial: Initial;
   alreadyRegistered: boolean;
@@ -31,6 +32,8 @@ export default function RegisterForm({
   decisionNote: string | null;
   emailMasked: string | null;
   channels: { email: boolean; whatsapp: boolean };
+  /** مشارك راجع والصفحة مفتوحة على تأكيده: الكارت يبقى مفتوح من الأول. */
+  verificationOpenInitially?: boolean;
 }) {
   const router = useRouter();
   const [form, setForm] = useState<Initial>(initial);
@@ -50,7 +53,7 @@ export default function RegisterForm({
     expires_in_seconds: number;
   } | null>(null);
   // التحقق بالبريد: القناة الشغالة دلوقتي، من غير ما نستنى مزوّد واتساب.
-  const [verificationOpen, setVerificationOpen] = useState(false);
+  const [verificationOpen, setVerificationOpen] = useState(Boolean(verificationOpenInitially));
   const [emailSentTo, setEmailSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [codeBusy, setCodeBusy] = useState(false);
