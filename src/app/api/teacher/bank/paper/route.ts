@@ -18,6 +18,9 @@ export const maxDuration = 30;
 const bodySchema = z.object({
   subject: z.string().trim().min(2).max(100),
   lesson_key: z.string().trim().max(200).nullable().optional(),
+  // الكتاب اللي الدرس منه: كتابين بيشاركوا نفس المفتاح (refbio-2027:CT1)،
+  // والفلتر بالمفتاح لوحده كان بيجيب أسئلة الكتاب التاني في ورقة المدرس.
+  source_book: z.string().trim().max(200).nullable().optional(),
   format: z.string().trim().max(40).nullable().optional(),
   count: z.number().int().min(1).max(60),
   total_marks: z.number().min(1).max(200),
@@ -102,6 +105,7 @@ export async function POST(request: Request) {
         subject: input.subject,
         language: await subjectLanguageOf(admin, input.subject),
         lessonKey: input.lesson_key ?? null,
+        sourceBook: input.source_book ?? null,
         format: input.format ?? null,
         officialOnly: input.official_only ?? false,
       });
@@ -331,6 +335,7 @@ async function readPool(
     subject: string;
     language?: string | null;
     lessonKey?: string | null;
+    sourceBook?: string | null;
     format?: string | null;
     officialOnly?: boolean;
   }
@@ -372,6 +377,7 @@ async function readPool(
       .order("id", { ascending: true })
       .range(from, from + PAGE - 1);
     if (opts.lessonKey) page = page.eq("lesson_key", opts.lessonKey);
+    if (opts.sourceBook) page = page.eq("source_book", opts.sourceBook);
     if (opts.format) page = page.eq("format", opts.format);
     if (opts.officialOnly) page = page.eq("answer_status", "official");
     const { data, error } = await page;
@@ -409,6 +415,7 @@ export async function GET(request: Request) {
   }
   const lessonKey = (url.searchParams.get("lesson_key") ?? "").trim() || null;
   const format = (url.searchParams.get("format") ?? "").trim() || null;
+  const sourceBook = (url.searchParams.get("source_book") ?? "").trim() || null;
   const officialOnly = url.searchParams.get("official_only") === "1";
   // نفس الخيار اللي الورقة بتتبني بيه: العدّاد لازم يعدّ بالحكم اللي الورقة
   // هتتطبع بيه. كان بيعدّ دايمًا والأشكال مقفولة، فلما الافتراضي بقى مفتوح
@@ -421,6 +428,7 @@ export async function GET(request: Request) {
       subject,
       language: await subjectLanguageOf(admin, subject),
       lessonKey,
+      sourceBook,
       format,
       officialOnly,
     });
@@ -472,6 +480,7 @@ export async function GET(request: Request) {
     .not("key_multi", "is", true)
     .or(`language.is.null,language.eq.${subjectLanguage}`);
   if (lessonKey) figureQuery = figureQuery.eq("lesson_key", lessonKey);
+  if (sourceBook) figureQuery = figureQuery.eq("source_book", sourceBook);
   if (format) figureQuery = figureQuery.eq("format", format);
   if (officialOnly) figureQuery = figureQuery.eq("answer_status", "official");
   const { count: figureWaitingRaw } = await figureQuery;

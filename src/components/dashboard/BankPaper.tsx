@@ -138,6 +138,9 @@ export default function BankPaper() {
   const [showAnswers, setShowAnswers] = useState(false);
   // العدّاد اللي جنب «عدد الأسئلة»: كام سؤال يقدر يطبع فعلًا، وكام مستني شكل.
   const [lessons, setLessons] = useState<{ key: string; source_book: string | null; count: number }[]>([]);
+  // الكتاب المختار جانب المفتاح: كتابين بيشاركوا نفس المفتاح، والفلتر بالمفتاح
+  // لوحده بيجيب أسئلة الكتاب التاني في الورقة.
+  const [lessonSourceBook, setLessonSourceBook] = useState("");
   const [availability, setAvailability] = useState<{
     printable: number;
     figure_waiting: number;
@@ -161,6 +164,9 @@ export default function BankPaper() {
         setLessons(list);
         // مفتاح من مادة تانية كان هيفلتر الورقة لصفر من غير ما حد يفهم ليه.
         setLessonKey((current) => (current && !list.some((item) => item.key === current) ? "" : current));
+        setLessonSourceBook((current) =>
+          current && !list.some((item) => item.source_book === current) ? "" : current
+        );
       } catch {
         if (alive) setLessons([]);
       }
@@ -174,6 +180,7 @@ export default function BankPaper() {
     let alive = true;
     const params = new URLSearchParams({ subject });
     if (lessonKey.trim()) params.set("lesson_key", lessonKey.trim());
+    if (lessonKey.trim() && lessonSourceBook.trim()) params.set("source_book", lessonSourceBook.trim());
     if (format !== "all") params.set("format", format);
     if (officialOnly) params.set("official_only", "1");
     // العدّاد يتبع الخانة: الأشكال مفتوحة افتراضيًا، فالرقم اللي بيتقال لازم
@@ -214,7 +221,7 @@ export default function BankPaper() {
     return () => {
       alive = false;
     };
-  }, [subject, lessonKey, format, officialOnly, allowFigures]);
+  }, [subject, lessonKey, lessonSourceBook, format, officialOnly, allowFigures]);
 
   async function buildPaper() {
     setLoading(true);
@@ -226,6 +233,7 @@ export default function BankPaper() {
         body: JSON.stringify({
           subject,
           lesson_key: lessonKey.trim() ? lessonKey.trim() : null,
+          source_book: lessonKey.trim() && lessonSourceBook.trim() ? lessonSourceBook.trim() : null,
           count: Math.min(60, Math.max(1, count)),
           total_marks: totalMarks,
           allow_figures: allowFigures,
@@ -332,12 +340,17 @@ export default function BankPaper() {
             {lessons.length > 0 ? (
               <select
                 className="input w-full"
-                value={lessonKey}
-                onChange={(event) => setLessonKey(event.target.value)}
+                value={lessonKey ? `${lessonSourceBook}\u0000${lessonKey}` : ""}
+                onChange={(event) => {
+                  const raw = event.target.value;
+                  const cut = raw.indexOf("\u0000");
+                  setLessonSourceBook(cut >= 0 ? raw.slice(0, cut) : "");
+                  setLessonKey(cut >= 0 ? raw.slice(cut + 1) : raw);
+                }}
               >
                 <option value="">كل دروس المادة</option>
                 {lessons.map((item) => (
-                  <option key={`${item.source_book ?? ""}|${item.key}`} value={item.key}>
+                  <option key={`${item.source_book ?? ""}|${item.key}`} value={`${item.source_book ?? ""}\u0000${item.key}`}>
                     {lessonLabel(item.key)}
                     {item.source_book ? ` — ${item.source_book}` : ""} ({item.count})
                   </option>
