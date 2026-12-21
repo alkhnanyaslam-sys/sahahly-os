@@ -105,7 +105,7 @@ export async function printableCountsBySubject(
   const columns =
     "subject, language, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
   for (let from = 0; ; from += pageSize) {
-    const { data, error } = await admin
+    let pageQuery = admin
       .from("question_bank")
       .select(columns)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
@@ -122,8 +122,11 @@ export async function printableCountsBySubject(
       .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null")
       // بوابة الكتب نفسها اللي الكويز بيسألها: اللي مقفولة عليه البوابة مش
       // هيشوف سؤال تجاري، فالعدّاد مايعدّهولوش. الافتراضي مقفول، والغياب مش فتح.
-      .like("source_book", bookGateOpen ? "%" : `${MINISTRY_SOURCE_BOOK}%`)
-      .range(from, from + pageSize - 1);
+      // الشرط بيتحط لما البوابة مقفولة بس: `like '%'` ما بيطابقش NULL، فحطه
+      // دائمًا كان بيشيل أي صف `source_book` بتاعه فاضي — ١١ صف رياضيات مثلًا.
+      ;
+    if (!bookGateOpen) pageQuery = pageQuery.like("source_book", `${MINISTRY_SOURCE_BOOK}%`);
+    const { data, error } = await pageQuery.range(from, from + pageSize - 1);
     if (error || !data || data.length === 0) break;
     // القطع: الصف اللي بيشاور على قطعة مش موجودة الكويز بيشيله، فالعدّاد بيشيله
     // كمان. الفشل بيقفل: لو قراءة القطع وقعت، الصفوف اللي بتشاور على قطعة
