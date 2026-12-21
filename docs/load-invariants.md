@@ -556,3 +556,26 @@ bookkeeping (a check status, a provenance class, an audit note), and 216 carry
 nothing beyond the index itself. Those 216 are the questions where the only thing
 standing behind the answer is the field most likely to have drifted, and the next
 verification pass starts there rather than with the rows that already have a letter.
+
+## A figure row is written last, and only over an object that exists
+
+**Measured 21 December 02:58 on the live table:** 1,021 rows carry a figure,
+across 1,024 distinct paths. 992 of those paths exist as objects in the
+`question-figures` bucket and 1,013 rows point at one of them. The other 32 rows
+pointed at `raqi-final/2021-1/qNN_pNN.png`, objects that were never uploaded.
+
+**Cause:** at 00:40 the rows were written with figure paths and the crops were
+never uploaded. The load looked complete because every field was filled and the
+figure description read correctly. Nothing in the load compared the path to the
+bucket.
+
+**Rule:** a figure row is written last. Path first, then the object uploaded and
+read back, then the row. A row that carries a path with no object behind it is a
+student looking at a missing picture, which is worse than a row that does not
+print at all. When it happens, hold the rows in one statement (`row_state =
+'held'` with the reason), re-cut, upload, verify each object, then release.
+
+**The check that would have caught it at 00:40:** every path in
+`question_bank.figures` must resolve to an object in the bucket. `scripts/bench/figure-objects-check.py`
+runs it and prints the rows with no object, broken down by paper. It costs no
+model calls and it can fail, which is the only kind of check worth adding.
