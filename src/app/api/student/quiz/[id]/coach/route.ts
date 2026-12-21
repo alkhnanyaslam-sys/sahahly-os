@@ -58,12 +58,27 @@ interface BankRow {
   answer_status?: string | null;
 }
 
+/**
+ * قيم متتنقلش للطالب. كلها بتقول إن فيه عيب في المصدر أو في نقل الإجابة،
+ * وده كلام للمدرّس في شاشة البنك مش للطالب اللي بياخد درجة على السؤال.
+ * الطالب لما يقرا «مفتاح الإجابة فيه عيب» بيسأل: يعني درجتي غلط؟ ومش هيلاقي جواب،
+ * والإجابة اللي عندنا مثبتة أصلاً. فبتتقفل هنا وبتفضل ظاهرة للمدرّس.
+ */
+const HIDDEN_FROM_STUDENT = new Set([
+  "verified_key_defective",
+  "item_defect",
+  "option_order_differs_between_printings",
+  "unverified_source",
+  "held",
+]);
+
 /** الوسوم اللي بتتقال للطالب: عيب مؤكد، أو سؤال مش بيخدم. */
 function flagsOf(row: BankRow | undefined): string[] {
   if (!row) return [];
   const labels: string[] = [];
   for (const raw of [row.check_status, row.row_state]) {
-    const label = raw ? FLAG_LABELS[raw] : undefined;
+    if (!raw || HIDDEN_FROM_STUDENT.has(raw)) continue;
+    const label = FLAG_LABELS[raw];
     if (label && !labels.includes(label)) labels.push(label);
   }
   return labels;
