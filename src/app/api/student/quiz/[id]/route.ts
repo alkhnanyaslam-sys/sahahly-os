@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveCorrectIndex } from "@/lib/answer-index";
+import { answerProvenance } from "@/lib/answer-provenance";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import {
   figurePathsInQuestions,
@@ -323,7 +324,10 @@ export async function POST(
       model_answer: item.model_answer ?? "",
       scoring_points: item.scoring_points ?? [],
       answer_status: item.answer_status ?? null,
-      source_book: item.source_book ?? null,
+      // نفس السبب: اسم الكتاب مايخرجش في رد الشبكة، والقرار بيتاخد هنا.
+      // الوسم نفسه بيتحسب هنا وبس، ومابيتشال معاه اسم الكتاب.
+      answer_badge: answerProvenance({ status: item.answer_status ?? "", source: item.source_book ?? null }).badge,
+      answer_note: answerProvenance({ status: item.answer_status ?? "", source: item.source_book ?? null }).note,
       figures: figuresById.get(item.id)?.figures ?? [],
       figure_unavailable: figuresById.get(item.id)?.figure_unavailable === true,
     };

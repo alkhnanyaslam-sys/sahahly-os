@@ -6,6 +6,7 @@ import { hiddenSourceBooks, inList } from "@/lib/source-books";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { generateQuizQuestions, QUESTION_FORMATS, type QuestionFormat } from "@/lib/gemini";
 import { verifyQuizQuestions } from "@/lib/quiz-verify";
+import { answerProvenance } from "@/lib/answer-provenance";
 import { checkQuizGrounding } from "@/lib/quiz-grounding";
 import { gateTransformedStatement } from "@/lib/exam-transform-guard";
 import { trialState } from "@/lib/student-trial";
@@ -312,7 +313,12 @@ export async function POST(request: Request) {
       // الحالة لوحدها مش كفاية: «official» على صف مصدره ناشر تجاري مش إجابة
       // وزارة، والقرار بيتاخد من الحالة + المصدر مع بعض (answerProvenance).
       answer_status: row.answer_status ?? null,
-      source_book: row.source_book ?? null,
+      // الواجهة مش محتاجة اسم الكتاب: محتاجة تعرف بس إذا كانت الإجابة رسمية
+      // من الوزارة ولا منشورة. الاسم كان بيطلع في رد الشبكة للطالب (تسريب)،
+      // فالقرار بيتاخد هنا مرة واحدة وبيوصل للواجهة كـ boolean (21 ديسمبر).
+      // الوسم نفسه بيتحسب هنا وبس، ومابيتشال معاه اسم الكتاب.
+      answer_badge: answerProvenance({ status: row.answer_status ?? "", source: row.source_book ?? null }).badge,
+      answer_note: answerProvenance({ status: row.answer_status ?? "", source: row.source_book ?? null }).note,
     }));
     await admin.from("quiz_answer_keys").insert({ session_id: session.id, answer_key: answerKey });
     await admin

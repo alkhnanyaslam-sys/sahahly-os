@@ -19,7 +19,6 @@ import {
 import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import { isolateNotation } from "@/lib/text-dir";
-import { answerProvenance } from "@/lib/answer-provenance";
 
 interface Question {
   id: number;
@@ -45,7 +44,8 @@ interface ReviewItem {
   model_answer?: string;
   scoring_points?: string[];
   answer_status?: string | null;
-  source_book?: string | null;
+  answer_badge?: string | null;
+  answer_note?: string | null;
   figures?: { url: string }[];
   figure_unavailable?: boolean;
 }
@@ -383,11 +383,8 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             // والحالة لوحدها مش دليل: صفوف كتير في البنك حالتها official ومصدرها
             // ناشر تجاري، والاسم ده كان بيتقال عليها. القرار بيتاخد من الحالة
             // والمصدر مع بعض، بنفس الدالة اللي ورقة المدرس بتستخدمها.
-            const provenance = answerProvenance({
-              status: r.answer_status ?? "",
-              source: r.source_book ?? null,
-            });
-            const officialAnswer = provenance.official;
+            // الوسم جاي من السيرفر جاهز، والواجهة مابتشوفش اسم الكتاب.
+            const officialAnswer = r.answer_badge === "إجابة رسمية من الوزارة";
             const answerLabel = officialAnswer ? "نموذج الإجابة" : "الإجابة المرجّحة";
             // مفيش نقاط تصحيح مسجّلة = مفيش تقييم ذاتي. من غير الشرط ده الطالب
             // بيشوف عنوان «علّم النقاط» وتحته لستة فاضية وزر بيحفظ صفر.
@@ -511,10 +508,10 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                     لازم يعرف الإجابة اللي قدامه دي مفتاح وزارة ولا إجابة مشتقة
                     قبل ما يبني عليها مذاكرة. الدالة بتحسب الوسم لكل إجابة أصلاً،
                     وكان بيتحسب ويتشال في الفرع ده بالذات. */}
-                {provenance.badge ? (
+                {r.answer_badge ? (
                   <p className="mt-2 text-xs leading-6 text-ink-muted">
-                    <span className="font-bold">{provenance.badge}</span>
-                    {provenance.note ? <span className="text-ink-muted"> — {provenance.note}</span> : null}
+                    <span className="font-bold">{r.answer_badge}</span>
+                    {r.answer_note ? <span className="text-ink-muted"> — {r.answer_note}</span> : null}
                   </p>
                 ) : null}
                 {r.chosen === null && (!r.format || r.format === "mcq") ? (
