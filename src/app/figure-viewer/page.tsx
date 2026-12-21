@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { signFigurePaths } from "@/lib/quiz-figures";
+import { FigureViewerImage } from "./FigureViewerImage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,14 +45,7 @@ export default async function FigureViewerPage({
         </p>
       </div>
       {url ? (
-        <div className="w-full overflow-x-auto">
-          <img
-            src={url}
-            alt="شكل السؤال"
-            style={{ width: "auto", maxWidth: "300vw", height: "auto" }}
-            className="block"
-          />
-        </div>
+        <FigureViewerImage url={url} />
       ) : (
         <p className="m-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           شكل السؤال مش متاح دلوقتي. بلّغ المدرس عن السؤال ده.

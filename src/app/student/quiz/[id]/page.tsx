@@ -19,6 +19,7 @@ import {
 import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import { isolateNotation } from "@/lib/text-dir";
+import { FigureFrame } from "@/components/student/FigureFrame";
 
 interface Question {
   id: number;
@@ -110,20 +111,11 @@ function FigureBlock({
             ? `/figure-viewer?path=${encodeURIComponent(figure.path)}`
             : figure.url;
           return (
-            <a
+            <FigureFrame
               key={`${index}-${figure.url.slice(-24)}`}
               href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block"
-            >
-              <img
-                src={figure.url}
-                alt="شكل السؤال"
-                className="max-h-[70vh] w-full rounded-control border border-line bg-white object-contain"
-                style={{ objectFit: "contain" }}
-              />
-            </a>
+              src={figure.url}
+            />
           );
         })}
       </div>
