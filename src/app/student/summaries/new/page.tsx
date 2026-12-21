@@ -41,6 +41,7 @@ export default async function NewSummaryPage() {
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-6 lg:max-w-3xl">
+        <StudentSections variant="bar" />
       <p>
         <Link
           href="/student/summaries"
@@ -52,7 +53,6 @@ export default async function NewSummaryPage() {
       </p>
 
       <div className="mt-4">
-        <StudentSections variant="bar" />
       </div>
 
       <h1 className="mt-5 text-2xl font-bold text-ink">ملخص جديد</h1>
