@@ -6,7 +6,7 @@ import { hiddenSourceBooks, inList } from "@/lib/source-books";
 import {
   MINISTRY_SOURCE_BOOK,
   PRINTABLE_ANSWER_STATUSES,
-  printableCountsBySubject,
+  contentLanguageOf,
 } from "@/lib/student-track";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 
@@ -104,7 +104,13 @@ async function bankRows(subject: string): Promise<Row[]> {
   // ترتيب ثابت قبل الصفحات، زي عدّاد البوابة بالحرف — من غيره الصفوف تتكرر.
   const { data, error } = await query.order("id", { ascending: true }).limit(4000);
   if (error || !data) return [];
-  return (data as unknown as Row[]).filter((row) => quizShaped(row) && isPrintable(row as unknown as BankQuestion, true).ok);
+  // فلتر اللغة: سكربت البوابة بيشيل أي صف لغته مش لغة المادة (`scripts-gate2.ts`
+  // سطر ٢٥)، وبدونه قسم الأحياء بيعرض أسئلة بالإنجليزي. أول صف ظهر في الإنتاج
+  // كان «Study the figure…» تحت الأحياء — ده اللي كشف النقص.
+  const wanted = contentLanguageOf(subject);
+  return (data as unknown as Row[])
+    .filter((row) => !row.language || row.language === wanted)
+    .filter((row) => quizShaped(row) && isPrintable(row as unknown as BankQuestion, true).ok);
 }
 
 async function callerEmail(): Promise<string | null> {
