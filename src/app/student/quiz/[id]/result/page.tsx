@@ -26,6 +26,9 @@ interface AnswerKeyItem {
   id: number;
   correct_index: number;
   explanation: string;
+  /** الصف اللي السؤال جاي منه: الشرح الناقص في مفتاح قديم بيتقري منه. */
+  bank_row_id?: string | null;
+  explanation_source?: string | null;
 }
 
 export default async function QuizResultPage({
@@ -65,6 +68,39 @@ export default async function QuizResultPage({
   const signedFigures = await signFigurePaths(admin, figurePathsInQuestions(questions));
   const key = (keyRow?.answer_key ?? []) as AnswerKeyItem[];
   const answers = (session.answers ?? {}) as Record<string, number>;
+
+  // مفتاح الكويز بيتكتب وقت التوليد. لو الصف اتشرح بعد كده، المفتاح بيفضل
+  // من غير شرح والطالب بيشوف إجابة من غير سبب. بنقرا الشرح من البنك هنا.
+  // مطابقة بالمعرّف بس: لو الصف مش موجود أو معرّفه مش معرّف بنعرض ولا حاجة،
+  // لأن شرح صف تاني تحت إجابة صح أسوأ من الفراغ.
+  const missingExplanation = key
+    .filter((item) => !(item.explanation ?? "").trim() && item.bank_row_id)
+    .map((item) => item.bank_row_id as string);
+  const explanationFromBank = new Map<string, { text: string; source: string | null }>();
+  if (missingExplanation.length > 0) {
+    const { data: bankData } = await admin
+      .from("question_bank")
+      .select("id, explanation, explanation_source")
+      .in("id", missingExplanation);
+    for (const row of (bankData ?? []) as Array<{
+      id: string;
+      explanation: string | null;
+      explanation_source: string | null;
+    }>) {
+      const text = String(row.explanation ?? "").trim();
+      if (text) {
+        explanationFromBank.set(String(row.id), {
+          text,
+          source: row.explanation_source ?? null,
+        });
+      }
+    }
+  }
+  const explanationFor = (item: AnswerKeyItem): { text: string; source: string | null } => {
+    const stored = (item.explanation ?? "").trim();
+    if (stored) return { text: stored, source: item.explanation_source ?? null };
+    return explanationFromBank.get(item.bank_row_id ?? "") ?? { text: "", source: null };
+  };
 
   const total = questions.length || session.num_questions;
   const score = session.score ?? 0;
@@ -156,18 +192,35 @@ export default async function QuizResultPage({
                     )}
                   >
                     <span className="font-bold">{LETTERS[oi]}.</span> {opt}
+                    {/* اللون لوحده مابيتقراش للي مابيفرّقش بين الأحمر
+                        والأخضر، ومابيتطبعش. الكلمة بتقول نفس الحاجة. */}
+                    {k && oi === k.correct_index ? (
+                      <span className="ms-2 whitespace-nowrap text-xs font-bold">(الإجابة الصحيحة)</span>
+                    ) : hasChosen && oi === chosen ? (
+                      <span className="ms-2 whitespace-nowrap text-xs font-bold">(إجابتك)</span>
+                    ) : null}
                   </li>
                 ))}
               </ul>
               {!hasChosen ? (
                 <p className="mt-2 text-xs font-semibold text-warning-700">ما جاوبتش على السؤال ده.</p>
               ) : null}
-              {k?.explanation ? (
-                <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-ink-soft">
-                  <strong className="text-sky-700">الشرح: </strong>
-                  {isolateNotation(k.explanation)}
-                </p>
-              ) : null}
+              {(() => {
+                const explanation = k ? explanationFor(k) : { text: "", source: null };
+                if (!explanation.text) return null;
+                return (
+                  <div className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-ink-soft">
+                    <strong className="text-sky-700">الشرح: </strong>
+                    <span>{isolateNotation(explanation.text)}</span>
+                    {/* الشرح ده كلام الكتاب ولا كلامنا: الفرق بيتعرض للطالب. */}
+                    {explanation.source === "printed_explanation" ? (
+                      <p className="mt-1 text-xs text-ink-muted">شرح الكتاب</p>
+                    ) : explanation.source === "ai_explanation" ? (
+                      <p className="mt-1 text-xs text-ink-muted">شرح من إعداد المنصة</p>
+                    ) : null}
+                  </div>
+                );
+              })()}
             </li>
           );
         })}
