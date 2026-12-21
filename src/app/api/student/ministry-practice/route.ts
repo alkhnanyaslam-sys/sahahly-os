@@ -135,7 +135,11 @@ export async function GET(request: Request) {
         .filter((url): url is string => Boolean(url))
         .map((url) => ({ url })),
     }))
-    .filter((item) => item.figures.length > 0)
+    // كان هنا `.filter((item) => item.figures.length > 0)` — وكان بيرمي كل صف
+    // بلا صورة بعد ما الفلترين الصح فوق خلصوا شغلهم (سطر الاستعلام + فلتر
+    // needs_figure في الذاكرة). النتيجة: 1056 صف سليم مش محتاج شكل كان مخبّي
+    // في قسم الوزارة وحده، مقابل 10 صف بس هو المفروض يخبّيهم.
+    // الحجب مكانه فلتر needs_figure فوق، مش هنا.
     .map(({ row, figures }) => ({
       id: row.id,
       question: row.question,
