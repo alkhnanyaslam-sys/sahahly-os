@@ -3,7 +3,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import BrandMark from "@/components/BrandMark";
-import { PUBLISHED_QUESTION_CLAIM } from "@/config/site";
 import { toArabicDigits } from "@/lib/utils";
 import AppShowcase from "@/components/AppShowcase";
 import ShotFrame, { type Shot } from "@/components/ShotFrame";
@@ -152,8 +151,11 @@ const stagger = (step = 0.06): Variants => ({
 
 export default function HomeLanding({
   disabledPlans = [],
+  questionCount,
 }: {
   disabledPlans?: string[];
+  /** عدد الأسئلة الكلي من البنك، بيتحسب على السيرفر (كاش ٦٠ ثانية). */
+  questionCount?: number;
 }) {
   const reduceMotion = useReducedMotion();
   const initial = reduceMotion ? "visible" : "hidden";
@@ -276,7 +278,7 @@ export default function HomeLanding({
           <div className="mt-8 flex justify-center">
             <div className="rounded-2xl border border-line bg-white px-10 py-7 shadow-sm">
               <div className="text-3xl font-extrabold text-emerald-700 sm:text-4xl">
-                أكثر من {toArabicDigits(PUBLISHED_QUESTION_CLAIM)} سؤال جاهز
+                {toArabicDigits(questionCount ?? 0)} سؤال جاهز
               </div>
               <div className="mt-2 text-sm text-slate-600">
                 وبيزيد كل يوم — بإجاباتها مراجَعة على الكتاب، وجاهزة للطبع
