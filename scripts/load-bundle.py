@@ -27,7 +27,7 @@ What it does, in order:
 Every write is guarded on the value it expects, so a wrong bundle refuses
 instead of shifting data. Nothing is deleted; a row it cannot place is held.
 """
-import argparse, hashlib, json, os, re, subprocess, sys, tempfile, zipfile
+import argparse, hashlib, json, os, re, subprocess, sys, tempfile, time, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -206,7 +206,8 @@ def row_values(row, fig_path):
     ).hexdigest()
     figures = None
     if fig_path:
-        figures = json.dumps([{"path": upload(fig_path)}], ensure_ascii=False)
+        paths = fig_path if isinstance(fig_path, list) else [fig_path]
+        figures = json.dumps([{"path": upload(p)} for p in paths], ensure_ascii=False)
     answer = row.get("printed_model_answer") or row.get("answer_text") or ""
     # نص إجابة بيقف على حركة = اتقطع في نص الكلمة (حصل فعلاً في دفعة كيان:
     # «بِوُ» وصلت كده). بنوقف الصف بدل ما ننشر إجابة مقطوعة.
@@ -333,6 +334,12 @@ def main():
     figure_missing = []
     for row in rows:
         fig_path = None
+        # الصف الواحد ممكن يشيل أكتر من شكل: المانيفست بيسمّي ملف واحد، لكن
+        # الحزمة اللي بتسمّي أكتر من ملف (figure_files) كانت بتضيّع التاني
+        # بصمت. الـschema والـUI بيدعموا مصفوفة كاملة، فالتحميل بقى بيدعمها.
+        declared_files = row.get("figure_files")
+        if not declared_files and row.get("figure_file"):
+            declared_files = [row["figure_file"]]
         name = os.path.basename(str(row.get("figure_file") or ""))
         if name and by_name:
             if name not in by_name:
@@ -381,8 +388,16 @@ def main():
         for bank_row_id, reason in figure_missing:
             print("   figure-missing", bank_row_id, "-", reason)
     print("to insert:", len(inserts), "| to update (answer was null):", len(updates), "| held:", len(held))
-    for bank_row_id, reason in held[:20]:
+    # كل صف متوقف بيتطبع، ومكتوب في ملف: طباعة أول ٢٠ بس كانت بتخفي الباقي،
+    # فتحميل فيه ٣٠ متوقف كان بيقول ٢٠ ومحدش يعرف مين الـ١٠.
+    for bank_row_id, reason in held:
         print("  held", bank_row_id, "-", reason)
+    if held:
+        held_path = os.path.join(tempfile.gettempdir(), "load-bundle-held-%d.tsv" % int(time.time()))
+        with open(held_path, "w", encoding="utf-8") as handle:
+            for bank_row_id, reason in held:
+                handle.write("%s\t%s\n" % (bank_row_id, reason))
+        print("held rows written to:", held_path)
     if args.dry_run:
         print("dry run - nothing written")
         return
