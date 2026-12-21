@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { contestDb } from "@/lib/contest/db";
 import { requireApiParticipant, contestAuthErrorResponse } from "@/lib/contest/auth";
 import { signatureMatches, sha256 } from "@/lib/contest/upload";
@@ -160,6 +161,18 @@ export async function POST(request: Request) {
   }
 
   await enqueueJobs(upload.id, ["fingerprint", "extract", "classify", "quality"]);
+
+  // العامل بيشتغل بعد الرد: الطالب بياخد جوابه فورًا، والمعالجة بتكمل لوحدها.
+  after(async () => {
+    try {
+      await fetch(new URL("/api/contest/process", request.url), {
+        method: "POST",
+        headers: { "x-internal-secret": process.env.INTERNAL_API_SECRET ?? "" },
+      });
+    } catch (error) {
+      console.error("[contest] worker kick failed:", error);
+    }
+  });
 
   return Response.json({
     upload_id: upload.id,

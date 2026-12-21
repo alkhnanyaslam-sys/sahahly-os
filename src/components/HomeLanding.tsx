@@ -247,9 +247,14 @@ export default function HomeLanding({
                   <p className="text-xl font-extrabold tracking-tight">NAZEMLY OS</p>
                   <p className="mt-1 text-sm font-bold text-ink-muted">نظملي</p>
                 </div>
-                <p className="max-w-[19rem] text-[13px] font-semibold leading-6 text-ink-soft">
-                  تصحيح آلي، حضور بالكود، واشتراكات — على شاشة واحدة
-                </p>
+                <div className="max-w-[19rem] space-y-1 text-center">
+                  <p className="text-[15px] font-extrabold leading-6 text-ink">
+                    مش محتاج حاجة مع نظملي.
+                  </p>
+                  <p className="text-[12.5px] font-semibold leading-6 text-ink-soft">
+                    كل اللي الطالب محتاجه، وكل اللي المدرس محتاجه — ومفيش حاجة برا نظملي.
+                  </p>
+                </div>
               </div>
             </div>
           </motion.figure>

@@ -1,0 +1,199 @@
+import { NextResponse } from "next/server";
+import crypto from "node:crypto";
+import { contestDb } from "@/lib/contest/db";
+import { claimJobs, completeJob, failJob, uploadJobsState } from "@/lib/contest/jobs";
+import { classifyDocument, assessQuality } from "@/lib/contest/ai";
+import { planAwards, totalAward, rulesToMap, DEFAULT_POINT_RULES } from "@/lib/contest/points";
+import type { JobRow, PointRuleRow, UploadRow } from "@/lib/contest/types";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const BUCKET = "contest-files";
+const BATCH = 5;
+
+function authorized(req: Request): boolean {
+  const secret = (process.env.INTERNAL_API_SECRET ?? "").trim();
+  if (secret.length < 16) return false;
+  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const provided = (
+    req.headers.get("x-internal-secret") ||
+    bearer ||
+    new URL(req.url).searchParams.get("secret") ||
+    ""
+  ).trim();
+  if (!provided) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(secret);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+async function extractText(bytes: Uint8Array, mime: string, filename: string): Promise<string> {
+  if (mime.startsWith("text/") || /\.(txt|md|csv)$/i.test(filename)) {
+    return Buffer.from(bytes).toString("utf8");
+  }
+  if (mime === "application/pdf" || /\.pdf$/i.test(filename)) {
+    const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const doc = await pdfjs.getDocument({
+      data: bytes,
+      useSystemFonts: false,
+      isEvalSupported: false,
+      useWorkerFetch: false,
+      disableFontFace: true,
+    }).promise;
+    const parts: string[] = [];
+    const total = Math.min(doc.numPages, 60);
+    for (let n = 1; n <= total; n += 1) {
+      const page = await doc.getPage(n);
+      const content = await page.getTextContent();
+      parts.push(
+        content.items
+          .map((item: any) => (typeof item.str === "string" ? item.str : ""))
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim()
+      );
+      page.cleanup();
+    }
+    await doc.destroy();
+    return parts.join("\n\n");
+  }
+  throw new Error(`نوع ملف غير مدعوم للاستخراج: ${mime}`);
+}
+
+async function pointRules(): Promise<Record<string, number>> {
+  const db = contestDb();
+  const { data } = await db.from<PointRuleRow>("contest_point_rules").select("*");
+  const rows = data ?? [];
+  if (rows.length === 0) return DEFAULT_POINT_RULES;
+  return { ...DEFAULT_POINT_RULES, ...rulesToMap(rows) };
+}
+
+async function processUpload(uploadId: string): Promise<{ points: number; lines: number }> {
+  const db = contestDb();
+  const { data: upload } = await db
+    .from<UploadRow>("contest_uploads")
+    .select("*")
+    .eq("id", uploadId)
+    .maybeSingle();
+  if (!upload) throw new Error("الرفع مش موجود");
+
+  await db.from("contest_uploads").update({ processing_status: "processing" }).eq("id", uploadId);
+
+  const { data: blob, error: dlError } = await db.storage.from(BUCKET).download(upload.storage_path);
+  if (dlError || !blob) throw new Error("تنزيل الملف فشل");
+
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const digest = crypto.createHash("sha256").update(bytes).digest("hex");
+  if (upload.sha256_hash && digest !== upload.sha256_hash) {
+    throw new Error("بصمة الملف مش مطابقة للمسجّل عند الرفع");
+  }
+
+  const text = await extractText(bytes, upload.mime_type, upload.original_filename);
+  if (text.replace(/\s/g, "").length < 200) {
+    throw new Error("النص المستخرج أقل من 200 حرف — الملف مش مقروء");
+  }
+
+  const classification = await classifyDocument({ text });
+  const quality = await assessQuality({ text });
+  const needsHuman =
+    classification.needs_human_review || quality.needs_human_review || classification.confidence < 0.6;
+
+  await db
+    .from("contest_uploads")
+    .update({
+      processing_status: "processed",
+      quality_score: Math.round(quality.quality_score),
+      detected_subject: classification.subject,
+      detected_chapter: classification.chapter,
+      detected_lesson: classification.lesson,
+      classification: { ...classification, quality },
+      review_status: needsHuman ? "pending" : "auto_approved",
+    })
+    .eq("id", uploadId);
+
+  const rules = await pointRules();
+  const lines = planAwards(
+    {
+      quality: quality.quality_score,
+      clarity: quality.clarity,
+      completeness: quality.completeness,
+      confidence: classification.confidence,
+      subject: classification.subject,
+    },
+    rules
+  );
+  for (const line of lines) {
+    await db.rpc("contest_award_points", {
+      p_upload_id: uploadId,
+      p_event_type: line.event_type,
+      p_points: line.points,
+      p_reason: line.reason,
+    });
+  }
+  return { points: totalAward(lines), lines: lines.length };
+}
+
+async function runJob(job: JobRow): Promise<{ points: number; lines: number }> {
+  if (!["fingerprint", "extract", "classify", "quality", "validate"].includes(job.job_type)) {
+    throw new Error(`نوع جوب مش متنفذ: ${job.job_type}`);
+  }
+  const out = await processUpload(job.upload_id);
+  // سلسلة واحدة لكل ملف: أي جوب من السلسلة بيكمّل الباقي، فمفيش شغل مكرر.
+  const db = contestDb();
+  const { data: siblings } = await db
+    .from<JobRow>("content_processing_jobs")
+    .select("*")
+    .eq("upload_id", job.upload_id)
+    .in("job_type", ["fingerprint", "extract", "classify", "quality", "validate"])
+    .in("job_status", ["queued", "running"]);
+  for (const sibling of siblings ?? []) await completeJob(sibling.id);
+  return out;
+}
+
+export async function POST(request: Request) {
+  if (!authorized(request)) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const jobs = await claimJobs(BATCH);
+  const results: Array<{ job: string; type: string; ok: boolean; note?: string }> = [];
+
+  for (const job of jobs) {
+    try {
+      const out = await runJob(job);
+      results.push({ job: job.id, type: job.job_type, ok: true, note: `نقاط ${out.points}` });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      await failJob(job, message);
+      results.push({ job: job.id, type: job.job_type, ok: false, note: message });
+    }
+  }
+
+  // ملف خلصت جوباته كلها dead = الرفع failed بسبب مكتوب.
+  const failedUploads: string[] = [];
+  for (const uploadId of new Set(jobs.map((j) => j.upload_id))) {
+    const state = await uploadJobsState(uploadId);
+    if (state.total > 0 && state.failed === state.total) {
+      const db = contestDb();
+      await db
+        .from("contest_uploads")
+        .update({
+          processing_status: "failed",
+          rejection_reason: "المعالجة فشلت بعد كل المحاولات — راجع سبب فشل المهام",
+        })
+        .eq("id", uploadId)
+        .neq("processing_status", "failed");
+      failedUploads.push(uploadId);
+    }
+  }
+
+  return NextResponse.json({ claimed: jobs.length, results, failedUploads });
+}
+
+export async function GET(request: Request) {
+  if (!authorized(request)) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  return NextResponse.json({ ok: true, batch: BATCH });
+}

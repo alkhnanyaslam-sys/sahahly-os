@@ -70,6 +70,7 @@ export const siteConfig: SiteConfig = {
     { label: "الأسعار", href: "/#pricing" },
     { label: "للسنتر", href: "/#audiences" },
     { label: "للطالب", href: "/#students" },
+    { label: "المسابقة", href: "/contest" },
     { label: "أسئلة شائعة", href: "/faq" },
     { label: "تسليم واجب", href: "/submit" },
     { label: "تسجيل الدخول", href: "/login" },
