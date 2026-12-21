@@ -40,13 +40,14 @@ async function extractText(bytes: Uint8Array, mime: string, filename: string): P
   }
   if (mime === "application/pdf" || /\.pdf$/i.test(filename)) {
     const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.mjs");
-    const doc = await pdfjs.getDocument({
+    const task = pdfjs.getDocument({
       data: bytes,
       useSystemFonts: false,
       isEvalSupported: false,
       useWorkerFetch: false,
       disableFontFace: true,
-    }).promise;
+    });
+    const doc = await task.promise;
     const parts: string[] = [];
     const total = Math.min(doc.numPages, 60);
     for (let n = 1; n <= total; n += 1) {
@@ -61,7 +62,9 @@ async function extractText(bytes: Uint8Array, mime: string, filename: string): P
       );
       page.cleanup();
     }
-    await doc.destroy();
+    // pdfjs v4: الإنهاء على الـloading task، مش على مستند الـpromise.
+    if (typeof task.destroy === "function") await task.destroy();
+    else if (typeof doc.destroy === "function") await doc.destroy();
     return parts.join("\n\n");
   }
   throw new Error(`نوع ملف غير مدعوم للاستخراج: ${mime}`);
@@ -114,9 +117,14 @@ async function processUpload(uploadId: string): Promise<{ points: number; lines:
       detected_chapter: classification.chapter,
       detected_lesson: classification.lesson,
       classification: { ...classification, quality },
-      review_status: needsHuman ? "pending" : "auto_approved",
+      // القيم المسموحة في القاعدة: pending / approved / rejected / needs_review / duplicate.
+      // وcontest_award_points بترفض أي رفع مش approved، فالنقاط بتتحسب للمقبول بس.
+      review_status: needsHuman ? "needs_review" : "approved",
     })
     .eq("id", uploadId);
+
+  // مش مقبول = مفيش نقاط، ودالة القاعدة بترفضها أصلًا لو حاولنا.
+  if (needsHuman) return { points: 0, lines: 0 };
 
   const rules = await pointRules();
   const lines = planAwards(
