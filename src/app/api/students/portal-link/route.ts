@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, uuidSchema } from "@/lib/validation";
+import { normalizeEgyptPhone } from "@/lib/utils";
 
 export const runtime = "nodejs";
 
@@ -41,10 +42,10 @@ export async function POST(request: Request) {
 
   const { data: student } = await admin
     .from("students")
-    .select("id")
+    .select("id, student_phone, parent_phone")
     .eq("id", student_id)
     .eq("teacher_id", auth.teacherId)
-    .maybeSingle<{ id: string }>();
+    .maybeSingle<{ id: string; student_phone: string | null; parent_phone: string | null }>();
 
   if (!student) {
     return Response.json({ error: "مفيش طالب بالبيانات دي." }, { status: 404 });
@@ -53,11 +54,44 @@ export async function POST(request: Request) {
   if (portal_user_id) {
     const { data: profile } = await admin
       .from("student_profiles")
-      .select("user_id")
+      .select("user_id, whatsapp")
       .eq("user_id", portal_user_id)
-      .maybeSingle<{ user_id: string }>();
+      .maybeSingle<{ user_id: string; whatsapp: string | null }>();
     if (!profile) {
       return Response.json({ error: "حساب البوابة ده مش موجود." }, { status: 404 });
+    }
+
+    // SEC-27: الربط محتاج دليل إن الحساب ده بتاع الطالب، مش إن المدرس اختاره.
+    // الدليل: رقم مسجل في سجل الطالب نفسه (رقمه أو رقم ولي الأمر)، والحساب
+    // شايل نفس الرقم. من غير كده أي حساب في المنصة كان بيتقبل.
+    const studentNumbers = new Set(
+      [student.student_phone, student.parent_phone]
+        .filter((value): value is string => Boolean(value))
+        .map((value) => normalizeEgyptPhone(value))
+        .filter((value): value is string => Boolean(value))
+    );
+    const accountNumber = profile.whatsapp ? normalizeEgyptPhone(profile.whatsapp) : null;
+    if (!accountNumber || !studentNumbers.has(accountNumber)) {
+      return Response.json(
+        {
+          error:
+            "الحساب ده مش متطابق مع رقم مسجل للطالب. راجع رقم الطالب أو رقم ولي الأمر في سجله، أو رقم الحساب في البوابة.",
+        },
+        { status: 409 }
+      );
+    }
+
+    const { data: alreadyLinked } = await admin
+      .from("students")
+      .select("id, name")
+      .eq("portal_user_id", portal_user_id)
+      .neq("id", student_id)
+      .maybeSingle<{ id: string; name: string }>();
+    if (alreadyLinked) {
+      return Response.json(
+        { error: "الحساب ده مربوط بطالب تاني بالفعل. افكّ الربط منه الأول." },
+        { status: 409 }
+      );
     }
   }
 
@@ -68,6 +102,12 @@ export async function POST(request: Request) {
     .eq("teacher_id", auth.teacherId);
 
   if (error) {
+    if (error.code === "23505") {
+      return Response.json(
+        { error: "الحساب ده مربوط بطالب تاني بالفعل. افكّ الربط منه الأول." },
+        { status: 409 }
+      );
+    }
     return Response.json({ error: "مقدرناش نحفظ الربط. جرّب تاني." }, { status: 500 });
   }
 

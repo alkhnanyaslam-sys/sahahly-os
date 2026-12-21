@@ -1,7 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, paymentRequestSchema } from "@/lib/validation";
-import { tail9 } from "@/lib/phones";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -54,23 +53,20 @@ export async function POST(request: Request) {
     return Response.json({ error: "مفيش طالب بالبيانات دي." }, { status: 404 });
   }
 
-  // الربط الصريح أولًا، وبعده مطابقة الرقم: رقم الطالب أو رقم ولي الأمر.
-  const wanted = new Set(
-    [tail9(student.student_phone), tail9(student.parent_phone)].filter(Boolean) as string[]
-  );
-  let portalUserId: string | null = student.portal_user_id ?? null;
-  if (!portalUserId && wanted.size) {
-    const { data: profiles } = await admin
-      .from("student_profiles")
-      .select("user_id, whatsapp");
-    for (const profile of profiles ?? []) {
-      const tail = tail9(profile.whatsapp as string | null);
-      if (tail && wanted.has(tail)) {
-        portalUserId = profile.user_id as string;
-        break;
-      }
-    }
-  }
+  // SEC-26: الربط من سجل الطالب نفسه فقط.
+  //
+  // كان هنا بحث على مستوى المنصة: بيقرا كل صفوف student_profiles وبيطابق آخر
+  // ٩ أرقام من رقم الطالب أو ولي الأمر. المشكلة إن الأخوات بيشتركوا في رقم ولي
+  // الأمر، فأول تطابق بيكسب - وساعات التطابق ده بيبقى طالب عند مدرس تاني. الطلب
+  // كان بيتربط بحساب حد تاني، ويوصله مبلغ وملاحظة مدرس ما يعرفوش.
+  //
+  // مفيش نسخة «محدودة بالمستأجر» من البحث ده: student_profiles مش متقسّمة على
+  // مدرسين، فأي بحث فيها بيعبر المستأجرين بحكم التصميم. عشان كده اتشال بالكامل.
+  //
+  // النتيجة: طالب مش مربوط ما بيشوفش الطلب لحد ما المدرس يربطه من
+  // students/portal-link. ده فشل مقفول ومشهد مرئي (المدرس شايف إن الطلب مش مربوط)،
+  // وأهون من إن الطلب يوصل لحد تاني.
+  const portalUserId: string | null = student.portal_user_id ?? null;
 
   const { data: existing } = await admin
     .from("payments")
