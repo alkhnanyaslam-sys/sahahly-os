@@ -86,7 +86,7 @@ export default function AuthShell({
 
           <p className="relative z-10 text-xs text-white/40">
             <span dir="ltr" lang="en" className="font-latin">
-              Designed by Eslam Sherif
+              تصميم إسلام شريف
             </span>
           </p>
         </aside>

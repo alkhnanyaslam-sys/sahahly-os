@@ -150,6 +150,29 @@ export default async function StudentPaymentsPage() {
         بوابة دفع على الموقع، ومفيش سحب تلقائي، ومفيش بيانات كارت.
       </p>
 
+      {/* الزر ده ثابت لكل طالب، مش جوه قايمة طلبات المدرس:
+          الطالب اللي لسه معندوش طلب دفع كان ملوش أي طريقة يشترك من الصفحة دي. */}
+      <div className="card mt-3 px-4 py-3.5">
+        <p className="text-sm font-bold text-ink">عايز تفعّل اشتراكك؟</p>
+        <p className="mt-1 text-xs leading-6 text-ink-soft">
+          ابعتلنا على واتساب برسالة جاهزة فيها اسمك وحالة حسابك، وهنفعّلك على طول.
+        </p>
+        <a
+          href={activationHref({
+            kind: "student",
+            name: student.fullName,
+            state: trial.expired ? "التجربة خلصت" : trialSentence(trial),
+            priceSentence: priceSentence("student", null),
+          })}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-pill bg-whatsapp px-4 py-2 text-sm font-bold text-white shadow-pop hover:bg-whatsapp-hover"
+        >
+          <MessageCircle size={16} aria-hidden="true" />
+          اشترك — كلّمنا على واتساب
+        </a>
+      </div>
+
       {requests.length ? (
         <div className="mt-5 space-y-3">
           {requests.map((request) => {

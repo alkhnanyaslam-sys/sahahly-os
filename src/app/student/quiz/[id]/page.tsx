@@ -102,6 +102,12 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   const [savedMarks, setSavedMarks] = useState<Record<string, boolean>>({});
   const [flaggedMarks, setFlaggedMarks] = useState<Record<string, boolean>>({});
 
+  // تأكيد التسليم مودال من تصميم المنصة، مش window.confirm:
+  // متصفحات التطبيقات (فيسبوك/انستجرام) بتقفل نافذة المتصفح دي،
+  // والطالب كان بيفضل عالق على آخر سؤال وإجاباته مش بتتسلّم.
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [missingCount, setMissingCount] = useState(0);
+
   const endAtRef = useRef<number | null>(null);
   const submittedRef = useRef(false);
   const answersRef = useRef(answers);
@@ -609,10 +615,9 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             type="button"
             onClick={() => {
               const missing = questions.length - answered;
-              if (
-                missing > 0 &&
-                !window.confirm(`ما جاوبتش على ${countPhrase(missing, QUESTIONS)}. تحب تسلّم؟`)
-              ) {
+              if (missing > 0) {
+                setMissingCount(missing);
+                setConfirmOpen(true);
                 return;
               }
               void submit();
@@ -650,6 +655,45 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           </button>
         ))}
       </div>
+
+      {confirmOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 px-4 pb-6 sm:items-center sm:pb-0"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="submit-confirm-title"
+        >
+          <div className="w-full max-w-sm rounded-card border border-line bg-white p-5 shadow-pop">
+            <h2 id="submit-confirm-title" className="text-lg font-extrabold text-ink">
+              تسليم الكويز؟
+            </h2>
+            <p className="mt-2 text-sm leading-7 text-ink-soft">
+              ما جاوبتش على {countPhrase(missingCount, QUESTIONS)}. الإجابات اللي حليتها هتتسلّم زي
+              ما هي، والباقي هيتحسب غلط.
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmOpen(false);
+                  void submit();
+                }}
+                className="btn-success w-full px-5 py-2.5"
+              >
+                <CheckCircle2 size={16} aria-hidden="true" />
+                سلّم زي ما هو
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                className="tap w-full justify-center rounded-control border border-line bg-white px-5 py-2.5 text-sm font-bold text-ink-soft"
+              >
+                رجوع أحلّ الباقي
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </main>
   );
     }
