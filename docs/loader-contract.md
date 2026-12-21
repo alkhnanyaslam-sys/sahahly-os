@@ -161,3 +161,73 @@ It is derived from evidence that is on the row:
 
 **`null` means the loader did not ask. `missing` means it asked and found
 nothing.** Collapsing the two is what produced the 411.
+
+### What an empty cell means, column by column
+
+**Read this as a warning, not a description. A column whose empty means
+"unknown" buries rows the moment someone reads it as "none".**
+
+Each empty cell is classified as one of:
+
+- **allowed** — empty is a legitimate state, nothing to ask.
+- **unknown** — the row should carry a value here and does not; this has to be asked.
+- **path not run** — the column is filled by a check that never executed for this row, so empty says nothing about the row.
+
+| column | empty | empty means | why |
+|---|---|---|---|
+| source | 0 | always set | never empty in the bank |
+| source_url | 5,916 | allowed | only web-sourced rows have a URL |
+| source_page | 1,617 | unknown | a page should exist for a printed book row |
+| source_paper_url | 7,529 | allowed | paper-sourced rows only |
+| source_paper_pdf_index | 7,528 | allowed | paper-sourced rows only |
+| paper_ref | 3,572 | unknown | paper rows should name their item |
+| book_page | 6,201 | unknown | book rows should name their page |
+| render_page | 8,288 | allowed | only rows in the render track carry one |
+| key_page | 2,640 | unknown | the printed key's page should be nameable |
+| key_file | 2,897 | unknown | same |
+| key_letter | 2,412 | mixed | empty is normal where the key is text, unknown where the book prints a letter |
+| key_cell_text | 8,754 | path not run | the key-cell capture ran on 8 rows |
+| printed_answer | 5,922 | unknown | the printed answer text should be captured where a key exists |
+| printed_witness | 8,553 | path not run | witness capture barely ran |
+| printed_key_conflict | 6,737 | path not run | boolean; null means the conflict check was never evaluated, not "no conflict" |
+| explanation | 7,419 | allowed | most books print no explanation |
+| explanation_source | 7,818 | allowed | follows explanation |
+| explanation_page | 8,555 | allowed | follows explanation |
+| answer_page_pdf | 8,734 | path not run | 28 rows only |
+| answer_page_printed | 8,734 | path not run | 28 rows only |
+| q_printed | 8,707 | unknown | 55 rows only; the question's printed number was never captured for the rest |
+| derivation | 7,836 | unknown | an answer with no stated derivation |
+| evidence_span | 8,757 | path not run | 5 rows |
+| cross_confirmed_by | 8,586 | path not run | the cross-confirmation pass did not run |
+| cross_confirm_basis | 8,628 | path not run | same pass |
+| supplement_source | 8,742 | allowed | supplements are rare |
+| supplement_page | 8,742 | allowed | supplements are rare |
+| figure_description | 8,431 | unknown | figure rows should describe their figure |
+| model_answer_source | 8,748 | unknown | 14 rows only |
+| solution_raw | 8,438 | unknown | 324 rows only |
+| solution_status | 8,314 | unknown | 448 rows only |
+| check_status | 1,117 | unknown | 7,645 rows carry a status; the rest were never checked |
+| check_note | 1,276 | allowed | free text on a check |
+| provenance_class | 2,576 | unknown, loader did not ask | the loader wrote no class; distinct from `missing`, which would mean it asked and found none |
+| row_state | 7,832 | allowed | empty means permitted; filtering on it lost 7,829 rows once |
+| derived_agrees | 8,762 | path not run | the column is empty on every row: the derived-vs-stored comparison never ran |
+| derived_index | 8,758 | path not run | same |
+| derived_reason | 8,754 | path not run | same |
+| moe_match | 8,761 | path not run | the ministry match never ran |
+| answer_origin | 59 | unknown | 8,703 rows carry one |
+| answer_confirmed | 7,808 | path not run | boolean; null means never confirmed, not "not confirmed" |
+| figure_checked | 8,385 | path not run | the figure check ran on 377 rows |
+| key_note | 8,271 | allowed | free text on a key |
+| load_batch | 35 | unknown | 35 rows cannot be traced to the batch that loaded them |
+
+## The three that cost the most
+- `row_state` empty means **permitted**. Reading it as "missing" would have removed 7,829 rows.
+- `provenance_class` empty means **the loader did not ask**, which is why 411 rows claimed a printed key with no evidence behind it.
+- `derived_agrees` is empty on **every row**. The comparison it names has never run in this bank, so no row has ever been checked against its own stored answer.
+Source: the arbitration lane's table for `question_bank`, 8,762 rows, 113
+columns, covering the 44 columns that carry source or evidence or that a
+decision is taken on. The three that cost the most on 21 Dec: `row_state` empty
+is **allowed** (reading it as missing would have removed 7,829 rows),
+`provenance_class` empty is **not asked** rather than `missing` (that is what
+produced the 411), and `derived_agrees` is empty on 8,762 of 8,762 — a
+verification path that was never built, not a column left blank.
