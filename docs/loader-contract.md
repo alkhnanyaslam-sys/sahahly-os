@@ -224,6 +224,10 @@ Each empty cell is classified as one of:
 - `row_state` empty means **permitted**. Reading it as "missing" would have removed 7,829 rows.
 - `provenance_class` empty means **the loader did not ask**, which is why 411 rows claimed a printed key with no evidence behind it.
 - `derived_agrees` is empty on **every row**. The comparison it names has never run in this bank, so no row has ever been checked against its own stored answer.
+**Empty here may mean "not recorded", not "not checked".** Manual lanes record
+in `check_note` and `key_note`; these columns are not the only evidence, and a
+blank one is not proof that nobody looked.
+
 Source: the arbitration lane's table for `question_bank`, 8,762 rows, 113
 columns, covering the 44 columns that carry source or evidence or that a
 decision is taken on. The three that cost the most on 21 Dec: `row_state` empty
