@@ -110,3 +110,21 @@ A producer that wants its rows to land in one pass supplies:
 A row whose answer is unknown is still worth loading: it lands with a null index
 and a reason, and it does not reach a graded quiz, because the serving path
 draws only rows whose key is present or derived and agreed.
+
+## Known defects (recorded 2026-12-21)
+
+- **The derived-answer route has never run.** `drawQuestions` in
+  `src/lib/question-bank.ts` accepts a key from either `correct_index` or
+  `derived_agrees is true`, and its comment describes two independent ways to
+  verify an answer. `derived_agrees` is **NULL on all 8,762 rows**, so the second
+  route has never admitted a single row: every servable question rests on the
+  printed key alone. Either the derivation pass is meant to run and is not
+  wired, or the condition should be removed so the code stops promising a
+  safety net that does not exist.
+- **Scope: المعاصر carries chapter 1 only.** 442 rows across 14 series; chapters
+  2, 3 and 4 are not in the bank at all. This is scope, not a defect, but any
+  "finished" claim has to say which chapters it covers.
+- **Seven rows are `format='mcq'` with an empty option array** (refbio-2027
+  L1:Q142, L1:Q143, L2:Q105-Q109). They are held. A row cannot be shown as a
+  multiple-choice item with no choices, and the defect is in the load, not in
+  the classification.
