@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
+import { resolveCorrectIndex } from "@/lib/answer-index";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
 
@@ -116,9 +117,16 @@ export async function POST(request: Request) {
   const missedPoints = isWritten
     ? points.map((_, index) => index).filter((index) => !hitPoints.includes(index))
     : [];
+  const resolvedIndex = isWritten
+    ? null
+    : resolveCorrectIndex({
+        options: (row as { options?: unknown }).options ?? [],
+        answerText: (row as { model_answer?: unknown }).model_answer ?? "",
+        stored: row.correct_index,
+      }).index;
   const correct = isWritten
     ? points.length > 0 && missedPoints.length === 0
-    : ("chosen_index" in parsed.data ? parsed.data.chosen_index : null) === row.correct_index;
+    : ("chosen_index" in parsed.data ? parsed.data.chosen_index : null) === resolvedIndex;
   const step = row.times_right ?? 0;
   const consecutiveWrong = row.times_wrong ?? 0;
 
@@ -145,7 +153,7 @@ export async function POST(request: Request) {
   return Response.json({
     ok: true,
     correct,
-    correct_index: row.correct_index,
+    correct_index: resolvedIndex,
     explanation: row.explanation,
     model_answer: isWritten ? row.model_answer : undefined,
     scoring_points: isWritten ? points : undefined,

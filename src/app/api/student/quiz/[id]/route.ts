@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
+import { resolveCorrectIndex } from "@/lib/answer-index";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import {
   figurePathsInQuestions,
@@ -295,18 +296,28 @@ export async function POST(
 
   let score = 0;
   let mcqTotal = 0;
+  const optionsById = new Map(
+    ((session.questions ?? []) as PublicQuestion[]).map((question) => [question.id, question.options ?? []])
+  );
   const review = key.map((item) => {
     const chosen = answers[String(item.id)];
     const isMcq = (item.format ?? "mcq") === "mcq";
     if (isMcq) mcqTotal += 1;
-    const correct = isMcq && chosen === item.correct_index;
+    // الخيار الصح بيتقرا من نص الإجابة، مش من الرقم المخزّن: المصفوفة المتبدّلة
+    // بتحط الرقم على خيار غلط، والنص بيفضل صح.
+    const resolved = resolveCorrectIndex({
+      options: optionsById.get(item.id) ?? [],
+      answerText: item.model_answer ?? "",
+      stored: item.correct_index,
+    });
+    const correct = isMcq && chosen === resolved.index;
     if (correct) score += 1;
     return {
       id: item.id,
       format: item.format ?? "mcq",
       chosen: typeof chosen === "number" ? chosen : null,
       written: typeof chosen === "string" ? chosen : null,
-      correct_index: item.correct_index,
+      correct_index: resolved.index,
       is_correct: isMcq ? correct : null,
       explanation: item.explanation,
       model_answer: item.model_answer ?? "",

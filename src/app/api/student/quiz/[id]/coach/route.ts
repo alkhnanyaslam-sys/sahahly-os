@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { coachReply } from "@/lib/gemini";
+import { resolveCorrectIndex } from "@/lib/answer-index";
 import {
   FLAG_LABELS,
   coachSystemPrompt,
@@ -42,6 +43,7 @@ interface AnswerKeyItem {
   id: number;
   format?: string;
   correct_index: number | null;
+  model_answer?: string | null;
   answer_status?: string | null;
   bank_row_id?: string | null;
 }
@@ -136,7 +138,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       number: index + 1,
       question: q.question,
       options: Array.isArray(q.options) ? q.options : [],
-      correct_index: typeof key?.correct_index === "number" ? key.correct_index : null,
+      // نفس الدالة اللي التصحيح بيستخدمها: لو المدرّس قرا الرقم المخزّن وحده
+      // هيناقض التصحيح على صف مصفوفته متبدّلة.
+      correct_index: resolveCorrectIndex({
+        options: Array.isArray(q.options) ? q.options : [],
+        answerText: key?.model_answer ?? "",
+        stored: typeof key?.correct_index === "number" ? key.correct_index : null,
+      }).index,
       chosen: answers[String(q.id)] ?? null,
       format: key?.format ?? q.format ?? "mcq",
       answer_status: key?.answer_status ?? null,
