@@ -4,6 +4,7 @@ import { contestDb } from "@/lib/contest/db";
 import { claimJobs, completeJob, failJob, uploadJobsState } from "@/lib/contest/jobs";
 import { classifyDocument, assessQuality } from "@/lib/contest/ai";
 import { prepareForExtraction } from "@/lib/ministry-extract";
+import { transcribePdfWithVision } from "@/lib/contest/vision";
 import { planAwards, totalAward, rulesToMap, DEFAULT_POINT_RULES } from "@/lib/contest/points";
 import type { JobRow, PointRuleRow, UploadRow } from "@/lib/contest/types";
 
@@ -99,33 +100,48 @@ async function processUpload(uploadId: string): Promise<{ points: number; lines:
     throw new Error("بصمة الملف مش مطابقة للمسجّل عند الرفع");
   }
 
+  // ملف مصوّر (صورة تليفون/سكان) بيطلع نصه فاضي أو أقل من 200 حرف — وده مش
+  // خطأ، ده الحالة الواقعية لورقة إجابات. بنكمّل للمراجعة/الرؤية بدل ما نرمي.
   const text = await extractText(bytes, upload.mime_type, upload.original_filename);
-  if (text.replace(/\s/g, "").length < 200) {
-    throw new Error("النص المستخرج أقل من 200 حرف — الملف مش مقروء");
-  }
 
   // بوابة جودة النص قبل أي تقييم: النص العربي المستخرج من PDFs كتير بيطلع
   // أشكال عرض معزولة أو بترتيب بصري، والتقييم عليه بيدي صفر لطالب رفع ملف سليم.
   // القرار هنا: النص التالف يروح مراجعة بشرية، مايتقيّمش خالص.
   const prepared = prepareForExtraction(text);
-  if (prepared.route !== "text") {
+  let sourceText = prepared.repaired;
+  const reviewOnly = async (reason: string, extra: Record<string, unknown> = {}) => {
     await db
       .from("contest_uploads")
       .update({
         processing_status: "processed",
         review_status: "needs_review",
         classification: {
-          extraction: {
-            route: prepared.route,
-            verdict: prepared.verdict,
-            arabic_ratio: prepared.arabicRatio,
-            short_tokens: prepared.shortTokens,
-            note: prepared.note,
-          },
+          review_reason: reason,
+          extraction: { route: prepared.route, verdict: prepared.verdict, note: prepared.note },
+          ...extra,
         },
       })
       .eq("id", uploadId);
     return { points: 0, lines: 0 };
+  };
+
+  if (prepared.route !== "text") {
+    const isPdf = upload.mime_type === "application/pdf" || /\.pdf$/i.test(upload.original_filename);
+    // نص فاضي من PDF = صفحات مصوّرة، والرؤية هي الحل. مش PDF = مراجعة.
+    if (prepared.route === "skip" && !isPdf) return reviewOnly("extraction_skip");
+    const visionPages = 3;
+    try {
+      const vision = await transcribePdfWithVision(bytes, { maxPages: visionPages, budgetMs: 50000 });
+      if (vision.totalPages > visionPages) {
+        return reviewOnly("document_too_long_for_vision", { vision: { total_pages: vision.totalPages, read_pages: vision.pages } });
+      }
+      const afterVision = prepareForExtraction(vision.text);
+      if (afterVision.route !== "text") return reviewOnly("vision_text_unusable", { vision: { model: vision.model, ms: vision.ms } });
+      sourceText = afterVision.repaired;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return reviewOnly("vision_unavailable", { vision_error: message.slice(0, 200) });
+    }
   }
 
   // فشل الـAI مش فشل رفع: الطالب رفع ملفه، وده حصل. التقييم اللي ما اشتغلش
@@ -133,8 +149,8 @@ async function processUpload(uploadId: string): Promise<{ points: number; lines:
   let classification: Awaited<ReturnType<typeof classifyDocument>>;
   let quality: Awaited<ReturnType<typeof assessQuality>>;
   try {
-    classification = await classifyDocument({ text: prepared.repaired });
-    quality = await assessQuality({ text: prepared.repaired });
+    classification = await classifyDocument({ text: sourceText });
+    quality = await assessQuality({ text: sourceText });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     await db

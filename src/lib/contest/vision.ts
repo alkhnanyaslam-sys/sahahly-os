@@ -4,17 +4,21 @@ import { GoogleGenAI } from "@google/genai";
  * قراءة ملف PDF بالرؤية لما النص المستخرج يطلع تالف.
  *
  * السبب: نصوص عربي كتير في PDFs المستخرجة بتطلع أشكال عرض معزولة أو بترتيب
- * بصري، والتقييم عليها بيدي صفر لطالب رفع ملف سليم. الرؤية بتقرا الصفحة زي ما
- * الطالب شايفها.
+ * بصري («هماذج جدز ٍبيت» بدل «نماذج تدريب»)، والتقييم عليها بيدي صفر لطالب
+ * رفع ملف سليم. الرؤية بتقرا الصفحة زي ما الطالب شايفها.
  *
  * مفيش مزوّد بيرد = الملف يروح مراجعة بشرية بسبب مكتوب، مش انهيار.
  */
 
 const VISION_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-flash-latest"];
 
+/** الرؤية بتاخد ~13 ثانية للصفحة، فبنقرا ٤ صفحات بالتوازي. */
+const CONCURRENCY = 4;
+
 export interface VisionTranscript {
   text: string;
   pages: number;
+  totalPages: number;
   calls: number;
   model: string;
   ms: number;
@@ -27,8 +31,8 @@ export async function transcribePdfWithVision(
   const apiKey = (process.env.GEMINI_API_KEY ?? "").trim();
   if (!apiKey) throw new Error("مسار الرؤية مش متاح: GEMINI_API_KEY غير مضبوط.");
 
-  const maxPages = options.maxPages && options.maxPages > 0 ? options.maxPages : 12;
-  const budgetMs = options.budgetMs ?? 60000;
+  const maxPages = options.maxPages && options.maxPages > 0 ? options.maxPages : 8;
+  const budgetMs = options.budgetMs ?? 55000;
   const startedAt = Date.now();
 
   const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -41,66 +45,82 @@ export async function transcribePdfWithVision(
     disableFontFace: true,
   });
   const doc = await task.promise;
-  const total = Math.min(doc.numPages, maxPages);
+  const totalPages = doc.numPages;
+  const total = Math.min(totalPages, maxPages);
   const ai = new GoogleGenAI({ apiKey });
 
-  const pages: string[] = [];
   let calls = 0;
   let modelUsed = "";
 
-  try {
-    for (let n = 1; n <= total; n += 1) {
-      if (Date.now() - startedAt > budgetMs) {
-        throw new Error("مسار الرؤية تجاوز الميزانية الزمنية قبل ما يخلص الملف.");
-      }
-      const page = await doc.getPage(n);
-      const viewport = page.getViewport({ scale: 2 });
-      const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
-      await page.render({ canvasContext: canvas.getContext("2d"), viewport, canvas }).promise;
-      const base64 = canvas.toBuffer("image/png").toString("base64");
-      page.cleanup();
+  const renderPage = async (n: number): Promise<string> => {
+    const page = await doc.getPage(n);
+    const viewport = page.getViewport({ scale: 2 });
+    const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport, canvas }).promise;
+    const base64 = canvas.toBuffer("image/png").toString("base64");
+    page.cleanup();
+    return base64;
+  };
 
-      let pageText = "";
-      let lastError: unknown = null;
-      for (const model of VISION_MODELS) {
-        try {
-          calls += 1;
-          const response = await ai.models.generateContent({
-            model,
-            contents: [
-              {
-                role: "user",
-                parts: [
-                  {
-                    text:
-                      "استخرج كل النص العربي في هذه الصفحة كما هو، سطرًا بسطر، بلا تعليق ولا ترجمة ولا تلخيص. " +
-                      "لو الصفحة صورة أو رسم بلا نص، أعد سطرًا واحدًا: [صفحة بلا نص].",
-                  },
-                  { inlineData: { mimeType: "image/png", data: base64 } },
-                ],
-              },
-            ],
-            config: { temperature: 0, maxOutputTokens: 2048 },
-          });
-          const text = (response.text ?? "").trim();
-          if (text.length === 0) throw new Error("رد فارغ من موديل الرؤية.");
-          pageText = text;
-          modelUsed = model;
-          break;
-        } catch (error) {
-          lastError = error;
-        }
+  const transcribePage = async (n: number, base64: string): Promise<string> => {
+    let lastError: unknown = null;
+    for (const model of VISION_MODELS) {
+      try {
+        calls += 1;
+        const response = await ai.models.generateContent({
+          model,
+          contents: [
+            {
+              role: "user",
+              parts: [
+                {
+                  text:
+                    "استخرج كل النص العربي في هذه الصفحة كما هو، سطرًا بسطر، بلا تعليق ولا ترجمة ولا تلخيص. " +
+                    "لو الصفحة صورة أو رسم بلا نص، أعد سطرًا واحدًا: [صفحة بلا نص].",
+                },
+                { inlineData: { mimeType: "image/png", data: base64 } },
+              ],
+            },
+          ],
+          config: { temperature: 0, maxOutputTokens: 2048 },
+        });
+        const text = (response.text ?? "").trim();
+        if (text.length === 0) throw new Error("رد فارغ من موديل الرؤية.");
+        modelUsed = model;
+        return text;
+      } catch (error) {
+        lastError = error;
       }
-      if (!pageText) {
-        throw new Error(
-          `مفيش مزوّد رؤية رد على الصفحة ${n}: ${lastError instanceof Error ? lastError.message : String(lastError)}`
-        );
-      }
-      pages.push(pageText);
     }
+    throw new Error(
+      `مفيش مزوّد رؤية رد على الصفحة ${n}: ${lastError instanceof Error ? lastError.message : String(lastError)}`
+    );
+  };
+
+  try {
+    const results: string[] = new Array(total).fill("");
+    let next = 1;
+    const worker = async () => {
+      while (next <= total) {
+        const n = next;
+        next += 1;
+        if (Date.now() - startedAt > budgetMs) {
+          throw new Error("مسار الرؤية تجاوز الميزانية الزمنية قبل ما يخلص الملف.");
+        }
+        const base64 = await renderPage(n);
+        results[n - 1] = await transcribePage(n, base64);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, () => worker()));
+    return {
+      text: results.filter(Boolean).join("\n\n"),
+      pages: total,
+      totalPages,
+      calls,
+      model: modelUsed,
+      ms: Date.now() - startedAt,
+    };
   } finally {
     if (typeof task.destroy === "function") await task.destroy();
   }
-
-  return { text: pages.join("\n\n"), pages: total, calls, model: modelUsed, ms: Date.now() - startedAt };
 }
