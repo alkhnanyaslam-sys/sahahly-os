@@ -8,7 +8,7 @@ import { styleGuideForText } from "@/lib/external-books";
 import { AI_EXAM_GENERATOR } from "@/lib/feature-status";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 const SOURCE_BUCKET = "mark-schemes";
 const SIGNED_URL_TTL_SECONDS = 60 * 5;
