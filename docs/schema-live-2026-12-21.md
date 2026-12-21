@@ -1,18 +1,23 @@
 # Live schema snapshot - 21 December 2026
 
-Read directly from the production database (`information_schema`, `pg_policies`, `pg_indexes`, `pg_extension`, `storage.buckets`) on 21 December 2026 at 05:39 EET.
+Read directly from the production database (`information_schema`, `pg_policies`, `pg_indexes`, `pg_extension`, `storage.buckets`) on 21 December 2026 at 05:42 EET, after migration 040.
 It exists because the migrations in `supabase/migrations/` stopped describing the database: columns were added by loaders and by hand during the question-bank build, and anyone reading only the migrations would build the wrong picture.
 
 **Read-only. This file describes the database; it does not change it.** If it disagrees with `information_schema`, the database is right and this file is stale - regenerate it rather than editing it by hand.
 
+## Scope, stated because a count without its scope is a wrong number waiting to be quoted
+
+- **Tables and indexes** below are `public` only.
+- **Policies** are counted and listed per schema, because `pg_policies` spans `public`, `storage` and `cron`. An unfiltered `select count(*) from pg_policies` gives a different number than the public-only count, and both were quoted on 21 December: the unfiltered total was 30 before migration 040 while `public` held 22. Neither number was wrong; the label was.
+
 ## Totals
 
-- tables: **62**
-- columns: **821**
-- row-level security policies: **30**
-- indexes: **144**
+- tables in `public`: **73**
+- columns in `public`: **938**
+- policies: cron 2, public 31, storage 6 - **39 in total**
+- indexes in `public`: **180**
 - extensions: pg_cron 1.6.4, pg_net 0.20.4, pg_stat_statements 1.11, pgcrypto 1.3, plpgsql 1.0, supabase_vault 0.3.2, uuid-ossp 1.1
-- storage buckets: db-backups (private), external-books (private), graded-pdfs (private), mark-schemes (private), paper-transcripts (private), payment-proofs (private), question-figures (private), raw-submissions (private), student-material (private)
+- storage buckets: contest-files (private, 26214400 B), db-backups (private), external-books (private, 104857600 B), graded-pdfs (private, 20971520 B), mark-schemes (private, 10485760 B), paper-transcripts (private), payment-proofs (private, 15728640 B), question-figures (private), raw-submissions (private, 10485760 B), student-material (private, 15728640 B)
 
 ## Tables
 
@@ -184,6 +189,178 @@ It exists because the migrations in `supabase/migrations/` stopped describing th
 | `ends_at` | timestamp with time zone | yes | - |
 | `created_by` | uuid | yes | - |
 | `updated_by` | uuid | yes | - |
+| `created_at` | timestamp with time zone | no | now() |
+| `updated_at` | timestamp with time zone | no | now() |
+
+### `content_fingerprints`
+
+| column | type | null | default |
+| --- | --- | --- | --- |
+| `id` | uuid | no | gen_random_uuid() |
+| `fingerprint_type` | text | no | - |
+| `fingerprint_value` | text | no | - |
+| `upload_id` | uuid | no | - |
+| `created_at` | timestamp with time zone | no | now() |
+
+### `content_processing_jobs`
+
+| column | type | null | default |
+| --- | --- | --- | --- |
+| `id` | uuid | no | gen_random_uuid() |
+| `upload_id` | uuid | no | - |
+| `job_type` | text | no | - |
+| `job_status` | text | no | 'queued'::text |
+| `attempts` | integer | no | 0 |
+| `max_attempts` | integer | no | 5 |
+| `error_message` | text | yes | - |
+| `run_after` | timestamp with time zone | no | now() |
+| `started_at` | timestamp with time zone | yes | - |
+| `completed_at` | timestamp with time zone | yes | - |
+| `created_at` | timestamp with time zone | no | now() |
+
+### `content_review`
+
+| column | type | null | default |
+| --- | --- | --- | --- |
+| `id` | uuid | no | gen_random_uuid() |
+| `upload_id` | uuid | no | - |
+| `reviewer_id` | uuid | yes | - |
+| `review_status` | text | no | - |
+| `review_notes` | text | yes | - |
+| `previous_classification` | jsonb | yes | - |
+| `new_classification` | jsonb | yes | - |
+| `reviewed_at` | timestamp with time zone | no | now() |
+
+### `contest_consents`
+
+| column | type | null | default |
+| --- | --- | --- | --- |
+| `id` | uuid | no | gen_random_uuid() |
+| `participant_id` | uuid | no | - |
+| `consent_type` | text | no | - |
+| `consent_version` | text | no | - |
+| `granted` | boolean | no | - |
+| `granted_at` | timestamp with time zone | yes | - |
+| `revoked_at` | timestamp with time zone | yes | - |
+| `ip_hash` | text | yes | - |
+| `user_agent` | text | yes | - |
+| `created_at` | timestamp with time zone | no | now() |
+
+### `contest_otp_challenges`
+
+| column | type | null | default |
+| --- | --- | --- | --- |
+| `id` | uuid | no | gen_random_uuid() |
+| `participant_id` | uuid | no | - |
+| `channel` | text | no | 'whatsapp'::text |
+| `code_hash` | text | no | - |
+| `expires_at` | timestamp with time zone | no | - |
+| `attempts` | integer | no | 0 |
+| `max_attempts` | integer | no | 5 |
+| `sent_at` | timestamp with time zone | no | now() |
+| `resend_available_at` | timestamp with time zone | no | now() |
+| `consumed_at` | timestamp with time zone | yes | - |
+| `provider` | text | yes | - |
+| `provider_status` | text | no | 'pending'::text |
+| `provider_message_id` | text | yes | - |
+| `created_at` | timestamp with time zone | no | now() |
+
+### `contest_participants`
+
+| column | type | null | default |
+| --- | --- | --- | --- |
+| `id` | uuid | no | gen_random_uuid() |
+| `contest_id` | uuid | no | - |
+| `user_id` | uuid | no | - |
+| `full_name` | text | no | - |
+| `display_name` | text | no | - |
+| `whatsapp_number` | text | no | - |
+| `whatsapp_verified_at` | timestamp with time zone | yes | - |
+| `academic_track` | text | no | - |
+| `educational_system` | text | no | - |
+| `governorate` | text | yes | - |
+| `center_id` | uuid | yes | - |
+| `grade_id` | uuid | yes | - |
+| `participant_status` | text | no | 'registered'::text |
+| `created_at` | timestamp with time zone | no | now() |
+| `updated_at` | timestamp with time zone | no | now() |
+
+### `contest_point_rules`
+
+| column | type | null | default |
+| --- | --- | --- | --- |
+| `id` | uuid | no | gen_random_uuid() |
+| `contest_id` | uuid | yes | - |
+| `rule_key` | text | no | - |
+| `points` | integer | no | - |
+| `is_active` | boolean | no | true |
+| `updated_at` | timestamp with time zone | no | now() |
+
+### `contest_points_ledger`
+
+| column | type | null | default |
+| --- | --- | --- | --- |
+| `id` | uuid | no | gen_random_uuid() |
+| `contest_id` | uuid | no | - |
+| `participant_id` | uuid | no | - |
+| `upload_id` | uuid | yes | - |
+| `event_type` | text | no | - |
+| `points` | integer | no | - |
+| `reason` | text | yes | - |
+| `created_by` | uuid | yes | - |
+| `created_at` | timestamp with time zone | no | now() |
+
+### `contest_staff`
+
+| column | type | null | default |
+| --- | --- | --- | --- |
+| `user_id` | uuid | no | - |
+| `role` | text | no | - |
+| `granted_by` | uuid | yes | - |
+| `created_at` | timestamp with time zone | no | now() |
+
+### `contest_uploads`
+
+| column | type | null | default |
+| --- | --- | --- | --- |
+| `id` | uuid | no | gen_random_uuid() |
+| `contest_id` | uuid | no | - |
+| `participant_id` | uuid | no | - |
+| `original_filename` | text | no | - |
+| `storage_path` | text | no | - |
+| `mime_type` | text | no | - |
+| `file_size` | bigint | no | - |
+| `sha256_hash` | text | no | - |
+| `perceptual_hash` | text | yes | - |
+| `processing_status` | text | no | 'uploaded'::text |
+| `review_status` | text | no | 'pending'::text |
+| `quality_score` | integer | yes | - |
+| `detected_subject` | text | yes | - |
+| `detected_chapter` | text | yes | - |
+| `detected_lesson` | text | yes | - |
+| `classification` | jsonb | yes | - |
+| `rejection_reason` | text | yes | - |
+| `duplicate_of` | uuid | yes | - |
+| `created_at` | timestamp with time zone | no | now() |
+| `updated_at` | timestamp with time zone | no | now() |
+
+### `contests`
+
+| column | type | null | default |
+| --- | --- | --- | --- |
+| `id` | uuid | no | gen_random_uuid() |
+| `slug` | text | no | - |
+| `title` | text | no | - |
+| `description` | text | yes | - |
+| `status` | text | no | 'draft'::text |
+| `starts_at` | timestamp with time zone | yes | - |
+| `ends_at` | timestamp with time zone | yes | - |
+| `rules` | jsonb | no | '{}'::jsonb |
+| `settings` | jsonb | no | '{}'::jsonb |
+| `points_per_file_max` | integer | no | 60 |
+| `points_per_day_max` | integer | no | 200 |
+| `uploads_per_day_max` | integer | no | 10 |
+| `created_by` | uuid | yes | - |
 | `created_at` | timestamp with time zone | no | now() |
 | `updated_at` | timestamp with time zone | no | now() |
 
@@ -1149,25 +1326,35 @@ It exists because the migrations in `supabase/migrations/` stopped describing th
 
 ## Row-level security policies
 
+### schema `cron` (2)
+
+| table | policy | command | roles |
+| --- | --- | --- | --- |
+| `job` | cron_job_policy | ALL | public |
+| `job_run_details` | cron_job_run_details_policy | ALL | public |
+
+### schema `public` (31)
+
 | table | policy | command | roles |
 | --- | --- | --- | --- |
 | `assessments` | assessments_tenant | ALL | authenticated |
 | `assistants` | assistants_owner_write | ALL | authenticated |
 | `assistants` | assistants_select | SELECT | authenticated |
 | `attendance` | attendance_tenant | ALL | authenticated |
+| `content_processing_jobs` | content_jobs_own_read | SELECT | authenticated |
+| `contest_consents` | contest_consents_own_insert | INSERT | authenticated |
+| `contest_consents` | contest_consents_own_read | SELECT | authenticated |
+| `contest_consents` | contest_consents_own_update | UPDATE | authenticated |
+| `contest_participants` | contest_participants_own_read | SELECT | authenticated |
+| `contest_participants` | contest_participants_own_update | UPDATE | authenticated |
+| `contest_points_ledger` | contest_ledger_own_read | SELECT | authenticated |
+| `contest_uploads` | contest_uploads_own_read | SELECT | authenticated |
+| `contests` | contests_public_read | SELECT | anon,authenticated |
 | `education_grades` | edu_grades_read | SELECT | anon,authenticated |
 | `education_stages` | edu_stages_read | SELECT | anon,authenticated |
 | `education_systems` | edu_systems_read | SELECT | anon,authenticated |
 | `education_tracks` | edu_tracks_read | SELECT | anon,authenticated |
 | `groups` | groups_tenant | ALL | authenticated |
-| `job` | cron_job_policy | ALL | public |
-| `job_run_details` | cron_job_run_details_policy | ALL | public |
-| `objects` | graded_pdfs_select | SELECT | authenticated |
-| `objects` | mark_schemes_delete | DELETE | authenticated |
-| `objects` | mark_schemes_insert | INSERT | authenticated |
-| `objects` | mark_schemes_select | SELECT | authenticated |
-| `objects` | mark_schemes_update | UPDATE | authenticated |
-| `objects` | raw_submissions_select | SELECT | authenticated |
 | `payments` | payments_tenant | ALL | authenticated |
 | `plans` | plans_public_active_select | SELECT | anon,authenticated |
 | `question_grades` | question_grades_tenant | ALL | authenticated |
@@ -1182,7 +1369,18 @@ It exists because the migrations in `supabase/migrations/` stopped describing th
 | `teachers` | teachers_update_own | UPDATE | authenticated |
 | `whatsapp_logs` | whatsapp_logs_tenant | ALL | authenticated |
 
-## Indexes
+### schema `storage` (6)
+
+| table | policy | command | roles |
+| --- | --- | --- | --- |
+| `objects` | graded_pdfs_select | SELECT | authenticated |
+| `objects` | mark_schemes_delete | DELETE | authenticated |
+| `objects` | mark_schemes_insert | INSERT | authenticated |
+| `objects` | mark_schemes_select | SELECT | authenticated |
+| `objects` | mark_schemes_update | UPDATE | authenticated |
+| `objects` | raw_submissions_select | SELECT | authenticated |
+
+## Indexes (public)
 
 | table | index | definition |
 | --- | --- | --- |
@@ -1214,6 +1412,42 @@ It exists because the migrations in `supabase/migrations/` stopped describing th
 | `broadcasts` | `broadcasts_live_window_idx` | CREATE INDEX broadcasts_live_window_idx ON public.broadcasts USING btree (status, starts_at, ends_at) |
 | `broadcasts` | `broadcasts_pkey` | CREATE UNIQUE INDEX broadcasts_pkey ON public.broadcasts USING btree (id) |
 | `broadcasts` | `broadcasts_plan_status_idx` | CREATE INDEX broadcasts_plan_status_idx ON public.broadcasts USING btree (plan_id, status, starts_at DESC) WHERE (plan_id IS NOT NULL) |
+| `content_fingerprints` | `content_fingerprints_fingerprint_type_fingerprint_value_upl_key` | CREATE UNIQUE INDEX content_fingerprints_fingerprint_type_fingerprint_value_upl_key ON public.content_fingerprints USING btree (fingerprint_type, fingerprint_value, upload_id) |
+| `content_fingerprints` | `content_fingerprints_lookup_idx` | CREATE INDEX content_fingerprints_lookup_idx ON public.content_fingerprints USING btree (fingerprint_type, fingerprint_value) |
+| `content_fingerprints` | `content_fingerprints_pkey` | CREATE UNIQUE INDEX content_fingerprints_pkey ON public.content_fingerprints USING btree (id) |
+| `content_processing_jobs` | `content_processing_jobs_pkey` | CREATE UNIQUE INDEX content_processing_jobs_pkey ON public.content_processing_jobs USING btree (id) |
+| `content_processing_jobs` | `content_processing_jobs_queue_idx` | CREATE INDEX content_processing_jobs_queue_idx ON public.content_processing_jobs USING btree (job_status, run_after) |
+| `content_processing_jobs` | `content_processing_jobs_upload_id_job_type_key` | CREATE UNIQUE INDEX content_processing_jobs_upload_id_job_type_key ON public.content_processing_jobs USING btree (upload_id, job_type) |
+| `content_processing_jobs` | `content_processing_jobs_upload_idx` | CREATE INDEX content_processing_jobs_upload_idx ON public.content_processing_jobs USING btree (upload_id) |
+| `content_review` | `content_review_pkey` | CREATE UNIQUE INDEX content_review_pkey ON public.content_review USING btree (id) |
+| `content_review` | `content_review_upload_idx` | CREATE INDEX content_review_upload_idx ON public.content_review USING btree (upload_id, reviewed_at DESC) |
+| `contest_consents` | `contest_consents_participant_id_consent_type_consent_versio_key` | CREATE UNIQUE INDEX contest_consents_participant_id_consent_type_consent_versio_key ON public.contest_consents USING btree (participant_id, consent_type, consent_version) |
+| `contest_consents` | `contest_consents_participant_idx` | CREATE INDEX contest_consents_participant_idx ON public.contest_consents USING btree (participant_id, consent_type) |
+| `contest_consents` | `contest_consents_pkey` | CREATE UNIQUE INDEX contest_consents_pkey ON public.contest_consents USING btree (id) |
+| `contest_otp_challenges` | `contest_otp_challenges_pkey` | CREATE UNIQUE INDEX contest_otp_challenges_pkey ON public.contest_otp_challenges USING btree (id) |
+| `contest_otp_challenges` | `contest_otp_open_idx` | CREATE INDEX contest_otp_open_idx ON public.contest_otp_challenges USING btree (participant_id) WHERE (consumed_at IS NULL) |
+| `contest_otp_challenges` | `contest_otp_participant_idx` | CREATE INDEX contest_otp_participant_idx ON public.contest_otp_challenges USING btree (participant_id, created_at DESC) |
+| `contest_participants` | `contest_participants_center_idx` | CREATE INDEX contest_participants_center_idx ON public.contest_participants USING btree (contest_id, center_id) |
+| `contest_participants` | `contest_participants_contest_id_user_id_key` | CREATE UNIQUE INDEX contest_participants_contest_id_user_id_key ON public.contest_participants USING btree (contest_id, user_id) |
+| `contest_participants` | `contest_participants_contest_idx` | CREATE INDEX contest_participants_contest_idx ON public.contest_participants USING btree (contest_id, participant_status) |
+| `contest_participants` | `contest_participants_pkey` | CREATE UNIQUE INDEX contest_participants_pkey ON public.contest_participants USING btree (id) |
+| `contest_participants` | `contest_participants_user_idx` | CREATE INDEX contest_participants_user_idx ON public.contest_participants USING btree (user_id) |
+| `contest_point_rules` | `contest_point_rules_pkey` | CREATE UNIQUE INDEX contest_point_rules_pkey ON public.contest_point_rules USING btree (id) |
+| `contest_point_rules` | `contest_point_rules_unique` | CREATE UNIQUE INDEX contest_point_rules_unique ON public.contest_point_rules USING btree (COALESCE(contest_id, '00000000-0000-0000-0000-000000000000'::uuid), rule_key) |
+| `contest_points_ledger` | `contest_ledger_contest_idx` | CREATE INDEX contest_ledger_contest_idx ON public.contest_points_ledger USING btree (contest_id, created_at DESC) |
+| `contest_points_ledger` | `contest_ledger_participant_idx` | CREATE INDEX contest_ledger_participant_idx ON public.contest_points_ledger USING btree (participant_id, created_at DESC) |
+| `contest_points_ledger` | `contest_ledger_unique_event` | CREATE UNIQUE INDEX contest_ledger_unique_event ON public.contest_points_ledger USING btree (upload_id, event_type) WHERE (upload_id IS NOT NULL) |
+| `contest_points_ledger` | `contest_points_ledger_pkey` | CREATE UNIQUE INDEX contest_points_ledger_pkey ON public.contest_points_ledger USING btree (id) |
+| `contest_staff` | `contest_staff_pkey` | CREATE UNIQUE INDEX contest_staff_pkey ON public.contest_staff USING btree (user_id, role) |
+| `contest_uploads` | `contest_uploads_contest_status_idx` | CREATE INDEX contest_uploads_contest_status_idx ON public.contest_uploads USING btree (contest_id, review_status, created_at DESC) |
+| `contest_uploads` | `contest_uploads_hash_idx` | CREATE INDEX contest_uploads_hash_idx ON public.contest_uploads USING btree (sha256_hash) |
+| `contest_uploads` | `contest_uploads_participant_id_sha256_hash_key` | CREATE UNIQUE INDEX contest_uploads_participant_id_sha256_hash_key ON public.contest_uploads USING btree (participant_id, sha256_hash) |
+| `contest_uploads` | `contest_uploads_participant_idx` | CREATE INDEX contest_uploads_participant_idx ON public.contest_uploads USING btree (participant_id, created_at DESC) |
+| `contest_uploads` | `contest_uploads_pkey` | CREATE UNIQUE INDEX contest_uploads_pkey ON public.contest_uploads USING btree (id) |
+| `contest_uploads` | `contest_uploads_processing_idx` | CREATE INDEX contest_uploads_processing_idx ON public.contest_uploads USING btree (processing_status) |
+| `contests` | `contests_pkey` | CREATE UNIQUE INDEX contests_pkey ON public.contests USING btree (id) |
+| `contests` | `contests_slug_key` | CREATE UNIQUE INDEX contests_slug_key ON public.contests USING btree (slug) |
+| `contests` | `contests_status_idx` | CREATE INDEX contests_status_idx ON public.contests USING btree (status, starts_at DESC) |
 | `education_grades` | `education_grades_pkey` | CREATE UNIQUE INDEX education_grades_pkey ON public.education_grades USING btree (id) |
 | `education_grades` | `education_grades_stage_id_name_key` | CREATE UNIQUE INDEX education_grades_stage_id_name_key ON public.education_grades USING btree (stage_id, name) |
 | `education_stages` | `education_stages_pkey` | CREATE UNIQUE INDEX education_stages_pkey ON public.education_stages USING btree (id) |
