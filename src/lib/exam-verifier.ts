@@ -22,7 +22,14 @@
  */
 import { GoogleGenAI, Type } from "@google/genai";
 
-export type VerifyVerdict = "agree" | "disagree" | "unverifiable";
+/**
+ * الحكم على سؤال.
+ *
+ * `unverifiable` حكم: الفاحص شاف السؤال وقال «ده مش من نوع أنا بفحصه»
+ * (صح/خطأ، سؤال فاضي، حاجة محتاجة رسم).
+ * `no_verdict` مش حكم: الفاحص ما ردش خالص (503، 429، مهلة، رد مقطوع).
+ */
+export type VerifyVerdict = "agree" | "disagree" | "unverifiable" | "no_verdict";
 
 export interface VerifyResult {
   verdict: VerifyVerdict;
@@ -105,6 +112,12 @@ export async function verifyQuestionSemantically(
   question: VerifiableQuestion,
   context: { subject?: string } = {}
 ): Promise<VerifyResult> {
+  const noVerdict = (note: string): VerifyResult => ({
+    verdict: "no_verdict",
+    note,
+    solver_answer: "",
+  });
+
   const unverifiable = (note: string): VerifyResult => ({
     verdict: "unverifiable",
     note,
@@ -180,7 +193,7 @@ export async function verifyQuestionSemantically(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn(`[exam-verifier] فشل الفحص المستقل: ${message}`);
-    return unverifiable("الفحص المستقل مش اشتغل دلوقتي، فالسؤال ده متحققش.");
+    return noVerdict("الفحص المستقل ما اشتغلش دلوقتي، فالسؤال مش متطبع. جرّب تاني.");
   }
 }
 
@@ -247,7 +260,8 @@ function decide(parsed: {
   return { verdict, note, solver_answer: (parsed.my_answer ?? "").trim() };
 }
 
-const UNVERIFIABLE = (note: string): VerifyResult => ({ verdict: "unverifiable", note, solver_answer: "" });
+/** الفاحص ما ردش خالص: صف مش متحقق، ومش حكم إن السؤال مفهومي. */
+const NO_VERDICT = (note: string): VerifyResult => ({ verdict: "no_verdict", note, solver_answer: "" });
 
 async function verifyBatch(
   questions: VerifiableQuestion[],
@@ -280,7 +294,7 @@ async function verifyBatch(
       const items = parsed.items ?? [];
       return questions.map((_, i) => {
         const item = items[i] as Parameters<typeof decide>[0] | undefined;
-        if (!item) return UNVERIFIABLE("الفحص المستقل ما رجعش حكم على السؤال ده.");
+        if (!item) return NO_VERDICT("الفحص المستقل ما رجعش حكم على السؤال ده.");
         return decide(item);
       });
     } catch (error) {
@@ -298,10 +312,10 @@ async function verifyBatch(
         continue;
       }
       console.warn(`[exam-verifier] فشل الفحص المستقل: ${message.slice(0, 200)}`);
-      return questions.map(() => UNVERIFIABLE("الفحص المستقل مش اشتغل دلوقتي، فالسؤال ده متحققش."));
+      return questions.map(() => NO_VERDICT("الفحص المستقل ما اشتغلش دلوقتي، فالسؤال مش متطبع. جرّب تاني."));
     }
   }
-  return questions.map(() => UNVERIFIABLE("الفحص المستقل مش اشتغل دلوقتي، فالسؤال ده متحققش."));
+  return questions.map(() => NO_VERDICT("الفحص المستقل ما اشتغلش دلوقتي، فالسؤال مش متطبع. جرّب تاني."));
 }
 
 /**

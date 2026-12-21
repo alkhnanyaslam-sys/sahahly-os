@@ -1,3 +1,15 @@
+## A missing verdict is not a verdict (21 Dec, 18:10)
+
+**The exam checker could be down and the paper still printed.** When the independent checker failed (503, 429, timeout, unreadable reply) the question kept `check_status: conceptual`, and the print view filters only `needs_review` - so a busy day printed questions nobody had checked. The same defect ran the other way yesterday, where a 503 dropped questions that had already passed.
+
+**Three states now, not two.** `verified` prints. `disagree` is held. A new `no_verdict` - the checker never answered - is held too, with the note "الفحص المستقل ما اشتغلش دلوقتي، فالسؤال مش متطبع". A policy verdict still prints: a صح/خطأ question the checker declines to judge stays `conceptual` on purpose, because that is its answer, not its silence. `scripts/bench/no-verdict-cases.ts` proves it: with the checker stubbed to 503, two conceptual questions come back `needs_review`, `filtered: 2`, `conceptual: 0`.
+
+**There is no count of how many questions printed without a verdict, and there cannot be.** `conceptual` is computed per request and never stored - not in `question_bank`, not in `quiz_sessions`. The number asked for does not exist; getting it needs the status logged at print time.
+
+**Two things in today's work are proven at the wrong level, recorded so nobody quotes them as verified:**
+- The truncated-response repair was exercised on a synthetic slice (72% of a valid payload, cut at a friendly boundary), **not** on a real model reply cut inside a string or a key.
+- The upload type sniffer was checked against real JPEG, PNG and PDF bytes, but **PNG and WebP never went through the model**, and the HEIC refusal was checked with a synthetic header, not an iPhone photo.
+
 ## Phone-photo input: six real photos, five defects, and what is still open (21 Dec, 15:50)
 
 **Every question generator was run on phone photos of real book pages, not clean PDF renders.** Six inputs built from the Ministry of Education physics book (Secondary 1, 200 dpi render, then perspective tilt, cast shadow, uneven light, sensor grain, blur, downscale and JPEG 40-62): a content page, an exercise page, a hard-condition page, the same page with blue handwriting across the print, a ministry paper typeset in Amiri, and a 900px q30 worst case. Inputs and per-run JSON are under `/downloads/testcorpus/`.
