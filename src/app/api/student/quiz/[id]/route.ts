@@ -68,6 +68,8 @@ interface AnswerKeyItem {
   scoring_points?: string[];
   /** حالة الإجابة في البنك: official يعني مفتاح الوزارة نفسها، وغيره مرجّح. */
   answer_status?: string | null;
+  /** درجة السؤال من البنك. الفاضي معناه درجة واحدة. */
+  marks?: number | null;
   /**
    * المصدر المكتوب على الصف. الحالة لوحدها مش كفاية: صف حالة إجابته official
    * ومصدره ناشر تجاري إجابته منشورة مش وزارية، والوسم بيتاخد من الاتنين مع
@@ -357,7 +359,11 @@ export async function POST(
     // الاختيار بيتحسب صح لو هو في المجموعة المقبولة، مش لو هو الرقم المخزّن
     // بس. صف من غير مجموعة = خيار واحد، فالسلوك القديم زي ما هو.
     const correct = isMcq && typeof chosen === "number" && resolved.accepted.includes(chosen);
-    if (correct) score += 1;
+    // الدرجة بتيجي من الصف نفسه: سؤال الوزارة بدرجتين مش زي سؤال بدرجة.
+    // كان `score += 1` و`total: key.length`، فالورقة اللي فيها ١٩ سؤال بدرجتين
+    // كانت بتتعرض «٥١ من ٥١» بدل «٥١ من ٧٠». (قرار ٢١ ديسمبر ٢١:٣٠.)
+    const mark = typeof item.marks === "number" && item.marks > 0 ? item.marks : 1;
+    if (correct) score += mark;
     return {
       id: item.id,
       format: item.format ?? "mcq",
@@ -473,11 +479,17 @@ export async function POST(
     }
   }
 
+  // الإجمالي مجموع درجات الأسئلة، مش عددها — والصف اللي مفيش له درجة = ١.
+  const totalMarks = key.reduce(
+    (sum, item) => sum + (typeof item.marks === "number" && item.marks > 0 ? item.marks : 1),
+    0
+  );
+
   return Response.json({
     ok: true,
     late,
     score,
-    total: key.length,
+    total: totalMarks,
     mcq_total: mcqTotal,
     review,
   });
