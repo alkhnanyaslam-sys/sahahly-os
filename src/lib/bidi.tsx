@@ -26,7 +26,7 @@ import type { ReactNode } from "react";
 // 21 ديسمبر 04:37: الحروف اليونانية (π θ ω φ) كانت بره النمط، فـ«π/٦» كان
 // بيتعزل منها الرقم بس، والشرطة وπ يفضلوا في سطر عربي فيتقلبوا: الورقة
 // المطبوعة طلعت «٢/π» بدل «π/٢». الإضافة دي بتعزل الصيغة كلها مرة واحدة.
-const CANDIDATE = /[\p{Script=Latin}\p{Script=Greek}\p{Nd}\u00B2\u00B3\u00B9\u2070-\u209F][\p{Script=Latin}\p{Script=Greek}\p{Nd}\u00B2\u00B3\u00B9\u2070-\u209F()[\]{}+\-=/\\.,:;·'"%^_|<>*×÷√~\s]*/gu;
+const CANDIDATE = /[−+±\p{Script=Latin}\p{Script=Greek}\p{Nd}\u00B2\u00B3\u00B9\u2070-\u209F][\p{Script=Latin}\p{Script=Greek}\p{Nd}\u00B2\u00B3\u00B9\u2070-\u209F()[\]{}+\-=/\\.,:;·'"%^_|<>*×÷√~\s]*/gu;
 
 export function bidiText(text: string): ReactNode {
   if (!text) return text;
