@@ -171,10 +171,16 @@ async function solveBatch(
   if (items.length === 0) return new Map();
 
   const client = new GoogleGenAI({ apiKey });
+  // الموديل الصغير بيرجع 503 «ضغط عالي» في الذروة، والفشل ده كان بيسقّط دفعة
+  // أسئلة كاملة (والطالب بياخد 502 بدل كويز). بنجرّب موديل بديل قبل ما نسقط.
+  const chain = Array.from(new Set([getModel(), "gemini-3.5-flash-lite"]));
+  let lastError: unknown = null;
+  for (const model of chain) {
+  try {
   const response = await client.models.generateContent({
     // نفس موديل باقي المنصة: المتغير لو مضبوط، وإلا الافتراضي الحالي.
     // الموديل المتقاعد مبيتبعتش خالص — 404 هنا بيوقف توليد الكويز كله.
-    model: getModel(),
+    model,
     contents: [
       {
         role: "user",
@@ -209,6 +215,13 @@ async function solveBatch(
   const parsed = solutionSchema.safeParse(JSON.parse(text));
   if (!parsed.success) throw new Error("صيغة حل النموذج غير مفهومة.");
   return new Map(parsed.data.solutions.map((s) => [s.id, s.index]));
+  } catch (error) {
+    lastError = error;
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn(`[quiz-verify] ${model} فشل حل الدفعة: ${message.slice(0, 140)}`);
+  }
+  }
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
 /**
