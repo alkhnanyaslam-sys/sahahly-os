@@ -22,7 +22,9 @@ import { passageTextsFor, passageFor } from "@/lib/passages";
 import { figurePathsOf } from "@/lib/quiz-figures";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+// توليد الكويز من صورة بياخد ٢٠–٤٠ ثانية في الحالة العادية، وأكتر على يوم زحمة.
+// ٦٠ ثانية كانت بتخلي الطالب ياخد ٥٠٤ بعد ما يستنى — نفس اللي اتصلح في مسار الرفع.
+export const maxDuration = 300;
 
 const DAILY_LIMIT = 10;
 
