@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Load a produced bundle into question_bank in one command.
+
+Two shapes only, because they are the two we actually produce:
+
+  rows   a jsonl where each line is one row: bank_row_id, subject, stem,
+         options (dict keyed by Arabic letter, or list), answer_letter,
+         answer_text / printed_model_answer, source_book, source_page,
+         key_page, needs_figure, figure_file, row_state, qtype, load_batch.
+  figs   a directory or zip of crops named <bank_row_id>.png, referenced by
+         the rows' figure_file (basename match).
+
+Usage:
+  python3 scripts/load-bundle.py --rows a.jsonl [--rows b.jsonl] \
+      [--figs figs.zip|figs/dir] [--manifest VERIFIED.txt] [--batch NAME] [--dry-run]
+
+What it does, in order:
+  1. runs the bundle's own manifest check if it ships one (exit 0 required);
+  2. uploads every referenced crop to Supabase Storage as figs/<sha1-16>.png
+     (opaque: no book name in the object path);
+  3. inserts rows that are absent, and updates rows that exist but whose
+     answer is still null - the version that was waiting for a key. A row that
+     exists with an answer already is HELD and named, never overwritten;
+  4. reads everything back and prints rows loaded, rows held with the reason,
+     and the bank's row count before and after.
+
+Every write is guarded on the value it expects, so a wrong bundle refuses
+instead of shifting data. Nothing is deleted; a row it cannot place is held.
+"""
+import argparse, hashlib, json, os, re, subprocess, sys, tempfile, zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def env_local():
+    values = {}
+    path = os.path.join(ROOT, ".env.local")
+    if not os.path.exists(path):
+        return values
+    for line in open(path):
+        line = line.strip()
+        if "=" in line and not line.startswith("#"):
+            key, val = line.split("=", 1)
+            values[key] = val.strip().strip('"')
+    return values
+
+
+ENV = env_local()
+SUPABASE_URL = ENV.get("NEXT_PUBLIC_SUPABASE_URL")
+SERVICE_KEY = ENV.get("SUPABASE_SERVICE_ROLE_KEY")
+PAT_PATH = "/home/sandbox/.vault/supabase-pat-for-nazemly-os-database-migration-ef83c7/password"
+BUCKET = "question-figures"
+ORDER = ["أ", "ب", "ج", "د"]
+SUBJECT_AR = {
+    "chemistry": "الكيمياء", "physics": "الفيزياء", "biology": "الأحياء",
+    "math": "الرياضيات", "maths": "الرياضيات", "geology": "الجيولوجيا",
+    "english": "اللغة الإنجليزية", "french": "اللغة الفرنسية",
+}
+
+
+def sql(query):
+    import urllib.request, urllib.error
+    pat = open(PAT_PATH).read().strip()
+    req = urllib.request.Request(
+        "https://api.supabase.com/v1/projects/txendrbonbhrmakopbfc/database/query",
+        data=json.dumps({"query": query}).encode(),
+        headers={"Authorization": "Bearer " + pat, "Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        return json.load(urllib.request.urlopen(req, timeout=120))
+    except urllib.error.HTTPError as exc:
+        raise SystemExit("SQL refused: " + exc.read().decode()[:400])
+
+
+def esc(value):
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def upload(path):
+    import urllib.request, urllib.error
+    data = open(path, "rb").read()
+    obj = "figs/" + hashlib.sha1(data).hexdigest()[:16] + ".png"
+    req = urllib.request.Request(
+        SUPABASE_URL + "/storage/v1/object/" + BUCKET + "/" + obj,
+        data=data,
+        headers={"Authorization": "Bearer " + SERVICE_KEY, "Content-Type": "image/png", "x-upsert": "true"},
+        method="POST",
+    )
+    try:
+        urllib.request.urlopen(req, timeout=120).read()
+    except urllib.error.HTTPError as exc:
+        raise SystemExit("upload failed for %s: %s" % (os.path.basename(path), exc.read().decode()[:200]))
+    return obj
+
+
+def pageno(value):
+    match = re.search(r"(\d+)", str(value or ""))
+    return int(match.group(1)) if match else None
+
+
+def row_values(row, fig_path):
+    options = row.get("options")
+    if isinstance(options, dict):
+        keys = [k for k in ORDER if k in options] + [k for k in options if k not in ORDER]
+        opts = [options[k] for k in keys]
+        letter = (row.get("answer_letter") or row.get("printed_answer") or "").strip()
+        index = keys.index(letter) if letter in keys else None
+    else:
+        opts = options or []
+        index = None
+    stem = row.get("stem") or ""
+    digest = hashlib.sha256(
+        (re.sub(r"\s+", " ", stem.strip()) + "|" + "|".join(re.sub(r"\s+", " ", str(o).strip()) for o in opts)).encode()
+    ).hexdigest()
+    figures = None
+    if fig_path:
+        figures = json.dumps([{"path": upload(fig_path)}], ensure_ascii=False)
+    answer = row.get("printed_model_answer") or row.get("answer_text") or ""
+    # الشرح إلزامي (قرار المالك، 21 ديسمبر): صف من غير شرح مابيتحمّلش.
+    # explanation_source بيقول الشرح ده مطبوع في الكتاب ولا مكتوب للصف،
+    # عشان الطالب والمدرس يعرفوا الفرق من غير ما يسألوا.
+    explanation = (row.get("explanation") or "").strip()
+    explanation_source = row.get("explanation_source")
+    explanation_page = row.get("explanation_page")
+    if not explanation:
+        # حزمة الكيمياء بتحمل السبب في confirm_note، وهو شرح مكتوب للصف.
+        explanation = (row.get("confirm_note") or "").strip()
+        if explanation:
+            explanation_source = explanation_source or "ai_explanation"
+    if not explanation:
+        return {"__error__": "no explanation on the row"}
+    return {
+        "bank_row_id": row["bank_row_id"],
+        "subject": SUBJECT_AR.get(str(row.get("subject") or "").lower(), row.get("subject")),
+        "source_book": row.get("source_book"),
+        "source_page": pageno(row.get("source_page")),
+        "format": "essay" if row.get("qtype") == "essay" else "mcq",
+        "question": stem,
+        "options": json.dumps(opts, ensure_ascii=False),
+        "correct_index": index,
+        "model_answer": answer,
+        "marks": "1",
+        "question_hash": digest,
+        "key_page": pageno(row.get("key_page")),
+        "answer_status": "published_third_party",
+        "lesson_key": row.get("load_batch"),
+        "load_batch": row.get("load_batch"),
+        "row_state": row.get("row_state"),
+        "language": row.get("language") or "ar",
+        "needs_figure": bool(row.get("needs_figure")),
+        "key_letter": row.get("printed_answer") or row.get("answer_letter"),
+        "provenance_class": "publisher_printed_key",
+        "answer_origin": "book_key",
+        "figures": figures,
+        "answer_confirmed": row.get("answer_confirmed"),
+        "explanation": explanation,
+        "explanation_source": explanation_source or ("printed_explanation" if row.get("answer_source") else "ai_explanation"),
+        "explanation_page": explanation_page,
+    }
+
+
+INSERT_COLUMNS = [
+    "bank_row_id", "subject", "source_book", "source_page", "format", "question", "options",
+    "correct_index", "model_answer", "marks", "question_hash", "key_page", "answer_status",
+    "lesson_key", "load_batch", "row_state", "language", "needs_figure", "key_letter",
+    "provenance_class", "answer_origin", "figures", "answer_confirmed",
+    "explanation", "explanation_source", "explanation_page",
+]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--rows", action="append", required=True)
+    ap.add_argument("--figs")
+    ap.add_argument("--manifest")
+    ap.add_argument("--batch")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args()
+
+    fig_dir = None
+    if args.figs:
+        if args.figs.endswith(".zip"):
+            fig_dir = tempfile.mkdtemp(prefix="bundle-figs-")
+            zipfile.ZipFile(args.figs).extractall(fig_dir)
+        else:
+            fig_dir = args.figs
+    if args.manifest:
+        checker = os.path.join(os.path.dirname(args.manifest), "manifest_check.py")
+        if os.path.exists(checker):
+            print("manifest:", " ".join([sys.executable, checker, args.rows[0], args.manifest]))
+            done = subprocess.run([sys.executable, checker, args.rows[0], args.manifest])
+            if done.returncode != 0:
+                raise SystemExit("manifest check failed - bundle not loaded")
+        else:
+            print("manifest: no manifest_check.py beside it, skipped")
+
+    rows = [json.loads(line) for path in args.rows for line in open(path)]
+    print("rows in bundle:", len(rows))
+    batch = args.batch or (rows[0].get("load_batch") if rows else None)
+
+    by_name = {}
+    if fig_dir:
+        for root, _dirs, files in os.walk(fig_dir):
+            for name in files:
+                if name.lower().endswith(".png"):
+                    by_name[name] = os.path.join(root, name)
+
+    existing = {}
+    ids = [r["bank_row_id"] for r in rows]
+    for start in range(0, len(ids), 500):
+        chunk = ids[start:start + 500]
+        for hit in sql(
+            "select bank_row_id, model_answer, figures from question_bank where bank_row_id in (%s)"
+            % ",".join(esc(i) for i in chunk)
+        ):
+            existing[hit["bank_row_id"]] = hit
+
+    before = sql("select count(*) c from question_bank")[0]["c"]
+    inserts, updates, held = [], [], []
+    for row in rows:
+        fig_path = None
+        name = os.path.basename(str(row.get("figure_file") or ""))
+        if name:
+            if name not in by_name:
+                held.append((row["bank_row_id"], "crop %s not in the bundle" % name))
+                continue
+            fig_path = by_name[name]
+        values = row_values(row, fig_path)
+        if values.get("__error__"):
+            held.append((row["bank_row_id"], values["__error__"]))
+            continue
+        current = existing.get(row["bank_row_id"])
+        if current is None:
+            inserts.append(values)
+        elif not (current.get("model_answer") or "").strip():
+            updates.append((values, current))
+        else:
+            held.append((row["bank_row_id"], "already has an answer - not overwritten"))
+
+    print("to insert:", len(inserts), "| to update (answer was null):", len(updates), "| held:", len(held))
+    for bank_row_id, reason in held[:20]:
+        print("  held", bank_row_id, "-", reason)
+    if args.dry_run:
+        print("dry run - nothing written")
+        return
+
+    if inserts:
+        for start in range(0, len(inserts), 200):
+            chunk = inserts[start:start + 200]
+            body = ",".join(
+                "(" + ",".join(esc(v.get(c)) if not isinstance(v.get(c), bool) else ("true" if v.get(c) else "false") for c in INSERT_COLUMNS) + ")"
+                for v in chunk
+            )
+            sql(
+                "insert into question_bank (%s) values %s on conflict (bank_row_id) do nothing"
+                % (",".join(INSERT_COLUMNS), body)
+            )
+    for values, current in updates:
+        sets = []
+        for column in ("options", "correct_index", "model_answer", "answer_status", "figures", "needs_figure", "question_hash"):
+            sets.append("%s=%s" % (column, esc(values.get(column))))
+        result = sql(
+            "update question_bank set %s, updated_at=now(), updated_by='load-bundle' "
+            "where bank_row_id=%s and model_answer is null returning bank_row_id"
+            % (", ".join(sets), esc(values["bank_row_id"]))
+        )
+        if not result:
+            held.append((values["bank_row_id"], "guard refused the update"))
+
+    loaded = sql(
+        "select count(*) c from question_bank where bank_row_id in (%s)"
+        % ",".join(esc(i) for i in ids[:500])
+    )[0]["c"]
+    after = sql("select count(*) c from question_bank")[0]["c"]
+    print("bank rows before:", before, "after:", after, "| batch rows present:", loaded, "of", len(ids))
+    print("batch:", batch)
+    if held:
+        print("held rows:", len(held))
+        for bank_row_id, reason in held:
+            print("  ", bank_row_id, "-", reason)
+
+
+if __name__ == "__main__":
+    main()
