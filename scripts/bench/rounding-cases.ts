@@ -44,10 +44,10 @@ const cases: Case[] = [
     name: "real error 1.83 against 1.99 (8%)",
     q: {
       number: 4,
-      text: "احسب معامل الانكسار.",
+      text: "احسب معامل الانكسار إذا كان جا(س) = 0.75 وجا(ص) = 0.41.",
       marks: 2,
       answer: "1.99",
-      solution_steps: "ن = جا(س) / جا(ص) = 0.75 / 0.41 = 1.83",
+      solution_steps: "ن = 0.75 / 0.41 = 1.83",
     },
     expect: "held",
   },
@@ -61,6 +61,39 @@ const cases: Case[] = [
       solution_steps: "10³ = 995",
     },
     expect: "held",
+  },
+  {
+    name: "an unreadable trig line hands the question on, it does not hold it",
+    q: {
+      number: 8,
+      text: "احسب معامل الانكسار.",
+      marks: 2,
+      answer: "1.99",
+      solution_steps: "ن = جا(س) / جا(ص) = 0.75 / 0.41 = 1.83",
+    },
+    expect: "not-held",
+  },
+  {
+    name: "root with a variable inside is unknown, not a contradiction",
+    q: {
+      number: 6,
+      text: "احسب الزمن الذي يستغرقه جسم ليسقط من ارتفاع 5 متر (ج = 9.8 م/ث²).",
+      marks: 2,
+      answer: "1.01",
+      solution_steps: "ز = جذر(2 × ح / ج) = جذر(2 × 5 / 9.8) = 1.01",
+    },
+    expect: "not-held",
+  },
+  {
+    name: "root of a product is evaluated (2 × 9.8 × 5)",
+    q: {
+      number: 7,
+      text: "احسب السرعة النهائية لجسم يسقط من ارتفاع 5 متر (ج = 9.8 م/ث²).",
+      marks: 2,
+      answer: "9.9",
+      solution_steps: "ع = جذر(2 × 9.8 × 5) = جذر(98) = 9.899",
+    },
+    expect: "not-held",
   },
 ];
 

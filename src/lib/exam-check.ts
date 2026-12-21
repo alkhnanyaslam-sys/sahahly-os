@@ -99,7 +99,8 @@ type Token =
   | { type: "var"; name: string }
   | { type: "op"; value: string }
   | { type: "lparen" }
-  | { type: "rparen" };
+  | { type: "rparen" }
+  | { type: "root" };
 
 function tokenize(input: string): Token[] | null {
   const tokens: Token[] = [];
@@ -120,6 +121,16 @@ function tokenize(input: string): Token[] | null {
       if (!Number.isFinite(value)) return null;
       tokens.push({ type: "num", value });
       i = j;
+      continue;
+    }
+
+    // الجذر التربيعي: «جذر(100)» أو «√100». لازم يتشال قبل قراءة الحروف
+    // كمتغيرات، لأن «ج» رمز عجلة في الفيزياء، فـ«جذر» كانت بتتقري ج + ذ
+    // والذ مش رمز معروف، فيفشل السطر كله. النتيجة: سؤال المحصلة القياسي في
+    // الفيزياء المصرية كان بيتوقف لأن 10 محسوبة بـ√ مش موجودة في الخطوات.
+    if (input.startsWith("جذر", i) || ch === "√") {
+      tokens.push({ type: "root" });
+      i += input.startsWith("جذر", i) ? 3 : 1;
       continue;
     }
 
@@ -331,6 +342,17 @@ class Parser {
       return value;
     }
 
+    // جذر(س): بنحسب الجذر لقيمة عددية بس. لو اللي جوه فيه متغير أو سالب،
+    // بنرجّع null — «مش عارفين» مش «تناقض»: السؤال بيعدّي للفحص المستقل بدل
+    // ما يتوقف لأن الفحص الحسابي مش قادر يقراه.
+    if (token.type === "root") {
+      this.index += 1;
+      const operand = this.primary();
+      if (!operand || operand.varName) return null;
+      if (operand.b < 0) return null;
+      return linear(Math.sqrt(operand.b));
+    }
+
     return null;
   }
 }
@@ -395,7 +417,7 @@ function solveLine(
    * صحيحًا زي «سعة المكثف (1) ... (2) ...» لأن 1.53 و2.65 هما الإجابتين.
    */
   allowReassign = false
-): { ok: boolean; note?: string } {
+): { ok: boolean; note?: string; parsed?: boolean } {
   const parts = line
     .split("=")
     .map((part) => part.trim())
@@ -403,6 +425,8 @@ function solveLine(
   if (parts.length < 2) return { ok: true };
 
   const sides = parts.map((part) => parseSide(part));
+  // طرف مش مفهوم (جذر فيه متغير، رمز غريب) = «مش عارفين» مش «تناقض».
+  const parsed = sides.every((side) => side !== null);
 
   // سلسلة زي «ع = 0 + 4(3) = 12»: الرقم الأخير هو القيمة، والأطراف الوسطى
   // خطوات حساب مش تعريفات. من غير القاعدة دي، الطرف الوسطي اللي فيه نفس
@@ -413,14 +437,14 @@ function solveLine(
       const numeric = [...sides].reverse().find((side) => side && !side.varName);
       if (numeric) {
         const known = values.get(head.varName);
-        if (known !== undefined && !nearlyWithPrefix(known, numeric.b, true) && !allowReassign) {
+        if (known !== undefined && !nearlyWithPrefix(known, numeric.b, true) && !allowReassign && parsed) {
           return {
             ok: false,
             note: `«${head.varName}» طلع ${formatNumber(known)} في سطر، و${formatNumber(numeric.b)} في سطر تاني`,
           };
         }
         values.set(head.varName, numeric.b);
-        return { ok: true, note: "solved" };
+        return { ok: true, note: "solved", parsed };
       }
     }
   }
@@ -481,7 +505,7 @@ function solveLine(
     }
   }
 
-  return { ok: true, note: solvedAny ? "solved" : undefined };
+  return { ok: true, note: solvedAny ? "solved" : undefined, parsed };
 }
 
 function formatNumber(value: number): string {
@@ -524,6 +548,7 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
     .filter((line) => line.includes("="));
 
   let parsedAny = false;
+  let unparsedLines = 0;
 
   // كل قيمة وصلتلها الخطوات، مش آخر قيمة بس: في سؤال متعدد المطالب القيمة
   // بتتغيّر من مطلوب لمطلوب، والاتنين إجابات صح.
@@ -535,6 +560,7 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
       return { status: "mismatch", note: result.note ?? "", solved: toObject(values) };
     }
     if (result.note === "solved") parsedAny = true;
+    if (result.parsed === false) unparsedLines += 1;
     for (const value of values.values()) seenValues.add(value);
   }
 
@@ -566,6 +592,15 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
   // مش لازم كلهم يكونوا متساويين. الترتيب مش مضمون فبنقارن كمجموعة.
 
   if (missing.length > 0) {
+    // سطر مش مفهوم معناه إن الفحص الحسابي مش شايف كل الأرقام، مش إن الإجابة
+    // غلط. السؤال بيعدّي للفحص المستقل بدل ما يتوقف لأننا مش قادرين نقراه.
+    if (unparsedLines > 0) {
+      return {
+        status: "conceptual",
+        note: "فيه سطر في خطوات الحل مش مقروء حسابيًا، فاتحوّل للفحص المستقل.",
+        solved: toObject(values),
+      };
+    }
     return {
       status: "mismatch",
       note: `الإجابة فيها ${missing.map(formatNumber).join(" و")} والخطوات وصلت لـ ${solvedValues
