@@ -58,6 +58,9 @@ function isActive(pathname: string, href: string): boolean {
   const base = href.split("#")[0]!;
   if (base === "/student/today") return pathname === "/student/today" && !href.includes("#");
   if (pathname === base || pathname.startsWith(`${base}/`)) return true;
+  // مسارات متداخلة أو معاينات بتنتهي بنفس اسم القسم بتتحسب عليه.
+  const slug = base.split("/").pop() ?? "";
+  if (slug && pathname.split("/").pop() === slug) return true;
   return (SECTION_EXTRAS[base] ?? []).some(
     (extra) => pathname === extra || pathname.startsWith(`${extra}/`)
   );
@@ -73,42 +76,41 @@ export default function StudentSections({
   const pathname = usePathname() ?? "";
 
   if (variant === "bar") {
-    // الشريط ده هو اللي كان بيعيد قايمة الأقسام كاملة على كل صفحة، فتقرا عند
-    // الطالب كأن الأقسام اتفتحت تاني. بقى: زرار رجوع + اسم القسم الحالي،
-    // وتحته سطر واحد بيتزحلق بالعرض بدل ما يلفّ على ٣-٤ سطور.
+    // القسم مش صفحة من صفحات كتير: مفيش شريط بيعرض باقي الأقسام هنا.
+    // اللي بيظهر لوحة القسم اللي الطالب اختاره بس — بنفس صورته ولونه وإيفكته
+    // اللي شافهم في الكارت على الرئيسية، فبيحس إنه دخل القسم ده هو.
     const current = STUDENT_SECTIONS.find((section) => isActive(pathname, section.href));
     return (
-      <nav aria-label="أقسامك" className={className}>
-        <div className="flex items-center gap-2">
-          <StudentBack />
-          <p className="min-w-0 truncate text-sm font-bold text-ink">{current?.label ?? "أقسامك"}</p>
-        </div>
-        <ul className="mt-2 flex items-center gap-2 overflow-x-auto pb-1">
-          {STUDENT_SECTIONS.map((section) => {
-            const Icon = section.icon;
-            const active = isActive(pathname, section.href);
-            return (
-              <li key={section.href}>
-                <Link
-                  href={section.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 py-2 text-sm font-semibold transition-colors",
-                    active ? "" : "border-line bg-surface text-ink-soft hover:text-ink"
-                  )}
-                  style={
-                    active
-                      ? { backgroundColor: section.color.tint, borderColor: section.color.mid, color: section.color.deep }
-                      : undefined
-                  }
-                >
-                  <Icon size={18} style={{ color: active ? section.color.strong : undefined }} className={active ? "" : "text-ink-muted"} aria-hidden="true" />
-                  {section.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+      <nav aria-label="القسم" className={className}>
+        <StudentBack />
+        {current ? (
+          <div
+            className="mt-3 flex items-center gap-3 rounded-card border p-3"
+            style={{
+              backgroundColor: current.color.tint,
+              borderColor: current.color.mid,
+              boxShadow: `0 8px 24px -18px ${current.color.strong}`,
+            }}
+          >
+            <Image
+              src={current.art}
+              alt=""
+              width={640}
+              height={400}
+              aria-hidden="true"
+              className="h-16 w-24 shrink-0 rounded-lg object-cover"
+              style={{ backgroundColor: current.color.tint }}
+            />
+            <div className="min-w-0">
+              <p className="truncate text-lg font-extrabold leading-tight" style={{ color: current.color.deep }}>
+                {current.label}
+              </p>
+              <p className="mt-0.5 truncate text-xs leading-5" style={{ color: current.color.strong }}>
+                {current.hint}
+              </p>
+            </div>
+          </div>
+        ) : null}
       </nav>
     );
   }

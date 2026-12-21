@@ -4,25 +4,17 @@ import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
 /**
- * رجوع خطوة واحدة في مسار الطالب.
+ * رجوع من القسم لكروت الأقسام على الرئيسية.
  *
- * لو الطالب جاي من صفحة جوّه المنصة، بنرجّعه للصفحة اللي قبلها.
- * ولو فتح الصفحة على طول (لينك من إشعار أو من واتساب) مفيش «خطوة ورا» أصلًا،
- * فبنرجّعه لصفحته الرئيسية بدل ما الزرار مايعملش حاجة أو يخرّجه من الموقع.
+ * كل قسم لوحده، فمفيش رجوع لقسم تاني ولا history.back ممكن يودّي مكان غلط:
+ * الزرار بيرجّع دايمًا لصفحة الطالب الرئيسية (كروت الأقسام).
  */
 export default function StudentBack({ fallback = "/student" }: { fallback?: string }) {
   const router = useRouter();
 
   function goBack() {
-    const cameFromInside =
-      typeof document !== "undefined" &&
-      document.referrer !== "" &&
-      document.referrer.startsWith(window.location.origin);
-
-    if (cameFromInside && window.history.length > 1) {
-      router.back();
-      return;
-    }
+    // الرجوع بيرجّع لكروت الأقسام على الرئيسية، مش لقسم تاني:
+    // الأقسام منفصلة عن بعضها، فمفيش تنقّل من قسم لقسم.
     router.push(fallback);
   }
 
