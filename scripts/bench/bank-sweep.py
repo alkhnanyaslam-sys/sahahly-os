@@ -409,7 +409,9 @@ def main():
     if not since and not full and os.path.exists(STATE):
         since = json.load(open(STATE)).get("last_sweep")
     rows = fetch(limit=limit, since=since)
-    PRINTABLE = {"published_third_party", "verified", "published"}
+    # نفس فلتر التطبيق بالظبط (src/app/api/teacher/bank/paper/route.ts): "official" و"derived"
+    # بيتخدموا ومانوش في القايمة القديمة، فـ1,712 صف كانوا خارج المسح خالص.
+    PRINTABLE = {"official", "derived", "published_third_party", "verified", "published"}
     findings = []
     new_rows = 0
     printable = [r for r in rows if (r.get("answer_status") or "") in PRINTABLE]
