@@ -244,7 +244,7 @@ export default function MinistryPracticeClient({
               <button
                 type="button"
                 onClick={next}
-                className="rounded-control bg-slate-900 px-4 py-2 text-sm font-bold text-white"
+                className="rounded-control bg-sky-600 px-4 py-2 text-sm font-bold text-white hover:bg-sky-700"
               >
                 السؤال اللي بعده
               </button>
