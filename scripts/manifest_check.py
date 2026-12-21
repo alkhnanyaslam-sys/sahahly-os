@@ -18,6 +18,7 @@ BUNDLE = sys.argv[1] if len(sys.argv) > 1 else '/downloads/moe_bank_load_2026-12
 VERIFIED = sys.argv[2] if len(sys.argv) > 2 else '/downloads/draft19/VERIFIED.txt'
 ROOT = sys.argv[3] if len(sys.argv) > 3 else ''
 STALE = '/downloads/figs/stale_pre_recut'
+PREFIX = 'p19_'
 
 pat = re.compile(r'^(q(\d+)[ab]?)\s+(\S+\.png)\s+(\d+)x(\d+)\s+(\d+) B\s+')
 ver = {}
@@ -27,18 +28,34 @@ for line in open(VERIFIED):
         ver[m.group(3)] = dict(key=m.group(1), qno=int(m.group(2)),
                                w=int(m.group(4)), h=int(m.group(5)), bytes=int(m.group(6)))
 
-# فحص القصاصات الملغية بيقارن مع فولدر. لو الفولدر مش موجود، الفحص بيمشي على
-# مجموعة فاضية وبيطبع PASSED من غير ما يقارن حاجة - وده أسوأ من مفيش فحص،
-# لأنه بيدّي طمأنينة كاذبة. الفولدر الناقص = الحزمة مش متحققة.
-STALE_DIR = os.environ.get('STALE_DIR', STALE)
-if not os.path.isdir(STALE_DIR):
-    print('FAILED: stale-crop directory %s is missing - the superseded-crop check cannot run' % STALE_DIR)
-    sys.exit(1)
-stale_names = set(os.listdir(STALE_DIR))
 problems, checked, refd = [], 0, set()
+# --- superseded-crop declaration: required, zero included -------------------
+# An empty set and a lost directory look identical from outside, so the paper
+# must state its count in the record and in every bundle row, and the count must
+# agree with the files actually present. A missing directory is a failure, not a pass.
+DECL = None
+md = re.search(r'^SUPERSEDED[ \t]+(\d+)(?:[ \t]+(\S.*))?$', open(VERIFIED, encoding='utf-8').read(), re.M)
+if not md:
+    problems.append('VERIFIED.txt carries no SUPERSEDED line: this paper does not state how many superseded crops it holds')
+else:
+    DECL = (int(md.group(1)), [n for n in (md.group(2) or '').split() if n != 'none'])
+if not os.path.isdir(STALE):
+    # تصريح بصفر = الورقة مابتسمّيش فولدر، فغياب الفولدر مش عيب. العيب هو
+    # غياب الفولدر لما التصريح بيقول فيه قصاصات. الفرق بين «صفر» و«مش عارف»
+    # هو اللي العقد كله قايم عليه، وخلطهم بيرفض كل ورقة تصرّح بصفر.
+    if DECL and DECL[0] > 0:
+        problems.append('SUPERSEDED declares %d crops but the directory %s is missing' % (DECL[0], STALE))
+    stale_names = set()
+else:
+    stale_names = set(os.listdir(STALE))
+mine = sorted(n for n in stale_names if n.startswith(PREFIX))
+if DECL is not None and (DECL[0] != len(mine) or sorted(DECL[1]) != mine):
+    problems.append('SUPERSEDED declares %d %s, the directory holds %d %s for this paper' % (DECL[0], DECL[1] or 'none', len(mine), mine or 'none'))
 rows = [json.loads(l) for l in open(BUNDLE)]
 for r in rows:
     qno = int(r['qno'])
+    if not isinstance(r.get('superseded_crops'), list):
+        problems.append('%d: row carries no superseded_crops array' % qno)
     figs = r.get('figures') or ([{'file': r['figure_file'], 'role': ''}] if r.get('figure_file') else [])
     if not figs:
         if r.get('needs_figure') is not False:
@@ -84,6 +101,7 @@ if os.path.isdir(figdir):
         if f.startswith('p19_') and f.endswith('.png') and 'pageproof' not in f and f not in refd:
             orphans.append(f)
 
+print('superseded declaration: %s' % ('%d %s' % (DECL[0], DECL[1] or 'none') if DECL else 'MISSING'))
 print('rows in bundle: %d' % len(rows))
 print('figure rows: %d' % sum(1 for r in rows if r.get('figure_file')))
 print('no-figure rows: %d' % sum(1 for r in rows if not r.get('figure_file')))
