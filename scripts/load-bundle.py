@@ -105,6 +105,33 @@ def pageno(value):
     return int(match.group(1)) if match else None
 
 
+def normalise(row):
+    """حوّل صفًا من شكل تاني لشكل البنك قبل أي حاجة.
+
+    كيان 2026 بيبعت drill/page/q_no/question_text/key_answer بدل bank_row_id
+    وstem وanswer_letter. الهوية بتتكوّن من بيانات الصف نفسه: الإصدار والفرع
+    والصفحة ورقم السؤال - مفيش رقم مخترع ومفيش اعتماد على ترتيب الملف.
+    """
+    if row.get("bank_row_id"):
+        return row
+    if not row.get("q_no"):
+        return row
+    branch = str(row.get("branch") or row.get("lesson") or "").strip()
+    page = row.get("page") or row.get("pdf_page")
+    edition = str(row.get("source_edition") or "2026")
+    row = dict(row)
+    row["bank_row_id"] = "kian-%s:%s:p%s:q%s" % (edition, branch, page, row.get("q_no"))
+    row.setdefault("stem", row.get("question_text"))
+    row.setdefault("answer_text", row.get("key_answer_text") or row.get("key_answer"))
+    row.setdefault("printed_answer", row.get("key_answer"))
+    row.setdefault("source_page", page)
+    row.setdefault("key_page", row.get("key_printed_page"))
+    row.setdefault("source_book", "كيان - %s - %s" % (row.get("subject") or "", edition))
+    row.setdefault("load_batch", "kian-%s-%s" % (edition, branch))
+    row.setdefault("qtype", "mcq" if row.get("options") else "essay")
+    return row
+
+
 def row_values(row, fig_path):
     options = row.get("options")
     if isinstance(options, dict):
@@ -123,6 +150,10 @@ def row_values(row, fig_path):
     if fig_path:
         figures = json.dumps([{"path": upload(fig_path)}], ensure_ascii=False)
     answer = row.get("printed_model_answer") or row.get("answer_text") or ""
+    # نص إجابة بيقف على حركة = اتقطع في نص الكلمة (حصل فعلاً في دفعة كيان:
+    # «بِوُ» وصلت كده). بنوقف الصف بدل ما ننشر إجابة مقطوعة.
+    if answer.strip() and answer.strip()[-1] in "\u064e\u064f\u0650\u0652\u0651\u064b\u064c\u064d":
+        return {"__error__": "answer text ends mid-word (cut before a terminator)"}
     # الشرح إلزامي (قرار المالك، 21 ديسمبر): صف من غير شرح مابيتحمّلش.
     # explanation_source بيقول الشرح ده مطبوع في الكتاب ولا مكتوب للصف،
     # عشان الطالب والمدرس يعرفوا الفرق من غير ما يسألوا.
@@ -168,6 +199,7 @@ def row_values(row, fig_path):
         # ملاحظة للطالب لما الإجابة المخزّنة تختلف عن المفتاح المطبوع: الكتاب
         # غلط والصف بيتحمل. مش علامة شك، ولا بتتشال.
         "answer_note": row.get("answer_note"),
+        "answer_bullets_ar": row.get("answer_bullets_ar"),
     }
 
 
@@ -176,7 +208,7 @@ INSERT_COLUMNS = [
     "correct_index", "model_answer", "marks", "question_hash", "key_page", "answer_status",
     "lesson_key", "load_batch", "row_state", "language", "needs_figure", "key_letter",
     "provenance_class", "answer_origin", "figures", "answer_confirmed",
-    "explanation", "explanation_source", "explanation_page", "answer_note",
+    "explanation", "explanation_source", "explanation_page", "answer_note", "answer_bullets_ar",
 ]
 
 
@@ -185,6 +217,7 @@ def main():
     ap.add_argument("--rows", action="append", required=True)
     ap.add_argument("--figs")
     ap.add_argument("--manifest")
+    ap.add_argument("--replace-explanation", action="store_true")
     ap.add_argument("--batch")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
@@ -206,7 +239,7 @@ def main():
         else:
             print("manifest: no manifest_check.py beside it, skipped")
 
-    rows = [json.loads(line) for path in args.rows for line in open(path)]
+    rows = [normalise(json.loads(line)) for path in args.rows for line in open(path)]
     print("rows in bundle:", len(rows))
     batch = args.batch or (rows[0].get("load_batch") if rows else None)
 
@@ -222,7 +255,7 @@ def main():
     for start in range(0, len(ids), 500):
         chunk = ids[start:start + 500]
         for hit in sql(
-            "select bank_row_id, model_answer, figures from question_bank where bank_row_id in (%s)"
+            "select bank_row_id, model_answer, figures, explanation from question_bank where bank_row_id in (%s)"
             % ",".join(esc(i) for i in chunk)
         ):
             existing[hit["bank_row_id"]] = hit
@@ -232,7 +265,7 @@ def main():
     for row in rows:
         fig_path = None
         name = os.path.basename(str(row.get("figure_file") or ""))
-        if name:
+        if name and by_name:
             if name not in by_name:
                 held.append((row["bank_row_id"], "crop %s not in the bundle" % name))
                 continue
@@ -242,12 +275,26 @@ def main():
             held.append((row["bank_row_id"], values["__error__"]))
             continue
         current = existing.get(row["bank_row_id"])
+        old_expl = (current.get("explanation") or "").strip() if current else ""
         if current is None:
             inserts.append(values)
         elif not (current.get("model_answer") or "").strip():
-            updates.append((values, current))
+            updates.append((values, current, "full"))
+        elif values.get("explanation") and not old_expl:
+            # الصف موجود، بس الشرح لسه ماوصلش: نضيف حقول الشرح بس، مقيدين
+            # بإن الشرح فاضي. الإجابة والاختيارات مابتتلمسش.
+            updates.append((values, current, "explanation"))
+        elif args.replace_explanation and values.get("explanation") and values["explanation"].strip() != old_expl:
+            # شرح بديل من المُنتِج لنفس الصف: بنستبدله بس لو النص القديم
+            # اللي قريته هو نفسه اللي في الصف دلوقتي. لو حد غيّره في النص
+            # ده، التحديث بيترفض بدل ما يكتب فوق شغل حد تاني.
+            updates.append((values, current, "explanation-replace"))
+        elif values.get("figures") and not current.get("figures"):
+            # الصف موجود بإجابة والشكل لسه ماوصلش: نضيف الشكل بس، مقيدين
+            # بإن العمود فاضي، وما بنلمسش الإجابة ولا أي حاجة تانية.
+            updates.append((values, current, "figures"))
         else:
-            held.append((row["bank_row_id"], "already has an answer - not overwritten"))
+            held.append((row["bank_row_id"], "already has an answer and a figure - not overwritten"))
 
     print("to insert:", len(inserts), "| to update (answer was null):", len(updates), "| held:", len(held))
     for bank_row_id, reason in held[:20]:
@@ -267,14 +314,24 @@ def main():
                 "insert into question_bank (%s) values %s on conflict (bank_row_id) do nothing"
                 % (",".join(INSERT_COLUMNS), body)
             )
-    for values, current in updates:
-        sets = []
-        for column in ("options", "correct_index", "model_answer", "answer_status", "figures", "needs_figure", "question_hash"):
-            sets.append("%s=%s" % (column, esc(values.get(column))))
+    for values, current, mode in updates:
+        if mode == "explanation":
+            columns = ("explanation", "explanation_source", "explanation_page", "answer_note", "answer_bullets_ar")
+            guard = "explanation is null"
+        elif mode == "explanation-replace":
+            columns = ("explanation", "explanation_source", "explanation_page", "answer_note", "answer_bullets_ar")
+            guard = "explanation is not distinct from %s" % esc((current.get("explanation") or "").strip())
+        elif mode == "figures":
+            columns = ("figures", "needs_figure")
+            guard = "figures is null"
+        else:
+            columns = ("options", "correct_index", "model_answer", "answer_status", "figures", "needs_figure", "question_hash", "explanation", "explanation_source")
+            guard = "model_answer is null"
+        sets = ["%s=%s" % (column, esc(values.get(column))) for column in columns]
         result = sql(
             "update question_bank set %s, updated_at=now(), updated_by='load-bundle' "
-            "where bank_row_id=%s and model_answer is null returning bank_row_id"
-            % (", ".join(sets), esc(values["bank_row_id"]))
+            "where bank_row_id=%s and %s returning bank_row_id"
+            % (", ".join(sets), esc(values["bank_row_id"]), guard)
         )
         if not result:
             held.append((values["bank_row_id"], "guard refused the update"))
