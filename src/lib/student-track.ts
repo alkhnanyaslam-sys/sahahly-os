@@ -126,7 +126,12 @@ export async function printableCountsBySubject(
       // دائمًا كان بيشيل أي صف `source_book` بتاعه فاضي — ١١ صف رياضيات مثلًا.
       ;
     if (!bookGateOpen) pageQuery = pageQuery.like("source_book", `${MINISTRY_SOURCE_BOOK}%`);
-    const { data, error } = await pageQuery.range(from, from + pageSize - 1);
+    // ترتيب ثابت قبل الصفحات: `range` من غير `order by` مش مضمون يرجع نفس
+    // الترتيب كل صفحة، فصفوف بتتكرر وصفوف بتتخطى — ١١ صف رياضيات كانوا
+    // ناقصين من العدّاد لهذا السبب بالظبط، والكويز بيسلّمهم.
+    const { data, error } = await pageQuery
+      .order("id", { ascending: true })
+      .range(from, from + pageSize - 1);
     if (error || !data || data.length === 0) break;
     // القطع: الصف اللي بيشاور على قطعة مش موجودة الكويز بيشيله، فالعدّاد بيشيله
     // كمان. الفشل بيقفل: لو قراءة القطع وقعت، الصفوف اللي بتشاور على قطعة
