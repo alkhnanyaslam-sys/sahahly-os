@@ -35,12 +35,17 @@ export interface ParticipantRow {
   display_name: string;
   whatsapp_number: string;
   whatsapp_verified_at: string | null;
+  email_verified_at: string | null;
   academic_track: string;
   educational_system: string;
   governorate: string | null;
   center_id: string | null;
   grade_id: string | null;
   participant_status: ParticipantStatus;
+  approved_at: string | null;
+  approved_by: string | null;
+  decision_note: string | null;
+  status_changed_at: string | null;
   created_at: string;
   updated_at: string;
 }

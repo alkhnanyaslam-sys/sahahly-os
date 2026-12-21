@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireParticipant } from "@/lib/contest/auth";
+import { GATE_MESSAGES, uploadGate } from "@/lib/contest/approval";
 import UploadClient from "./upload-client";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +8,7 @@ export const metadata = { title: "ارفع ملفاتك" };
 
 export default async function UploadPage() {
   const { contest, participant } = await requireParticipant();
+  const gate = uploadGate(participant);
 
   return (
     <div className="space-y-5">
@@ -18,20 +20,19 @@ export default async function UploadPage() {
         </p>
       </header>
 
-      {!participant.whatsapp_verified_at ? (
+      {!gate.ok ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-bold">أكّد رقم واتسابك الأول.</p>
-          <p className="mt-1 leading-6">
-            التحقق بيأكد إن الرقم بتاعك فعلًا. تقدر تكمله من{" "}
-            <Link href="/contest/register" className="font-bold underline">
-              صفحة بياناتك
+          <p className="font-bold">{GATE_MESSAGES[gate.reason].title}</p>
+          <p className="mt-1 leading-6">{GATE_MESSAGES[gate.reason].body}</p>
+          {gate.reason === "unverified" ? (
+            <Link href="/contest/register" className="mt-2 inline-flex font-bold underline">
+              روح لصفحة بياناتك وأكّد
             </Link>
-            .
-          </p>
+          ) : null}
         </div>
       ) : null}
 
-      <UploadClient verified={Boolean(participant.whatsapp_verified_at)} />
+      <UploadClient verified={gate.ok} />
     </div>
   );
 }

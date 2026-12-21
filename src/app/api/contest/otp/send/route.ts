@@ -4,10 +4,16 @@ import {
   OTP_MAX_ATTEMPTS,
   OTP_RESEND_COOLDOWN_SECONDS,
   OTP_TTL_SECONDS,
+  deliverEmailOtp,
   deliverOtp,
+  emailOtpConfigured,
   generateOtpCode,
   hashCode,
+  type OtpChannel,
 } from "@/lib/contest/otp";
+import { maskEmail } from "@/lib/contest/approval";
+import { otpRequestSchema } from "@/lib/contest/schemas";
+import { firstZodError } from "@/lib/validation";
 import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -24,11 +30,13 @@ function sameOrigin(request: Request): boolean {
 }
 
 /**
- * إرسال كود التحقق.
+ * إرسال كود التحقق — على البريد أو واتساب.
  *
- * الترتيب مقصود: تحقق الهوية، ثم الحدود، ثم تبريد إعادة الإرسال، ثم الكتابة،
- * ثم محاولة الإرسال، ثم تسجيل ما رجع فعلًا. الرد بيقول حالة المزوّد كما هي:
- * «sent» لما Meta تقبل، و«pending» لما مفيش مزوّد متصل.
+ * الترتيب مقصود: تحقق الهوية، ثم القناة، ثم الحدود، ثم تبريد إعادة الإرسال،
+ * ثم الكتابة، ثم محاولة الإرسال، ثم تسجيل ما رجع فعلًا. الرد بيقول حالة
+ * المزوّد كما هي: «sent» لما المزوّد يقبل، و«pending» لما مفيش مزوّد متصل.
+ *
+ * الكود بيفتح تحقق بس. ما بيفعّلش حساب: التفعيل قرار فريق المسابقة.
  */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) {
@@ -46,8 +54,47 @@ export async function POST(request: Request) {
 
   const { participant } = context;
 
-  if (participant.whatsapp_verified_at) {
-    return Response.json({ status: "already_verified" });
+  let body: unknown = {};
+  try {
+    const text = await request.text();
+    body = text ? JSON.parse(text) : {};
+  } catch {
+    return Response.json({ error: "الطلب مش مظبوط." }, { status: 400 });
+  }
+
+  const parsed = otpRequestSchema.safeParse(body ?? {});
+  if (!parsed.success) {
+    return Response.json(
+      { error: firstZodError(parsed.error, "اختار قناة التحقق.") },
+      { status: 400 }
+    );
+  }
+  const channel: OtpChannel = parsed.data.channel;
+
+  const alreadyVerified =
+    channel === "email" ? Boolean(participant.email_verified_at) : Boolean(participant.whatsapp_verified_at);
+  if (alreadyVerified) {
+    return Response.json({ status: "already_verified", channel });
+  }
+
+  // البريد: الحساب نفسه هو العنوان، ومفيش عنوان جاي من المتصفح.
+  const email = context.email;
+  if (channel === "email") {
+    if (!email) {
+      return Response.json(
+        { error: "حسابك مش عليه بريد. ضيف بريد من إعدادات الحساب الأول." },
+        { status: 409 }
+      );
+    }
+    if (!emailOtpConfigured()) {
+      return Response.json(
+        {
+          error: "إرسال البريد مش متظبط على السيرفر دلوقتي. جرّب قناة تانية أو كلّمنا.",
+          channel,
+        },
+        { status: 503 }
+      );
+    }
   }
 
   // حد عام لكل مشارك، وحد أضيق للساعة، وسقف يومي: ثلاث طبقات قبل أي إرسال.
@@ -100,7 +147,7 @@ export async function POST(request: Request) {
     .from<{ id: string }>("contest_otp_challenges")
     .insert({
       participant_id: participant.id,
-      channel: "whatsapp",
+      channel,
       code_hash: codeHash,
       expires_at: expiresAt,
       max_attempts: OTP_MAX_ATTEMPTS,
@@ -115,7 +162,10 @@ export async function POST(request: Request) {
     return Response.json({ error: "مقدرناش نجهّز الكود. جرّب تاني." }, { status: 500 });
   }
 
-  const delivery = await deliverOtp(participant.whatsapp_number, code);
+  const delivery =
+    channel === "email" && email
+      ? await deliverEmailOtp(email, code)
+      : await deliverOtp(participant.whatsapp_number, code);
 
   await db
     .from("contest_otp_challenges")
@@ -128,7 +178,10 @@ export async function POST(request: Request) {
 
   return Response.json({
     status: delivery.status,
+    channel,
     provider: delivery.provider,
+    // العنوان اللي اتبعت عليه، مقنّع: الشاشة تطمّن الطالب من غير ما تكشف بريده كامل.
+    target: channel === "email" ? maskEmail(email) : null,
     expires_in_seconds: OTP_TTL_SECONDS,
     resend_in_seconds: OTP_RESEND_COOLDOWN_SECONDS,
     max_attempts: OTP_MAX_ATTEMPTS,
@@ -136,9 +189,11 @@ export async function POST(request: Request) {
     // الشاشة بتقول للطالب الحقيقة: اتبعت، ولا مستني مزوّد، ولا فشل.
     message:
       delivery.status === "sent"
-        ? "بعتنالك كود على واتساب."
+        ? channel === "email"
+          ? "بعتنالك كود على بريدك."
+          : "بعتنالك كود على واتساب."
         : delivery.status === "pending"
-          ? "الكود اتجهّز، ومزوّد واتساب لسه مش متوصل عندنا. جرّب بعد شوية."
+          ? "الكود اتجهّز، ومزوّد واتساب لسه مش متوصل عندنا. جرّب البريد أو بعد شوية."
           : "مقدرناش نبعت الكود دلوقتي. جرّب تاني.",
   });
 }

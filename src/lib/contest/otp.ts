@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { mailerConfigured, sendMail } from "../mailer";
 import { metaConfig, sendAuthenticationTemplate } from "./whatsapp-meta";
 
 /**
@@ -149,6 +150,85 @@ export async function deliverOtp(toPhone: string, code: string): Promise<OtpSend
       status: "failed",
       provider: provider.id,
       detail: error instanceof Error ? error.message.slice(0, 200) : "فشل إرسال غير معروف.",
+    };
+  }
+}
+
+/**
+ * قناة التحقق. الاتنين بيستخدموا نفس التحدي ونفس الـHMAC ونفس حدود
+ * المحاولات، والفرق في وسيلة التوصيل بس.
+ */
+export type OtpChannel = "email" | "whatsapp";
+
+/** البريد متاح لما يكون فيه مزوّد مضبوط فعلًا — نفس شرط المنصة. */
+export function emailOtpConfigured(): boolean {
+  return mailerConfigured();
+}
+
+/**
+ * قناة «الطالب يبعت الأول» متاحة لما يكون رقم المسابقة متظبط. من غير رقم،
+ * مفيش لينك wa.me يتعرض، فبنقولها للشاشة بدل ما نرسم زرار مكسور.
+ */
+export function whatsappLinkConfigured(): boolean {
+  return (process.env.WHATSAPP_CONTEST_NUMBER ?? "").replace(/\D/g, "").length >= 8;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * كود التحقق على البريد.
+ *
+ * «sent» هنا معناها إن مزوّد البريد قبل الرسالة فعلًا. لو المزوّد مش مضبوط
+ * أو رفض، بنرجّع failed بسبب مقروء، مش «اتبعت» كذابة.
+ */
+export async function deliverEmailOtp(toEmail: string, code: string): Promise<OtpSendResult> {
+  if (!mailerConfigured()) {
+    return {
+      status: "failed",
+      provider: "mailer",
+      detail: "مفيش مزوّد بريد مضبوط على السيرفر.",
+    };
+  }
+
+  const minutes = Math.round(OTP_TTL_SECONDS / 60);
+  const text = [
+    `كود تأكيد بريدك في مسابقة نظملي: ${code}`,
+    `الكود صالح ${minutes} دقايق، وبيشتغل مرة واحدة.`,
+    "لو مش إنت اللي طلبت الكود، متعملهوش حاجة وكلّمنا.",
+  ].join("\n");
+
+  const html = [
+    '<div dir="rtl" style="font-family:system-ui,Segoe UI,Tahoma,sans-serif;line-height:1.9">',
+    "<p>كود تأكيد بريدك في مسابقة نظملي:</p>",
+    `<p style="font-size:26px;font-weight:700;letter-spacing:6px;margin:12px 0">${escapeHtml(code)}</p>`,
+    `<p>الكود صالح ${minutes} دقايق، وبيشتغل مرة واحدة.</p>`,
+    "<p style=\"color:#64748b;font-size:13px\">لو مش إنت اللي طلبت الكود، متعملهوش حاجة وكلّمنا.</p>",
+    "</div>",
+  ].join("");
+
+  try {
+    await sendMail({
+      to: toEmail,
+      subject: "كود تأكيد بريدك — مسابقة نظملي",
+      text,
+      html,
+    });
+    return {
+      status: "sent",
+      provider: "mailer",
+      detail: "اتبعت على بريدك.",
+    };
+  } catch (error) {
+    return {
+      status: "failed",
+      provider: "mailer",
+      detail: error instanceof Error ? error.message.slice(0, 200) : "فشل إرسال البريد.",
     };
   }
 }

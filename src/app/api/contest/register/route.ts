@@ -3,6 +3,8 @@ import { getContestContext, contestAuthErrorResponse, ContestAuthError } from "@
 import { participantProfileSchema } from "@/lib/contest/schemas";
 import { CONSENT_VERSION, CONTEST_CONSENTS } from "@/lib/contest/config";
 import type { ParticipantRow } from "@/lib/contest/types";
+import { isVerified } from "@/lib/contest/approval";
+import { emailOtpConfigured, whatsappLinkConfigured } from "@/lib/contest/otp";
 import { allowRequest } from "@/lib/rate-limit";
 import { firstZodError } from "@/lib/validation";
 import { normalizeEgyptPhone } from "@/lib/utils";
@@ -90,6 +92,15 @@ export async function POST(request: Request) {
 
   const displayName = (data.display_name ?? data.full_name).trim().slice(0, 40);
 
+  // الحالة الموجودة بتتحفظ: تعديل البيانات مش بيرجّع مشارك متفعّل لطابور
+  // المراجعة، ومش بيرفع إيقافًا. التسجيل الأول هو اللي بيساوي registered.
+  const { data: existing } = await db
+    .from<{ participant_status: ParticipantRow["participant_status"] }>("contest_participants")
+    .select("participant_status")
+    .eq("contest_id", context.contest.id)
+    .eq("user_id", context.userId)
+    .maybeSingle();
+
   const { data: participant, error: upsertError } = await db
     .from<ParticipantRow>("contest_participants")
     .upsert(
@@ -104,7 +115,7 @@ export async function POST(request: Request) {
         governorate: data.governorate,
         center_id: centerId,
         grade_id: data.grade_id ?? null,
-        participant_status: "registered",
+        participant_status: existing?.participant_status ?? "registered",
       },
       { onConflict: "contest_id,user_id" }
     )
@@ -147,7 +158,14 @@ export async function POST(request: Request) {
   return Response.json({
     ok: true,
     participant_id: participant.id,
+    needs_verification: !isVerified(participant),
     needs_whatsapp_verification: !participant.whatsapp_verified_at,
+    // القنوات المتاحة دلوقتي على السيرفر. الشاشة بترسم اللي موجود بس.
+    channels: {
+      email: Boolean(context.email) && emailOtpConfigured(),
+      whatsapp: whatsappLinkConfigured(),
+    },
+    participant_status: participant.participant_status,
     center_linked: Boolean(centerId),
     next: "/contest/upload",
   });

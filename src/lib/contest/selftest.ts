@@ -5,6 +5,15 @@ import { signatureMatches, sha256, safeFileName, validateIntent, uploadPath } fr
 import { hashCode, codeMatches, generateOtpCode } from "./otp";
 import { parseInboundMessages, parseStatusEvents, verifyWebhookSignature } from "./whatsapp-meta";
 import { cairoDateKey } from "./time";
+import {
+  checkDecision,
+  decisionPatch,
+  isVerified,
+  maskEmail,
+  uploadGate,
+  verifiedChannels,
+} from "./approval";
+import { emailOtpConfigured } from "./otp";
 
 /**
  * اختبارات وحدة المسابقة: بتشتغل بـ tsx وحدها، بلا مكتبة اختبار.
@@ -202,6 +211,123 @@ check("يوم القاهرة: منتصف ليل UTC مش منتصف ليل ال�
   assert.equal(cairoDateKey(utcLate), "2026-12-22");
   const utcEarly = new Date("2026-12-21T10:00:00Z"); // 12:00 القاهرة يوم 21
   assert.equal(cairoDateKey(utcEarly), "2026-12-21");
+});
+
+check("التحقق: أي قناة متأكدة تكفي، وبنعرف القنوات بالاسم", () => {
+  assert.equal(isVerified({ email_verified_at: null, whatsapp_verified_at: null }), false);
+  assert.equal(isVerified({ email_verified_at: "2026-12-21T00:00:00Z", whatsapp_verified_at: null }), true);
+  assert.equal(isVerified({ email_verified_at: null, whatsapp_verified_at: "2026-12-21T00:00:00Z" }), true);
+  assert.deepEqual(
+    verifiedChannels({ email_verified_at: "x", whatsapp_verified_at: "y" }),
+    ["email", "whatsapp"]
+  );
+  assert.deepEqual(verifiedChannels({ email_verified_at: null, whatsapp_verified_at: null }), []);
+});
+
+check("البوابة: متأكد بس لسه مستني موافقة مش بيرفع", () => {
+  const gate = uploadGate({
+    participant_status: "registered",
+    email_verified_at: "2026-12-21T00:00:00Z",
+    whatsapp_verified_at: null,
+  });
+  assert.deepEqual(gate, { ok: false, reason: "awaiting_approval" });
+});
+
+check("البوابة: غير متأكد بيرفع لأ، والسبب unverified", () => {
+  const gate = uploadGate({
+    participant_status: "registered",
+    email_verified_at: null,
+    whatsapp_verified_at: null,
+  });
+  assert.deepEqual(gate, { ok: false, reason: "unverified" });
+});
+
+check("البوابة: active بس اللي بيرفع، والمرفوض والمسحوب أسبابهم صريحة", () => {
+  assert.deepEqual(
+    uploadGate({ participant_status: "active", email_verified_at: null, whatsapp_verified_at: "x" }),
+    { ok: true }
+  );
+  assert.deepEqual(
+    uploadGate({ participant_status: "disqualified", email_verified_at: "x", whatsapp_verified_at: null }),
+    { ok: false, reason: "rejected" }
+  );
+  assert.deepEqual(
+    uploadGate({ participant_status: "withdrawn", email_verified_at: "x", whatsapp_verified_at: null }),
+    { ok: false, reason: "withdrawn" }
+  );
+});
+
+check("القرار: موافقة على غير متأكد مرفوضة", () => {
+  assert.deepEqual(
+    checkDecision("approve", {
+      participant_status: "registered",
+      email_verified_at: null,
+      whatsapp_verified_at: null,
+    }),
+    { ok: false, reason: "unverified" }
+  );
+});
+
+check("القرار: موافقة على متأكد بتفعّل، والقرار المكرر سببه صريح", () => {
+  assert.deepEqual(
+    checkDecision("approve", {
+      participant_status: "registered",
+      email_verified_at: "x",
+      whatsapp_verified_at: null,
+    }),
+    { ok: true, status: "active" }
+  );
+  assert.deepEqual(
+    checkDecision("approve", {
+      participant_status: "active",
+      email_verified_at: "x",
+      whatsapp_verified_at: null,
+    }),
+    { ok: false, reason: "already_active" }
+  );
+  assert.deepEqual(
+    checkDecision("reject", {
+      participant_status: "disqualified",
+      email_verified_at: "x",
+      whatsapp_verified_at: null,
+    }),
+    { ok: false, reason: "already_rejected" }
+  );
+});
+
+check("القرار: الرفض مش محتاج تحقق، وبيوقف المشارك", () => {
+  assert.deepEqual(
+    checkDecision("reject", {
+      participant_status: "registered",
+      email_verified_at: null,
+      whatsapp_verified_at: null,
+    }),
+    { ok: true, status: "disqualified" }
+  );
+});
+
+check("القرار: الحقول المكتوبة بتسجل مين وامتى، والرفض بلا approved_at", () => {
+  const now = "2026-12-21T09:00:00.000Z";
+  const approved = decisionPatch("approve", "staff-1", "بيانات مظبوطة", now);
+  assert.equal(approved.participant_status, "active");
+  assert.equal(approved.approved_at, now);
+  assert.equal(approved.approved_by, "staff-1");
+  assert.equal(approved.status_changed_at, now);
+  const rejected = decisionPatch("reject", "staff-1", null, now);
+  assert.equal(rejected.participant_status, "disqualified");
+  assert.equal(rejected.approved_at, null);
+  assert.equal(rejected.decision_note, null);
+});
+
+check("البريد المقنّع: بيظهر النطاق وبس، والبريد الغلط بيرجع null", () => {
+  assert.equal(maskEmail("eslam@example.com"), "es•••@example.com");
+  assert.equal(maskEmail(null), null);
+  assert.equal(maskEmail(""), null);
+  assert.equal(maskEmail("not-an-email"), null);
+});
+
+check("قناة البريد: من غير إعدادات على السيرفر بترجع غير متاحة، مش «اتبعت»", () => {
+  assert.equal(emailOtpConfigured(), false);
 });
 
 if (failures.length > 0) {

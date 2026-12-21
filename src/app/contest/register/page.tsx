@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { requireContestContext } from "@/lib/contest/auth";
+import { isVerified, maskEmail } from "@/lib/contest/approval";
+import { emailOtpConfigured, whatsappLinkConfigured } from "@/lib/contest/otp";
 import RegisterForm from "./register-form";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +40,15 @@ export default async function ContestRegisterPage() {
           governorate: context.participant?.governorate ?? "",
         }}
         alreadyRegistered={Boolean(context.participant)}
-        verified={Boolean(context.participant?.whatsapp_verified_at)}
+        verified={context.participant ? isVerified(context.participant) : false}
+        active={context.participant?.participant_status === "active"}
+        rejected={context.participant?.participant_status === "disqualified"}
+        decisionNote={context.participant?.decision_note ?? null}
+        emailMasked={maskEmail(context.email)}
+        channels={{
+          email: Boolean(context.email) && emailOtpConfigured(),
+          whatsapp: whatsappLinkConfigured(),
+        }}
       />
     </div>
   );

@@ -56,9 +56,19 @@ export const consentUpdateSchema = z.object({
   consents: z.array(consentInputSchema).min(1).max(8),
 });
 
-/** طلب كود التحقق: الرقم نفسه ما بيتبعتش، بنستخدم رقم المشاركة المسجّل. */
+/**
+ * طلب كود التحقق: الرقم/البريد نفسه ما بيتبعتش من المتصفح، بنستخدم اللي
+ * مسجّل في صف المشاركة. القناة الافتراضية بريد، لأنها الشغالة دلوقتي.
+ */
 export const otpRequestSchema = z.object({
-  channel: z.literal("whatsapp").default("whatsapp"),
+  channel: z.enum(["email", "whatsapp"]).default("email"),
+});
+
+/** قرار فريق المسابقة على مشارك: موافقة أو رفض، بسبب اختياري. */
+export const participantDecisionSchema = z.object({
+  participant_id: uuid,
+  decision: z.enum(["approve", "reject"]),
+  note: z.string().trim().max(500, "الملاحظة 500 حرف على الأكثر.").optional(),
 });
 
 export const otpVerifySchema = z.object({

@@ -17,10 +17,20 @@ export default function RegisterForm({
   initial,
   alreadyRegistered,
   verified,
+  active,
+  rejected,
+  decisionNote,
+  emailMasked,
+  channels,
 }: {
   initial: Initial;
   alreadyRegistered: boolean;
   verified: boolean;
+  active: boolean;
+  rejected: boolean;
+  decisionNote: string | null;
+  emailMasked: string | null;
+  channels: { email: boolean; whatsapp: boolean };
 }) {
   const router = useRouter();
   const [form, setForm] = useState<Initial>(initial);
@@ -39,6 +49,12 @@ export default function RegisterForm({
     wa_link: string;
     expires_in_seconds: number;
   } | null>(null);
+  // التحقق بالبريد: القناة الشغالة دلوقتي، من غير ما نستنى مزوّد واتساب.
+  const [verificationOpen, setVerificationOpen] = useState(false);
+  const [emailSentTo, setEmailSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   function update<K extends keyof Initial>(key: K, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -64,7 +80,9 @@ export default function RegisterForm({
       const payload = (await response.json()) as {
         error?: string;
         next?: string;
+        needs_verification?: boolean;
         needs_whatsapp_verification?: boolean;
+        channels?: { email: boolean; whatsapp: boolean };
       };
       if (!response.ok) {
         setError(payload.error ?? "مقدرناش نحفظ بياناتك.");
@@ -72,40 +90,114 @@ export default function RegisterForm({
       }
       setSaved(true);
 
-      // تأكيد الرقم بيتم برسالة من الطالب نفسه، مش مننا. بنجيب الكود واللينك
-      // وبنعرضهم هنا بدل ما نحوله لصفحة تانية.
-      if (payload.needs_whatsapp_verification) {
-        const linkResponse = await fetch("/api/contest/otp/link", { method: "POST" });
-        const linkPayload = (await linkResponse.json()) as {
-          status?: string;
-          code?: string;
-          wa_link?: string;
-          expires_in_seconds?: number;
-          error?: string;
-        };
-        if (linkResponse.ok && linkPayload.status === "link" && linkPayload.wa_link) {
-          setWhatsappLink({
-            code: linkPayload.code ?? "",
-            wa_link: linkPayload.wa_link,
-            expires_in_seconds: linkPayload.expires_in_seconds ?? 600,
-          });
-          return;
-        }
-        if (linkResponse.ok && linkPayload.status === "already_verified") {
-          router.push(payload.next ?? "/contest/upload");
-          router.refresh();
-          return;
-        }
-        setError(linkPayload.error ?? "اتحفظت بياناتك، ومقدرناش نجهّز كود الواتساب. جرّب تاني.");
+      // التحقق مش تفعيل: بعد الحفظ بنسيب الطالب يأكد بريده (أو رقمه)، وحسابه
+      // بيروح لطابور المراجعة. الرفع بيفتح بعد موافقة فريق المسابقة.
+      if (!payload.needs_verification) {
+        router.push(payload.next ?? "/contest/upload");
+        router.refresh();
         return;
       }
 
-      router.push(payload.next ?? "/contest/upload");
-      router.refresh();
+      setVerificationOpen(true);
+      if (channels.email) {
+        await sendEmailCode();
+      } else if (channels.whatsapp) {
+        await startWhatsappLink();
+      }
     } catch {
       setError("الشبكة قطعت. جرّب تاني.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** كود على البريد المسجّل في الحساب. مفيش عنوان جاي من المتصفح. */
+  async function sendEmailCode() {
+    setCodeBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/contest/otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channel: "email" }),
+      });
+      const payload = (await response.json()) as {
+        status?: string;
+        target?: string | null;
+        message?: string;
+        error?: string;
+      };
+      if (response.ok && (payload.status === "sent" || payload.status === "already_verified")) {
+        setEmailSentTo(payload.target ?? "");
+        setNotice(payload.message ?? "بعتنالك كود على بريدك.");
+        return;
+      }
+      setError(payload.error ?? "مقدرناش نبعت الكود. جرّب تاني.");
+    } catch {
+      setError("الشبكة قطعت. جرّب تاني.");
+    } finally {
+      setCodeBusy(false);
+    }
+  }
+
+  /** تأكيد الكود: بيثبت الملكية بس، والتفعيل قرار فريق المسابقة. */
+  async function verifyCode() {
+    setCodeBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch("/api/contest/otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const payload = (await response.json()) as { status?: string; message?: string; error?: string };
+      if (response.ok) {
+        setNotice(payload.message ?? "اتأكد. حسابك راح للمراجعة.");
+        setVerificationOpen(false);
+        setWhatsappLink(null);
+        router.refresh();
+        return;
+      }
+      setError(payload.error ?? "الكود مش مظبوط.");
+    } catch {
+      setError("الشبكة قطعت. جرّب تاني.");
+    } finally {
+      setCodeBusy(false);
+    }
+  }
+
+  /** قناة «الطالب يبعت الأول»: مفيش رسالة صادرة مننا، ومفيش فلوس. */
+  async function startWhatsappLink() {
+    setCodeBusy(true);
+    setError(null);
+    try {
+      const linkResponse = await fetch("/api/contest/otp/link", { method: "POST" });
+      const linkPayload = (await linkResponse.json()) as {
+        status?: string;
+        code?: string;
+        wa_link?: string;
+        expires_in_seconds?: number;
+        error?: string;
+      };
+      if (linkResponse.ok && linkPayload.status === "link" && linkPayload.wa_link) {
+        setWhatsappLink({
+          code: linkPayload.code ?? "",
+          wa_link: linkPayload.wa_link,
+          expires_in_seconds: linkPayload.expires_in_seconds ?? 600,
+        });
+        return;
+      }
+      if (linkResponse.ok && linkPayload.status === "already_verified") {
+        setNotice("رقم واتسابك متأكد بالفعل.");
+        return;
+      }
+      setError(linkPayload.error ?? "مقدرناش نجهّز كود الواتساب. جرّب البريد.");
+    } catch {
+      setError("الشبكة قطعت. جرّب تاني.");
+    } finally {
+      setCodeBusy(false);
     }
   }
 
@@ -119,37 +211,125 @@ export default function RegisterForm({
 
   return (
     <div className="space-y-5">
-      {verified ? (
+      {rejected ? (
+        <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
+          مشاركتك متوقفة.{decisionNote ? ` السبب: ${decisionNote}` : ""} كلّم فريق المسابقة لو محتاج توضيح.
+        </p>
+      ) : active ? (
         <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-          رقم واتسابك متأكد.
+          حسابك متفعّل في المسابقة. تقدر ترفع ملفاتك.
+        </p>
+      ) : verified ? (
+        <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+          بياناتك متأكدة، وحسابك مستني موافقة فريق المسابقة. الرفع بيفتح بعد الموافقة.
         </p>
       ) : alreadyRegistered ? (
         <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
-          بياناتك محفوظة. تأكيد رقم الواتساب لسه ناقص، وتقدر تكمله من صفحة الرفع.
+          بياناتك محفوظة. فاضل تأكيد بريدك أو رقمك، وبعدها حسابك بيروح للمراجعة.
         </p>
       ) : null}
 
-      {whatsappLink ? (
-        <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-4">
-          <p className="text-sm font-bold text-sky-900">ابعت الرسالة من واتساب وهنفعّلك الحساب.</p>
-          <p className="mt-1 text-sm leading-7 text-sky-900/80">
-            الكود بتاعك:{" "}
-            <span className="font-mono text-base font-extrabold tracking-wider">{whatsappLink.code}</span>{" "}
-            — اضغط الزرار، وواتساب هيفتح بالكود جاهز. ابعت الرسالة زي ما هي.
+      {verificationOpen ? (
+        <div className="space-y-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-4">
+          <p className="text-sm font-bold text-sky-900">فاضل خطوة واحدة: أكّد إن الوسيلة بتاعتك.</p>
+          <p className="text-xs leading-6 text-sky-900/70">
+            التحقق بيثبت إن البريد أو الرقم بتاعك فعلًا. بعد كده حسابك بيروح لفريق المسابقة للموافقة.
           </p>
-          <a
-            href={whatsappLink.wa_link}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-3 inline-flex rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white"
-          >
-            افتح واتساب وابعت الكود
-          </a>
-          <p className="mt-2 text-xs text-sky-900/60">
-            الكود صالح {Math.round(whatsappLink.expires_in_seconds / 60)} دقايق. لو خلص، اضغط «احفظ» تاني
-            وهنجيب واحد جديد.
-          </p>
+
+          {channels.email ? (
+            <div className="rounded-lg bg-white/70 p-3">
+              <p className="text-sm font-bold text-sky-900">
+                كود على بريدك {emailMasked ? <span className="font-mono text-xs">{emailMasked}</span> : null}
+              </p>
+              {emailSentTo === null ? (
+                <button
+                  type="button"
+                  onClick={sendEmailCode}
+                  disabled={codeBusy}
+                  className="mt-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white disabled:bg-slate-300"
+                >
+                  {codeBusy ? "بنبعت…" : "ابعت الكود على بريدي"}
+                </button>
+              ) : (
+                <div className="mt-2 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      value={code}
+                      onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      placeholder="000000"
+                      aria-label="كود التحقق"
+                      className="w-40 rounded-xl border border-slate-300 px-3 py-2.5 text-center font-mono text-lg tracking-[0.4em] outline-none focus:border-sky-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={verifyCode}
+                      disabled={code.length !== 6 || codeBusy}
+                      className="rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-bold text-white disabled:bg-slate-300"
+                    >
+                      {codeBusy ? "بنأكد…" : "أكّد الكود"}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={sendEmailCode}
+                    disabled={codeBusy}
+                    className="text-xs font-bold text-sky-700 underline"
+                  >
+                    مفيش كود؟ ابعت واحد تاني
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {channels.whatsapp ? (
+            <div className="rounded-lg bg-white/70 p-3">
+              {whatsappLink ? (
+                <>
+                  <p className="text-sm font-bold text-sky-900">ابعت الرسالة من واتساب وهنفعّلك الحساب.</p>
+                  <p className="mt-1 text-sm leading-7 text-sky-900/80">
+                    الكود بتاعك:{" "}
+                    <span className="font-mono text-base font-extrabold tracking-wider">{whatsappLink.code}</span>{" "}
+                    — اضغط الزرار، وواتساب هيفتح بالكود جاهز. ابعت الرسالة زي ما هي.
+                  </p>
+                  <a
+                    href={whatsappLink.wa_link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white"
+                  >
+                    افتح واتساب وابعت الكود
+                  </a>
+                  <p className="mt-2 text-xs text-sky-900/60">
+                    الكود صالح {Math.round(whatsappLink.expires_in_seconds / 60)} دقايق. لو خلص، اضغط «احفظ» تاني
+                    وهنجيب واحد جديد.
+                  </p>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={startWhatsappLink}
+                  disabled={codeBusy}
+                  className="rounded-xl border border-emerald-600 px-4 py-2.5 text-sm font-bold text-emerald-700 disabled:border-slate-300 disabled:text-slate-400"
+                >
+                  أو أكّد برقم واتساب
+                </button>
+              )}
+            </div>
+          ) : null}
+
+          {!channels.email && !channels.whatsapp ? (
+            <p className="text-xs leading-6 text-rose-800">
+              مفيش قناة تحقق متاحة على السيرفر دلوقتي. كلّم فريق المسابقة.
+            </p>
+          ) : null}
         </div>
+      ) : null}
+
+      {notice ? (
+        <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{notice}</p>
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">

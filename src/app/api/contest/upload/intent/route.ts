@@ -6,6 +6,7 @@ import { safeFileName, uploadPath, validateIntent } from "@/lib/contest/upload";
 import { cairoDateKey } from "@/lib/contest/time";
 import { firstZodError } from "@/lib/validation";
 import { allowRequest } from "@/lib/rate-limit";
+import { GATE_MESSAGES, uploadGate } from "@/lib/contest/approval";
 import type { UploadRow } from "@/lib/contest/types";
 
 export const runtime = "nodejs";
@@ -43,9 +44,17 @@ export async function POST(request: Request) {
 
   const { contest, participant } = context;
 
-  if (!participant.whatsapp_verified_at) {
+  // البوابة: التحقق بيثبت الوسيلة، والموافقة بتفتح الرفع. مش active = مقفول.
+  const gate = uploadGate(participant);
+  if (!gate.ok) {
+    const copy = GATE_MESSAGES[gate.reason];
     return Response.json(
-      { error: "أكّد رقم واتسابك الأول عشان تقدر ترفع.", needs_verification: true },
+      {
+        error: `${copy.title} ${copy.body}`,
+        reason: gate.reason,
+        needs_verification: gate.reason === "unverified",
+        needs_approval: gate.reason === "awaiting_approval",
+      },
       { status: 403 }
     );
   }

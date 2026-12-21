@@ -23,7 +23,10 @@ function sameOrigin(request: Request): boolean {
  *
  * الكود ما بيتخزنش صريحًا، فالمقارنة بتحصل على HMAC. المحاولات معدودة داخل
  * صف التحدي نفسه، والحد اليومي فوقها، والتحدي المستهلك ما بيتستخدمش تاني.
- * التحقق بيأكد الرقم فقط، ومش بيعمل أي موافقة تسويقية.
+ *
+ * **التحقق بيثبت ملكية الوسيلة بس.** الحالة بتفضل `registered` بعد التحقق،
+ * والتفعيل قرار فريق المسابقة من مسار الأدمن. لو الحالة اتغيّرت من هنا،
+ * أي حد يعمل حساب ويأكد بريده بيتفعّل لوحده — وده اللي بنمنعه.
  */
 export async function POST(request: Request) {
   if (!sameOrigin(request)) {
@@ -40,10 +43,6 @@ export async function POST(request: Request) {
   }
 
   const { participant } = context;
-
-  if (participant.whatsapp_verified_at) {
-    return Response.json({ status: "already_verified" });
-  }
 
   if (!(await allowRequest("contest-otp-verify", participant.id, 3600, 20))) {
     return Response.json({ error: "محاولات كتير. جرّب بعد شوية." }, { status: 429 });
@@ -65,13 +64,14 @@ export async function POST(request: Request) {
   const { data: challenge } = await db
     .from<{
       id: string;
+      channel: string;
       code_hash: string;
       expires_at: string;
       attempts: number;
       max_attempts: number;
       consumed_at: string | null;
     }>("contest_otp_challenges")
-    .select("id, code_hash, expires_at, attempts, max_attempts, consumed_at")
+    .select("id, channel, code_hash, expires_at, attempts, max_attempts, consumed_at")
     .eq("participant_id", participant.id)
     .is("consumed_at", null)
     .order("created_at", { ascending: false })
@@ -92,6 +92,13 @@ export async function POST(request: Request) {
       { error: "عدد المحاولات خلص. اطلب كود جديد." },
       { status: 429 }
     );
+  }
+
+  const channel = challenge.channel === "email" ? "email" : "whatsapp";
+  const alreadyVerified =
+    channel === "email" ? Boolean(participant.email_verified_at) : Boolean(participant.whatsapp_verified_at);
+  if (alreadyVerified) {
+    return Response.json({ status: "already_verified", channel });
   }
 
   let ok = false;
@@ -120,14 +127,21 @@ export async function POST(request: Request) {
   const now = new Date().toISOString();
   await db
     .from("contest_otp_challenges")
-    // بنستهلك التحدي بس. حالة التسليم بتيجي من Meta، ومش بنكتبها من هنا:
+    // بنستهلك التحدي بس. حالة التسليم بتيجي من المزوّد، ومش بنكتبها من هنا:
     // التحقق من الكود حاجة، وتسليم الرسالة حاجة تانية خالص.
     .update({ consumed_at: now })
     .eq("id", challenge.id);
 
+  // بنكتب عمود التحقق بس. participant_status ما بيتلمسش هنا بقصد:
+  // التفعيل بيجي من قرار فريق المسابقة، مش من إدخال كود.
+  const patch =
+    channel === "email"
+      ? { email_verified_at: now }
+      : { whatsapp_verified_at: now };
+
   const { error: updateError } = await db
     .from("contest_participants")
-    .update({ whatsapp_verified_at: now, participant_status: "active" })
+    .update(patch)
     .eq("id", participant.id);
 
   if (updateError) {
@@ -135,5 +149,12 @@ export async function POST(request: Request) {
     return Response.json({ error: "اتأكد الكود، والحفظ فشل. جرّب تاني." }, { status: 500 });
   }
 
-  return Response.json({ status: "verified", verified_at: now });
+  return Response.json({
+    status: "verified",
+    channel,
+    verified_at: now,
+    participant_status: participant.participant_status,
+    awaiting_approval: participant.participant_status === "registered",
+    message: "اتأكد. حسابك راح لفريق المسابقة للمراجعة، وهتلاقي الحالة اتغيرت هنا.",
+  });
 }
