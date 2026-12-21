@@ -166,8 +166,13 @@ async function processUpload(uploadId: string): Promise<{ points: number; lines:
       .eq("id", uploadId);
     return { points: 0, lines: 0 };
   }
+  // مادة مش واضحة = مفيش قبول تلقائي: التصنيف اللي مالوش مادة مش تصنيف،
+  // والنقاط بتمشي على المادة. رفض القبول هنا بيمنع اعتماد صف بلا مادة.
   const needsHuman =
-    classification.needs_human_review || quality.needs_human_review || classification.confidence < 0.6;
+    classification.needs_human_review ||
+    quality.needs_human_review ||
+    classification.confidence < 0.6 ||
+    !classification.subject;
 
   await db
     .from("contest_uploads")
@@ -246,9 +251,18 @@ export async function POST(request: Request) {
   const jobs = await claimJobs(BATCH);
   const results: Array<{ job: string; type: string; ok: boolean; note?: string }> = [];
 
+  // ملف واحد بيتقيّم مرة واحدة: الطابور بيسحب ٤ جوبات لنفس الملف مع بعض،
+  // وكل واحدة كانت بتعيد السلسلة كلها (رؤية + تصنيف + جودة) — أربع مرات.
+  const doneUploads = new Set<string>();
   for (const job of jobs) {
+    if (doneUploads.has(job.upload_id)) {
+      await completeJob(job.id);
+      results.push({ job: job.id, type: job.job_type, ok: true, note: "مكمّل مع ملفه" });
+      continue;
+    }
     try {
       const out = await runJob(job);
+      doneUploads.add(job.upload_id);
       results.push({ job: job.id, type: job.job_type, ok: true, note: `نقاط ${out.points}` });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
