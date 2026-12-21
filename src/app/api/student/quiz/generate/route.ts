@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hiddenSourceBooks, inList } from "@/lib/source-books";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
+import { contentLanguagesOf } from "@/lib/student-track";
 import { generateQuizQuestions, QUESTION_FORMATS, type QuestionFormat } from "@/lib/gemini";
 import { verifyQuizQuestions } from "@/lib/quiz-verify";
 import { answerProvenance } from "@/lib/answer-provenance";
@@ -187,6 +188,14 @@ export async function POST(request: Request) {
       .eq("name", input.subject)
       .maybeSingle<{ language: string | null }>();
     const subjectLanguage = subjectRow?.language ?? null;
+    // اللغة المسموحة مش لغة عمود subjects لوحدها: كتب المواد العلمية في
+    // الثانوية إنجليزي، فالمادة العربية بكتاب إنجليزي لازم تسحب صفوف en كمان.
+    const subjectLanguages = contentLanguagesOf(input.subject);
+    // مادة بلا لغة مسجّلة تفضل زي الأول: بدون فلتر لغة. التوسيع بيخص المواد
+    // اللي ليها لغة معروفة وكتابها بلغة تانية.
+    const languageFilter = subjectLanguage
+      ? ["language.is.null", ...subjectLanguages.map((l) => `language.eq.${l}`)].join(",")
+      : "language.not.is.null,language.is.null";
 
     const hiddenBooks = await hiddenSourceBooks(admin);
     let poolQuery = admin
@@ -210,7 +219,7 @@ export async function POST(request: Request) {
       .or(hiddenBooks.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hiddenBooks)}` : "source_book.not.is.null,source_book.is.null")
       // لغة المادة هي اللي بتحكم، مش العربي دايمًا: ورقة إنجليزي بتتجمّع من
       // صفوف إنجليزي، ولو فلترنا عربي على كل مادة بيبقى الإنجليزي صفر.
-      .or(subjectLanguage ? `language.is.null,language.eq.${subjectLanguage}` : "language.not.is.null,language.is.null");
+      .or(languageFilter);
     // بوابة الكتب: اللي مش مسموح له يشوف كتب تجارية بياخد صفوف الوزارة بس.
     if (!bookGateOpen) {
       poolQuery = poolQuery.like("source_book", `${MINISTRY_SOURCE_BOOK}%`);

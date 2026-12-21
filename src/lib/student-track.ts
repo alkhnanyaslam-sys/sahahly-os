@@ -203,6 +203,24 @@ export function contentLanguageOf(subjectName: string): string {
   return "ar";
 }
 
+/**
+ * اللغات المسموحة لمحتوى مادة، بحسب كتبها مش بحسب عمود subjects.
+ *
+ * مادة «الكيمياء» مسجّلة ar في subjects، وكتابها في الثانوية المصرية إنجليزي
+ * (المعاصر، الامتحان). فلتر الكويز كان بيقارن لغة الصف بلغة المادة، فصفوف
+ * الكيمياء الإنجليزي (٥٦٩ صف قابل للسحب) كانت بتتصفّى قبل ما تتسحب خالص.
+ * الدالة دي بترجّع اللغات المسموحة للمادة: لغة المادة الأساسية + en للمواد
+ * العلمية اللي كتابها إنجليزي. مش بتغيّر language على أي صف: الصف الإنجليزي
+ * يفضل en، والطالب بيقرا النص بلغته الحقيقية.
+ */
+const ENGLISH_BOOK_SUBJECTS = ["الكيمياء", "الفيزياء", "الأحياء"];
+export function contentLanguagesOf(subjectName: string): string[] {
+  const base = contentLanguageOf(subjectName);
+  const name = subjectName.replace(/\s+/g, " ").trim();
+  if (ENGLISH_BOOK_SUBJECTS.includes(name) && !base.includes("en")) return [base, "en"];
+  return [base];
+}
+
 /** مواد المسار مع العدد القابل للطبع لكل واحدة. */
 export async function subjectsForTrack(
   trackId: string | null,
