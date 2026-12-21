@@ -117,16 +117,24 @@ export async function POST(request: Request) {
   const missedPoints = isWritten
     ? points.map((_, index) => index).filter((index) => !hitPoints.includes(index))
     : [];
-  const resolvedIndex = isWritten
+  const resolved = isWritten
     ? null
     : resolveCorrectIndex({
         options: (row as { options?: unknown }).options ?? [],
         answerText: (row as { model_answer?: unknown }).model_answer ?? "",
         stored: row.correct_index,
-      }).index;
+        acceptedIndices: (row as { accepted_indices?: number[] | null }).accepted_indices ?? null,
+      });
+  const resolvedIndex = resolved ? resolved.index : null;
   const correct = isWritten
     ? points.length > 0 && missedPoints.length === 0
-    : ("chosen_index" in parsed.data ? parsed.data.chosen_index : null) === resolvedIndex;
+    : (() => {
+        const chosen = "chosen_index" in parsed.data ? parsed.data.chosen_index : null;
+        if (typeof chosen !== "number" || !resolved) return false;
+        // المجموعة المقبولة، مش الرقم لوحده: الخيار التوأم بيتحسب صح.
+        const accepted = resolved.accepted.length > 0 ? resolved.accepted : resolvedIndex === null ? [] : [resolvedIndex];
+        return accepted.includes(chosen);
+      })();
   const step = row.times_right ?? 0;
   const consecutiveWrong = row.times_wrong ?? 0;
 

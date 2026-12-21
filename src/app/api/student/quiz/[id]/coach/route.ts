@@ -46,6 +46,8 @@ interface AnswerKeyItem {
   model_answer?: string | null;
   answer_status?: string | null;
   bank_row_id?: string | null;
+  /** الأحرف المقبولة في صف اختياراته متطابقة نصًا. */
+  accepted_indices?: number[] | null;
 }
 
 interface BankRow {
@@ -144,6 +146,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         options: Array.isArray(q.options) ? q.options : [],
         answerText: key?.model_answer ?? "",
         stored: typeof key?.correct_index === "number" ? key.correct_index : null,
+        acceptedIndices: key?.accepted_indices ?? null,
       }).index,
       chosen: answers[String(q.id)] ?? null,
       format: key?.format ?? q.format ?? "mcq",

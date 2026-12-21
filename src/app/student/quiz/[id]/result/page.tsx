@@ -26,6 +26,8 @@ interface AnswerKeyItem {
   id: number;
   correct_index: number;
   explanation: string;
+  /** كل الخيارات اللي بتتحسب صح في الصف ده. الغياب = الخيار المخزّن لوحده. */
+  accepted_indices?: number[] | null;
   /** الصف اللي السؤال جاي منه: الشرح الناقص في مفتاح قديم بيتقري منه. */
   bank_row_id?: string | null;
   explanation_source?: string | null;
@@ -179,14 +181,22 @@ export default async function QuizResultPage({
                 </p>
               ) : null}
               <ul className="mt-3 space-y-1.5">
-                {q.options.map((opt, oi) => (
+                {q.options.map((opt, oi) => {
+                  const accepted = k
+                    ? Array.isArray(k.accepted_indices) && k.accepted_indices.length >= 2
+                      ? k.accepted_indices
+                      : k.correct_index === null ? [] : [k.correct_index]
+                    : [];
+                  const isAccepted = accepted.includes(oi);
+                  const isChosen = hasChosen && oi === chosen;
+                  return (
                   <li
                     key={oi}
                     className={cn(
                       "rounded-lg border px-3 py-2 text-sm",
-                      k && oi === k.correct_index
+                      isAccepted
                         ? "border-success-600 bg-success-50 text-success-700"
-                        : hasChosen && oi === chosen
+                        : isChosen
                           ? "border-danger-600 bg-danger-50 text-danger-700"
                           : "border-line text-ink-soft"
                     )}
@@ -194,13 +204,16 @@ export default async function QuizResultPage({
                     <span className="font-bold">{LETTERS[oi]}.</span> {opt}
                     {/* اللون لوحده مابيتقراش للي مابيفرّقش بين الأحمر
                         والأخضر، ومابيتطبعش. الكلمة بتقول نفس الحاجة. */}
-                    {k && oi === k.correct_index ? (
+                    {isAccepted && isChosen ? (
+                      <span className="ms-2 whitespace-nowrap text-xs font-bold">(إجابتك — صح)</span>
+                    ) : isAccepted ? (
                       <span className="ms-2 whitespace-nowrap text-xs font-bold">(الإجابة الصحيحة)</span>
-                    ) : hasChosen && oi === chosen ? (
+                    ) : isChosen ? (
                       <span className="ms-2 whitespace-nowrap text-xs font-bold">(إجابتك)</span>
                     ) : null}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
               {!hasChosen ? (
                 <p className="mt-2 text-xs font-semibold text-warning-700">ما جاوبتش على السؤال ده.</p>

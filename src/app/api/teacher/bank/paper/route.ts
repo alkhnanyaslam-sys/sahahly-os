@@ -283,6 +283,9 @@ export async function POST(request: Request) {
         parts: (row as unknown as { parts?: unknown }).parts ?? null,
         options: row.options,
         answer: row.model_answer,
+        // الأحرف المقبولة في صف اختياراته متطابقة نصًا: المدرس اللي بيصحح
+        // بإيده لازم يشوفها كلها، وإلا بيعلم إجابة صح على إنها غلط.
+        accepted_indices: (row as unknown as { accepted_indices?: number[] | null }).accepted_indices ?? null,
         marks: row.marks ?? 1,
         format: row.format,
         lesson_key: row.lesson_key,
@@ -312,7 +315,7 @@ export async function POST(request: Request) {
 
 /** الصفوف اللي الورقة ممكن تختار منها، بنفس شروط الطباعة. */
 const POOL_COLUMNS =
-  "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts, answer_confirmed, row_state, carries_question";
+  "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, accepted_indices, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts, answer_confirmed, row_state, carries_question";
 
 /** لغة المادة المطلوبة، والافتراضي عربي. */
 async function subjectLanguageOf(

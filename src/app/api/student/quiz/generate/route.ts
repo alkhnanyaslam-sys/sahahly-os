@@ -179,7 +179,7 @@ export async function POST(request: Request) {
     const hiddenBooks = await hiddenSourceBooks(admin);
     const pool = await admin
       .from("question_bank")
-      .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group")
+      .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices")
       .eq("subject", input.subject)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
       // الصف اللي محتاج شكل و**مرفوع معاه شكل** بيدخل الكويز: ده السؤال كامل،
@@ -310,6 +310,9 @@ export async function POST(request: Request) {
       // من كتب الشرح: الكتاب نفسه ولا احنا كتبناه. الواجهة بتعرض الفرق للطالب
       // (قرار المالك)، فالعمود لازم يسافر مع المفتاح مش يتقري وقت العرض.
       explanation_source: row.explanation_source ?? null,
+      // المجموعة المقبولة بتتخزّن مع المفتاح: الكويز بيتصحح باللي كان وقت
+      // توليده، مش باللي الصف بقى عليه بعدين.
+      accepted_indices: row.accepted_indices ?? null,
       model_answer: row.model_answer ?? "",
       bank_row_id: row.id,
       // من أين جاءت الإجابة: الواجهة لازم تعرف قبل ما تسمّيها «نموذج الإجابة».

@@ -78,6 +78,12 @@ interface AnswerKeyItem {
   /** الصف اللي السؤال جاي منه، عشان الشرح الناقص في مفتاح قديم يتقرا من البنك. */
   bank_row_id?: string | null;
   explanation_source?: string | null;
+  /**
+   * الخيارات اللي بتتحسب صح في صف اختياراته متطابقة نصًا. بتتخزّن مع مفتاح
+   * الكويز وقت التوليد، فالاختبار القديم بيتصحح باللي كان وقتها حتى لو الصف
+   * اتغير بعد كده.
+   */
+  accepted_indices?: number[] | null;
 }
 
 function sameOrigin(request: Request): boolean {
@@ -346,8 +352,11 @@ export async function POST(
       options: optionsById.get(item.id) ?? [],
       answerText: item.model_answer ?? "",
       stored: item.correct_index,
+      acceptedIndices: item.accepted_indices ?? null,
     });
-    const correct = isMcq && chosen === resolved.index;
+    // الاختيار بيتحسب صح لو هو في المجموعة المقبولة، مش لو هو الرقم المخزّن
+    // بس. صف من غير مجموعة = خيار واحد، فالسلوك القديم زي ما هو.
+    const correct = isMcq && typeof chosen === "number" && resolved.accepted.includes(chosen);
     if (correct) score += 1;
     return {
       id: item.id,
@@ -355,6 +364,7 @@ export async function POST(
       chosen: typeof chosen === "number" ? chosen : null,
       written: typeof chosen === "string" ? chosen : null,
       correct_index: resolved.index,
+      accepted_indices: resolved.accepted,
       is_correct: isMcq ? correct : null,
       explanation: explanationFor(item).text,
       explanation_source: explanationFor(item).source,
@@ -386,10 +396,18 @@ export async function POST(
   }
 
   // كل سؤال أخطأ فيه الطالب يدخل قائمة المراجعة فورًا، ثم يتباعد حسب إجاباته.
-  const wrongItems = key.filter(
-    (item): item is AnswerKeyItem & { correct_index: number } =>
-      (item.format ?? "mcq") === "mcq" && answers[String(item.id)] !== item.correct_index
-  );
+  // السؤال بيتحسب خطأ لو الاختيار مش في المجموعة المقبولة. المقارنة بالرقم
+  // المخزّن لوحده كانت بتحط السؤال في قائمة الأخطاء على طالب اختار الخيار
+  // التوأم اللي بيتحسب صح.
+  const wrongItems = key.filter((item) => {
+    if ((item.format ?? "mcq") !== "mcq") return false;
+    const chosen = answers[String(item.id)];
+    if (typeof chosen !== "number") return true;
+    const accepted = Array.isArray(item.accepted_indices) && item.accepted_indices.length >= 2
+      ? item.accepted_indices
+      : item.correct_index === null ? [] : [item.correct_index];
+    return !accepted.includes(chosen);
+  });
   if (wrongItems.length > 0) {
     const questionsById = new Map(
       (session.questions as PublicQuestion[]).map((q) => [q.id, q])

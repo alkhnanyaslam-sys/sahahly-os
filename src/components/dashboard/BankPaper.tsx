@@ -33,6 +33,8 @@ interface PaperQuestion {
   options_latex?: unknown;
   parts?: PaperPart[] | null;
   answer: string | null;
+  /** كل الأحرف اللي بتتحسب صح في صف اختياراته متطابقة نصًا. */
+  accepted_indices?: number[] | null;
   marks: number;
   format: string;
   lesson_key: string | null;
@@ -798,7 +800,17 @@ export default function BankPaper() {
                       ))}
                     </ol>
                   ) : (
-                    <p className="leading-7">{question.answer ? bidiText(question.answer) : "لا توجد إجابة محفوظة"}</p>
+                    <p className="leading-7">
+                      {question.answer ? bidiText(question.answer) : "لا توجد إجابة محفوظة"}
+                      {/* أكتر من حرف بيتحسب صح: المدرس لازم يشوفهم كلهم. */}
+                      {Array.isArray(question.accepted_indices) && question.accepted_indices.length > 1 ? (
+                        <span className="ms-2 text-xs font-bold" style={{ color: PRINT_TOKENS.body }}>
+                          (الأحرف المقبولة: {question.accepted_indices
+                            .map((i) => ARABIC_LETTERS[i] ?? String(i + 1))
+                            .join("، ")})
+                        </span>
+                      ) : null}
+                    </p>
                   )}
                   <p className="text-xs" style={{ color: PRINT_TOKENS.muted }}>
                     {provenance.note}

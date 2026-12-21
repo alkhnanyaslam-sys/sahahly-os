@@ -23,6 +23,13 @@ export interface ResolvedIndex {
   source: IndexSource;
   /** الخيارات اللي طابقت نص الإجابة، للتسجيل. */
   matches: number[];
+  /**
+   * كل الخيارات اللي بتتحسب صح. صف من غير مجموعة مقبولة بيرجّع خيار واحد
+   * زي النهاردة بالظبط، فمفيش صف قديم بيتغير سلوكه. الصف اللي اختياراته
+   * متطابقة نصًا بياخد مجموعته من العمود اللي خط الإدخال كتبه بعد قراءة
+   * الصفحة - مش من التخمين.
+   */
+  accepted: number[];
 }
 
 const DIACRITICS = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g;
@@ -74,13 +81,22 @@ export function resolveCorrectIndex(input: {
   options: unknown;
   answerText: unknown;
   stored: number | null | undefined;
+  acceptedIndices?: unknown;
 }): ResolvedIndex {
   const stored = typeof input.stored === "number" ? input.stored : null;
+  const acceptedSet = Array.isArray(input.acceptedIndices)
+    ? input.acceptedIndices.filter((value): value is number => typeof value === "number" && Number.isInteger(value))
+    : [];
   const options = Array.isArray(input.options) ? input.options : [];
   const answer = normaliseAnswerText(input.answerText);
 
   if (!answer || options.length === 0) {
-    return { index: stored, source: "stored", matches: [] };
+    return {
+      index: stored,
+      source: "stored",
+      matches: [],
+      accepted: acceptedSet.length >= 2 ? acceptedSet : stored === null ? [] : [stored],
+    };
   }
 
   const matches: number[] = [];
@@ -92,9 +108,18 @@ export function resolveCorrectIndex(input: {
     }
   });
 
-  if (matches.length === 1) return { index: matches[0], source: "text", matches };
-  if (matches.length === 0) return { index: stored, source: "fallback_none", matches };
-  return { index: stored, source: "fallback_multi", matches };
+  const acceptedFor = (index: number | null): number[] =>
+    acceptedSet.length >= 2 ? acceptedSet : index === null ? [] : [index];
+
+  if (matches.length === 1) {
+    return { index: matches[0], source: "text", matches, accepted: acceptedFor(matches[0]) };
+  }
+  if (matches.length === 0) {
+    return { index: stored, source: "fallback_none", matches, accepted: acceptedFor(stored) };
+  }
+  // أكتر من خيار بيطابق: الرقم المخزّن هو اللي بيتحسب لوحده إلا لو الصف معاه
+  // مجموعة مقبولة مكتوبة من الصفحة، ساعتها المجموعة كلها بتتحسب.
+  return { index: stored, source: "fallback_multi", matches, accepted: acceptedFor(stored) };
 }
 
 /**

@@ -43,6 +43,8 @@ interface ReviewItem {
   explanation: string;
   /** من كتب الشرح: الكتاب ولا المنصة. بيوصل من المفتاح. */
   explanation_source?: string | null;
+  /** كل الخيارات اللي بتتحسب صح. صف من غيرها = correct_index لوحده. */
+  accepted_indices?: number[] | null;
   model_answer?: string;
   scoring_points?: string[];
   answer_status?: string | null;
@@ -488,14 +490,23 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                   </div>
                 ) : (
                 <ul className="mt-3 space-y-1.5">
-                  {q.options.map((opt, oi) => (
+                  {q.options.map((opt, oi) => {
+                    // الخيار بيتحسب صح لو هو في المجموعة المقبولة. الاختيار
+                    // التوأم بيتعلّم صح، مش غلط - ده نفس الغلط اللي بيخسّر
+                    // الطالب درجة وهو صح.
+                    const accepted = Array.isArray(r.accepted_indices) && r.accepted_indices.length >= 2
+                      ? r.accepted_indices
+                      : r.correct_index === null ? [] : [r.correct_index];
+                    const isAccepted = accepted.includes(oi);
+                    const isChosen = oi === r.chosen;
+                    return (
                     <li
                       key={oi}
                       className={cn(
                         "rounded-lg border px-3 py-2 text-sm",
-                        oi === r.correct_index
+                        isAccepted
                           ? "border-success-600 bg-success-50 text-success-700"
-                          : oi === r.chosen
+                          : isChosen
                             ? "border-danger-600 bg-danger-50 text-danger-700"
                             : "border-line text-ink-soft"
                       )}
@@ -505,13 +516,16 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                       {/* اللون لوحده مش كفاية: مابيتقراش للي مابيفرّقش بين
                           الأحمر والأخضر، ومابيتطبعش خالص. الكلمة جنب الاختيار
                           بتقول نفس الحاجة من غير لون. */}
-                      {oi === r.correct_index ? (
+                      {isAccepted && isChosen ? (
+                        <span className="ms-2 whitespace-nowrap text-xs font-bold">(إجابتك — صح)</span>
+                      ) : isAccepted ? (
                         <span className="ms-2 whitespace-nowrap text-xs font-bold">(الإجابة الصحيحة)</span>
-                      ) : oi === r.chosen ? (
+                      ) : isChosen ? (
                         <span className="ms-2 whitespace-nowrap text-xs font-bold">(إجابتك)</span>
                       ) : null}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
                 )}
                 {/* الوسم على الاختيار من متعدد كمان، مش على المقالي بس: الطالب

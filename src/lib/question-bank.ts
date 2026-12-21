@@ -27,6 +27,8 @@ export interface BankQuestion {
   explanation: string | null;
   /** من كتب الشرح: printed_explanation من الكتاب، ai_explanation من عندنا. */
   explanation_source?: string | null;
+  /** الخيارات اللي بتتحسب صح في صف اختياراته متطابقة نصًا. null = خيار واحد. */
+  accepted_indices?: number[] | null;
 }
 
 interface QuizQuestionLike {
