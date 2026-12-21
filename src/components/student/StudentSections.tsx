@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { FileText, PenLine, PlayCircle, RotateCcw, Sunrise, Tent, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import StudentBack from "@/components/student/StudentBack";
+import StudentSignOut from "@/components/student/StudentSignOut";
 import { SECTION_PALETTE } from "@/config/palette";
 
 /**
@@ -82,7 +83,10 @@ export default function StudentSections({
     const current = STUDENT_SECTIONS.find((section) => isActive(pathname, section.href));
     return (
       <nav aria-label="القسم" className={className}>
-        <StudentBack />
+        <div className="flex items-center justify-between gap-2">
+          <StudentBack />
+          <StudentSignOut />
+        </div>
         {current ? (
           <div
             className="mt-2 flex items-center gap-2.5 rounded-card border px-2.5 py-2"
@@ -101,7 +105,7 @@ export default function StudentSections({
               className="h-11 w-16 shrink-0 rounded-lg object-cover"
               style={{ backgroundColor: current.color.tint }}
             />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 text-right">
               <p className="truncate text-base font-extrabold leading-tight" style={{ color: current.color.deep }}>
                 {current.label}
               </p>
@@ -117,7 +121,7 @@ export default function StudentSections({
 
   return (
     <nav aria-label="أقسامك" className={className}>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
+      <ul className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">
         {STUDENT_SECTIONS.map((section) => {
           const Icon = section.icon;
           const active = isActive(pathname, section.href);

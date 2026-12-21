@@ -48,8 +48,7 @@ export default async function SummariesPage() {
         </div>
         <div className="flex items-center gap-2">
           <StudentBell userId={student.userId} />
-          <StudentSignOut />
-        </div>
+                  </div>
       </header>
 
       <StudentSections variant="bar" />
