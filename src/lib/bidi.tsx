@@ -23,7 +23,10 @@ import type { ReactNode } from "react";
 // الصفحة الحقيقية (شوف «La distillation s / che du sel…»).
 // الأس المرتفع (10⁻³⁴) والمنخفض أرقام برضه: لما كانوا بره النمط، المقطع بيتقطع
 // عند «10» والأس بيتحط على الناحية الغلط (10⁻³⁴ تطلع ⁻³⁴10).
-const CANDIDATE = /[\p{Script=Latin}\p{Nd}\u00B2\u00B3\u00B9\u2070-\u209F][\p{Script=Latin}\p{Nd}\u00B2\u00B3\u00B9\u2070-\u209F()[\]{}+\-=/\\.,:;·'"%^_|<>*×÷√~\s]*/gu;
+// 21 ديسمبر 04:37: الحروف اليونانية (π θ ω φ) كانت بره النمط، فـ«π/٦» كان
+// بيتعزل منها الرقم بس، والشرطة وπ يفضلوا في سطر عربي فيتقلبوا: الورقة
+// المطبوعة طلعت «٢/π» بدل «π/٢». الإضافة دي بتعزل الصيغة كلها مرة واحدة.
+const CANDIDATE = /[\p{Script=Latin}\p{Script=Greek}\p{Nd}\u00B2\u00B3\u00B9\u2070-\u209F][\p{Script=Latin}\p{Script=Greek}\p{Nd}\u00B2\u00B3\u00B9\u2070-\u209F()[\]{}+\-=/\\.,:;·'"%^_|<>*×÷√~\s]*/gu;
 
 export function bidiText(text: string): ReactNode {
   if (!text) return text;
@@ -38,7 +41,7 @@ export function bidiText(text: string): ReactNode {
     // عربي بيتعرض معكوس («2/3» تطلع «3/2»)، وده خيار إجابة غلط في ورقة امتحان.
     // الأرقام لوحدها من غير علامة حسابية بتتساب زي ما هي عشان الأرقام العادية
     // في الكلام ماتتغيّرش.
-    const looksLikeFormula = /\p{Script=Latin}/u.test(core) || /[0-9]\s*[\/+\-=×÷^*·.]\s*[0-9]/.test(core);
+    const looksLikeFormula = /[\p{Script=Latin}\p{Script=Greek}]/u.test(core) || /\p{Nd}\s*[\/+\-=×÷^*·.]\s*\p{Nd}/u.test(core);
     if (!looksLikeFormula) continue;
     const start = match.index;
     if (start > last) parts.push(text.slice(last, start));
