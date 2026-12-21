@@ -39,9 +39,9 @@ export function egp(amount: number): string {
   return amount.toLocaleString("en-US");
 }
 
-/** سعر الباقة كما يتكتب على أي شاشة: رقم، أو «بالحتفاق» للباقات اللي سعرها بيتفق عليه. */
+/** سعر الباقة كما يتكتب على أي شاشة: رقم، أو «بالاتفاق» للباقات اللي سعرها بيتفق عليه. */
 export function tierPriceLabel(tier: PriceTier): string {
-  if (tier.onRequest) return "بالحتفاق";
+  if (tier.onRequest) return "بالاتفاق";
   if (tier.monthly === 0) return "مجاناً";
   return `${egp(tier.monthly)} جنيه / شهر`;
 }
