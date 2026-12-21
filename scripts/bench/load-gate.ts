@@ -6,7 +6,7 @@
  * المخرجات: عدد الصفوف اللي هتتوقف، والأسباب، والصفوف نفسها في ملف لو اتطلب.
  */
 import fs from "node:fs";
-import { checkLoadRow } from "@/lib/load-gate";
+import { checkLoadRow, summarizeLoadVerdicts, type LoadVerdict } from "@/lib/load-gate";
 
 const input = process.argv[2];
 if (!input || !fs.existsSync(input)) {
@@ -19,6 +19,7 @@ const outPath = outIdx > -1 ? process.argv[outIdx + 1] : null;
 const lines = fs.readFileSync(input, "utf8").split("\n").filter((l) => l.trim());
 const holds: { row: unknown; reasons: string[] }[] = [];
 const byReason = new Map<string, number>();
+const verdicts: LoadVerdict[] = [];
 
 for (const line of lines) {
   let row: Record<string, unknown>;
@@ -30,12 +31,20 @@ for (const line of lines) {
     continue;
   }
   const verdict = checkLoadRow(row);
+  verdicts.push(verdict);
   if (!verdict.hold) continue;
   holds.push({ row, reasons: verdict.reasons });
   for (const reason of verdict.reasons) byReason.set(reason, (byReason.get(reason) ?? 0) + 1);
 }
 
+const sum = summarizeLoadVerdicts(verdicts);
 console.log(`rows: ${lines.length} | would hold: ${holds.length}`);
+console.log(
+  `  اختلاف حرف/فهرس: موثّق ${sum.documentedMismatch} | صامت ${sum.silentMismatch} | تحذيرات ${sum.warned}`
+);
+if (sum.silentMismatch > 0) {
+  console.log("  الاختلاف الصامت هو اللي بيوقف الصف. الموثّق بيعدّي بتحذير.");
+}
 for (const [reason, count] of [...byReason.entries()].sort((a, b) => b[1] - a[1])) {
   console.log(`  ${count}  ${reason}`);
 }

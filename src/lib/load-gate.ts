@@ -25,6 +25,8 @@ export interface LoadRow {
   key_letter?: string | null;
   /** فهرس الاختيار الصح في options. */
   correct_index?: number | null;
+  /** سبب مكتوب لاختلاف الحرف المطبوع عن اللي بنصحح بيه. */
+  audit_note?: string | null;
   /** لغة الصف إن كانت مسجّلة. */
   language?: string | null;
   source?: string | null;
@@ -34,6 +36,25 @@ export interface LoadVerdict {
   hold: boolean;
   /** أسباب التوقف، كل سبب جملة تتحط في تقرير التحميل. */
   reasons: string[];
+  /** ملاحظات مش موقفة: الصف بيتحمّل، والسبب مكتوب. */
+  warnings: string[];
+  /** اختلاف الحرف والفهرس: مفيش، موثّق، ولا صامت. */
+  mismatch: "none" | "documented" | "silent";
+}
+
+/** عدّاد على مستوى الملف كله: كام اتوقف، وكام اختلافه موثّق، وكام صامت. */
+export function summarizeLoadVerdicts(verdicts: LoadVerdict[]) {
+  let held = 0;
+  let warned = 0;
+  let documented = 0;
+  let silent = 0;
+  for (const v of verdicts) {
+    if (v.hold) held += 1;
+    if (v.warnings.length > 0) warned += 1;
+    if (v.mismatch === "documented") documented += 1;
+    if (v.mismatch === "silent") silent += 1;
+  }
+  return { rows: verdicts.length, held, warned, documentedMismatch: documented, silentMismatch: silent };
 }
 
 const LATIN_TEXT = /[A-Za-z]{4,}/;
@@ -86,6 +107,7 @@ export function letterIndex(letter: string | null | undefined): number | null {
 
 export function checkLoadRow(row: LoadRow): LoadVerdict {
   const reasons: string[] = [];
+  const warnings: string[] = [];
   const question = row.question ?? "";
   const reference = findFigureReference(question);
   const attached = hasFigure(row);
@@ -121,15 +143,29 @@ export function checkLoadRow(row: LoadRow): LoadVerdict {
 
   // 5) حرف الإجابة والفهرس بيتخالفوا: الصف بيصحح إجابة تانية غير اللي بيعرضها.
   //    ده أخطر من صف ناقص، لأن الصف بيطبع وبيصحح غلط.
+  //    والفرق بين الموثّق والصامت هو الفرق بين بوابة بتتسمع وبوابة بتتعوّد عليها.
+  //    `key_letter` هو حرف الكتاب المطبوع و`correct_index` هو اللي بنصحح بيه،
+  //    فاختلافهم مشروع لما الكتاب نفسه غلط والاشتقاق أثبته. لكن المشروع لازم
+  //    يبقى مكتوب في `audit_note`. صف بيتصحح على غير اللي بيعرضه من غير سبب
+  //    مكتوب هو اللي البوابة موجودة عشانه. ولو رفضنا الاتنين بنفس الشكل، الناس
+  //    هتتعلم إن الرفض ضوضاء، والاختلاف الصامت اللي هيظهر بعد شهر هيمشي معاهم.
   const options = Array.isArray(row.options) ? row.options : null;
   const li = letterIndex(row.key_letter);
+  let mismatch: LoadVerdict["mismatch"] = "none";
   if (li !== null && options && options.length >= 2) {
     if (row.correct_index === null || row.correct_index === undefined) {
       reasons.push(`حرف الإجابة (${row.key_letter}) موجود ومفيش فهرس اختيار - الصف مش هيقدر يصحح`);
     } else if (row.correct_index !== li) {
-      reasons.push(`حرف الإجابة (${row.key_letter}) بيشاور على الاختيار ${li} والفهرس بيشاور على ${row.correct_index}`);
+      const detail = `حرف الإجابة (${row.key_letter}) بيشاور على الاختيار ${li} والفهرس بيشاور على ${row.correct_index}`;
+      if ((row.audit_note ?? "").trim() !== "") {
+        mismatch = "documented";
+        warnings.push(`${detail} - اختلاف موثّق في audit_note، الصف بيتحمّل`);
+      } else {
+        mismatch = "silent";
+        reasons.push(detail);
+      }
     }
   }
 
-  return { hold: reasons.length > 0, reasons };
+  return { hold: reasons.length > 0, reasons, warnings, mismatch };
 }
