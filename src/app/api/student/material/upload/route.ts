@@ -7,7 +7,7 @@ import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { countPdfPages, pdfPageCapMessage } from "@/lib/pdf-pages";
-import { discardStoredObject, looksLikePdf, pathBelongsToUser, readStoredObject } from "@/lib/storage-upload";
+import { discardStoredObject, pathBelongsToUser, readStoredObject, sniffUploadType } from "@/lib/storage-upload";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -60,10 +60,16 @@ export async function POST(request: Request) {
   }
   const buffer = stored.object.bytes;
 
-  // فحص التوقيع الفعلي، لا الامتداد ولا نوع المُعلن.
-  if (!looksLikePdf(buffer)) {
+  // فحص التوقيع الفعلي، لا الامتداد ولا النوع المُعلن.
+  // الملف إما PDF أو صورة موبايل لصفحة كتاب - اللي بيقرره المحتوى مش الاسم.
+  const sniffed = sniffUploadType(buffer);
+  if (!sniffed) {
     await discardStoredObject(admin, BUCKET, path);
-    return Response.json({ error: "الملف مش PDF صالح." }, { status: 415 });
+    return Response.json({ error: "الملف مش PDF ولا صورة مقروءة (JPEG أو PNG أو WebP)." }, { status: 415 });
+  }
+  if (sniffed.kind === "unsupported") {
+    await discardStoredObject(admin, BUCKET, path);
+    return Response.json({ error: sniffed.reason }, { status: 415 });
   }
 
   // منع التكرار بـ SHA-256: نفس الملف بالبايت لو اترفع قبل كده لنفس الطالب،
@@ -100,7 +106,8 @@ export async function POST(request: Request) {
     await discardStoredObject(admin, BUCKET, path);
     return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
   }
-  const pages = await countPdfPages(buffer);
+  // الصورة صفحة واحدة؛ عدد الصفحات بيتقاس من الملف لما يكون PDF.
+  const pages = sniffed.kind === "pdf" ? await countPdfPages(buffer) : 1;
   if (pages !== null && pages > plan.limits.pdfPagesPerFile) {
     await discardStoredObject(admin, BUCKET, path);
     return Response.json(
@@ -164,7 +171,7 @@ export async function POST(request: Request) {
 
   try {
     const read = await readMaterialPdf({
-      mimeType: "application/pdf",
+      mimeType: sniffed.mimeType,
       base64: buffer.toString("base64"),
     });
 
@@ -185,7 +192,9 @@ export async function POST(request: Request) {
           state: "scanned",
           reason:
             read.reason ||
-            "الملف مقروء بصعوبة: الصفحات صور ممسوحة أو الخط غير واضح، فمش هنطلع ملخصًا ممكن يكون غلط.",
+            (sniffed.kind === "image"
+              ? "الصورة مش واضحة كفاية لقراءة الصفحة. صوّرها بإضاءة أحسن، وخلي الورقة كاملة في الكادر، وارفعها تاني."
+              : "الملف مقروء بصعوبة: الصفحات صور ممسوحة أو الخط غير واضح، فمش هنطلع ملخصًا ممكن يكون غلط."),
         },
         { status: 422 }
       );
@@ -215,7 +224,8 @@ export async function POST(request: Request) {
     return Response.json({
       ok: true,
       id: materialId,
-      pages: read.page_count,
+      kind: sniffed.kind,
+      pages: sniffed.kind === "image" ? 1 : read.page_count,
       characters: full.length,
       truncated,
       preview: stored.slice(0, 400),

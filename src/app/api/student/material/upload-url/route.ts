@@ -39,8 +39,11 @@ export async function POST(request: Request) {
     return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
-  const body = (await request.json().catch(() => null)) as { size?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { size?: unknown; kind?: unknown } | null;
   const size = typeof body?.size === "number" ? body.size : null;
+  // الصورة بتاخد امتدادها من النوع اللي العميل بيقوله؛ المحتوى نفسه بيتفحص
+  // في الخطوة التانية، فالامتداد هنا للتنظيم بس.
+  const kind = body?.kind === "image" ? "image" : "pdf";
   if (size === null || size <= 0) {
     return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
@@ -54,7 +57,7 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
-  const path = `${student.userId}/${crypto.randomUUID()}.pdf`;
+  const path = `${student.userId}/${crypto.randomUUID()}.${kind === "image" ? "jpg" : "pdf"}`;
   const ticket = await createUploadTicket(admin, BUCKET, path);
   if (!ticket.ok) {
     return Response.json({ error: "مقدرناش نجهّز الرفع. جرّب تاني." }, { status: 500 });

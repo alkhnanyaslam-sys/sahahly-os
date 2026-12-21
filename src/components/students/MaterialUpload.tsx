@@ -13,6 +13,8 @@ export default function MaterialUpload({ pageCap = PDF_PAGE_CAP, planLabel }: { 
   const [ok, setOk] = useState<string | null>(null);
 
   async function upload(file: File) {
+    // الصورة بتتقرا كصفحة واحدة، والـPDF بيتقاس عدد صفحاته.
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
     setBusy(true);
     setError(null);
     setOk(null);
@@ -24,7 +26,7 @@ export default function MaterialUpload({ pageCap = PDF_PAGE_CAP, planLabel }: { 
       const ticketRes = await fetch("/api/student/material/upload-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ size: file.size }),
+        body: JSON.stringify({ size: file.size, kind: isPdf ? "pdf" : "image" }),
       });
       const ticket = await ticketRes.json().catch(() => ({}));
       if (!ticketRes.ok || !ticket?.signedUrl || !ticket?.path) {
@@ -34,7 +36,7 @@ export default function MaterialUpload({ pageCap = PDF_PAGE_CAP, planLabel }: { 
 
       const putRes = await fetch(ticket.signedUrl as string, {
         method: "PUT",
-        headers: { "Content-Type": "application/pdf", "x-upsert": "false" },
+        headers: { "Content-Type": file.type || "application/octet-stream", "x-upsert": "false" },
         body: file,
       });
       if (!putRes.ok) {
@@ -52,7 +54,11 @@ export default function MaterialUpload({ pageCap = PDF_PAGE_CAP, planLabel }: { 
         setError(friendlyClientError(json?.reason ?? json?.error, "مقدرناش نرفع الملف. جرّب تاني."));
         return;
       }
-      setOk(`تم رفع ${file.name} — ${json.pages ?? 0} صفحة، ${json.characters ?? 0} حرف مقروء.`);
+      setOk(
+        isPdf
+          ? `تم رفع ${file.name} — ${json.pages ?? 0} صفحة، ${json.characters ?? 0} حرف مقروء.`
+          : `تم قراءة الصورة ${file.name} — ${json.characters ?? 0} حرف مقروء.`,
+      );
       router.refresh();
     } catch {
       setError("مفيش اتصال.");
@@ -65,10 +71,10 @@ export default function MaterialUpload({ pageCap = PDF_PAGE_CAP, planLabel }: { 
     <div>
       <label className="btn-student w-full cursor-pointer py-3">
         {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Upload size={16} aria-hidden="true" />}
-        {busy ? "بيتقرا..." : "اختار ملف PDF"}
+        {busy ? "بيتقرا..." : "اختار ملف PDF أو صورة من الكتاب"}
         <input
           type="file"
-          accept="application/pdf"
+          accept="application/pdf,image/jpeg,image/png,image/webp"
           className="sr-only"
           disabled={busy}
           onChange={(event) => {
@@ -76,12 +82,15 @@ export default function MaterialUpload({ pageCap = PDF_PAGE_CAP, planLabel }: { 
             event.target.value = "";
             if (!file) return;
             void (async () => {
-              // فحص عدد الصفحات في المتصفح قبل أي رفع.
-              const pages = await countPdfPages(file);
-              if (pages !== null && pages > pageCap) {
-                setOk(null);
-                setError(pdfPageCapMessage(pages, pageCap, planLabel));
-                return;
+              // فحص عدد الصفحات في المتصفح قبل أي رفع (للـPDF بس؛ الصورة صفحة واحدة).
+              const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+              if (isPdf) {
+                const pages = await countPdfPages(file);
+                if (pages !== null && pages > pageCap) {
+                  setOk(null);
+                  setError(pdfPageCapMessage(pages, pageCap, planLabel));
+                  return;
+                }
               }
               await upload(file);
             })();

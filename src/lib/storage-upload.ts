@@ -105,6 +105,49 @@ export function looksLikePdf(bytes: Buffer): boolean {
   return bytes.subarray(0, 5).toString("latin1") === "%PDF-";
 }
 
+/** نوع الملف المقبول كصفحة مذاكرة: PDF، أو صورة موبايل للصفحة. */
+export type UploadKind = "pdf" | "image";
+
+const JPEG_MAGIC = [0xff, 0xd8, 0xff];
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const HEIC_BRANDS = new Set(["heic", "heix", "hevc", "hevx", "heim", "heis", "hevm", "hevs", "mif1", "msf1"]);
+
+/**
+ * يحدد نوع الملف من بايتاته، مش من الامتداد ولا من النوع اللي العميل قاله.
+ *
+ * الصور: JPEG (الغالب من كاميرا الموبايل)، PNG، WebP. صور الآيفون HEIC
+ * بتترصد عشان نرفضها برسالة مفهومة بدل ما تروح للموديل وتفشل هناك.
+ */
+export function sniffUploadType(
+  bytes: Buffer
+): { kind: UploadKind; mimeType: string } | { kind: "unsupported"; reason: string } | null {
+  if (looksLikePdf(bytes)) return { kind: "pdf", mimeType: "application/pdf" };
+  if (bytes.length >= 3 && JPEG_MAGIC.every((byte, index) => bytes[index] === byte)) {
+    return { kind: "image", mimeType: "image/jpeg" };
+  }
+  if (bytes.length >= 8 && PNG_MAGIC.every((byte, index) => bytes[index] === byte)) {
+    return { kind: "image", mimeType: "image/png" };
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes.subarray(0, 4).toString("latin1") === "RIFF" &&
+    bytes.subarray(8, 12).toString("latin1") === "WEBP"
+  ) {
+    return { kind: "image", mimeType: "image/webp" };
+  }
+  if (bytes.length >= 12 && bytes.subarray(4, 8).toString("latin1") === "ftyp") {
+    const brand = bytes.subarray(8, 12).toString("latin1");
+    if (HEIC_BRANDS.has(brand)) {
+      return {
+        kind: "unsupported",
+        reason:
+          "الصورة بصيغة HEIC بتاعة الآيفون، ومش بنقدر نقراها. من إعدادات الكاميرا اختار «الأكثر توافقًا» (JPEG)، أو حوّل الصورة، وارفعها تاني.",
+      };
+    }
+  }
+  return null;
+}
+
 /**
  * المسار المسموح لطالب: كل ملفات الطالب تحت مجلده هو، وأي مسار برّه مجلده
  * بيترفض قبل ما يتقرا. ده اللي بيمنع طالب يقرا ملف طالب تاني بمسار مخمّن.
