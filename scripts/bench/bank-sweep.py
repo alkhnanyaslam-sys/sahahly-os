@@ -34,7 +34,9 @@ def sql(q):
 
 
 SUP = {"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9",
-       "⁻":"-","⁺":"+","₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5"}
+       "⁻":"-","⁺":"+","₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5",
+       # حروف منخفضة: الخيار «nᵢ²» والإجابة «n2i» نفس الحاجة
+       "ᵢ":"i","ₙ":"n","ₐ":"a","ₑ":"e","ₒ":"o","ᵣ":"r","ₜ":"t","ₓ":"x","ₖ":"k","ₘ":"m","ₚ":"p","ₛ":"s"}
 
 
 def norm(s):
@@ -87,7 +89,47 @@ def options_of(row):
     return [str(x) for x in o], False
 
 
+def _digits(s):
+    return (s or "").translate(AR)
+
+
+def _plain(s):
+    """نفس تفلطح المستخرج: الأسس بتتحول أرقام عادية، والفواصل بتتشال.
+    10⁵ في الحل بتتكتب 105، فبنقارن بالشكل ده كمان."""
+    t = _digits(s)
+    for k, v in SUP.items():
+        t = t.replace(k, v)
+    t = t.replace("−", "-").replace("–", "-")
+    return re.sub(r"[\s\.\u00a0،,]+", "", t)
+
+
+def _work_nums(s):
+    """أرقام الحل بعشراتها سليمة. norm() بتشيل النقطة، فـ«0.1» بتبقى «01» و
+    «4.9 / 0.1 = 49» بتبقى «4901» — ودي كانت بتولّد إنذارات كاذبة في الفيزياء."""
+    t = _digits(s).replace("−", "-").replace("–", "-")
+    t = re.sub(r"(\d)\s*[×x*]\s*10\s*\^?\s*(-?\d+)",
+               lambda m: str(float(m.group(1)) * 10 ** int(m.group(2))), t)
+    sup = str.maketrans(SUP)
+    t = re.sub(r"10\s*([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)", lambda m: "10^" + m.group(1).translate(sup), t)
+    t = re.sub(r"10\s*\^\s*(-?\d+)", lambda m: str(10 ** int(m.group(1))), t)
+    for k, v in SUP.items():
+        t = t.replace(k, v)
+    out = []
+    for m in re.finditer(r"-?\d+(?:\.\d+)?", t):
+        try:
+            out.append(float(m.group(0)))
+        except ValueError:
+            pass
+    return out
+
+
 def c1_working(row):
+    """الإجابة لازم تكون موجودة في خطوات الحل.
+
+    اللي بتصطاده: إجابة مش في الحل خالص. اللي بتسكت عنه بقصد: إجابة موجودة في
+    الحل بس مش آخر رقم، لأن صيغة الكسر (4.9 / 0.1 = 49) بتحط آخر = في وسط
+    الحل، وحكم «آخر قيمة» عليها إنذار كاذب — حصل فعلًا في 4 صفوف فيزياء.
+    """
     keyed = row.get("model_answer") or ""
     opts, _ = options_of(row)
     ci = row.get("correct_index")
@@ -98,17 +140,21 @@ def c1_working(row):
     # آخر «=» في الحل ممكن يكون قيمة وسطية، والحكم عليها بالطريقة دي إنذار كاذب.
     if not re.fullmatch(r"-?\d+(?:\.\d+)?", nk):
         return None
-    kn = [nk]
     work = row.get("solution") or row.get("explanation") or ""
-    chain = re.findall(r"=\s*(-?\d+(?:\.\d+)?)", norm(work))
-    if not chain:
+    if not work.strip():
         return None
-    last = chain[-1]
-    if abs(float(last) - float(kn[0])) < 1e-6:
+    k = float(nk)
+    # الحل بيقول الإجابة بنفس شكلها المتفلطح (10⁵ مكتوبة 105) — تبقى موجودة.
+    if len(nk.lstrip("-")) >= 2 and nk.lstrip("-") in _plain(work):
         return None
-    if abs(float(last) - float(kn[0])) / max(1e-9, abs(float(kn[0]))) < 0.02:
+    nums = _work_nums(work)
+    if not nums:
         return None
-    return ("C1", f"آخر قيمة في الحل {last}، والإجابة «{keyed[:60]}»")
+    if any(abs(n - k) <= 0.02 * max(1.0, abs(k)) for n in nums):
+        return None
+    chain = re.findall(r"=\s*(-?\d+(?:\.\d+)?)", work.replace("−", "-"))
+    last = chain[-1] if chain else "?"
+    return ("C1", f"الإجابة «{keyed[:60]}» مش في خطوات الحل (آخر قيمة بعد = {last})")
 
 
 def c2_membership(row):
@@ -135,6 +181,25 @@ def c2_membership(row):
         return None
     if ta and tk and len(ta & tk) / max(1, len(ta | tk)) >= 0.6:
         return None
+    # نفس الحروف بالظبط بترتيب مختلف = نفس النص مكتوب غلط (الرتابط/الترابط،
+    # حاملني/حاملين، np=n2i/np=nᵢ²). الخيار اللي بيتقدم للطالب سليم والمفتاح
+    # بالفهرس، فده مش عيب بيوصل لحد. الشرط: 3 حروف على الأقل، لأن «45» و«54»
+    # نفس الحروف ومش نفس القيمة، و«<» ضد «>» بتكسر التماثل فبيفضل إنذار.
+    from collections import Counter
+    letters = sum(1 for ch in ans if ch.isalpha())
+    if letters >= 3:
+        ca, ck = Counter(ans), Counter(keyed)
+        # (أ) غلطة حرف واحد: نفس الحروف ونفس الطول وموضعين مختلفين بالكتير
+        if ca == ck and len(ans) == len(keyed) and \
+                sum(1 for x, y in zip(ans, keyed) if x != y) <= 2:
+            return None
+        # (ب) الخيار بيكرر الوحدة والإجابة كتبتها مرة واحدة: نفس المحتوى.
+        # بشرط إن أول رقم زي الأول في الخيار — عشان القيمتين بترتيب مقلوب
+        # (1×10⁶ الأول بدل 4×10¹⁴) تفضل إنذار، ودي عيب حقيقي اتصلّح في 9e9f85d7.
+        if ca != ck and not (ca - ck) and (ck - ca):
+            na, nk = _work_nums(ans), _work_nums(keyed)
+            if na and nk and na[0] == nk[0] and set(na) <= set(nk):
+                return None
     return ("C2", f"الإجابة «{(row.get('model_answer') or '')[:50]}» مش جوه الخيار {ci} «{opts[ci][:50]}»" + (" (قائمة مضغوطة)" if compact else ""))
 
 
@@ -182,19 +247,119 @@ def c4_figures():
     """كل مسار شكل لازم يفتح على أوبجكت موجود. صف بيفضى على لا شيء = صورة مش
     موجودة، والمدرّس بيطبع سؤال بشكله ناقص."""
     rows = sql(FIG_SQL)
-    return [("C4", r["id"], r.get("subject"), f"مسار الشكل مش موجود في البكت: {r['path']}") for r in rows]
+    return [("C4", r["id"], r.get("subject"), f"مسار الشكل مش موجود في البكت: {r['path']}",
+             {"folder": "/".join((r["path"] or "").split("/")[:2]),
+              "depth": str((r["path"] or "").count("/"))})
+            for r in rows]
+
+
+SHAPE_PROPS = ("subject", "format", "answer_status", "source_book", "load_batch",
+               "index_null", "n_options")
+
+
+def reader_suspect(findings, rows):
+    """إنذار بيقع على مجلد واحد بالظبط، أو على كل الصفوف اللي بتشترك في صفة
+    تركيبية واحدة، هو عيب في القارئ لحد ما يتثبت العكس. ده اللي خلى 32 مسار
+    يبانوا ناقصين وهما موجودين: الطرف التاني كان بيمشي شجرة التخزين مستوى مستوى.
+
+    الصفة اللي ثابتة في البنك كله مااثبتش حاجة، والصفة اللي شايلة أغلب البنك
+    كمان مااثبتتش حاجة: لو 80% من الصفوف mcq، فكل إنذارات mcq مش تجمع، ده
+    تعريف الفحص نفسه. بنسأل بس عن صفة قيمتها أقل من نص البنك."""
+    total = max(len(rows), 1)
+    eligible = set()
+    for key in SHAPE_PROPS:
+        vals = [str(r.get(key)) for r in rows]
+        if len(set(vals)) >= 2:
+            top = max(vals.count(v) for v in set(vals))
+            if top / total < 0.5:
+                eligible.add(key)
+    by_check = {}
+    for f in findings:
+        by_check.setdefault(f[0], []).append(f)
+    out = []
+    for check, fs in sorted(by_check.items()):
+        hits = []
+        if check == "C4" and len(fs) >= 2:
+            folders = {f[4].get("folder") for f in fs}
+            if len(folders) == 1:
+                hits.append(("folder", folders.pop()))
+        for key in sorted(eligible):
+            vals = {str(f[4].get(key)) for f in fs}
+            if len(vals) == 1 and len(fs) >= 3:
+                hits.append((key, vals.pop()))
+        if hits:
+            out.append((check, len(fs), hits))
+    return out
+
+
+def _f(check, subject, **extra):
+    extra.setdefault("subject", subject)
+    return (check, "x", subject, "m", extra)
+
+
+def shape_test():
+    """الإنذار نفسه لازم يتشاف مرة بيولّع ومرة بيسكت، والسكوت لازم يشمل حالة
+    الصفة اللي شايلة أغلب البنك: دي أول مرة ولّع فيها غلط على بيانات حقيقية."""
+    pop = [{"subject": "أ", "source_book": "ب١", "format": "mcq"},
+           {"subject": "ج", "source_book": "ب٢", "format": "essay"},
+           {"subject": "د", "source_book": "ب٣", "format": "mcq"}]
+    dom = pop + [{"subject": "ج", "source_book": "ب٢", "format": "mcq"}] * 8  # mcq = 10/11
+    cases = [
+        ("نفس الكتاب على 3 إنذارات", [_f("C2", "أ", source_book="ب١") for _ in range(3)], pop, True),
+        ("3 إنذارات على كتابين", [_f("C2", "أ", source_book="ب١"), _f("C2", "ج", source_book="ب٢"),
+                                    _f("C2", "أ", source_book="ب١")], pop, False),
+        ("نفس الصفة الشايلة 10 من 11 صف", [_f("C2", "ج", format="mcq") for _ in range(4)], dom, False),
+        ("مسارين ناقصين في نفس المجلد", [_f("C4", "أ", folder="bucket/a"), _f("C4", "ج", folder="bucket/a")], pop, True),
+        ("مسارين ناقصين في مجلدين", [_f("C4", "أ", folder="bucket/a"), _f("C4", "ج", folder="bucket/b")], pop, False),
+    ]
+    ok = bad = 0
+    for name, fs, rows, must in cases:
+        got = bool(reader_suspect(fs, rows))
+        good = got == must
+        ok += 1 if good else 0
+        bad += 0 if good else 1
+        print(f"{'ok  ' if good else 'FAIL'} shape: {name} (متوقع {'إنذار' if must else 'سكوت'})")
+    return ok, bad
 
 
 SELF_CASES = [
     ("C1", {"format": "short_answer", "model_answer": "4", "solution": "الخطوات: 3 - 2 = 1", "options": []}, True, "إجابة 4 والحل بينتهي 1"),
     ("C1", {"format": "short_answer", "model_answer": "4", "solution": "3 + 1 = 4", "options": []}, False, "إجابة 4 والحل بينتهي 4"),
     ("C1", {"format": "short_answer", "model_answer": "30°", "solution": "= 2", "options": []}, False, "إجابة فيها وحدة (مش رقم صافي)"),
+    ("C1", {"format": "short_answer", "model_answer": "49",
+            "solution": "IC = IE − IB = 5 − 0.1 = 4.9 mA ، βe = 4.9 / 0.1 = 49", "options": []},
+     False, "67134e57: كسر، الإجابة 49 موجودة و«آخر =» مش هي"),
+    ("C1", {"format": "short_answer", "model_answer": "105",
+            "solution": "−3 = 105 ، 10 وطول فترة العمر 10−8", "options": []},
+     False, "7b52dab3: 10⁵ متفلطحة 105 في الحل"),
+    ("C1", {"format": "short_answer", "model_answer": "4",
+            "solution": "أقصر طول موجي: 1/λ = R/n²، والنسبة 4", "options": []},
+     False, "375eb43f: الإجابة في نص الحل مش بعد ="),
     ("C2", {"format": "mcq", "correct_index": 2, "model_answer": "0.417 mol",
             "options": ["0.225 mol", "0.417 mol", "0.305 mol", "0.610 mol"]}, True, "الإجابة في خيار تاني"),
     ("C2", {"format": "mcq", "correct_index": 1, "model_answer": "0.417 mol",
             "options": ["0.225 mol", "0.417 mol", "0.305 mol", "0.610 mol"]}, False, "الإجابة على الخيار الصح"),
     ("C2", {"format": "mcq", "correct_index": 1, "model_answer": "١٠ : ١.",
             "options": ["١ : ٢٠.", "١٠ : ١.", "١ : ١٠.", "٢٠ : ١."]}, False, "نفس النص بالظبط"),
+    ("C2", {"format": "mcq", "correct_index": 0, "model_answer": "الرتابط",
+            "options": ["الترابط", "الانفصال", "الاتحاد", "التفكك"]}, False, "c4c657fc: نفس الحروف مقلوبة (الرتابط)"),
+    ("C2", {"format": "mcq", "correct_index": 2, "model_answer": "حاملني للتيار هما الإلكترونات الحرة والفجوات",
+            "options": ["حامل واحد هو الفجوات", "حامل واحد هو الأيونات الموجبة",
+                        "حاملين للتيار هما الإلكترونات الحرة والفجوات", "ثلاثة حاملات للتيار"]},
+     False, "de0e23cd: حاملني/حاملين"),
+    ("C2", {"format": "mcq", "correct_index": 2, "model_answer": "Kc < 1 ، K1 < K2",
+            "options": ["Kc > 1 ، r1 < r2", "Kc < 1 ، r1 < r2", "Kc > 1 ، K1 < K2", "Kc < 1 ، K1 < K2"]},
+     True, "0006823d: إشارة Kc مقلوبة — لازم تفضل إنذار"),
+    ("C2", {"format": "mcq", "correct_index": 3, "model_answer": "np = n2i",
+            "options": ["x", "y", "z", "np = nᵢ²"]}, False, "dbda4405: n2i / nᵢ² نفس الحاجة"),
+    ("C2", {"format": "mcq", "correct_index": 0, "model_answer": "4 × 10¹⁴ و 1 × 10⁶ cm⁻³",
+            "options": ["4 × 10¹⁴ cm⁻³ و 1 × 10⁶ cm⁻³", "4 × 10¹⁴ cm⁻³ و 2 × 10¹⁰ cm⁻³",
+                        "2 × 10¹⁰ cm⁻³ و 2 × 10¹⁰ cm⁻³", "1 × 10⁶ cm⁻³ و 4 × 10¹⁴ cm⁻³"]},
+     False, "9e9f85d7 بعد الإصلاح: الوحدة مرة في الإجابة ومرتين في الخيار"),
+    ("C2", {"format": "mcq", "correct_index": 3, "model_answer": "4 × 10¹⁴ و 1 × 10⁶ cm⁻³",
+            "options": ["4 × 10¹⁴ cm⁻³ و 1 × 10⁶ cm⁻³", "4 × 10¹⁴ cm⁻³ و 2 × 10¹⁰ cm⁻³",
+                        "2 × 10¹⁰ cm⁻³ و 2 × 10¹⁰ cm⁻³", "1 × 10⁶ cm⁻³ و 4 × 10¹⁴ cm⁻³"]},
+     True, "9e9f85d7: نفس القيمين بترتيب مقلوب — لازم تفضل إنذار"),
     ("C3", {"format": "mcq", "correct_index": 1, "key_letter": "ج", "options": ["a", "b", "c", "d"]}, True, "حرف ج على فهرس 1"),
     ("C3", {"format": "mcq", "correct_index": 1, "key_letter": "ب", "options": ["a", "b", "c", "d"]}, False, "حرف ب على فهرس 1"),
     ("C3", {"format": "mcq", "correct_index": None, "key_letter": None, "options": ["a", "b", "c", "d"]}, True, "خيارات من غير مفتاح"),
@@ -222,6 +387,9 @@ def self_test():
     ok += 1 if good else 0
     bad += 0 if good else 1
     print(f"{'ok  ' if good else 'FAIL'} C4 negative control flags {n} paths when nothing resolves")
+    so, sb = shape_test()
+    ok += so
+    bad += sb
     print(f"\n{ok}/{ok+bad} self-test cases")
     sys.exit(0 if bad == 0 else 3)
 
@@ -247,13 +415,18 @@ def main():
     printable = [r for r in rows if (r.get("answer_status") or "") in PRINTABLE]
     held = [r for r in rows if (r.get("answer_status") or "") not in PRINTABLE]
     for r in printable:
+        extra = {"subject": r.get("subject"), "format": r.get("format"),
+                 "answer_status": r.get("answer_status"), "source_book": r.get("source_book"),
+                 "load_batch": r.get("load_batch"),
+                 "index_null": str(r.get("correct_index") is None),
+                 "n_options": str(len(r.get("options") or []))}
         for fn in (c1_working, c2_membership, c3_letter):
             try:
                 f = fn(r)
             except Exception:
                 f = None
             if f:
-                findings.append((f[0], r["id"], r.get("subject"), f[1]))
+                findings.append((f[0], r["id"], r.get("subject"), f[1], extra))
         if since:
             new_rows += 1
     for f in c4_figures():
@@ -265,6 +438,10 @@ def main():
     print(Counter(f[0] for f in findings))
     for f in findings:
         print(f"{f[0]} | {f[1]} | {f[2]} | {f[3]}")
+    for check, n, hits in reader_suspect(findings, rows):
+        detail = " ، ".join(f"{k}={v}" for k, v in hits)
+        print(f"\nREADER-SUSPECT {check}: كل الـ{n} إنذارات عليهم {detail} — "
+              "الإنذار اللي بيقع على صفة تركيبية واحدة عيب في القارئ لحد ما يتثبت العكس")
     json.dump({"last_sweep": time.strftime("%Y-%m-%dT%H:%M:%S+02:00"), "rows": len(rows),
                "findings": len(findings)}, open(STATE, "w"))
     # الفحص اللي مايقدرش يفشل هو إعادة صياغة: المسح بيرجع بكود خطأ لما يلاقي حاجة.
