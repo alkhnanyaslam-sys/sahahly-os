@@ -44,8 +44,9 @@ export default function NewQuizPage() {
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
 
-  // المواد اللي لسه مفيهاش أسئلة قابلة للطبع: بتظهر باسمها وحالتها، مش بتختفي.
-  const coming = subjects.filter((s) => s.printable === 0);
+  // المواد اللي فيها أسئلة بس هي اللي بتظهر في الاختيار: مادة فاضية في القايمة
+  // بتقرا عند الطالب إن المنصة ناقصة، مش إن المادة لسه.
+  const available = subjects.filter((s) => (s.printable ?? 0) > 0);
   // المادة المختارة: عشان السطر اللي بيقول كام سؤال لسه بيتظبط يخصها هي.
   const selectedSubject = subjects.find((s) => s.name === subject);
 
@@ -203,6 +204,13 @@ export default function NewQuizPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+            {available.length === 0 ? (
+              <p className="rounded-card border border-line bg-surface-muted px-4 py-3.5 text-sm leading-7 text-ink-soft">
+                مواد صفك لسه بتتراجع، ومفيش أسئلة جاهزة دلوقتي. جرّب تاني بعد شوية أو كلّمنا على
+                واتساب.
+              </p>
+            ) : null}
+
             <div>
               <label htmlFor="quiz-subject" className="label">
                 المادة
@@ -213,26 +221,17 @@ export default function NewQuizPage() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
               >
-                {subjects.map((s) => (
-                  <option key={s.id} value={s.name} disabled={s.printable === 0}>
+                {available.map((s) => (
+                  <option key={s.id} value={s.name}>
                     {s.name}
-                    {s.printable === 0
-                      ? " — لسه مفيش أسئلة (بتنزل قريب)"
-                      : ` — ${countPhrase(s.printable ?? 0, QUESTIONS)}${
-                          (s.waiting ?? 0) > 0
-                            ? `، و${countPhrase(s.waiting ?? 0, QUESTIONS)} لسه بتنزل`
-                            : ""
-                        }`}
+                    {` — ${countPhrase(s.printable ?? 0, QUESTIONS)}${
+                      (s.waiting ?? 0) > 0
+                        ? `، و${countPhrase(s.waiting ?? 0, QUESTIONS)} لسه بتنزل`
+                        : ""
+                    }`}
                   </option>
                 ))}
               </select>
-              {coming.length > 0 && (
-                <p className="mt-2 text-xs leading-6 text-ink-muted">
-                  {coming.map((s) => s.name).join(" و")}
-                  {coming.length > 1 ? " بينزلوا" : " بينزل"} قريب. المادة ظاهرة عندك من أول يوم،
-                  والأسئلة بتتضاف أول ما تتراجع.
-                </p>
-              )}
             </div>
 
             <div>

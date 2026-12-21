@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { STUDENT_TIERS, egp } from "@/lib/pricing";
+import { STUDENT_TIERS, TEACHER_TIERS, egp } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "شروط الاستخدام",
@@ -48,9 +48,9 @@ const SECTIONS: Section[] = [
       "الأسعار بالجنيه المصري، وبتتدفع مقابل استخدام الحساب شهريًا أو سنويًا:",
     ],
     list: [
-      "باقة البداية: 350 جنيه شهريًا، أو 3,500 جنيه سنويًا (شهرين مجانًا).",
-      "باقة الاحتراف: 750 جنيه شهريًا، أو 7,500 جنيه سنويًا (شهرين مجانًا).",
-      "باقة السنتر والمؤسسات: 1,500 جنيه شهريًا، أو باقة مخصصة بالاتفاق.",
+      `باقة البداية: ${egp(TEACHER_TIERS.find((tier) => tier.id === "starter")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(TEACHER_TIERS.find((tier) => tier.id === "starter")?.yearly ?? 0)} جنيه سنويًا (شهرين مجانًا).`,
+      `باقة الاحتراف: ${egp(TEACHER_TIERS.find((tier) => tier.id === "pro")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(TEACHER_TIERS.find((tier) => tier.id === "pro")?.yearly ?? 0)} جنيه سنويًا (شهرين مجانًا).`,
+      "باقة السنتر والمؤسسات: السعر بالاتفاق.",
       "أوراق تصحيح إضافية: 500 ورقة بـ 100 جنيه.",
       `باقات الطالب: مجانًا، أو ${egp(STUDENT_TIERS.find((tier) => tier.id === "smart")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(STUDENT_TIERS.find((tier) => tier.id === "camp")?.monthly ?? 0)} جنيه شهريًا.`,
     ],

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { MessageCircle, TimerOff } from "lucide-react";
 import { getAuthContext } from "@/lib/auth";
 import { activationHref } from "@/lib/wa-link";
-import { EXTRA_PAPERS, TEACHER_TIERS, egp, priceSentence } from "@/lib/pricing";
+import { EXTRA_PAPERS, TEACHER_TIERS, egp, priceSentence, tierPriceLabel } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "الاشتراك", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -37,10 +37,10 @@ export default async function SubscriptionPage() {
             >
               <span className="text-sm font-bold text-ink">{tier.name}</span>
               <span className="text-sm font-bold text-ink">
-                {tier.monthly === 0 ? "مجاناً" : `${egp(tier.monthly)} جنيه / شهر`}
-                {tier.yearly ? (
+                {tierPriceLabel(tier)}
+                {!tier.onRequest && tier.yearly ? (
                   <span className="font-normal text-ink-muted"> · أو {egp(tier.yearly)} جنيه سنويًا</span>
-                ) : tier.note ? (
+                ) : !tier.onRequest && tier.note ? (
                   <span className="font-normal text-ink-muted"> · {tier.note}</span>
                 ) : null}
               </span>

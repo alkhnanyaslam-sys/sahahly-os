@@ -45,7 +45,7 @@ export const siteConfig: SiteConfig = {
   url: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   designer: {
     name: "Eslam Sherif",
-    credit: "Designed by Eslam Sherif",
+    credit: "تصميم إسلام شريف",
     copyright: "© 2026 NAZEMLY OS. All Rights Reserved to Eslam Sherif.",
     socials: [
       {

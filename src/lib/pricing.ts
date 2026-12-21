@@ -13,12 +13,14 @@ export interface PriceTier {
   monthly: number;
   yearly: number | null;
   note?: string;
+  /** السعر بيتفق عليه في الحالة دي، فمفيش رقم بيتعرض. */
+  onRequest?: boolean;
 }
 
 export const TEACHER_TIERS: PriceTier[] = [
   { id: "starter", name: "البداية", monthly: 350, yearly: 3500 },
-  { id: "pro", name: "الاحتراف", monthly: 750, yearly: 7500 },
-  { id: "center", name: "السنتر والمؤسسات", monthly: 1500, yearly: null, note: "أو باقة مخصصة بالاتفاق" },
+  { id: "pro", name: "الاحتراف", monthly: 1000, yearly: 10000 },
+  { id: "center", name: "السنتر والمؤسسات", monthly: 0, yearly: null, onRequest: true, note: "السعر بالاتفاق" },
 ];
 
 export const STUDENT_TIERS: PriceTier[] = [
@@ -37,6 +39,13 @@ export function egp(amount: number): string {
   return amount.toLocaleString("en-US");
 }
 
+/** سعر الباقة كما يتكتب على أي شاشة: رقم، أو «بالاتفاق» للباقات اللي سعرها بيتفق عليه. */
+export function tierPriceLabel(tier: PriceTier): string {
+  if (tier.onRequest) return "بالاتفاق";
+  if (tier.monthly === 0) return "مجاناً";
+  return `${egp(tier.monthly)} جنيه / شهر`;
+}
+
 export function tiersFor(kind: PayerKind): PriceTier[] {
   return kind === "teacher" ? TEACHER_TIERS : STUDENT_TIERS;
 }
@@ -53,10 +62,12 @@ export function entryPrice(kind: PayerKind): number {
  */
 export function priceSentence(kind: PayerKind, _trialEndsAt?: string | Date | null): string {
   if (kind === "teacher") {
+    const starter = TEACHER_TIERS.find((tier) => tier.id === "starter");
+    const pro = TEACHER_TIERS.find((tier) => tier.id === "pro");
     return [
-      "باقات المدرس: البداية 350 جنيه في الشهر (أو 3,500 في السنة)،",
-      "الاحتراف 750 جنيه في الشهر (أو 7,500 في السنة)،",
-      "والسنتر والمؤسسات 1,500 جنيه في الشهر أو باقة مخصصة بالاتفاق.",
+      `باقات المدرس: البداية ${egp(starter?.monthly ?? 0)} جنيه في الشهر (أو ${egp(starter?.yearly ?? 0)} في السنة)،`,
+      `الاحتراف ${egp(pro?.monthly ?? 0)} جنيه في الشهر (أو ${egp(pro?.yearly ?? 0)} في السنة)،`,
+      "والسنتر والمؤسسات السعر بالاتفاق.",
       `ولو محتاج أوراق تصحيح زيادة: ${EXTRA_PAPERS.papers} ورقة بـ${EXTRA_PAPERS.price} جنيه.`,
     ].join(" ");
   }

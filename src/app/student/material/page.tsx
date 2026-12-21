@@ -47,7 +47,6 @@ export default async function MaterialPage() {
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
       <header className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-sky-800">موادي</p>
           <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">ارفع مذكرتك وذاكر منها</h1>
           <p className="mt-1 text-sm leading-6 text-ink-soft">
             PDF من المدرس أو من نوتك. لو الملف صور ممسوحة مش واضحة، هنقولك بصراحة بدل ما نطلع ملخصًا غلط.
@@ -55,8 +54,7 @@ export default async function MaterialPage() {
         </div>
         <div className="flex items-center gap-2">
           <StudentBell userId={student.userId} />
-          <StudentSignOut />
-        </div>
+                  </div>
       </header>
 
       <StudentSections variant="bar" />
