@@ -347,13 +347,35 @@ function parseSide(text: string): Linear | null {
  * صحته سليمة. بنقبل نفس القيمة لو اختلفت بأس عشري من مضاعفات الألف بس
  * (ميكرو، ملي، كيلو، ميجا)، وبنرفض أي فرق تاني.
  */
-function nearlyWithPrefix(a: number, b: number): boolean {
-  if (nearly(a, b)) return true;
+function nearlyWithPrefix(a: number, b: number, written = false): boolean {
+  const same = written ? nearlyWritten : nearly;
+  if (same(a, b)) return true;
   if (a === 0 || b === 0) return false;
   for (const power of [1e-9, 1e-6, 1e-3, 1e-2, 1e2, 1e3, 1e6, 1e9]) {
-    if (nearly(a * power, b) || nearly(a / power, b)) return true;
+    if (same(a * power, b) || same(a / power, b)) return true;
   }
   return false;
+}
+
+/**
+ * فرق التقريب المسموح بين قيمة محسوبة وقيمة مكتوبة في الورقة.
+ *
+ * الكتاب بيكتب ظا(هـ) = 8/6 = 1.33، وπ = 3.14، وg = 9.8 — وكلها تقريب مش خطأ،
+ * وكان الفحص بيعتبرها تناقض فيوقف سؤالًا سليمًا (صفحة كاملة فضلت فاضية على
+ * صورة صعبة). النطاق 0.5% بيمرّر التقريب وبيمسك الخطأ الحقيقي (1.83 مقابل
+ * 1.99 فرق 8%).
+ *
+ * الهويات بين أعداد صحيحة (10³ = 1000) بتفضل على المقارنة الدقيقة: 995 مش
+ * تقريب لـ1000، هي رقم غلط. النطاق للكتابة العشرية اللي جاية من الورقة.
+ */
+const ROUNDING_TOLERANCE = 0.005;
+
+function nearlyWritten(a: number, b: number): boolean {
+  if (nearly(a, b)) return true;
+  const bothIntegers = Number.isInteger(a) && Number.isInteger(b);
+  if (bothIntegers) return false;
+  const scale = Math.max(1, Math.abs(a), Math.abs(b));
+  return Math.abs(a - b) <= ROUNDING_TOLERANCE * scale;
 }
 
 function nearly(a: number, b: number): boolean {
@@ -391,7 +413,7 @@ function solveLine(
       const numeric = [...sides].reverse().find((side) => side && !side.varName);
       if (numeric) {
         const known = values.get(head.varName);
-        if (known !== undefined && !nearlyWithPrefix(known, numeric.b) && !allowReassign) {
+        if (known !== undefined && !nearlyWithPrefix(known, numeric.b, true) && !allowReassign) {
           return {
             ok: false,
             note: `«${head.varName}» طلع ${formatNumber(known)} في سطر، و${formatNumber(numeric.b)} في سطر تاني`,
@@ -420,7 +442,7 @@ function solveLine(
       if (!nearly(diff.b, 0)) {
         // طرفين ثابتين: الفرق ممكن يكون الوحدة (ميكرو/ملي) مش حساب غلط.
         const bothConstant = !left.varName && !right.varName;
-        if (!(bothConstant && nearlyWithPrefix(left.b, right.b))) {
+        if (!(bothConstant && nearlyWithPrefix(left.b, right.b, true))) {
           return { ok: false, note: `الحساب مش مظبوط: ${line}` };
         }
       }
@@ -433,7 +455,7 @@ function solveLine(
     const value = -diff.b / diff.a;
     const known = values.get(diff.varName);
 
-    if (known !== undefined && !nearlyWithPrefix(known, value) && !allowReassign) {
+    if (known !== undefined && !nearlyWithPrefix(known, value, true) && !allowReassign) {
       return {
         ok: false,
         note: `«${diff.varName}» طلع ${formatNumber(known)} في سطر، و${formatNumber(value)} في سطر تاني`,
@@ -537,7 +559,7 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
 
   const solvedValues = [...seenValues];
   const missing = answerValues.filter(
-    (value) => !solvedValues.some((solved) => nearlyWithPrefix(solved, value))
+    (value) => !solvedValues.some((solved) => nearlyWithPrefix(solved, value, true))
   );
 
   // سؤال متعدد المطالب: كل رقم في الإجابة لازم يلاقي قيمته في الخطوات، بس
