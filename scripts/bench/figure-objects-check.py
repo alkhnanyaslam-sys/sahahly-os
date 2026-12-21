@@ -29,27 +29,29 @@ def service_key():
             return line.split('=', 1)[1].strip()
     raise SystemExit('SUPABASE_SERVICE_ROLE_KEY not found in %s' % path)
 
-def list_objects(prefix, key):
-    out, offset = set(), 0
+def all_objects():
+    """كل الكائنات في الـbucket، من storage.objects مباشرة.
+
+    النسخة الأولى من الفحص ده كانت بتلف على الـlist API مستوى واحد تحت كل
+    مجلد، فالكائنات اللي على عمق مستويين (raqi-final/2021-1/...) كانت بتظهر
+    «مش موجودة» وطلعت ٣٢ إنذار كاذب. جدول storage.objects هو المصدر الحقيقي
+    ومحتاجش لا عودية ولا ترقيم صفحات.
+    """
+    names = set()
+    offset = 0
     while True:
-        body = json.dumps({'prefix': prefix, 'limit': 1000, 'offset': offset,
-                           'sortBy': {'column': 'name', 'order': 'asc'}}).encode()
-        req = urllib.request.Request(SB + '/storage/v1/object/list/' + BUCKET, data=body,
-            headers={'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
-        items = json.load(urllib.request.urlopen(req, timeout=60))
-        if not items:
+        page = sql("select name from storage.objects where bucket_id = '%s' "
+                   "order by name limit 1000 offset %d" % (BUCKET, offset))
+        if not page:
             break
-        for it in items:
-            if it.get('id') is None:
-                continue
-            out.add((prefix + it['name']) if prefix.endswith('/') else (prefix + it['name']))
+        for row in page:
+            names.add(row['name'])
         offset += 1000
-        if len(items) < 1000:
+        if len(page) < 1000:
             break
-    return out
+    return names
 
 def main():
-    key = service_key()
     rows = []
     offset = 0
     while True:
@@ -74,10 +76,7 @@ def main():
                 got.append(p)
         row_paths[r['id']] = got
 
-    prefixes = sorted({p.split('/')[0] + '/' for p in paths if '/' in p})
-    existing = list_objects('', key)
-    for pref in prefixes:
-        existing |= list_objects(pref, key)
+    existing = all_objects()
 
     missing = sorted(p for p in paths if p not in existing)
     bad_rows = {rid: [p for p in ps if p in missing] for rid, ps in row_paths.items()}
