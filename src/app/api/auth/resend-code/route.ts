@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { allowRequest } from "@/lib/rate-limit";
+import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
 import {
   RESEND_COOLDOWN_MS,
   canResend,
@@ -73,7 +74,13 @@ export async function POST(request: Request) {
 
   try {
     await sendCodeMail(email, code, (user.user_metadata?.name as string) || undefined);
-  } catch {
+  } catch (err) {
+    if (isMailQuotaExhausted(err)) {
+      return Response.json(
+        { error: MAIL_QUOTA_MESSAGE, code: "MAIL_QUOTA_EXHAUSTED" },
+        { status: 503 }
+      );
+    }
     return Response.json(
       { error: "مقدرناش نبعت الكود دلوقتي. جرّب تاني بعد شوية." },
       { status: 502 }

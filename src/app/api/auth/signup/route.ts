@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
 import { firstZodError, signupSchema } from "@/lib/validation";
 import { normalizeEgyptPhone } from "@/lib/utils";
 import {
@@ -105,8 +106,16 @@ export async function POST(request: Request) {
   const code = generateCode();
   try {
     await sendCodeMail(email, code, name);
-  } catch {
+  } catch (err) {
     await admin.auth.admin.deleteUser(created.user.id);
+    // الحسابين خلصوا: رسالة مفهومة بدل ٥٠٠ أو صفحة خطأ. الحساب اتحذف،
+    // فإسلام يقدر يسجل تاني بكرة بنفس البريد.
+    if (isMailQuotaExhausted(err)) {
+      return Response.json(
+        { error: MAIL_QUOTA_MESSAGE, code: "MAIL_QUOTA_EXHAUSTED" },
+        { status: 503 }
+      );
+    }
     return Response.json(
       { error: "مقدرناش نبعت كود التأكيد على البريد ده. جرّب تاني بعد شوية." },
       { status: 502 }
