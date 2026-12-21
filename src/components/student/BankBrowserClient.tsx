@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { toArabicDigits } from "@/lib/utils";
 import { MathText } from "@/lib/latex";
@@ -40,6 +41,13 @@ export default function BankBrowserClient({
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // إعداد الامتحان: نفس محرك «كويز جديد» (POST /api/student/quiz/generate،
+  // source=bank) — مفيش محرك تاني. الوقت بيتحسب على السيرفر من `started_at`.
+  const router = useRouter();
+  const [count, setCount] = useState(10);
+  const [minutes, setMinutes] = useState<number | null>(10);
+  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
+  const [starting, setStarting] = useState(false);
 
   const load = useCallback(
     async (nextSubject: string, nextPage: number) => {
@@ -113,6 +121,35 @@ export default function BankBrowserClient({
     if (hasMore) void load(subject, page + 1);
   }
 
+  async function startExam() {
+    if (!subject || starting) return;
+    setStarting(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/student/quiz/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subject,
+          num_questions: Math.max(3, Math.min(20, Math.min(count, total || count))),
+          time_limit_minutes: minutes,
+          difficulty,
+          source: "bank",
+        }),
+      });
+      const body = (await response.json().catch(() => null)) as { error?: string; session_id?: string } | null;
+      if (!response.ok || !body?.session_id) {
+        setError(body?.error ?? "مقدرناش نجهّز الامتحان دلوقتي.");
+        return;
+      }
+      router.push(`/student/quiz/${body.session_id}`);
+    } catch {
+      setError("مفيش اتصال. جرّب تاني.");
+    } finally {
+      setStarting(false);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="rounded-panel border border-line bg-surface p-4">
@@ -135,6 +172,59 @@ export default function BankBrowserClient({
           <span className="text-caption text-ink-muted">
             {toArabicDigits(total)} سؤال متاح في المادة دي
           </span>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-4">
+          <label className="text-sm font-bold text-ink">
+            عدد الأسئلة
+            <input
+              type="number"
+              min={3}
+              max={Math.min(20, Math.max(3, total))}
+              value={count}
+              onChange={(event) => setCount(Number(event.target.value) || 10)}
+              className="mt-1 w-full rounded-control border border-line bg-white px-3 py-2 text-sm font-bold text-ink"
+            />
+            <span className="mt-1 block text-caption font-normal text-ink-muted">
+              المتاح: {toArabicDigits(Math.min(20, total))}
+            </span>
+          </label>
+          <label className="text-sm font-bold text-ink">
+            الوقت
+            <select
+              value={minutes === null ? "none" : String(minutes)}
+              onChange={(event) => setMinutes(event.target.value === "none" ? null : Number(event.target.value))}
+              className="mt-1 w-full rounded-control border border-line bg-white px-3 py-2 text-sm font-bold text-ink"
+            >
+              <option value="none">من غير وقت</option>
+              <option value="5">٥ دقايق</option>
+              <option value="10">١٠ دقايق</option>
+              <option value="15">١٥ دقيقة</option>
+              <option value="20">٢٠ دقيقة</option>
+            </select>
+          </label>
+          <label className="text-sm font-bold text-ink">
+            المستوى
+            <select
+              value={difficulty}
+              onChange={(event) => setDifficulty(event.target.value as "easy" | "medium" | "hard")}
+              className="mt-1 w-full rounded-control border border-line bg-white px-3 py-2 text-sm font-bold text-ink"
+            >
+              <option value="easy">سهل</option>
+              <option value="medium">متوسط</option>
+              <option value="hard">صعب</option>
+            </select>
+          </label>
+          <div className="flex items-end">
+            <button
+              type="button"
+              onClick={startExam}
+              disabled={starting || !subject}
+              className="w-full rounded-control bg-sky-600 px-4 py-2 text-sm font-bold text-white hover:bg-sky-700 disabled:opacity-60"
+            >
+              {starting ? "بنجهّز…" : "ابدأ امتحان"}
+            </button>
+          </div>
         </div>
       </div>
 
