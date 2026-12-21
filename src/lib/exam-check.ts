@@ -31,9 +31,35 @@ export interface QuestionCheck {
   note: string;
   /** القيم اللي الخطوات وصلت لها. */
   solved: Record<string, number>;
+  /**
+   * أثر: السؤال عدّى بأي مسار. لما حد يشتكي من سؤال مطبوع، ده اللي بيرجّعك
+   * للصف بدل ما تخمّن. بيتحفظ مع السؤال في verification_note وبيتكتب في
+   * exam_check_log. مش نص بيظهر للمدرس.
+   */
+  trace?: string;
 }
 
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+/**
+ * كلمات الاتجاه في الإجابة، وإشارتها في الخطوات.
+ *
+ * الكتاب بيكتب الاتجاه بالكلام: «20 مترًا غربًا» يعني -20 لو الشرق موجب.
+ * من غير الجدول ده، سؤال الإزاحة الصح كان بيتقرا تناقض: الخطوات بتوصل لـ -20
+ * والإجابة بتقول 20، فيتحجب. القاعدة مش «اتجاهل الإشارة» — بنقرا الكلمة
+ * ونحوّلها، ولو إشارتها مش إشارة اللي الخطوات وصلتله يبقى تناقض فعلاً.
+ * ورقم مالوش كلمة اتجاه قريبة منه: الإشارة إلزامية زي ما كانت.
+ */
+const DIRECTION_SIGNS: Array<[string, 1 | -1]> = [
+  ["شمال", 1],
+  ["يمين", 1],
+  ["فوق", 1],
+  ["شرق", 1],
+  ["جنوب", -1],
+  ["غرب", -1],
+  ["يسار", -1],
+  ["تحت", -1],
+];
 
 /** وحدات القياس اللي بتتكتب في الخطوات، بتتشال قبل الحساب. */
 const UNIT_PATTERNS: RegExp[] = [
@@ -416,8 +442,14 @@ function solveLine(
    * اتغيّرت في مطلوب تاني، ده مش تناقض. من غير ده، الفحص بيستبعد سؤالًا
    * صحيحًا زي «سعة المكثف (1) ... (2) ...» لأن 1.53 و2.65 هما الإجابتين.
    */
-  allowReassign = false
-): { ok: boolean; note?: string; parsed?: boolean } {
+  allowReassign = false,
+  /**
+   * القيم اللي الخطوات وصلتلها من غير متغير. «المسافة المقطوعة = 50 + 30»
+   * طرفها الشمال كلام عربي، فالسطر كله كان بيتشال والنتيجة (80) تضيع، والسؤال
+   * يتحوّل للموديل بدل ما الفحص يحسبه.
+   */
+  reached?: Set<number>
+): { ok: boolean; note?: string; parsed?: boolean; constant?: boolean } {
   const parts = line
     .split("=")
     .map((part) => part.trim())
@@ -450,11 +482,20 @@ function solveLine(
   }
 
   let solvedAny = false;
+  let recordedConstant = false;
 
   for (let index = 0; index + 1 < sides.length; index += 1) {
     const left = sides[index];
     const right = sides[index + 1];
-    if (!left || !right) continue;
+    if (!left || !right) {
+      // طرف فيه كلام مش تعبير: التاني لو ثابت، قيمته اتوصلت لها فعلاً.
+      const constant = left && !left.varName ? left : right && !right.varName ? right : null;
+      if (constant) {
+        reached?.add(constant.b);
+        recordedConstant = true;
+      }
+      continue;
+    }
     if (left.varName && right.varName && left.varName !== right.varName) continue;
     // نفس المتغير على الطرفين = متطابقة، مش تعريف. حلّها بيدي قيمة وهمية.
     if (left.varName && right.varName && left.varName === right.varName) continue;
@@ -470,6 +511,8 @@ function solveLine(
           return { ok: false, note: `الحساب مش مظبوط: ${line}` };
         }
       }
+      reached?.add(left.b);
+      recordedConstant = true;
       solvedAny = true;
       continue;
     }
@@ -505,7 +548,12 @@ function solveLine(
     }
   }
 
-  return { ok: true, note: solvedAny ? "solved" : undefined, parsed };
+  return {
+    ok: true,
+    note: solvedAny || recordedConstant ? "solved" : undefined,
+    parsed,
+    ...(recordedConstant ? { constant: true } : {}),
+  };
 }
 
 function formatNumber(value: number): string {
@@ -513,10 +561,43 @@ function formatNumber(value: number): string {
   return String(rounded);
 }
 
-function numbersIn(text: string): number[] {
+function numberMatchesIn(text: string): Array<{ value: number; index: number }> {
   const normalized = text.replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)));
-  const matches = normalized.match(/-?\d+(?:\.\d+)?/g) ?? [];
-  return matches.map(Number).filter((value) => Number.isFinite(value));
+  const found: Array<{ value: number; index: number }> = [];
+  const pattern = /-?\d+(?:\.\d+)?/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(normalized)) !== null) {
+    const value = Number(match[0]);
+    if (Number.isFinite(value)) found.push({ value, index: match.index });
+  }
+  return found;
+}
+
+function numbersIn(text: string): number[] {
+  return numberMatchesIn(text).map((entry) => entry.value);
+}
+
+/**
+ * إشارة أقرب كلمة اتجاه لرقم في الإجابة. الرقم بيلاقي كلمته بعد ما يتكتب
+ * («20 مترًا غربًا»)، ولو مفيش كلمة بعده في 40 حرف بنبص اللي قبله.
+ */
+function directionSignNear(text: string, index: number): 1 | -1 | null {
+  const after = text.slice(index, index + 40);
+  let best: { distance: number; sign: 1 | -1 } | null = null;
+  for (const [word, sign] of DIRECTION_SIGNS) {
+    const at = after.indexOf(word);
+    if (at >= 0 && (!best || at < best.distance)) best = { distance: at, sign };
+  }
+  if (best) return best.sign;
+
+  const before = text.slice(Math.max(0, index - 40), index);
+  for (const [word, sign] of DIRECTION_SIGNS) {
+    const at = before.lastIndexOf(word);
+    if (at >= 0 && (!best || before.length - at < best.distance)) {
+      best = { distance: before.length - at, sign };
+    }
+  }
+  return best ? best.sign : null;
 }
 
 export interface QuestionLike {
@@ -541,6 +622,7 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
     /\(\s*[1١]\s*\)/.test(question.text) && /\(\s*[2٢]\s*\)/.test(question.text);
 
   const values = new Map<string, number>();
+  const reached = new Set<number>();
   const lines = question.solution_steps
     // الموديل ساعات بيجمع كل الخطوات في سطر واحد مفصولة بنقطة.
     .split(/\r?\n|\.\s+/)
@@ -549,29 +631,34 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
 
   let parsedAny = false;
   let unparsedLines = 0;
+  let recordedConstantLines = 0;
 
   // كل قيمة وصلتلها الخطوات، مش آخر قيمة بس: في سؤال متعدد المطالب القيمة
   // بتتغيّر من مطلوب لمطلوب، والاتنين إجابات صح.
   const seenValues = new Set<number>();
 
   for (const line of lines) {
-    const result = solveLine(line, values, multiPart);
+    const result = solveLine(line, values, multiPart, reached);
     if (!result.ok) {
       return { status: "mismatch", note: result.note ?? "", solved: toObject(values) };
     }
     if (result.note === "solved") parsedAny = true;
     if (result.parsed === false) unparsedLines += 1;
+    if (result.constant) recordedConstantLines += 1;
     for (const value of values.values()) seenValues.add(value);
   }
+  for (const value of reached) seenValues.add(value);
 
   // أرقام المطالب نفسها — «(1)» و«(2)» — مش إجابات، فبتتشال قبل المقارنة.
-  const answerValues = numbersIn(question.answer.replace(/\(\s*[0-9٠-٩]+\s*\)/g, " "));
+  const answerText = question.answer.replace(/\(\s*[0-9٠-٩]+\s*\)/g, (mark) => " ".repeat(mark.length));
+  const answerNumbers = numberMatchesIn(answerText);
+  const answerValues = answerNumbers.map((entry) => entry.value);
   if (answerValues.length === 0) {
     // الإجابة نفسها نص/شرح: مفيش رقم يتقارن، فالسؤال شرح مش سؤال غلط.
     return { status: "conceptual", note: "", solved: toObject(values) };
   }
 
-  if (values.size === 0) {
+  if (values.size === 0 && reached.size === 0) {
     // الفحص الحسابي وقف: الإجابة فيها أرقام والخطوات مطلعتش قيمة تتقارن.
     // ده مش سبب يتطبع بيه «من غير فحص» — الطالب بيقراها «المنصة شافت السؤال
     // وماعرفتش تحكم عليه»، والحقيقة إن المسار الحسابي هو اللي مقدرش. فالسؤال
@@ -584,9 +671,46 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
   }
 
   const solvedValues = [...seenValues];
-  const missing = answerValues.filter(
-    (value) => !solvedValues.some((solved) => nearlyWithPrefix(solved, value, true))
-  );
+
+  // رقم في الإجابة مالوش قيمة مطابقة. لو جنبه كلمة اتجاه ومقداره موجود
+  // والإشارة مخالفة، ده تناقض مؤكد مش سطر مش مقروء: «20 مترًا شرقًا» مقابل
+  // -20 معناها الاتجاه نفسه غلط، والسؤال يتحجب بدل ما يروح للموديل.
+  const contradictions: Array<{ value: number; sign: 1 | -1 }> = [];
+  const byDirection: number[] = [];
+  const missing = answerNumbers
+    .filter(({ value, index }) => {
+      if (solvedValues.some((solved) => nearlyWithPrefix(solved, value, true))) return false;
+      const sign = directionSignNear(answerText, index);
+      if (sign === null) return true;
+      const magnitudeMatch = solvedValues.some((solved) =>
+        nearlyWithPrefix(Math.abs(solved), Math.abs(value), true)
+      );
+      if (magnitudeMatch) {
+        // المقدار موجود: القاعدة بتحكم على الكلمة، مش بتتجاهل الإشارة.
+        const agrees = solvedValues.some(
+          (solved) =>
+            nearlyWithPrefix(Math.abs(solved), Math.abs(value), true) && Math.sign(solved) === sign
+        );
+        if (!agrees) contradictions.push({ value, sign });
+        else byDirection.push(value);
+        return false;
+      }
+      return true;
+    })
+    .map((entry) => entry.value);
+
+  if (contradictions.length > 0) {
+    const words = contradictions
+      .map((item) => `${formatNumber(item.value)} ${item.sign > 0 ? "(موجب)" : "(سالب)"}`)
+      .join(" و");
+    return {
+      status: "mismatch",
+      note: `الاتجاه في الإجابة يخالف إشارة الحل: ${words}، والخطوات وصلت لـ ${solvedValues
+        .map(formatNumber)
+        .join(" و")}`,
+      solved: toObject(values),
+    };
+  }
 
   // سؤال متعدد المطالب: كل رقم في الإجابة لازم يلاقي قيمته في الخطوات، بس
   // مش لازم كلهم يكونوا متساويين. الترتيب مش مضمون فبنقارن كمجموعة.
@@ -620,7 +744,18 @@ export function checkQuestion(question: QuestionLike): QuestionCheck {
     };
   }
 
-  return { status: "ok", note: "", solved: toObject(values) };
+  const traceParts: string[] = [];
+  if (byDirection.length > 0) traceParts.push(`اتطبع بقاعدة كلمة الاتجاه (${byDirection.map(formatNumber).join(" و")})`);
+  if (recordedConstantLines > 0) traceParts.push("سطر عربي في خطوات الحل");
+  // السؤال اللي البوابة بتقول عليه ok بيطبع من غير ما الفاحص المستقل يبص له،
+  // فلازم ده يبقى مكتوب في الأثر مش مفهوم ضمنًا.
+  traceParts.push("مفيش فاحص مستقل");
+  return {
+    status: "ok",
+    note: "",
+    solved: toObject(values),
+    ...(traceParts.length > 0 ? { trace: traceParts.join(" · ") } : {}),
+  };
 }
 
 function toObject(values: Map<string, number>): Record<string, number> {

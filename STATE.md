@@ -10,6 +10,22 @@
 - The truncated-response repair was exercised on a synthetic slice (72% of a valid payload, cut at a friendly boundary), **not** on a real model reply cut inside a string or a key.
 - The upload type sniffer was checked against real JPEG, PNG and PDF bytes, but **PNG and WebP never went through the model**, and the HEIC refusal was checked with a synthetic header, not an iPhone photo.
 
+## The arithmetic gate drops a labelled line, and that is why two questions were held (21 Dec, 18:25)
+
+**The parser reads `-50 - (-30)` correctly.** The earlier note that blamed the parenthesised negative was wrong; measured offline with `checkQuestion` on the exact text from input 01.
+
+**Two real causes, both in `src/lib/exam-check.ts`:**
+1. A solution line written the way Arabic textbooks write it - «المسافة المقطوعة = 50 + 30» - has Arabic prose on the left. The left side does not tokenize, the whole pair is skipped, and a result with no variable (`80`) is never recorded as a value the steps reached. `values` stays empty, the gate returns `conceptual` with "الفحص الحسابي مقدرش يقرأ أرقام السؤال", and the question goes to the independent verifier. Measured: the same question with the label stripped is computed immediately.
+2. Strip the label and the question still does not pass: the answer says «20 مترًا في اتجاه الغرب» while the steps reach `-20`, so the gate reports a contradiction. Fixing the reading alone would move the question from "held because the model was silent" to "held for an arithmetic contradiction" - still not printed.
+
+**Decided by the owner and implemented in `fix/direction-words` (`5a5d762`).** The direction word becomes a sign (شمال/يمين/فوق/شرق positive, جنوب/غرب/يسار/تحت negative) and the magnitude is accepted only when that sign matches what the steps reached. A direction word whose sign disagrees is held as a contradiction; a number with no direction word nearby still needs an exact match, so a flipped sign is never waved through. Two fixes, not one: a line whose left side is prose now records its constant result, and the sign is read from the word.
+
+**Measured on the 45 questions saved from the six photo runs:** 9 go from "handed to the model" to computed by the gate, 0 change to held, 0 previously verified question changes. Of the 9, three are input 01's displacement questions - the ones held when the model went silent; the other six already agreed in sign and moved because of the constant fix. End to end offline on the input-01 payload: 3 of 3 printable, the independent verifier is not called at all. `scripts/bench/direction-cases.ts` covers the seven direction cases, four of which must not pass; `direction-end-to-end.ts` covers the whole path. `rounding-cases`, `no-verdict-cases`, `tsc` and `next build` all pass.
+
+**Every question that prints this way carries a trail (`640b5cc`).** `verification_note` says which route it took - «اتطبع بقاعدة كلمة الاتجاه (20) · سطر عربي في خطوات الحل · مفيش فاحص مستقل» - stored on the question (not shown to the teacher) and written into `exam_check_log.note`. A complaint about a printed question points at its route instead of being guessed at.
+
+**What a reader of this should know:** `ok` from the gate means the numbers agree, and such a question prints without the independent verifier looking at it. That is the gate's existing design, but nine more questions now take that path, so a question with consistent arithmetic and a wrong stem can print. All of it is offline - no real-model run after the change, because the free-tier quota is spent until about 10:05 on 22 Dec. The remaining 36 questions behave exactly as before.
+
 ## Phone-photo input: six real photos, five defects, and what is still open (21 Dec, 15:50)
 
 **Every question generator was run on phone photos of real book pages, not clean PDF renders.** Six inputs built from the Ministry of Education physics book (Secondary 1, 200 dpi render, then perspective tilt, cast shadow, uneven light, sensor grain, blur, downscale and JPEG 40-62): a content page, an exercise page, a hard-condition page, the same page with blue handwriting across the print, a ministry paper typeset in Amiri, and a 900px q30 worst case. Inputs and per-run JSON are under `/downloads/testcorpus/`.
