@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, PenLine, PlayCircle, RotateCcw, Sunrise, Tent, Wallet } from "lucide-react";
+import { FileText, Library, PenLine, PlayCircle, RotateCcw, Sunrise, Tent, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import StudentBack from "@/components/student/StudentBack";
 import StudentSignOut from "@/components/student/StudentSignOut";
@@ -42,6 +42,8 @@ export const STUDENT_SECTIONS = [
     color: SECTION_PALETTE.emerald },
   { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", art: "/brand/sections/quiz.svg", hint: "إجابة مكتوبة", icon: PenLine,
     color: SECTION_PALETTE.amber },
+  { href: "/student/bank", label: "بنك الأسئلة", art: "/brand/sections/quiz.svg", hint: "حلّ سؤال ورا سؤال", icon: Library,
+    color: SECTION_PALETTE.cyan },
 ] as const;
 
 /** الأقسام اللي بتظهر كصناديق في الشبكة (المكتبة شريط بس). */

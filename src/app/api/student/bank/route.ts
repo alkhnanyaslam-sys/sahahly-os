@@ -1,0 +1,200 @@
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/server";
+import { getStudentContext } from "@/lib/student-auth";
+import { canReadBooks } from "@/lib/books-gate";
+import { hiddenSourceBooks, inList } from "@/lib/source-books";
+import {
+  MINISTRY_SOURCE_BOOK,
+  PRINTABLE_ANSWER_STATUSES,
+  printableCountsBySubject,
+} from "@/lib/student-track";
+import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
+
+export const runtime = "nodejs";
+
+/**
+ * «بنك الأسئلة» للطالب — تصفّح بنفسه بدل ما يستنى ورقة.
+ *
+ * القاعدة اللي بتحكم الملف ده: **نفس شروط البوابة بالحرف**. أي صف مش ظاهر
+ * للطالب في الكويز مش بيظهر هنا. الشرط مش مكتوب هنا — بيتنفّذ بـ`isPrintable`
+ * ونفس سلسلة الفلاتر اللي في `printableCountsBySubject`، عشان مايبقاش فيه
+ * استعلام تاني بيفتح باب ورا الحجب.
+ *
+ * ومفيش إجابة في الرد: `GET` بيرجّع السؤال واختياراته بس. الكشف في `POST`
+ * بعد ما الطالب يختار — نفس قاعدة شاشة الوزارة.
+ */
+
+const listSchema = z.object({
+  subject: z.string().trim().min(2).max(100),
+  page: z.coerce.number().int().min(0).max(2000).default(0),
+});
+
+const PAGE_SIZE = 20;
+
+const revealSchema = z.object({
+  question_id: z.string().uuid(),
+  choice_index: z.number().int().min(0).max(9),
+});
+
+interface Row {
+  id: string;
+  subject: string | null;
+  language: string | null;
+  question: string;
+  options: unknown;
+  options_latex: unknown;
+  figures: unknown;
+  has_figure: boolean | null;
+  needs_figure: boolean | null;
+  answer_status: string;
+  model_answer: string | null;
+  parts: unknown;
+  answer_confirmed: boolean | null;
+  row_state: string | null;
+  correct_index: number | null;
+  preferred: boolean | null;
+  passage_id: string | null;
+  source_book: string | null;
+}
+
+function stringsOf(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string");
+}
+
+/**
+ * نفس الفلتر اللي الكويز بيسأله قبل `isPrintable`: صف بأجزاء أو مفتاح مش رقمي
+ * أو أقل من اختيارين مش سؤال اختيار من متعدد، ومكانه مش هنا.
+ */
+function quizShaped(row: Row): boolean {
+  const options = stringsOf(row.options);
+  return (
+    options.length >= 2 &&
+    typeof row.correct_index === "number" &&
+    !(Array.isArray(row.parts) && row.parts.length > 0)
+  );
+}
+
+async function bankRows(subject: string): Promise<Row[]> {
+  const admin = createAdminClient();
+  const gateOpen = canReadBooks(await callerEmail());
+  const hidden = await hiddenSourceBooks(admin);
+
+  let query = admin
+    .from("question_bank")
+    .select(
+      "id, subject, language, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book"
+    )
+    .eq("subject", subject)
+    .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
+    .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
+    .or("model_answer.not.is.null,parts.not.is.null")
+    .eq("figure_quarantined", false)
+    .not("key_multi", "is", true)
+    .or("preferred.is.null,preferred.eq.true")
+    .or(
+      hidden.length > 0
+        ? `source_book.is.null,source_book.not.in.${inList(hidden)}`
+        : "source_book.not.is.null,source_book.is.null"
+    );
+
+  // نفس بوابة الكتب اللي الكويز بيسألها: الافتراضي مقفول، والغياب مش فتح.
+  if (!gateOpen) query = query.like("source_book", `${MINISTRY_SOURCE_BOOK}%`);
+
+  // ترتيب ثابت قبل الصفحات، زي عدّاد البوابة بالحرف — من غيره الصفوف تتكرر.
+  const { data, error } = await query.order("id", { ascending: true }).limit(4000);
+  if (error || !data) return [];
+  return (data as unknown as Row[]).filter((row) => quizShaped(row) && isPrintable(row as unknown as BankQuestion, true).ok);
+}
+
+async function callerEmail(): Promise<string | null> {
+  try {
+    const context = await getStudentContext();
+    return context?.email ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const parsed = listSchema.safeParse({
+    subject: url.searchParams.get("subject") ?? "",
+    page: url.searchParams.get("page") ?? 0,
+  });
+  if (!parsed.success) return Response.json({ error: "اختار مادة الأول." }, { status: 400 });
+
+  const rows = await bankRows(parsed.data.subject);
+  const start = parsed.data.page * PAGE_SIZE;
+  const pageRows = rows.slice(start, start + PAGE_SIZE);
+
+  // الشكل جزء من السؤال: مساراته بتتوقّع هنا زي باقي شاشات الطالب.
+  const admin = createAdminClient();
+  const paths = new Set<string>();
+  for (const row of pageRows) {
+    for (const figure of Array.isArray(row.figures) ? (row.figures as { path?: string }[]) : []) {
+      if (figure?.path) paths.add(figure.path);
+    }
+  }
+  const signed = new Map<string, string>();
+  if (paths.size > 0) {
+    const { data: urls } = await admin.storage.from("question-figures").createSignedUrls([...paths], 3600);
+    const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}/storage/v1`;
+    for (const item of urls ?? []) {
+      const raw = (item as { signedURL?: string; signedUrl?: string }).signedURL ?? item.signedUrl;
+      if (item.path && raw) signed.set(item.path, raw.startsWith("http") ? raw : `${base}${raw}`);
+    }
+  }
+
+  return Response.json({
+    subject: parsed.data.subject,
+    // العدد الكلي من عدّاد البوابة نفسه، مش من طول الصفحة.
+    total: rows.length,
+    page: parsed.data.page,
+    page_size: PAGE_SIZE,
+    has_more: start + PAGE_SIZE < rows.length,
+    questions: pageRows.map((row) => ({
+      id: row.id,
+      question: row.question,
+      options: stringsOf(row.options),
+      options_latex: stringsOf(row.options_latex),
+      figures: (Array.isArray(row.figures) ? (row.figures as { path?: string }[]) : [])
+        .map((figure) => (figure?.path ? signed.get(figure.path) ?? null : null))
+        .filter((value): value is string => Boolean(value))
+        .map((value) => ({ url: value })),
+    })),
+  });
+}
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "الطلب مش مظبوط." }, { status: 400 });
+  }
+  const parsed = revealSchema.safeParse(body);
+  if (!parsed.success) return Response.json({ error: "الطلب مش مظبوط." }, { status: 400 });
+
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("question_bank")
+    .select(
+      "id, subject, language, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book, explanation"
+    )
+    .eq("id", parsed.data.question_id)
+    .maybeSingle();
+
+  const row = data as unknown as (Row & { explanation: string | null }) | null;
+  // الكشف ممنوع على صف مش من البوابة: لو مش ظاهر للطالب، إجابته مش من حقه.
+  if (!row || !quizShaped(row) || !isPrintable(row as unknown as BankQuestion, true).ok) {
+    return Response.json({ error: "السؤال ده مش متاح." }, { status: 404 });
+  }
+
+  return Response.json({
+    id: row.id,
+    chosen_index: parsed.data.choice_index,
+    correct_index: row.correct_index,
+    explanation: row.explanation ?? null,
+  });
+}
