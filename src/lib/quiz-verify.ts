@@ -155,7 +155,15 @@ const solutionJsonSchema = {
   required: ["solutions"],
 } as const;
 
-async function solveIndependently(
+/**
+ * حجم دفعة الحلّ. الدفعة الواحدة اللي تفشل بتسقط أسئلتها هي بس، مش الكويز كله:
+ * كويز 10 أسئلة كان بيتحل في نداء واحد، ونداء واحد يفشل (شبكة، حصة، رد مش
+ * مفهوم) كان بيضيّع الكويز كله برسالة واحدة. دلوقتي الفشل محصور في دفعته.
+ */
+const SOLVER_BATCH = 8;
+
+/** محاولة واحدة على دفعة أسئلة. بترمي لو النداء نفسه فشل. */
+async function solveBatch(
   items: { id: number; question: string; options: string[] }[]
 ): Promise<Map<number, number>> {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -201,6 +209,39 @@ async function solveIndependently(
   const parsed = solutionSchema.safeParse(JSON.parse(text));
   if (!parsed.success) throw new Error("صيغة حل النموذج غير مفهومة.");
   return new Map(parsed.data.solutions.map((s) => [s.id, s.index]));
+}
+
+/**
+ * يحلّ الأسئلة في دفعات صغيرة. دفعة تفشل بعد محاولتين بتسقط أسئلتها هي بس
+ * (وترجع «تعذر حل السؤال»)، والباقي بيكمل.
+ *
+ * الضمانة الأصلية باقية: مفيش سؤال بيتعرض من غير ما مفتاحه يتحقق. اللي اتغيّر
+ * إن نداء واحد فاشل مابقاش يضيّع الكويز كله — كان نداء واحد لكل الأسئلة،
+ * فأي عطل فيه كان بيرجّع 502 للطالب بدل كويز فيه سؤال واحد مش متحقق.
+ */
+async function solveIndependently(
+  items: { id: number; question: string; options: string[] }[]
+): Promise<Map<number, number>> {
+  const solved = new Map<number, number>();
+  for (let start = 0; start < items.length; start += SOLVER_BATCH) {
+    const chunk = items.slice(start, start + SOLVER_BATCH);
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const part = await solveBatch(chunk);
+        part.forEach((index, id) => solved.set(id, index));
+        lastError = null;
+        break;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (lastError) {
+      const message = lastError instanceof Error ? lastError.message : String(lastError);
+      console.warn(`[quiz-verify] دفعة من ${chunk.length} سؤال ما اتحلّتش: ${message.slice(0, 160)}`);
+    }
+  }
+  return solved;
 }
 
 export interface VerificationResult<T extends VerifiableQuestion> {
