@@ -75,6 +75,9 @@ interface AnswerKeyItem {
    * زي ما هي - الغياب مش دليل، فبيتعامل معاها بقاعدة الحالة القديمة.
    */
   source_book?: string | null;
+  /** الصف اللي السؤال جاي منه، عشان الشرح الناقص في مفتاح قديم يتقرا من البنك. */
+  bank_row_id?: string | null;
+  explanation_source?: string | null;
 }
 
 function sameOrigin(request: Request): boolean {
@@ -300,6 +303,39 @@ export async function POST(
   const optionsById = new Map(
     ((session.questions ?? []) as PublicQuestion[]).map((question) => [question.id, question.options ?? []])
   );
+  // الشرح ممكن يكون ناقص في مفتاح اتولد قبل ما الصف ياخد شرح، أو في سؤال
+  // مولّد من غير شرح. بنقراه من البنك وقت المراجعة بدل ما الطالب يشوف إجابة
+  // من غير سبب. الصف اللي لسه من غير شرح بيفضل من غير شرح: مفيش صندوق فاضي
+  // ولا بديل. الشرح مادة دراسية تحت الإجابة، مش عنوان.
+  const missingExplanation = key
+    .filter((item) => !(item.explanation ?? "").trim() && item.bank_row_id)
+    .map((item) => item.bank_row_id as string);
+  const explanationFromBank = new Map<string, { text: string; source: string | null }>();
+  if (missingExplanation.length > 0) {
+    const { data: bankData } = await admin
+      .from("question_bank")
+      .select("id, explanation, explanation_source")
+      .in("id", missingExplanation);
+    const bankRows = (bankData ?? []) as Array<{
+      id: string;
+      explanation: string | null;
+      explanation_source: string | null;
+    }>;
+    for (const row of bankRows) {
+      const text = String(row.explanation ?? "").trim();
+      if (text) {
+        explanationFromBank.set(String(row.id), {
+          text,
+          source: (row.explanation_source as string | null) ?? null,
+        });
+      }
+    }
+  }
+  const explanationFor = (item: AnswerKeyItem): { text: string; source: string | null } => {
+    const stored = (item.explanation ?? "").trim();
+    if (stored) return { text: stored, source: item.explanation_source ?? null };
+    return explanationFromBank.get(item.bank_row_id ?? "") ?? { text: "", source: null };
+  };
   const review = key.map((item) => {
     const chosen = answers[String(item.id)];
     const isMcq = (item.format ?? "mcq") === "mcq";
@@ -320,7 +356,8 @@ export async function POST(
       written: typeof chosen === "string" ? chosen : null,
       correct_index: resolved.index,
       is_correct: isMcq ? correct : null,
-      explanation: item.explanation,
+      explanation: explanationFor(item).text,
+      explanation_source: explanationFor(item).source,
       model_answer: item.model_answer ?? "",
       scoring_points: item.scoring_points ?? [],
       answer_status: item.answer_status ?? null,
@@ -369,7 +406,7 @@ export async function POST(
           question,
           options: q?.options ?? [],
           correct_index: item.correct_index,
-          explanation: item.explanation ?? "",
+          explanation: explanationFor(item).text,
           // نسجّل اللي الطالب شافه وقتها، مش اللي السؤال بقى عليه بعدين.
           answer_status: item.answer_status ?? null,
           question_hash: createHash("sha256").update(question).digest("hex"),

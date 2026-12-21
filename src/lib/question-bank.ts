@@ -25,6 +25,8 @@ export interface BankQuestion {
   model_answer: string | null;
   scoring_points: number[];
   explanation: string | null;
+  /** من كتب الشرح: printed_explanation من الكتاب، ai_explanation من عندنا. */
+  explanation_source?: string | null;
 }
 
 interface QuizQuestionLike {

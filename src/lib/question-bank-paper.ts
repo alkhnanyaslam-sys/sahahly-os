@@ -31,6 +31,8 @@ export interface BankQuestion {
   correct_index: number | null;
   model_answer: string | null;
   explanation: string | null;
+  /** من كتب الشرح: printed_explanation من الكتاب، ai_explanation من عندنا. */
+  explanation_source?: string | null;
   marks: number | null;
   has_figure: boolean;
   /** العلامة اللي بتقول إن السؤال محتاج رسم - وهي الحكم في isPrintable. */

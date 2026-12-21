@@ -41,6 +41,8 @@ interface ReviewItem {
   correct_index: number | null;
   is_correct: boolean | null;
   explanation: string;
+  /** من كتب الشرح: الكتاب ولا المنصة. بيوصل من المفتاح. */
+  explanation_source?: string | null;
   model_answer?: string;
   scoring_points?: string[];
   answer_status?: string | null;
@@ -500,6 +502,14 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                     >
                       <span className="font-bold">{LETTERS[oi]}.</span>{" "}
                       <span className={bidi(opt).align} dir={bidi(opt).dir}>{opt}</span>
+                      {/* اللون لوحده مش كفاية: مابيتقراش للي مابيفرّقش بين
+                          الأحمر والأخضر، ومابيتطبعش خالص. الكلمة جنب الاختيار
+                          بتقول نفس الحاجة من غير لون. */}
+                      {oi === r.correct_index ? (
+                        <span className="ms-2 whitespace-nowrap text-xs font-bold">(الإجابة الصحيحة)</span>
+                      ) : oi === r.chosen ? (
+                        <span className="ms-2 whitespace-nowrap text-xs font-bold">(إجابتك)</span>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -518,10 +528,19 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                   <p className="mt-2 text-xs font-semibold text-warning-700">ما جاوبتش على السؤال ده.</p>
                 ) : null}
                 {r.explanation ? (
-                  <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-ink-soft">
+                  <div className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-ink-soft">
                     <strong className="text-sky-700">الشرح: </strong>
-                    {isolateNotation(r.explanation)}
-                  </p>
+                    <span>{isolateNotation(r.explanation)}</span>
+                    {/* الطالب لازم يعرف الشرح ده كلام الكتاب ولا كلامنا. الفرق
+                        مش تفصيلة: الكتاب حجة، وإحنا بنشرح. */}
+                    <p className="mt-1 text-xs text-ink-muted">
+                      {r.explanation_source === "printed_explanation"
+                        ? "شرح الكتاب"
+                        : r.explanation_source === "ai_explanation"
+                          ? "شرح من إعداد المنصة"
+                          : null}
+                    </p>
+                  </div>
                 ) : null}
               </motion.li>
             );

@@ -260,7 +260,7 @@ def main():
     for start in range(0, len(ids), 500):
         chunk = ids[start:start + 500]
         for hit in sql(
-            "select bank_row_id, model_answer, figures, explanation from question_bank where bank_row_id in (%s)"
+            "select bank_row_id, model_answer, figures, explanation, question from question_bank where bank_row_id in (%s)"
             % ",".join(esc(i) for i in chunk)
         ):
             existing[hit["bank_row_id"]] = hit
@@ -324,8 +324,13 @@ def main():
             columns = ("explanation", "explanation_source", "explanation_page", "answer_note", "answer_bullets_ar")
             guard = "explanation is null"
         elif mode == "explanation-replace":
-            columns = ("explanation", "explanation_source", "explanation_page", "answer_note", "answer_bullets_ar")
+            columns = ["explanation", "explanation_source", "explanation_page", "answer_note", "answer_bullets_ar"]
             guard = "explanation is not distinct from %s" % esc((current.get("explanation") or "").strip())
+            # نص السؤال كمان بيتصلح في نفس التحديث لما المُنتِج يبعته مصحّح،
+            # والحارس بيغطي النص القديم كمان مش الشرح بس.
+            if (values.get("question") or "").strip() != (current.get("question") or "").strip():
+                columns += ["question", "question_hash"]
+                guard += " and question is not distinct from %s" % esc(current.get("question"))
         elif mode == "figures":
             columns = ("figures", "needs_figure")
             guard = "figures is null"

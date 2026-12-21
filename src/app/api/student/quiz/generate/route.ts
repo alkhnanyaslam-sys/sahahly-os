@@ -307,6 +307,9 @@ export async function POST(request: Request) {
       format: row.format ?? "mcq",
       correct_index: row.correct_index,
       explanation: row.explanation ?? "",
+      // من كتب الشرح: الكتاب نفسه ولا احنا كتبناه. الواجهة بتعرض الفرق للطالب
+      // (قرار المالك)، فالعمود لازم يسافر مع المفتاح مش يتقري وقت العرض.
+      explanation_source: row.explanation_source ?? null,
       model_answer: row.model_answer ?? "",
       bank_row_id: row.id,
       // من أين جاءت الإجابة: الواجهة لازم تعرف قبل ما تسمّيها «نموذج الإجابة».
