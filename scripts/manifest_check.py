@@ -4,7 +4,9 @@
 Fails the whole bundle if any referenced file is missing, is one of the
 superseded crops, or does not match its VERIFIED.txt line in name, bytes and
 pixel dimensions; if a row points at a crop recorded for a different item;
-or if the record holds a crop the bundle never references.
+or if the record holds a crop the bundle never references. The superseded
+declaration is required (SUPERSEDED <n> in the record, superseded_crops on every
+row); a missing superseded directory fails only when the count is above zero.
 Usage:
     python3 manifest_check.py [bundle.jsonl] [VERIFIED.txt] [ROOT]
 Exit 0 = every row verified. Exit 1 = bundle must not be loaded.
@@ -14,8 +16,11 @@ ROOT is a prefix used when checking a staged copy: the absolute figure path
 import json, os, re, sys
 from PIL import Image
 
-BUNDLE = sys.argv[1] if len(sys.argv) > 1 else '/downloads/moe_bank_load_2026-12-21_p19figs.jsonl'
-VERIFIED = sys.argv[2] if len(sys.argv) > 2 else '/downloads/draft19/VERIFIED.txt'
+if len(sys.argv) < 3:
+    print('usage: manifest_check.py <bundle.jsonl> <VERIFIED.txt> [ROOT]')
+    sys.exit(2)
+BUNDLE = sys.argv[1]
+VERIFIED = sys.argv[2]
 ROOT = sys.argv[3] if len(sys.argv) > 3 else ''
 STALE = '/downloads/figs/stale_pre_recut'
 PREFIX = 'p19_'
@@ -39,12 +44,13 @@ if not md:
     problems.append('VERIFIED.txt carries no SUPERSEDED line: this paper does not state how many superseded crops it holds')
 else:
     DECL = (int(md.group(1)), [n for n in (md.group(2) or '').split() if n != 'none'])
+# A zero declaration is a complete statement: there is nothing to look for, so a
+# missing directory is fine and the check passes for the right reason. Above zero
+# the directory is part of the claim, and its absence is a failure - that is the
+# difference between 'none' and 'I do not know'.
 if not os.path.isdir(STALE):
-    # تصريح بصفر = الورقة مابتسمّيش فولدر، فغياب الفولدر مش عيب. العيب هو
-    # غياب الفولدر لما التصريح بيقول فيه قصاصات. الفرق بين «صفر» و«مش عارف»
-    # هو اللي العقد كله قايم عليه، وخلطهم بيرفض كل ورقة تصرّح بصفر.
-    if DECL and DECL[0] > 0:
-        problems.append('SUPERSEDED declares %d crops but the directory %s is missing' % (DECL[0], STALE))
+    if DECL is None or DECL[0] > 0:
+        problems.append('the superseded-crop directory %s is missing, so the superseded check cannot run' % STALE)
     stale_names = set()
 else:
     stale_names = set(os.listdir(STALE))
