@@ -14,8 +14,11 @@ const BUCKET = "contest-files";
 const BATCH = 5;
 
 function authorized(req: Request): boolean {
-  const secret = (process.env.INTERNAL_API_SECRET ?? "").trim();
-  if (secret.length < 16) return false;
+  const candidates = [
+    (process.env.INTERNAL_API_SECRET ?? "").trim(),
+    (process.env.CRON_SECRET ?? "").trim(),
+  ].filter((value) => value.length >= 16);
+  if (candidates.length === 0) return false;
   const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   const provided = (
     req.headers.get("x-internal-secret") ||
@@ -25,8 +28,10 @@ function authorized(req: Request): boolean {
   ).trim();
   if (!provided) return false;
   const a = Buffer.from(provided);
-  const b = Buffer.from(secret);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return candidates.some((secret) => {
+    const b = Buffer.from(secret);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
 }
 
 async function extractText(bytes: Uint8Array, mime: string, filename: string): Promise<string> {
