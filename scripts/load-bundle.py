@@ -330,14 +330,23 @@ def main():
 
     before = sql("select count(*) c from question_bank")[0]["c"]
     inserts, updates, held = [], [], []
+    figure_missing = []
     for row in rows:
         fig_path = None
         name = os.path.basename(str(row.get("figure_file") or ""))
         if name and by_name:
             if name not in by_name:
-                held.append((row["bank_row_id"], "crop %s not in the bundle" % name))
-                continue
-            fig_path = by_name[name]
+                # الصف بيقول إنه محتاج شكل، والملف مش في الحزمة: الصف بيتحمّل
+                # بعلامة إن شكله ناقص (needs_figure) عشان مايظهرش لطالب،
+                # والعدّاد تحت بيطبعه. التحميل الصامت من غير شكل هو العطل اللي
+                # خلّى 476 صف في البنك محتاجين شكل ومحدش واخد باله.
+                figure_missing.append((row["bank_row_id"], "crop %s not in the bundle" % name))
+                fig_path = None
+                name = ""
+            else:
+                fig_path = by_name[name]
+        elif (row.get("has_figure") or row.get("needs_figure")) and not name:
+            figure_missing.append((row["bank_row_id"], "row declares a figure but names no file"))
         values = row_values(row, fig_path)
         if values.get("__error__"):
             held.append((row["bank_row_id"], values["__error__"]))
@@ -364,6 +373,13 @@ def main():
         else:
             held.append((row["bank_row_id"], "already has an answer and a figure - not overwritten"))
 
+    expected_figs = sum(1 for r in rows if r.get("figure_file") or r.get("has_figure") or r.get("needs_figure"))
+    print("figures: expected %d | found %d | MISSING %d"
+          % (expected_figs, expected_figs - len(figure_missing), len(figure_missing)))
+    if figure_missing:
+        print("!! %d row(s) declare a figure and got none - they load marked needs_figure and will not serve:" % len(figure_missing))
+        for bank_row_id, reason in figure_missing:
+            print("   figure-missing", bank_row_id, "-", reason)
     print("to insert:", len(inserts), "| to update (answer was null):", len(updates), "| held:", len(held))
     for bank_row_id, reason in held[:20]:
         print("  held", bank_row_id, "-", reason)

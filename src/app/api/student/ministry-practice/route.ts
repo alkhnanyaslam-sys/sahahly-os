@@ -45,22 +45,25 @@ function optionsOf(value: unknown): string[] {
 
 /** GET: أسئلة مادة للتدريب المكتوب، من غير أي مفتاح في الرد. */
 export async function GET(request: Request) {
-  let student;
+  // قرار صاحب المشروع (21 ديسمبر): أسئلة الوزارة مفتوحة للكل من غير تسجيل.
+  // الجلسة اختيارية هنا: اللي داخل بيسأل على خطته، والزائر بياخد الأسئلة بس.
+  // الكتب التجارية مش من الباب ده أصلاً - الاستعلام تحت محصور في صفوف الوزارة.
+  let student = null;
   try {
     student = await requireApiStudent();
-  } catch (error) {
-    const response = studentAuthErrorResponse(error);
-    if (response) return response;
-    return Response.json({ error: "مش عارفين نتأكد من حسابك." }, { status: 500 });
+  } catch {
+    student = null;
   }
 
   const url = new URL(request.url);
   const parsed = querySchema.safeParse({ subject: url.searchParams.get("subject") ?? "" });
   if (!parsed.success) return Response.json({ error: "اختار مادة الأول." }, { status: 400 });
 
-  const plan = await studentPlanFor(student.userId);
-  if (!(await packageAllowed("student", plan.plan, student.userId))) {
-    return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
+  if (student) {
+    const plan = await studentPlanFor(student.userId);
+    if (!(await packageAllowed("student", plan.plan, student.userId))) {
+      return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
+    }
   }
 
   const admin = createAdminClient();

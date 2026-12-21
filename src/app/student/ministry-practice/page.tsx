@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requireStudent } from "@/lib/student-auth";
 import { MINISTRY_SOURCE_BOOK, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
 import MinistryPracticeClient from "@/components/student/MinistryPracticeClient";
 
@@ -8,7 +7,8 @@ export const metadata: Metadata = { title: "تدريب على أسئلة الو�
 export const dynamic = "force-dynamic";
 
 export default async function MinistryPracticePage() {
-  await requireStudent();
+  // الوزارة مفتوحة للكل (قرار 21 ديسمبر): مفيش requireStudent هنا عن قصد.
+  // الصفحة بتقرا بعدد الأسئلة بس؛ نص السؤال بييجي من الـAPI اللي بيسمح بالزائر.
   const admin = createAdminClient();
 
   // المواد اللي فيها أسئلة وزارة بلا مفتاح مطبوع — دي اللي بتتدرب هنا.

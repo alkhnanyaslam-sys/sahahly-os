@@ -16,7 +16,8 @@ import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { harvestQuestions } from "@/lib/question-bank";
 import { styleGuideForStudent } from "@/lib/external-books";
-import { subjectAllowedForStudent, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { subjectAllowedForStudent, PRINTABLE_ANSWER_STATUSES, MINISTRY_SOURCE_BOOK } from "@/lib/student-track";
+import { canReadBooks } from "@/lib/books-gate";
 import { passageTextsFor, passageFor } from "@/lib/passages";
 import { figurePathsOf } from "@/lib/quiz-figures";
 
@@ -105,6 +106,15 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient();
 
+  // بوابة الكتب: قرار 21 ديسمبر - الوزارة للكل، والكتب التجارية لحساب المالك
+  // بس لحد ما BOOKS_GATE تتغيّر. الافتراضي مقفول، والغياب مش فتح.
+  const callerEmail = await admin.auth.admin
+    .getUserById(student.userId)
+    .then((result) => result.data.user?.email ?? null)
+    .catch(() => null);
+  const bookGateOpen = canReadBooks(callerEmail);
+
+
   // الحد اليومي (بتوقيت UTC تقريبًا كفاية كبداية)
   const since = new Date();
   since.setUTCHours(0, 0, 0, 0);
@@ -177,7 +187,7 @@ export async function POST(request: Request) {
     const subjectLanguage = subjectRow?.language ?? null;
 
     const hiddenBooks = await hiddenSourceBooks(admin);
-    const pool = await admin
+    let poolQuery = admin
       .from("question_bank")
       .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices")
       .eq("subject", input.subject)
@@ -198,8 +208,12 @@ export async function POST(request: Request) {
       .or(hiddenBooks.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hiddenBooks)}` : "source_book.not.is.null,source_book.is.null")
       // لغة المادة هي اللي بتحكم، مش العربي دايمًا: ورقة إنجليزي بتتجمّع من
       // صفوف إنجليزي، ولو فلترنا عربي على كل مادة بيبقى الإنجليزي صفر.
-      .or(subjectLanguage ? `language.is.null,language.eq.${subjectLanguage}` : "language.not.is.null,language.is.null")
-      .limit(400);
+      .or(subjectLanguage ? `language.is.null,language.eq.${subjectLanguage}` : "language.not.is.null,language.is.null");
+    // بوابة الكتب: اللي مش مسموح له يشوف كتب تجارية بياخد صفوف الوزارة بس.
+    if (!bookGateOpen) {
+      poolQuery = poolQuery.like("source_book", `${MINISTRY_SOURCE_BOOK}%`);
+    }
+    const pool = await poolQuery.limit(400);
     if (pool.error) {
       return Response.json({ error: "مقدرناش نقرا البنك. جرّب تاني." }, { status: 500 });
     }
