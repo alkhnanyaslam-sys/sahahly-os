@@ -12,14 +12,39 @@
 export type AiErrorCode = "busy" | "rate" | "timeout" | "model" | "auth" | "unknown";
 
 const MESSAGES: Record<AiErrorCode, string> = {
-  busy: "السيرفر مشغول شوية دلوقتي، جرّب تاني بعد دقيقة.",
-  rate: "الخدمة مشغولة ومش قادرة تستقبل طلبات دلوقتي. جرّب تاني بعد شوية.",
+  busy: "المنصة مشغولة دلوقتي، جرّب تاني بعد دقيقتين.",
+  rate: "المنصة مشغولة دلوقتي، جرّب تاني بعد دقيقتين.",
   timeout: "الخدمة واخدة وقت أكتر من المتوقع. جرّب تاني.",
-  // أعطال عندنا إحنا، مش عند المستخدم: موديل جوجل وقفته أو المفتاح اتلغى.
-  model: "موديل الذكاء الاصطناعي اتوقف أو اتغير عندنا. المشكلة مش من عندك، وجاري إصلاحها.",
-  auth: "مفتاح خدمة الذكاء الاصطناعي مش مقبول. المشكلة مش من عندك، وجاري إصلاحها.",
+  // عطل عندنا إحنا (موديل اتوقف أو اتغير). الرسالة بتقول «مش من عندك» ومش
+  // بتشرح للمستخدم أي موديل ولا أي مزوّد: التفاصيل في اللوج بس.
+  model: "مشكلة مؤقتة عندنا، جرّب تاني بعد شوية. المشكلة مش من عندك.",
+  auth: "مشكلة مؤقتة عندنا، جرّب تاني بعد شوية. المشكلة مش من عندك.",
   unknown: "حصلت مشكلة، جرّب تاني.",
 };
+
+/**
+ * المدة اللي جوجل بتقول استنى قدها، من نص الخطأ نفسه.
+ *
+ * `retryDelay: "57394s"` أو `Please retry in 15h56m34s`. الرقم ده مهم: لما
+ * الحصة اليومية تخلص، «جرّب بعد دقيقتين» رسالة كدابة - الطالب هيفضل يجرّب
+ * ساعتين وهو مش هينجح. «جرّب بعد ١٦ ساعة» أصدق، وبيوفر عليه المحاولات.
+ */
+function retryDelayText(raw: string): string | null {
+  let seconds = NaN;
+  const direct = raw.match(/"retryDelay"\s*:\s*"?(\d+(?:\.\d+)?)s"?/i);
+  if (direct) seconds = Number(direct[1]);
+  if (!Number.isFinite(seconds)) {
+    const human = raw.match(/retry in\s+(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?/i);
+    if (human) {
+      seconds = Number(human[1] ?? 0) * 3600 + Number(human[2] ?? 0) * 60 + Number(human[3] ?? 0);
+    }
+  }
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+  if (seconds <= 90) return "دقيقتين";
+  if (seconds < 3600) return `${Math.round(seconds / 60)} دقيقة`;
+  const hours = Math.round(seconds / 3600);
+  return hours <= 1 ? "ساعة" : `${hours} ساعة`;
+}
 
 /** نص الخطأ كما هو: رسالة الخطأ فقط، بلا stack (الـ stack إنجليزي دائمًا). */
 function rawText(error: unknown): string {
@@ -69,6 +94,10 @@ export function aiErrorMessage(error: unknown, fallback?: string): string {
   const raw = rawText(error);
   if (isOurOwnSentence(raw)) return raw.trim();
   const code = aiErrorCode(error);
+  if (code === "rate" || code === "busy") {
+    const wait = retryDelayText(raw);
+    if (wait) return `المنصة مشغولة دلوقتي، جرّب تاني بعد ${wait}.`;
+  }
   if (code !== "unknown") return MESSAGES[code];
   return fallback ?? MESSAGES.unknown;
 }

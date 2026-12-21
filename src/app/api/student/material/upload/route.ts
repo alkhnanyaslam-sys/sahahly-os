@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
 import { readMaterialPdf } from "@/lib/gemini";
-import { aiErrorCode, logAiError } from "@/lib/ai-errors";
+import { aiErrorCode, aiErrorMessage, logAiError } from "@/lib/ai-errors";
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { countPdfPages, pdfPageCapMessage } from "@/lib/pdf-pages";
@@ -234,7 +234,10 @@ export async function POST(request: Request) {
     await admin.from("student_materials").update({ text_state: "failed" }).eq("id", materialId);
     logAiError("material-upload", error);
     return Response.json(
-      { error: "مقدرناش نقرا الملف. ارفع نسخة أوضح.", code: aiErrorCode(error) },
+      // الخدمة مشغولة مش عيب في الصورة: الرسالة اللي بتتهم الصورة بتخلي الطالب
+      // يعيد الرفع خمس مرات وهو مش غلطان. الحكم على الصورة بييجي من الموديل
+      // نفسه (readable=false) في الفرع اللي فوق، مش من عطل شبكة.
+      { error: aiErrorMessage(error, "مقدرناش نقرا الملف دلوقتي. جرّب تاني بعد شوية."), code: aiErrorCode(error) },
       { status: 502 }
     );
   }
