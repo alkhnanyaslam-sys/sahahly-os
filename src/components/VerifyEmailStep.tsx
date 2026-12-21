@@ -190,6 +190,16 @@ export default function VerifyEmailStep({
           مالقيتش الرسالة؟ بص في مجلد الرسائل غير المرغوب فيها (Spam أو Junk).
         </p>
 
+        {/*
+          الحالة اللي ضيّعت أول تسجيل: صندوق بريد مليان. جوجل بتقبل الرسالة وبعدين
+          بترفضها، فالمنصة مش بتعرف وقت الإرسال. السطر ده بيدي المستخدم السبب
+          بدل ما يفضل يدوس «ابعت كود جديد» من غير ما يفهم.
+        */}
+        <p className="rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs leading-6 text-ink-soft">
+          ولو الكود مجاش خالص: اتأكد إن بريدك مش مليان (جوجل بترفض الرسالة لو المساحة خلصت)، أو
+          جرّب بريد تاني من «غيّر الإيميل».
+        </p>
+
         {error ? (
           <p className="text-sm font-medium text-danger-600" role="alert">
             {error}
