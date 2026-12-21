@@ -579,3 +579,10 @@ print at all. When it happens, hold the rows in one statement (`row_state =
 `question_bank.figures` must resolve to an object in the bucket. `scripts/bench/figure-objects-check.py`
 runs it and prints the rows with no object, broken down by paper. It costs no
 model calls and it can fail, which is the only kind of check worth adding.
+
+## ترتيب القراءة العربية لا يُحكم بالعين
+
+الترتيب العربي في صورة أو لقطة شاشة لا يُقرأ بالعين على المقاسات دي: اتقال
+«معكوس» ثلاث مرات في ليلة واحدة على حاجة سليمة. أي حكم على الترتيب يجي من
+إحداثيات مستخرجة (`pdftotext -bbox`) أو من طبقة النص، ولقطة الشاشة مش دليل
+على ترتيب — هي دليل على إن الحاجة ظاهرة، مش على إنها في المكان الصح.
