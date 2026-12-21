@@ -1,6 +1,7 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { allowRequest } from "@/lib/rate-limit";
+import { verificationEnabled } from "@/lib/verification";
 import { z } from "zod";
 import { firstZodError } from "@/lib/validation";
 
@@ -22,6 +23,16 @@ export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!(await allowRequest("student-confirm-email", ip, 10 * 60, 10))) {
     return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
+  }
+
+  // لما التحقق بالبريد يبقى شغال، كلمة السر لوحدها مش إثبات إن صاحب الحساب
+  // مالك البريد: الباب ده كان بيأكّد أي حساب بكلمة السر، وده بيلغي معنى الكود.
+  // الباب بيفضل مفتوح بس لما التحقق مقفول، عشان الحسابات القديمة ما تتقفلش.
+  if (verificationEnabled()) {
+    return Response.json(
+      { error: "بريدك محتاج كود التأكيد. اطلب كود جديد واكتبه عشان تكمّل." },
+      { status: 403 }
+    );
   }
 
   let body: unknown;
