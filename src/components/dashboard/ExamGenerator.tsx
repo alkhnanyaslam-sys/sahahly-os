@@ -658,6 +658,11 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 <ImagePlus size={26} aria-hidden="true" />
                 <span className="text-sm font-semibold">دوس ترفع صورة أو PDF</span>
                 <span className="text-xs text-ink-muted">JPG / PNG / WEBP / PDF — حتى 10 ميجابايت</span>
+                {/* الورقة الطويلة بتاخد وقت أطول من سقف الطلب: 9 أسئلة قيست على
+                    105 ثانية، فاللي أطول بيتقّسم قبل الرفع بدل ما يستنى ويقع. */}
+                <span className="text-xs font-semibold text-ink-muted">
+                  الورقة لحد 9 أسئلة في المرة. لو أطول، قسّمها على جزئين وارفع كل جزء لوحده.
+                </span>
               </button>
             )}
           </div>
