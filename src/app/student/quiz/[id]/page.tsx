@@ -105,13 +105,20 @@ function FigureBlock({
     return (
       <div className="mt-3 space-y-2">
         {figures.map((figure, index) => (
-          <img
+          <a
             key={`${index}-${figure.url.slice(-24)}`}
-            src={figure.url}
-            alt="شكل السؤال"
-            className="w-full rounded-control border border-line bg-white"
-            style={{ objectFit: "contain" }}
-          />
+            href={figure.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block"
+          >
+            <img
+              src={figure.url}
+              alt="شكل السؤال"
+              className="max-h-[70vh] w-full rounded-control border border-line bg-white object-contain"
+              style={{ objectFit: "contain" }}
+            />
+          </a>
         ))}
       </div>
     );
