@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("question_bank")
-    .select("lesson_key")
+    .select("lesson_key, source_book")
     .eq("subject", subject)
     .in("answer_status", ["official", "derived", "published_third_party"])
     .or("model_answer.not.is.null,parts.not.is.null")
@@ -52,16 +52,23 @@ export async function GET(request: Request) {
     return Response.json({ error: "مقدرناش نجيب الدروس دلوقتي." }, { status: 500 });
   }
 
-  const counts = new Map<string, number>();
-  for (const row of (data ?? []) as { lesson_key: string | null }[]) {
+  // التجميع بالكتاب والمفتاح مع بعض، مش بالمفتاح لوحده: كتابين مختلفين
+  // بيستخدموا نفس المفتاح (refbio-2027:CT1 في المرجع وفي المرجع أحياء 2027)
+  // فكانوا بيتجمّعوا في بند واحد بعدد مجموع، والمدرس يبني ورقة على درس نصّه
+  // من كتاب تاني. اسم الكتاب بقى جزء من البند اللي بيتعرض.
+  const counts = new Map<string, { key: string; source_book: string | null; count: number }>();
+  for (const row of (data ?? []) as { lesson_key: string | null; source_book: string | null }[]) {
     const key = (row.lesson_key ?? "").trim();
     if (!key) continue;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    const book = (row.source_book ?? "").trim() || null;
+    const composite = `${book ?? ""}\u0000${key}`;
+    const current = counts.get(composite);
+    if (current) current.count += 1;
+    else counts.set(composite, { key, source_book: book, count: 1 });
   }
 
-  const lessons = [...counts.entries()]
-    .map(([key, count]) => ({ key, count }))
-    .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+  const lessons = [...counts.values()]
+    .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key) || (a.source_book ?? "").localeCompare(b.source_book ?? ""));
 
   return Response.json({ subject, lessons });
 }

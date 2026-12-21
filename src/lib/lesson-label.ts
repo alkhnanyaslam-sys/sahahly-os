@@ -26,5 +26,9 @@ export function lessonLabel(key: string | null | undefined): string | null {
     if (m) { words.push(`الوحدة ${m[1]}`); continue; }
     // أي حاجة تانية (اسم كتاب، هاش، m7، q12) مش بتتطبع.
   }
-  return words.length > 0 ? words.join(" — ") : "درس";
+  if (words.length > 0) return words.join(" — ");
+  // مفيش جزء مفهوم: بنعرض آخر جزء من المفتاح زي ما هو. «درس» بلا رقم بتقول
+  // للمدرس إن فيه درس وهي مش عارفة هو إيه؛ المفتاح الخام أصدق — CT1 مفهومة،
+  // و«درس» مش مفهومة. (قرار صاحب المنصة ٢١ ديسمبر.)
+  return parts[parts.length - 1] ?? raw;
 }

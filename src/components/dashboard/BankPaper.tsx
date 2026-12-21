@@ -137,7 +137,7 @@ export default function BankPaper() {
   const [result, setResult] = useState<PaperResponse | null>(null);
   const [showAnswers, setShowAnswers] = useState(false);
   // العدّاد اللي جنب «عدد الأسئلة»: كام سؤال يقدر يطبع فعلًا، وكام مستني شكل.
-  const [lessons, setLessons] = useState<{ key: string; count: number }[]>([]);
+  const [lessons, setLessons] = useState<{ key: string; source_book: string | null; count: number }[]>([]);
   const [availability, setAvailability] = useState<{
     printable: number;
     figure_waiting: number;
@@ -155,7 +155,7 @@ export default function BankPaper() {
       try {
         const response = await fetch(`/api/teacher/bank/lessons?subject=${encodeURIComponent(subject)}`);
         if (!response.ok) throw new Error("lessons");
-        const payload = (await response.json()) as { lessons?: { key: string; count: number }[] };
+        const payload = (await response.json()) as { lessons?: { key: string; source_book: string | null; count: number }[] };
         if (!alive) return;
         const list = Array.isArray(payload.lessons) ? payload.lessons : [];
         setLessons(list);
@@ -337,8 +337,9 @@ export default function BankPaper() {
               >
                 <option value="">كل دروس المادة</option>
                 {lessons.map((item) => (
-                  <option key={item.key} value={item.key}>
-                    {lessonLabel(item.key)} ({item.count})
+                  <option key={`${item.source_book ?? ""}|${item.key}`} value={item.key}>
+                    {lessonLabel(item.key)}
+                    {item.source_book ? ` — ${item.source_book}` : ""} ({item.count})
                   </option>
                 ))}
               </select>
