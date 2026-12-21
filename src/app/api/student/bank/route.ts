@@ -144,7 +144,7 @@ export async function GET(request: Request) {
   }
   const signed = new Map<string, string>();
   if (paths.size > 0) {
-    const { data: urls } = await admin.storage.from("question-figures").createSignedUrls([...paths], 3600);
+    const { data: urls } = await admin.storage.from("question-figures").createSignedUrls([...paths], 14400);
     const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}/storage/v1`;
     for (const item of urls ?? []) {
       const raw = (item as { signedURL?: string; signedUrl?: string }).signedURL ?? item.signedUrl;

@@ -18,7 +18,9 @@ import type { Database } from "@/types/database";
  */
 
 const BUCKET = "question-figures";
-const TTL_SECONDS = 3600;
+// أربع ساعات: الصفحة اللي بتفضل مفتوحة عند الطالب أطول من ساعة،
+// والرابط الموقّع بيموت مع الوقت فالصورة تختفي وهو بيقرا.
+const TTL_SECONDS = 14400;
 
 /** المسارات من قيمة `figures` زي ما هي مخزّنة على الصف أو على السؤال. */
 export function figurePathsOf(figures: unknown): string[] {

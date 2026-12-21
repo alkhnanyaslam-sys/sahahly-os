@@ -137,7 +137,7 @@ export async function GET(request: Request) {
   if (paths.size > 0) {
     const { data: urls } = await admin.storage
       .from("question-figures")
-      .createSignedUrls([...paths], 3600);
+      .createSignedUrls([...paths], 14400);
     const storageBase = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}/storage/v1`;
     for (const item of urls ?? []) {
       // supabase-js بيرجّع signedURL (بحروف كبيرة) ومسار نسبي، مش رابط كامل.
