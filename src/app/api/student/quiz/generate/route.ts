@@ -181,7 +181,14 @@ export async function POST(request: Request) {
       .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book")
       .eq("subject", input.subject)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
-      .or("needs_figure.is.null,needs_figure.eq.false")
+      // الصف اللي محتاج شكل و**مرفوع معاه شكل** بيدخل الكويز: ده السؤال كامل،
+      // ومكان الشكل بيتوقّع وقت فتح الكويز (lib/quiz-figures). اللي محتاج شكل
+      // ومفيش شكل مرفوع هو اللي بيتشال، وده اللي الشرط ده بيعمله.
+      // قبل التعديل ده (21 ديسمبر 03:18) الشرط كان بيشيل كل صف عليه needs_figure
+      // حتى لو شكله موجود، وفوقه الفلتر تحت كان بينادي isPrintable(row,false)
+      // فبيشيل أي صف فيه شكل. يعني 764 صف كانوا «مش مثبتين» وهو في الحقيقة
+      // مستحيلين يختاروا، والطالب عمره ما شاف سؤال فيه شكل.
+      .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
       .eq("figure_quarantined", false)
       .or("model_answer.not.is.null,parts.not.is.null")
       .not("key_multi", "is", true)
@@ -207,7 +214,10 @@ export async function POST(request: Request) {
       .filter((row) => Array.isArray(row.options) && row.options.length >= 2 && typeof row.correct_index === "number")
       .filter((row) => !(Array.isArray((row as unknown as { parts?: unknown[] }).parts)
         && ((row as unknown as { parts: unknown[] }).parts.length > 0)))
-      .filter((row) => isPrintable(row, false).ok);
+      // نفس حكم الورقة المطبوعة بالظبط، بس بالشكل مسموح: isPrintable بترفض
+      // الصف اللي فيه شكل لما allowFigures=false، وده كان بيمنع أي سؤال فيه شكل
+      // من الوصول للطالب. الشكل المرفوع جزء من السؤال، مش زيادة عليه.
+      .filter((row) => isPrintable(row, true).ok);
     // القطعة: سؤال بيشاور على نص قراءة والطالب مش شايف النص = سؤال مش إجابة،
     // مش سؤال صعب. نفس حكم ورقة المدرس، بس هنا على مسار الطالب نفسه: الصف
     // اللي قطعته مش موجودة بيتشال قبل الاختيار، عشان الكويز ما يطلعش ناقص
