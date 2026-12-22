@@ -8,7 +8,7 @@ export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 /**
- * Cron نظام الـingestion (كل ساعة من vercel.json).
+ * Cron نظام الـingestion (من vercel.json؛ يومي على Hobby، ساعي يتطلب Pro).
  *
  * محمي بـCRON_SECRET بنفس نمط /api/cron/backup: Vercel بيبعت
  * Authorization: Bearer ${CRON_SECRET}. من غير السر الراوت مقفول.
