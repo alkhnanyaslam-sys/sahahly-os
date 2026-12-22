@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, requireApiAdminScope } from "@/lib/auth";
 import { driveConfigured } from "@/lib/ingestion/drive";
 import { runScan } from "@/lib/ingestion/scan";
 import {
@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * لوحة تحكم المالك في نظام الـingestion (وكيل الواجهة يستهلك ده).
- * الصلاحية بنفس نمط المشروع: requireApiSuperAdmin
+ * الصلاحية بنطاق ingestion.manage (مالك/مدير عام/مدير محتوى)
  * (platform_admins + OWNER_EMAIL + جلسة مالك).
  *
  * GET  ?status=&rights=&limit=  → settings + stats + files + jobs + logs
@@ -46,7 +46,7 @@ function sameOrigin(request: NextRequest): boolean {
 
 async function requireOwner() {
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope("ingestion.manage");
     return null;
   } catch (error) {
     if (error instanceof ApiAuthError) return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);

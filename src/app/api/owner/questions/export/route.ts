@@ -40,7 +40,7 @@ interface ExportRow {
 
 /** تصدير CSV: الصفحة الحالية أو المفلتر كله بسقف آمن. */
 export async function GET(request: Request) {
-  const denied = await guardOwnerApi(request);
+  const denied = await guardOwnerApi(request, { scope: "content.manage" });
   if (denied) return denied;
 
   const url = new URL(request.url);

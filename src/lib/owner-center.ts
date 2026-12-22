@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { getPlatformAdmin } from "@/lib/auth";
 
 /** أدوات مشتركة لمركز تحكم المالك: فرض، تدقيق، ترقيم، تصدير. */
 
@@ -21,23 +22,40 @@ export function ownerJson(data: unknown, status = 200): Response {
   return Response.json(data, { status, headers: OWNER_HEADERS });
 }
 
-/** تسجيل إجراء إداري في admin_audit_log — لا يوقف الإجراء عند فشله. */
+/**
+ * تسجيل إجراء إداري في admin_audit_log — لا يوقف الإجراء عند فشله.
+ * الفاعل ودوره بيتسجلوا تلقائيًا من جلسة الإدارة الحالية، فكل إجراء
+ * (مالك أو طاقم) معروف مين عمله وبأي دور.
+ */
 export async function auditOwnerAction(input: {
   action: string;
   entityType: string;
   entityId?: string | null;
   outcome?: string;
   details?: Record<string, unknown>;
+  /** فاعل صريح لما مفيش جلسة إدارة (زي محاولة دخول فاشلة). */
+  actorId?: string | null;
 }): Promise<void> {
   try {
+    const actor =
+      input.actorId !== undefined
+        ? { userId: input.actorId, role: null as string | null }
+        : await getPlatformAdmin()
+            .then((admin) =>
+              admin
+                ? { userId: admin.userId as string | null, role: admin.role as string | null }
+                : { userId: null, role: null }
+            )
+            .catch(() => ({ userId: null, role: null }));
     const admin = createAdminClient();
     // eslint-disable-next-line
     await (admin.from("admin_audit_log") as any).insert({
+      actor_id: actor.userId,
       action: input.action,
       entity_type: input.entityType,
       entity_id: input.entityId ?? null,
       outcome: input.outcome ?? "success",
-      details: input.details ?? {},
+      details: { ...(input.details ?? {}), actor_role: actor.role },
     });
   } catch {
     // التدقيق مهم لكنه لا يعطّل الإجراء نفسه.

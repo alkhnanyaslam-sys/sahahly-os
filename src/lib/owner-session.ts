@@ -119,3 +119,60 @@ export async function refreshOwnerSessionToken(
     return null;
   }
 }
+
+/**
+ * يتحقق من توقيع جلسة بوابة الإدارة ويرجّع معرّف صاحبها.
+ * الجلسة بتتصدر بس بعد فحص عضوية platform_admins عند الدخول،
+ * والدور نفسه بيتقرأ من قاعدة البيانات في كل طلب (إلغاء الدور فوري).
+ * الـ middleware بيستخدمها عشان يعدّي الطاقم الإداري لصفحات المالك
+ * (الفرض الفعلي للنطاقات على السيرفر) ويستثني صاحب الجلسة من الصيانة.
+ */
+export async function verifyOwnerSessionToken(
+  token: string | undefined | null
+): Promise<string | null> {
+  if (!token || token.length > 1024) return null;
+  const [payload, encodedSignature, extraPart] = token.split(".");
+  if (!payload || !encodedSignature || extraPart) return null;
+
+  const signature = decodeBase64Url(encodedSignature);
+  const key = await getSigningKey();
+  if (!signature || !key) return null;
+
+  const isSignatureValid = await globalThis.crypto.subtle.verify(
+    "HMAC",
+    key,
+    toArrayBuffer(signature),
+    new TextEncoder().encode(payload)
+  );
+  if (!isSignatureValid) return null;
+
+  const payloadBytes = decodeBase64Url(payload);
+  if (!payloadBytes) return null;
+
+  try {
+    const claims = JSON.parse(new TextDecoder().decode(payloadBytes)) as {
+      sub?: unknown;
+      iat?: unknown;
+      exp?: unknown;
+      ttl?: unknown;
+    };
+    const currentTime = Math.floor(Date.now() / 1000);
+    const valid =
+      typeof claims.sub === "string" &&
+      claims.sub.length > 0 &&
+      typeof claims.iat === "number" &&
+      Number.isInteger(claims.iat) &&
+      typeof claims.exp === "number" &&
+      Number.isInteger(claims.exp) &&
+      typeof claims.ttl === "number" &&
+      Number.isInteger(claims.ttl) &&
+      claims.ttl >= 300 &&
+      claims.ttl <= OWNER_SESSION_TTL_SECONDS &&
+      claims.iat <= currentTime &&
+      claims.exp === claims.iat + claims.ttl &&
+      claims.exp > currentTime;
+    return valid ? (claims.sub as string) : null;
+  } catch {
+    return null;
+  }
+}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import EntitlementsTable, { type OwnerAccount } from "@/components/owner/EntitlementsTable";
 import PackagesPanel from "@/components/owner/PackagesPanel";
 import type { EntitlementRow } from "@/lib/entitlements";
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "الحسابات والتفعيل" }
 export const dynamic = "force-dynamic";
 
 export default async function OwnerAccountsPage() {
-  await requireSuperAdmin();
+  await requireAdminScope("users.manage");
   const admin = createAdminClient();
   // eslint-disable-next-line
   const entitlementsTable = admin.from("account_entitlements") as any;

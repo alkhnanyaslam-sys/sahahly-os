@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download, Plus } from "lucide-react";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import {
   ANSWER_STATUSES,
@@ -40,7 +40,7 @@ export default async function OwnerQuestionsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireSuperAdmin();
+  await requireAdminScope("content.view");
   const params = await searchParams;
   const filters = parseQuestionFilters(params);
   const urlParams = new URLSearchParams();

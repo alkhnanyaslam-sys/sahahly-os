@@ -21,7 +21,7 @@ const BANK_COLUMNS =
   "id, subject, topic, level, format, question, options, correct_index, explanation, answer_status, source_book";
 
 export async function GET(request: Request) {
-  const denied = await guardOwnerApi(request);
+  const denied = await guardOwnerApi(request, "quizzes.view");
   if (denied) return denied;
 
   const params = new URL(request.url).searchParams;
@@ -58,7 +58,7 @@ const exportSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const denied = await guardOwnerApi(request);
+  const denied = await guardOwnerApi(request, "quizzes.manage");
   if (denied) return denied;
 
   const body = (await request.json().catch(() => null)) as { action?: string } | null;

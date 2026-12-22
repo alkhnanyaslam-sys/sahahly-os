@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download } from "lucide-react";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import { countTable, namesFor, table } from "@/lib/owner-people";
 import { STUDENT_PLANS, TEACHER_PLANS, type Plan } from "@/lib/plans";
@@ -40,7 +40,7 @@ export default async function OwnerSubscriptionsPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  await requireSuperAdmin();
+  await requireAdminScope("subscriptions.manage");
   const sp = await searchParams;
   const { page, pageSize, from, to } = parsePage(new URLSearchParams(sp as Record<string, string>));
   const nowIso = new Date().toISOString();

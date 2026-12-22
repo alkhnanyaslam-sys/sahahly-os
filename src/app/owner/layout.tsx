@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { OwnerShell } from "./owner-shell";
+import { getPlatformAdmin } from "@/lib/auth";
+import { ADMIN_ROLE_LABELS } from "@/lib/admin-roles";
 
 export const metadata: Metadata = {
   title: {
@@ -16,8 +18,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function OwnerLayout({
+export default async function OwnerLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  return <OwnerShell>{children}</OwnerShell>;
+  // الدور والنطاقات للتنقّل بس؛ كل صفحة وAPI بتفرض نطاقها على السيرفر.
+  const admin = await getPlatformAdmin().catch(() => null);
+  return (
+    <OwnerShell
+      scopes={admin ? [...admin.scopes] : []}
+      roleLabel={admin ? ADMIN_ROLE_LABELS[admin.role] : undefined}
+    >
+      {children}
+    </OwnerShell>
+  );
 }

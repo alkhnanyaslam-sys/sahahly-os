@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, requireApiAdminScope } from "@/lib/auth";
 import { auditOwnerAction, isSameOrigin, ownerJson, ownerTimeout } from "@/lib/owner-center";
 import { isUuid, table } from "@/lib/owner-people";
 import { firstZodError } from "@/lib/validation";
@@ -31,7 +31,7 @@ export async function PATCH(
 ) {
   if (!isSameOrigin(request)) return ownerJson({ error: "الطلب ده مش مسموح من هنا." }, 403);
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope("users.manage");
   } catch (error) {
     if (error instanceof ApiAuthError) return ownerJson({ error: "غير مصرح بتنفيذ هذا الإجراء." }, 403);
     return ownerJson({ error: "غير مصرح بتنفيذ هذا الإجراء." }, 403);

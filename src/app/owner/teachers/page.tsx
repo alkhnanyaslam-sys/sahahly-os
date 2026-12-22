@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download } from "lucide-react";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import {
   countTable,
@@ -21,7 +21,7 @@ export default async function OwnerTeachersPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  await requireSuperAdmin();
+  await requireAdminScope("users.view");
   const sp = await searchParams;
   const { page, pageSize, from, to } = parsePage(new URLSearchParams(sp as Record<string, string>));
   const [result, total, active, trial, expired, suspended] = await Promise.all([

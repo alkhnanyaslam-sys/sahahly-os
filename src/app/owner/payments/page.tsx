@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download } from "lucide-react";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
+import { formatMoney, getPlatformSettings } from "@/lib/platform-settings";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import { namesFor, PAYMENT_LABELS, paymentQuery, table, type PaymentRow } from "@/lib/owner-people";
 import { EmptyState, Field, FilterForm, PageHead, Pagination, Stat, Tone } from "@/components/owner/ui";
-import { formatDateAr, formatEGP, formatNumber } from "@/lib/utils";
+import { formatDateAr, formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "المدفوعات" };
 export const dynamic = "force-dynamic";
@@ -15,7 +16,8 @@ export default async function OwnerPaymentsPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  await requireSuperAdmin();
+  await requireAdminScope("payments.view");
+  const { currency } = await getPlatformSettings();
   const sp = await searchParams;
   const { page, pageSize, from, to } = parsePage(new URLSearchParams(sp as Record<string, string>));
 
@@ -54,9 +56,9 @@ export default async function OwnerPaymentsPage({
       </PageHead>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="إجمالي المدفوع (المفلتر)" value={formatEGP(sum("paid"))} />
-        <Stat label="جزئي" value={formatEGP(sum("partial"))} />
-        <Stat label="غير مدفوع" value={formatEGP(sum("unpaid"))} />
+        <Stat label="إجمالي المدفوع (المفلتر)" value={formatMoney(sum("paid"), currency)} />
+        <Stat label="جزئي" value={formatMoney(sum("partial"), currency)} />
+        <Stat label="غير مدفوع" value={formatMoney(sum("unpaid"), currency)} />
         <Stat label="عدد السجلات" value={result.count ?? rows.length} detail={totals.length >= 5000 ? "المجاميع على أول 5,000 سجل" : undefined} />
       </section>
 
@@ -66,7 +68,7 @@ export default async function OwnerPaymentsPage({
           <div className="flex flex-wrap gap-2">
             {monthTotals.map(([month, amount]) => (
               <span key={month} className="badge badge-quiet tabular-nums">
-                {month}: {formatEGP(amount)}
+                {month}: {formatMoney(amount, currency)}
               </span>
             ))}
           </div>
@@ -110,7 +112,7 @@ export default async function OwnerPaymentsPage({
                       </Link>
                     </td>
                     <td>{studentNames.get(row.student_id) ?? "طالب"}</td>
-                    <td className="tabular-nums">{formatEGP(Number(row.amount || 0))}</td>
+                    <td className="tabular-nums">{formatMoney(Number(row.amount || 0), currency)}</td>
                     <td>
                       <Tone tone={row.status === "paid" ? "success" : row.status === "partial" ? "warning" : "quiet"}>
                         {PAYMENT_LABELS[row.status] ?? row.status}

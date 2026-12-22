@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, requireApiAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   chunkPages,
@@ -66,7 +66,7 @@ async function extractPages(bytes: Uint8Array): Promise<PageText[]> {
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(request)) return fail("الطلب ده مش مسموح من هنا.", 403);
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope("books.manage");
   } catch (error) {
     if (error instanceof ApiAuthError) return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
     return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);

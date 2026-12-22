@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout } from "@/lib/owner-center";
 import { optionsOf } from "@/lib/owner-question-shared";
 import { bankTable, loadSourceBooks, tableOf } from "@/lib/owner-questions-server";
@@ -50,7 +50,7 @@ export default async function OwnerQuestionDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireSuperAdmin();
+  await requireAdminScope("content.view");
   const { id } = await params;
   const admin = createAdminClient();
 
