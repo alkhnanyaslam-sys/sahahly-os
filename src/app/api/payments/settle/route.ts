@@ -34,13 +34,22 @@ export async function POST(request: Request) {
 
   const { data: row } = await admin
     .from("payments")
-    .select("id, status")
+    .select("id, status, requested_at")
     .eq("id", payment_id)
     .eq("teacher_id", auth.teacherId)
-    .maybeSingle<{ id: string; status: string }>();
+    .maybeSingle<{ id: string; status: "paid" | "partial" | "unpaid"; requested_at: string | null }>();
 
   if (!row) {
     return Response.json({ error: "مفيش طلب بالبيانات دي." }, { status: 404 });
+  }
+
+  // التأكيد/الإلغاء على طلب تحويل قائم بس: تأكيد مبلغ ما اتطلبش، أو إلغاء
+  // دفعة مؤكدة، أو ضغط متكرر بيغيّر تاريخ الدفع — كلها انتقالات مرفوضة.
+  if (!row.requested_at) {
+    return Response.json(
+      { error: row.status === "paid" ? "الدفعة دي مؤكدة خلاص." : "مفيش طلب تحويل قائم على الدفعة دي." },
+      { status: 409 }
+    );
   }
 
   const patch =
@@ -59,11 +68,18 @@ export async function POST(request: Request) {
           decision_note: reason ?? null,
         };
 
-  const { error } = await admin
+  const { data: updatedRows, error } = await admin
     .from("payments")
     .update(patch)
     .eq("id", payment_id)
-    .eq("teacher_id", auth.teacherId);
+    .eq("teacher_id", auth.teacherId)
+    .eq("status", row.status)
+    .not("requested_at", "is", null)
+    .select("id");
+
+  if (!error && (!updatedRows || updatedRows.length === 0)) {
+    return Response.json({ error: "حالة الدفعة اتغيرت قبل ما ننفذ. حدّث الصفحة وشوف حالتها." }, { status: 409 });
+  }
 
   if (error) {
     return Response.json(

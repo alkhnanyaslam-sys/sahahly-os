@@ -39,11 +39,18 @@ export async function POST(request: Request) {
     return Response.json({ error: "المسار ده مش موجود. حدّث الصفحة واختار تاني." }, { status: 404 });
   }
 
-  const { error } = await admin
+  const { data: updatedRows, error } = await admin
     .from("student_profiles")
     .update({ track_id: track.id, grade_id: track.grade_id })
-    .eq("user_id", student.userId);
+    .eq("user_id", student.userId)
+    .select("user_id");
 
+  if (!error && (!updatedRows || updatedRows.length === 0)) {
+    return Response.json(
+      { error: "مفيش ملف طالب مربوط بحسابك، فاختيار الشعبة ما اتحفظش. كلّم مدرسك." },
+      { status: 404 }
+    );
+  }
   if (error) {
     return Response.json({ error: "مقدرناش نحفظ اختيارك. جرّب تاني." }, { status: 500 });
   }

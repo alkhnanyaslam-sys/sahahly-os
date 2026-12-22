@@ -27,7 +27,7 @@ const bodySchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("submit"),
     // اختيار من متعدد = رقم الخيار، والسؤال المكتوب = نص إجابة الطالب.
-    answers: z.record(z.string(), z.union([z.number().int().min(0).max(3), z.string().max(5000)])),
+    answers: z.record(z.string(), z.union([z.number().int().min(0).max(9), z.string().max(5000)])),
   }),
 ]);
 
@@ -152,11 +152,36 @@ export async function POST(
   if (parsed.data.action === "start") {
     if (session.status === "ready") {
       const startedAt = new Date().toISOString();
-      const { error } = await admin
+      const { data: startedRows, error } = await admin
         .from("quiz_sessions")
         .update({ status: "in_progress", started_at: startedAt })
         .eq("id", session.id)
-        .eq("status", "ready");
+        .eq("status", "ready")
+        .select("id");
+      if (!error && (!startedRows || startedRows.length === 0)) {
+        // تبويب تاني بدأ الكويز قبلنا: الوقت بيتحسب من بدايته هو، مش من هنا.
+        const { data: fresh } = await admin
+          .from("quiz_sessions")
+          .select("status, started_at")
+          .eq("id", session.id)
+          .eq("user_id", student.userId)
+          .maybeSingle();
+        if (fresh?.status === "in_progress" && fresh.started_at) {
+          const remaining =
+            limitMs === null ? null : new Date(fresh.started_at).getTime() + limitMs - Date.now();
+          return Response.json({
+            ok: true,
+            questions: await servedQuestions(admin, session.questions as PublicQuestion[]),
+            remaining_ms: remaining === null ? null : Math.max(0, remaining),
+            subject: session.subject,
+            topic: session.topic,
+          });
+        }
+        return Response.json(
+          { error: "مش قادرين نبدأ الكويز ده.", status: fresh?.status ?? session.status },
+          { status: 409 }
+        );
+      }
       if (error) {
         return Response.json({ error: "مقدرناش نبدأ الكويز. جرّب تاني." }, { status: 500 });
       }
@@ -190,6 +215,29 @@ export async function POST(
   // تقييم الطالب لنفسه في سؤال مكتوب: يُحفظ مع إجاباته في نفس الصف.
   if (parsed.data.action === "self-mark") {
     const selfMark = parsed.data;
+    // التقييم الذاتي بعد التسليم بس: قبل كده الطالب لسه ما شافش نموذج
+    // الإجابة، ونداء مباشر كان بيكتب في answers وبيزوّد عدّاد أخطائه.
+    if (session.status !== "submitted" && session.status !== "expired") {
+      return Response.json({ error: "سلّم الكويز الأول وبعدين قيّم نفسك." }, { status: 409 });
+    }
+    const askedQuestion = (session.questions as PublicQuestion[]).find(
+      (entry) => entry.id === selfMark.question_id
+    );
+    if (!askedQuestion || (askedQuestion.format ?? "mcq") === "mcq") {
+      return Response.json({ error: "السؤال ده مش سؤال مكتوب في الكويز ده." }, { status: 400 });
+    }
+    const { data: selfKeyRow } = await admin
+      .from("quiz_answer_keys")
+      .select("answer_key")
+      .eq("session_id", session.id)
+      .maybeSingle();
+    const selfKeyItem = ((selfKeyRow?.answer_key ?? []) as AnswerKeyItem[]).find(
+      (entry) => entry.id === selfMark.question_id
+    );
+    const pointsCount = (selfKeyItem?.scoring_points ?? []).length;
+    if (selfMark.missed.some((point) => point >= pointsCount)) {
+      return Response.json({ error: "نقاط التقييم مش مظبوطة." }, { status: 400 });
+    }
     const { data: row } = await admin
       .from("quiz_sessions")
       .select("answers")
@@ -199,9 +247,11 @@ export async function POST(
 
     const existing = (row?.answers ?? {}) as Record<string, number | string>;
     const key = `self:${selfMark.question_id}`;
+    const previousMissed = typeof existing[key] === "string" ? existing[key] : null;
+    const missedChanged = previousMissed !== JSON.stringify([...selfMark.missed].sort((a, b) => a - b));
     const merged: Record<string, number | string> = {
       ...existing,
-      [key]: JSON.stringify(selfMark.missed),
+      [key]: JSON.stringify([...selfMark.missed].sort((a, b) => a - b)),
     };
     if (selfMark.flagged) merged[`flag:${selfMark.question_id}`] = "1";
 
@@ -217,7 +267,8 @@ export async function POST(
 
     // نفس قائمة المراجعة: سؤال مكتوب فيه نقطة ناقصة يدخل الطابور زي أي خطأ.
     let queued = false;
-    if (selfMark.missed.length > 0) {
+    // ضغط متكرر على «احفظ تقييمي» بنفس النقاط ما يزوّدش عدّاد الأخطاء كل مرة.
+    if (selfMark.missed.length > 0 && missedChanged) {
       const { data: keyRow } = await admin
         .from("quiz_answer_keys")
         .select("answer_key")
@@ -299,7 +350,32 @@ export async function POST(
   }
 
   const key = keyRow.answer_key as AnswerKeyItem[];
-  const answers = parsed.data.answers;
+  if (!Array.isArray(key) || key.length === 0) {
+    return Response.json({ error: "الكويز ده مفيهوش أسئلة جاهزة للتصحيح." }, { status: 409 });
+  }
+  // إجابات لأسئلة مش في الكويز، أو اختيار بره اختيارات السؤال، أو نص في سؤال
+  // اختيارات: مدخلات خاطئة ما تتخزنش ولا تتحسب. بنحتفظ بس بإجابة كل سؤال
+  // معروف بنوعه الصح.
+  const questionsByIdForAnswers = new Map(
+    ((session.questions ?? []) as PublicQuestion[]).map((question) => [question.id, question])
+  );
+  const answers: Record<string, number | string> = {};
+  for (const item of key) {
+    const raw = parsed.data.answers[String(item.id)];
+    if (raw === undefined) continue;
+    const isMcqItem = (item.format ?? "mcq") === "mcq";
+    if (isMcqItem) {
+      const optionCount = questionsByIdForAnswers.get(item.id)?.options?.length ?? 0;
+      if (typeof raw !== "number" || raw < 0 || raw >= optionCount) {
+        return Response.json({ error: "فيه اختيار مش من اختيارات سؤاله. حدّث الصفحة وجرّب تاني." }, { status: 400 });
+      }
+      answers[String(item.id)] = raw;
+    } else if (typeof raw === "string") {
+      answers[String(item.id)] = raw;
+    } else {
+      return Response.json({ error: "إجابة السؤال المكتوب لازم تكون نص." }, { status: 400 });
+    }
+  }
 
   // المراجعة بتعرض السؤال تاني، فشكله لازم يتوقّع تاني كمان: الرابط اللي اتوقّع
   // مع فتح الكويز ممكن يكون خلص لو الطالب قعد أطول من ساعة.
@@ -308,6 +384,7 @@ export async function POST(
 
   let score = 0;
   let mcqTotal = 0;
+  let mcqMarks = 0;
   const optionsById = new Map(
     ((session.questions ?? []) as PublicQuestion[]).map((question) => [question.id, question.options ?? []])
   );
@@ -363,6 +440,7 @@ export async function POST(
     // كان `score += 1` و`total: key.length`، فالورقة اللي فيها ١٩ سؤال بدرجتين
     // كانت بتتعرض «٥١ من ٥١» بدل «٥١ من ٧٠». (قرار ٢١ ديسمبر ٢١:٣٠.)
     const mark = typeof item.marks === "number" && item.marks > 0 ? item.marks : 1;
+    if (isMcq) mcqMarks += mark;
     if (correct) score += mark;
     return {
       id: item.id,
@@ -386,7 +464,7 @@ export async function POST(
     };
   });
 
-  const { error: updateError } = await admin
+  const { data: submittedRows, error: updateError } = await admin
     .from("quiz_sessions")
     .update({
       status: late ? "expired" : "submitted",
@@ -395,24 +473,31 @@ export async function POST(
       finished_at: new Date().toISOString(),
     })
     .eq("id", session.id)
-    .eq("status", "in_progress");
+    .eq("status", "in_progress")
+    .select("id");
 
   if (updateError) {
     return Response.json({ error: "مقدرناش نحفظ النتيجة. جرّب تاني." }, { status: 500 });
+  }
+  if (!submittedRows || submittedRows.length === 0) {
+    // تسليم تاني (تبويب/ضغط متكرر) سبقنا: النتيجة المحفوظة هي الأولى،
+    // وماينفعش نرجّع نتيجة تانية ولا نزوّد عدّادات الأخطاء مرة كمان.
+    return Response.json(
+      { error: "الكويز ده اتسلّم قبل كده.", status: "submitted" },
+      { status: 409 }
+    );
   }
 
   // كل سؤال أخطأ فيه الطالب يدخل قائمة المراجعة فورًا، ثم يتباعد حسب إجاباته.
   // السؤال بيتحسب خطأ لو الاختيار مش في المجموعة المقبولة. المقارنة بالرقم
   // المخزّن لوحده كانت بتحط السؤال في قائمة الأخطاء على طالب اختار الخيار
   // التوأم اللي بيتحسب صح.
+  const reviewById = new Map(review.map((item) => [item.id, item]));
   const wrongItems = key.filter((item) => {
     if ((item.format ?? "mcq") !== "mcq") return false;
-    const chosen = answers[String(item.id)];
-    if (typeof chosen !== "number") return true;
-    const accepted = Array.isArray(item.accepted_indices) && item.accepted_indices.length >= 2
-      ? item.accepted_indices
-      : item.correct_index === null ? [] : [item.correct_index];
-    return !accepted.includes(chosen);
+    // نفس الحكم اللي اتحسبت بيه الدرجة (resolveCorrectIndex)، مش الرقم
+    // المخزّن لوحده — وإلا طالب صح يدخل قائمة الأخطاء.
+    return reviewById.get(item.id)?.is_correct !== true;
   });
   if (wrongItems.length > 0) {
     const questionsById = new Map(
@@ -429,7 +514,7 @@ export async function POST(
           topic: session.topic ?? null,
           question,
           options: q?.options ?? [],
-          correct_index: item.correct_index,
+          correct_index: reviewById.get(item.id)?.correct_index ?? item.correct_index,
           explanation: explanationFor(item).text,
           // نسجّل اللي الطالب شافه وقتها، مش اللي السؤال بقى عليه بعدين.
           answer_status: item.answer_status ?? null,
@@ -491,6 +576,7 @@ export async function POST(
     score,
     total: totalMarks,
     mcq_total: mcqTotal,
+    mcq_marks: mcqMarks,
     review,
   });
   }

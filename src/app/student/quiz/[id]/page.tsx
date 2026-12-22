@@ -59,10 +59,11 @@ interface Result {
   score: number;
   total: number;
   mcq_total?: number;
+  mcq_marks?: number;
   review: ReviewItem[];
 }
 
-const LETTERS = ["أ", "ب", "ج", "د"];
+const LETTERS = ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ي"];
 
 /**
  * النص المقروء اللي السؤال بيتقرأ منه.
@@ -332,8 +333,12 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   }
 
   const answered = useMemo(
-    () => Object.keys(answers).filter((key) => !key.includes(":")).length,
-    [answers]
+    () =>
+      questions.filter((question) => {
+        const value = answers[String(question.id)];
+        return typeof value === "number" || (typeof value === "string" && value.trim().length > 0);
+      }).length,
+    [answers, questions]
   );
 
   if (loading) {
@@ -369,7 +374,10 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   }
 
   if (result) {
-    const percent = Math.round((result.score / Math.max(1, result.total)) * 100);
+    // النسبة على درجات الاختيارات بس: الأسئلة المكتوبة الطالب بيقيّمها
+    // بنفسه، ودخولها في المقام كان بينقّص نسبته على حاجة ما اتصححتش.
+    const mcqMarks = result.mcq_marks ?? result.mcq_total ?? result.total;
+    const percent = Math.round((result.score / Math.max(1, mcqMarks)) * 100);
     return (
       <main className="mx-auto w-full max-w-2xl px-4 py-6">
         <motion.div
@@ -383,10 +391,9 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           </p>
           <p className="stat-value mt-3 text-5xl">{formatPercentAr(percent)}</p>
           <p className="mt-1 text-ink-soft">
-            {toArabicDigits(result.score)} من {toArabicDigits(result.mcq_total ?? result.total)} إجابة
-            اختيار من متعدد
-            {result.total > (result.mcq_total ?? result.total)
-              ? ` · و${countPhrase(result.total - (result.mcq_total ?? result.total), QUESTIONS)} مكتوب تقيّمه بنفسك`
+            {toArabicDigits(result.score)} من {toArabicDigits(mcqMarks)} درجة اختيار من متعدد
+            {result.total > mcqMarks
+              ? ` · و${countPhrase(questions.filter((question) => question.format && question.format !== "mcq").length, QUESTIONS)} مكتوب تقيّمه بنفسك`
               : ""}
           </p>
           <div className="progress-track mx-auto mt-4 max-w-sm" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="نسبتك">

@@ -65,6 +65,39 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
+  // سؤال اختيارات ناقص (اختيارات أقل من ٤ أو مفتاح بره الاختيارات أو شكل
+  // معلن من غير ملف) ما يدخلش البنك على إنه جاهز: بيترفض برسالة واضحة
+  // بدل ما يتخزن ويتحجب بصمت عن كل سطح.
+  for (const [index, row] of input.rows.entries()) {
+    if (row.has_figure) {
+      return Response.json(
+        { error: `السؤال رقم ${index + 1} معلن إنه محتاج شكل، ومفيش رفع شكل هنا. شيل علامة الشكل أو ابعته من مسار الصور.` },
+        { status: 422 }
+      );
+    }
+    if (row.format === "mcq" || row.format === "true_false") {
+      const options = row.options ?? [];
+      const minOptions = row.format === "mcq" ? 4 : 2;
+      if (options.length < minOptions) {
+        return Response.json(
+          { error: `السؤال رقم ${index + 1} اختياراته ناقصة: محتاج ${minOptions} اختيارات على الأقل.` },
+          { status: 422 }
+        );
+      }
+      if (typeof row.correct_index !== "number" || row.correct_index < 0 || row.correct_index >= options.length) {
+        return Response.json(
+          { error: `السؤال رقم ${index + 1} مفيهوش اختيار صحيح محدد من اختياراته.` },
+          { status: 422 }
+        );
+      }
+      if (!options.some((option) => option.trim() === row.answer.trim())) {
+        return Response.json(
+          { error: `السؤال رقم ${index + 1}: نص الإجابة مش مطابق لأي اختيار، فالتصحيح هيبقى على اختيار غلط.` },
+          { status: 422 }
+        );
+      }
+    }
+  }
   const rows = input.rows.map((row) => ({
     subject: input.subject,
     topic: row.topic ?? null,

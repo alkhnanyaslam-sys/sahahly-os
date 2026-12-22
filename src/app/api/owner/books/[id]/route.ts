@@ -48,7 +48,12 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
   if (!book) return fail("الكتاب مش موجود.", 404);
 
   if (book.storage_path) {
-    await admin.storage.from(EXTERNAL_BOOKS_BUCKET).remove([book.storage_path]);
+    const removedFile = await admin.storage.from(EXTERNAL_BOOKS_BUCKET).remove([book.storage_path]);
+    if (removedFile.error) {
+      // الملف ما اتمسحش: الصف يفضل مكانه عشان الكتاب ما يختفيش من القايمة
+      // وملفه يفضل يتيم في المخزن من غير سجل.
+      return fail(`مقدرناش نمسح ملف الكتاب، فالكتاب لسه موجود: ${removedFile.error.message}`, 500);
+    }
   }
 
   const removed = await (admin.from("external_books") as any).delete().eq("id", id);
@@ -82,20 +87,39 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
 
   const admin = createAdminClient();
   const { data: book } = await (admin.from("external_books") as any)
-    .select("id")
+    .select("id, origin_type, origin_note")
     .eq("id", id)
     .maybeSingle();
   if (!book) return fail("الكتاب مش موجود.", 404);
 
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
 
-  if (typeof body?.title === "string" && body.title.trim().length >= 2) patch.title = body.title.trim();
-  if (typeof body?.publisher === "string" && body.publisher.trim().length >= 2) patch.publisher = body.publisher.trim();
-  if (body?.bookType === "شرح" || body?.bookType === "أسئلة") patch.book_type = body.bookType;
+  // حقل مبعوت بقيمة غير صالحة بيترفض، مش بيتنسي ويرجع «اتحفظ» وهمي.
+  if (body?.title !== undefined) {
+    if (typeof body.title !== "string" || body.title.trim().length < 2) return fail("اسم الكتاب لازم يكون حرفين على الأقل.", 400);
+    patch.title = body.title.trim().slice(0, 200);
+  }
+  if (body?.publisher !== undefined) {
+    if (typeof body.publisher !== "string" || body.publisher.trim().length < 2) return fail("اسم الناشر لازم يكون حرفين على الأقل.", 400);
+    patch.publisher = body.publisher.trim().slice(0, 120);
+  }
+  if (body?.bookType !== undefined) {
+    if (body.bookType !== "شرح" && body.bookType !== "أسئلة") return fail("نوع الكتاب لازم يكون شرح أو أسئلة.", 400);
+    patch.book_type = body.bookType;
+  }
 
-  if (typeof body?.originType === "string" || typeof body?.originNote === "string") {
-    const originType = String(body?.originType ?? "").trim();
-    const originNote = String(body?.originNote ?? "").trim();
+  if (body?.originType !== undefined || body?.originNote !== undefined) {
+    // تعديل جزئي بيكمّل على المحفوظ، مش بيصفّر الحقل اللي ما اتبعتش
+    // ويقفل الكتاب بالغلط.
+    const originType = body?.originType !== undefined
+      ? String(body.originType ?? "").trim()
+      : String(book.origin_type ?? "").trim();
+    const originNote = body?.originNote !== undefined
+      ? String(body.originNote ?? "").trim()
+      : String(book.origin_note ?? "").trim();
+    if (originType && !(ORIGIN_TYPES as readonly string[]).includes(originType)) {
+      return fail("نوع المصدر مش معروف.", 400);
+    }
     const validType = (ORIGIN_TYPES as readonly string[]).includes(originType);
     patch.origin_type = validType ? originType : null;
     patch.origin_note = originNote.length > 0 ? originNote.slice(0, 300) : null;
@@ -124,6 +148,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     patch.stage_label = stageRow.data.name;
     patch.grade_label = gradeRow.data.name;
     patch.subject_label = subjectRow.data.name;
+  }
+
+  if (Object.keys(patch).length <= 1) {
+    return fail("مفيش تعديل معروف في الطلب.", 400);
   }
 
   const updated = await (admin.from("external_books") as any)

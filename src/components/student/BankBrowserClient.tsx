@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Loader2, PlayCircle } from "lucide-react";
 import { toArabicDigits } from "@/lib/utils";
@@ -40,6 +40,7 @@ export default function BankBrowserClient({
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const chaptersSeq = useRef(0);
 
   // استرجاع اختيارات الطالب لو رجع للصفحة أو حدّثها قبل البدء.
   useEffect(() => {
@@ -74,6 +75,7 @@ export default function BankBrowserClient({
   }, [wholeSyllabus, total, chapters, picked]);
 
   async function chooseSubject(next: string) {
+    const seq = ++chaptersSeq.current;
     setSubject(next);
     setStep("chapters");
     setChapters(null);
@@ -84,6 +86,7 @@ export default function BankBrowserClient({
       const body = (await response.json().catch(() => null)) as
         | { error?: string; chapters?: Chapter[]; total?: number; untopiced?: number }
         | null;
+      if (seq !== chaptersSeq.current) return;
       if (!response.ok || !body?.chapters) {
         setError(body?.error ?? "مقدرناش نجيب فصول المادة دلوقتي.");
         return;
@@ -93,9 +96,9 @@ export default function BankBrowserClient({
       setUntopiced(body.untopiced ?? 0);
       setPicked((current) => new Set([...current].filter((t) => body.chapters!.some((c) => c.topic === t))));
     } catch {
-      setError("مفيش اتصال. جرّب تاني.");
+      if (seq === chaptersSeq.current) setError("مفيش اتصال. جرّب تاني.");
     } finally {
-      setBusy(false);
+      if (seq === chaptersSeq.current) setBusy(false);
     }
   }
 

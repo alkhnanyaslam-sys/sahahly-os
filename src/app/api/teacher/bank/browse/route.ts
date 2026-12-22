@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
+import { hiddenSourceBooks, inList } from "@/lib/source-books";
 
 export const runtime = "nodejs";
 
@@ -29,10 +30,19 @@ export async function GET(request: Request) {
   const lessonKey = (url.searchParams.get("lesson_key") ?? "").trim();
   const format = (url.searchParams.get("format") ?? "").trim();
   const officialOnly = url.searchParams.get("official_only") === "1";
+  const search = (url.searchParams.get("q") ?? "").trim().slice(0, 120);
   const limit = Math.min(100, Math.max(10, Number(url.searchParams.get("limit") ?? 30) || 30));
-  const offset = Math.max(0, Number(url.searchParams.get("offset") ?? 0) || 0);
+  const offset = Math.min(100_000, Math.max(0, Math.floor(Number(url.searchParams.get("offset") ?? 0) || 0)));
 
   const admin = createAdminClient();
+  // نفس بوابات الورقة: كتاب مقفول serving أو صف محجوب/مرفوض/محجور الشكل
+  // ما يظهرش للمدرس على إنه جاهز. فشل قراءة البوابة بيقفل (fail-closed).
+  let hidden: string[];
+  try {
+    hidden = await hiddenSourceBooks(admin);
+  } catch {
+    return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 503 });
+  }
   let query = admin
     .from("question_bank")
     .select(
@@ -40,6 +50,13 @@ export async function GET(request: Request) {
       { count: "exact" }
     )
     .not("model_answer", "is", null)
+    .or("row_state.is.null,row_state.eq.ready")
+    .eq("figure_quarantined", false)
+    .or("preferred.is.null,preferred.eq.true")
+    .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
+    .or("answer_confirmed.is.null,answer_confirmed.eq.true")
+    .not("key_multi", "is", true)
+    .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null")
     .order("id", { ascending: true })
     .range(offset, offset + limit - 1);
 
@@ -50,6 +67,11 @@ export async function GET(request: Request) {
   if (stage) query = query.eq("stage", stage);
   if (lessonKey) query = query.eq("lesson_key", lessonKey);
   if (format) query = query.eq("format", format);
+  if (search) {
+    // بحث نصي في السؤال؛ رموز PostgREST/ILIKE بتتهرّب عشان البحث ما يتحولش لفلتر.
+    const escaped = search.replace(/[%_\\]/g, "\\$&");
+    query = query.ilike("question", `%${escaped}%`);
+  }
 
   const { data, error, count } = await query;
   if (error) {
@@ -81,5 +103,5 @@ export async function GET(request: Request) {
     };
   });
 
-  return Response.json({ ok: true, total: count ?? rows.length, rows });
+  return Response.json({ ok: true, total: count ?? rows.length, offset, limit, has_more: offset + rows.length < (count ?? rows.length), rows });
 }

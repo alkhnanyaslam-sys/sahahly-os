@@ -147,7 +147,7 @@ export async function POST(
   const admin = createAdminClient();
   const { data: questions } = await admin
     .from("assessment_questions")
-    .select("id, correct_index, points")
+    .select("id, correct_index, points, options")
     .eq("assessment_id", id);
 
   if (!questions || questions.length === 0) {
@@ -165,7 +165,17 @@ export async function POST(
     return Response.json({ error: "الدرجة اتعتمدت خلاص، مش هينفع التسليم يتغير." }, { status: 409 });
   }
 
-  const answers = parsed.data.answers;
+  // إجابات لأسئلة مش في الاختبار أو اختيار بره اختياراته ما تتخزنش.
+  const answers: Record<string, number> = {};
+  for (const question of questions) {
+    const chosen = parsed.data.answers[question.id];
+    if (chosen === undefined) continue;
+    const optionCount = Array.isArray(question.options) ? question.options.length : 0;
+    if (chosen < 0 || chosen >= optionCount) {
+      return Response.json({ error: "فيه اختيار مش من اختيارات سؤاله." }, { status: 400 });
+    }
+    answers[question.id] = chosen;
+  }
   const justify = (parsed.data.justify_text ?? "").trim();
   const needsJustify = assessment.answer_mode === "mcq_essay";
   if (needsJustify && justify.length < MIN_JUSTIFY) {
@@ -209,9 +219,27 @@ export async function POST(
     approved_at: null,
   };
 
-  const { error: writeError } = await admin
-    .from("assessment_attempts")
-    .upsert(payload, { onConflict: "assessment_id,student_id" });
+  // كتابة مشروطة: لو المدرس اعتمد الدرجة بين الفحص والكتابة، التسليم
+  // ما يدهسش الاعتماد. upsert الأعمى كان بيعمل كده.
+  let writeError: { message: string } | null = null;
+  if (existing.data) {
+    const { data: updatedRows, error } = await admin
+      .from("assessment_attempts")
+      .update(payload)
+      .eq("id", existing.data.id)
+      .neq("status", "approved")
+      .select("id");
+    if (error) writeError = error;
+    else if (!updatedRows || updatedRows.length === 0) {
+      return Response.json({ error: "الدرجة اتعتمدت خلاص، مش هينفع التسليم يتغير." }, { status: 409 });
+    }
+  } else {
+    const { error } = await admin.from("assessment_attempts").insert(payload);
+    if (error) {
+      // تسليم متزامن سبقنا وخلق الصف: دي مش خسارة بيانات، دي إعادة تسليم.
+      return Response.json({ error: "تسليمك وصل قبل كده. حدّث الصفحة وشوف نتيجتك." }, { status: 409 });
+    }
+  }
 
   if (writeError) {
     return Response.json({ error: "مقدرناش نسجّل إجابتك. جرّب تاني." }, { status: 500 });

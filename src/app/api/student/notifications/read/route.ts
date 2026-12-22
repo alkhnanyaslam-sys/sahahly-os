@@ -13,6 +13,9 @@ export async function POST() {
     if (response) return response;
     return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
-  await markAllReadForStudent(student.userId);
+  const marked = await markAllReadForStudent(student.userId);
+  if (!marked) {
+    return Response.json({ error: "مقدرناش نعلّم الإشعارات كمقروءة. جرّب تاني." }, { status: 500 });
+  }
   return Response.json({ ok: true });
 }
