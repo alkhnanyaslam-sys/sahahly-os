@@ -1,4 +1,4 @@
-import { runDatabaseBackup, latestBackup, verifyBackup } from "@/lib/db-backup";
+import { advanceBackupVerify, advanceDatabaseBackup, latestBackup } from "@/lib/db-backup";
 import { sweepStaleSubmissions, removeOrphanUploads, removeOwnerlessFiles } from "@/lib/maintenance";
 import { sendMail, mailerConfigured } from "@/lib/mailer";
 import { OWNER_EMAIL } from "@/lib/owner-email";
@@ -45,7 +45,16 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await runDatabaseBackup();
+    // تقدّم مجزأ واحد: النسخة الشاملة (بنك الأسئلة) أكبر من طلب واحد،
+    // فالكرون يبدأ/يستأنف، وزر المالك يقدر يكمّلها فورًا بحلقة استدعاءات.
+    const result = await advanceDatabaseBackup();
+    if (result.error || result.status === "failed") {
+      await alertOwner(
+        "نسخة الاحتياطي اليومية واقفة — NAZEMLY OS",
+        `النسخة المجزأة وقفت عند جدول ${result.currentTable ?? "—"}: ${result.error ?? result.status}.\nاتحفظ ${result.rows} صف من ${result.tablesDone}/${result.tables} جدول، والاستئناف من صفحة النسخ الاحتياطي أو الكرون الجاي.`
+      );
+      return Response.json({ ok: false, ...result }, { status: 500 });
+    }
     // نفس المهمة اليومية بتصلّح حاجتين تانيين: أوراق معلّقة، وملفات اترفعت ومحدش كمّلها.
     const stale = await sweepStaleSubmissions().catch(() => 0);
     const orphans = await removeOrphanUploads().catch(() => null);
@@ -53,7 +62,10 @@ export async function GET(request: Request) {
     const latest = await latestBackup();
     // ?verify=1 بينزّل النسخة تاني ويتأكد إنها بتقرأ، عشان الباكاب يتثبت مش يتقال.
     const url = new URL(request.url);
-    const check = url.searchParams.get("verify") === "1" ? await verifyBackup(result.file) : null;
+    const check =
+      url.searchParams.get("verify") === "1" && result.complete
+        ? await advanceBackupVerify({ runId: result.runId })
+        : null;
     return Response.json({ ok: true, ...result, latest, verify: check, stale_moved: stale, orphans, ownerless });
   } catch (error) {
     const message = error instanceof Error ? error.message : "خطأ غير معروف";
