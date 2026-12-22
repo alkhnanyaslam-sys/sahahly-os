@@ -1,6 +1,7 @@
 import { firstZodError } from "@/lib/validation";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
+import { getPlatformSettings, REGISTRATION_CLOSED_MESSAGE } from "@/lib/platform-settings";
 import { normalizeEgyptPhone } from "@/lib/utils";
 import { allowRequest } from "@/lib/rate-limit";
 import { signupOptions } from "@/lib/signup-options";
@@ -68,6 +69,11 @@ export async function POST(request: Request) {
     return fail(firstZodError(parsed.error, "البيانات ناقصة أو مش مظبوطة. راجعها وجرّب تاني."), 400);
   }
   const d = parsed.data;
+
+  const settings = await getPlatformSettings();
+  if (!settings.registrationEnabled) {
+    return fail(REGISTRATION_CLOSED_MESSAGE, 403);
+  }
 
   // أرقام الواتساب: المصرية تُنظَّف، وغيرها تُقبل كأرقام دولية
   const digits = d.whatsapp.replace(/[^\d]/g, "");

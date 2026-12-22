@@ -173,28 +173,34 @@ async function syncEntitlement(
   planCode: string,
   endsAt: Date | null,
   active: boolean
-): Promise<void> {
+): Promise<boolean> {
   const admin = createAdminClient();
   if (audience === "student") {
-    await table("student_profiles")
+    const { data, error } = await table("student_profiles")
       .update({ plan: active ? planCode : "free" })
-      .eq("user_id", subjectId);
-    return;
+      .eq("user_id", subjectId)
+      .select("user_id")
+      .maybeSingle();
+    return !error && Boolean(data);
   }
-  await table("teachers")
+  const { data: teacher, error: teacherError } = await table("teachers")
     .update(
       active
         ? { plan: planCode, subscription_status: "active" }
         : { subscription_status: "expired" }
     )
-    .eq("id", subjectId);
+    .eq("id", subjectId)
+    .select("id")
+    .maybeSingle();
+  if (teacherError || !teacher) return false;
 
   const entitlements = admin.from("account_entitlements") as AnyTable;
-  const { data: existing } = await entitlements
-    .select("id, full_access")
+  const { data: existing, error: readError } = await entitlements
+    .select("id, full_access, ends_at")
     .eq("kind", "teacher")
     .eq("subject_id", subjectId)
     .maybeSingle();
+  if (readError) return false;
   const payload = {
     kind: "teacher",
     subject_id: subjectId,
@@ -203,8 +209,10 @@ async function syncEntitlement(
     granted_by: "billing",
     updated_at: new Date().toISOString(),
   };
-  if (existing) await entitlements.update(payload).eq("id", existing.id);
-  else await entitlements.insert({ ...payload, created_at: new Date().toISOString() });
+  const { error: writeError } = existing
+    ? await entitlements.update(payload).eq("id", existing.id)
+    : await entitlements.insert({ ...payload, created_at: new Date().toISOString() });
+  return !writeError;
 }
 
 /** إنشاء/تمديد الاشتراك النشط للحساب وإرجاعه مع الفترة. */
@@ -216,13 +224,17 @@ async function activateSubscription(input: {
   durationDays: number;
   source: "manual_payment" | "owner_grant";
   note?: string | null;
-}): Promise<{ subscription: BillingSubscription; startsAt: Date; endsAt: Date } | { error: string }> {
-  const { data: existing } = await table("billing_subscriptions")
+}): Promise<
+  | { subscription: BillingSubscription; startsAt: Date; endsAt: Date; revert: () => Promise<void> }
+  | { error: string }
+> {
+  const { data: existing, error: readError } = await table("billing_subscriptions")
     .select(SUB_COLUMNS)
     .eq("audience", input.audience)
     .eq("subject_id", input.subjectId)
     .eq("status", "active")
     .maybeSingle();
+  if (readError) return { error: "مقدرناش نفعّل الاشتراك. جرّب تاني." };
 
   const { startsAt, endsAt } = nextPeriod(existing?.ends_at, input.durationDays);
   const now = new Date().toISOString();
@@ -238,11 +250,29 @@ async function activateSubscription(input: {
         updated_at: now,
       })
       .eq("id", existing.id)
+      .eq("status", "active")
       .select(SUB_COLUMNS)
-      .single();
+      .maybeSingle();
     if (error || !data) return { error: "مقدرناش نفعّل الاشتراك. جرّب تاني." };
-    await syncEntitlement(input.audience, input.subjectId, input.planCode, endsAt, true);
-    return { subscription: data as BillingSubscription, startsAt, endsAt };
+    // تراجع تعويضي: لو خطوة لاحقة فشلت نرجّع الاشتراك لحالته قبل التمديد،
+    // فإعادة المحاولة ما تمدّدش مرتين. مفيش حذف لأي سجل.
+    const revert = async () => {
+      await table("billing_subscriptions")
+        .update({
+          plan_id: existing.plan_id,
+          plan_code: existing.plan_code,
+          ends_at: existing.ends_at,
+          source: existing.source,
+          note: existing.note,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", existing.id);
+    };
+    if (!(await syncEntitlement(input.audience, input.subjectId, input.planCode, endsAt, true))) {
+      await revert();
+      return { error: "الاشتراك اتسجل بس تفعيل الباقة على الحساب فشل. جرّب الاعتماد تاني." };
+    }
+    return { subscription: data as BillingSubscription, startsAt, endsAt, revert };
   }
 
   const { data, error } = await table("billing_subscriptions")
@@ -260,8 +290,17 @@ async function activateSubscription(input: {
     .select(SUB_COLUMNS)
     .single();
   if (error || !data) return { error: "مقدرناش نفعّل الاشتراك. جرّب تاني." };
-  await syncEntitlement(input.audience, input.subjectId, input.planCode, endsAt, true);
-  return { subscription: data as BillingSubscription, startsAt, endsAt };
+  const revert = async () => {
+    await table("billing_subscriptions")
+      .update({ status: "cancelled", updated_at: new Date().toISOString() })
+      .eq("id", data.id)
+      .eq("status", "active");
+  };
+  if (!(await syncEntitlement(input.audience, input.subjectId, input.planCode, endsAt, true))) {
+    await revert();
+    return { error: "الاشتراك اتسجل بس تفعيل الباقة على الحساب فشل. جرّب الاعتماد تاني." };
+  }
+  return { subscription: data as BillingSubscription, startsAt, endsAt, revert };
 }
 
 export interface CreateRequestResult {
@@ -291,7 +330,7 @@ export async function createPaymentRequest(input: {
     return { error: "الخطة دي مش متاحة. حدّث الصفحة وجرّب تاني.", status: 404 };
   }
   const plan = normalizePlan(planRow as Record<string, unknown>);
-  if (!purchasable(plan) || !BILLING_CODES[input.audience].includes(plan.code)) {
+  if (!plan.is_public || !purchasable(plan) || !BILLING_CODES[input.audience].includes(plan.code)) {
     return { error: "الخطة دي مش قابلة للشراء من الموقع. كلّمنا على واتساب.", status: 400 };
   }
 
@@ -540,7 +579,17 @@ export async function grantSubscription(input: {
   planId: string;
   note?: string | null;
   actor: string;
+  idempotencyKey?: string | null;
 }): Promise<{ subscription?: BillingSubscription; invoice?: BillingInvoice; error?: string; status?: number }> {
+  // إعادة إرسال نفس المنح (شبكة وقعت بعد التنفيذ) ما تمدّدش تاني.
+  if (input.idempotencyKey) {
+    const { data: duplicate } = await table("billing_invoices")
+      .select(INVOICE_COLUMNS)
+      .eq("idempotency_key", input.idempotencyKey)
+      .eq("method", "owner_grant")
+      .maybeSingle();
+    if (duplicate) return { invoice: duplicate as BillingInvoice };
+  }
   const { data: planRow, error: planError } = await table("billing_plans")
     .select(PLAN_COLUMNS)
     .eq("id", input.planId)
@@ -564,7 +613,7 @@ export async function grantSubscription(input: {
   if ("error" in activated) return { error: activated.error, status: 500 };
 
   const now = new Date().toISOString();
-  const { data: invoice } = await table("billing_invoices")
+  const { data: invoice, error: invoiceError } = await table("billing_invoices")
     .insert({
       subscription_id: activated.subscription.id,
       audience: input.audience,
@@ -582,9 +631,15 @@ export async function grantSubscription(input: {
       period_ends_at: activated.endsAt.toISOString(),
       reviewed_by: input.actor,
       reviewed_at: now,
+      idempotency_key: input.idempotencyKey || null,
     })
     .select(INVOICE_COLUMNS)
     .single();
+  if (invoiceError || !invoice) {
+    // من غير فاتورة منح مفيش سجل — نرجّع التمديد عشان إعادة المحاولة ما تضاعفش.
+    await activated.revert();
+    return { error: "مقدرناش نسجّل المنح. جرّب تاني.", status: 500 };
+  }
 
   await logEvent({
     actor: input.actor,
@@ -629,7 +684,12 @@ export async function cancelSubscription(input: {
     .maybeSingle();
   if (updateError || !updated) return { error: "مقدرناش نلغي الاشتراك. جرّب تاني.", status: 500 };
 
-  await syncEntitlement(sub.audience, sub.subject_id, sub.plan_code, null, false);
+  if (!(await syncEntitlement(sub.audience, sub.subject_id, sub.plan_code, null, false))) {
+    await table("billing_subscriptions")
+      .update({ status: sub.status, note: sub.note, updated_at: new Date().toISOString() })
+      .eq("id", sub.id);
+    return { error: "إيقاف الباقة على الحساب فشل، فالإلغاء ما اتنفذش. جرّب تاني.", status: 500 };
+  }
   await logEvent({
     actor: input.actor,
     action: "subscription.cancelled",

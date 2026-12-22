@@ -19,7 +19,7 @@ const TRANSITIONS: Record<string, { from: string[]; to: string }> = {
 };
 
 export async function POST(request: Request) {
-  const denied = await guardOwnerApi(request);
+  const denied = await guardOwnerApi(request, "payments.manage");
   if (denied) return denied;
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
