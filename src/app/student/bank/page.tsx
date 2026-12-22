@@ -3,6 +3,7 @@ import BankBrowserClient from "@/components/student/BankBrowserClient";
 import { requireStudent } from "@/lib/student-auth";
 import { canReadBooks } from "@/lib/books-gate";
 import { contentLanguageOf, printableCountsBySubject } from "@/lib/student-track";
+import { withTimeout } from "@/lib/perf-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,11 @@ export const dynamic = "force-dynamic";
  */
 export default async function StudentBankPage() {
   const student = await requireStudent();
-  const counts = await printableCountsBySubject(canReadBooks(student.email ?? null));
+  const counts = await withTimeout(
+    printableCountsBySubject(canReadBooks(student.email ?? null)),
+    12000,
+    new Map()
+  );
 
   // نفس فلتر لغة قائمة التصفح (`api/student/bank`): لغة المادة نفسها
   // (`contentLanguageOf`) + الصفوف بلا لغة مسجّلة بس. جمع كل اللغات كان

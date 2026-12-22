@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 
 /**
@@ -16,15 +17,32 @@ export const PACKAGE_IDS: Record<PackageKind, string[]> = {
 
 type PackagesMap = Partial<Record<PackageKind, Record<string, boolean>>>;
 
-/** الحالة المقروءة من الإعدادات: أي باقة مش مكتوبة صراحةً تعتبر شغالة. */
-export async function packagesState(): Promise<PackagesMap> {
+/** قراءة حية من الإعدادات — لشاشة المالك ومسار الكتابة بس. */
+export async function packagesStateFresh(): Promise<PackagesMap> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("platform_settings")
     .select("packages")
     .eq("id", 1)
+    .abortSignal(AbortSignal.timeout(5000))
     .maybeSingle<{ packages: PackagesMap | null }>();
   return data?.packages ?? {};
+}
+
+// الحالة بتتقرا في اللاندنج (ISR) وفي كل فحص باقة: كاش ٦٠ ثانية مشترك،
+// ومسار المالك بيعمل revalidateTag بعد الكتابة فالإغلاق بيبان فورًا.
+const cachedPackagesState = unstable_cache(packagesStateFresh, ["packages-state-v1"], {
+  revalidate: 60,
+  tags: ["packages-state"],
+});
+
+/** الحالة المقروءة من الإعدادات: أي باقة مش مكتوبة صراحةً تعتبر شغالة. */
+export async function packagesState(): Promise<PackagesMap> {
+  try {
+    return await cachedPackagesState();
+  } catch {
+    return {};
+  }
 }
 
 export async function packageEnabled(kind: PackageKind, id: string): Promise<boolean> {
@@ -41,6 +59,7 @@ export async function hasFullAccess(kind: PackageKind, subjectId: string): Promi
     .select("full_access")
     .eq("kind", kind)
     .eq("subject_id", subjectId)
+    .abortSignal(AbortSignal.timeout(5000))
     .maybeSingle<{ full_access: boolean | null }>();
   return data?.full_access === true;
 }

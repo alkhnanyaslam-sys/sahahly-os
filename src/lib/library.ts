@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 
 /**
@@ -75,7 +76,7 @@ function stageRank(label: string): number {
  * بيقرا الكتب والفهارس ويبني الشجرة: مرحلة، جوّاها صف، جوّاها مادة، جوّاها كتب.
  * الصفوف بترتيب grades.sort_order بتاع الموقع، والمواد أبجديًا بالعربي.
  */
-export async function libraryTree(): Promise<{
+async function loadLibraryTree(): Promise<{
   stages: LibraryStage[];
   indexes: LibraryIndex[];
   total: number;
@@ -86,13 +87,22 @@ export async function libraryTree(): Promise<{
     admin
       .from("library_books")
       .select("id, title, subject, subject_variant, url, file_name, grade_label, grade_id, stage_label")
-      .order("title", { ascending: true }),
-    admin.from("education_grades").select("id, name, sort_order, stage_id"),
+      .order("title", { ascending: true })
+      .abortSignal(AbortSignal.timeout(8000)),
+    admin
+      .from("education_grades")
+      .select("id, name, sort_order, stage_id")
+      .abortSignal(AbortSignal.timeout(8000)),
     admin
       .from("library_indexes")
       .select("section, index_url, row_count, status, last_checked_at, http_status")
-      .order("created_at", { ascending: true }),
+      .order("created_at", { ascending: true })
+      .abortSignal(AbortSignal.timeout(8000)),
   ]);
+
+  if (booksResult.error || gradesResult.error || indexesResult.error) {
+    throw new Error("library tree load failed");
+  }
 
   type BookRow = {
     id: string;
@@ -183,6 +193,13 @@ export async function libraryTree(): Promise<{
   return { stages: tree, indexes, total: books.length };
 }
 
+// شجرة المكتبة مرجعية نادرة التغيير وكانت بتتقرا بـ٣ استعلامات في كل
+// فتح (الصفحة علّقت ٣٠ ثانية وقت إشباع القاعدة): Data Cache ساعة.
+export const libraryTree = unstable_cache(loadLibraryTree, ["library-tree-v1"], {
+  revalidate: 3600,
+  tags: ["library-tree"],
+});
+
 /** مرحلة الطالب وصفّه، من صفّه في الموقع. بترجع null لو الحساب مش طالب أو من غير صف. */
 export async function stageForGrade(
   gradeId: string | null
@@ -193,6 +210,7 @@ export async function stageForGrade(
     .from("education_grades")
     .select("name, stage_id, education_stages(name)")
     .eq("id", gradeId)
+    .abortSignal(AbortSignal.timeout(5000))
     .maybeSingle();
   if (!data) return null;
   const stage = (data as { education_stages?: { name?: string } | { name?: string }[] }).education_stages;

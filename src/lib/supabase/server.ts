@@ -12,6 +12,27 @@ function requireEnv(name: string): string {
 }
 
 /**
+ * مهلة افتراضية لكل طلب Supabase من السيرفر (إصلاح استقرار ٢٢ ديسمبر ٢٠٢٦).
+ *
+ * قبل كده الاستعلام اللي يعلّق على قاعدة مشبعة كان بيعلّق الصفحة لحد
+ * مهلة المنصة (504)، ومهلات Promise.race في الصفحات كانت بتسبّب
+ * الاستعلام شغال في الخلفية فالإشباع يزيد. دلوقتي كل طلب له إلغاء
+ * فعلي: REST ٢٠ ثانية، Auth ١٠ ثوانٍ، Storage ٦٠ ثانية (رفع ملفات).
+ * إشارة المستدعي (abortSignal) بتتدمج مع المهلة، والأقصر بيكسب.
+ */
+function timedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  const limitMs = url.includes("/storage/v1/")
+    ? 60_000
+    : url.includes("/auth/v1/")
+      ? 10_000
+      : 20_000;
+  const timeout = AbortSignal.timeout(limitMs);
+  const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+  return fetch(input, { ...init, signal });
+}
+
+/**
  * عميل Supabase للسيرفر يعمل بصلاحيات المستخدم المسجّل (يحترم سياسات RLS).
  * يُستخدم داخل Server Components و Route Handlers و Server Actions.
  */
@@ -22,6 +43,7 @@ export async function createClient() {
     requireEnv("NEXT_PUBLIC_SUPABASE_URL"),
     requireEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
     {
+      global: { fetch: timedFetch },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -53,6 +75,7 @@ export function createAdminClient() {
     requireEnv("NEXT_PUBLIC_SUPABASE_URL"),
     requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
     {
+      global: { fetch: timedFetch },
       auth: {
         autoRefreshToken: false,
         persistSession: false,

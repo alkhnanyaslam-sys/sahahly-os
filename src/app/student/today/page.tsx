@@ -21,12 +21,13 @@ export default async function StudentTodayPage() {
   const admin = createAdminClient();
   const now = new Date().toISOString();
 
-  const [dueResult, lastQuizResult] = await Promise.all([
+  const [dueResult, lastQuizResult, studentRowResult] = await Promise.all([
     admin
       .from("student_mistakes")
       .select("id", { count: "exact", head: true })
       .eq("user_id", student.userId)
-      .lte("last_seen_at", now),
+      .lte("last_seen_at", now)
+      .abortSignal(AbortSignal.timeout(5000)),
     admin
       .from("quiz_sessions")
       .select("id, subject, score, status, created_at, num_questions")
@@ -35,14 +36,16 @@ export default async function StudentTodayPage() {
       .not("score", "is", null)
       .order("created_at", { ascending: false })
       .limit(1)
+      .abortSignal(AbortSignal.timeout(5000))
       .maybeSingle(),
+    admin
+      .from("students")
+      .select("id")
+      .eq("portal_user_id", student.userId)
+      .abortSignal(AbortSignal.timeout(5000))
+      .maybeSingle<{ id: string }>(),
   ]);
-
-  const { data: studentRow } = await admin
-    .from("students")
-    .select("id")
-    .eq("portal_user_id", student.userId)
-    .maybeSingle<{ id: string }>();
+  const studentRow = studentRowResult.data;
 
   const lessons = studentRow
     ? ((await (

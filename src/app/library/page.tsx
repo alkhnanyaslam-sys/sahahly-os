@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { BookOpen, ExternalLink } from "lucide-react";
 import { getStudentContext } from "@/lib/student-auth";
 import { toArabicDigits } from "@/lib/utils";
+import { withTimeout } from "@/lib/perf-cache";
 import {
   LIBRARY_SOURCE_NOTE,
   TERM_LABELS,
@@ -27,7 +28,10 @@ export default async function LibraryPage({
   searchParams: Promise<{ stage?: string; grade?: string }>;
 }) {
   const params = await searchParams;
-  const [tree, student] = await Promise.all([libraryTree(), getStudentContext()]);
+  const [tree, student] = await Promise.all([
+    withTimeout(libraryTree(), 6000, { stages: [], indexes: [], total: 0 }),
+    withTimeout(getStudentContext(), 5000, null),
+  ]);
 
   // مكتبة الوزارة ملفات PDF ولينكات كتب: دي أداة شغل داخلية، والطالب مالوش
   // دعوة بيها. الطالب بيدخل على مادته ويلاقي اللي هو عايزه، مش على أرشيف

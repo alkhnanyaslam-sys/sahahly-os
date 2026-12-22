@@ -4,7 +4,7 @@
  */
 
 import { STUDENT_TIERS, TEACHER_TIERS, egp } from "@/lib/pricing";
-import { PLAN_LIMITS } from "@/lib/plan-limits";
+import { PLAN_LIMITS, STUDENT_LIMITS } from "@/lib/plan-limits";
 
 const teacherTier = (id: string) => {
   const tier = TEACHER_TIERS.find((item) => item.id === id);
@@ -105,9 +105,9 @@ export const STUDENT_PLANS: Plan[] = [
     pitch: "ابدأ مجاناً وجرّب بنفسك، ولما تحتاج طاقة أكبر اختار الباقة اللي تناسبك.",
     price: "مجاناً",
     features: [
-      "تلخيص ملفين PDF فقط (مرة واحدة عند التسجيل).",
-      "توليد 3 كويزات من مذكراتك.",
-      "كويزات بنك الأسئلة الجاهزة (بحد أقصى 2 كويز يوميًا).",
+      `تلخيص ${STUDENT_LIMITS.free.filesPerMonth} ملف PDF فقط (مرة واحدة عند التسجيل).`,
+      `توليد ${STUDENT_LIMITS.free.quizzesPerMonth} كويزات من مذكراتك شهريًا.`,
+      `كويزات بنك الأسئلة الجاهزة (بحد أقصى ${STUDENT_LIMITS.free.bankQuizzesPerDay} كويز يوميًا).`,
       "جدول المراجعة الذكي نشط لآخر 10 أخطاء فقط.",
       "خطة واحدة تجريبية لما قبل الامتحان.",
     ],
@@ -121,8 +121,8 @@ export const STUDENT_PLANS: Plan[] = [
     price: egp(studentTier("smart").monthly),
     priceNote: "جنيه / شهريًا",
     features: [
-      "تلخيص حتى 8 ملفات PDF شهريًا (بحد أقصى 20 صفحة للملف).",
-      "توليد حتى 15 كويز شهريًا من مذكراتك (10 أسئلة للكويز).",
+      `تلخيص حتى ${STUDENT_LIMITS.smart.filesPerMonth} ملفات PDF شهريًا (بحد أقصى ${STUDENT_LIMITS.smart.pdfPagesPerFile} صفحة للملف).`,
+      `توليد حتى ${STUDENT_LIMITS.smart.quizzesPerMonth} كويز شهريًا من مذكراتك (${STUDENT_LIMITS.smart.questionsPerQuiz} أسئلة للكويز).`,
       "كويزات بنك الأسئلة الجاهزة مفتوحة بلا حدود.",
       "جدول المراجعة المتباعد نشط بالكامل لكل المواد.",
       "حتى 3 خطط مذاكرة لما قبل الامتحان في الشهر.",
@@ -138,8 +138,8 @@ export const STUDENT_PLANS: Plan[] = [
     priceNote: "جنيه / شهريًا",
     popular: true,
     features: [
-      "تلخيص حتى 20 ملف PDF شهريًا (بحد أقصى 40 صفحة للملف).",
-      "توليد حتى 40 كويز شهريًا من مذكراتك (15 سؤال للكويز).",
+      `تلخيص حتى ${STUDENT_LIMITS.camp.filesPerMonth} ملف PDF شهريًا (بحد أقصى ${STUDENT_LIMITS.camp.pdfPagesPerFile} صفحة للملف).`,
+      `توليد حتى ${STUDENT_LIMITS.camp.quizzesPerMonth} كويز شهريًا من مذكراتك (${STUDENT_LIMITS.camp.questionsPerQuiz} سؤال للكويز).`,
       "كويزات بنك الأسئلة الجاهزة مفتوحة بلا حدود.",
       "جدول المراجعة المتباعد نشط بالكامل + تقارير مستوى أسبوعية.",
       "عدد غير محدود من خطط ما قبل الامتحان.",

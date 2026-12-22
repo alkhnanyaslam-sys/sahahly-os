@@ -69,8 +69,13 @@ export interface StudentLimits {
    * الملفات اللي رفعها الطالب من أول يوم، مش على الشهر.
    */
   filesLifetime?: boolean;
-  /** أقصى عدد كويزات في الشهر. */
+  /**
+   * أقصى عدد كويزات مولّدة من مذكرات الطالب في الشهر.
+   * كويزات بنك الأسئلة الجاهزة مش من هنا — حدها اليومي bankQuizzesPerDay.
+   */
   quizzesPerMonth: number;
+  /** أقصى عدد كويزات بنك أسئلة جاهزة في اليوم. null = بلا حد (وعد اللاندنج). */
+  bankQuizzesPerDay: number | null;
   /** أقصى عدد أسئلة في الكويز الواحد. */
   questionsPerQuiz: number;
   /** أقصى عدد جولات أسئلة الامتحان في اليوم. null = بلا حد. */
@@ -82,11 +87,16 @@ export interface StudentLimits {
 /**
  * أرقام باقات الطالب، مطابقة حرفيًا للي مكتوب على صفحة الأسعار.
  * الصفحة بتقرا من هنا والسيرفر بيفرض من هنا، فمستحيل يختلفوا.
+ *
+ * قرار توحيد (فحص إطلاق ٢٢ ديسمبر ٢٠٢٦): وعد اللاندنج هو نية المنتج —
+ * كويزات البنك الجاهزة مجاني ٢ يوميًا ومدفوع بلا حدود، وحد ٣/١٥/٤٠
+ * الشهري لكويزات المذكرات المولّدة بس. الفرض اتعدل يطابق الوعد،
+ * مش العكس.
  */
 export const STUDENT_LIMITS: Record<StudentPlanId, StudentLimits> = {
-  free: { pdfPagesPerFile: 2, filesPerMonth: 2, filesLifetime: true, quizzesPerMonth: 3, questionsPerQuiz: 10, examRoundsPerDay: 2, studyPlansPerMonth: 1 },
-  smart: { pdfPagesPerFile: 20, filesPerMonth: 8, quizzesPerMonth: 15, questionsPerQuiz: 10, examRoundsPerDay: null, studyPlansPerMonth: 3 },
-  camp: { pdfPagesPerFile: 40, filesPerMonth: 20, quizzesPerMonth: 40, questionsPerQuiz: 15, examRoundsPerDay: null, studyPlansPerMonth: null },
+  free: { pdfPagesPerFile: 2, filesPerMonth: 2, filesLifetime: true, quizzesPerMonth: 3, bankQuizzesPerDay: 2, questionsPerQuiz: 10, examRoundsPerDay: 2, studyPlansPerMonth: 1 },
+  smart: { pdfPagesPerFile: 20, filesPerMonth: 8, quizzesPerMonth: 15, bankQuizzesPerDay: null, questionsPerQuiz: 10, examRoundsPerDay: null, studyPlansPerMonth: 3 },
+  camp: { pdfPagesPerFile: 40, filesPerMonth: 20, quizzesPerMonth: 40, bankQuizzesPerDay: null, questionsPerQuiz: 15, examRoundsPerDay: null, studyPlansPerMonth: null },
 };
 
 export const STUDENT_PLAN_LABELS: Record<StudentPlanId, string> = {
