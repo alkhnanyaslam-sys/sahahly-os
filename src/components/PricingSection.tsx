@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion, type Variants } from "framer-motion";
-import { ArrowLeft, Check, Sparkles } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { whatsappHref } from "@/lib/wa-link";
 import type { Plan } from "@/lib/plans";
 
@@ -45,7 +45,7 @@ export default function PricingSection({
       id={id}
       className={`scroll-mt-24 ${muted ? "border-y border-line bg-surface-muted" : "border-b border-line/70"}`}
     >
-      <div className="mx-auto max-w-page px-4 py-16 sm:px-6 sm:py-24">
+      <div className="mx-auto max-w-page px-4 py-12 sm:px-6 sm:py-16">
         <motion.div
           className="mx-auto max-w-2xl text-center"
           initial={initial}
@@ -58,7 +58,7 @@ export default function PricingSection({
           <p className="mt-3 text-body text-ink-soft">{subtitle}</p>
         </motion.div>
 
-        <div className="mt-10 grid items-stretch gap-5 lg:grid-cols-3">
+        <div className="mt-8 grid items-stretch gap-4 lg:grid-cols-3">
           {plans.map((plan) => (
             <motion.article
               key={plan.id}
@@ -68,13 +68,12 @@ export default function PricingSection({
               variants={reveal}
               className={
                 plan.popular
-                  ? "panel relative flex flex-col p-6 ring-2 ring-sky-500/60 sm:p-7"
-                  : "panel relative flex flex-col p-6 sm:p-7"
+                  ? "panel relative flex flex-col border-sky-600 p-6 ring-1 ring-sky-600 sm:p-8"
+                  : "card relative flex flex-col p-6 sm:p-8"
               }
             >
               {plan.popular ? (
-                <span className="badge-sky absolute -top-3 right-6 inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold shadow-card">
-                  <Sparkles size={12} aria-hidden="true" />
+                <span className="badge-sky absolute -top-3 right-6 px-3 py-1 text-[11px] font-bold">
                   الأكثر طلباً
                 </span>
               ) : null}
@@ -83,7 +82,7 @@ export default function PricingSection({
               <p className="mt-1 text-caption font-semibold text-ink-muted">{plan.audience}</p>
 
               <p className="mt-4 flex flex-wrap items-baseline gap-1.5">
-                <span className="font-latin text-4xl font-extrabold tracking-tight text-ink">
+                <span className="font-latin text-3xl font-extrabold tracking-tight text-ink">
                   {plan.price}
                 </span>
                 {plan.priceNote ? (
@@ -94,7 +93,7 @@ export default function PricingSection({
                 <p className="mt-1.5 text-caption text-ink-muted">{plan.yearly}</p>
               ) : null}
               {plan.limits ? (
-                <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1 text-caption font-semibold text-sky-800">
+                <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-control bg-sky-50 px-2.5 py-1 text-caption font-semibold text-sky-800">
                   {plan.limits}
                 </p>
               ) : null}
@@ -132,7 +131,7 @@ export default function PricingSection({
         </div>
 
         {note ? (
-          <p className="mx-auto mt-6 max-w-2xl rounded-panel border border-line bg-surface px-4 py-3 text-center text-caption leading-7 text-ink-muted">
+          <p className="mx-auto mt-6 max-w-2xl border-t border-line px-4 pt-4 text-center text-caption leading-7 text-ink-muted">
             {note}
           </p>
         ) : null}
@@ -143,7 +142,7 @@ export default function PricingSection({
               href={footerLink.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm font-semibold text-ink-soft underline underline-offset-4 hover:text-sky-800"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-ink-soft underline underline-offset-4 hover:text-sky-800"
             >
               {footerLink.label}
             </a>

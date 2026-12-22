@@ -59,9 +59,9 @@ function ForgotPasswordForm() {
   if (sent) {
     return (
       <div className="mt-6 space-y-4" role="status">
-        <div className="flex items-start gap-3 rounded-lg border border-success-100 bg-success-50 px-4 py-3">
+        <div className="alert-success">
           <MailCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-success-700" />
-          <p className="text-sm leading-7 text-success-700">
+          <p>
             إذا كان هذا البريد مسجلًا لدينا فسيصلك رابط إعادة التعيين خلال دقائق. راجع صندوق
             الوارد والبريد غير المرغوب فيه.
           </p>
@@ -71,7 +71,7 @@ function ForgotPasswordForm() {
           <button
             type="button"
             onClick={() => setSent(false)}
-            className="font-semibold text-sky-600 hover:text-sky-700"
+            className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline"
           >
             جرّب بريدًا آخر
           </button>
@@ -85,7 +85,7 @@ function ForgotPasswordForm() {
       {linkError ? (
         <p
           role="alert"
-          className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+          className="alert-error"
         >
           {linkError}
         </p>
@@ -112,7 +112,7 @@ function ForgotPasswordForm() {
       {error ? (
         <p
           role="alert"
-          className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+          className="alert-error"
         >
           {error}
         </p>
@@ -137,15 +137,15 @@ export default function ForgotPasswordPage() {
     <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-12">
       <div className="card w-full max-w-md p-6 sm:p-8">
         <div className="flex items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2 text-sky-600">
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-white">
+          <Link href="/" className="flex min-h-11 items-center gap-2 text-sky-700">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
               <BrandMark className="h-[22px] w-[22px]" />
             </span>
             <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
               {siteConfig.name}
             </span>
           </Link>
-          <ThemeToggle className="px-2" />
+          <ThemeToggle className="min-h-11 px-3" />
         </div>
 
         <h1 className="mt-6 text-center text-2xl font-bold text-ink">نسيت كلمة السر؟</h1>
@@ -159,7 +159,7 @@ export default function ForgotPasswordPage() {
 
         <p className="mt-6 text-center text-sm text-ink-muted">
           افتكرت كلمة السر؟{" "}
-          <Link href="/login" className="font-semibold text-sky-600 hover:text-sky-700">
+          <Link href="/login" className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
             رجوع لتسجيل الدخول
           </Link>
         </p>

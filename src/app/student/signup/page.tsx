@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Loader2} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
 import BrandLockup from "@/components/BrandLockup";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
@@ -339,16 +338,16 @@ export default function StudentSignupPage() {
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ type: "spring", stiffness: 260, damping: 18 }}
-              className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success-100 text-success-600"
+              className="tile mx-auto !size-14 bg-success-50 text-success-700"
             >
-              <CheckCircle2 size={36} aria-hidden="true" />
+              <CheckCircle2 size={28} aria-hidden="true" />
             </motion.span>
             <h1 className="mt-4 text-xl font-bold text-ink">أهلًا بيك يا {fullName.split(" ")[0]}!</h1>
             <p className="mt-2 text-sm text-ink-soft">حسابك جاهز. يلا نبدأ أول كويز.</p>
             <button
               type="button"
               onClick={() => router.replace("/student")}
-              className="btn-student mt-6 px-8 py-3"
+              className="btn-primary mt-6 px-8"
             >
               ادخل لوحتك
             </button>
@@ -359,22 +358,25 @@ export default function StudentSignupPage() {
             token={verifyToken}
             password={password}
             next="/student"
-            buttonClassName="btn-student"
+            buttonClassName="btn-primary"
           />
         ) : step >= 2 && loadingOptions ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-ink-muted">
-            <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-            بيتحمّل الخيارات...
+          <div className="space-y-4 py-6" aria-busy="true" aria-live="polite">
+            <div className="skeleton h-7 w-1/2" />
+            <div className="skeleton h-11 w-full" />
+            <div className="skeleton h-11 w-full" />
+            <span className="sr-only">بيتحمّل الخيارات…</span>
           </div>
         ) : step >= 2 && optionsError ? (
-          <div className="py-10 text-center">
-            <p role="alert" className="text-sm text-danger-700">
+          <div className="empty-state">
+            <p role="alert" className="text-sm font-semibold text-danger-700">
               {optionsError}
             </p>
+            <p className="text-sm leading-7">جرّب تاني، ولو المشكلة فضلت موجودة كلّم المنصة.</p>
             <button
               type="button"
               onClick={() => setOptionsAttempt((value) => value + 1)}
-              className="btn-student mt-4 px-6 py-2.5"
+              className="btn-primary mt-2 px-6"
             >
               إعادة المحاولة
             </button>
@@ -388,9 +390,16 @@ export default function StudentSignupPage() {
                 </span>
                 <span>{STEP_TITLES[step]}</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-line">
+              <div
+                className="progress-track"
+                role="progressbar"
+                aria-valuenow={step + 1}
+                aria-valuemin={1}
+                aria-valuemax={STEP_TITLES.length}
+                aria-label="خطوات إنشاء الحساب"
+              >
                 <motion.div
-                  className="h-full rounded-full bg-sky-600"
+                  className="progress-fill"
                   animate={{ width: `${progress}%` }}
                   transition={{ duration: 0.35 }}
                 />
@@ -450,12 +459,9 @@ export default function StudentSignupPage() {
                             setLanguage(lang.code);
                             setSubjectId("");
                           }}
-                          className={cn(
-                            "rounded-xl border p-4 text-right transition-colors",
-                            language === lang.code
-                              ? "border-sky-500 bg-sky-50"
-                              : "border-line bg-white hover:bg-surface-muted"
-                          )}
+                          aria-pressed={language === lang.code}
+                          data-state={language === lang.code ? "selected" : undefined}
+                          className="option min-h-16 flex-col items-start justify-center gap-0.5 p-4"
                         >
                           <span className="block text-lg font-bold text-ink">{lang.label}</span>
                           <span className="block text-xs text-ink-muted">{lang.hint}</span>
@@ -549,9 +555,10 @@ export default function StudentSignupPage() {
                     <h1 className="text-2xl font-bold text-ink">اختار المادة</h1>
                     <p className="mt-1 text-sm text-ink-muted">هنجهز كويزات في المادة دي.</p>
                     {subjectsForLanguage.length === 0 ? (
-                      <p className="mt-5 rounded-lg border border-line bg-surface-muted px-4 py-8 text-center text-sm text-ink-muted">
-                        مفيش مواد متاحة باللغة دي دلوقتي. ارجع واختار لغة تانية.
-                      </p>
+                      <div className="empty-state mt-5">
+                        <p className="text-sm font-semibold text-ink">مفيش مواد متاحة باللغة دي دلوقتي</p>
+                        <p className="text-sm leading-7">ارجع واختار لغة تانية.</p>
+                      </div>
                     ) : (
                       <div className="mt-5 grid grid-cols-2 gap-3">
                         {subjectsForLanguage.map((subject, index) => (
@@ -563,12 +570,9 @@ export default function StudentSignupPage() {
                             transition={{ delay: index * 0.04 }}
                             whileTap={{ scale: 0.97 }}
                             onClick={() => setSubjectId(subject.id)}
-                            className={cn(
-                              "rounded-xl border px-3 py-4 text-center text-sm font-bold transition-colors",
-                              subjectId === subject.id
-                                ? "border-sky-500 bg-sky-50 text-sky-700"
-                                : "border-line bg-white text-ink-soft hover:bg-surface-muted"
-                            )}
+                            aria-pressed={subjectId === subject.id}
+                            data-state={subjectId === subject.id ? "selected" : undefined}
+                            className="option min-h-14 items-center justify-center px-3 text-center text-sm font-bold"
                           >
                             {subject.name}
                           </motion.button>
@@ -676,7 +680,7 @@ export default function StudentSignupPage() {
 
                     {error ? <ErrorBox message={error} /> : null}
 
-                    <button type="submit" className="btn-student w-full py-3" disabled={submitting}>
+                    <button type="submit" className="btn-primary w-full" disabled={submitting}>
                       {submitting ? (
                         <>
                           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -702,13 +706,13 @@ export default function StudentSignupPage() {
                 type="button"
                 onClick={() => go(step - 1)}
                 disabled={step === 0 || step === 4 || submitting}
-                className="btn-secondary px-4 py-2 disabled:invisible"
+                className="btn-secondary px-4 disabled:invisible"
               >
                 <ArrowRight size={16} aria-hidden="true" />
                 السابق
               </button>
               {step < 4 ? (
-                <button type="button" onClick={next} className="btn-student px-6 py-2">
+                <button type="button" onClick={next} className="btn-primary px-6">
                   التالي
                   <ArrowLeft size={16} aria-hidden="true" />
                 </button>
@@ -721,7 +725,7 @@ export default function StudentSignupPage() {
       {!done ? (
         <p className="mt-5 text-center text-sm text-ink-muted">
           لديك حساب؟{" "}
-          <Link href="/student/login" className="tap font-semibold text-sky-600 hover:text-sky-700">
+          <Link href="/student/login" className="link-quiet tap">
             تسجيل الدخول
           </Link>
         </p>
@@ -734,7 +738,7 @@ function ErrorBox({ message }: { message: string }) {
   return (
     <p
       role="alert"
-      className="flex items-start gap-2 rounded-control border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700"
+      className="alert-error"
     >
       <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
       <span>{message}</span>

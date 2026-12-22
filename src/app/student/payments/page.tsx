@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, MessageCircle } from "lucide-react";
+import { ArrowRight, MessageCircle } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
@@ -122,7 +122,7 @@ export default async function StudentPaymentsPage() {
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
       <StudentSections variant="bar" />
-      <header className="flex items-start justify-between gap-3">
+      <header className="mt-5 flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-ink-muted">حسابك</p>
           <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink">المدفوعات</h1>
@@ -133,13 +133,7 @@ export default async function StudentPaymentsPage() {
       </header>
 
 
-      <div
-        className={`mt-4 rounded-card border px-4 py-3 text-sm ${
-          trial.expired
-            ? "border-amber-200 bg-amber-50 text-amber-900"
-            : "border-sky-100 bg-sky-50/60 text-sky-900"
-        }`}
-      >
+      <div className={`${trial.expired ? "alert-warning" : "alert-info"} mt-4 flex-col items-stretch`}>
         <p className="font-semibold">{trialSentence(trial)}</p>
         <p className="mt-1 text-xs leading-6">{subscriptionPriceSentence()}</p>
       </div>
@@ -165,7 +159,7 @@ export default async function StudentPaymentsPage() {
           })}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-pill bg-whatsapp px-4 py-2 text-sm font-bold text-white shadow-pop hover:bg-whatsapp-hover"
+          className="btn mt-3 bg-whatsapp px-4 font-bold text-white hover:bg-whatsapp-hover"
         >
           <MessageCircle size={16} aria-hidden="true" />
           اشترك — كلّمنا على واتساب
@@ -191,8 +185,7 @@ export default async function StudentPaymentsPage() {
                     ) : null}
                   </div>
                   {settled ? (
-                    <span className="badge-success inline-flex items-center gap-1">
-                      <CheckCircle2 size={13} aria-hidden="true" />
+                    <span className="badge-success shrink-0">
                       الفلوس وصلت
                     </span>
                   ) : proofSent ? (
@@ -217,9 +210,9 @@ export default async function StudentPaymentsPage() {
                 ) : null}
 
                 {!settled && !proofSent && request.decision_note ? (
-                  <div className="mt-3 rounded-xl border border-danger-100 bg-danger-50 px-3 py-2.5">
-                    <p className="text-xs font-bold text-danger-700">الطلب اترفض</p>
-                    <p className="mt-1 text-xs leading-6 text-ink-soft">{request.decision_note}</p>
+                  <div className="alert-error mt-3 flex-col items-stretch">
+                    <p className="font-bold">الطلب اترفض</p>
+                    <p className="mt-1 leading-7">{request.decision_note}</p>
                     <p className="mt-1 text-[11px] leading-6 text-ink-muted">
                       كلّمنا على واتساب لو محتاج تراجع الطلب.
                     </p>
@@ -227,7 +220,7 @@ export default async function StudentPaymentsPage() {
                 ) : null}
 
                 {!settled ? (
-                  <div className="mt-3 rounded-xl border border-line bg-surface-muted px-3 py-3">
+                  <div className="mt-3 rounded-card border border-line bg-surface-muted px-3.5 py-3">
                     <p className="text-xs leading-6 text-ink-soft">
                       الاشتراك بيتفق عليه مع المنصة على واتساب، والتفعيل من لوحة الإدارة. مفيش رقم تحويل
                       ولا دفع على الموقع.
@@ -241,7 +234,7 @@ export default async function StudentPaymentsPage() {
                       })}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-pill bg-whatsapp px-4 py-2 text-sm font-bold text-white shadow-pop hover:bg-whatsapp-hover"
+                      className="btn mt-3 bg-whatsapp px-4 font-bold text-white hover:bg-whatsapp-hover"
                     >
                       <MessageCircle size={16} aria-hidden="true" />
                       اشترك — كلّمنا على واتساب
@@ -254,18 +247,15 @@ export default async function StudentPaymentsPage() {
           })}
         </div>
       ) : (
-        <div className="card mt-5 px-4 py-12 text-center">
-          <p className="text-2xl" aria-hidden="true">
-            ✅
-          </p>
-          <p className="mt-2 text-sm font-semibold text-ink">مفيش مبلغ مطلوب منك دلوقتي</p>
-          <p className="mt-1 text-caption text-ink-muted">أول ما يوصلك طلب من المدرس هيظهر هنا.</p>
+        <div className="empty-state mt-5">
+          <p className="text-sm font-semibold text-ink">مفيش مبلغ مطلوب منك دلوقتي</p>
+          <p className="text-sm leading-7">أول ما يوصلك طلب من المدرس هيظهر هنا.</p>
         </div>
       )}
 
       <Link
         href="/student/today"
-        className="tap mt-6 gap-2 text-sm font-semibold text-sky-700 hover:underline"
+        className="btn-secondary mt-6 px-3 text-sm"
       >
         <ArrowRight size={16} aria-hidden="true" />
         رجوع للنهاردة

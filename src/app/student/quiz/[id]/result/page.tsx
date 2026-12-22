@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
-import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
+import { formatPercentAr, toArabicDigits } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import QuizCoach from "@/components/student/QuizCoach";
 import StudentSections from "@/components/student/StudentSections";
@@ -111,21 +111,24 @@ export default async function QuizResultPage({
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-6">
       <StudentSections variant="bar" className="mt-0" />
-      <div className="card p-6 text-center">
+      <div className="card p-5 text-center sm:p-6">
         <p className="text-sm font-semibold text-ink-muted">
           نتيجتك في {subjectLabel(session.subject)}
           {session.topic ? ` · ${session.topic}` : ""}
           {session.status === "expired" ? " (الوقت خلص)" : ""}
         </p>
-        <p className="mt-2 text-5xl font-bold text-sky-700">{formatPercentAr(percent)}</p>
+        <p className="stat-value mt-3 text-5xl">{formatPercentAr(percent)}</p>
         <p className="mt-1 text-ink-soft">
           {toArabicDigits(score)} من {toArabicDigits(total)} إجابة صحيحة
         </p>
+        <div className="progress-track mx-auto mt-4 max-w-sm" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="نسبتك">
+          <div className="progress-fill" style={{ width: `${percent}%` }} />
+        </div>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <Link href="/student/quiz/new" className="btn-student px-5 py-2.5">
+          <Link href="/student/quiz/new" className="btn-primary px-5">
             كويز جديد
           </Link>
-          <Link href="/student" className="btn-secondary px-5 py-2.5">
+          <Link href="/student" className="btn-secondary px-5">
             اللوحة
           </Link>
         </div>
@@ -152,15 +155,16 @@ export default async function QuizResultPage({
           const correct = k ? chosen === k.correct_index : false;
           const figures = figuresFor(q.figures, signedFigures);
           return (
-            <li key={q.id} className="card p-4">
-              <div className="flex items-start gap-2">
+            <li key={q.id} className="card p-4 sm:p-5">
+              <div className="flex items-start gap-2.5">
                 {correct ? (
-                  <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-success-600" aria-hidden="true" />
+                  <CheckCircle2 size={20} className="mt-1 shrink-0 text-success-600" aria-hidden="true" />
                 ) : (
-                  <XCircle size={20} className="mt-0.5 shrink-0 text-danger-600" aria-hidden="true" />
+                  <XCircle size={20} className="mt-1 shrink-0 text-danger-600" aria-hidden="true" />
                 )}
-                <p className="font-semibold text-ink">
-                  {toArabicDigits(i + 1)}. {isolateNotation(q.question)}
+                <p className="question-text min-w-0 break-words">
+                  <span className="text-ink-muted">{toArabicDigits(i + 1)}. </span>
+                  {isolateNotation(q.question)}
                 </p>
               </div>
               {figures.figures.length > 0 ? (
@@ -175,24 +179,23 @@ export default async function QuizResultPage({
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block"
+                        className="block text-center"
                       >
                         <img
                           src={figure.url}
                           alt={`شكل السؤال ${toArabicDigits(i + 1)}`}
-                          className="max-h-[70vh] w-full rounded-control border border-line bg-white object-contain"
-                          style={{ objectFit: "contain" }}
+                          className="question-figure"
                         />
                       </a>
                     );
                   })}
                 </div>
               ) : figures.figure_unavailable ? (
-                <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                <p role="alert" className="alert-warning mt-3">
                   شكل السؤال مش متاح دلوقتي.
                 </p>
               ) : null}
-              <ul className="mt-3 space-y-1.5">
+              <ul className="mt-4 space-y-2.5">
                 {q.options.map((opt, oi) => {
                   const accepted = k
                     ? Array.isArray(k.accepted_indices) && k.accepted_indices.length >= 2
@@ -204,16 +207,11 @@ export default async function QuizResultPage({
                   return (
                   <li
                     key={oi}
-                    className={cn(
-                      "rounded-lg border px-3 py-2 text-sm",
-                      isAccepted
-                        ? "border-success-600 bg-success-50 text-success-700"
-                        : isChosen
-                          ? "border-danger-600 bg-danger-50 text-danger-700"
-                          : "border-line text-ink-soft"
-                    )}
+                    data-state={isAccepted ? "correct" : isChosen ? "wrong" : undefined}
+                    className="option"
                   >
-                    <span className="font-bold">{LETTERS[oi]}.</span> {opt}
+                    <span className="option-key" aria-hidden="true">{LETTERS[oi]}</span>
+                    <span className="min-w-0 break-words">{opt}</span>
                     {/* اللون لوحده مابيتقراش للي مابيفرّقش بين الأحمر
                         والأخضر، ومابيتطبعش. الكلمة بتقول نفس الحاجة. */}
                     {isAccepted && isChosen ? (
@@ -234,9 +232,9 @@ export default async function QuizResultPage({
                 const explanation = k ? explanationFor(k) : { text: "", source: null };
                 if (!explanation.text) return null;
                 return (
-                  <div className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-sm text-ink-soft">
-                    <strong className="text-sky-700">الشرح: </strong>
-                    <span>{isolateNotation(explanation.text)}</span>
+                  <div className="explanation mt-4">
+                    <p className="mb-1 font-bold text-ink">الشرح</p>
+                    <p>{isolateNotation(explanation.text)}</p>
                     {/* الشرح ده كلام الكتاب ولا كلامنا: الفرق بيتعرض للطالب. */}
                     {explanation.source === "printed_explanation" ? (
                       <p className="mt-1 text-xs text-ink-muted">شرح الكتاب</p>

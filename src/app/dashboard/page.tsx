@@ -162,10 +162,10 @@ export default async function DashboardPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+          <p className="eyebrow">
             {formatMonthLabel(month)}
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">أهلًا، {auth.name}</h1>
+          <h1 className="title mt-1">أهلًا، {auth.name}</h1>
           <p className="mt-1.5 text-body text-ink-muted">نظرة سريعة على يومك.</p>
           <p className="mt-1 text-caption text-ink-soft">
             ورق الشهر ده: {toArabicDigits(quota.used)}
@@ -244,22 +244,22 @@ export default async function DashboardPage() {
             <h2 className="text-base font-bold text-ink">بانتظار مراجعتك</h2>
             <Link
               href="/dashboard/grading"
-              className="text-sm font-semibold text-sky-600 hover:text-sky-700"
+              className="link-quiet min-h-11"
             >
               عرض الكل
             </Link>
           </div>
 
           {queueRows && queueRows.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="table-clean">
+            <div className="table-wrap rounded-none border-0">
+              <table className="table-clean tabular-nums">
                 <thead>
                   <tr>
-                    <th>الطالب</th>
-                    <th>الواجب / الامتحان</th>
-                    <th>درجة الذكاء الاصطناعي</th>
-                    <th>وقت التسليم</th>
-                    <th />
+                    <th scope="col">الطالب</th>
+                    <th scope="col">الواجب / الامتحان</th>
+                    <th scope="col">درجة الذكاء الاصطناعي</th>
+                    <th scope="col">وقت التسليم</th>
+                    <th scope="col"><span className="sr-only">إجراءات</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -285,9 +285,9 @@ export default async function DashboardPage() {
               </table>
             </div>
           ) : (
-            <p className="px-5 py-10 text-center text-sm text-ink-muted">
-              مفيش أوراق بانتظار المراجعة دلوقتي.
-            </p>
+            <div className="empty-state m-4 py-10">
+              <p className="text-sm font-semibold">مفيش أوراق بانتظار المراجعة دلوقتي.</p>
+            </div>
           )}
         </section>
       ) : null}

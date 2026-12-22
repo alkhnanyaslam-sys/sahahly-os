@@ -125,7 +125,7 @@ export default async function GradingReviewPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/dashboard/grading"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-sky-600"
+          className="link-quiet min-h-11"
         >
           <ArrowRight size={16} aria-hidden="true" />
           العودة إلى قائمة المراجعة

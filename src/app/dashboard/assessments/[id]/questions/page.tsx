@@ -50,17 +50,17 @@ export default async function AssessmentQuestionsPage({
       />
 
       <div className="card flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
-        <span className="text-slate-600">
+        <span className="text-ink-soft">
           شكل الأسئلة:{" "}
-          <span className="font-semibold text-slate-800">
+          <span className="font-semibold text-ink">
             {assessment.answer_mode === "mcq_essay" ? "اختيار من متعدد + تعليل مكتوب" : "اختيار من متعدد"}
           </span>
         </span>
-        <span className="text-slate-600">
-          عدد الأسئلة: <span className="font-semibold text-slate-800">{questions?.length ?? 0}</span>
+        <span className="text-ink-soft">
+          عدد الأسئلة: <span className="font-semibold text-ink">{questions?.length ?? 0}</span>
         </span>
-        <span className="text-slate-600">
-          تسليمات: <span className="font-semibold text-slate-800">{count ?? 0}</span>
+        <span className="text-ink-soft">
+          تسليمات: <span className="font-semibold text-ink">{count ?? 0}</span>
         </span>
         {(count ?? 0) > 0 ? (
           <Link href={`/dashboard/assessments/${id}/attempts`} className="btn-secondary px-3 py-1.5 text-xs">

@@ -35,15 +35,15 @@ const ITEMS = [
 export default function LandingFaq() {
   return (
     <section id="faq" className="scroll-mt-24 border-t border-line/70">
-      <div className="mx-auto max-w-page px-4 py-16 sm:px-6 sm:py-24">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:gap-16">
+      <div className="mx-auto max-w-page px-4 py-12 sm:px-6 sm:py-16">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:gap-12">
           <div className="lg:sticky lg:top-24 lg:self-start">
             <p className="eyebrow">أسئلة شائعة</p>
             <h2 className="title mt-3">اللي بيتسأل قبل أول تسجيل</h2>
             <p className="mt-3 text-body text-ink-soft">
               إجابات قصيرة عن اللي شغال فعلًا النهاردة، مش وعود.
             </p>
-            <Link href="/faq" className="link-quiet mt-4">
+            <Link href="/faq" className="link-quiet mt-2 min-h-11">
               كل الأسئلة
             </Link>
           </div>
@@ -51,7 +51,7 @@ export default function LandingFaq() {
           <div className="divide-y divide-line border-y border-line">
             {ITEMS.map((item) => (
               <details key={item.q} className="group">
-                <summary className="flex cursor-pointer list-none items-center gap-3 py-4 text-[0.95rem] font-bold text-ink transition-colors duration-200 ease-smooth hover:text-sky-700">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[0.95rem] font-bold text-ink transition-colors duration-200 ease-smooth hover:text-sky-700">
                   <span className="min-w-0">{item.q}</span>
                   <ChevronDown
                     size={18}
@@ -59,7 +59,7 @@ export default function LandingFaq() {
                     className="shrink-0 text-ink-muted transition-transform duration-200 ease-smooth group-open:rotate-180"
                   />
                 </summary>
-                <p className="pb-5 text-body leading-8 text-ink-soft">{item.a}</p>
+                <p className="max-w-2xl pb-4 text-body leading-8 text-ink-soft">{item.a}</p>
               </details>
             ))}
           </div>

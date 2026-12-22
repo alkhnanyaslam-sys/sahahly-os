@@ -239,14 +239,13 @@ export default function BooksManager({
     await refresh();
   }
 
-  const inputClass =
-    "w-full rounded-xl border border-owner-line bg-white px-3 py-2 text-sm font-semibold text-owner-ink outline-none focus:border-owner-brand";
-  const labelClass = "mb-1 block text-xs font-bold text-owner-body";
+  const inputClass = "input";
+  const labelClass = "label text-xs";
 
   return (
     <div className="space-y-6">
-      <form onSubmit={upload} className="rounded-2xl border border-owner-line bg-white p-5">
-        <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-owner-ink">
+      <form onSubmit={upload} className="card p-5">
+        <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
           <UploadCloud size={18} aria-hidden="true" /> ارفع كتابًا خارجيًا
         </h2>
 
@@ -260,7 +259,7 @@ export default function BooksManager({
             className={inputClass}
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
-          <p className="mt-1 text-xs font-semibold text-owner-body">
+          <p className="mt-1 text-xs font-semibold text-ink-soft">
             ارفع الملف وخلاص: المنصة بتقرا أول صفحاته وتحدد المادة والصف والناشر ونوع الكتاب،
             وبتفهرسه على طول. الملف بيتخزن في مخزن خاص، مش في الكود.
           </p>
@@ -292,12 +291,12 @@ export default function BooksManager({
             />
           </div>
         </div>
-        <p className="mt-2 rounded-xl bg-owner-canvas px-3 py-2 text-xs font-bold text-owner-body">
+        <p className="alert-info mt-2 text-xs">
           الكتاب مش بيتفعّل غير لما المصدر والإثبات يتكتبوا. الكتاب المفعّل هو اللي الموديل بيسحب منه في الكويزات والملخصات ونماذج الامتحانات.
         </p>
 
-        <label className="mt-4 flex items-center gap-2 text-xs font-bold text-owner-body">
-          <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />
+        <label className="mt-4 flex min-h-11 items-center gap-2 text-xs font-bold text-ink-soft">
+          <input type="checkbox" className="size-4 accent-sky-600" checked={manual} onChange={(e) => setManual(e.target.checked)} />
           هحدد التصنيف بنفسي بدل التعرّف التلقائي
         </label>
 
@@ -350,58 +349,56 @@ export default function BooksManager({
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-xl bg-owner-brand px-4 py-2 text-sm font-extrabold text-white disabled:opacity-60"
+            className="btn-primary"
           >
             {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <UploadCloud size={16} aria-hidden="true" />}
             {busy ? "شغال…" : "ارفع وفهرس"}
           </button>
-          {step ? <span className="text-xs font-bold text-owner-body">{step}</span> : null}
+          {step ? <span className="text-xs font-bold text-ink-soft">{step}</span> : null}
         </div>
 
         {error ? (
-          <p className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-700">
+          <p role="alert" className="alert-error mt-3">
             <XCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {error}
           </p>
         ) : null}
         {done ? (
-          <p className="mt-3 flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700">
+          <p role="status" className="alert-success mt-3">
             <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {done}
           </p>
         ) : null}
         {detected ? (
-          <p className="mt-2 rounded-xl bg-owner-canvas px-3 py-2 text-xs font-bold text-owner-body">
+          <p className="alert-info mt-2 text-xs">
             {detectionLine(detected)} لو غلط، اضغط «صحّح» في صف الكتاب.
           </p>
         ) : null}
       </form>
 
-      <div className="rounded-2xl border border-owner-line bg-white p-5">
-        <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-owner-ink">
+      <div className="card p-5">
+        <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
           <BookOpen size={18} aria-hidden="true" /> الكتب ({books.filter((b) => b.status === "indexed").length} مفهرس من {books.length})
         </h2>
 
         {books.length === 0 ? (
-          <p className="text-sm font-semibold text-owner-body">مفيش كتب لسه. أول كتاب ترفعه هو اللي بيفتح المرجع للنموذج.</p>
+          <div className="empty-state"><p className="text-sm font-semibold">مفيش كتب لسه.</p><p className="max-w-md text-sm leading-7">أول كتاب ترفعه هو اللي بيفتح المرجع للنموذج.</p></div>
         ) : (
           <div className="space-y-3">
             {books.map((book) => (
-              <div key={book.id} className="rounded-xl border border-owner-line/70 p-3">
+              <div key={book.id} className="rounded-card border border-line p-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-extrabold text-owner-ink">{book.title}</p>
-                    <p className="mt-1 text-xs font-semibold text-owner-body">
+                    <p className="truncate text-sm font-extrabold text-ink">{book.title}</p>
+                    <p className="mt-1 text-xs font-semibold text-ink-soft">
                       {book.grade_label} · {book.subject_label} · {book.publisher} · {book.book_type}
                     </p>
-                    <p className="mt-1 text-xs text-owner-body">
+                    <p className="mt-1 text-xs tabular-nums text-ink-soft">
                       {book.page_count ?? "—"} صفحة · {book.chunk_count} تقطيع · {formatSize(book.byte_size)}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={
-                        book.active
-                          ? "rounded-full bg-emerald-600 px-2 py-1 text-xs font-bold text-white"
-                          : "rounded-full bg-owner-canvas px-2 py-1 text-xs font-bold text-owner-body"
+                        book.active ? "badge-success" : "badge-quiet"
                       }
                       title={book.origin_note ?? "مفيش مصدر مسجل"}
                     >
@@ -410,10 +407,10 @@ export default function BooksManager({
                     <span
                       className={
                         book.status === "indexed"
-                          ? "rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700"
+                          ? "badge-success"
                           : book.status === "failed"
-                            ? "rounded-full bg-red-50 px-2 py-1 text-xs font-bold text-red-700"
-                            : "rounded-full bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700"
+                            ? "badge-danger"
+                            : "badge-warning"
                       }
                       title={book.index_note ?? undefined}
                     >
@@ -422,14 +419,14 @@ export default function BooksManager({
                     <button
                       type="button"
                       onClick={() => (editing === book.id ? setEditing(null) : startEdit(book))}
-                      className="inline-flex items-center gap-1 rounded-lg border border-owner-line px-2 py-1 text-xs font-bold text-owner-ink hover:bg-owner-canvas"
+                      className="btn-secondary px-3 text-xs"
                     >
                       <Pencil size={13} aria-hidden="true" /> صحّح
                     </button>
                     <button
                       type="button"
                       onClick={() => remove(book)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-owner-line px-2 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
+                      className="btn-secondary px-3 text-xs text-danger-700 hover:bg-danger-50"
                     >
                       <Trash2 size={13} aria-hidden="true" /> حذف
                     </button>
@@ -437,10 +434,10 @@ export default function BooksManager({
                 </div>
 
                 {editing === book.id ? (
-                  <div className="mt-3 grid gap-3 border-t border-owner-line/60 pt-3 sm:grid-cols-2 lg:grid-cols-5">
+                  <div className="mt-3 grid gap-3 border-t border-line/60 pt-3 sm:grid-cols-2 lg:grid-cols-5">
                     <select
                       className={inputClass}
-                      value={draft.stageId}
+                      aria-label="المرحلة" value={draft.stageId}
                       onChange={(e) => setDraft({ ...draft, stageId: e.target.value })}
                     >
                       {stages.map((stage) => (
@@ -449,7 +446,7 @@ export default function BooksManager({
                     </select>
                     <select
                       className={inputClass}
-                      value={draft.gradeId}
+                      aria-label="الصف" value={draft.gradeId}
                       onChange={(e) => setDraft({ ...draft, gradeId: e.target.value })}
                     >
                       {draftGrades.map((grade) => (
@@ -458,7 +455,7 @@ export default function BooksManager({
                     </select>
                     <select
                       className={inputClass}
-                      value={draft.subjectId}
+                      aria-label="المادة" value={draft.subjectId}
                       onChange={(e) => setDraft({ ...draft, subjectId: e.target.value })}
                     >
                       {subjects.map((subject) => (
@@ -467,14 +464,14 @@ export default function BooksManager({
                     </select>
                     <input
                       className={inputClass}
-                      value={draft.publisher}
+                      aria-label="الناشر" value={draft.publisher}
                       onChange={(e) => setDraft({ ...draft, publisher: e.target.value })}
                       placeholder="الناشر"
                     />
                     <div className="flex gap-2">
                       <select
                         className={inputClass}
-                        value={draft.bookType}
+                        aria-label="نوع الكتاب" value={draft.bookType}
                         onChange={(e) => setDraft({ ...draft, bookType: e.target.value })}
                       >
                         <option value="شرح">شرح</option>
@@ -482,7 +479,7 @@ export default function BooksManager({
                       </select>
                       <select
                         className={inputClass}
-                        value={draft.originType}
+                        aria-label="مصدر الكتاب" value={draft.originType}
                         onChange={(e) => setDraft({ ...draft, originType: e.target.value })}
                       >
                         <option value="">اختار المصدر</option>
@@ -492,14 +489,14 @@ export default function BooksManager({
                       </select>
                       <input
                         className={inputClass}
-                        value={draft.originNote}
+                        aria-label="إثبات المصدر" value={draft.originNote}
                         onChange={(e) => setDraft({ ...draft, originNote: e.target.value })}
                         placeholder="إثبات المصدر"
                       />
                       <button
                         type="button"
                         onClick={() => saveEdit(book)}
-                        className="shrink-0 rounded-xl bg-owner-brand px-3 py-2 text-xs font-extrabold text-white"
+                        className="btn-primary shrink-0 px-3 text-xs"
                       >
                         احفظ
                       </button>

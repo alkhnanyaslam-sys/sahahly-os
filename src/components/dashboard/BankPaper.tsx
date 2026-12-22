@@ -275,20 +275,17 @@ export default function BankPaper() {
 
   const stageSelector = (
     <section className="card no-print space-y-3 p-5">
-      <span className="block text-sm text-slate-600">المرحلة</span>
-      <div className="flex flex-wrap gap-2">
+      <span className="label">المرحلة</span>
+      <div className="tabs" role="group" aria-label="المرحلة">
         {STAGES.map((item) => {
           const active = stage === item.key;
           return (
             <button
               key={item.key}
               type="button"
+              aria-pressed={active}
               onClick={() => setStage(item.key)}
-              className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
-                active
-                  ? "border-emerald-600 bg-emerald-50 text-emerald-800"
-                  : "border-slate-300 text-slate-600 hover:border-slate-400"
-              }`}
+              className={active ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
             >
               {item.label}
             </button>
@@ -304,9 +301,9 @@ export default function BankPaper() {
     return (
       <div className="space-y-6">
         {stageSelector}
-        <section className="card space-y-2 p-8 text-center">
-          <p className="text-lg font-semibold">جاري الإضافة في المنصة</p>
-          <p className="text-sm text-slate-600">
+        <section className="empty-state">
+          <p className="text-lg font-semibold text-ink">جاري الإضافة في المنصة</p>
+          <p className="max-w-md text-sm leading-7">
             أسئلة {stage === "primary" ? "المرحلة الابتدائية" : "المرحلة الإعدادية"} لسه بتتضاف.
             الورقة دلوقتي بتتجمّع من أسئلة المرحلة الثانوية بس.
           </p>
@@ -321,7 +318,7 @@ export default function BankPaper() {
       <section className="card no-print space-y-4 p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">المادة</span>
+            <span className="label">المادة</span>
             <select
               className="input w-full"
               value={subject}
@@ -336,7 +333,7 @@ export default function BankPaper() {
           </label>
 
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">الدرس (اختياري)</span>
+            <span className="label">الدرس (اختياري)</span>
             {lessons.length > 0 ? (
               <select
                 className="input w-full"
@@ -367,7 +364,7 @@ export default function BankPaper() {
           </label>
 
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">عدد الأسئلة</span>
+            <span className="label">عدد الأسئلة</span>
             <input
               className="input w-full"
               type="number"
@@ -377,7 +374,7 @@ export default function BankPaper() {
               onChange={(event) => setCountText(event.target.value.replace(/[^\d]/g, ""))}
             />
             {availability && (
-              <span className="mt-1 block text-xs leading-6 text-slate-500">
+              <span className="mt-1 block text-xs leading-6 text-ink-muted">
                 {/* الأرقام الكلية اتشالت بقرار صاحب المنصة (20 ديسمبر): المدرس
                     بيشوف اللي هو محتاجه، مش حجم اللي عندنا. اللي بيفضل هنا
                     هو النقص بس، ووقتها بس: لو طلب عدد أكبر من المتاح. */}
@@ -414,7 +411,7 @@ export default function BankPaper() {
           </label>
 
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">عدد النماذج</span>
+            <span className="label">عدد النماذج</span>
             <select
               className="input w-full"
               value={variantCount}
@@ -427,7 +424,7 @@ export default function BankPaper() {
           </label>
 
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">الدرجة الكلية</span>
+            <span className="label">الدرجة الكلية</span>
             <input
               className="input w-full"
               type="number"
@@ -441,7 +438,7 @@ export default function BankPaper() {
 
         <div className="flex flex-wrap items-center gap-5">
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">نوع الأسئلة</span>
+            <span className="label">نوع الأسئلة</span>
             <select
               className="input"
               value={format}
@@ -456,18 +453,20 @@ export default function BankPaper() {
             </select>
           </label>
 
-          <label className="flex items-center gap-2 pt-5 text-sm text-slate-600">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-ink-soft">
             <input
               type="checkbox"
+              className="size-4 accent-sky-600"
               checked={officialOnly}
               onChange={(event) => setOfficialOnly(event.target.checked)}
             />
             إجابات رسمية من الوزارة بس
           </label>
 
-          <label className="flex items-center gap-2 pt-5 text-sm text-slate-600">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-ink-soft">
             <input
               type="checkbox"
+              className="size-4 accent-sky-600"
               checked={allowFigures}
               onChange={(event) => setAllowFigures(event.target.checked)}
             />
@@ -504,7 +503,7 @@ export default function BankPaper() {
         </div>
 
         {error && (
-          <p className="flex items-center gap-2 text-sm" style={{ color: PRINT_TOKENS.danger }}>
+          <p role="alert" className="alert-error">
             <AlertCircle size={16} aria-hidden="true" />
             {error}
           </p>
@@ -512,12 +511,12 @@ export default function BankPaper() {
       </section>
 
       {skippedGroups.length > 0 && (
-        <section className="no-print card space-y-2 p-4">
+        <section className="alert-warning no-print flex-col p-4">
           <h3 className="flex items-center gap-2 font-bold">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
+            <AlertCircle className="h-4 w-4 text-warning-600" />
             أسئلة اتستبعدت من الورقة
           </h3>
-          <ul className="space-y-1 text-sm text-slate-600">
+          <ul className="space-y-1 text-sm text-ink-soft">
             {skippedGroups.map(([reason, n]) => (
               <li key={reason}>{n > 1 ? `${n} سؤال: ${reason}` : reason}</li>
             ))}
@@ -526,10 +525,10 @@ export default function BankPaper() {
       )}
 
       {shortfall && (
-        <section className="card no-print space-y-2 p-5 text-sm" style={{ color: PRINT_TOKENS.body }}>
+        <section role="alert" className="alert-warning no-print flex-col p-5">
           <p className="font-semibold">البنك مش كفاية للطلب ده</p>
           <p>{shortfall.message}</p>
-          <p className="text-slate-500">
+          <p className="text-ink-muted">
             مش بنكمّل الناقص بتوليد. الورقة اللي بتطلع ناقصة بتقول إنها ناقصة.
           </p>
         </section>
@@ -539,13 +538,13 @@ export default function BankPaper() {
         const total = result.variants[0]?.questions.length ?? 0;
         const maxChanged = Math.max(...result.variants.map((variant) => variant.changedCount));
         return (
-          <section className="card no-print space-y-1 p-5 text-sm" style={{ color: PRINT_TOKENS.body }}>
+          <section className="alert-info no-print flex-col p-5">
             <p className="font-semibold">
               {maxChanged > 0
                 ? `النماذج هتغيّر أرقام ${maxChanged} من ${total} سؤال في الورقة دي.`
                 : `النماذج في الورقة دي متطابقة: 0 من ${total} سؤال اتغيّرت أرقامه.`}
             </p>
-            <p className="text-slate-500">
+            <p className="text-ink-muted">
               السؤال اللي مفيش له مواصفة أرقام متحققة بيفضل بنفس نصه في كل النماذج، وده مقصود: مفيش تخمين في ورقة بتتطبع.
             </p>
           </section>
@@ -557,10 +556,10 @@ export default function BankPaper() {
           <section key={variant.index} className="print-sheet card space-y-5 p-6">
             <header className="border-b pb-3">
               <h2 className="text-lg font-bold">ورقة الأسئلة: {subject} — نموذج {variant.label}</h2>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-ink-muted">
                 {variant.questions.length} سؤال، {result?.total_marks ?? 0} درجة
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-muted">
                 {variant.changedCount > 0
                   ? `${variant.changedCount} سؤال اتغيّر فيه الأرقام، والإجابة اتحسبت من العلاقة.`
                   : "مفيش سؤال اتغيّر في النموذج ده: مفيش مواصفة أرقام متحققة للأسئلة اللي في الورقة."}
@@ -576,18 +575,18 @@ export default function BankPaper() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
                       {showPassage && question.passage && (
-                        <div className="whitespace-pre-line rounded-md border border-slate-200 bg-slate-50 p-3 text-sm leading-8">
+                        <div className="whitespace-pre-line rounded-md border border-line bg-surface-raised p-3 text-sm leading-8">
                           {bidiText(question.passage)}
                         </div>
                       )}
                       {question.carries_question !== true && (
                         <p className="font-medium leading-7">
-                          <span className="ml-2 text-slate-500">{index + 1})</span>
+                          <span className="ml-2 text-ink-muted">{index + 1})</span>
                           {question.stem_latex ? <MathText text={question.stem_latex} /> : bidiText(question.question)}
                         </p>
                       )}
                     </div>
-                    <span className="shrink-0 text-xs text-slate-500">({question.marks} درجة)</span>
+                    <span className="shrink-0 text-xs text-ink-muted">({question.marks} درجة)</span>
                   </div>
                   {Array.isArray(question.figures) && question.figures.length > 0 && (
                     <div className="space-y-1 pr-6">
@@ -598,7 +597,7 @@ export default function BankPaper() {
                     </div>
                   )}
                   {question.carries_question !== true && Array.isArray(question.options) && question.options.length > 0 && (
-                    <ul className="grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
+                    <ul className="grid gap-1 pr-6 text-sm text-ink-soft sm:grid-cols-2">
                       {(question.options as unknown[]).map((option, optionIndex) => (
                         <li key={optionIndex}>
                           {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}){" "}
@@ -644,10 +643,10 @@ export default function BankPaper() {
                   });
                   return (
                     <li key={question.id} className="flex flex-wrap items-center gap-2">
-                      <span className="text-slate-500">{index + 1})</span>
+                      <span className="text-ink-muted">{index + 1})</span>
                       <span className="font-medium">{question.answer ? bidiText(question.answer) : "لا توجد إجابة محفوظة"}</span>
-                      <span className="text-xs text-slate-500">{provenance.badge}</span>
-                      {question.reason && <span className="text-xs text-rose-600">({question.reason})</span>}
+                      <span className="text-xs text-ink-muted">{provenance.badge}</span>
+                      {question.reason && <span className="text-xs text-danger-700">({question.reason})</span>}
                     </li>
                   );
                 })}
@@ -660,7 +659,7 @@ export default function BankPaper() {
         <section className="print-sheet card space-y-5 p-6">
           <header className="border-b pb-3">
             <h2 className="text-lg font-bold">ورقة الأسئلة: {subject}</h2>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-ink-muted">
               {questions.length} سؤال، {result?.total_marks ?? 0} درجة
             </p>
           </header>
@@ -672,28 +671,28 @@ export default function BankPaper() {
               return (
               <li key={question.id} className="space-y-1">
                 {showPassage && question.passage && (
-                  <div className="whitespace-pre-line rounded-md border border-slate-200 bg-slate-50 p-3 text-sm leading-8">
+                  <div className="whitespace-pre-line rounded-md border border-line bg-surface-raised p-3 text-sm leading-8">
                     {bidiText(question.passage)}
                   </div>
                 )}
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-medium leading-7">
-                    <span className="ml-2 text-slate-500">{index + 1})</span>
+                    <span className="ml-2 text-ink-muted">{index + 1})</span>
                     {question.carries_question === true ? null : question.stem_latex ? <MathText text={question.stem_latex} /> : bidiText(question.question)}
                   </p>
-                  <span className="shrink-0 text-xs text-slate-500">({question.marks} درجة)</span>
+                  <span className="shrink-0 text-xs text-ink-muted">({question.marks} درجة)</span>
                 </div>
                 {question.carries_question !== true && Array.isArray(question.parts) && question.parts.length > 0 && (
                   <ol className="mt-1 space-y-2 pr-6">
                     {question.parts.map((part, partIndex) => (
                       <li key={partIndex} className="leading-7">
-                        <span className="ml-1 text-slate-500">{part.n ?? partIndex + 1})</span>{" "}
+                        <span className="ml-1 text-ink-muted">{part.n ?? partIndex + 1})</span>{" "}
                         {part.stem_latex ? <MathText text={part.stem_latex} /> : bidiText(part.stem ?? "")}
                         {/* اختيارات الجزء نفسه. الفرع اللي بيطبع اختيارات السؤال
                             كله مش شايف الأجزاء، فجزء اختيار من متعدد كان
                             بيتطبع بجذعه من غير اختياراته. */}
                         {Array.isArray(part.options) && part.options.length > 0 && (
-                          <ul className="mt-1 grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
+                          <ul className="mt-1 grid gap-1 pr-6 text-sm text-ink-soft sm:grid-cols-2">
                             {part.options.map((option, optionIndex) => (
                               <li key={optionIndex}>
                                 {ARABIC_LETTERS[optionIndex] ?? String(optionIndex + 1)}){" "}
@@ -721,7 +720,7 @@ export default function BankPaper() {
                   </div>
                 )}
                 {question.carries_question !== true && Array.isArray(question.options) && question.options.length > 0 && (
-                  <ul className="grid gap-1 pr-6 text-sm text-slate-700 sm:grid-cols-2">
+                  <ul className="grid gap-1 pr-6 text-sm text-ink-soft sm:grid-cols-2">
                     {(question.options as unknown[]).map((option, optionIndex) => {
                       // الاختيار اللي ليه نسخة LaTeX بيتطبع بيها: النص الخام فيه
                       // رموز بتتقلب في السطر العربي، والطالب بيقراها غلط.
@@ -788,7 +787,7 @@ export default function BankPaper() {
               return (
                 <li key={question.id} className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-slate-500">{index + 1})</span>
+                    <span className="text-ink-muted">{index + 1})</span>
                     <span
                       className="rounded-full px-2 py-0.5 text-xs font-semibold"
                       style={
@@ -808,7 +807,7 @@ export default function BankPaper() {
                     <ol className="space-y-1 pr-6">
                       {question.parts.map((part, partIndex) => (
                         <li key={partIndex} className="leading-7">
-                          <span className="ml-1 text-slate-500">{part.n ?? partIndex + 1})</span>{" "}
+                          <span className="ml-1 text-ink-muted">{part.n ?? partIndex + 1})</span>{" "}
                           {part.answer ? bidiText(part.answer) : "لا توجد إجابة محفوظة"}
                         </li>
                       ))}
@@ -842,7 +841,7 @@ export default function BankPaper() {
             <p className="font-semibold">مفيش أسئلة كفاية بالشروط دي</p>
             <p>{shortfall?.message ?? "البنك مفيهوش أسئلة مطابقة للاختيارات اللي فوق."}</p>
           </div>
-          <p className="text-slate-500">وسّع البحث بدل ما الورقة تطلع فاضية:</p>
+          <p className="text-ink-muted">وسّع البحث بدل ما الورقة تطلع فاضية:</p>
           <div className="flex flex-wrap gap-2">
             {lessonKey.trim() && (
               <button
@@ -881,7 +880,7 @@ export default function BankPaper() {
               </button>
             )}
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ink-muted">
             الورقة بتتجمّع من أسئلة موجودة في البنك، ومبنكمّلش الناقص بتوليد.
           </p>
         </section>

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, FileUp, Link2, Loader2, Sparkles, TextCursorInput } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
 import { friendlyClientError } from "@/lib/ai-errors";
 
 const SOURCE_BUCKET = "mark-schemes";
@@ -185,7 +184,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
 
       <fieldset className="mt-4">
         <legend className="label">المصدر</legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="tabs" role="group" aria-label="مصدر الملخص">
           {(
             [
               { id: "platform" as Mode, label: "من ملفاتك", icon: Link2 },
@@ -198,11 +197,9 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
               <button
                 key={option.id}
                 type="button"
+                aria-pressed={mode === option.id}
                 onClick={() => setMode(option.id)}
-                className={cn(
-                  "flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold transition-colors",
-                  mode === option.id ? "border-sky-500 bg-sky-50 text-sky-900" : "border-line bg-white text-ink-soft"
-                )}
+                className={mode === option.id ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
               >
                 <Icon size={15} aria-hidden="true" />
                 {option.label}
@@ -214,7 +211,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
         {mode === "platform" ? (
           <div className="mt-3">
             {noPlatformFiles ? (
-              <p className="rounded-lg bg-surface-muted px-3 py-2 text-xs leading-6 text-ink-soft">
+              <p className="alert-info text-xs leading-6">
                 مفيش ملفات على المنصة بعد. ارفع ملفًا من «ملف جديد»، أو الزق نصًا.
               </p>
             ) : (
@@ -257,7 +254,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
               placeholder="الزق نص الدرس أو نموذج الإجابة"
               aria-label="نص المادة"
             />
-            <p className="mt-1 text-[11px] text-ink-muted">حتى 20 ألف حرف.</p>
+            <p className="mt-1 text-xs text-ink-muted">حتى 20 ألف حرف.</p>
           </div>
         ) : null}
 
@@ -285,14 +282,14 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
       {error ? (
         <p
           role="alert"
-          className="mt-3 flex items-start gap-2 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+          className="mt-3 alert-error"
         >
           <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </p>
       ) : null}
 
-      <button type="button" onClick={() => void handleGenerate()} disabled={loading} className="btn-student mt-4 w-full py-3">
+      <button type="button" onClick={() => void handleGenerate()} disabled={loading} className="btn-primary mt-4 w-full py-3">
         {loading ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Sparkles size={18} aria-hidden="true" />}
         {stage === "upload" ? "بيرفع الملف..." : stage === "generate" ? "بنجهّز الملخص (ممكن ياخد دقيقة)..." : "جهّز الملخص"}
       </button>

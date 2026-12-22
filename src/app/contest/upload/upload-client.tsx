@@ -106,8 +106,10 @@ export default function UploadClient({ verified }: { verified: boolean }) {
   return (
     <div className="space-y-4">
       <label
-        className={`block cursor-pointer rounded-3xl border-2 border-dashed p-8 text-center transition ${
-          verified ? "border-sky-300 bg-sky-50/60 hover:border-sky-500" : "border-slate-200 bg-slate-50"
+        className={`block rounded-panel border border-dashed p-8 text-center transition-colors ${
+          verified
+            ? "cursor-pointer border-line-strong bg-surface hover:border-sky-300 hover:bg-sky-50"
+            : "cursor-not-allowed border-line bg-surface-muted opacity-70"
         }`}
       >
         <input
@@ -118,24 +120,24 @@ export default function UploadClient({ verified }: { verified: boolean }) {
           onChange={(event) => void handleFiles(event.target.files)}
           className="hidden"
         />
-        <span className="block text-sm font-extrabold text-slate-800">
+        <span className="block text-sm font-extrabold text-ink">
           {busy ? "بنرفع…" : "اختار الملفات أو اسحبها هنا"}
         </span>
-        <span className="mt-1 block text-xs text-slate-500">PDF أو JPG أو PNG أو WebP · حتى 25 ميجابايت للملف</span>
+        <span className="mt-1 block text-xs text-ink-muted">PDF أو JPG أو PNG أو WebP · حتى 25 ميجابايت للملف</span>
       </label>
 
       {busy ? (
-        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-          <div className="h-full bg-sky-600 transition-all" style={{ width: `${progress}%` }} />
+        <div className="progress-track" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+          <div className="progress-fill" style={{ width: `${progress}%` }} />
         </div>
       ) : null}
 
       {results.length > 0 ? (
-        <ul className="space-y-2">
+        <ul className="border-t border-line">
           {results.map((row, index) => (
-            <li key={`${row.name}-${index}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+            <li key={`${row.name}-${index}`} className="flex min-h-11 flex-wrap items-center gap-2 border-b border-line px-1 py-3 text-sm">
               <span className="truncate font-semibold">{row.name}</span>
-              <span className="ms-auto text-xs font-bold text-slate-600">
+              <span className="ms-auto text-xs font-bold text-ink-soft">
                 {row.status === "queued"
                   ? "في الانتظار"
                   : row.status === "uploading"
@@ -148,7 +150,7 @@ export default function UploadClient({ verified }: { verified: boolean }) {
                           ? "مكرر"
                           : "فشل"}
               </span>
-              {row.message ? <span className="w-full text-xs text-slate-500">{row.message}</span> : null}
+              {row.message ? <span className="w-full text-xs text-ink-muted">{row.message}</span> : null}
             </li>
           ))}
         </ul>

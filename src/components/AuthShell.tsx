@@ -49,10 +49,10 @@ export default function AuthShell({
 
   return (
     <main className="mx-auto w-full max-w-page px-4 py-8 sm:px-6 sm:py-12">
-      <div className="grid items-stretch gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-14">
+      <div className="grid items-stretch gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-12">
         {/* لوحة العلامة: تظهر من lg وطالع، وفي الموبايل يبقى الشعار فوق النموذج */}
-        <aside className="auth-panel relative hidden overflow-hidden rounded-panel p-10 lg:flex lg:flex-col lg:justify-between">
-          <div className="relative z-10">
+        <aside className="auth-panel hidden rounded-panel p-8 lg:flex lg:flex-col lg:justify-between">
+          <div className="">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <span className="flex h-10 w-10 items-center justify-center rounded-control bg-white/10 text-white ring-1 ring-inset ring-white/15">
                 <BrandMark className="h-[22px] w-[22px]" />
@@ -70,7 +70,7 @@ export default function AuthShell({
             </Link>
           </div>
 
-          <div className="relative z-10">
+          <div className="">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-300">{copy.eyebrow}</p>
             <p className="mt-4 max-w-sm text-2xl font-extrabold leading-snug text-white">
               {copy.headline}
@@ -93,10 +93,10 @@ export default function AuthShell({
             height={audience === "student" ? 570 : 750}
             loading="lazy"
             sizes="520px"
-            className="relative z-10 mt-8 aspect-[2/1] w-full rounded-panel border border-white/10 object-cover"
+            className="mt-8 aspect-[2/1] w-full rounded-card border border-white/10 object-cover"
           />
 
-          <p className="relative z-10 mt-6 text-xs text-white/40">
+          <p className="mt-6 text-xs text-white/40">
             <span dir="ltr" lang="en" className="font-latin">
               تصميم إسلام شريف
             </span>
@@ -105,8 +105,8 @@ export default function AuthShell({
 
         <div className="min-w-0">
           <div className="mb-6 flex items-center justify-between gap-3 lg:hidden">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-[0.625rem] bg-sky-600 text-white">
+            <Link href="/" className="flex min-h-11 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
                 <BrandMark className="h-[20px] w-[20px]" />
               </span>
               <BrandLockup />
@@ -116,8 +116,8 @@ export default function AuthShell({
 
           <div className="card p-6 sm:p-8">
             <div className="hidden items-center justify-end lg:flex">{headerSlot}</div>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink lg:mt-0">{title}</h1>
-            {subtitle ? <p className="mt-1.5 text-sm leading-7 text-ink-muted">{subtitle}</p> : null}
+            <h1 className="title mt-1 lg:mt-0">{title}</h1>
+            {subtitle ? <p className="mt-2 text-sm leading-7 text-ink-muted">{subtitle}</p> : null}
             {children}
           </div>
 

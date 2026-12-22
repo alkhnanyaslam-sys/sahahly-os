@@ -33,7 +33,7 @@ export default function StudentSignOut() {
         type="button"
         onClick={() => setAsk(true)}
         disabled={busy}
-        className="btn-secondary px-3 py-2"
+        className="btn-secondary px-3"
       >
         {busy ? (
           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -45,12 +45,12 @@ export default function StudentSignOut() {
 
       {ask ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 px-4 pb-6 sm:items-center sm:pb-0"
+          className="modal-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="signout-title"
         >
-          <div className="w-full max-w-sm rounded-card border border-line bg-white p-5 shadow-pop">
+          <div className="modal max-w-sm">
             <h2 id="signout-title" className="text-lg font-extrabold text-ink">
               تخرج من الحساب؟
             </h2>
@@ -65,7 +65,7 @@ export default function StudentSignOut() {
                   void handleSignOut();
                 }}
                 disabled={busy}
-                className="tap w-full justify-center rounded-control bg-danger-600 px-5 py-2.5 text-sm font-bold text-white"
+                className="btn-danger w-full px-5"
               >
                 {busy ? (
                   <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -77,7 +77,7 @@ export default function StudentSignOut() {
               <button
                 type="button"
                 onClick={() => setAsk(false)}
-                className="tap w-full justify-center rounded-control border border-line bg-white px-5 py-2.5 text-sm font-bold text-ink-soft"
+                className="btn-secondary w-full px-5"
               >
                 لا، رجّعني
               </button>

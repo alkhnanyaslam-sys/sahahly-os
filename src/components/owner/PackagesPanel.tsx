@@ -81,30 +81,30 @@ export default function PackagesPanel() {
   }
 
   return (
-    <section className="rounded-2xl border border-owner-line bg-white p-5">
-      <h2 className="flex items-center gap-2 text-lg font-extrabold text-owner-ink">
+    <section className="card p-5">
+      <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
         <Power size={18} aria-hidden="true" />
         الباقات
       </h2>
-      <p className="mt-1 max-w-2xl text-sm leading-6 text-owner-muted">
+      <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-muted">
         كل باقة بتتقفل من هنا. الباقة المقفولة بتختفي من صفحة الأسعار وبتترفض في التطبيق، والحساب اللي
         عليه وصول كامل بيفضل شغال.
       </p>
 
       {error ? (
-        <p role="alert" className="mt-3 rounded-xl border border-owner-danger-line bg-owner-danger-tint px-3 py-2 text-sm text-owner-danger">
+        <p role="alert" className="alert-error mt-3">
           {error}
         </p>
       ) : null}
-      {saved ? <p className="mt-3 text-xs font-semibold text-owner-success">{saved}</p> : null}
+      {saved ? <p role="status" className="alert-success mt-3">{saved}</p> : null}
 
       {state === null ? (
-        <p className="mt-4 text-sm text-owner-muted">بيتحمّل…</p>
+        <div className="mt-4 space-y-2" aria-busy="true"><div className="skeleton h-11 w-full" /><div className="skeleton h-11 w-full" /><span className="sr-only">بيتحمّل حالة الباقات…</span></div>
       ) : (
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           {state.map((group) => (
             <div key={group.kind}>
-              <h3 className="text-xs font-bold text-owner-body">
+              <h3 className="text-xs font-bold text-ink-soft">
                 {group.kind === "teacher" ? "باقات المدرس" : "باقات الطالب"}
               </h3>
               <ul className="mt-2 space-y-2">
@@ -113,9 +113,9 @@ export default function PackagesPanel() {
                   return (
                     <li
                       key={key}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-owner-line-soft px-3 py-2"
+                      className="flex items-center justify-between gap-3 rounded-control border border-line px-3 py-2"
                     >
-                      <span className="text-sm font-semibold text-owner-ink">
+                      <span className="text-sm font-semibold text-ink">
                         {LABELS[group.kind]?.[pkg.id] ?? pkg.id}
                       </span>
                       <button
@@ -125,8 +125,8 @@ export default function PackagesPanel() {
                         aria-pressed={pkg.enabled}
                         className={
                           pkg.enabled
-                            ? "inline-flex min-h-9 items-center gap-1 rounded-lg bg-owner-success-tint px-3 text-xs font-bold text-owner-success hover:bg-owner-danger-tint hover:text-owner-danger"
-                            : "inline-flex min-h-9 items-center gap-1 rounded-lg bg-owner-danger-tint px-3 text-xs font-bold text-owner-danger hover:bg-owner-success-tint hover:text-owner-success"
+                            ? "btn-secondary px-3 text-xs text-success-700 hover:bg-danger-50 hover:text-danger-700"
+                            : "btn-secondary px-3 text-xs text-danger-700 hover:bg-success-50 hover:text-success-700"
                         }
                       >
                         {busy === key ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : null}

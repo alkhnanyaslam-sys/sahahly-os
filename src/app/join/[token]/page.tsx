@@ -52,18 +52,18 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
 
   return (
     <main className="min-h-screen bg-surface-muted">
-      <header className="border-b border-line bg-white">
-        <div className="mx-auto flex h-16 max-w-page items-center gap-2 px-4 text-sky-600 sm:px-6">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-600 text-white">
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto flex h-16 max-w-page items-center gap-2 px-4 sm:px-6">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
             <BrandMark className="h-[20px] w-[20px]" />
           </span>
           <BrandLockup />
         </div>
       </header>
 
-      <div className="mx-auto max-w-xl px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-xl px-4 py-8 sm:px-6 sm:py-12">
         {closed ? (
-          <section className="card px-5 py-8 text-center">
+          <section className="empty-state">
             <h1 className="text-lg font-extrabold text-ink">اللينك ده مش شغال</h1>
             <p className="mt-2 text-sm leading-7 text-ink-soft">
               ممكن اللينك يكون قديم أو التقديم على المجموعة اتقفل. كلّم المدرس وهو يبعتلك لينك جديد.
@@ -71,7 +71,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
           </section>
         ) : (
           <>
-            <h1 className="text-2xl font-extrabold tracking-tight text-ink">قدّم على المجموعة</h1>
+            <h1 className="title">قدّم على المجموعة</h1>
             <p className="mt-2 text-sm leading-7 text-ink-soft">
               {groupName ? `مجموعة ${groupName}` : "مجموعة"}
               {teacherName ? ` مع ${teacherName}` : ""}. املا بياناتك والمدرس هيراجع الطلب

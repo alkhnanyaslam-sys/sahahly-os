@@ -121,29 +121,29 @@ export default function PrivacyPage() {
     <>
       <Navbar />
       <main className="mx-auto max-w-page px-4 py-12 sm:px-6 sm:py-16">
-        <Link href="/" className="link-quiet">
+        <Link href="/" className="link-quiet min-h-11">
           <ArrowLeft size={15} aria-hidden="true" className="rotate-180" />
           رجوع للصفحة الرئيسية
         </Link>
 
         <header className="mt-6 max-w-2xl">
           <p className="eyebrow">قانوني</p>
-          <h1 className="display mt-3 text-ink">سياسة الخصوصية</h1>
+          <h1 className="title mt-3">سياسة الخصوصية</h1>
           <p className="mt-3 text-body text-ink-soft">
             إيه البيانات اللي بتتخزن في NAZEMLY OS، ومين بيشوفها، وإزاي تطلبها أو تحذفها.
           </p>
           <p className="mt-2 text-caption text-ink-muted">آخر تحديث: {UPDATED}</p>
         </header>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
           <nav aria-label="محتويات السياسة" className="lg:sticky lg:top-24 lg:self-start">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">المحتويات</p>
-            <ul className="mt-3 space-y-1.5">
+            <ul className="mt-2">
               {SECTIONS.map((section) => (
                 <li key={section.id}>
                   <a
                     href={`#${section.id}`}
-                    className="block rounded-control px-2 py-1.5 text-caption font-semibold text-ink-soft transition-colors duration-200 ease-smooth hover:bg-surface-muted hover:text-ink"
+                    className="nav-link w-full text-caption"
                   >
                     {section.title}
                   </a>
@@ -152,7 +152,7 @@ export default function PrivacyPage() {
             </ul>
           </nav>
 
-          <article className="min-w-0 space-y-9">
+          <article className="min-w-0 max-w-3xl space-y-8">
             {SECTIONS.map((section) => (
               <section key={section.id} id={section.id} className="scroll-mt-24 border-t border-line pt-6">
                 <h2 className="text-lg font-extrabold text-ink">{section.title}</h2>
@@ -174,9 +174,9 @@ export default function PrivacyPage() {
               </section>
             ))}
 
-            <p className="rounded-panel border border-line bg-surface-muted px-4 py-3 text-caption leading-7 text-ink-muted">
+            <p className="border-t border-line pt-4 text-caption leading-7 text-ink-muted">
               شروط استخدام المنصة موجودة في{" "}
-              <Link href="/terms" className="font-semibold text-ink-soft underline underline-offset-4">
+              <Link href="/terms" className="inline-flex min-h-11 items-center font-semibold text-ink-soft underline underline-offset-4 hover:text-sky-800">
                 صفحة شروط الاستخدام
               </Link>
               .

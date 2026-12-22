@@ -50,11 +50,12 @@ export default async function ReviewWeekPage() {
       </header>
 
       {week.totalSections === 0 ? (
-        <section className="rounded-card border border-line bg-white p-5">
-          <p className="text-sm leading-7 text-ink-soft">
-            لسه مفيش أقسام. ارفع ملف PDF في «موادي»، وأول ما يتقرا بيتقسم لأجزاء وتظهر هنا موزّعة على الأسبوع.
+        <section className="empty-state">
+          <p className="text-sm font-semibold text-ink">لسه مفيش أقسام</p>
+          <p className="max-w-md text-sm leading-7">
+            ارفع ملف PDF في «موادي»، وأول ما يتقرا بيتقسم لأجزاء وتظهر هنا موزّعة على الأسبوع.
           </p>
-          <Link href="/student/material" className="btn-student mt-3 inline-flex px-5 py-2.5">
+          <Link href="/student/material" className="btn-primary mt-2 px-5">
             ارفع ملف
           </Link>
         </section>
@@ -63,19 +64,19 @@ export default async function ReviewWeekPage() {
       )}
 
       {week.lockedCount > 0 ? (
-        <p className="rounded-card border border-line bg-surface-muted p-4 text-xs leading-6 text-ink-soft">
+        <p className="alert-info">
           عندك {toArabicDigits(week.lockedCount)} قسم كمان مش ظاهرين على {plan.label}. الباقة المجانية بتفتح
           10 أقسام، والمذاكرة الذكية بتفتح كل أقسامك.{" "}
-          <Link href="/student/payments" className="font-bold text-sky-700">
+          <Link href="/student/payments" className="link-quiet">
             رقّي باقتك
           </Link>
         </p>
       ) : null}
 
       {week.weeklyReport ? (
-        <section className="rounded-card border border-line bg-white p-4">
+        <section className="card p-4">
           <h2 className="text-sm font-bold text-ink">تقرير مستواك الأسبوعي</h2>
-          <ul className="mt-2 space-y-1 text-xs leading-6 text-ink-soft">
+          <ul className="mt-2 space-y-1 text-sm leading-7 text-ink-soft">
             <li>أقسام خلصتها: {toArabicDigits(doneCount)} من {toArabicDigits(week.visibleSections)}</li>
             <li>جولات أسئلة امتحان: {toArabicDigits(rounds.count ?? 0)}</li>
             <li>كويزات: {toArabicDigits(quizzes.count ?? 0)}</li>

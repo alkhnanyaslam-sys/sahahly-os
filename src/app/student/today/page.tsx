@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, BookOpenCheck, CalendarDays, FileText, Sparkles, Wallet } from "lucide-react";
+import { ArrowLeft, CalendarDays } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatScore, subjectLabel, dueReviewSentence } from "@/lib/utils";
 import ReviewCard from "@/components/students/ReviewCard";
-import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
 import StudentBell from "@/components/student/StudentBell";
 
@@ -77,7 +76,7 @@ export default async function StudentTodayPage() {
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-4xl lg:px-8">
       <StudentSections variant="bar" className="mt-4" />
-      <header className="flex items-start justify-between gap-3">
+      <header className="mt-5 flex items-start justify-between gap-3">
         <div>
           <p className="text-caption font-semibold text-ink-muted">
             {formatDateAr(new Date().toISOString())}
@@ -94,12 +93,8 @@ export default async function StudentTodayPage() {
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start">
         <div className="space-y-4">
-          <section className="panel relative overflow-hidden p-5 sm:p-6">
-            <span aria-hidden="true" className="absolute inset-y-0 right-0 w-1 bg-sky-600" />
-            <p className="flex items-center gap-2 text-xs font-bold text-sky-700">
-              <Sparkles size={14} aria-hidden="true" />
-              أذاكر إيه النهاردة
-            </p>
+          <section className="card p-5 sm:p-6">
+            <p className="text-sm font-bold text-ink-soft">أذاكر إيه النهاردة</p>
             <p className="mt-2 text-xl font-extrabold leading-snug text-ink sm:text-2xl">
               {hasDue ? dueLabel : lastQuiz ? "مفيش أخطاء مستحقة النهاردة" : "ابدأ بأول كويز ليك"}
             </p>
@@ -113,20 +108,16 @@ export default async function StudentTodayPage() {
 
             {hasDue ? null : (
               <div className="mt-5 grid gap-2 sm:grid-cols-2">
-                <Link href="/student/quiz/new" className="btn-student py-3">
-                  <BookOpenCheck size={16} aria-hidden="true" />
+                <Link href="/student/quiz/new" className="btn-primary">
                   ابدأ كويز جديد
                 </Link>
-                <Link href="/student/camp" className="btn-secondary py-3">
-                  <CalendarDays size={16} aria-hidden="true" />
+                <Link href="/student/camp" className="btn-secondary">
                   خطة لحد الامتحان
                 </Link>
-                <Link href="/student/material" className="btn-secondary py-3">
-                  <FileText size={16} aria-hidden="true" />
+                <Link href="/student/material" className="btn-secondary">
                   ارفع مذكرة
                 </Link>
-                <Link href="/student/payments" className="btn-secondary py-3">
-                  <Wallet size={16} aria-hidden="true" />
+                <Link href="/student/payments" className="btn-secondary">
                   المدفوعات
                 </Link>
               </div>
@@ -144,7 +135,7 @@ export default async function StudentTodayPage() {
             className="card card-hover flex items-center justify-between gap-3 px-4 py-3.5"
           >
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink-muted">
+              <p className="text-caption font-bold text-ink-muted">
                 دروس النهاردة
               </p>
               {todayLessons.length ? (
@@ -168,7 +159,7 @@ export default async function StudentTodayPage() {
         <aside className="space-y-4">
           {lastQuiz ? (
             <section className="card p-5">
-              <h2 className="text-xs font-bold uppercase tracking-[0.1em] text-ink-muted">
+              <h2 className="text-sm font-bold text-ink-soft">
                 أنا واقف فين
               </h2>
               <p className="mt-3 text-sm font-semibold text-ink">{subjectLabel(lastQuiz.subject)}</p>
@@ -177,7 +168,7 @@ export default async function StudentTodayPage() {
                 <span className="text-base font-bold text-ink-muted"> من {formatScore(lastQuiz.num_questions)}</span>
               </p>
               <p className="mt-2 text-xs text-ink-muted">{formatDateAr(lastQuiz.created_at)}</p>
-              <Link href="/student/quiz/new" className="link-quiet mt-4">
+              <Link href="/student/quiz/new" className="link-quiet tap mt-3">
                 ابدأ كويز جديد
                 <ArrowLeft size={15} aria-hidden="true" />
               </Link>
@@ -186,7 +177,7 @@ export default async function StudentTodayPage() {
 
           {hasDue ? (
             <section className="card p-5">
-              <h2 className="text-xs font-bold uppercase tracking-[0.1em] text-ink-muted">مراجعة سريعة</h2>
+              <h2 className="text-sm font-bold text-ink-soft">مراجعة سريعة</h2>
               <p className="mt-2 text-body leading-7 text-ink-soft">
                 المراجعة أقصر من درس جديد، وبتثبّت اللي فات. ابدأ باللي فوق.
               </p>

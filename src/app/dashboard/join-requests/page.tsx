@@ -20,12 +20,12 @@ export default async function JoinRequestsPage() {
   const rows = (data ?? []) as JoinRequestRow[];
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="space-y-6">
       <PageHeader
         title="طلبات التقديم"
         subtitle="الطلاب اللي بعتوا من لينك المجموعة. القبول بيعمل صف طالب بكود، والرفض محتاج سبب."
       />
       <JoinRequests initialRequests={rows} />
-    </main>
+    </div>
   );
 }

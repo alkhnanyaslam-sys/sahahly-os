@@ -10,17 +10,18 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        /* سلّم العلامة: أخضر مزرق عميق هادئ. الاسم sky باقٍ لتوافق الكلاسات الحالية. */
         sky: {
-          50: "#F0F9FF",
-          100: "#E0F2FE",
-          200: "#BAE6FD",
-          300: "#7DD3FC",
-          400: "#38BDF8",
-          500: "#0EA5E9",
-          600: "#0284C7",
-          700: "#0369A1",
-          800: "#075985",
-          900: "#0C4A6E",
+          50: "#EEF4F1",
+          100: "#DCE9E3",
+          200: "#B9D2C8",
+          300: "#8AB5A6",
+          400: "#5A9684",
+          500: "#357A68",
+          600: "#14665A",
+          700: "#0F5249",
+          800: "#0C423B",
+          900: "#09332E",
         },
         /* الأسطح والأحبار: كلها من متغيّر واحد، فتشتغل في الوضعين بلا استثناءات. */
         surface: {
@@ -69,14 +70,14 @@ const config: Config = {
           line: { DEFAULT: "#dce6f2", soft: "#e8eef6", faint: "#edf1f6", strong: "#c4d2e4" },
           surface: { muted: "#f7f9fc", hover: "#f1f5fa", tint: "#fafcff" },
           brand: {
-            DEFAULT: "#174ea6",
-            deep: "#123f88",
-            soft: "#2e67bb",
-            mid: "#3768aa",
-            tint: "#eaf2ff",
-            "tint-soft": "#f3f7ff",
-            line: "#d9e6f7",
-            "line-strong": "#c7ddff",
+            DEFAULT: "#14665a",
+            deep: "#0f5249",
+            soft: "#357a68",
+            mid: "#2c6b5e",
+            tint: "#e9f2ef",
+            "tint-soft": "#f2f7f4",
+            line: "#d7e5de",
+            "line-strong": "#b9d2c8",
           },
           success: { DEFAULT: "#17603a", tint: "#edf9f1", line: "#d7eadf", dot: "#2b9b61" },
           danger: { DEFAULT: "#a3322b", tint: "#fff1f0", line: "#f3d1d1" },
@@ -90,16 +91,16 @@ const config: Config = {
       },
       /* سلّم مقاسات واحد: عرض، عنوان قسم، مقدمة، نص، تعليق. */
       fontSize: {
-        display: ["clamp(2.05rem, 4.4vw, 3.3rem)", { lineHeight: "1.24", letterSpacing: "-0.004em" }],
+        display: ["clamp(1.9rem, 3.6vw, 2.75rem)", { lineHeight: "1.24", letterSpacing: "-0.004em" }],
         title: ["clamp(1.5rem, 2.4vw, 1.95rem)", { lineHeight: "1.35" }],
         lead: ["1.0625rem", { lineHeight: "2" }],
         body: ["0.9375rem", { lineHeight: "1.9" }],
         caption: ["0.8125rem", { lineHeight: "1.75" }],
       },
       borderRadius: {
-        control: "0.75rem",
-        card: "1.125rem",
-        panel: "1.5rem",
+        control: "0.625rem",
+        card: "0.875rem",
+        panel: "1.125rem",
         pill: "999px",
       },
       boxShadow: {

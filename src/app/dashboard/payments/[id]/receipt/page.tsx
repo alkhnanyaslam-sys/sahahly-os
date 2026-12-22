@@ -53,11 +53,11 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const receiptNo = payment.id.slice(0, 8).toUpperCase();
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8 print:py-0">
+    <div className="mx-auto max-w-2xl print:py-0">
       <div className="mb-4 flex items-center justify-between gap-3 no-print">
         <Link
           href="/dashboard/payments"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 hover:underline"
+          className="link-quiet min-h-11"
         >
           <ArrowRight size={15} aria-hidden="true" />
           رجوع للمدفوعات
@@ -65,7 +65,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         <PrintButton label="اطبع الإيصال" />
       </div>
 
-      <article className="rounded-2xl border border-line bg-white p-6 print:rounded-none print:border-0 print:p-0">
+      <article className="rounded-card border border-line bg-white p-6 print:rounded-none print:border-0 print:p-0">
         <header className="border-b-2 border-sky-600 pb-3">
           <h1 className="text-xl font-extrabold text-sky-800">إيصال استلام مبلغ</h1>
           <p className="mt-1 text-sm font-semibold text-ink">
@@ -92,7 +92,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           </div>
           <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
             <dt className="font-semibold text-ink-soft">المبلغ</dt>
-            <dd className="text-lg font-extrabold text-ink">{formatEGP(Number(payment.amount ?? 0))}</dd>
+            <dd className="text-lg font-extrabold tabular-nums text-ink">{formatEGP(Number(payment.amount ?? 0))}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
             <dt className="font-semibold text-ink-soft">تاريخ الاستلام</dt>
@@ -105,6 +105,6 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           مراجعة إثبات التحويل. الموقع مش بيخصم أي مبلغ ومش بوابة دفع.
         </p>
       </article>
-    </main>
+    </div>
   );
 }

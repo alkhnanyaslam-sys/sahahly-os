@@ -25,7 +25,7 @@ export default function WhatsAppAction({
   if (!href) {
     return (
       <span
-        className="inline-flex min-h-11 cursor-not-allowed items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-ink-muted opacity-60"
+        className="inline-flex min-h-11 cursor-not-allowed items-center gap-1.5 rounded-control border border-line px-2.5 py-1.5 text-xs font-semibold text-ink-muted opacity-60"
         title={reason}
         aria-disabled="true"
       >
@@ -43,8 +43,8 @@ export default function WhatsAppAction({
       onClick={onClick}
       className={
         compact
-          ? "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
-          : "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
+          ? "inline-flex min-h-11 items-center gap-1.5 rounded-control border border-success-100 bg-success-50 px-2.5 py-1.5 text-xs font-semibold text-success-700 hover:bg-success-100"
+          : "inline-flex min-h-11 items-center gap-1.5 rounded-control border border-success-100 bg-success-50 px-3 py-2 text-sm font-semibold text-success-700 hover:bg-success-100"
       }
     >
       <MessageCircle size={compact ? 14 : 16} aria-hidden="true" />

@@ -12,7 +12,7 @@ const ACTIONS = [
 export default function QuickActions() {
   return (
     <section aria-label="إجراءات سريعة">
-      <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">إجراءات سريعة</h2>
+      <h2 className="eyebrow">إجراءات سريعة</h2>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {ACTIONS.map((action) => {
           const Icon = action.icon;
@@ -22,7 +22,7 @@ export default function QuickActions() {
               href={action.href}
               className="card card-hover flex items-center gap-2.5 px-4 py-3 text-sm font-semibold text-ink"
             >
-              <span className="flex size-9 items-center justify-center rounded-lg border border-line bg-surface-raised text-ink-soft">
+              <span className="tile">
                 <Icon size={17} aria-hidden="true" />
               </span>
               {action.label}

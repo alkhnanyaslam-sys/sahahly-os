@@ -52,12 +52,12 @@ export default async function StudentSummaryPage({ params }: { params: Promise<{
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 print:max-w-none print:px-0">
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
-        <Link href="/student/summaries" className="tap gap-1.5 text-sm font-semibold text-sky-800">
+        <Link href="/student/summaries" className="btn-secondary px-3 text-sm">
           <ArrowRight size={15} aria-hidden="true" />
           رجوع لملخصاتي
         </Link>
         {materialHref ? (
-          <Link href={materialHref} className="text-sm font-semibold text-sky-800">
+          <Link href={materialHref} className="btn-secondary px-3 text-sm">
             افتح الملف الأصلي
           </Link>
         ) : null}
@@ -80,11 +80,11 @@ export default async function StudentSummaryPage({ params }: { params: Promise<{
             droppedQuotes={row.dropped_quotes}
           />
         ) : (
-          <div className="rounded-card border border-line bg-white p-6">
+          <div className="empty-state">
             <p className="text-sm leading-7 text-ink-soft">
               الملخص ده محفوظ بشكل مش مفهوم. جرّب تعمل ملخص جديد.
             </p>
-            <Link href="/student/summaries/new" className="btn-student mt-4 px-5 py-2.5">
+            <Link href="/student/summaries/new" className="btn-primary mt-4 px-5">
               ملخص جديد
             </Link>
           </div>

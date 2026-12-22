@@ -229,16 +229,16 @@ function Modal({
   children: ReactNode;
 }) {
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="إغلاق" className="absolute inset-0 bg-ink/40" onClick={onClose} />
-      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-card border border-line bg-white shadow-pop">
+      <div className="modal relative max-h-[90vh] overflow-y-auto p-0">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 className="text-lg font-bold text-ink">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted"
+            className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-muted"
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -693,10 +693,7 @@ export default function StudentsManager({
         <p
           role={feedback.kind === "error" ? "alert" : "status"}
           className={cn(
-            "flex items-start gap-2 rounded-lg border px-4 py-3 text-sm",
-            feedback.kind === "error"
-              ? "border-danger-100 bg-danger-50 text-danger-700"
-              : "border-success-100 bg-success-50 text-success-700"
+            feedback.kind === "error" ? "alert-error" : "alert-success"
           )}
         >
           {feedback.kind === "error" ? (
@@ -709,7 +706,7 @@ export default function StudentsManager({
             type="button"
             onClick={() => setFeedback(null)}
             aria-label="إخفاء الرسالة"
-            className="shrink-0 text-current opacity-70 hover:opacity-100"
+            className="-m-2 flex size-11 shrink-0 items-center justify-center rounded-control text-current opacity-70 hover:opacity-100"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -806,7 +803,7 @@ export default function StudentsManager({
                   </button>
                   <button
                     type="button"
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-ink-muted hover:bg-danger-50 hover:text-danger-600"
+                    className="flex size-11 items-center justify-center rounded-control border border-line text-ink-muted hover:bg-danger-50 hover:text-danger-700"
                     onClick={() => void deleteGroup(group)}
                     disabled={busy}
                     aria-label={`حذف ${group.name}`}
@@ -818,9 +815,9 @@ export default function StudentsManager({
             ))}
           </ul>
         ) : (
-          <p className="px-5 py-8 text-center text-sm text-ink-muted">
-            لم تضف أي مجموعة بعد. ابدأ بإنشاء مجموعتك الأولى.
-          </p>
+          <div className="empty-state m-4 py-10">
+            <p className="text-sm font-semibold">لم تضف أي مجموعة بعد. ابدأ بإنشاء مجموعتك الأولى.</p>
+          </div>
         )}
       </section>
 
@@ -859,19 +856,15 @@ export default function StudentsManager({
         </div>
 
         <FilterBar>
-          <div className="relative md:col-span-2">
+          <div className="search md:col-span-2">
             <label htmlFor="student-search" className="sr-only">
               بحث
             </label>
-            <Search
-              size={16}
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted"
-              aria-hidden="true"
-            />
+            <Search className="search-icon" aria-hidden="true" />
             <input
               id="student-search"
               type="search"
-              className="input pr-9"
+              className="input"
               placeholder="ابحث بالاسم أو الكود أو رقم الهاتف"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -912,7 +905,7 @@ export default function StudentsManager({
               <option value="unpaid">غير مدفوع</option>
             </select>
           </div>
-          <label className="flex items-center gap-2 text-sm text-ink-soft md:col-span-4">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-ink-soft md:col-span-4">
             <input
               type="checkbox"
               checked={showInactive}
@@ -924,16 +917,16 @@ export default function StudentsManager({
         </FilterBar>
 
         {filtered.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="table-clean">
+          <div className="table-wrap rounded-none border-0">
+            <table className="table-clean tabular-nums">
               <thead>
                 <tr>
-                  <th>الطالب</th>
-                  <th>المجموعة</th>
-                  <th>حضور اليوم</th>
-                  <th>اشتراك {formatMonthLabel(month)}</th>
-                  <th>هاتف ولي الأمر</th>
-                  <th />
+                  <th scope="col">الطالب</th>
+                  <th scope="col">المجموعة</th>
+                  <th scope="col">حضور اليوم</th>
+                  <th scope="col">اشتراك {formatMonthLabel(month)}</th>
+                  <th scope="col">هاتف ولي الأمر</th>
+                  <th scope="col"><span className="sr-only">إجراءات</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -951,7 +944,7 @@ export default function StudentsManager({
                           </span>
                           <div className="min-w-0">
                             <span className="block font-semibold text-ink">{student.name}</span>
-                            <span dir="ltr" className="font-latin text-[11px] tracking-wider text-ink-muted">
+                            <span dir="ltr" className="font-latin text-xs tracking-wider text-ink-muted">
                               {student.student_code}
                             </span>
                           </div>
@@ -1009,7 +1002,7 @@ export default function StudentsManager({
                           />
                           <button
                             type="button"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-soft hover:bg-surface-muted"
+                            className="flex size-11 items-center justify-center rounded-control border border-line text-ink-soft hover:bg-surface-muted"
                             onClick={() => {
                               setModalError(null);
                               setStudentForm({
@@ -1029,7 +1022,7 @@ export default function StudentsManager({
                           {student.is_active ? (
                             <button
                               type="button"
-                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-muted hover:bg-danger-50 hover:text-danger-600"
+                              className="flex size-11 items-center justify-center rounded-control border border-line text-ink-muted hover:bg-danger-50 hover:text-danger-700"
                               onClick={() => void deactivateStudent(student)}
                               disabled={busy}
                               aria-label={`إيقاف ${student.name}`}
@@ -1046,11 +1039,13 @@ export default function StudentsManager({
             </table>
           </div>
         ) : (
-          <p className="px-5 py-10 text-center text-sm text-ink-muted">
-            {students.length === 0
-              ? "لسه مفيش طلاب. ضيف طالب أو استورد قائمتك من Excel."
-              : "مفيش نتائج مطابقة للبحث."}
-          </p>
+          <div className="empty-state m-4">
+            <p className="max-w-md text-sm font-semibold leading-7">
+              {students.length === 0
+                ? "لسه مفيش طلاب. ضيف طالب أو استورد قائمتك من Excel."
+                : "مفيش نتائج مطابقة للبحث."}
+            </p>
+          </div>
         )}
       </section>
 
@@ -1233,7 +1228,7 @@ export default function StudentsManager({
               </div>
             </div>
             {studentForm.id ? (
-              <label className="flex items-center gap-2 text-sm text-ink-soft">
+              <label className="flex min-h-11 items-center gap-2 text-sm text-ink-soft">
                 <input
                   type="checkbox"
                   checked={studentForm.is_active}
@@ -1317,13 +1312,13 @@ export default function StudentsManager({
               <strong>{toArabicDigits(importState.rows.length)}</strong> صف.
             </p>
 
-            <div className="max-h-48 overflow-auto rounded-lg border border-line">
-              <table className="table-clean">
+            <div className="table-wrap max-h-48 overflow-auto rounded-control">
+              <table className="table-clean tabular-nums">
                 <thead>
                   <tr>
-                    <th>الاسم</th>
-                    <th>هاتف ولي الأمر</th>
-                    <th>المجموعة</th>
+                    <th scope="col">الاسم</th>
+                    <th scope="col">هاتف ولي الأمر</th>
+                    <th scope="col">المجموعة</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1367,7 +1362,7 @@ export default function StudentsManager({
               </select>
             </div>
 
-            <p className="rounded-lg border border-sky-100 bg-sky-50 px-3 py-2 text-xs text-ink-soft">
+            <p className="alert-info text-xs">
               الأعمدة المعروفة: الاسم، رقم ولي الأمر، رقم الطالب، كود الطالب، المجموعة. الكود يُولَّد
               تلقائيًا إن كان فارغًا.
             </p>
@@ -1402,23 +1397,23 @@ export default function StudentsManager({
         <Modal title="نتيجة الاستيراد" onClose={closeModals}>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-lg border border-success-100 bg-success-50 p-3 text-center">
+              <div className="rounded-control border border-success-100 bg-success-50 p-3 text-center">
                 <p className="text-2xl font-bold text-success-700">{toArabicDigits(importResult.imported)}</p>
                 <p className="text-xs font-semibold text-success-700">تم استيرادهم</p>
               </div>
-              <div className="rounded-lg border border-danger-100 bg-danger-50 p-3 text-center">
+              <div className="rounded-control border border-danger-100 bg-danger-50 p-3 text-center">
                 <p className="text-2xl font-bold text-danger-700">{toArabicDigits(importResult.failed)}</p>
                 <p className="text-xs font-semibold text-danger-700">مش راضيين يتستوردوا</p>
               </div>
             </div>
 
             {importResult.errors.length > 0 ? (
-              <div className="max-h-56 overflow-auto rounded-lg border border-line">
-                <table className="table-clean">
+              <div className="table-wrap max-h-56 overflow-auto rounded-control">
+                <table className="table-clean tabular-nums">
                   <thead>
                     <tr>
-                      <th>الصف</th>
-                      <th>السبب</th>
+                      <th scope="col">الصف</th>
+                      <th scope="col">السبب</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1447,7 +1442,7 @@ function ModalError({ message }: { message: string }) {
   return (
     <p
       role="alert"
-      className="flex items-start gap-2 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+      className="alert-error"
     >
       <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
       <span>{message}</span>

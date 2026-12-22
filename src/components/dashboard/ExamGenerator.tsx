@@ -633,7 +633,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               disabled={loading}
             />
             {file ? (
-              <div className="flex items-center gap-3 rounded-lg border border-line bg-white px-3 py-2">
+              <div className="flex items-center gap-3 rounded-control border border-line bg-surface px-3 py-2">
                 <FileText size={18} className="shrink-0 text-sky-600" aria-hidden="true" />
                 <span dir="ltr" className="min-w-0 flex-1 truncate text-left text-sm text-ink">
                   {file.name}
@@ -643,7 +643,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                   onClick={() => setFile(null)}
                   disabled={loading}
                   aria-label="حذف الملف"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-50 hover:text-danger-600"
+                  className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-danger-50 hover:text-danger-700"
                 >
                   <Trash2 size={16} aria-hidden="true" />
                 </button>
@@ -653,7 +653,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={loading}
-                className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-sky-200 bg-sky-50 px-4 py-6 text-sky-700 transition-colors hover:bg-sky-100"
+                className="flex w-full flex-col items-center justify-center gap-2 rounded-control border border-dashed border-line-strong bg-surface-raised px-4 py-6 text-ink-soft transition-colors hover:border-sky-300 hover:text-sky-700"
               >
                 <ImagePlus size={26} aria-hidden="true" />
                 <span className="text-sm font-semibold">دوس ترفع صورة أو PDF</span>
@@ -670,7 +670,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
           {error ? (
             <div
               role="alert"
-              className="flex flex-wrap items-center gap-2 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+              className="alert-error"
             >
               <AlertCircle size={16} className="shrink-0" aria-hidden="true" />
               <span className="flex-1">{error}</span>
@@ -739,7 +739,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
           {exams.coverage_note?.trim() ? (
             <p
               role="status"
-              className="flex items-start gap-2 border-b border-line bg-warning-50 px-5 py-3 text-sm text-warning-700"
+              className="alert-warning rounded-none border-x-0 px-5"
             >
               <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>{exams.coverage_note}</span>
@@ -747,7 +747,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-            <div role="tablist" aria-label="النماذج" className="flex flex-wrap gap-2">
+            <div role="tablist" aria-label="النماذج" className="tabs">
               {exams.models.map((model, index) => (
                 <button
                   key={`${model.label}-${index}`}
@@ -755,18 +755,13 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                   role="tab"
                   aria-selected={index === activeIndex}
                   onClick={() => setActiveIndex(index)}
-                  className={cn(
-                    "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
-                    index === activeIndex
-                      ? "bg-sky-100 text-sky-700"
-                      : "border border-line bg-white text-ink-soft hover:bg-surface-muted"
-                  )}
+                  className="tab"
                 >
                   نموذج {model.label}
                 </button>
               ))}
             </div>
-            <label className="flex items-center gap-2 text-sm font-semibold text-ink-soft">
+            <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft">
               <input
                 type="checkbox"
                 checked={showAnswers}
@@ -779,7 +774,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
 
           <div className="space-y-4 p-5">
             {headerParts.length ? (
-              <p className="rounded-lg border border-line bg-surface-muted px-3 py-2 text-sm text-ink-soft">
+              <p className="rounded-control border border-line bg-surface-muted px-3 py-2 text-sm text-ink-soft">
                 <span className="font-semibold text-ink">ترويسة الورقة: </span>
                 {headerParts.join(" · ")}
               </p>
@@ -788,7 +783,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
             {flagged.length ? (
               <div
                 role="alert"
-                className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2.5 text-sm text-danger-700"
+                className="alert-error flex-col"
               >
                 <p className="font-semibold">
                   {flagged.length === 1
@@ -823,7 +818,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
             {/* الأسئلة اللي الفحص ما قدرش يتحقق منها بتفضل في الورقة (مش مثبت إنها
                 غلط)، فالسطر بيقول للمدرس بصراحة إنها محتاجة عينه قبل الطباعة. */}
             {activeModel.questions.some((question) => question.check_status === "unchecked") ? (
-              <p className="rounded-card border border-warning-200 bg-warning-50 px-3 py-2 text-xs leading-6 text-warning-800">
+              <p className="alert-warning text-xs leading-6">
                 فيه أسئلة في النموذج ده الفحص الحسابي ما قدرش يتحقق من أرقامها، وهي مطبوعة
                 بدرجاتها. راجعها قبل ما تطبع.
               </p>
@@ -833,8 +828,8 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               <article
                 key={question.number}
                 className={cn(
-                  "rounded-lg border bg-white p-4",
-                  question.check_status === "needs_review" ? "border-danger-200" : "border-line"
+                  "rounded-control border bg-surface p-4",
+                  question.check_status === "needs_review" ? "border-danger-100" : "border-line"
                 )}
               >
                 <div className="flex items-center justify-between gap-3">
@@ -843,22 +838,22 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                   </h3>
                   <span className="flex items-center gap-2">
                     {question.check_status === "needs_review" ? (
-                      <span className="rounded-full bg-danger-50 px-2 py-0.5 text-xs font-semibold text-danger-700">
+                      <span className="badge-danger">
                         محتاج مراجعة — مش هيتطبع
                       </span>
                     ) : null}
                     {question.check_status === "verified" ? (
-                      <span className="rounded-full bg-success-50 px-2 py-0.5 text-xs font-semibold text-success-700">
+                      <span className="badge-success">
                         متحقق — حلّه فاحص تاني وطابق
                       </span>
                     ) : null}
                     {question.check_status === "conceptual" ? (
-                      <span className="rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold text-warning-700">
+                      <span className="badge-warning">
                         متحققش — مفيش فحص على السؤال ده
                       </span>
                     ) : null}
                     {question.check_status === "unchecked" ? (
-                      <span className="rounded-full bg-warning-50 px-2 py-0.5 text-xs font-semibold text-warning-700">
+                      <span className="badge-warning">
                         مش متحقق حسابيًا — راجعه قبل الطباعة
                       </span>
                     ) : null}
@@ -868,7 +863,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 <p className="mt-2 whitespace-pre-wrap text-sm text-ink [unicode-bidi:plaintext]">{superscript(question.text)}</p>
 
                 {question.figure_note ? (
-                  <p className="mt-2 rounded-lg bg-surface-muted px-3 py-2 text-xs leading-6 text-ink-soft">
+                  <p className="mt-2 rounded-control bg-surface-muted px-3 py-2 text-xs leading-6 text-ink-soft">
                     شكل: {question.figure_note}
                   </p>
                 ) : null}
@@ -878,7 +873,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 {null}
 
                 {showAnswers ? (
-                  <div className="mt-3 space-y-1.5 rounded-lg border border-success-100 bg-success-50 px-3 py-2.5 text-sm">
+                  <div className="alert-success mt-3 flex-col">
                     <p className="whitespace-pre-wrap text-success-700 [unicode-bidi:plaintext]">
                       <strong>الإجابة:</strong> {superscript(question.answer)}
                     </p>

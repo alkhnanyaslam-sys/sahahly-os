@@ -10,7 +10,7 @@ export default function DashboardLoading() {
           <div key={i} className="card p-5">
             <div className="flex items-center justify-between">
               <div className="skeleton h-4 w-24" />
-              <div className="skeleton h-10 w-10 rounded-lg" />
+              <div className="skeleton h-10 w-10 rounded-control" />
             </div>
             <div className="skeleton mt-4 h-8 w-20" />
           </div>

@@ -354,18 +354,18 @@ export default function SubmitPage() {
   return (
     <main className="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-xl flex-col px-4 py-8 sm:py-12">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/" className="flex items-center gap-2 text-sky-600">
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-white">
+        <Link href="/" className="flex min-h-11 items-center gap-2 text-sky-700">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
             <BrandMark className="h-[22px] w-[22px]" />
           </span>
           <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
             {siteConfig.name}
           </span>
         </Link>
-        <ThemeToggle className="px-2" />
+        <ThemeToggle className="min-h-11 px-3" />
       </div>
 
-      <h1 className="mt-6 text-center text-2xl font-bold text-ink">بوابة تسليم الطلاب</h1>
+      <h1 className="title mt-6 text-center">بوابة تسليم الطلاب</h1>
       <p className="mt-1 text-center text-sm text-ink-muted">
         سلّم حلك بسهولة من الموبايل، بدون تسجيل حساب.
       </p>
@@ -391,7 +391,7 @@ export default function SubmitPage() {
                 disabled={loading}
                 required
               />
-              <p className="mt-1.5 text-xs text-ink-muted">
+              <p className="field-hint">
                 ستجد الكود مطبوعًا على بطاقتك أو اسأل مدرسك.
               </p>
             </div>
@@ -413,7 +413,7 @@ export default function SubmitPage() {
 
         {step === "select" && student ? (
           <div className="space-y-5">
-            <div className="rounded-lg border border-sky-100 bg-sky-50 px-4 py-3">
+            <div className="alert-info flex-col gap-0">
               <p className="text-sm text-ink-muted">أهلًا بيك</p>
               <p className="text-lg font-bold text-sky-800">
                 {student.group_name ?? "كودك اتقبل — كمّل الرفع"}
@@ -424,7 +424,7 @@ export default function SubmitPage() {
             </div>
 
             {results.length > 0 ? (
-              <div className="rounded-lg border border-line bg-white px-4 py-3">
+              <div className="border-t border-line pt-4">
                 <p className="font-semibold text-ink">نتايجك المعتمدة</p>
                 <ul className="mt-2 space-y-1.5">
                   {results.map((result) => (
@@ -450,7 +450,7 @@ export default function SubmitPage() {
             ) : null}
 
             {assessments.length === 0 ? (
-              <div className="rounded-lg border border-line bg-surface-muted px-4 py-6 text-center">
+              <div className="empty-state">
                 <p className="font-semibold text-ink-soft">مفيش واجبات للتسليم دلوقتي.</p>
                 <p className="mt-1 text-sm text-ink-muted">
                   إما أنك سلّمت كل الواجبات أو انتهت مواعيدها.
@@ -469,13 +469,13 @@ export default function SubmitPage() {
                       <label
                         key={assessment.id}
                         className={cn(
-                          "flex items-start gap-3 rounded-lg border p-3 transition-colors",
+                          "flex min-h-11 items-start gap-3 rounded-card border p-4 transition-colors",
                           closed
                             ? "cursor-not-allowed border-line bg-surface-muted opacity-60"
                             : "cursor-pointer",
                           !closed && selectedId === assessment.id
                             ? "border-sky-500 bg-sky-50"
-                            : !closed && "border-line bg-white hover:bg-surface-muted"
+                            : !closed && "border-line bg-surface hover:border-line-strong hover:bg-surface-muted"
                         )}
                       >
                         <input
@@ -508,7 +508,7 @@ export default function SubmitPage() {
                 </fieldset>
 
                 {selectedNeedsEssay ? (
-                  <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-3">
+                  <div className="rounded-card border border-line bg-surface-muted p-4">
                     <label htmlFor="essay-answer" className="label">
                       إجابة السؤال المقالي
                     </label>
@@ -522,7 +522,7 @@ export default function SubmitPage() {
                       rows={6}
                       disabled={uploading}
                       placeholder="اكتب إجابتك بالتفصيل، زي ما هتكتبها في الورقة."
-                      className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm leading-8 text-ink"
+                      className="input leading-8"
                     />
                   </div>
                 ) : null}
@@ -542,7 +542,7 @@ export default function SubmitPage() {
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="flex w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-sky-200 bg-sky-50 px-4 py-6 text-sky-700 transition-colors hover:bg-sky-100"
+                    className="flex min-h-11 w-full flex-col items-center justify-center gap-2 rounded-panel border border-dashed border-line-strong bg-surface px-4 py-8 text-sky-700 transition-colors hover:border-sky-300 hover:bg-sky-50"
                   >
                     <ImagePlus size={28} aria-hidden="true" />
                     <span className="text-sm font-semibold">دوس تصوّر أو تختار ملفات</span>
@@ -556,7 +556,7 @@ export default function SubmitPage() {
                       {files.map((file, index) => (
                         <li
                           key={`${file.name}-${index}`}
-                          className="flex items-center gap-3 rounded-lg border border-line bg-white px-3 py-2"
+                          className="flex min-h-11 items-center gap-3 rounded-control border border-line bg-surface px-3 py-2"
                         >
                           <FileText size={18} className="shrink-0 text-sky-600" aria-hidden="true" />
                           <span className="min-w-0 flex-1">
@@ -570,7 +570,7 @@ export default function SubmitPage() {
                             onClick={() => removeFile(index)}
                             disabled={uploading}
                             aria-label={`حذف ${file.name}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-50 hover:text-danger-600"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-muted transition-colors hover:bg-danger-50 hover:text-danger-600"
                           >
                             <Trash2 size={16} aria-hidden="true" />
                           </button>
@@ -586,9 +586,9 @@ export default function SubmitPage() {
                       <span className="font-semibold text-ink-soft">بيرفع الحل...</span>
                       <span className="text-ink-muted">{progress}%</span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-sky-100">
+                    <div className="progress-track" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
                       <div
-                        className="h-full rounded-full bg-sky-600 transition-all"
+                        className="progress-fill"
                         style={{ width: `${progress}%` }}
                       />
                     </div>
@@ -624,7 +624,7 @@ export default function SubmitPage() {
               type="button"
               onClick={resetAll}
               disabled={uploading}
-              className="w-full text-center text-sm font-semibold text-ink-muted hover:text-sky-600"
+              className="min-h-11 w-full text-center text-sm font-semibold text-ink-muted transition-colors hover:text-sky-700"
             >
               تغيير الكود
             </button>
@@ -633,7 +633,7 @@ export default function SubmitPage() {
 
         {step === "done" ? (
           <div className="py-4 text-center" role="status">
-            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success-100 text-success-600">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-pill bg-success-50 text-success-700">
               <CheckCircle2 size={36} aria-hidden="true" />
             </span>
             <h2 className="mt-4 text-xl font-bold text-ink">وصلنا حلك</h2>
@@ -654,7 +654,7 @@ function ErrorBox({ message }: { message: string }) {
   return (
     <p
       role="alert"
-      className="flex items-start gap-2 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+      className="alert-error"
     >
       <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
       <span>{message}</span>

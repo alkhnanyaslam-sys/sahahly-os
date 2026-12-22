@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, FileText, Sparkles } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { countSentence, formatDateTimeAr } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import StudentSections from "@/components/student/StudentSections";
 import StudentBell from "@/components/student/StudentBell";
-import StudentSignOut from "@/components/student/StudentSignOut";
 import { SUMMARY_KINDS, STUDENT_SUMMARY_KINDS, kindLabel } from "@/lib/summary-kinds";
 
 export const metadata: Metadata = { title: "ملخصاتي" };
@@ -39,9 +38,9 @@ export default async function SummariesPage() {
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
       <StudentSections variant="bar" />
-      <header className="flex items-start justify-between gap-3">
+      <header className="mt-5 flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-sky-800">ملخصاتي</p>
+          <p className="text-caption font-semibold text-ink-muted">ملخصاتي</p>
           <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">ملخص لأي مادة، بالشكل اللي تحتاجه</h1>
           <p className="mt-1 text-sm leading-6 text-ink-soft">
             من ملف رفعته، أو ملخص عام من غير ملف. وكل ملخص بيقول لك مصدره.
@@ -53,16 +52,13 @@ export default async function SummariesPage() {
       </header>
 
 
-      <section className="mt-5 rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-sky-900">
-          <Sparkles size={16} aria-hidden="true" />
-          ملخص جديد
-        </h2>
+      <section className="mt-5 card p-5">
+        <h2 className="text-base font-bold text-ink">ملخص جديد</h2>
         <ul className="mt-2 grid gap-2 sm:grid-cols-3">
           {STUDENT_SUMMARY_KINDS.map((id) => {
             const spec = SUMMARY_KINDS[id];
             return (
-              <li key={id} className="rounded-xl bg-white px-3 py-2">
+              <li key={id} className="rounded-card border border-line bg-surface px-3 py-3">
                 <p className="text-sm font-bold text-ink">{spec.label}</p>
                 <p className="mt-0.5 text-xs leading-5 text-ink-muted">{spec.hint}</p>
                 <p className="mt-0.5 text-[11px] text-ink-muted">{spec.target}</p>
@@ -70,28 +66,27 @@ export default async function SummariesPage() {
             );
           })}
         </ul>
-        <Link href="/student/summaries/new" className="btn-student mt-3 w-full py-2.5">
-          <Sparkles size={16} aria-hidden="true" />
+        <Link href="/student/summaries/new" className="btn-primary mt-3 w-full">
           اختار المادة والنوع
         </Link>
       </section>
 
-      <section className="mt-4 rounded-card border border-line bg-white">
-        <h2 className="border-b border-line px-5 py-4 text-base font-bold text-ink">الملخصات اللي عملتها</h2>
+      <section className="mt-4 card">
+        <h2 className="border-b border-line px-4 py-3.5 text-base font-bold text-ink sm:px-5">الملخصات اللي عملتها</h2>
         {rows.length === 0 ? (
-          <p className="px-5 py-8 text-sm text-ink-muted">
-            لسه مفيش ملخصات. ابدأ بواحد من فوق، ولو معاك ملف ارفعه في «موادي» عشان الملخص يطلع منه.
-          </p>
+          <div className="empty-state m-4">
+            <p className="text-sm font-semibold text-ink">لسه مفيش ملخصات</p>
+            <p className="text-sm leading-7">ابدأ بواحد من فوق، ولو معاك ملف ارفعه في «موادي» عشان الملخص يطلع منه.</p>
+          </div>
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((row) => {
               const dir = bidi(row.topic || row.subject);
               return (
-                <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
                   <div className="min-w-0">
-                    <p className={`flex items-center gap-2 font-semibold text-ink ${dir.align}`} dir={dir.dir}>
-                      <FileText size={16} className="shrink-0 text-ink-muted" aria-hidden="true" />
-                      <span className="truncate">{row.topic || row.subject}</span>
+                    <p className={`font-semibold text-ink ${dir.align}`} dir={dir.dir}>
+                      <span className="break-words">{row.topic || row.subject}</span>
                     </p>
                     <p className="mt-1 text-xs text-ink-muted">
                       {row.subject} · ملخص {kindLabel(row.kind)} ·{" "}
@@ -99,7 +94,7 @@ export default async function SummariesPage() {
                       {formatDateTimeAr(row.created_at ?? new Date())}
                     </p>
                   </div>
-                  <Link href={`/student/summaries/${row.id}`} className="btn-secondary px-3 py-1.5">
+                  <Link href={`/student/summaries/${row.id}`} className="btn-secondary px-3">
                     افتح
                   </Link>
                 </li>
@@ -120,7 +115,7 @@ export default async function SummariesPage() {
       </p>
 
       <p className="mt-6 text-center">
-        <Link href="/student/material" className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-800">
+        <Link href="/student/material" className="link-quiet tap">
           <ArrowLeft size={15} aria-hidden="true" />
           رجوع لموادي
         </Link>

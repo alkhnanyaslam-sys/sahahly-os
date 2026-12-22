@@ -24,10 +24,10 @@ export default async function StudentAssessmentPage({
 
   if (!row) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-6"><div className="card p-6 text-sm leading-7 text-slate-700">
+      <div className="mx-auto w-full max-w-3xl px-4 py-6"><div className="empty-state text-sm leading-7">
         حسابك مش مربوط بصف عند مدرس، فالاختبارات مش متاحة. كلّم مدرسك يضيفك.
         <div className="mt-3">
-          <Link href="/student" className="btn-ghost px-4 py-2 text-sm">
+          <Link href="/student" className="btn-secondary px-4 text-sm">
             <ArrowRight size={15} /> رجوع
           </Link>
         </div>
@@ -60,10 +60,10 @@ export default async function StudentAssessmentPage({
 
   if (!questions || questions.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-6"><div className="card p-6 text-sm leading-7 text-slate-700">
+      <div className="mx-auto w-full max-w-3xl px-4 py-6"><div className="empty-state text-sm leading-7">
         الاختبار ده لسه مفيش فيه أسئلة.
         <div className="mt-3">
-          <Link href="/student" className="btn-ghost px-4 py-2 text-sm">
+          <Link href="/student" className="btn-secondary px-4 text-sm">
             <ArrowRight size={15} /> رجوع
           </Link>
         </div>
@@ -87,8 +87,8 @@ export default async function StudentAssessmentPage({
     <div className="content-print-guard mx-auto w-full max-w-3xl space-y-4 px-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-bold text-slate-900">{assessment.title as string}</h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <h1 className="text-lg font-bold text-ink">{assessment.title as string}</h1>
+          <p className="mt-1 text-xs text-ink-muted">
             {questions.length} سؤال ·{" "}
             {assessment.answer_mode === "mcq_essay" ? "اختيار من متعدد + تعليل" : "اختيار من متعدد"}
             {assessment.deadline
@@ -96,7 +96,7 @@ export default async function StudentAssessmentPage({
               : ""}
           </p>
         </div>
-        <Link href="/student" className="btn-ghost px-4 py-2 text-sm">
+        <Link href="/student" className="btn-secondary px-4 text-sm">
           <ArrowRight size={15} /> رجوع
         </Link>
       </div>

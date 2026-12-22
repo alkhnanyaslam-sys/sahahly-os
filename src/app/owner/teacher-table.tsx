@@ -42,6 +42,12 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
     subscriptionStatus: OwnerTeacher["subscriptionStatus"]
   ) {
     if (subscriptionStatus === teacher.subscriptionStatus) return;
+    if (
+      subscriptionStatus === "expired" &&
+      !window.confirm(`إنهاء اشتراك ${teacher.name} هيوقف وصوله للمنصة. متأكد؟`)
+    ) {
+      return;
+    }
 
     setPendingId(teacher.id);
     setNotice("");
@@ -75,32 +81,32 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-owner-line bg-white shadow-owner-card">
-      <div className="flex flex-col gap-4 border-b border-owner-line-soft px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
+    <section className="card overflow-hidden">
+      <div className="flex flex-col gap-4 border-b border-line px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-extrabold text-owner-ink">حسابات المدرسين</h2>
-          <p className="mt-1 text-sm text-owner-muted">إدارة الوصول وحالة الاشتراك للحسابات المسجلة.</p>
+          <h2 className="text-lg font-extrabold text-ink">حسابات المدرسين</h2>
+          <p className="mt-1 text-sm text-ink-muted">إدارة الوصول وحالة الاشتراك للحسابات المسجلة.</p>
         </div>
-        <label className="relative block w-full sm:max-w-xs">
+        <label className="search block w-full sm:max-w-xs">
           <span className="sr-only">البحث عن مدرس</span>
-          <Search size={17} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-owner-muted" />
+          <Search aria-hidden="true" className="search-icon" />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="ابحث بالاسم أو المادة أو الهاتف"
-            className="w-full rounded-xl border border-owner-line bg-white py-2.5 pr-10 pl-3 text-sm text-owner-ink placeholder:text-owner-muted focus:border-owner-brand-soft focus:outline-none focus:ring-4 focus:ring-owner-brand-tint"
+            className="input"
           />
         </label>
       </div>
 
-      {notice ? <p role="status" className="border-b border-owner-success-line bg-owner-success-tint px-5 py-3 text-sm font-semibold text-owner-success">{notice}</p> : null}
-      {error ? <p role="alert" className="border-b border-owner-danger-line bg-owner-danger-tint px-5 py-3 text-sm font-semibold text-owner-danger">{error}</p> : null}
+      {notice ? <p role="status" className="alert-success rounded-none border-x-0 px-5">{notice}</p> : null}
+      {error ? <p role="alert" className="alert-error rounded-none border-x-0 px-5">{error}</p> : null}
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] border-collapse text-right text-sm">
+      <div className="table-wrap rounded-none border-0">
+        <table className="table-clean tabular-nums">
           <caption className="sr-only">قائمة المدرسين المسجلين وحالة حساباتهم</caption>
-          <thead className="bg-owner-surface-muted text-xs font-bold text-owner-body">
+          <thead>
             <tr>
               <th scope="col" className="px-5 py-3.5">المدرس</th>
               <th scope="col" className="px-4 py-3.5">رقم الهاتف</th>
@@ -109,17 +115,17 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
               <th scope="col" className="px-4 py-3.5">تاريخ التسجيل</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-owner-line-faint">
+          <tbody>
             {filteredTeachers.map((teacher) => {
               const isPending = pendingId === teacher.id;
 
               return (
-                <tr key={teacher.id} className="transition-colors hover:bg-owner-surface-tint">
+                <tr key={teacher.id} className="transition-colors hover:bg-surface-raised">
                   <td className="px-5 py-4">
-                    <span className="block font-bold text-owner-ink">{teacher.name}</span>
-                    <span className="mt-0.5 block text-xs text-owner-muted">{subjectLabel(teacher.subject)}</span>
+                    <span className="block font-bold text-ink">{teacher.name}</span>
+                    <span className="mt-0.5 block text-xs text-ink-muted">{subjectLabel(teacher.subject)}</span>
                   </td>
-                  <td dir="ltr" className="px-4 py-4 text-left font-medium text-owner-body">{teacher.phone}</td>
+                  <td dir="ltr" className="px-4 py-4 text-left font-medium text-ink-soft">{teacher.phone}</td>
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-2">
                       <label className="sr-only" htmlFor={`teacher-subscription-${teacher.id}`}>
@@ -133,35 +139,33 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
                           event.target.value as OwnerTeacher["subscriptionStatus"]
                         )}
                         disabled={pendingId !== null}
-                        className="rounded-lg border border-owner-line bg-white px-2.5 py-2 text-xs font-bold text-owner-body focus:border-owner-brand-soft focus:outline-none focus:ring-4 focus:ring-owner-brand-tint disabled:cursor-not-allowed disabled:opacity-60"
+                        className="input min-h-11 w-auto py-2 text-xs font-bold"
                       >
                         {Object.entries(subscriptionLabels).map(([value, label]) => (
                           <option key={value} value={value}>{label}</option>
                         ))}
                       </select>
-                      {isPending ? <LoaderCircle size={14} className="animate-spin text-owner-brand-mid" aria-label="بيحدّث الاشتراك" /> : null}
+                      {isPending ? <LoaderCircle size={14} className="animate-spin text-sky-600" aria-label="بيحدّث الاشتراك" /> : null}
                     </div>
                   </td>
                   <td className="px-4 py-4">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${
-                      teacher.subscriptionStatus === "expired"
-                        ? "bg-owner-danger-tint text-owner-danger"
-                        : "bg-owner-success-tint text-owner-success"
-                    }`}>
+                    <span className={teacher.subscriptionStatus === "expired" ? "badge-danger" : "badge-success"}>
                       {teacher.subscriptionStatus === "expired"
                         ? <ShieldAlert size={14} aria-hidden="true" />
                         : <ShieldCheck size={14} aria-hidden="true" />}
                       {teacher.subscriptionStatus === "expired" ? "موقوف" : "متاح"}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-xs text-owner-muted">{teacher.createdAtLabel}</td>
+                  <td className="whitespace-nowrap px-4 py-4 text-xs text-ink-muted">{teacher.createdAtLabel}</td>
                 </tr>
               );
             })}
             {filteredTeachers.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-5 py-12 text-center text-sm text-owner-muted">
-                  {teachers.length === 0 ? "مفيش حسابات مدرسين لسه." : "مفيش نتائج مطابقة للبحث."}
+                <td colSpan={5}>
+                  <div className="empty-state border-0 bg-transparent py-10">
+                    <p className="text-sm font-semibold">{teachers.length === 0 ? "مفيش حسابات مدرسين لسه." : "مفيش نتائج مطابقة للبحث."}</p>
+                  </div>
                 </td>
               </tr>
             ) : null}
@@ -169,7 +173,7 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
         </table>
       </div>
       {teachers.length >= 100 ? (
-        <p className="border-t border-owner-line-soft px-5 py-3 text-xs text-owner-muted">تعرض القائمة أحدث 100 حساب.</p>
+        <p className="border-t border-line px-5 py-3 text-xs text-ink-muted">تعرض القائمة أحدث 100 حساب.</p>
       ) : null}
     </section>
   );

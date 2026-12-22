@@ -52,8 +52,8 @@ export default async function OwnerAccountsPage() {
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <section>
-        <h1 className="text-3xl font-extrabold tracking-tight text-owner-ink">الحسابات والتفعيل</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-owner-muted">
+        <h1 className="title">الحسابات والتفعيل</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-muted">
           كل المدرسين والطلاب في مكان واحد. فعّل شهر أو 3 شهور، مدّد، أو أوقف. التفعيل بيكتب
           تاريخ انتهاء على الحساب، والاشتراك نفسه بيتفق عليه على واتساب.
         </p>

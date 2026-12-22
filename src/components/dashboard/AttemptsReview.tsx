@@ -96,27 +96,29 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
 
   if (loading) {
     return (
-      <p className="card flex items-center gap-2 p-5 text-sm text-slate-600">
-        <Loader2 size={16} className="animate-spin" /> بنقرأ التسليمات…
-      </p>
+      <div className="card space-y-3 p-5" aria-busy="true">
+        <div className="skeleton h-5 w-40" />
+        <div className="skeleton h-11 w-full" />
+        <span className="sr-only">بنقرأ التسليمات…</span>
+      </div>
     );
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-600">{rows.length} تسليم</p>
+        <p className="text-sm tabular-nums text-ink-soft">{rows.length} تسليم</p>
         <button type="button" onClick={() => void load()} className="btn-ghost px-3 py-1.5 text-xs">
           <RefreshCw size={14} /> حدّث
         </button>
       </div>
 
       {error ? (
-        <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>
+        <p role="alert" className="alert-error">{error}</p>
       ) : null}
 
       {rows.length === 0 ? (
-        <p className="card p-5 text-sm text-slate-600">لسه محدش سلّم.</p>
+        <div className="empty-state"><p className="text-sm font-semibold">لسه محدش سلّم.</p></div>
       ) : null}
 
       {rows.map((attempt) => {
@@ -128,8 +130,8 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
           <section key={attempt.id} className="card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-bold text-slate-900">{attempt.student_name}</p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="text-sm font-bold text-ink">{attempt.student_name}</p>
+                <p className="mt-1 text-xs text-ink-muted">
                   {new Date(attempt.submitted_at).toLocaleString("ar-EG")} ·{" "}
                   {attempt.status === "approved" ? "الدرجة معتمدة" : "مستني المراجعة"}
                 </p>
@@ -140,9 +142,9 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
             </div>
 
             {needsJustify && attempt.justify_text ? (
-              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
-                <p className="text-xs font-bold text-amber-900">تعليل الطالب — تصحيح يدوي</p>
-                <p className="mt-1 whitespace-pre-wrap text-sm leading-7 text-amber-950">
+              <div className="alert-warning mt-3 flex-col">
+                <p className="text-xs font-bold text-warning-700">تعليل الطالب — تصحيح يدوي</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm leading-7 text-warning-700">
                   {attempt.justify_text}
                 </p>
               </div>
@@ -150,14 +152,14 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
 
             <ol className="mt-3 space-y-2">
               {attempt.detail.map((row) => (
-                <li key={row.question_id} className="rounded-lg border border-slate-200 p-3 text-sm">
-                  <p className="font-semibold text-slate-800">
+                <li key={row.question_id} className="rounded-control border border-line p-3 text-sm">
+                  <p className="font-semibold text-ink">
                     {row.position}. {row.prompt}
                   </p>
-                  <p className="mt-1 text-slate-600">
+                  <p className="mt-1 text-ink-soft">
                     اختار: {row.chosen === null ? "ماسابش إجابة" : row.options[row.chosen] ?? "—"}
                   </p>
-                  <p className={row.correct ? "text-emerald-700" : "text-rose-700"}>
+                  <p className={row.correct ? "text-success-700" : "text-danger-700"}>
                     الصح: {row.options[row.correct_index] ?? "—"} {row.correct ? "✓" : "✗"}
                   </p>
                 </li>
@@ -181,7 +183,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
                       [attempt.id]: { ...edit, score: event.target.value },
                     }))
                   }
-                  className="input w-24"
+                  className="input w-24 tabular-nums"
                 />
               </div>
               <div className="min-w-[220px] flex-1">

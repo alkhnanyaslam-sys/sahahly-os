@@ -16,8 +16,8 @@ export default function TelegramCta({ variant = "inline" }: { variant?: "inline"
         title="قريبًا"
         className={
           variant === "strip"
-            ? "tap cursor-default gap-2 rounded-pill border border-line bg-surface-muted px-4 py-2 text-sm font-semibold text-ink-muted opacity-70"
-            : "tap cursor-default gap-1.5 text-sm font-semibold text-ink-muted opacity-70"
+            ? "inline-flex min-h-11 cursor-default items-center gap-2 rounded-control border border-line bg-surface-muted px-4 py-2 text-sm font-semibold text-ink-muted opacity-70"
+            : "inline-flex min-h-11 cursor-default items-center gap-1.5 text-sm font-semibold text-ink-muted opacity-70"
         }
       >
         <Send size={16} aria-hidden="true" />
@@ -33,8 +33,8 @@ export default function TelegramCta({ variant = "inline" }: { variant?: "inline"
       rel="noreferrer"
       className={
         variant === "strip"
-          ? "tap gap-2 rounded-pill border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-semibold text-sky-800"
-          : "tap gap-1.5 text-sm font-semibold text-sky-700"
+          ? "inline-flex min-h-11 items-center gap-2 rounded-control border border-sky-200 bg-sky-50 px-4 py-2 text-sm font-semibold text-sky-800 transition-colors hover:border-sky-300 hover:bg-sky-100"
+          : "inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-sky-700 underline-offset-4 hover:underline"
       }
     >
       <Send size={16} aria-hidden="true" />

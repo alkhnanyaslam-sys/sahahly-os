@@ -19,12 +19,12 @@ export default function PageHeader({
     <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">{eyebrow}</p>
+          <p className="eyebrow">{eyebrow}</p>
         ) : null}
-        <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink">{title}</h1>
+        <h1 className="title mt-1">{title}</h1>
         {subtitle ? <p className="mt-1.5 max-w-2xl text-body text-ink-muted">{subtitle}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div> : null}
     </header>
   );
 }

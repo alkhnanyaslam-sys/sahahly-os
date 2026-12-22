@@ -52,15 +52,15 @@ export default async function MaterialSummaryPage({
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 print:max-w-none print:px-0">
       <p className="no-print">
-        <Link href="/student/material" className="tap gap-1.5 text-sm font-semibold text-sky-800">
+        <Link href="/student/material" className="btn-secondary px-3 text-sm">
           <ArrowRight size={15} aria-hidden="true" />
           رجوع لملفاتي
         </Link>
       </p>
 
-      <article className="mt-4 rounded-card border border-line bg-white p-6 print:border-0 print:p-0">
+      <article className="card mt-4 p-4 sm:p-6 print:border-0 print:p-0">
         <header className="flex items-center justify-between gap-3 border-b border-line pb-4">
-          <div className="flex items-center gap-2 text-sky-800">
+          <div className="flex items-center gap-2 text-ink">
             <BrandMark className="h-8 w-8" />
             <span dir="ltr" lang="en" className="font-latin text-lg font-bold">
               {siteConfig.name}
@@ -82,7 +82,7 @@ export default async function MaterialSummaryPage({
         </p>
 
         {row.text_truncated ? (
-          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-900">
+          <p className="alert-warning mt-3">
             الملف طويل، والملخص ده بيغطي الجزء الأول منه فقط.
           </p>
         ) : null}
@@ -126,7 +126,7 @@ export default async function MaterialSummaryPage({
             {(summary.definitions ?? []).length > 0 ? (
               <section className="mt-6">
                 <h2 className="text-base font-bold text-ink">مصطلحات</h2>
-                <dl className="mt-2 divide-y divide-line rounded-xl border border-line">
+                <dl className="mt-2 divide-y divide-line rounded-card border border-line">
                   {(summary.definitions ?? []).map((item, index) => (
                     <div
                       key={index}
@@ -149,7 +149,7 @@ export default async function MaterialSummaryPage({
                     <li
                       key={index}
                       dir={bidi(formula).dir}
-                      className={`rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink ${bidi(formula).align}`}
+                      className={`rounded-card border border-line bg-surface-muted px-3.5 py-2.5 text-sm leading-7 text-ink ${bidi(formula).align}`}
                     >
                       {formula}
                     </li>

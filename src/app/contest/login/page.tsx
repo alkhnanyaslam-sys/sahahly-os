@@ -13,15 +13,15 @@ export default async function ContestLoginPage() {
   return (
     <div className="mx-auto max-w-md space-y-5">
       <header>
-        <h1 className="text-2xl font-extrabold">دخول المسابقة</h1>
-        <p className="mt-2 text-sm leading-7 text-slate-600">
+        <h1 className="title">دخول المسابقة</h1>
+        <p className="mt-2 text-sm leading-7 text-ink-soft">
           نفس حسابك على نظملي. لو معندكش حساب، اعمل واحد من بوابة الطالب وارجع هنا.
         </p>
       </header>
       <ContestLoginForm />
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-ink-muted">
         حساب جديد؟{" "}
-        <Link href="/student/signup" className="font-bold text-sky-700">
+        <Link href="/student/signup" className="inline-flex min-h-11 items-center font-bold text-sky-700 underline-offset-4 hover:underline">
           سجّل من بوابة الطالب
         </Link>
       </p>

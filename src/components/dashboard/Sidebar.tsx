@@ -165,7 +165,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
         onClick={() => setOpen(false)}
         className="flex items-center gap-2.5 border-b border-line px-5 py-4"
       >
-        <span className="flex h-9 w-9 items-center justify-center rounded-[0.625rem] bg-sky-600 text-white">
+        <span className="flex size-9 items-center justify-center rounded-control bg-sky-600 text-white">
           <BrandMark className="h-[20px] w-[20px]" />
         </span>
         <BrandLockup />
@@ -174,7 +174,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
       <nav aria-label="قائمة لوحة التحكم" className="flex-1 overflow-y-auto px-3 py-4">
         {Array.from(new Set(items.map((item) => item.section))).map((section) => (
           <div key={section} className="mb-4 last:mb-0">
-            <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+            <p className="stat-label px-3 pb-1.5 uppercase tracking-[0.14em]">
               {section}
             </p>
             <ul className="space-y-1">
@@ -191,17 +191,15 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
                         onClick={() => setOpen(false)}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "flex items-center gap-3 rounded-control px-3 py-2.5 text-sm font-semibold transition-colors duration-200 ease-smooth",
-                          active
-                            ? "bg-sky-50 font-bold text-sky-800 shadow-[inset_0_0_0_1px_rgba(2,132,199,0.16)]"
-                            : "text-ink-soft hover:bg-surface-muted hover:text-ink"
+                          "nav-link flex w-full items-center gap-3",
+                          active && "font-bold text-sky-800"
                         )}
                       >
                         <Icon size={18} aria-hidden="true" />
                         <span className="flex items-center gap-1.5">
                           <span>{item.label}</span>
                           {badge > 0 ? (
-                            <span className="rounded-pill bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800">
+                            <span className="badge badge-warning px-1.5 tabular-nums">
                               {toArabicDigits(badge)}
                             </span>
                           ) : null}
@@ -225,7 +223,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
           type="button"
           onClick={handleSignOut}
           disabled={signingOut}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-ink-soft transition-colors hover:bg-danger-50 hover:text-danger-600"
+          className="nav-link flex w-full items-center gap-3 hover:bg-danger-50 hover:text-danger-700"
         >
           <LogOut size={18} aria-hidden="true" />
           {signingOut ? "بيخرج..." : "تسجيل الخروج"}
@@ -236,7 +234,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
 
   return (
     <>
-      <div className="no-print sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-white px-4 lg:hidden">
+      <div className="no-print sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-surface px-4 lg:hidden">
         <Link href="/dashboard" className="flex items-center gap-2 text-sky-600">
           <BrandMark className="h-[22px] w-[22px]" />
           <BrandLockup />
@@ -247,14 +245,14 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
             type="button"
             onClick={() => setOpen(true)}
             aria-label="فتح القائمة"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-line text-ink-soft"
+            className="flex size-11 items-center justify-center rounded-control border border-line text-ink-soft"
           >
             <Menu size={20} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <aside className="no-print hidden w-64 shrink-0 border-l border-line bg-white lg:sticky lg:top-0 lg:block lg:h-screen">
+      <aside className="no-print hidden w-64 shrink-0 border-l border-line bg-surface lg:sticky lg:top-0 lg:block lg:h-screen">
         {nav}
       </aside>
 
@@ -266,12 +264,12 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
             className="absolute inset-0 bg-ink/40"
             onClick={() => setOpen(false)}
           />
-          <aside className="absolute inset-y-0 right-0 w-72 max-w-[85%] bg-white shadow-pop">
+          <aside className="absolute inset-y-0 right-0 w-72 max-w-[85%] overflow-y-auto bg-surface shadow-pop">
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="إغلاق القائمة"
-              className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted"
+              className="absolute left-2 top-2 flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-muted"
             >
               <X size={18} aria-hidden="true" />
             </button>

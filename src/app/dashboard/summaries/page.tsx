@@ -49,10 +49,10 @@ export default async function TeacherSummariesPage() {
         teacherSubject={String(teacherResult.data?.subject ?? "")}
       />
 
-      <section className="rounded-card border border-line bg-white">
+      <section className="card">
         <h2 className="border-b border-line px-5 py-4 text-base font-bold text-ink">ملخصاتك</h2>
         {rows.length === 0 ? (
-          <p className="px-5 py-8 text-sm text-ink-muted">لسه مفيش ملخصات. ابدأ بواحد من فوق.</p>
+          <div className="empty-state m-4 py-10"><p className="text-sm font-semibold">لسه مفيش ملخصات. ابدأ بواحد من فوق.</p></div>
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((row) => {
@@ -69,7 +69,7 @@ export default async function TeacherSummariesPage() {
                       {formatDateTimeAr(row.created_at ?? new Date())}
                     </p>
                   </div>
-                  <Link href={`/dashboard/summaries/${row.id}`} className="btn-secondary px-3 py-1.5">
+                  <Link href={`/dashboard/summaries/${row.id}`} className="btn-secondary">
                     افتح
                   </Link>
                 </li>

@@ -75,16 +75,16 @@ export default function QuizRunner({
   return (
     <div className="space-y-4 pb-24">
       {submitted && result ? (
-        <div className="card border-emerald-200 bg-emerald-50 p-4">
-          <p className="flex items-center gap-2 text-sm font-bold text-emerald-800">
-            <CheckCircle2 size={16} /> اتسلّم
+        <div className="alert-success flex-col items-stretch">
+          <p className="flex items-center gap-2 font-bold">
+            <CheckCircle2 size={16} aria-hidden="true" /> اتسلّم
           </p>
-          <p className="mt-1 text-sm leading-7 text-emerald-900">
+          <p className="mt-1 leading-7">
             إجاباتك اتسجلت. الدرجة المبدئية {result.score} من {result.max_score}، والدرجة النهائية بيد المدرس.
             {needsJustify ? " والتعليل اللي كتبته بيراجعه المدرس بنفسه." : ""}
           </p>
           {attempt?.teacher_note ? (
-            <p className="mt-2 rounded-lg bg-white p-3 text-sm text-slate-700">
+            <p className="explanation mt-3">
               ملاحظة المدرس: {attempt.teacher_note}
             </p>
           ) : null}
@@ -93,11 +93,12 @@ export default function QuizRunner({
 
       <ol className="space-y-4">
         {questions.map((question) => (
-          <li key={question.id} className="card p-4">
-            <p className="text-sm font-bold leading-7 text-slate-800">
-              {question.position}. {question.prompt}
+          <li key={question.id} className="card p-4 sm:p-5">
+            <p className="question-text break-words">
+              <span className="text-ink-muted">{question.position}. </span>
+              {question.prompt}
             </p>
-            <div className="mt-3 space-y-2">
+            <div className="mt-4 space-y-2.5">
               {question.options.map((option, index) => {
                 const selected = answers[question.id] === index;
                 return (
@@ -105,24 +106,15 @@ export default function QuizRunner({
                     key={index}
                     type="button"
                     disabled={submitted}
+                    aria-pressed={selected}
+                    data-state={selected ? "selected" : undefined}
                     onClick={() => setAnswers((current) => ({ ...current, [question.id]: index }))}
-                    className={
-                      "flex w-full items-center gap-3 rounded-lg border p-3 text-right text-sm transition " +
-                      (selected
-                        ? "border-sky-400 bg-sky-50 font-semibold text-sky-900"
-                        : "border-slate-200 text-slate-700 hover:border-slate-300") +
-                      (submitted ? " opacity-70" : "")
-                    }
+                    className="option"
                   >
-                    <span
-                      className={
-                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs " +
-                        (selected ? "border-sky-500 bg-sky-500 text-white" : "border-slate-300 text-slate-500")
-                      }
-                    >
+                    <span className="option-key" aria-hidden="true">
                       {["أ", "ب", "ج", "د", "هـ", "و"][index] ?? index + 1}
                     </span>
-                    <span className="leading-6">{option}</span>
+                    <span className="min-w-0 break-words">{option}</span>
                   </button>
                 );
               })}
@@ -132,7 +124,7 @@ export default function QuizRunner({
       </ol>
 
       {needsJustify ? (
-        <div className="card p-4">
+        <div className="card p-4 sm:p-5">
           <label htmlFor="justify" className="label">
             علّل إجابتك (الاختبار ده بيطلب تعليل)
           </label>
@@ -142,32 +134,47 @@ export default function QuizRunner({
             onChange={(event) => setJustify(event.target.value)}
             disabled={submitted}
             rows={4}
-            className="input mt-2 w-full leading-7"
+            className="input mt-2 leading-8"
             placeholder="اكتب هنا ليه اخترت الإجابة دي."
           />
-          <p className="mt-1 text-xs text-slate-500">التعليل بيتصحح يدوي بيد المدرس، مش بيتحسب آلي.</p>
+          <p className="field-hint">التعليل بيتصحح يدوي بيد المدرس، مش بيتحسب آلي.</p>
         </div>
       ) : null}
 
       {error ? (
-        <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error}</p>
+        <p role="alert" className="alert-error">{error}</p>
       ) : null}
 
       {!submitted ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 p-3 backdrop-blur">
-          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-            <span className="text-sm text-slate-600">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface p-3">
+          <div className="mx-auto max-w-3xl">
+            <div
+              className="progress-track mb-2.5"
+              role="progressbar"
+              aria-valuenow={answeredCount}
+              aria-valuemin={0}
+              aria-valuemax={questions.length}
+              aria-label="الأسئلة اللي جاوبتها"
+            >
+              <div
+                className="progress-fill"
+                style={{ width: `${questions.length ? (answeredCount / questions.length) * 100 : 0}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-ink-soft">
               جاوبت {answeredCount} من {questions.length}
             </span>
             <button
               type="button"
               onClick={() => void submit()}
               disabled={busy || answeredCount === 0}
-              className="btn-student px-5 py-2.5 text-sm"
+              className="btn-primary px-5"
             >
               {busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
               سلّم الإجابات
             </button>
+            </div>
           </div>
         </div>
       ) : null}

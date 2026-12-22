@@ -34,6 +34,12 @@ export default function EntitlementsTable({
   const byKey = new Map(entitlements.map((row) => [`${row.kind}:${row.subject_id}`, row]));
 
   async function act(account: OwnerAccount, action: string) {
+    if (
+      action === "stop" &&
+      !window.confirm(`إيقاف وصول ${account.name}؟ الحساب هيتقفل لحد ما تفعّله تاني.`)
+    ) {
+      return;
+    }
     setBusy(`${account.kind}:${account.id}`);
     setError(null);
     try {
@@ -91,53 +97,53 @@ export default function EntitlementsTable({
   return (
     <div className="space-y-3">
       {error ? (
-        <p role="alert" className="rounded-xl border border-owner-danger-line bg-owner-danger-tint px-3 py-2 text-sm text-owner-danger">
+        <p role="alert" className="alert-error">
           {error}
         </p>
       ) : null}
 
-      <div className="overflow-hidden rounded-2xl border border-owner-line bg-white">
-        <table className="w-full text-right text-sm">
-          <thead className="bg-owner-surface-muted text-xs font-bold text-owner-body">
+      <div className="table-wrap">
+        <table className="table-clean tabular-nums">
+          <thead>
             <tr>
-              <th className="px-4 py-3">الحساب</th>
-              <th className="px-4 py-3">النوع</th>
-              <th className="px-4 py-3">اتسجل</th>
-              <th className="px-4 py-3">الحالة</th>
-              <th className="px-4 py-3">مفعّل لحد</th>
-              <th className="px-4 py-3">وصول كامل</th>
-              <th className="px-4 py-3">التفعيل</th>
+              <th scope="col">الحساب</th>
+              <th scope="col">النوع</th>
+              <th scope="col">اتسجل</th>
+              <th scope="col">الحالة</th>
+              <th scope="col">مفعّل لحد</th>
+              <th scope="col">وصول كامل</th>
+              <th scope="col">التفعيل</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-owner-line-soft">
+          <tbody>
             {accounts.map((account) => {
               const key = `${account.kind}:${account.id}`;
               const row = byKey.get(key) ?? null;
               const state = entitlementState(row);
               const tone =
                 state.key === "active"
-                  ? "bg-owner-success-tint text-owner-success"
+                  ? "badge-success"
                   : state.key === "expired" || state.key === "stopped"
-                    ? "bg-owner-danger-tint text-owner-danger"
-                    : "bg-owner-surface-muted text-owner-body";
+                    ? "badge-danger"
+                    : "badge-quiet";
               return (
                 <tr key={key}>
                   <td className="px-4 py-3">
-                    <span className="font-bold text-owner-ink">{account.name}</span>
+                    <span className="font-bold text-ink">{account.name}</span>
                     {account.detail ? (
-                      <span className="mt-0.5 block text-[11px] text-owner-muted">{account.detail}</span>
+                      <span className="mt-0.5 block text-xs text-ink-muted">{account.detail}</span>
                     ) : null}
                   </td>
-                  <td className="px-4 py-3 text-xs font-semibold text-owner-body">
+                  <td className="px-4 py-3 text-xs font-semibold text-ink-soft">
                     {account.kind === "teacher" ? "مدرس" : "طالب"}
                   </td>
-                  <td className="px-4 py-3 text-xs text-owner-muted">{formatDateAr(account.createdAt)}</td>
+                  <td className="px-4 py-3 text-xs text-ink-muted">{formatDateAr(account.createdAt)}</td>
                   <td className="px-4 py-3">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${tone}`}>
+                    <span className={tone}>
                       {state.label}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-xs text-owner-body">
+                  <td className="px-4 py-3 text-xs text-ink-soft">
                     {row?.ends_at ? formatDateAr(row.ends_at) : "—"}
                   </td>
                   <td className="px-4 py-3">
@@ -147,14 +153,14 @@ export default function EntitlementsTable({
                       onClick={() => toggleFullAccess(account, row?.full_access === true)}
                       className={
                         row?.full_access
-                          ? "inline-flex items-center gap-1 rounded-lg bg-owner-success-tint px-2 py-1 text-[11px] font-bold text-owner-success hover:bg-owner-danger-tint hover:text-owner-danger"
-                          : "inline-flex items-center gap-1 rounded-lg border border-owner-line bg-white px-2 py-1 text-[11px] font-bold text-owner-body hover:bg-owner-surface-muted"
+                          ? "btn-secondary px-3 text-xs text-success-700 hover:bg-danger-50 hover:text-danger-700"
+                          : "btn-secondary px-3 text-xs"
                       }
                     >
                       {row?.full_access ? "شغال — الغِه" : "امنح وصول كامل"}
                     </button>
                     {row?.full_access ? (
-                      <span className="mt-1 block text-[10px] text-owner-muted">
+                      <span className="mt-1 block text-[10px] text-ink-muted">
                         {row?.granted_by ? `منحه: ${row.granted_by}` : "ممنوح"}
                         {row?.updated_at ? ` · ${formatDateAr(row.updated_at)}` : ""}
                       </span>
@@ -170,8 +176,10 @@ export default function EntitlementsTable({
                           onClick={() => act(account, action)}
                           className={
                             action === "stop"
-                              ? "inline-flex items-center gap-1 rounded-lg border border-owner-line bg-white px-2 py-1 text-[11px] font-bold text-owner-danger hover:bg-owner-danger-tint"
-                              : "inline-flex items-center gap-1 rounded-lg bg-owner-brand px-2 py-1 text-[11px] font-bold text-white hover:bg-owner-brand-deep"
+                              ? "btn-secondary px-3 text-xs text-danger-700 hover:bg-danger-50"
+                              : action === "month"
+                                ? "btn-primary px-3 text-xs"
+                                : "btn-secondary px-3 text-xs"
                           }
                         >
                           {busy === key ? <Loader2 size={11} className="animate-spin" aria-hidden="true" /> : null}
@@ -183,6 +191,15 @@ export default function EntitlementsTable({
                 </tr>
               );
             })}
+            {accounts.length === 0 ? (
+              <tr>
+                <td colSpan={7}>
+                  <div className="empty-state border-0 bg-transparent py-10">
+                    <p className="text-sm font-semibold">مفيش حسابات لسه.</p>
+                  </div>
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>

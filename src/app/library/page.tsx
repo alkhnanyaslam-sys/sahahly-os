@@ -49,9 +49,9 @@ export default async function LibraryPage({
   const openGrade = params.grade ?? null;
 
   return (
-    <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+    <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">مكتبة الوزارة</h1>
+        <h1 className="title">مكتبة الوزارة</h1>
         <p className="mt-1 text-sm leading-7 text-ink-soft">
           كتب الطالب الرسمية لكل المراحل، مرتبة مرحلة ثم صف ثم مادة. اضغط أي كتاب وهيتفتح ملف الوزارة نفسه.
         </p>
@@ -105,9 +105,9 @@ export default async function LibraryPage({
               <details
                 key={grade.key}
                 open={isOwnGrade}
-                className="rounded-card border border-line bg-white p-4"
+                className="border-t border-line py-2"
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-sm font-bold text-ink">
                     <BookOpen size={16} className="text-sky-700" aria-hidden="true" />
                     {gradeName(stage.label, grade.label)}
@@ -121,14 +121,14 @@ export default async function LibraryPage({
                   {grade.subjects.map((subject) => (
                     <div key={subject.subject}>
                       <h3 className="text-xs font-bold text-ink-soft">{subject.subject}</h3>
-                      <ul className="mt-1.5 space-y-1.5">
+                      <ul className="mt-1 divide-y divide-line">
                         {subject.books.map((book) => (
                           <li key={book.id}>
                             <a
                               href={book.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2 text-sm text-ink transition-colors hover:border-sky-300 hover:bg-sky-50"
+                              className="flex min-h-11 items-center justify-between gap-3 px-1 py-2 text-sm text-ink transition-colors hover:bg-surface-muted"
                             >
                               <span className="min-w-0">
                                 <span className="block truncate font-semibold">{book.title}</span>
@@ -150,7 +150,7 @@ export default async function LibraryPage({
         </section>
       ))}
 
-      <section className="rounded-card border border-line bg-surface-muted p-4">
+      <section className="border-t border-line pt-4">
         <h2 className="text-sm font-bold text-ink">اللي في المكتبة واللي مش فيها</h2>
         <ul className="mt-2 space-y-1 text-xs leading-6 text-ink-soft">
           <li>
