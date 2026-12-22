@@ -31,7 +31,9 @@ export default function Navbar() {
           <BrandLockup />
         </Link>
 
-        <ul className="hidden items-center justify-center gap-1 md:flex">
+        {/* روابط سطح المكتب من lg بس: عند 768 مجموع العلامة والروابط وأزرار
+            الدخول أوسع من الشاشة، فكانت بتتقص بدل ما تتحول لقائمة. */}
+        <ul className="hidden items-center justify-center gap-1 lg:flex">
           {links.map((link) => (
             <li key={link.href}>
               <Link
@@ -44,7 +46,7 @@ export default function Navbar() {
           ))}
         </ul>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <ThemeToggle className="w-11 justify-center px-0" hideLabel />
           <Link href="/login" className="btn-ghost">
             تسجيل الدخول
@@ -54,7 +56,7 @@ export default function Navbar() {
           </Link>
         </div>
 
-        <div className="flex items-center gap-1.5 md:hidden">
+        <div className="flex items-center gap-1.5 lg:hidden">
           <ThemeToggle className="w-11 justify-center px-0" hideLabel />
           <button
             type="button"
@@ -72,7 +74,7 @@ export default function Navbar() {
       <div
         id="mobile-menu"
         className={cn(
-          "border-t border-line bg-surface md:hidden",
+          "border-t border-line bg-surface lg:hidden",
           open ? "block" : "hidden"
         )}
       >
