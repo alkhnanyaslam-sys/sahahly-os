@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import {
@@ -42,6 +42,17 @@ export default function BillingClient(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ number: string; href: string } | null>(null);
   const [busyInvoice, setBusyInvoice] = useState<string | null>(null);
+  const [promoCode, setPromoCode] = useState("");
+
+  // كود مدرس وصل من رابط/QR الإحالة بيتملى لوحده، والطالب يقدر يعدّله.
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("nz_ref");
+      if (saved) setPromoCode(saved);
+    } catch {
+      // تخزين محلي مقفول — الخانة اليدوية شغالة.
+    }
+  }, []);
 
   const subStatus = effectiveSubscriptionStatus(props.subscription);
   const remaining = daysLeft(props.subscription?.ends_at ?? null);
@@ -59,6 +70,7 @@ export default function BillingClient(props: Props) {
           plan_id: plan.id,
           method: "whatsapp",
           idempotency_key: `${plan.id}-${Date.now()}`,
+          promo_code: props.audience === "student" && promoCode.trim() ? promoCode.trim() : undefined,
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -152,6 +164,26 @@ export default function BillingClient(props: Props) {
           </p>
         ) : null}
       </section>
+
+      {props.audience === "student" ? (
+        <section className="card space-y-2 p-5">
+          <label htmlFor="promo-code" className="text-sm font-extrabold text-ink">
+            كود خصم المدرس (اختياري)
+          </label>
+          <input
+            id="promo-code"
+            value={promoCode}
+            onChange={(event) => setPromoCode(event.target.value.toUpperCase())}
+            placeholder="NZM-XXXXXX"
+            dir="ltr"
+            className="input max-w-xs text-left"
+            autoComplete="off"
+          />
+          <p className="text-sm text-ink-muted">
+            لو جاي من مدرسك، اكتب الكود هنا قبل ما تطلب التفعيل عشان الخصم يتحسب على طلبك.
+          </p>
+        </section>
+      ) : null}
 
       <section className="grid gap-4 md:grid-cols-3">
         {props.plans.map((plan) => (

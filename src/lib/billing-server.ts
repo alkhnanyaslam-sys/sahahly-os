@@ -1,5 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { auditOwnerAction } from "@/lib/owner-center";
+import { discountedAmount } from "@/lib/growth";
+import { recordAttribution, recordCommission, resolvePromoCode } from "@/lib/growth-server";
 import {
   BILLING_CODES,
   fallbackPlans,
@@ -34,6 +36,10 @@ const SUB_COLUMNS =
   "id, audience, subject_id, plan_id, plan_code, status, starts_at, ends_at, source, note, created_at, updated_at";
 const INVOICE_COLUMNS =
   "id, invoice_number, subscription_id, audience, subject_id, plan_id, plan_code, plan_name, duration_days, amount, currency, status, method, payer_reference, transfer_reference, note, proof_path, proof_mime, proof_uploaded_at, period_starts_at, period_ends_at, reviewed_by, reviewed_at, review_note, created_at";
+// أعمدة البرومو من ترحيل 053 — القراءة بتجربها وترجع للقديمة لو الترحيل
+// لسه ما اتطبقش، فالنشر قبل الترحيل ما يكسرش الفوترة.
+const INVOICE_COLUMNS_GROWTH =
+  "id, invoice_number, subscription_id, audience, subject_id, plan_id, plan_code, plan_name, duration_days, amount, currency, status, method, payer_reference, transfer_reference, note, proof_path, proof_mime, proof_uploaded_at, list_amount, discount_amount, promo_code, referral_teacher_id, period_starts_at, period_ends_at, reviewed_by, reviewed_at, review_note, created_at";
 
 function normalizePlan(row: Record<string, unknown>): BillingPlan {
   return {
@@ -116,15 +122,17 @@ export async function subjectInvoices(
   limit = 20
 ): Promise<BillingInvoice[]> {
   try {
-    const { data, error } = await table("billing_invoices")
-      .select(INVOICE_COLUMNS)
-      .eq("audience", audience)
-      .eq("subject_id", subjectId)
-      .order("created_at", { ascending: false })
-      .limit(limit)
-      .abortSignal(AbortSignal.timeout(5000));
-    if (error || !data) return [];
-    return data as BillingInvoice[];
+    for (const columns of [INVOICE_COLUMNS_GROWTH, INVOICE_COLUMNS]) {
+      const { data, error } = await table("billing_invoices")
+        .select(columns)
+        .eq("audience", audience)
+        .eq("subject_id", subjectId)
+        .order("created_at", { ascending: false })
+        .limit(limit)
+        .abortSignal(AbortSignal.timeout(5000));
+      if (!error && data) return data as BillingInvoice[];
+    }
+    return [];
   } catch {
     return [];
   }
@@ -311,6 +319,7 @@ export async function createPaymentRequest(input: {
   transferReference?: string | null;
   note?: string | null;
   idempotencyKey?: string | null;
+  promoCode?: string | null;
 }): Promise<CreateRequestResult> {
   const { data: planRow, error: planError } = await table("billing_plans")
     .select(PLAN_COLUMNS)
@@ -346,6 +355,25 @@ export async function createPaymentRequest(input: {
     };
   }
 
+  // برومو المدرس للطالب بس: الخصم بيتحسب على السيرفر من نسبة الكود
+  // المخزنة، وكود غلط بيترفض صراحة بدل ما يعدي من غير خصم بصمت.
+  let amount = plan.price_amount;
+  let discount = 0;
+  let promoCode: string | null = null;
+  let referralTeacherId: string | null = null;
+  if (input.promoCode?.trim()) {
+    if (input.audience !== "student") {
+      return { error: "كود الخصم ده للطلاب بس.", status: 400 };
+    }
+    const promo = await resolvePromoCode(input.promoCode);
+    if (!promo) return { error: "كود الخصم مش صحيح أو مش شغال. راجعه وجرّب تاني.", status: 400 };
+    const priced = discountedAmount(plan.price_amount, promo.student_discount_percent);
+    amount = priced.amount;
+    discount = priced.discount;
+    promoCode = promo.code;
+    referralTeacherId = promo.teacher_id;
+  }
+
   const { data, error } = await table("billing_invoices")
     .insert({
       audience: input.audience,
@@ -354,7 +382,11 @@ export async function createPaymentRequest(input: {
       plan_code: plan.code,
       plan_name: plan.name,
       duration_days: plan.duration_days,
-      amount: plan.price_amount,
+      amount,
+      list_amount: plan.price_amount,
+      discount_amount: discount,
+      promo_code: promoCode,
+      referral_teacher_id: referralTeacherId,
       currency: plan.currency,
       status: "pending",
       method: input.method,
@@ -363,17 +395,62 @@ export async function createPaymentRequest(input: {
       note: input.note?.slice(0, 500) || null,
       idempotency_key: input.idempotencyKey || null,
     })
-    .select(INVOICE_COLUMNS)
+    .select(INVOICE_COLUMNS_GROWTH)
     .single();
-  if (error || !data) return { error: "مقدرناش نسجّل طلب الدفع. جرّب تاني.", status: 500 };
+  if (error || !data) {
+    if (promoCode) {
+      return { error: "كود الخصم بيجهز دلوقتي. جرّب بعد شوية أو كلّمنا على واتساب.", status: 503 };
+    }
+    const retry = await table("billing_invoices")
+      .insert({
+        audience: input.audience,
+        subject_id: input.subjectId,
+        plan_id: plan.id,
+        plan_code: plan.code,
+        plan_name: plan.name,
+        duration_days: plan.duration_days,
+        amount,
+        currency: plan.currency,
+        status: "pending",
+        method: input.method,
+        payer_reference: input.payerReference?.slice(0, 120) || null,
+        transfer_reference: input.transferReference?.slice(0, 120) || null,
+        note: input.note?.slice(0, 500) || null,
+        idempotency_key: input.idempotencyKey || null,
+      })
+      .select(INVOICE_COLUMNS)
+      .single();
+    if (retry.error || !retry.data) {
+      return { error: "مقدرناش نسجّل طلب الدفع. جرّب تاني.", status: 500 };
+    }
+    return finishCreateRequest(input, plan, retry.data as BillingInvoice, amount, discount, promoCode);
+  }
+  return finishCreateRequest(input, plan, data as BillingInvoice, amount, discount, promoCode);
+}
 
+async function finishCreateRequest(
+  input: { audience: BillingAudience; subjectId: string; method: PaymentMethod },
+  plan: BillingPlan,
+  data: BillingInvoice,
+  amount: number,
+  discount: number,
+  promoCode: string | null
+): Promise<CreateRequestResult> {
+
+  if (input.audience === "student") {
+    await recordAttribution({
+      studentUserId: input.subjectId,
+      promoCode,
+      source: promoCode ? "teacher_promo" : "billing",
+    });
+  }
   await logEvent({
     actor: `${input.audience}:${input.subjectId}`,
     action: "invoice.requested",
     audience: input.audience,
     subjectId: input.subjectId,
     invoiceId: data.id,
-    details: { plan_code: plan.code, amount: plan.price_amount, method: input.method },
+    details: { plan_code: plan.code, amount, list_amount: plan.price_amount, discount, promo_code: promoCode, method: input.method },
   });
   return { invoice: data as BillingInvoice };
 }
@@ -408,6 +485,17 @@ export async function reviewInvoice(input: {
     return { error: "الفاتورة دي اتراجعت بالفعل أو مش موجودة.", status: 409 };
   }
   const invoice = claimed as BillingInvoice;
+  // حقول البرومو (ترحيل 053) بتتقرأ لوحدها best-effort عشان مراجعة
+  // الفاتورة ما تقعش لو الترحيل لسه ما اتطبقش.
+  try {
+    const { data: growthFields } = await table("billing_invoices")
+      .select("list_amount, discount_amount, promo_code, referral_teacher_id")
+      .eq("id", invoice.id)
+      .maybeSingle();
+    if (growthFields) Object.assign(invoice, growthFields);
+  } catch {
+    // بدون حقول برومو — المراجعة تكمل عادي.
+  }
 
   if (input.action === "reject") {
     await logEvent({
@@ -444,6 +532,7 @@ export async function reviewInvoice(input: {
     return { error: activated.error, status: 500 };
   }
 
+  await recordCommission(invoice);
   const { data: updated } = await table("billing_invoices")
     .update({
       subscription_id: activated.subscription.id,

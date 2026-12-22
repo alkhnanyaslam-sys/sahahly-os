@@ -5,6 +5,7 @@ import { getPlatformSettings, REGISTRATION_CLOSED_MESSAGE } from "@/lib/platform
 import { normalizeEgyptPhone } from "@/lib/utils";
 import { allowRequest } from "@/lib/rate-limit";
 import { signupOptions } from "@/lib/signup-options";
+import { recordAttribution } from "@/lib/growth-server";
 import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
 import {
   freshState,
@@ -31,6 +32,9 @@ const signupSchema = z.object({
   stage_id: uuid.nullable().optional(),
   grade_id: uuid.nullable().optional(),
   track_id: uuid.nullable().optional(),
+  referral_code: z.string().trim().max(24).optional(),
+  acquisition_source: z.string().trim().max(40).optional(),
+  utm_campaign: z.string().trim().max(80).optional(),
 });
 
 function sameOrigin(request: Request): boolean {
@@ -171,6 +175,13 @@ export async function POST(request: Request) {
     await admin.auth.admin.deleteUser(created.user.id);
     return fail("مقدرناش نحفظ بيانات الطالب. جرّب تاني.", 500);
   }
+
+  await recordAttribution({
+    studentUserId: created.user.id,
+    promoCode: d.referral_code || null,
+    source: d.acquisition_source || null,
+    utmCampaign: d.utm_campaign || null,
+  });
 
   if (!needsVerification) {
     return Response.json({ ok: true }, { status: 201 });
