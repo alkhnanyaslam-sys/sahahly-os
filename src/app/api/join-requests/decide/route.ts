@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
+import { generateStudentCode } from "@/lib/student-code";
 
 export const runtime = "nodejs";
 
@@ -15,13 +16,6 @@ const bodySchema = z
     message: "اكتب سبب الرفض عشان الطالب يعرف.",
     path: ["reason"],
   });
-
-function randomCode(): string {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let out = "";
-  for (let i = 0; i < 6; i += 1) out += alphabet[Math.floor(Math.random() * alphabet.length)];
-  return out;
-}
 
 /** قرار المدرس على طلب تقديم: قبول بيعمل صف طالب بكود، ورفض بسبب مكتوب. */
 export async function POST(request: Request) {
@@ -76,7 +70,9 @@ export async function POST(request: Request) {
     const { error } = await admin.from("students").insert({
       teacher_id: auth.teacherId,
       group_id: row.group_id,
-      student_code: randomCode(),
+      // مولّد موحّد: الكود القديم هنا كان 6 حروف بـMath.random وبيترفض من
+      // تحقق التسليم/الحضور اللي بيشترط 8 على الأقل (انظر lib/student-code).
+      student_code: generateStudentCode(),
       name: row.full_name,
       student_phone: row.student_phone,
       parent_phone: row.parent_phone,

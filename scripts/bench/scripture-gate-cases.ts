@@ -3,12 +3,25 @@
  * والاقتباس المحرّف لازم يتوقف. الحالة اللي خلت الملف ده يتكتب:
  * «إنا أرسلنا [موسى] إلى قومه» والإجابة المطبوعة «موسى»، والنص «نُوحًا».
  *
- * التشغيل: npx tsx scripts/bench/scripture-gate-cases.ts /path/to/quran-uthmani.txt
+ * التشغيل: npx tsx scripts/bench/scripture-gate-cases.ts [/path/to/quran-uthmani.txt]
+ * الافتراضي هو نسخة النص المعتمد اللي في المستودع نفسه، عشان `test:bench`
+ * يشتغل من غير تجهيز يدوي في /tmp (تدقيق 22 ديسمبر 2026).
  */
 import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { checkScripture, normalizeArabic } from "@/lib/exam-scripture-guard";
 
-const corpusPath = process.argv[2] ?? "/tmp/quran-uthmani.txt";
+const repoCorpus = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+  "src",
+  "lib",
+  "data",
+  "quran-uthmani.txt"
+);
+const corpusPath = process.argv[2] ?? repoCorpus;
 const corpus = fs.existsSync(corpusPath) ? fs.readFileSync(corpusPath, "utf8") : null;
 if (!corpus) {
   console.log("مفيش نص قرآني معتمد — البوابة لازم توقف كل اقتباس، وده اللي بنختبره.");

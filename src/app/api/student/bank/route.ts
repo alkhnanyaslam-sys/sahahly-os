@@ -130,7 +130,14 @@ export async function GET(request: Request) {
   });
   if (!parsed.success) return Response.json({ error: "اختار مادة الأول." }, { status: 400 });
 
-  const rows = await bankRows(parsed.data.subject);
+  let rows: Row[];
+  try {
+    rows = await bankRows(parsed.data.subject);
+  } catch {
+    // بوابة الكتب fail-closed: لو مقدرناش نقرا الكتب المقفولة منخدمش حاجة
+    // بدل ما نخدم كتاب مقفول بالغلط (انظر lib/source-books).
+    return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 503 });
+  }
   const start = parsed.data.page * PAGE_SIZE;
   const pageRows = rows.slice(start, start + PAGE_SIZE);
 
@@ -194,6 +201,25 @@ export async function POST(request: Request) {
   const row = data as unknown as (Row & { explanation: string | null }) | null;
   // الكشف ممنوع على صف مش من البوابة: لو مش ظاهر للطالب، إجابته مش من حقه.
   if (!row || !quizShaped(row) || !isPrintable(row as unknown as BankQuestion, true).ok) {
+    return Response.json({ error: "السؤال ده مش متاح." }, { status: 404 });
+  }
+
+  // نفس بوابة الكتب اللي GET بيطبقها (تدقيق 22 ديسمبر): قبل كده الكشف كان
+  // بيعدي على أي صف قابل للطباعة حتى لو كتابه مقفول serving أو تجاري
+  // والبوابة مقفولة على الطالب — يعني معرّف سؤال واحد كان بيكشف إجابته
+  // وشرحه بره البوابة. الفشل هنا بيقفل (503) مش بيفتح.
+  let hidden: string[];
+  try {
+    hidden = await hiddenSourceBooks(admin);
+  } catch {
+    return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 503 });
+  }
+  const gateOpen = canReadBooks(await callerEmail());
+  const sourceBook = row.source_book ?? null;
+  if (
+    (sourceBook !== null && hidden.includes(sourceBook)) ||
+    (!gateOpen && !(sourceBook ?? "").startsWith(MINISTRY_SOURCE_BOOK))
+  ) {
     return Response.json({ error: "السؤال ده مش متاح." }, { status: 404 });
   }
 

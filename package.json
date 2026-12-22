@@ -11,6 +11,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test:bench": "node scripts/bench/run-cases.mjs",
     "gate:rows": "python3 scripts/gate_rows.py"
   },
   "dependencies": {

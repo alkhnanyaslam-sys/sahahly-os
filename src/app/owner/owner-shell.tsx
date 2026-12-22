@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen,
+  FileUp,
   LayoutDashboard,
   LogOut,
   ShieldCheck,
@@ -16,6 +17,7 @@ const navigation = [
   { href: "/owner", label: "نظرة عامة", icon: LayoutDashboard },
   { href: "/owner/accounts", label: "الحسابات والتفعيل", icon: Users },
   { href: "/owner/books", label: "الكتب الخارجية", icon: BookOpen },
+  { href: "/owner/ingestion", label: "استيراد الأسئلة AI", icon: FileUp },
   { href: "/owner/security", label: "الأمان والسجل", icon: ShieldEllipsis },
 ];
 
@@ -64,7 +66,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
             </span>
           ) : (
             <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
-              <nav aria-label="التنقل في بوابة المالك" className="flex items-center gap-1 sm:gap-2">
+              <nav aria-label="التنقل في بوابة المالك" className="flex flex-wrap items-center gap-1 sm:gap-2">
                 {navigation.map(({ href, label, icon: Icon }) => {
                   const active = href === "/owner"
                     ? pathname === "/owner"

@@ -79,6 +79,12 @@ const DIACRITICS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
  */
 export function normalizeArabic(text: string): string {
   return text
+    // النص المعتمد بيكتب الياء «ی» (U+06CC) والكاف «ک» (U+06A9)، وفيه مسافات
+    // صفرية العرض جوه الكلمة («السمـٰوٰت»). تحويل دول لفراغات كان بيكسر
+    // الكلمة نفسها («الذ ي») فآية سليمة متتطابقش — توحيد، مش تخفيف.
+    .replace(/[\u200a\u200c\u200d\u2060\ufeff]/g, "")
+    .replace(/\u06cc/g, "ي")
+    .replace(/\u06a9/g, "ك")
     .replace(DIACRITICS, "")
     .replace(/[أإآٱٱ]/g, "ا")
     .replace(/ى/g, "ي")
@@ -215,7 +221,9 @@ export function checkScripture(questionText: string, answerText: string, corpus:
       filledNormalized.length > 0 && filledNormalized.split(" ").filter(Boolean).length >= 4
         ? normalizedCorpus.includes(filledNormalized) ||
           !!normalizedCorpusExpanded?.includes(filledNormalized) ||
-          matchFilledFragment(filledNormalized, answerText, normalizedCorpus)
+          matchFilledFragment(filledNormalized, answerText, normalizedCorpus) ||
+          (!!normalizedCorpusExpanded &&
+            matchFilledFragment(filledNormalized, answerText, normalizedCorpusExpanded))
         : false;
     checked.push({ kind: "quran", raw: quote.raw, matched: filledMatched });
     if (!filledMatched) {

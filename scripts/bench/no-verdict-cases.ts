@@ -49,5 +49,13 @@ async function main() {
   console.log("note[0]:", notes[0]);
   const printable = res.models[0].questions.filter((q) => q.check_status !== "needs_review").length;
   console.log(printable === 0 ? "PASS: nothing printable without a verdict" : `FAIL: ${printable} question(s) would print unverified`);
+  // كود الخروج لازم يعكس الحكم، وإلا المشغّل (test:bench) هيعدّي فشل صامت.
+  return printable === 0 ? 0 : 1;
 }
-main().then(() => process.exit(0));
+main().then(
+  (code) => process.exit(code),
+  (error) => {
+    console.error(error);
+    process.exit(1);
+  }
+);

@@ -228,7 +228,17 @@ export default function StudentLoginPage() {
         </>
       }
     >
-      <Suspense fallback={null}>
+      {/* هيكل بسيط بدل فراغ كامل أثناء تحميل نموذج الدخول (تدقيق 22 ديسمبر). */}
+      <Suspense
+        fallback={
+          <div className="space-y-4" aria-busy="true" aria-live="polite">
+            <div className="skeleton h-11 w-full" />
+            <div className="skeleton h-11 w-full" />
+            <div className="skeleton h-11 w-full" />
+            <span className="sr-only">بيحمّل نموذج الدخول…</span>
+          </div>
+        }
+      >
         <StudentLoginForm />
       </Suspense>
     </AuthShell>

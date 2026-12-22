@@ -1,5 +1,12 @@
+import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
-import { signFigurePaths } from "@/lib/quiz-figures";
+import { signFigurePaths, figurePathsOf } from "@/lib/quiz-figures";
+import { getStudentContext } from "@/lib/student-auth";
+import { getAuthContext, getPlatformAdmin } from "@/lib/auth";
+import { canReadBooks } from "@/lib/books-gate";
+import { hiddenSourceBooks } from "@/lib/source-books";
+import { MINISTRY_SOURCE_BOOK, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +23,15 @@ export const dynamic = "force-dynamic";
  * عرضها ٣٨٣٥ بكسل معناها ~١١ شاشة موبايل وكل رسمة لوحدها ~٣ شاشات — ده مش
  * "بيتقري بالتزحلق"، ده بيتقري بالـpinch، والـpinch مش حل لسؤال في امتحان.
  * السقف بيخلّي الرسمة الواحدة ~٢٧٠ بكسل، والزحلق معقول.
+ *
+ * الإغلاق (تدقيق 22 ديسمبر 2026): قبل كده أي حد معاه مسار `figs/...` كان
+ * بياخد رابط موقّع من غير دخول ومن غير ما يكون الشكل بتاع سؤال ظاهر له أصلًا.
+ * دلوقتي التوقيع مشروط بثلاثة، والفشل في أي واحد بيقفل مش بيفتح:
+ *   1. جلسة موثّقة: طالب، أو مدرس/مساعد، أو مالك المنصة.
+ *   2. صف حقيقي في `question_bank` بيحمل المسار ده في `figures` وبيعدّي
+ *      نفس حكم البوابة (`isPrintable` + حالة إجابة قابلة للخدمة).
+ *   3. بوابة الكتب: كتاب مقفول `serving=false` بره للكل، وكتاب تجاري بره
+ *      للي بوابة الكتب مقفولة عليه (نفس قاعدة بنك الطالب بالحرف).
  */
 
 function safePath(value: string | undefined): string {
@@ -25,6 +41,60 @@ function safePath(value: string | undefined): string {
   return path;
 }
 
+interface FigureRow {
+  id: string;
+  subject: string | null;
+  language: string | null;
+  question: string;
+  options: unknown;
+  options_latex: unknown;
+  figures: unknown;
+  has_figure: boolean | null;
+  needs_figure: boolean | null;
+  answer_status: string;
+  model_answer: string | null;
+  parts: unknown;
+  answer_confirmed: boolean | null;
+  row_state: string | null;
+  correct_index: number | null;
+  preferred: boolean | null;
+  passage_id: string | null;
+  source_book: string | null;
+  figure_quarantined: boolean | null;
+  key_multi: boolean | null;
+}
+
+/** هل فيه صف ظاهر لصاحب الجلسة دي بيملك الشكل ده فعلًا؟ أي خطأ = لا. */
+async function figureServable(path: string, email: string | null): Promise<boolean> {
+  const admin = createAdminClient();
+  let hidden: string[];
+  try {
+    hidden = await hiddenSourceBooks(admin);
+  } catch {
+    return false;
+  }
+  const { data, error } = await admin
+    .from("question_bank")
+    .select(
+      "id, subject, language, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book, figure_quarantined, key_multi"
+    )
+    .contains("figures", [{ path }])
+    .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
+    .eq("figure_quarantined", false)
+    .not("key_multi", "is", true)
+    .limit(20);
+  if (error || !data) return false;
+
+  const gateOpen = canReadBooks(email);
+  return (data as unknown as FigureRow[]).some((row) => {
+    // الاحتواء في jsonb ممكن يطابق كائن أكبر؛ المسار لازم يكون مذكور بالحرف.
+    if (!figurePathsOf(row.figures).includes(path)) return false;
+    if (row.source_book !== null && hidden.includes(row.source_book)) return false;
+    if (!gateOpen && !(row.source_book ?? "").startsWith(MINISTRY_SOURCE_BOOK)) return false;
+    return isPrintable(row as unknown as BankQuestion, true).ok;
+  });
+}
+
 export default async function FigureViewerPage({
   searchParams,
 }: {
@@ -32,8 +102,17 @@ export default async function FigureViewerPage({
 }) {
   const params = await searchParams;
   const path = safePath(params?.path);
+
+  const student = await getStudentContext().catch(() => null);
+  const teacher = student ? null : await getAuthContext().catch(() => null);
+  const owner = student || teacher ? null : await getPlatformAdmin().catch(() => null);
+  if (!student && !teacher && !owner) redirect("/student/login");
+  const email = student?.email ?? teacher?.email ?? owner?.email ?? null;
+
   const admin = createAdminClient();
-  const signed = path ? await signFigurePaths(admin, [path]) : new Map<string, string>();
+  const servable = path ? await figureServable(path, email) : false;
+  const signed =
+    path && servable ? await signFigurePaths(admin, [path]) : new Map<string, string>();
   const url = path ? signed.get(path) : undefined;
 
   return (
