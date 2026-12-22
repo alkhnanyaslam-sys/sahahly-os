@@ -30,6 +30,7 @@ const bodySchema = z.discriminatedUnion("action", [
     subject_id: z.string().uuid(),
     plan_id: z.string().uuid(),
     note: z.string().trim().max(500).optional(),
+    idempotency_key: z.string().trim().min(8).max(80).optional(),
   }),
   z.object({
     action: z.literal("cancel_subscription"),
@@ -101,8 +102,9 @@ export async function POST(request: Request) {
       planId: input.plan_id,
       note: input.note || null,
       actor: "owner",
+      idempotencyKey: input.idempotency_key || null,
     });
-    if (!result.subscription) return ownerJson({ error: result.error }, result.status ?? 500);
+    if (!result.subscription && !result.invoice) return ownerJson({ error: result.error }, result.status ?? 500);
     return ownerJson({ ok: true, subscription: result.subscription, invoice: result.invoice });
   }
 

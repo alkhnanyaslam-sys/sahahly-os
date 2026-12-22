@@ -62,17 +62,21 @@ export default function OwnerBillingClient(props: Props) {
   const [grantAudience, setGrantAudience] = useState<"teacher" | "student">("student");
   const [grantSubject, setGrantSubject] = useState("");
   const [grantPlan, setGrantPlan] = useState("");
+  // مفتاح منح واحد لكل محاولة: إعادة الإرسال بعد وقعة شبكة ما تمدّدش مرتين،
+  // وبيتجدد بعد نجاح المنح عشان المنح اللي بعده يكون عملية جديدة.
+  const [grantKey, setGrantKey] = useState(() => `grant-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
   const [details, setDetails] = useState<PaymentDetails>(props.paymentDetails);
   const [editingPlan, setEditingPlan] = useState<string | null>(null);
   const [planDraft, setPlanDraft] = useState<Record<string, string>>({});
 
-  async function run(key: string, body: Record<string, unknown>, success: string) {
+  async function run(key: string, body: Record<string, unknown>, success: string, onSuccess?: () => void) {
     setBusy(key);
     setMessage(null);
     const result = await postBilling(body);
     setBusy(null);
     if (!result.ok) setMessage(result.error ?? "العملية فشلت.");
     else {
+      onSuccess?.();
       setMessage(success);
       router.refresh();
     }
@@ -215,8 +219,15 @@ export default function OwnerBillingClient(props: Props) {
             onClick={() =>
               void run(
                 "grant",
-                { action: "grant", audience: grantAudience, subject_id: grantSubject, plan_id: grantPlan },
-                "اتمنح الاشتراك واتفعّل."
+                {
+                  action: "grant",
+                  audience: grantAudience,
+                  subject_id: grantSubject,
+                  plan_id: grantPlan,
+                  idempotency_key: grantKey,
+                },
+                "اتمنح الاشتراك واتفعّل.",
+                () => setGrantKey(`grant-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`)
               )
             }
           >
