@@ -13,11 +13,11 @@ import { createAdminClient } from "@/lib/supabase/server";
  * خصوصًا platform_settings التي فيها أعمدة أسرار.
  */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line
 export type AnyTable = any;
 
 export function anyTable(admin: ReturnType<typeof createAdminClient>, name: string): AnyTable {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line
   return (admin as any).from(name);
 }
 

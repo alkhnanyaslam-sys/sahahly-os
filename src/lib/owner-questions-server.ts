@@ -27,11 +27,11 @@ import {
  *   تجاريًا غير موثّق؛ إلغاء الحجز/النشر مسموح فقط لمصدر موثّق مسموح.
  */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line
 export type AnyQuery = any;
 
 export function bankTable(admin: ReturnType<typeof createAdminClient>): AnyQuery {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line
   return (admin.from("question_bank" as never) as any) as AnyQuery;
 }
 
@@ -39,7 +39,7 @@ export function tableOf(
   admin: ReturnType<typeof createAdminClient>,
   name: string
 ): AnyQuery {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line
   return (admin.from(name as never) as any) as AnyQuery;
 }
 

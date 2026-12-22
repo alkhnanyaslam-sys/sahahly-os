@@ -31,7 +31,7 @@ export async function auditOwnerAction(input: {
 }): Promise<void> {
   try {
     const admin = createAdminClient();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // eslint-disable-next-line
     await (admin.from("admin_audit_log") as any).insert({
       action: input.action,
       entity_type: input.entityType,

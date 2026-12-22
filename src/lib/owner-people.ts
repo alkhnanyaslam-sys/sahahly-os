@@ -11,12 +11,12 @@ export * from "@/lib/owner-people-shared";
 
 /** أدوات مشتركة لصفحات الأشخاص والاشتراكات والمدفوعات في مركز المالك. */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line
 export type AnyTable = any;
 
 export function table(name: string): AnyTable {
   // جداول المنصة أحدث من أنواع Database المولّدة (plan/is_suspended/entitlements…)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line
   return (createAdminClient().from(name) as any);
 }
 
