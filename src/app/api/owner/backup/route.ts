@@ -58,7 +58,7 @@ const EXPORTS: Record<
 };
 
 export async function GET(request: Request) {
-  const denied = await guardOwnerApi(request);
+  const denied = await guardOwnerApi(request, "backup.manage");
   if (denied) return denied;
 
   const entity = cleanParam(new URL(request.url).searchParams.get("entity") ?? undefined, 40);
@@ -94,7 +94,7 @@ export async function GET(request: Request) {
 const bodySchema = z.object({ action: z.enum(["run", "verify"]) });
 
 export async function POST(request: Request) {
-  const denied = await guardOwnerApi(request);
+  const denied = await guardOwnerApi(request, "backup.manage");
   if (denied) return denied;
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));

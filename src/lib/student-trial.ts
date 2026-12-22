@@ -1,10 +1,11 @@
 import { entryPrice, priceSentence } from "@/lib/pricing";
 
 /**
- * تجربة الطالب: أسبوع كامل مجاني من تاريخ إنشاء الحساب، وبعدها يحتاج اشتراكًا.
+ * تجربة الطالب: أيام مجانية من تاريخ إنشاء الحساب، وبعدها يحتاج اشتراكًا
+ * بيتم تفعيله عبر واتساب (مفيش بوابة دفع).
  *
- * القاعدة واحدة ومكتوبة هنا فقط: سبعة أيام، ثم حالة «منتهية» تُعلن للمستخدم
- * بوضوح مع طريق الدفع، ولا تُقفل عليه الصفحات في صمت.
+ * عدد الأيام من إعدادات المنصة (default_trial_days) وبيتمرر هنا من
+ * السيرفر؛ الافتراضي 7 أيام وهو سلوك المنصة قبل توصيل الإعدادات.
  */
 export const TRIAL_DAYS = 7;
 
@@ -15,8 +16,8 @@ export const TRIAL_DAYS = 7;
 export const SUBSCRIPTION_PRICE_EGP: number | null = entryPrice("student");
 
 /** جملة السعر كما تظهر للطالب: الباقات كلها، مش رقم واحد. */
-export function subscriptionPriceSentence(): string {
-  return priceSentence("student");
+export function subscriptionPriceSentence(currency = "EGP"): string {
+  return priceSentence("student", null, currency);
 }
 
 export interface TrialState {
@@ -26,9 +27,17 @@ export interface TrialState {
   endsAt: Date;
 }
 
-export function trialState(createdAt: string | Date, now: Date = new Date()): TrialState {
+export function trialState(
+  createdAt: string | Date,
+  now: Date = new Date(),
+  trialDays: number = TRIAL_DAYS
+): TrialState {
   const start = typeof createdAt === "string" ? new Date(createdAt) : createdAt;
-  const endsAt = new Date(start.getTime() + TRIAL_DAYS * 86_400_000);
+  const safeDays =
+    Number.isInteger(trialDays) && trialDays >= 0 && trialDays <= 90
+      ? trialDays
+      : TRIAL_DAYS;
+  const endsAt = new Date(start.getTime() + safeDays * 86_400_000);
   const msLeft = endsAt.getTime() - now.getTime();
   const expired = msLeft <= 0;
   const daysLeft = expired ? 0 : Math.floor(msLeft / 86_400_000);

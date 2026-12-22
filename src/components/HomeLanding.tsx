@@ -13,7 +13,7 @@ const LandingFaq = dynamic(() => import("@/components/LandingFaq"));
 const PricingSection = dynamic(() => import("@/components/PricingSection"));
 const Credibility = dynamic(() => import("@/components/Credibility"), { ssr: false });
 import { whatsappHref } from "@/lib/wa-link";
-import { TEACHER_PLANS, STUDENT_PLANS, TEACHER_PLAN_NOTE, STUDENT_PLAN_NOTE } from "@/lib/plans";
+import { teacherPlans, studentPlans, teacherPlanNote, STUDENT_PLAN_NOTE } from "@/lib/plans";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 const ExplainerVideo = dynamic(() => import("@/components/ExplainerVideo"), { ssr: false });
 import { ArrowLeft } from "lucide-react";
@@ -130,10 +130,15 @@ const stagger = (step = 0.06): Variants => ({
 export default function HomeLanding({
   disabledPlans = [],
   questionCount,
+  currency = "EGP",
+  trialDays = 7,
 }: {
   disabledPlans?: string[];
   /** عدد الأسئلة الكلي من البنك، بيتحسب على السيرفر (كاش ٦٠ ثانية). */
   questionCount?: number;
+  /** عملة الأسعار وأيام التجربة من إعدادات المنصة. */
+  currency?: string;
+  trialDays?: number;
 }) {
   const reduceMotion = useReducedMotion();
   const initial = reduceMotion ? "visible" : "hidden";
@@ -483,9 +488,9 @@ export default function HomeLanding({
         id="pricing"
         eyebrow="باقات المدرسين"
         title="اختر الباقة المناسبة لحجم شغلك"
-        subtitle="ابدأ بأسبوع مجاني بالكامل بدون بطاقة بنكية، وبعدها اختار النظام اللي يناسبك."
-        plans={TEACHER_PLANS.filter((plan) => !disabledPlans.includes(`teacher:${plan.id}`))}
-        note={TEACHER_PLAN_NOTE}
+        subtitle={`ابدأ بـ ${trialDays} أيام مجانية بالكامل بدون بطاقة بنكية، وبعدها اختار النظام اللي يناسبك. التفعيل عبر واتساب.`}
+        plans={teacherPlans(currency).filter((plan) => !disabledPlans.includes(`teacher:${plan.id}`))}
+        note={teacherPlanNote(currency)}
         tone="teacher"
         initial={initial}
       />
@@ -495,7 +500,7 @@ export default function HomeLanding({
         eyebrow="باقات الطلاب"
         title="ذاكر بذكاء وراجع أخطاءك أول بأول"
         subtitle="ابدأ مجاناً وجرّب بنفسك، ولما تحتاج طاقة أكبر لمذاكرتك ومذكراتك اختار الباقة اللي تناسبك."
-        plans={STUDENT_PLANS.filter((plan) => !disabledPlans.includes(`student:${plan.id}`))}
+        plans={studentPlans(currency).filter((plan) => !disabledPlans.includes(`student:${plan.id}`))}
         note={STUDENT_PLAN_NOTE}
         tone="student"
         muted

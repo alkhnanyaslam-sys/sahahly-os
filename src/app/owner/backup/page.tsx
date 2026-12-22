@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { BACKUP_BUCKET, BACKUP_TABLES } from "@/lib/db-backup";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
@@ -30,7 +30,7 @@ const NOT_BACKED_UP = [
 ] as const;
 
 export default async function OwnerBackupPage() {
-  await requireSuperAdmin();
+  await requireAdminScope("backup.manage");
   const admin = createAdminClient();
 
   const { data: files, error } = await admin.storage.from(BACKUP_BUCKET).list("", { limit: 200 });

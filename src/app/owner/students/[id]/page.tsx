@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
 import { countTable, isUuid, LANGUAGE_LABELS, table, type PlatformStudentRow } from "@/lib/owner-people";
@@ -28,7 +28,7 @@ export default async function OwnerStudentDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireSuperAdmin();
+  await requireAdminScope("users.view");
   const { id } = await params;
   if (!isUuid(id)) notFound();
 

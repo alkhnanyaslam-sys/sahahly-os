@@ -7,6 +7,8 @@
  * أي رقم سعر في المنتج لازم يقرأ من هنا — مفيش رقم مكتوب في أي شاشة لوحده.
  */
 
+import { currencyLabel } from "@/lib/platform-settings-core";
+
 export interface PriceTier {
   id: string;
   name: string;
@@ -29,7 +31,7 @@ export const STUDENT_TIERS: PriceTier[] = [
   { id: "camp", name: "معسكر التفوق", monthly: 120, yearly: null },
 ];
 
-/** أوراق التصحيح الإضافية: 500 ورقة بـ100 جنيه. */
+/** أوراق التصحيح الإضافية: 500 ورقة بـ100 ${unit}. */
 export const EXTRA_PAPERS = { papers: 500, price: 100 } as const;
 
 export type PayerKind = "teacher" | "student";
@@ -40,10 +42,10 @@ export function egp(amount: number): string {
 }
 
 /** سعر الباقة كما يتكتب على أي شاشة: رقم، أو «بالاتفاق» للباقات اللي سعرها بيتفق عليه. */
-export function tierPriceLabel(tier: PriceTier): string {
+export function tierPriceLabel(tier: PriceTier, currency = "EGP"): string {
   if (tier.onRequest) return "بالاتفاق";
   if (tier.monthly === 0) return "مجاناً";
-  return `${egp(tier.monthly)} جنيه / شهر`;
+  return `${egp(tier.monthly)} ${currencyLabel(currency)} / شهر`;
 }
 
 export function tiersFor(kind: PayerKind): PriceTier[] {
@@ -60,22 +62,27 @@ export function entryPrice(kind: PayerKind): number {
  * جملة السعر الجاهزة لرسالة واتساب أو لشاشة الاشتراك.
  * المعامل الثاني محفوظ للتوافق مع النداءات القديمة ومش بيغيّر حاجة.
  */
-export function priceSentence(kind: PayerKind, _trialEndsAt?: string | Date | null): string {
+export function priceSentence(
+  kind: PayerKind,
+  _trialEndsAt?: string | Date | null,
+  currency = "EGP"
+): string {
+  const unit = currencyLabel(currency);
   if (kind === "teacher") {
     const starter = TEACHER_TIERS.find((tier) => tier.id === "starter");
     const pro = TEACHER_TIERS.find((tier) => tier.id === "pro");
     return [
-      `باقات المدرس: البداية ${egp(starter?.monthly ?? 0)} جنيه في الشهر (أو ${egp(starter?.yearly ?? 0)} في السنة)،`,
-      `الاحتراف ${egp(pro?.monthly ?? 0)} جنيه في الشهر (أو ${egp(pro?.yearly ?? 0)} في السنة)،`,
+      `باقات المدرس: البداية ${egp(starter?.monthly ?? 0)} ${unit} في الشهر (أو ${egp(starter?.yearly ?? 0)} في السنة)،`,
+      `الاحتراف ${egp(pro?.monthly ?? 0)} ${unit} في الشهر (أو ${egp(pro?.yearly ?? 0)} في السنة)،`,
       "والسنتر والمؤسسات السعر بالاتفاق.",
-      `ولو محتاج أوراق تصحيح زيادة: ${EXTRA_PAPERS.papers} ورقة بـ${EXTRA_PAPERS.price} جنيه.`,
+      `ولو محتاج أوراق تصحيح زيادة: ${EXTRA_PAPERS.papers} ورقة بـ${EXTRA_PAPERS.price} ${unit}.`,
     ].join(" ");
   }
   const smart = STUDENT_TIERS.find((tier) => tier.id === "smart");
   const camp = STUDENT_TIERS.find((tier) => tier.id === "camp");
   return [
     "باقات الطالب: الباقة المجانية،",
-    `المذاكرة الذكية ${egp(smart?.monthly ?? 0)} جنيه في الشهر،`,
-    `ومعسكر التفوق ${egp(camp?.monthly ?? 0)} جنيه في الشهر.`,
+    `المذاكرة الذكية ${egp(smart?.monthly ?? 0)} ${unit} في الشهر،`,
+    `ومعسكر التفوق ${egp(camp?.monthly ?? 0)} ${unit} في الشهر.`,
   ].join(" ");
 }

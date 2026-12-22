@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout } from "@/lib/owner-center";
 import { anyTable } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -9,7 +9,8 @@ import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 import { PageHead } from "@/components/owner/ui";
 import PackagesPanel from "@/components/owner/PackagesPanel";
 import ThemeToggle from "@/components/ThemeToggle";
-import { IdleTimeoutForm } from "./settings-client";
+import { PlatformSettingsForm } from "./settings-client";
+import { getPlatformSettings } from "@/lib/platform-settings";
 
 export const metadata: Metadata = { title: "الإعدادات" };
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export default async function OwnerSettingsPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  await requireSuperAdmin();
+  const actor = await requireAdminScope("settings.view");
   const params = await searchParams;
   const tab = TABS.some((item) => item.key === params.tab) ? (params.tab as string) : "general";
 
@@ -54,12 +55,13 @@ export default async function OwnerSettingsPage({
     updated_at?: string;
   } | null;
   const idleMinutes = Math.round((settings?.owner_idle_timeout_seconds ?? 43200) / 60);
+  const platformSettings = await getPlatformSettings();
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <PageHead
         title="الإعدادات"
-        description="إعدادات مؤثرة فعليًا في الكود بس. أي عمود في قاعدة البيانات مش موصول بالكود مش هيتعرض كإعداد شكلي."
+        description="كل إعداد هنا موصول بالكود وبيأثر فعليًا، بمعاينة قبل الحفظ. التغيير للمالك بس وبيتسجل في سجل النشاط."
       />
       <nav aria-label="أقسام الإعدادات" className="flex flex-wrap gap-2">
         {TABS.map((item) => (
@@ -80,9 +82,13 @@ export default async function OwnerSettingsPage({
             <div className="alert alert-error" role="alert">مقدرناش نقرا إعدادات المنصة دلوقتي.</div>
           ) : null}
 
-          <section className="card space-y-4 p-5" aria-label="جلسة المالك">
-            <h2 className="text-lg font-extrabold text-ink">جلسة بوابة المالك</h2>
-            <IdleTimeoutForm initialMinutes={idleMinutes} />
+          <section className="card space-y-4 p-5" aria-label="إعدادات المنصة">
+            <h2 className="text-lg font-extrabold text-ink">إعدادات المنصة</h2>
+            <PlatformSettingsForm
+              initial={platformSettings}
+              initialIdleMinutes={idleMinutes}
+              canWrite={actor.role === "owner"}
+            />
             {settings?.updated_at ? (
               <p className="text-xs text-ink-muted">آخر تحديث لصف الإعدادات: {formatDateTimeAr(settings.updated_at)}</p>
             ) : null}
@@ -96,16 +102,6 @@ export default async function OwnerSettingsPage({
               تفعيله من قاعدة البيانات بيقفل دخول المالك فورًا لأن خطوة التحقق الإضافية لسه مش منفذة في الكود،
               فمش بنعرض زرار لتفعيله هنا. الحالة دي للعرض والتحذير بس.
             </span>
-          </section>
-
-          <section className="card space-y-2 p-5" aria-label="إعدادات غير موصولة">
-            <h2 className="font-extrabold text-ink">إعدادات موجودة في القاعدة لكن مش موصولة بالكود</h2>
-            <p className="text-sm leading-7 text-ink-soft">
-              فحص الكود أثبت أن اسم المنصة والعملة ووضع الصيانة وتفعيل التسجيل وأيام التجربة الافتراضية
-              (أعمدة في <bdi>platform_settings</bdi>) مفيش أي كود بيقراها حاليًا — الاسم والعملة وأيام التجربة
-              ثابتة في الكود نفسه. عشان كده مش بنعرضها كحقول قابلة للتحرير: تغييرها مش هيغيّر أي حاجة في المنصة.
-              لما تتوصل بالكود هتظهر هنا فورًا. الباقات على العكس موصولة فعلًا وموجودة في تبويب «الباقات».
-            </p>
           </section>
         </div>
       ) : null}

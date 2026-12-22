@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Activity, Clock3, Fingerprint, Globe2, ShieldAlert } from "lucide-react";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 
@@ -55,7 +55,7 @@ function Metric({
 }
 
 export default async function OwnerSecurityPage() {
-  await requireSuperAdmin();
+  await requireAdminScope("security.view");
   const admin = createAdminClient();
   const windowStart = new Date(Date.now() - 15 * 60 * 1000).toISOString();
 

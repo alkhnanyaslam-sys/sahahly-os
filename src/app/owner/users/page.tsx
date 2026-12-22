@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { pageCount, parsePage } from "@/lib/owner-center";
 import { countTable, fetchPeople, parsePeopleFilters } from "@/lib/owner-people";
 import { EmptyState, Field, FilterForm, PageHead, Pagination, Stat } from "@/components/owner/ui";
@@ -13,7 +13,7 @@ export default async function OwnerUsersPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  await requireSuperAdmin();
+  await requireAdminScope("users.view");
   const sp = await searchParams;
   const filters = parsePeopleFilters(sp);
   const { page, pageSize } = parsePage(new URLSearchParams(sp as Record<string, string>));

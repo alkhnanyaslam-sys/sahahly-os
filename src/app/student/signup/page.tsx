@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import BrandMark from "@/components/BrandMark";
 import BrandLockup from "@/components/BrandLockup";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
+import RegistrationClosedBanner from "@/components/RegistrationClosedBanner";
 
 interface Subject {
   id: string;
@@ -123,6 +124,7 @@ export default function StudentSignupPage() {
   const [submitting, setSubmitting] = useState(false);
   const [verifyToken, setVerifyToken] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [registrationClosed, setRegistrationClosed] = useState(false);
 
   // الخيارات بتتحمل في الخلفية من أول ما الصفحة تفتح، والخطوات الأولى
   // (العمر/اللغة) مش محتاجاها أصلًا: الفورم بيظهر فورًا بدل شاشة
@@ -584,6 +586,7 @@ export default function StudentSignupPage() {
 
                 {step === 4 ? (
                   <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                    <RegistrationClosedBanner closed={registrationClosed} onClosedChange={setRegistrationClosed} />
                     <div>
                       <h1 className="text-2xl font-bold text-ink">بياناتك</h1>
                       <p className="mt-1 text-sm text-ink-muted">آخر خطوة وتبدأ.</p>
@@ -680,7 +683,7 @@ export default function StudentSignupPage() {
 
                     {error ? <ErrorBox message={error} /> : null}
 
-                    <button type="submit" className="btn-primary w-full" disabled={submitting}>
+                    <button type="submit" className="btn-primary w-full" disabled={submitting || registrationClosed}>
                       {submitting ? (
                         <>
                           <Loader2 size={16} className="animate-spin" aria-hidden="true" />

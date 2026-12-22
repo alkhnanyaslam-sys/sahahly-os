@@ -7,7 +7,13 @@ import Footer from "@/components/Footer";
  * صفحات الطالب لها هويتها الخاصة: لا تذييل تسويقي ولا روابط موقع عام
  * تحت شاشة كويز أو مراجعة. باقي الصفحات تحتفظ بالتذييل.
  */
-export default function ChromeGate({ children }: { children: React.ReactNode }) {
+export default function ChromeGate({
+  children,
+  platformName,
+}: {
+  children: React.ReactNode;
+  platformName?: string;
+}) {
   const pathname = usePathname();
   // الطالب والمدير والمدرس داخل النظام: مفيش تذييل تسويقي تحت شاشة شغل.
   const isAppArea =
@@ -22,7 +28,7 @@ export default function ChromeGate({ children }: { children: React.ReactNode }) 
   return (
     <>
       <div className="flex-1">{children}</div>
-      {isAppArea ? null : <Footer />}
+      {isAppArea ? null : <Footer platformName={platformName} />}
     </>
   );
 }

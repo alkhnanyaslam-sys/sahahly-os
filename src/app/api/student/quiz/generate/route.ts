@@ -16,6 +16,7 @@ import { answerProvenance } from "@/lib/answer-provenance";
 import { checkQuizGrounding } from "@/lib/quiz-grounding";
 import { gateTransformedStatement } from "@/lib/exam-transform-guard";
 import { trialState } from "@/lib/student-trial";
+import { getPlatformSettings } from "@/lib/platform-settings";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { aiErrorCode, aiErrorMessage, logAiError } from "@/lib/ai-errors";
 import { studentPlanFor } from "@/lib/student-plan";
@@ -99,7 +100,8 @@ export async function POST(request: Request) {
   }
   const input = parsed.data;
 
-  const trial = trialState(student.createdAt);
+  const settings = await getPlatformSettings();
+  const trial = trialState(student.createdAt, new Date(), settings.trialDays);
   if (trial.expired) {
     return Response.json(
       {

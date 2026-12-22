@@ -5,6 +5,7 @@ import { requireStudent } from "@/lib/student-auth";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
 import { trialSentence, trialState } from "@/lib/student-trial";
+import { getPlatformSettings } from "@/lib/platform-settings";
 import { formatDateTimeAr, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
 import { subjectLabel } from "@/lib/utils";
@@ -66,7 +67,8 @@ export default async function StudentHomePage() {
       : null;
 
   const displayName = student.fullName.trim();
-  const trial = trialState(student.createdAt);
+  const settings = await getPlatformSettings();
+  const trial = trialState(student.createdAt, new Date(), settings.trialDays);
 
   // اختبارات المدرس لمجموعة الطالب: الأسئلة على الشاشة، والتصحيح مطابقة.
   let openAssessments: {

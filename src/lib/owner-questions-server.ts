@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
-import { isSameOrigin, ownerJson, ownerTimeout } from "@/lib/owner-center";
+import { ApiAuthError, getPlatformAdmin, requireApiAdminScope, type AdminScope } from "@/lib/auth";
+import { auditOwnerAction, isSameOrigin, ownerJson, ownerTimeout } from "@/lib/owner-center";
 import {
   isDocumentedAllowedSourceBook,
   isMinistrySourceName,
@@ -48,18 +48,31 @@ export function questionHash(question: string): string {
   return createHash("sha256").update(question.trim()).digest("hex");
 }
 
-/** حماية API المالك: نفس المصدر للكتابات + صلاحية المالك. يرجع رد خطأ أو null. */
+/**
+ * حماية API الإدارة: نفس المصدر للكتابات + نطاق الدور المطلوب.
+ * يرجع رد خطأ أو null، ورفض إداري معروف بيتسجل في التدقيق.
+ */
 export async function guardOwnerApi(
   request: Request,
-  options: { write?: boolean } = {}
+  options: { write?: boolean; scope: AdminScope }
 ): Promise<Response | null> {
   if (options.write && !isSameOrigin(request)) {
     return ownerJson({ error: "الطلب ده مش مسموح من هنا." }, 403);
   }
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope(options.scope);
     return null;
   } catch (error) {
+    const actor = await getPlatformAdmin().catch(() => null);
+    if (actor) {
+      await auditOwnerAction({
+        action: "admin.scope.denied",
+        entityType: "admin_scope",
+        entityId: options.scope,
+        outcome: "blocked",
+        details: { path: new URL(request.url).pathname, method: request.method },
+      });
+    }
     if (error instanceof ApiAuthError) return ownerJson({ error: error.message }, 403);
     return ownerJson({ error: "غير مصرح بتنفيذ هذا الإجراء." }, 403);
   }
