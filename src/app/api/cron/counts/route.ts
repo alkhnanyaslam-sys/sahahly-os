@@ -36,6 +36,15 @@ export async function GET(request: Request) {
       { status: 500 }
     );
   }
+  const summaries = await client
+    .rpc("refresh_bank_summaries")
+    .abortSignal(AbortSignal.timeout(240_000));
   revalidateTag("printable-counts");
-  return Response.json({ ok: true, rows: data });
+  revalidateTag("bank-subjects");
+  revalidateTag("ministry-counts");
+  return Response.json({
+    ok: true,
+    rows: data,
+    summaries: summaries.error ? null : summaries.data,
+  });
 }

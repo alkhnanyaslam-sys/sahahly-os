@@ -62,7 +62,23 @@ async function loadMinistryCounts(): Promise<{ subject: string; count: number }[
     .sort((a, b) => b.count - a.count);
 }
 
-export const ministryCounts = unstable_cache(loadMinistryCounts, ["ministry-counts-v1"], {
+async function loadMinistryCountsCached(): Promise<{ subject: string; count: number }[]> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("ministry_counts_cache" as never)
+    .select("subject, count")
+    .order("count", { ascending: false })
+    .abortSignal(AbortSignal.timeout(5000));
+  if (!error && data && data.length > 0) {
+    return (data as unknown as { subject: string; count: number }[]).map((row) => ({
+      subject: row.subject,
+      count: Number(row.count),
+    }));
+  }
+  return loadMinistryCounts();
+}
+
+export const ministryCounts = unstable_cache(loadMinistryCountsCached, ["ministry-counts-v2"], {
   revalidate: 1800,
   tags: ["ministry-counts"],
 });
