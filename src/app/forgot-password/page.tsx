@@ -37,11 +37,17 @@ function ForgotPasswordForm() {
     setLoading(true);
     try {
       const supabase = createClient();
-      await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
         // القالب الافتراضي (خطة مجانية) بيرجّع التوكن في الهاش، والهاش مبيوصلش للسيرفر،
         // فبنودّي الرابط على صفحة كلمة السر الجديدة اللي بتقرا الهاش بنفسها.
         redirectTo: `${window.location.origin}/reset-password`,
       });
+      // فشل حقيقي (حد إرسال/شبكة/مهلة) يتعرض كخطأ إعادة محاولة؛ النجاح
+      // بيضل بصيغة «إذا كان مسجلًا» فمفيش كشف لوجود الحساب من عدمه.
+      if (resetError) {
+        setError("مقدرناش نبعت الرابط دلوقتي. استنى دقيقة وجرّب تاني.");
+        return;
+      }
       setSent(true);
     } catch {
       setError("مقدرناش نبعت الرابط دلوقتي. جرّب تاني بعد شوية.");

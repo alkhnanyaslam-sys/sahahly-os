@@ -19,11 +19,6 @@ const bodySchema = z.object({
 
 /** تأكيد البريد بكود الـ6 أرقام اللي وصله، وبعدها بس الحساب يشتغل. */
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (!(await allowRequest("verify-email", ip, 10 * 60, 20))) {
-    return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -37,6 +32,11 @@ export async function POST(request: Request) {
       { error: firstZodError(parsed.error, "الكود مش مظبوط.") },
       { status: 400 }
     );
+  }
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  if (!(await allowRequest("verify-email", ip, 10 * 60, 20))) {
+    return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
   }
 
   const userId = readVerifyToken(parsed.data.token);

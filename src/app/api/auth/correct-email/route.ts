@@ -27,11 +27,6 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (!(await allowRequest("correct-email", ip, 10 * 60, 6))) {
-    return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -42,6 +37,11 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
     return Response.json({ error: "الإيميل مش مظبوط." }, { status: 400 });
+  }
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  if (!(await allowRequest("correct-email", ip, 10 * 60, 6))) {
+    return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
   }
 
   const userId = readVerifyToken(parsed.data.token);

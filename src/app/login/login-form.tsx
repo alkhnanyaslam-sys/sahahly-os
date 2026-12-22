@@ -43,7 +43,9 @@ function LoginForm() {
 
       if (signInError) {
         setError(
-          signInError.message.toLowerCase().includes("not confirmed")
+          /timeout|abort|fetch/i.test(signInError.message)
+            ? "الاتصال بطيء دلوقتي. جرّب تاني بعد ثواني."
+            : signInError.message.toLowerCase().includes("not confirmed")
             ? "بريدك لسه مش متأكد. افتح الكود اللي بعتناه وادخله، أو اعمل حساب جديد بنفس البريد تاني عشان نبعت كود جديد."
             : "الإيميل أو كلمة السر مش صح."
         );

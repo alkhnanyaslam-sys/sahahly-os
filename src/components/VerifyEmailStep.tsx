@@ -62,6 +62,7 @@ export default function VerifyEmailStep({
     try {
       const response = await fetch("/api/auth/verify-email", {
         method: "POST",
+        signal: AbortSignal.timeout(20_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, code: code.trim() }),
       });
@@ -98,6 +99,7 @@ export default function VerifyEmailStep({
     try {
       const response = await fetch("/api/auth/resend-code", {
         method: "POST",
+        signal: AbortSignal.timeout(20_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token }),
       });
@@ -129,6 +131,7 @@ export default function VerifyEmailStep({
     try {
       const response = await fetch("/api/auth/correct-email", {
         method: "POST",
+        signal: AbortSignal.timeout(20_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, email: fixedEmail.trim() }),
       });

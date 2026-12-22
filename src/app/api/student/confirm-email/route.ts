@@ -20,11 +20,6 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (!(await allowRequest("student-confirm-email", ip, 10 * 60, 10))) {
-    return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
-  }
-
   // لما التحقق بالبريد يبقى شغال، كلمة السر لوحدها مش إثبات إن صاحب الحساب
   // مالك البريد: الباب ده كان بيأكّد أي حساب بكلمة السر، وده بيلغي معنى الكود.
   // الباب بيفضل مفتوح بس لما التحقق مقفول، عشان الحسابات القديمة ما تتقفلش.
@@ -48,6 +43,11 @@ export async function POST(request: Request) {
       { error: firstZodError(parsed.error, "البيانات ناقصة أو مش مظبوطة.") },
       { status: 400 }
     );
+  }
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  if (!(await allowRequest("student-confirm-email", ip, 10 * 60, 10))) {
+    return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
   }
 
   const anon = createSupabaseClient(

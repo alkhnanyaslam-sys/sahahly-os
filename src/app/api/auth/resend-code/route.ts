@@ -18,11 +18,6 @@ const bodySchema = z.object({ token: z.string().min(10).max(2000) });
 
 /** إعادة إرسال كود التأكيد، بعد دقيقة على الأقل من الكود اللي قبله. */
 export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (!(await allowRequest("resend-code", ip, 10 * 60, 10))) {
-    return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -33,6 +28,11 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
     return Response.json({ error: "الصفحة دي انتهت صلاحيتها. سجّل تاني." }, { status: 400 });
+  }
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  if (!(await allowRequest("resend-code", ip, 10 * 60, 10))) {
+    return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
   }
 
   const userId = readVerifyToken(parsed.data.token);

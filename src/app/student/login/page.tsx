@@ -50,6 +50,7 @@ function StudentLoginForm() {
           // لما يكون شغال، الراوت ده بيرفض (403) وبنكمّل على الكود.
           const confirmed = await fetch("/api/student/confirm-email", {
             method: "POST",
+        signal: AbortSignal.timeout(20_000),
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: email.trim(), password }),
           }).catch(() => null);
@@ -69,6 +70,7 @@ function StudentLoginForm() {
           // كلمة السر صح والبريد هو اللي ناقص: نبعت كود جديد ونعرض الشاشة.
           const resent = await fetch("/api/student/resend-verify", {
             method: "POST",
+        signal: AbortSignal.timeout(20_000),
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: email.trim(), password }),
           }).catch(() => null);
@@ -90,7 +92,11 @@ function StudentLoginForm() {
           setLoading(false);
           return;
         }
-        setError("الإيميل أو كلمة السر مش صح.");
+        setError(
+          signInError && /timeout|abort|fetch/i.test(signInError.message)
+            ? "الاتصال بطيء دلوقتي. جرّب تاني بعد ثواني."
+            : "الإيميل أو كلمة السر مش صح."
+        );
         setLoading(false);
         return;
       }
