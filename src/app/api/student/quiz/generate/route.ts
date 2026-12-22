@@ -22,7 +22,8 @@ import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { harvestQuestions } from "@/lib/question-bank";
 import { styleGuideForStudent } from "@/lib/external-books";
-import { subjectAllowedForStudent, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
 import { canReadBooks } from "@/lib/books-gate";
 import { passageTextsFor, passageFor } from "@/lib/passages";
 import { figurePathsOf } from "@/lib/quiz-figures";
@@ -188,13 +189,8 @@ export async function POST(request: Request) {
   // الطالب بياخد أسئلة موجودة فعلًا في بنكه، بنفس المادة اللي شاف عددها.
   // الحارس هنا سيرفر: مادة مش من مسار الطالب بترجع 403 مهما كان اللي اتبعت.
   if (input.source === "bank") {
-    const guard = await subjectAllowedForStudent(student.userId, input.subject);
-    if (!guard.allowed) {
-      return Response.json(
-        { error: "المادة دي مش من مواد مسارك. اختار مادة من مواد شعبتك." },
-        { status: 403 }
-      );
-    }
+    const guard = await assertSubjectAllowed(student.userId, input.subject);
+    if (!guard.allowed) return subjectGuardResponse(guard);
     // لغة المادة المطلوبة، عشان البركة تتقرا بلغتها هي.
     const { data: subjectRow } = await admin
       .from("subjects")

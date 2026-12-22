@@ -12,6 +12,13 @@ import {
 } from "@/lib/source-books";
 import { passageTextsFor } from "@/lib/passages";
 import { canReadBooks } from "@/lib/books-gate";
+import {
+  assertSubjectAllowed,
+  normalizeSubjectName,
+  personalizationFor,
+  personalizationFromOptions,
+  type Personalization,
+} from "@/lib/student-personalization";
 
 /**
  * مسار الطالب (شعبة): علمي علوم، علمي رياضة، أدبي، أزهر.
@@ -70,21 +77,6 @@ export interface StudentTrackContext {
   subjects: TrackSubject[];
 }
 
-interface ProfileRow {
-  track_id: string | null;
-  grade_id: string | null;
-}
-
-async function profileOf(userId: string): Promise<ProfileRow> {
-  const admin = createAdminClient();
-  const { data } = await admin
-    .from("student_profiles")
-    .select("track_id, grade_id")
-    .eq("user_id", userId)
-    .abortSignal(AbortSignal.timeout(5000))
-    .maybeSingle<ProfileRow>();
-  return { track_id: data?.track_id ?? null, grade_id: data?.grade_id ?? null };
-}
 
 /**
  * عدد الأسئلة القابلة للطبع لكل مادة، بنفس حكم الورقة بالظبط.
@@ -318,25 +310,19 @@ export function contentLanguageOf(subjectName: string): string {
   return "ar";
 }
 
-/** مواد المسار مع العدد القابل للطبع لكل واحدة. */
-export async function subjectsForTrack(
-  trackId: string | null,
+/**
+ * مواد الطالب المخصصة مع العدد القابل للطبع لكل واحدة.
+ * المواد نفسها من وحدة التخصيص الموحدة (صف + شعبة من خريطة المنهج)،
+ * والعدّادات من كاش الملخص — مفيش استعلام حي في الطلب العادي.
+ */
+export async function subjectsForPersonalization(
+  personalization: Personalization,
   bookGateOpen = false
 ): Promise<TrackSubject[]> {
-  if (!trackId) return [];
-  // الروابط والمواد من كاش الخيارات المرجعية (ساعة) بالتوازي مع العدّادات
-  // (كاش ٣٠ دقيقة): مفيش استعلام حي في الطلب العادي.
-  const [counts, options] = await Promise.all([
-    printableCountsBySubject(bookGateOpen),
-    signupOptions(),
-  ]);
-  const allowed = new Set(
-    options.subject_grades
-      .filter((row) => row.track_id === trackId)
-      .map((row) => row.subject_id)
-  );
-  if (allowed.size === 0) return [];
-
+  if (!personalization.complete || personalization.subjects.length === 0) {
+    return [];
+  }
+  const counts = await printableCountsBySubject(bookGateOpen);
   const sum = (subjectName: string, language: string | null): SubjectCount => {
     const own = counts.get(`${subjectName}\u0000${language ?? ""}`) ?? { printable: 0, waiting: 0, waitingSymbols: 0 };
     // الصفوف اللي مالهاش لغة مسجّلة بتنفع للمادة في أي لغة.
@@ -349,39 +335,47 @@ export async function subjectsForTrack(
     };
   };
 
-  return options.subjects
-    .filter((subject) => allowed.has(subject.id))
-    .map((subject) => {
-      const count = sum(subject.name, contentLanguageOf(subject.name));
-      return {
-        id: subject.id,
-        name: subject.name,
-        language: contentLanguageOf(subject.name),
-        printable: count.printable,
-        waiting: count.waiting,
-        waitingSymbols: count.waitingSymbols,
-      };
-    })
-    // مادة بعدد صفر بتفضل ظاهرة «قريبًا» بدل ما تختفي: رياضيات هي المادة اللي
-    // بتعرّف علمي رياضة، وإخفاؤها بيخلي الطالب يفتكر شعبته ناقصة. العدد بيقول
-    // الحقيقة، والحالة بتقول إنها جاية.
-    ;
+  return personalization.subjects.map((subject) => {
+    const count = sum(subject.name, contentLanguageOf(subject.name));
+    return {
+      id: subject.id,
+      name: subject.name,
+      language: contentLanguageOf(subject.name),
+      printable: count.printable,
+      waiting: count.waiting,
+      waitingSymbols: count.waitingSymbols,
+    };
+  });
+  // مادة بعدد صفر بتفضل ظاهرة «قريبًا» بدل ما تختفي: رياضيات هي المادة اللي
+  // بتعرّف علمي رياضة، وإخفاؤها بيخلي الطالب يفتكر شعبته ناقصة. العدد بيقول
+  // الحقيقة، والحالة بتقول إنها جاية.
 }
 
-/** مسار الطالب الحالي، أو null لو لسه مختارش. */
+/** مواد شعبة بعينها مع العدّادات — غلاف توافق فوق التخصيص الموحد. */
+export async function subjectsForTrack(
+  trackId: string | null,
+  bookGateOpen = false
+): Promise<TrackSubject[]> {
+  if (!trackId) return [];
+  const options = await signupOptions();
+  const track = options.tracks.find((item) => item.id === trackId);
+  if (!track) return [];
+  return subjectsForPersonalization(
+    personalizationFromOptions(options, track.grade_id, track.id),
+    bookGateOpen
+  );
+}
+
+/** مسار الطالب الحالي ومواده المخصصة، أو ملف ناقص بلا مواد. */
 export async function studentTrackFor(
   userId: string,
   callerEmail?: string | null
 ): Promise<StudentTrackContext> {
-  const profile = await profileOf(userId);
-  if (!profile.track_id) {
-    return { trackId: null, trackName: null, gradeId: profile.grade_id, subjects: [] };
-  }
   const admin = createAdminClient();
   // نفس حساب الكويز بالحرف: البوابة على إيميل صاحب الحساب، والفشل بيقفل.
   // الإيميل بييجي من الجلسة لو متاح بدل استدعاء Auth Admin إضافي.
-  const [options, email] = await Promise.all([
-    signupOptions().catch(() => null),
+  const [personalization, email] = await Promise.all([
+    personalizationFor(userId),
     callerEmail !== undefined
       ? Promise.resolve(callerEmail)
       : admin.auth.admin
@@ -390,34 +384,40 @@ export async function studentTrackFor(
           .catch(() => null),
   ]);
   return {
-    trackId: profile.track_id,
-    trackName:
-      options?.tracks.find((track) => track.id === profile.track_id)?.name ?? null,
-    gradeId: profile.grade_id,
-    subjects: await subjectsForTrack(profile.track_id, canReadBooks(email)),
+    trackId: personalization.trackId,
+    trackName: personalization.trackName,
+    gradeId: personalization.gradeId,
+    subjects: await subjectsForPersonalization(
+      personalization,
+      canReadBooks(email)
+    ),
   };
 }
 
-/** هل المادة دي من مواد مسار الطالب؟ الحارس اللي بيمنع الطلب المباشر. */
+/**
+ * هل المادة دي من مواد مسار الطالب؟ الحارس اللي بيمنع الطلب المباشر.
+ * بينده وحدة التخصيص الموحدة، فحكمه نفس حكم كل الأسطح بالحرف.
+ */
 export async function subjectAllowedForStudent(
   userId: string,
   subjectName: string
-): Promise<{ allowed: boolean; trackId: string | null; subjectId: string | null }> {
-  const profile = await profileOf(userId);
-  if (!profile.track_id) return { allowed: false, trackId: null, subjectId: null };
-  const admin = createAdminClient();
-  const { data: subject } = await admin
-    .from("subjects")
-    .select("id, name")
-    .eq("name", subjectName)
-    .eq("is_active", true)
-    .maybeSingle<{ id: string; name: string }>();
-  if (!subject) return { allowed: false, trackId: profile.track_id, subjectId: null };
-  const { data: link } = await admin
-    .from("subject_grades")
-    .select("subject_id")
-    .eq("track_id", profile.track_id)
-    .eq("subject_id", subject.id)
-    .maybeSingle<{ subject_id: string }>();
-  return { allowed: Boolean(link), trackId: profile.track_id, subjectId: subject.id };
+): Promise<{
+  allowed: boolean;
+  trackId: string | null;
+  subjectId: string | null;
+  profileIncomplete: boolean;
+}> {
+  const guard = await assertSubjectAllowed(userId, subjectName);
+  const subject =
+    guard.personalization.subjects.find(
+      (item) =>
+        item.name === subjectName.trim() ||
+        normalizeSubjectName(item.name) === normalizeSubjectName(subjectName)
+    ) ?? null;
+  return {
+    allowed: guard.allowed,
+    trackId: guard.personalization.trackId,
+    subjectId: subject?.id ?? null,
+    profileIncomplete: guard.profileIncomplete,
+  };
 }

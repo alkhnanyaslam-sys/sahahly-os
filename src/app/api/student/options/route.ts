@@ -1,5 +1,6 @@
 import { getStudentContext } from "@/lib/student-auth";
 import { studentTrackFor } from "@/lib/student-track";
+import { personalizationFor } from "@/lib/student-personalization";
 import { signupOptions } from "@/lib/signup-options";
 import { withTimeout } from "@/lib/perf-cache";
 
@@ -94,14 +95,21 @@ export async function GET(request: Request) {
         return {
           track_id: null,
           track_name: null,
+          grade_id: null,
+          profile_complete: false,
           track_subjects: [] as Awaited<ReturnType<typeof studentTrackFor>>["subjects"],
           profile_subject_id: null,
         };
       }
-      const track = await studentTrackFor(context.userId, context.email);
+      const [track, personalization] = await Promise.all([
+        studentTrackFor(context.userId, context.email),
+        personalizationFor(context.userId),
+      ]);
       return {
         track_id: track.trackId,
         track_name: track.trackName,
+        grade_id: personalization.gradeId,
+        profile_complete: personalization.complete,
         track_subjects: track.subjects,
         profile_subject_id: context.subjectId ?? null,
       };
@@ -110,6 +118,8 @@ export async function GET(request: Request) {
     {
       track_id: null,
       track_name: null,
+      grade_id: null,
+      profile_complete: false,
       track_subjects: [] as Awaited<ReturnType<typeof studentTrackFor>>["subjects"],
       profile_subject_id: null,
     }

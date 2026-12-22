@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import StudentSections from "@/components/student/StudentSections";
+import { personalizationFor, subjectInPersonalization } from "@/lib/student-personalization";
 import BankBrowserClient from "@/components/student/BankBrowserClient";
 import { requireStudent } from "@/lib/student-auth";
 import { canReadBooks } from "@/lib/books-gate";
@@ -16,6 +18,10 @@ export const dynamic = "force-dynamic";
  */
 export default async function StudentBankPage() {
   const student = await requireStudent();
+  // التخصيص الموحد: كروت مواد مسار الطالب بس. ملف ناقص بيروح يكمل
+  // صفه وشعبته بدل ما يشوف كل مواد البنك.
+  const personalization = await personalizationFor(student.userId);
+  if (!personalization.complete) redirect("/student/track");
   const counts = await withTimeout(
     printableCountsBySubject(canReadBooks(student.email ?? null)),
     12000,
@@ -34,8 +40,15 @@ export default async function StudentBankPage() {
   }
 
   const subjects = [...bySubject.entries()]
+    .filter(([subject]) => subjectInPersonalization(personalization, subject))
     .map(([subject, printable]) => ({ subject, printable }))
     .sort((a, b) => b.printable - a.printable || a.subject.localeCompare(b.subject, "ar"));
+
+  for (const subject of personalization.subjects) {
+    if (!subjects.some((item) => item.subject === subject.name)) {
+      subjects.push({ subject: subject.name, printable: 0 });
+    }
+  }
 
   return (
     <div className="mx-auto max-w-page px-4 py-6 sm:px-6">
