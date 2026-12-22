@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import { anyTable, cleanParam, likePattern, resolvePeriod, statusTone } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -20,7 +20,7 @@ const OUTCOME_LABELS: Record<string, string> = {
 };
 
 export default async function OwnerAuditPage({ searchParams }: { searchParams: Promise<Params> }) {
-  await requireSuperAdmin();
+  await requireAdminScope("audit.view");
   const params = await searchParams;
   const action = cleanParam(params.action);
   const entity = cleanParam(params.entity);

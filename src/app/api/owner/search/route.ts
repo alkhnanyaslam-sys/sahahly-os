@@ -1,4 +1,4 @@
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, adminHasScope, requireApiAdminScope, type AdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerJson, ownerTimeout } from "@/lib/owner-center";
 
@@ -44,8 +44,9 @@ function dedupe(items: SearchItem[]): SearchItem[] {
 }
 
 export async function GET(request: Request) {
+  let actor;
   try {
-    await requireApiSuperAdmin();
+    actor = await requireApiAdminScope("search.use");
   } catch (error) {
     if (error instanceof ApiAuthError) return ownerJson({ error: "غير مصرح بتنفيذ هذا الإجراء." }, 403);
     return ownerJson({ error: "غير مصرح بتنفيذ هذا الإجراء." }, 403);
@@ -205,5 +206,19 @@ export async function GET(request: Request) {
     },
   ].filter((group) => group.items.length > 0);
 
-  return ownerJson({ groups });
+  // كل مجموعة بحث مربوطة بنطاق صفحتها: الدعم ما يشوفش الأسئلة،
+  // ومدير المحتوى ما يشوفش بيانات المدرسين والطلاب وأرقامهم.
+  const GROUP_SCOPES: Record<string, AdminScope> = {
+    teachers: "users.view",
+    students: "users.view",
+    questions: "content.view",
+    books: "books.view",
+    subjects: "subjects.manage",
+    quizzes: "quizzes.view",
+  };
+  const visible = groups.filter(
+    (group) => GROUP_SCOPES[group.key] && adminHasScope(actor, GROUP_SCOPES[group.key])
+  );
+
+  return ownerJson({ groups: visible });
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout } from "@/lib/owner-center";
 import { loadSourceBooks, tableOf } from "@/lib/owner-questions-server";
 import { INTERNAL_SOURCE_BOOK } from "@/lib/source-books";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "سؤال جديد" };
 export const dynamic = "force-dynamic";
 
 export default async function OwnerQuestionNewPage() {
-  await requireSuperAdmin();
+  await requireAdminScope("content.manage");
   const admin = createAdminClient();
   const [subjectsCache, sourceBooks] = await Promise.all([
     tableOf(admin, "bank_subjects_cache")

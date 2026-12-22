@@ -40,59 +40,60 @@ import { formatNumber } from "@/lib/utils";
 
 /**
  * هيكل مركز تحكم المالك: Sidebar بمجموعات قابلة للطي (درج على الموبايل)،
- * Top Nav فيه مسار الصفحة وبحث شامل Ctrl+K وإشعارات وثيم وحساب المالك.
+ * Top Nav فيه مسار الصفحة وبحث شامل Ctrl+K وإشعارات وثيم و{roleLabel ?? "حساب المالك"}.
  * صفحة الدخول من غير Sidebar ولا بحث.
  */
 
-type NavItem = { href: string; label: string; icon: LucideIcon };
+type NavItem = { href: string; label: string; icon: LucideIcon; scope: string };
 type NavGroup = { title: string; items: NavItem[] };
 
 const NAV_GROUPS: NavGroup[] = [
   {
     title: "عام",
     items: [
-      { href: "/owner", label: "نظرة عامة", icon: LayoutDashboard },
-      { href: "/owner/analytics", label: "التحليلات", icon: BarChart3 },
+      { href: "/owner", label: "نظرة عامة", icon: LayoutDashboard, scope: "dashboard.view" },
+      { href: "/owner/analytics", label: "التحليلات", icon: BarChart3, scope: "analytics.view" },
     ],
   },
   {
     title: "الأشخاص",
     items: [
-      { href: "/owner/users", label: "المستخدمون", icon: Users },
-      { href: "/owner/students", label: "الطلاب", icon: GraduationCap },
-      { href: "/owner/teachers", label: "المدرسون", icon: UserCheck },
+      { href: "/owner/users", label: "المستخدمون", icon: Users, scope: "users.view" },
+      { href: "/owner/students", label: "الطلاب", icon: GraduationCap, scope: "users.view" },
+      { href: "/owner/teachers", label: "المدرسون", icon: UserCheck, scope: "users.view" },
     ],
   },
   {
     title: "المحتوى",
     items: [
-      { href: "/owner/questions", label: "بنك الأسئلة", icon: FileQuestion },
-      { href: "/owner/quality", label: "الجودة", icon: ListChecks },
-      { href: "/owner/books", label: "الكتب والمصادر", icon: BookOpen },
-      { href: "/owner/subjects", label: "المواد والصفوف", icon: Library },
-      { href: "/owner/quizzes", label: "الاختبارات", icon: ClipboardList },
-      { href: "/owner/results", label: "النتائج", icon: Trophy },
+      { href: "/owner/questions", label: "بنك الأسئلة", icon: FileQuestion, scope: "content.view" },
+      { href: "/owner/quality", label: "الجودة", icon: ListChecks, scope: "content.review" },
+      { href: "/owner/books", label: "الكتب والمصادر", icon: BookOpen, scope: "books.view" },
+      { href: "/owner/subjects", label: "المواد والصفوف", icon: Library, scope: "subjects.manage" },
+      { href: "/owner/quizzes", label: "الاختبارات", icon: ClipboardList, scope: "quizzes.view" },
+      { href: "/owner/results", label: "النتائج", icon: Trophy, scope: "results.view" },
     ],
   },
   {
     title: "الأعمال",
     items: [
-      { href: "/owner/billing", label: "الفوترة وتفعيل واتساب", icon: CreditCard },
-      { href: "/owner/subscriptions", label: "الاشتراكات والخطط", icon: CreditCard },
-      { href: "/owner/payments", label: "المدفوعات", icon: Wallet },
-      { href: "/owner/accounts", label: "الحسابات والتفعيل", icon: UserCheck },
+      { href: "/owner/billing", label: "الفوترة وتفعيل واتساب", icon: CreditCard, scope: "payments.manage" },
+      { href: "/owner/subscriptions", label: "الاشتراكات والخطط", icon: CreditCard, scope: "subscriptions.manage" },
+      { href: "/owner/payments", label: "المدفوعات", icon: Wallet, scope: "payments.view" },
+      { href: "/owner/accounts", label: "الحسابات والتفعيل", icon: UserCheck, scope: "users.manage" },
     ],
   },
   {
     title: "النظام",
     items: [
-      { href: "/owner/ingestion", label: "الاستيراد AI", icon: FileUp },
-      { href: "/owner/jobs", label: "المهام والعمليات", icon: Cog },
-      { href: "/owner/backup", label: "النسخ الاحتياطي", icon: DatabaseBackup },
-      { href: "/owner/notifications", label: "الإشعارات", icon: Bell },
-      { href: "/owner/audit", label: "سجل النشاط", icon: ScrollText },
-      { href: "/owner/security", label: "الأمان", icon: ShieldEllipsis },
-      { href: "/owner/settings", label: "الإعدادات", icon: Settings },
+      { href: "/owner/ingestion", label: "الاستيراد AI", icon: FileUp, scope: "ingestion.manage" },
+      { href: "/owner/jobs", label: "المهام والعمليات", icon: Cog, scope: "jobs.view" },
+      { href: "/owner/backup", label: "النسخ الاحتياطي", icon: DatabaseBackup, scope: "backup.manage" },
+      { href: "/owner/notifications", label: "الإشعارات", icon: Bell, scope: "notifications.manage" },
+      { href: "/owner/audit", label: "سجل النشاط", icon: ScrollText, scope: "audit.view" },
+      { href: "/owner/security", label: "الأمان", icon: ShieldEllipsis, scope: "security.view" },
+      { href: "/owner/roles", label: "الأدوار الإدارية", icon: ShieldCheck, scope: "roles.manage" },
+      { href: "/owner/settings", label: "الإعدادات", icon: Settings, scope: "settings.view" },
     ],
   },
 ];
@@ -283,7 +284,16 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
 /* الشل                                                                 */
 /* ------------------------------------------------------------------ */
 
-export function OwnerShell({ children }: { children: React.ReactNode }) {
+export function OwnerShell({
+  children,
+  scopes = [],
+  roleLabel,
+}: {
+  children: React.ReactNode;
+  /** نطاقات الدور الحالي — لإخفاء ما لا يخصه من التنقّل بس؛ الفرض خادمي. */
+  scopes?: string[];
+  roleLabel?: string;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -409,7 +419,12 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {NAV_GROUPS.map((group) => (
+        {NAV_GROUPS.map((group) => ({
+          ...group,
+          items: group.items.filter((item) => scopes.includes(item.scope)),
+        }))
+          .filter((group) => group.items.length > 0)
+          .map((group) => (
           <section key={group.title} className="mt-4 first:mt-1">
             <h2
               className={`px-2 pb-1.5 text-xs font-extrabold text-ink-muted ${
@@ -576,7 +591,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
 
                 <span className="hidden items-center gap-2 rounded-full border border-line bg-surface-muted px-3 py-1.5 text-xs font-extrabold text-ink-soft md:inline-flex">
                   <ShieldCheck size={14} className="text-sky-600" aria-hidden="true" />
-                  حساب المالك
+                  {roleLabel ?? "حساب المالك"}
                 </span>
 
                 <button

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
 import { PageHead, Stat } from "@/components/owner/ui";
@@ -44,7 +44,7 @@ async function names(
 }
 
 export default async function OwnerBillingPage() {
-  await requireSuperAdmin();
+  await requireAdminScope("payments.manage");
   const admin = createAdminClient();
   const nowIso = new Date().toISOString();
 

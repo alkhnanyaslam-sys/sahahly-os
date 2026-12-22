@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout } from "@/lib/owner-center";
 import {
   bankTable,
@@ -40,7 +40,7 @@ interface Issue {
 }
 
 export default async function OwnerQualityPage() {
-  await requireSuperAdmin();
+  await requireAdminScope("content.review");
   const admin = createAdminClient();
 
   const [

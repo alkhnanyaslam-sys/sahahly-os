@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout } from "@/lib/owner-center";
 import { tableOf } from "@/lib/owner-questions-server";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -28,7 +28,7 @@ export default async function OwnerSubjectsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireSuperAdmin();
+  await requireAdminScope("subjects.manage");
   const params = await searchParams;
   const q = (typeof params.q === "string" ? params.q : "").trim().slice(0, 120);
   const active = typeof params.active === "string" ? params.active : "";

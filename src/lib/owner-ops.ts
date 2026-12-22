@@ -1,5 +1,5 @@
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
-import { isSameOrigin, ownerJson, ownerTimeout } from "@/lib/owner-center";
+import { ApiAuthError, getPlatformAdmin, requireApiAdminScope, type AdminScope } from "@/lib/auth";
+import { auditOwnerAction, isSameOrigin, ownerJson, ownerTimeout } from "@/lib/owner-center";
 import { createAdminClient } from "@/lib/supabase/server";
 
 /**
@@ -21,14 +21,33 @@ export function anyTable(admin: ReturnType<typeof createAdminClient>, name: stri
   return (admin as any).from(name);
 }
 
-/** حارس API موحّد: مالك + نفس الأصل. يرجّع Response عند الرفض. */
-export async function guardOwnerApi(request: Request): Promise<Response | null> {
+/**
+ * حارس API موحّد: جلسة إدارة + نفس الأصل + نطاق الدور المطلوب.
+ * يرجّع Response عند الرفض. محاولة إداري معروف لنطاق مش مسموح له
+ * بتتسجل في سجل التدقيق.
+ */
+export async function guardOwnerApi(
+  request: Request,
+  scope: AdminScope
+): Promise<Response | null> {
   if (!isSameOrigin(request)) return ownerJson({ error: "الطلب ده مش مسموح من هنا." }, 403);
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope(scope);
     return null;
   } catch (error) {
-    if (error instanceof ApiAuthError) return ownerJson({ error: error.message }, error.status);
+    if (error instanceof ApiAuthError) {
+      const actor = await getPlatformAdmin().catch(() => null);
+      if (actor) {
+        await auditOwnerAction({
+          action: "admin.scope.denied",
+          entityType: "admin_scope",
+          entityId: scope,
+          outcome: "blocked",
+          details: { path: new URL(request.url).pathname, method: request.method },
+        });
+      }
+      return ownerJson({ error: error.message }, error.status);
+    }
     return ownerJson({ error: "مش عارفين نتأكد من حسابك." }, 500);
   }
 }

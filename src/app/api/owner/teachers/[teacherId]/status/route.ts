@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, requireApiAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { SubscriptionStatus } from "@/types/database";
 
@@ -63,7 +63,7 @@ export async function PATCH(
   }
 
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope("users.manage");
   } catch (error) {
     if (error instanceof ApiAuthError) {
       return errorResponse("الصفحة مش موجودة.", 404);

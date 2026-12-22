@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, requireApiAdminScope, type AdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   auditOwnerAction,
@@ -25,12 +25,12 @@ function broadcasts(admin: ReturnType<typeof createAdminClient>): any {
   return (admin as any).from("broadcasts");
 }
 
-async function guard(request?: Request) {
+async function guard(request?: Request, scope: AdminScope = "notifications.manage") {
   if (request && !isSameOrigin(request)) {
     return { error: ownerJson({ error: "الطلب ده مش مسموح من هنا." }, 403) };
   }
   try {
-    const admin = await requireApiSuperAdmin();
+    const admin = await requireApiAdminScope(scope);
     return { admin };
   } catch (error) {
     if (error instanceof ApiAuthError) {
@@ -42,7 +42,7 @@ async function guard(request?: Request) {
 
 /** عدّادات حقيقية لشارة الشل: تذاكر مفتوحة + إعلانات منشورة/مسودات. */
 export async function GET() {
-  const { error } = await guard();
+  const { error } = await guard(undefined, "dashboard.view");
   if (error) return error;
   const admin = createAdminClient();
   const nowIso = new Date().toISOString();

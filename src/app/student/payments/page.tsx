@@ -11,6 +11,7 @@ import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import { studentDraft } from "@/lib/whatsapp-link";
 import StudentSections from "@/components/student/StudentSections";
 import { subscriptionPriceSentence, trialSentence, trialState } from "@/lib/student-trial";
+import { getPlatformSettings } from "@/lib/platform-settings";
 import StudentBell from "@/components/student/StudentBell";
 
 export const metadata: Metadata = { title: "المدفوعات" };
@@ -39,7 +40,8 @@ interface StudentPaymentRow {
  */
 export default async function StudentPaymentsPage() {
   const student = await requireStudent();
-  const trial = trialState(student.createdAt);
+  const settings = await getPlatformSettings();
+  const trial = trialState(student.createdAt, new Date(), settings.trialDays);
   const admin = createAdminClient();
 
   const digits = (student.whatsapp || "").replace(/\D/g, "");
@@ -135,7 +137,7 @@ export default async function StudentPaymentsPage() {
 
       <div className={`${trial.expired ? "alert-warning" : "alert-info"} mt-4 flex-col items-stretch`}>
         <p className="font-semibold">{trialSentence(trial)}</p>
-        <p className="mt-1 text-xs leading-6">{subscriptionPriceSentence()}</p>
+        <p className="mt-1 text-xs leading-6">{subscriptionPriceSentence(settings.currency)}</p>
       </div>
 
       <p className="mt-4 rounded-card border border-line bg-surface-muted px-4 py-3.5 text-caption leading-7 text-ink-soft">
@@ -157,7 +159,7 @@ export default async function StudentPaymentsPage() {
             kind: "student",
             name: student.fullName,
             state: trial.expired ? "التجربة خلصت" : trialSentence(trial),
-            priceSentence: priceSentence("student", null),
+            priceSentence: priceSentence("student", null, settings.currency),
           })}
           target="_blank"
           rel="noopener noreferrer"
@@ -232,7 +234,7 @@ export default async function StudentPaymentsPage() {
                         kind: "student",
                         name: student.fullName,
                         state: proofSent ? "الطلب مستني مراجعة" : "مستني التفعيل",
-                        priceSentence: priceSentence("student", null),
+                        priceSentence: priceSentence("student", null, settings.currency),
                       })}
                       target="_blank"
                       rel="noopener noreferrer"

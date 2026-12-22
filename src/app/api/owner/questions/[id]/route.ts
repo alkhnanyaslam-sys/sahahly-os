@@ -21,7 +21,7 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const denied = await guardOwnerApi(request, { write: true });
+  const denied = await guardOwnerApi(request, { write: true, scope: "content.manage" });
   if (denied) return denied;
   const { id } = await params;
   if (!id) return ownerJson({ error: "السؤال غير معروف." }, 400);

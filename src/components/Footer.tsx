@@ -56,7 +56,7 @@ const FOOTER_FEATURES = [
   "مكتبة كتب الوزارة جوّه المنصة",
 ];
 
-export default function Footer() {
+export default function Footer({ platformName = "NAZEMLY OS" }: { platformName?: string }) {
   const { designer } = siteConfig;
 
   return (
@@ -214,7 +214,7 @@ export default function Footer() {
         </nav>
 
         <p className="mt-4 text-center text-xs leading-6 text-ink-muted sm:text-right">
-          © 2026 <span dir="ltr" lang="en" className="font-latin">NAZEMLY OS</span> — جميع الحقوق محفوظة
+          © 2026 <span dir="ltr" lang="en" className="font-latin">{platformName}</span> — جميع الحقوق محفوظة
         </p>
       </div>
     </footer>

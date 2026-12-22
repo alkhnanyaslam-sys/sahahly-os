@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, requireApiAdminScope } from "@/lib/auth";
 import { auditOwnerAction, csvResponse, ownerJson, ownerTimeout } from "@/lib/owner-center";
 import { namesFor, PAYMENT_LABELS, paymentQuery, type PaymentRow } from "@/lib/owner-people";
 
@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope("users.export");
   } catch (error) {
     if (error instanceof ApiAuthError) return ownerJson({ error: "غير مصرح." }, 403);
     return ownerJson({ error: "غير مصرح." }, 403);
