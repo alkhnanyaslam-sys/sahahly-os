@@ -33,7 +33,7 @@ export async function auditOwnerAction(input: {
   entityId?: string | null;
   outcome?: string;
   details?: Record<string, unknown>;
-  /** فاعل صريح لما مفيش جلسة إدارة (زي محاولة دخول فاشلة). */
+  /** فاعل صريح (platform_admins.user_id) لما يكون معروفًا من حارس الـAPI أو مفيش جلسة إدارة. */
   actorId?: string | null;
 }): Promise<void> {
   try {

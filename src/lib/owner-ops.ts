@@ -22,18 +22,32 @@ export function anyTable(admin: ReturnType<typeof createAdminClient>, name: stri
 }
 
 /**
- * حارس API موحّد: جلسة إدارة + نفس الأصل + نطاق الدور المطلوب.
- * يرجّع Response عند الرفض. محاولة إداري معروف لنطاق مش مسموح له
+ * حارس API موحّد: نفس الأصل + جلسة إدارة + نطاق الدور المطلوب.
+ * يرجّع Response عند الرفض، ومحاولة إداري معروف لنطاق مش مسموح له
  * بتتسجل في سجل التدقيق.
  */
 export async function guardOwnerApi(
   request: Request,
   scope: AdminScope
 ): Promise<Response | null> {
-  if (!isSameOrigin(request)) return ownerJson({ error: "الطلب ده مش مسموح من هنا." }, 403);
+  const { denied } = await guardOwnerApiActor(request, scope);
+  return denied;
+}
+
+/**
+ * نفس الحارس لكنه يرجّع هوية الفاعل ودوره، لربط الملكية والتدقيق
+ * بالفاعل الفعلي بدل قبول أي معرّف من العميل.
+ */
+export async function guardOwnerApiActor(
+  request: Request,
+  scope: AdminScope
+): Promise<{ denied: Response | null; actorId: string | null; role: string | null }> {
+  if (!isSameOrigin(request)) {
+    return { denied: ownerJson({ error: "الطلب ده مش مسموح من هنا." }, 403), actorId: null, role: null };
+  }
   try {
-    await requireApiAdminScope(scope);
-    return null;
+    const actor = await requireApiAdminScope(scope);
+    return { denied: null, actorId: actor.userId, role: actor.role };
   } catch (error) {
     if (error instanceof ApiAuthError) {
       const actor = await getPlatformAdmin().catch(() => null);
@@ -46,9 +60,9 @@ export async function guardOwnerApi(
           details: { path: new URL(request.url).pathname, method: request.method },
         });
       }
-      return ownerJson({ error: error.message }, error.status);
+      return { denied: ownerJson({ error: error.message }, error.status), actorId: null, role: null };
     }
-    return ownerJson({ error: "مش عارفين نتأكد من حسابك." }, 500);
+    return { denied: ownerJson({ error: "مش عارفين نتأكد من حسابك." }, 500), actorId: null, role: null };
   }
 }
 
