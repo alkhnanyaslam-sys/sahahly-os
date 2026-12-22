@@ -20,7 +20,13 @@ export function booksGate(): BooksGate {
   return raw === "registered" ? "registered" : "owner";
 }
 
-/** هل الحساب ده يشوف أسئلة الكتب التجارية؟ */
+/**
+ * هل الحساب ده يشوف أسئلة الكتب التجارية؟
+ *
+ * «لا» هنا مش معناها وزارة بس: الطالب العادي يشوف كمان الأصلي الداخلي
+ * والمرخّص الموثّق — الحكم ده في `lib/source-books`
+ * (`sourceAllowedForStudent`)، والدالة دي بتجاوب على التجاري بس.
+ */
 export function canReadBooks(email: string | null | undefined): boolean {
   if (booksGate() === "registered") return Boolean(email && email.trim());
   const value = (email ?? "").trim().toLowerCase();

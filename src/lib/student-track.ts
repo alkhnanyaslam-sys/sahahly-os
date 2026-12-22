@@ -1,6 +1,12 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
-import { hiddenSourceBooks, inList } from "@/lib/source-books";
+import {
+  MINISTRY_SOURCE_BOOK,
+  inList,
+  regularStudentSourceFilter,
+  sourceAllowedForStudent,
+  studentSourceGate,
+} from "@/lib/source-books";
 import { passageTextsFor } from "@/lib/passages";
 import { canReadBooks } from "@/lib/books-gate";
 
@@ -23,15 +29,15 @@ export const PRINTABLE_ANSWER_STATUSES = ["official", "derived", "published_thir
  * العنوان وعد، والوعد بيتحقق من `source_book` مش من نية اللي حمّل الصف:
  * كتاب تجاري فيه أسئلة وزارة منقولة مكانه مش هنا، حتى لو سؤاله سليم.
  */
-export const MINISTRY_SOURCE_BOOK = "وزارة التربية والتعليم";
-
 /**
- * مطابقة مصدر الوزارة بالبادئة، مش بالنص الكامل.
- *
- * الصفوف بتخزّن المصدر بصيغتين: «وزارة التربية والتعليم» و«وزارة التربية
- * والتعليم — امتحانات الثانوية العامة 2023». المطابقة بالنص الكامل كانت
- * بتخفي الـ378 صف التانية، فالقسم بيبان نصّه فاضي لسبب مش ظاهر لحاجة.
+ * بادئة مصدر الوزارة معرّفة في `lib/source-books` (مصدر حقيقة بوابة
+ * المصدر الواحد) وبتتعاد تصديرها من هنا عشان مستورديها الحاليين.
+ * المطابقة بالبادئة مش بالنص الكامل: الصفوف بتخزّن المصدر بصيغتين
+ * («وزارة التربية والتعليم» و«… — امتحانات الثانوية العامة 2023»)،
+ * والمطابقة الكاملة كانت بتخفي الصيغة التانية.
  */
+export { MINISTRY_SOURCE_BOOK };
+
 export function isMinistrySourceBook(source: string | null | undefined): boolean {
   if (!source) return false;
   return source.trim().startsWith(MINISTRY_SOURCE_BOOK);
@@ -85,7 +91,27 @@ async function profileOf(userId: string): Promise<ProfileRow> {
  * أكبر من اللي ممكن يوصله، والكويز بياخد من نفس البركة الواسعة. دلوقتي العدّاد
  * والكويز والورقة بيستخدموا نفس الدالة، والفرق بيتقال بالنص: كام سؤال مستني.
  */
-export async function printableCountsBySubject(
+// العدّ بيمسح كل صفوف البنك القابلة للطبع صفحة صفحة، وده كان بيخلي
+// /api/student/options ياخد ~16 ثانية في كل طلب. النتيجة بتتخزن 5 دقائق
+// في ذاكرة العملية (لكل وضع بوابة على حدة) والطلبات المتزامنة بتشارك
+// نفس الحساب بدل ما كل طلب يعيد المسح.
+const countsCache = new Map<boolean, { at: number; promise: Promise<Map<string, SubjectCount>> }>();
+const COUNTS_TTL_MS = 5 * 60 * 1000;
+
+export function printableCountsBySubject(
+  bookGateOpen = false
+): Promise<Map<string, SubjectCount>> {
+  const hit = countsCache.get(bookGateOpen);
+  if (hit && Date.now() - hit.at < COUNTS_TTL_MS) return hit.promise;
+  const promise = computePrintableCountsBySubject(bookGateOpen).catch((error) => {
+    countsCache.delete(bookGateOpen);
+    throw error;
+  });
+  countsCache.set(bookGateOpen, { at: Date.now(), promise });
+  return promise;
+}
+
+async function computePrintableCountsBySubject(
   bookGateOpen = false
 ): Promise<Map<string, SubjectCount>> {
   const admin = createAdminClient();
@@ -102,7 +128,8 @@ export async function printableCountsBySubject(
   };
   // fail-closed: فشل قراءة بوابة الكتب بيرمي وبيطلع لحد خطأ قسم الطالب
   // (student/error.tsx) بدل عدّاد يفتح كتاب مقفول أو يصفّر مواد موجودة.
-  const hidden = await hiddenSourceBooks(admin);
+  const gate = await studentSourceGate(admin);
+  const hidden = gate.hidden;
   const pageSize = 1000;
   const columns =
     "subject, language, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
@@ -122,12 +149,13 @@ export async function printableCountsBySubject(
       // الكويز بياخده فعلًا، مش اللي في الجدول.
       .or("preferred.is.null,preferred.eq.true")
       .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null")
-      // بوابة الكتب نفسها اللي الكويز بيسألها: اللي مقفولة عليه البوابة مش
-      // هيشوف سؤال تجاري، فالعدّاد مايعدّهولوش. الافتراضي مقفول، والغياب مش فتح.
-      // الشرط بيتحط لما البوابة مقفولة بس: `like '%'` ما بيطابقش NULL، فحطه
-      // دائمًا كان بيشيل أي صف `source_book` بتاعه فاضي — ١١ صف رياضيات مثلًا.
+      // بوابة المصدر نفسها اللي الكويز بيسألها (lib/source-books): الطالب
+      // العادي بيعدّ له الوزاري الرسمي والأصلي الداخلي والمرخّص الموثّق بس،
+      // والتجاري غير الموثّق مايتعدّش. الافتراضي مقفول، والغياب مش فتح.
+      // الشرط بيتحط لما بوابة الكتب مقفولة بس: حطه دائمًا كان بيشيل أي صف
+      // `source_book` بتاعه فاضي من عدّاد المالك — ١١ صف رياضيات مثلًا.
       ;
-    if (!bookGateOpen) pageQuery = pageQuery.like("source_book", `${MINISTRY_SOURCE_BOOK}%`);
+    if (!bookGateOpen) pageQuery = pageQuery.or(regularStudentSourceFilter(gate));
     // ترتيب ثابت قبل الصفحات: `range` من غير `order by` مش مضمون يرجع نفس
     // الترتيب كل صفحة، فصفوف بتتكرر وصفوف بتتخطى — ١١ صف رياضيات كانوا
     // ناقصين من العدّاد لهذا السبب بالظبط، والكويز بيسلّمهم.
@@ -147,8 +175,11 @@ export async function printableCountsBySubject(
         passageTexts = null;
       }
     }
-    for (const row of data as unknown as (BankQuestion & { subject: string | null; language: string | null; correct_index?: number | null; passage_id?: string | null })[]) {
+    for (const row of data as unknown as (BankQuestion & { subject: string | null; language: string | null; correct_index?: number | null; passage_id?: string | null; source_book?: string | null })[]) {
       if (!row.subject) continue;
+      // إعادة فحص بوابة المصدر على الصف نفسه: شرط القاعدة ترشيح، والحكم
+      // الأخير هنا — صف مصدره مش مسموح للطالب ده مايتعدّش لا جاهز ولا مستني.
+      if (!sourceAllowedForStudent(row.source_book ?? null, gate, bookGateOpen)) continue;
       const language = row.language ?? null;
       // نفس شكل الكويز: أقل من اختيارين، أو مفتاح مش رقمي، أو صف بأجزاء —
       // الكويز بيفلترهم قبل ما يسأل isPrintable، فالعدّاد بيفلترهم برضه.
