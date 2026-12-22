@@ -106,6 +106,9 @@ function bankQuery(
     .eq("figure_quarantined", false)
     .not("key_multi", "is", true)
     .or("preferred.is.null,preferred.eq.true")
+    // حجب مكتوب في القاعدة لازم يتحجب بالحقل اللي بيعبّر عنه، مش بصدفة إن
+    // `row_state` فاضي. صف عليه `hold_reason` معناه إن حد حجبه وقال ليه.
+    .is("hold_reason", null)
     // فلتر اللغة في القاعدة: الصف بلا لغة مسموح، وغير كده لازم يطابق لغة المادة.
     .or(`language.is.null,language.eq.${wanted}`)
     .or(

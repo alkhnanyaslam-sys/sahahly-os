@@ -523,7 +523,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                       )}
                     >
                       <span className="font-bold">{LETTERS[oi]}.</span>{" "}
-                      <span className={bidi(opt).align} dir={bidi(opt).dir}>{opt}</span>
+                      <span className={bidi(opt).align} dir={bidi(opt).dir}>{isolateNotation(opt)}</span>
                       {/* اللون لوحده مش كفاية: مابيتقراش للي مابيفرّقش بين
                           الأحمر والأخضر، ومابيتطبعش خالص. الكلمة جنب الاختيار
                           بتقول نفس الحاجة من غير لون. */}
@@ -676,7 +676,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                   >
                     {LETTERS[oi]}
                   </span>
-                  <span className={`text-sm text-ink ${bidi(opt).align}`} dir={bidi(opt).dir}>{opt}</span>
+                  <span className={`text-sm text-ink ${bidi(opt).align}`} dir={bidi(opt).dir}>{isolateNotation(opt)}</span>
                 </motion.button>
               );
             })}
