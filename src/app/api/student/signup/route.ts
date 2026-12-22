@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { normalizeEgyptPhone } from "@/lib/utils";
 import { allowRequest } from "@/lib/rate-limit";
+import { signupOptions } from "@/lib/signup-options";
 import {
   freshState,
   generateCode,
@@ -47,13 +48,9 @@ function fail(message: string, status: number) {
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return fail("الطلب ده مش مسموح من هنا.", 403);
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  // حدّ دائم في قاعدة البيانات: 5 محاولات لكل IP كل 10 دقائق.
-  if (!(await allowRequest("student-signup", ip, 10 * 60, 5))) {
-    return fail("محاولات كثيرة. حاول لاحقًا.", 429);
-  }
-
+  // التحقق من شكل الطلب قبل حدّ المعدّل (فحص إطلاق ٢٢ ديسمبر): حدّ
+  // المعدّل على قاعدة مشبعة كان بيعلّق التسجيل >٣٥ ثانية قبل ما الطلب
+  // يترفض أصلًا. الشكل الغلط بيترفض فورًا من غير لمس قاعدة البيانات.
   let body: unknown;
   try {
     body = await request.json();
@@ -74,15 +71,26 @@ export async function POST(request: Request) {
     return fail("رقم الواتساب مش مظبوط.", 400);
   }
 
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  // حدّ دائم في قاعدة البيانات: 5 محاولات لكل IP كل 10 دقائق (بعد التحقق).
+  if (!(await allowRequest("student-signup", ip, 10 * 60, 5))) {
+    return fail("محاولات كثيرة. حاول لاحقًا.", 429);
+  }
+
   const admin = createAdminClient();
 
-  // المادة موجودة ونشطة وبنفس لغة الدراسة
-  const { data: subject } = await admin
-    .from("subjects")
-    .select("id, language, is_active")
-    .eq("id", d.subject_id)
-    .maybeSingle();
-  if (!subject || !subject.is_active || subject.language !== d.study_language) {
+  // التحقق المرجعي (مادة/صف/شعبة) من كاش الخيارات بدل ٤ استعلامات
+  // متسلسلة على قاعدة مشبعة — نفس البيانات اللي الشاشة عرضتها.
+  const options = await signupOptions();
+  const subject = options.subjects.find((row) => row.id === d.subject_id);
+  // العربي والإنجليزي إلزاميين لكل طالب ثانوي عام مهما كانت لغة دراسته،
+  // زي ما الشاشة بتعرضهم بالحرف.
+  const alwaysAllowed = new Set(["اللغة العربية", "اللغة الإنجليزية", "English"]);
+  if (
+    !subject ||
+    (subject.language !== d.study_language && !alwaysAllowed.has(subject.name))
+  ) {
     return fail("المادة المختارة غير متاحة.", 400);
   }
 
@@ -90,13 +98,12 @@ export async function POST(request: Request) {
   // المبنية على قرار الوزير 234 لسنة 2025. طالب أدبي مينفعش يختار الفيزياء
   // حتى لو بعت الطلب على طول للسيرفر.
   if (d.grade_id) {
-    const { data: allowed } = await admin
-      .from("subject_grades")
-      .select("subject_id, track_id")
-      .eq("grade_id", d.grade_id)
-      .eq("subject_id", d.subject_id);
-    const rows = (allowed ?? []) as Array<{ subject_id: string; track_id: string | null }>;
-    const matches = rows.some((row) => (d.track_id ? row.track_id === d.track_id : row.track_id === null));
+    const matches = options.subject_grades.some(
+      (row) =>
+        row.grade_id === d.grade_id &&
+        row.subject_id === d.subject_id &&
+        (d.track_id ? row.track_id === d.track_id : row.track_id === null)
+    );
     if (!matches) {
       return fail("المادة دي مش من مواد صفك. اختار مادة من القائمة.", 400);
     }
@@ -104,21 +111,14 @@ export async function POST(request: Request) {
 
   // تحقق من تسلسل النظام > المرحلة > الصف > الشعبة (إن وُجدت)
   if (d.grade_id) {
-    const { data: grade } = await admin
-      .from("education_grades")
-      .select("id, stage_id, has_tracks")
-      .eq("id", d.grade_id)
-      .maybeSingle();
+    const grade = options.grades.find((row) => row.id === d.grade_id);
     if (!grade || (d.stage_id && grade.stage_id !== d.stage_id)) {
       return fail("الصف المختار غير صحيح.", 400);
     }
     if (d.track_id) {
-      const { data: track } = await admin
-        .from("education_tracks")
-        .select("id")
-        .eq("id", d.track_id)
-        .eq("grade_id", d.grade_id)
-        .maybeSingle();
+      const track = options.tracks.find(
+        (row) => row.id === d.track_id && row.grade_id === d.grade_id
+      );
       if (!track) return fail("الشعبة المختارة غير صحيحة.", 400);
     } else if (grade.has_tracks) {
       return fail("اختار الشعبة.", 400);

@@ -23,6 +23,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
     .from("group_invites")
     .select("id, is_open, expires_at, teacher_id, group_id")
     .eq("token", token)
+    .abortSignal(AbortSignal.timeout(5000))
     .maybeSingle<{
       id: string;
       is_open: boolean;
@@ -40,9 +41,9 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
   let groupName = "";
   if (invite) {
     const [{ data: teacher }, { data: group }] = await Promise.all([
-      admin.from("teachers").select("name").eq("id", invite.teacher_id).maybeSingle<{ name: string }>(),
+      admin.from("teachers").select("name").eq("id", invite.teacher_id).abortSignal(AbortSignal.timeout(5000)).maybeSingle<{ name: string }>(),
       invite.group_id
-        ? admin.from("groups").select("name").eq("id", invite.group_id).maybeSingle<{ name: string }>()
+        ? admin.from("groups").select("name").eq("id", invite.group_id).abortSignal(AbortSignal.timeout(5000)).maybeSingle<{ name: string }>()
         : Promise.resolve({ data: null }),
     ]);
     teacherName = teacher?.name ?? "";

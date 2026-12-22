@@ -19,14 +19,22 @@ export async function allowRequest(
       rpc: (
         fn: "bump_rate_limit",
         args: { p_bucket: string; p_key: string; p_window_seconds: number; p_max: number }
-      ) => Promise<{ data: unknown; error: { message?: string } | null }>;
+      ) => {
+        abortSignal: (signal: AbortSignal) => Promise<{
+          data: unknown;
+          error: { message?: string } | null;
+        }>;
+      };
     };
-    const { data, error } = await client.rpc("bump_rate_limit", {
-      p_bucket: bucket,
-      p_key: key,
-      p_window_seconds: windowSeconds,
-      p_max: max,
-    });
+    // مهلة ٣ ثوانٍ: العدّاد على قاعدة مشبعة مايعلّقش الطلب (فشل مفتوح).
+    const { data, error } = await client
+      .rpc("bump_rate_limit", {
+        p_bucket: bucket,
+        p_key: key,
+        p_window_seconds: windowSeconds,
+        p_max: max,
+      })
+      .abortSignal(AbortSignal.timeout(3000));
     if (error) return true;
     return data !== false;
   } catch {

@@ -82,12 +82,6 @@ export async function POST(request: Request) {
     return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
-  // نفس حد الكويز اليومي اللي الراوتر بيفرضه، بس على مستوى الطلب نفسه
-  // عشان أي مسار جديد يستخدم الدالة دي ما يفتحش باب التوليد بلا حد.
-  if (!(await allowRequest("student-quiz-generate", student.userId, 86_400, DAILY_LIMIT))) {
-    return Response.json({ error: "وصلت لحد الكويزات النهاردة. جرّب بكرة." }, { status: 429 });
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -119,34 +113,13 @@ export async function POST(request: Request) {
 
   // بوابة الكتب: قرار 21 ديسمبر - الوزارة للكل، والكتب التجارية لحساب المالك
   // بس لحد ما BOOKS_GATE تتغيّر. الافتراضي مقفول، والغياب مش فتح.
-  const callerEmail = await admin.auth.admin
-    .getUserById(student.userId)
-    .then((result) => result.data.user?.email ?? null)
-    .catch(() => null);
-  const bookGateOpen = canReadBooks(callerEmail);
+  const bookGateOpen = canReadBooks(student.email);
 
 
-  // الحد اليومي (بتوقيت UTC تقريبًا كفاية كبداية)
-  const since = new Date();
-  since.setUTCHours(0, 0, 0, 0);
-  const { count, error: countError } = await admin
-    .from("quiz_sessions")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", student.userId)
-    .gte("created_at", since.toISOString());
-
-  if (countError) {
-    return Response.json({ error: "مقدرناش نتأكد من عدد الكويزات. جرّب تاني." }, { status: 500 });
-  }
-
-  if ((count ?? 0) >= DAILY_LIMIT) {
-    return Response.json(
-      { error: `وصلت للحد اليومي (${DAILY_LIMIT} كويزات). عُد غدًا.` },
-      { status: 429 }
-    );
-  }
-
-  // حدود الباقة: عدد أسئلة الكويز، وعدد الكويزات في الشهر.
+  // حدود الباقة بنفس وعد صفحة الأسعار (قرار توحيد ٢٢ ديسمبر ٢٠٢٦):
+  // كويزات البنك الجاهزة مجاني ٢ يوميًا ومدفوع بلا حدود، وحد ٣/١٥/٤٠
+  // الشهري لكويزات المذكرات المولّدة بس. قبل كده الحد الشهري كان بيتحسب
+  // على كل الجلسات فبيقفل البنك على المجاني بعد ٣ كويزات في الشهر كله.
   const plan = await studentPlanFor(student.userId);
   if (!(await packageAllowed("student", plan.plan, student.userId))) {
     return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
@@ -160,22 +133,55 @@ export async function POST(request: Request) {
     );
   }
 
-  const monthStart = new Date();
-  monthStart.setUTCDate(1);
-  monthStart.setUTCHours(0, 0, 0, 0);
-  const { count: monthQuizzes } = await admin
-    .from("quiz_sessions")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", student.userId)
-    .gte("created_at", monthStart.toISOString());
-
-  if ((monthQuizzes ?? 0) >= plan.limits.quizzesPerMonth) {
-    return Response.json(
-      {
-        error: `وصلت لحد ${plan.label}: ${plan.limits.quizzesPerMonth} كويز في الشهر، وعملت ${monthQuizzes} خلاص. الكويزات بتتجدد أول الشهر الجاي.`,
-      },
-      { status: 429 }
-    );
+  if (input.source === "bank") {
+    if (plan.limits.bankQuizzesPerDay !== null) {
+      const since = new Date();
+      since.setUTCHours(0, 0, 0, 0);
+      const { count, error: countError } = await admin
+        .from("quiz_sessions")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", student.userId)
+        .eq("source", "bank")
+        .gte("created_at", since.toISOString())
+        .abortSignal(AbortSignal.timeout(5000));
+      if (countError) {
+        return Response.json({ error: "مقدرناش نتأكد من عدد الكويزات. جرّب تاني." }, { status: 500 });
+      }
+      if ((count ?? 0) >= plan.limits.bankQuizzesPerDay) {
+        return Response.json(
+          {
+            error: `وصلت لحد ${plan.label}: ${plan.limits.bankQuizzesPerDay} كويز بنك في اليوم، وعملت ${count} خلاص. الحد بيتجدد بعد نص الليل UTC، أو رقّي باقتك لكويزات بنك بلا حدود.`,
+          },
+          { status: 429 }
+        );
+      }
+    }
+  } else {
+    // توليد من المذكرات بيكلف AI: حد يومي ضد الإساءة فوق الحد الشهري.
+    if (!(await allowRequest("student-quiz-generate", student.userId, 86_400, DAILY_LIMIT))) {
+      return Response.json({ error: "وصلت لحد الكويزات النهاردة. جرّب بكرة." }, { status: 429 });
+    }
+    const monthStart = new Date();
+    monthStart.setUTCDate(1);
+    monthStart.setUTCHours(0, 0, 0, 0);
+    const { count: monthQuizzes, error: monthError } = await admin
+      .from("quiz_sessions")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", student.userId)
+      .or("source.is.null,source.neq.bank")
+      .gte("created_at", monthStart.toISOString())
+      .abortSignal(AbortSignal.timeout(5000));
+    if (monthError) {
+      return Response.json({ error: "مقدرناش نتأكد من عدد الكويزات. جرّب تاني." }, { status: 500 });
+    }
+    if ((monthQuizzes ?? 0) >= plan.limits.quizzesPerMonth) {
+      return Response.json(
+        {
+          error: `وصلت لحد ${plan.label}: ${plan.limits.quizzesPerMonth} كويز مذكرات في الشهر، وعملت ${monthQuizzes} خلاص. الكويزات بتتجدد أول الشهر الجاي.`,
+        },
+        { status: 429 }
+      );
+    }
   }
 
   // ===== كويز من البنك =====
