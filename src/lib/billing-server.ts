@@ -1,0 +1,559 @@
+import { createAdminClient } from "@/lib/supabase/server";
+import { auditOwnerAction } from "@/lib/owner-center";
+import {
+  BILLING_CODES,
+  fallbackPlans,
+  nextPeriod,
+  purchasable,
+  type BillingAudience,
+  type BillingInvoice,
+  type BillingPlan,
+  type BillingSubscription,
+  type PaymentDetails,
+  type PaymentMethod,
+} from "@/lib/billing";
+
+/**
+ * فوترة المنصة على السيرفر: قراءات بتفشل بهدوء (لو الترحيل لسه ما اتطبقش
+ * الصفحات تعرض خطط pricing.ts الاحتياطية بدل ما تقع)، وكتابات صارمة:
+ * السعر دايمًا من صف الخطة على السيرفر، والاعتماد شرطي على حالة pending
+ * فمستحيل اعتماد مكرر يمدّد الاشتراك مرتين.
+ */
+
+// eslint-disable-next-line
+type AnyTable = any;
+
+function table(name: string): AnyTable {
+  // جداول billing_* أحدث من أنواع Database المولّدة.
+  return createAdminClient().from(name) as AnyTable;
+}
+
+const PLAN_COLUMNS =
+  "id, audience, code, name, description, price_amount, currency, duration_days, price_on_request, features, is_active, is_public, sort_order";
+const SUB_COLUMNS =
+  "id, audience, subject_id, plan_id, plan_code, status, starts_at, ends_at, source, note, created_at, updated_at";
+const INVOICE_COLUMNS =
+  "id, invoice_number, subscription_id, audience, subject_id, plan_id, plan_code, plan_name, duration_days, amount, currency, status, method, payer_reference, transfer_reference, note, proof_path, proof_mime, proof_uploaded_at, period_starts_at, period_ends_at, reviewed_by, reviewed_at, review_note, created_at";
+
+function normalizePlan(row: Record<string, unknown>): BillingPlan {
+  return {
+    id: (row.id as string) ?? null,
+    audience: row.audience as BillingAudience,
+    code: String(row.code),
+    name: String(row.name),
+    description: (row.description as string | null) ?? null,
+    price_amount: Number(row.price_amount || 0),
+    currency: String(row.currency || "EGP"),
+    duration_days: Number(row.duration_days || 30),
+    price_on_request: row.price_on_request === true,
+    features: Array.isArray(row.features)
+      ? (row.features as unknown[]).filter((f): f is string => typeof f === "string")
+      : [],
+    is_active: row.is_active !== false,
+    is_public: row.is_public !== false,
+    sort_order: Number(row.sort_order || 0),
+  };
+}
+
+/** خطط الجمهور من القاعدة، أو الاحتياطية من pricing.ts لو الجدول فاضي/غايب. */
+export async function billingPlans(
+  audience: BillingAudience,
+  options: { includeInactive?: boolean } = {}
+): Promise<{ plans: BillingPlan[]; fromDb: boolean }> {
+  try {
+    let query = table("billing_plans")
+      .select(PLAN_COLUMNS)
+      .eq("audience", audience)
+      .order("sort_order", { ascending: true })
+      .abortSignal(AbortSignal.timeout(5000));
+    if (!options.includeInactive) query = query.eq("is_active", true).eq("is_public", true);
+    const { data, error } = await query;
+    if (error || !data?.length) return { plans: fallbackPlans(audience), fromDb: false };
+    return { plans: (data as Record<string, unknown>[]).map(normalizePlan), fromDb: true };
+  } catch {
+    return { plans: fallbackPlans(audience), fromDb: false };
+  }
+}
+
+export async function paymentDetails(): Promise<PaymentDetails> {
+  try {
+    const { data, error } = await table("platform_settings")
+      .select("billing_payment_details")
+      .eq("id", 1)
+      .abortSignal(AbortSignal.timeout(5000))
+      .maybeSingle();
+    if (error || !data) return {};
+    const raw = data.billing_payment_details;
+    return raw && typeof raw === "object" ? (raw as PaymentDetails) : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function currentSubscription(
+  audience: BillingAudience,
+  subjectId: string
+): Promise<BillingSubscription | null> {
+  try {
+    const { data, error } = await table("billing_subscriptions")
+      .select(SUB_COLUMNS)
+      .eq("audience", audience)
+      .eq("subject_id", subjectId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .abortSignal(AbortSignal.timeout(5000))
+      .maybeSingle();
+    if (error || !data) return null;
+    return data as BillingSubscription;
+  } catch {
+    return null;
+  }
+}
+
+export async function subjectInvoices(
+  audience: BillingAudience,
+  subjectId: string,
+  limit = 20
+): Promise<BillingInvoice[]> {
+  try {
+    const { data, error } = await table("billing_invoices")
+      .select(INVOICE_COLUMNS)
+      .eq("audience", audience)
+      .eq("subject_id", subjectId)
+      .order("created_at", { ascending: false })
+      .limit(limit)
+      .abortSignal(AbortSignal.timeout(5000));
+    if (error || !data) return [];
+    return data as BillingInvoice[];
+  } catch {
+    return [];
+  }
+}
+
+async function logEvent(input: {
+  actor: string;
+  action: string;
+  audience?: BillingAudience | null;
+  subjectId?: string | null;
+  invoiceId?: string | null;
+  subscriptionId?: string | null;
+  details?: Record<string, unknown>;
+}): Promise<void> {
+  try {
+    await table("billing_events").insert({
+      actor: input.actor,
+      action: input.action,
+      audience: input.audience ?? null,
+      subject_id: input.subjectId ?? null,
+      invoice_id: input.invoiceId ?? null,
+      subscription_id: input.subscriptionId ?? null,
+      details: input.details ?? {},
+    });
+  } catch {
+    // سجل الفوترة مهم لكنه ما يعطّلش العملية نفسها؛ admin_audit_log بيكتب كمان.
+  }
+}
+
+/**
+ * مزامنة الاستحقاق مع الفرض الحالي من غير ما نغيّر منطقه:
+ * مدرس: teachers.plan + subscription_status + account_entitlements.
+ * طالب منصة: student_profiles.plan.
+ */
+async function syncEntitlement(
+  audience: BillingAudience,
+  subjectId: string,
+  planCode: string,
+  endsAt: Date | null,
+  active: boolean
+): Promise<void> {
+  const admin = createAdminClient();
+  if (audience === "student") {
+    await table("student_profiles")
+      .update({ plan: active ? planCode : "free" })
+      .eq("user_id", subjectId);
+    return;
+  }
+  await table("teachers")
+    .update(
+      active
+        ? { plan: planCode, subscription_status: "active" }
+        : { subscription_status: "expired" }
+    )
+    .eq("id", subjectId);
+
+  const entitlements = admin.from("account_entitlements") as AnyTable;
+  const { data: existing } = await entitlements
+    .select("id, full_access")
+    .eq("kind", "teacher")
+    .eq("subject_id", subjectId)
+    .maybeSingle();
+  const payload = {
+    kind: "teacher",
+    subject_id: subjectId,
+    status: active ? "active" : "stopped",
+    ends_at: active && endsAt ? endsAt.toISOString() : (existing?.ends_at ?? null),
+    granted_by: "billing",
+    updated_at: new Date().toISOString(),
+  };
+  if (existing) await entitlements.update(payload).eq("id", existing.id);
+  else await entitlements.insert({ ...payload, created_at: new Date().toISOString() });
+}
+
+/** إنشاء/تمديد الاشتراك النشط للحساب وإرجاعه مع الفترة. */
+async function activateSubscription(input: {
+  audience: BillingAudience;
+  subjectId: string;
+  planId: string | null;
+  planCode: string;
+  durationDays: number;
+  source: "manual_payment" | "owner_grant";
+  note?: string | null;
+}): Promise<{ subscription: BillingSubscription; startsAt: Date; endsAt: Date } | { error: string }> {
+  const { data: existing } = await table("billing_subscriptions")
+    .select(SUB_COLUMNS)
+    .eq("audience", input.audience)
+    .eq("subject_id", input.subjectId)
+    .eq("status", "active")
+    .maybeSingle();
+
+  const { startsAt, endsAt } = nextPeriod(existing?.ends_at, input.durationDays);
+  const now = new Date().toISOString();
+
+  if (existing) {
+    const { data, error } = await table("billing_subscriptions")
+      .update({
+        plan_id: input.planId ?? existing.plan_id,
+        plan_code: input.planCode,
+        ends_at: endsAt.toISOString(),
+        source: input.source,
+        note: input.note ?? existing.note,
+        updated_at: now,
+      })
+      .eq("id", existing.id)
+      .select(SUB_COLUMNS)
+      .single();
+    if (error || !data) return { error: "مقدرناش نفعّل الاشتراك. جرّب تاني." };
+    await syncEntitlement(input.audience, input.subjectId, input.planCode, endsAt, true);
+    return { subscription: data as BillingSubscription, startsAt, endsAt };
+  }
+
+  const { data, error } = await table("billing_subscriptions")
+    .insert({
+      audience: input.audience,
+      subject_id: input.subjectId,
+      plan_id: input.planId,
+      plan_code: input.planCode,
+      status: "active",
+      starts_at: now,
+      ends_at: endsAt.toISOString(),
+      source: input.source,
+      note: input.note ?? null,
+    })
+    .select(SUB_COLUMNS)
+    .single();
+  if (error || !data) return { error: "مقدرناش نفعّل الاشتراك. جرّب تاني." };
+  await syncEntitlement(input.audience, input.subjectId, input.planCode, endsAt, true);
+  return { subscription: data as BillingSubscription, startsAt, endsAt };
+}
+
+export interface CreateRequestResult {
+  invoice?: BillingInvoice;
+  error?: string;
+  status?: number;
+}
+
+/** طلب دفع يدوي من المستخدم: السعر والمدة من صف الخطة على السيرفر فقط. */
+export async function createPaymentRequest(input: {
+  audience: BillingAudience;
+  subjectId: string;
+  planId: string;
+  method: PaymentMethod;
+  payerReference?: string | null;
+  transferReference?: string | null;
+  note?: string | null;
+  idempotencyKey?: string | null;
+}): Promise<CreateRequestResult> {
+  const { data: planRow, error: planError } = await table("billing_plans")
+    .select(PLAN_COLUMNS)
+    .eq("id", input.planId)
+    .eq("audience", input.audience)
+    .maybeSingle();
+  if (planError || !planRow) {
+    return { error: "الخطة دي مش متاحة. حدّث الصفحة وجرّب تاني.", status: 404 };
+  }
+  const plan = normalizePlan(planRow as Record<string, unknown>);
+  if (!purchasable(plan) || !BILLING_CODES[input.audience].includes(plan.code)) {
+    return { error: "الخطة دي مش قابلة للشراء من الموقع. كلّمنا على واتساب.", status: 400 };
+  }
+
+  if (input.idempotencyKey) {
+    const { data: duplicate } = await table("billing_invoices")
+      .select(INVOICE_COLUMNS)
+      .eq("idempotency_key", input.idempotencyKey)
+      .eq("subject_id", input.subjectId)
+      .maybeSingle();
+    if (duplicate) return { invoice: duplicate as BillingInvoice };
+  }
+
+  const { count: pendingCount } = await table("billing_invoices")
+    .select("id", { count: "exact", head: true })
+    .eq("audience", input.audience)
+    .eq("subject_id", input.subjectId)
+    .eq("status", "pending");
+  if ((pendingCount ?? 0) >= 3) {
+    return {
+      error: "عندك 3 طلبات دفع بانتظار المراجعة بالفعل. استنى اعتمادها أو الغي طلب قديم.",
+      status: 409,
+    };
+  }
+
+  const { data, error } = await table("billing_invoices")
+    .insert({
+      audience: input.audience,
+      subject_id: input.subjectId,
+      plan_id: plan.id,
+      plan_code: plan.code,
+      plan_name: plan.name,
+      duration_days: plan.duration_days,
+      amount: plan.price_amount,
+      currency: plan.currency,
+      status: "pending",
+      method: input.method,
+      payer_reference: input.payerReference?.slice(0, 120) || null,
+      transfer_reference: input.transferReference?.slice(0, 120) || null,
+      note: input.note?.slice(0, 500) || null,
+      idempotency_key: input.idempotencyKey || null,
+    })
+    .select(INVOICE_COLUMNS)
+    .single();
+  if (error || !data) return { error: "مقدرناش نسجّل طلب الدفع. جرّب تاني.", status: 500 };
+
+  await logEvent({
+    actor: `${input.audience}:${input.subjectId}`,
+    action: "invoice.requested",
+    audience: input.audience,
+    subjectId: input.subjectId,
+    invoiceId: data.id,
+    details: { plan_code: plan.code, amount: plan.price_amount, method: input.method },
+  });
+  return { invoice: data as BillingInvoice };
+}
+
+/**
+ * مراجعة المالك لفاتورة معلّقة. الاعتماد شرطي: التحديث بيتم بس لو الحالة
+ * لسه pending، فالضغطة المكررة أو مراجعة اتنين في نفس الوقت ما تمدّدش
+ * الاشتراك مرتين — التانية بترجع 409.
+ */
+export async function reviewInvoice(input: {
+  invoiceId: string;
+  action: "approve" | "reject";
+  note?: string | null;
+  actor: string;
+}): Promise<{ invoice?: BillingInvoice; error?: string; status?: number }> {
+  const now = new Date().toISOString();
+  const { data: claimed, error: claimError } = await table("billing_invoices")
+    .update({
+      status: input.action === "approve" ? "paid" : "rejected",
+      reviewed_by: input.actor,
+      reviewed_at: now,
+      review_note: input.note?.slice(0, 500) || null,
+      updated_at: now,
+    })
+    .eq("id", input.invoiceId)
+    .eq("status", "pending")
+    .select(INVOICE_COLUMNS)
+    .maybeSingle();
+
+  if (claimError) return { error: "مقدرناش نراجع الفاتورة. جرّب تاني.", status: 500 };
+  if (!claimed) {
+    return { error: "الفاتورة دي اتراجعت بالفعل أو مش موجودة.", status: 409 };
+  }
+  const invoice = claimed as BillingInvoice;
+
+  if (input.action === "reject") {
+    await logEvent({
+      actor: input.actor,
+      action: "invoice.rejected",
+      audience: invoice.audience,
+      subjectId: invoice.subject_id,
+      invoiceId: invoice.id,
+      details: { note: input.note ?? null },
+    });
+    await auditOwnerAction({
+      action: "billing.invoice.reject",
+      entityType: "billing_invoice",
+      entityId: invoice.id,
+      details: { invoice_number: invoice.invoice_number, amount: invoice.amount },
+    });
+    return { invoice };
+  }
+
+  const activated = await activateSubscription({
+    audience: invoice.audience,
+    subjectId: invoice.subject_id,
+    planId: invoice.plan_id,
+    planCode: invoice.plan_code,
+    durationDays: invoice.duration_days,
+    source: "manual_payment",
+  });
+  if ("error" in activated) {
+    // رجّع الفاتورة pending عشان الاعتماد يتعاد بدل ما تفضل مدفوعة بلا تفعيل.
+    await table("billing_invoices")
+      .update({ status: "pending", reviewed_by: null, reviewed_at: null, updated_at: new Date().toISOString() })
+      .eq("id", invoice.id)
+      .eq("status", "paid");
+    return { error: activated.error, status: 500 };
+  }
+
+  const { data: updated } = await table("billing_invoices")
+    .update({
+      subscription_id: activated.subscription.id,
+      period_starts_at: activated.startsAt.toISOString(),
+      period_ends_at: activated.endsAt.toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", invoice.id)
+    .select(INVOICE_COLUMNS)
+    .single();
+
+  await logEvent({
+    actor: input.actor,
+    action: "invoice.approved",
+    audience: invoice.audience,
+    subjectId: invoice.subject_id,
+    invoiceId: invoice.id,
+    subscriptionId: activated.subscription.id,
+    details: {
+      invoice_number: invoice.invoice_number,
+      amount: invoice.amount,
+      ends_at: activated.endsAt.toISOString(),
+    },
+  });
+  await auditOwnerAction({
+    action: "billing.invoice.approve",
+    entityType: "billing_invoice",
+    entityId: invoice.id,
+    details: {
+      invoice_number: invoice.invoice_number,
+      amount: invoice.amount,
+      audience: invoice.audience,
+      subject_id: invoice.subject_id,
+      ends_at: activated.endsAt.toISOString(),
+    },
+  });
+  return { invoice: (updated as BillingInvoice) ?? invoice };
+}
+
+/** منح/تمديد إداري: فاتورة صفر بطريقة owner_grant — مش إيراد أبدًا. */
+export async function grantSubscription(input: {
+  audience: BillingAudience;
+  subjectId: string;
+  planId: string;
+  note?: string | null;
+  actor: string;
+}): Promise<{ subscription?: BillingSubscription; invoice?: BillingInvoice; error?: string; status?: number }> {
+  const { data: planRow, error: planError } = await table("billing_plans")
+    .select(PLAN_COLUMNS)
+    .eq("id", input.planId)
+    .eq("audience", input.audience)
+    .maybeSingle();
+  if (planError || !planRow) return { error: "الخطة مش موجودة.", status: 404 };
+  const plan = normalizePlan(planRow as Record<string, unknown>);
+  if (!BILLING_CODES[input.audience].includes(plan.code)) {
+    return { error: "كود الخطة مش مربوط بباقة معروفة في الفرض الحالي.", status: 400 };
+  }
+
+  const activated = await activateSubscription({
+    audience: input.audience,
+    subjectId: input.subjectId,
+    planId: plan.id,
+    planCode: plan.code,
+    durationDays: plan.duration_days,
+    source: "owner_grant",
+    note: input.note ?? null,
+  });
+  if ("error" in activated) return { error: activated.error, status: 500 };
+
+  const now = new Date().toISOString();
+  const { data: invoice } = await table("billing_invoices")
+    .insert({
+      subscription_id: activated.subscription.id,
+      audience: input.audience,
+      subject_id: input.subjectId,
+      plan_id: plan.id,
+      plan_code: plan.code,
+      plan_name: plan.name,
+      duration_days: plan.duration_days,
+      amount: 0,
+      currency: plan.currency,
+      status: "paid",
+      method: "owner_grant",
+      note: input.note?.slice(0, 500) || null,
+      period_starts_at: activated.startsAt.toISOString(),
+      period_ends_at: activated.endsAt.toISOString(),
+      reviewed_by: input.actor,
+      reviewed_at: now,
+    })
+    .select(INVOICE_COLUMNS)
+    .single();
+
+  await logEvent({
+    actor: input.actor,
+    action: "subscription.granted",
+    audience: input.audience,
+    subjectId: input.subjectId,
+    invoiceId: invoice?.id ?? null,
+    subscriptionId: activated.subscription.id,
+    details: { plan_code: plan.code, days: plan.duration_days, ends_at: activated.endsAt.toISOString() },
+  });
+  await auditOwnerAction({
+    action: "billing.subscription.grant",
+    entityType: input.audience,
+    entityId: input.subjectId,
+    details: { plan_code: plan.code, days: plan.duration_days, ends_at: activated.endsAt.toISOString() },
+  });
+  return { subscription: activated.subscription, invoice: invoice as BillingInvoice };
+}
+
+/** إلغاء إداري فوري: الاشتراك بيتلغي والاستحقاق بيقف، كله بسجل تدقيق. */
+export async function cancelSubscription(input: {
+  subscriptionId: string;
+  note?: string | null;
+  actor: string;
+}): Promise<{ subscription?: BillingSubscription; error?: string; status?: number }> {
+  const { data: sub, error } = await table("billing_subscriptions")
+    .select(SUB_COLUMNS)
+    .eq("id", input.subscriptionId)
+    .maybeSingle();
+  if (error || !sub) return { error: "الاشتراك مش موجود.", status: 404 };
+  if (sub.status === "cancelled") return { error: "الاشتراك ملغي بالفعل.", status: 409 };
+
+  const { data: updated, error: updateError } = await table("billing_subscriptions")
+    .update({
+      status: "cancelled",
+      note: input.note?.slice(0, 500) || sub.note,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", sub.id)
+    .neq("status", "cancelled")
+    .select(SUB_COLUMNS)
+    .maybeSingle();
+  if (updateError || !updated) return { error: "مقدرناش نلغي الاشتراك. جرّب تاني.", status: 500 };
+
+  await syncEntitlement(sub.audience, sub.subject_id, sub.plan_code, null, false);
+  await logEvent({
+    actor: input.actor,
+    action: "subscription.cancelled",
+    audience: sub.audience,
+    subjectId: sub.subject_id,
+    subscriptionId: sub.id,
+    details: { plan_code: sub.plan_code, note: input.note ?? null },
+  });
+  await auditOwnerAction({
+    action: "billing.subscription.cancel",
+    entityType: sub.audience,
+    entityId: sub.subject_id,
+    details: { subscription_id: sub.id, plan_code: sub.plan_code },
+  });
+  return { subscription: updated as BillingSubscription };
+}

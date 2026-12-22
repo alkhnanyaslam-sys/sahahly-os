@@ -1,0 +1,190 @@
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/server";
+import { guardOwnerApi, anyTable } from "@/lib/owner-ops";
+import { auditOwnerAction, ownerJson, ownerTimeout } from "@/lib/owner-center";
+import {
+  cancelSubscription,
+  grantSubscription,
+  reviewInvoice,
+} from "@/lib/billing-server";
+import { BILLING_CODES } from "@/lib/billing";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/**
+ * إجراءات فوترة المالك: اعتماد/رفض طلبات تفعيل واتساب، منح/تمديد، إلغاء
+ * اشتراك، إدارة الخطط، وبيانات استلام التحويل اليدوي. كل إجراء بسجل تدقيق،
+ * والاعتماد شرطي على pending فمفيش تفعيل مكرر.
+ */
+const bodySchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("review"),
+    invoice_id: z.string().uuid(),
+    decision: z.enum(["approve", "reject"]),
+    note: z.string().trim().max(500).optional(),
+  }),
+  z.object({
+    action: z.literal("grant"),
+    audience: z.enum(["teacher", "student"]),
+    subject_id: z.string().uuid(),
+    plan_id: z.string().uuid(),
+    note: z.string().trim().max(500).optional(),
+  }),
+  z.object({
+    action: z.literal("cancel_subscription"),
+    subscription_id: z.string().uuid(),
+    note: z.string().trim().max(500).optional(),
+  }),
+  z.object({
+    action: z.literal("save_plan"),
+    id: z.string().uuid().optional(),
+    audience: z.enum(["teacher", "student"]),
+    code: z.string().trim().min(2).max(31),
+    name: z.string().trim().min(1).max(80),
+    description: z.string().trim().max(500).optional(),
+    price_amount: z.number().min(0).max(1_000_000),
+    duration_days: z.number().int().min(1).max(1095),
+    price_on_request: z.boolean().default(false),
+    features: z.array(z.string().trim().min(1).max(160)).max(12).default([]),
+    is_active: z.boolean().default(true),
+    is_public: z.boolean().default(true),
+    sort_order: z.number().int().min(0).max(999).default(0),
+  }),
+  z.object({
+    action: z.literal("save_payment_details"),
+    details: z.object({
+      instapay: z.string().trim().max(160).optional(),
+      vodafone_cash: z.string().trim().max(160).optional(),
+      orange_cash: z.string().trim().max(160).optional(),
+      etisalat_cash: z.string().trim().max(160).optional(),
+      bank_transfer: z.string().trim().max(300).optional(),
+      instructions: z.string().trim().max(1000).optional(),
+    }),
+  }),
+]);
+
+export async function POST(request: Request) {
+  const denied = await guardOwnerApi(request);
+  if (denied) return denied;
+
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return ownerJson({ error: "الطلب مش مظبوط. راجع البيانات وجرّب تاني." }, 400);
+  const input = parsed.data;
+  const admin = createAdminClient();
+
+  if (input.action === "review") {
+    const result = await reviewInvoice({
+      invoiceId: input.invoice_id,
+      action: input.decision,
+      note: input.note || null,
+      actor: "owner",
+    });
+    if (!result.invoice) return ownerJson({ error: result.error }, result.status ?? 500);
+    return ownerJson({ ok: true, invoice: result.invoice });
+  }
+
+  if (input.action === "grant") {
+    // الحساب لازم يكون موجود فعلًا: مدرس في teachers أو طالب منصة في student_profiles.
+    const source = input.audience === "teacher" ? "teachers" : "student_profiles";
+    const idColumn = input.audience === "teacher" ? "id" : "user_id";
+    const { data: subject } = await anyTable(admin, source)
+      .select(idColumn)
+      .eq(idColumn, input.subject_id)
+      .abortSignal(ownerTimeout())
+      .maybeSingle();
+    if (!subject) return ownerJson({ error: "الحساب مش موجود." }, 404);
+
+    const result = await grantSubscription({
+      audience: input.audience,
+      subjectId: input.subject_id,
+      planId: input.plan_id,
+      note: input.note || null,
+      actor: "owner",
+    });
+    if (!result.subscription) return ownerJson({ error: result.error }, result.status ?? 500);
+    return ownerJson({ ok: true, subscription: result.subscription, invoice: result.invoice });
+  }
+
+  if (input.action === "cancel_subscription") {
+    const result = await cancelSubscription({
+      subscriptionId: input.subscription_id,
+      note: input.note || null,
+      actor: "owner",
+    });
+    if (!result.subscription) return ownerJson({ error: result.error }, result.status ?? 500);
+    return ownerJson({ ok: true, subscription: result.subscription });
+  }
+
+  if (input.action === "save_plan") {
+    if (!BILLING_CODES[input.audience].includes(input.code)) {
+      return ownerJson(
+        {
+          error: `كود الباقة لازم يكون واحد من أكواد الفرض الحالي (${BILLING_CODES[input.audience].join(" / ")}) عشان الحدود تتطبق صح. تقدر تعمل مدد وأسعار مختلفة لنفس الكود.`,
+        },
+        400
+      );
+    }
+    const payload = {
+      audience: input.audience,
+      code: input.code,
+      name: input.name,
+      description: input.description || null,
+      price_amount: input.price_amount,
+      currency: "EGP",
+      duration_days: input.duration_days,
+      price_on_request: input.price_on_request,
+      features: input.features,
+      is_active: input.is_active,
+      is_public: input.is_public,
+      sort_order: input.sort_order,
+      updated_at: new Date().toISOString(),
+    };
+    const plans = anyTable(admin, "billing_plans");
+    const { data, error } = input.id
+      ? await plans.update(payload).eq("id", input.id).select("id").maybeSingle()
+      : await plans.insert(payload).select("id").single();
+    if (error || !data) {
+      const duplicate = error?.code === "23505";
+      return ownerJson(
+        {
+          error: duplicate
+            ? "فيه خطة بنفس الكود والمدة بالفعل. عدّل الموجودة أو غيّر المدة."
+            : "مقدرناش نحفظ الخطة. جرّب تاني.",
+        },
+        duplicate ? 409 : 500
+      );
+    }
+    await auditOwnerAction({
+      action: input.id ? "billing.plan.update" : "billing.plan.create",
+      entityType: "billing_plan",
+      entityId: data.id,
+      details: {
+        audience: input.audience,
+        code: input.code,
+        name: input.name,
+        price_amount: input.price_amount,
+        duration_days: input.duration_days,
+        is_active: input.is_active,
+      },
+    });
+    return ownerJson({ ok: true, id: data.id });
+  }
+
+  // save_payment_details
+  const details = Object.fromEntries(
+    Object.entries(input.details).filter(([, value]) => value && value.trim())
+  );
+  const { error } = await anyTable(admin, "platform_settings")
+    .update({ billing_payment_details: details, updated_at: new Date().toISOString() })
+    .eq("id", 1)
+    .abortSignal(ownerTimeout());
+  if (error) return ownerJson({ error: "مقدرناش نحفظ بيانات الاستلام. جرّب تاني." }, 500);
+  await auditOwnerAction({
+    action: "billing.payment_details.update",
+    entityType: "platform_settings",
+    entityId: "1",
+    details: { fields: Object.keys(details) },
+  });
+  return ownerJson({ ok: true });
+}

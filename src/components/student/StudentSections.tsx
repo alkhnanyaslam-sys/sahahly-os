@@ -17,6 +17,7 @@ export const STUDENT_SECTIONS = [
   { href: "/student/today#review", label: "أخطائي", hint: "راجع غلطاتك" },
   { href: "/student/material", label: "موادي", hint: "ملفاتك وملخصاتك" },
   { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر" },
+  { href: "/student/billing", label: "اشتراكي", hint: "الباقة والتفعيل" },
   { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان" },
   { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق" },
   { href: "/student/study-plan", label: "خطط المذاكرة", hint: "لحد الامتحان" },
@@ -24,7 +25,6 @@ export const STUDENT_SECTIONS = [
   { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك" },
   { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", hint: "إجابة مكتوبة" },
   { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال" },
-  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة" },
 ] as const;
 
 /** الأقسام اللي بتظهر كصناديق في الشبكة (المكتبة شريط بس). */

@@ -31,3 +31,27 @@ export function activationHref(params: {
   ].join(" ");
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
+
+/**
+ * رابط طلب تفعيل مسجل في النظام: الرسالة فيها اسم الحساب وبريده والباقة
+ * المطلوبة وسعرها ورقم الطلب، فالمالك يطابق المحادثة مع طلب التفعيل
+ * المعلّق في لوحته ويعتمد من هناك. مفيش دفع على الموقع إطلاقًا.
+ */
+export function activationRequestHref(params: {
+  kind: "teacher" | "student";
+  name: string;
+  email?: string | null;
+  planName: string;
+  priceLabel: string;
+  invoiceNumber: string;
+}): string {
+  const typeLabel = params.kind === "teacher" ? "مدرس/سنتر" : "طالب";
+  const lines = [
+    `السلام عليكم، أنا ${params.name} (${typeLabel}) على NAZEMLY OS.`,
+    params.email ? `بريد الحساب: ${params.email}` : null,
+    `عايز أفعّل باقة: ${params.planName} (${params.priceLabel}).`,
+    `رقم طلب التفعيل: ${params.invoiceNumber}`,
+    "سجلت الطلب على الموقع ومستني تأكيد التفعيل.",
+  ].filter(Boolean);
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
