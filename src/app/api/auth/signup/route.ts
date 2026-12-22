@@ -123,9 +123,18 @@ export async function POST(request: Request) {
   }
 
   const state = freshState(code, created.user.id);
-  await admin.auth.admin.updateUserById(created.user.id, {
+  const { error: stateError } = await admin.auth.admin.updateUserById(created.user.id, {
     app_metadata: { ...(created.user.app_metadata ?? {}), verify: state },
   });
+  if (stateError) {
+    return Response.json(
+      {
+        error:
+          "حسابك اتعمل، بس مقدرناش نحفظ كود التأكيد. ادخل من صفحة الدخول بنفس الإيميل وكلمة السر واطلب كود جديد.",
+      },
+      { status: 502 }
+    );
+  }
 
   return Response.json(
     { ok: true, needs_verification: true, email, verify_token: signVerifyToken(created.user.id) },

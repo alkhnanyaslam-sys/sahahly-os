@@ -198,11 +198,20 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
 
   const admin = createAdminClient();
 
-  const { data: teacher } = await admin
-    .from("teachers")
-    .select("id, name")
-    .eq("id", user.id)
-    .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
+  // إعادة محاولة واحدة عند خطأ القراءة: فشل مؤقت تحت التشبع كان
+  // بيخلي المدرس المسجّل يتلف بين /login و/dashboard كأن دخوله مرفوض.
+  let teacher = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const result = await admin
+      .from("teachers")
+      .select("id, name")
+      .eq("id", user.id)
+      .abortSignal(AbortSignal.timeout(8000)).maybeSingle();
+    if (!result.error) {
+      teacher = result.data;
+      break;
+    }
+  }
 
   if (teacher) {
     const access = await getTeacherAccess(admin, teacher.id);

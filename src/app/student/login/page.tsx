@@ -35,10 +35,17 @@ function StudentLoginForm() {
     }
 
     setLoading(true);
+    // الإيميل بيتخزن بحروف صغيرة: Ahmed@… وahmed@… نفس الحساب.
+    const normalizedEmail = email.trim().toLowerCase();
+    const nextParam = searchParams.get("next");
+    const safeNext =
+      nextParam && nextParam.startsWith("/student") && !nextParam.startsWith("//")
+        ? nextParam
+        : "/student";
     try {
       const supabase = createClient();
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: normalizedEmail,
         password,
       });
 
@@ -52,16 +59,16 @@ function StudentLoginForm() {
             method: "POST",
         signal: AbortSignal.timeout(20_000),
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: email.trim(), password }),
+            body: JSON.stringify({ email: normalizedEmail, password }),
           }).catch(() => null);
 
           if (confirmed?.ok) {
             const retry = await supabase.auth.signInWithPassword({
-              email: email.trim(),
+              email: normalizedEmail,
               password,
             });
             if (!retry.error && retry.data.user) {
-              router.replace(searchParams.get("next") ?? "/student");
+              router.replace(safeNext);
               router.refresh();
               return;
             }
@@ -72,7 +79,7 @@ function StudentLoginForm() {
             method: "POST",
         signal: AbortSignal.timeout(20_000),
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: email.trim(), password }),
+            body: JSON.stringify({ email: normalizedEmail, password }),
           }).catch(() => null);
           const resentBody = (await resent?.json().catch(() => ({}))) as {
             verify_token?: string;
@@ -87,7 +94,7 @@ function StudentLoginForm() {
 
           setVerifyError(resentBody.error ?? null);
           setError(
-            `بريدك لسه مش متأكد (${email.trim()}). اطلب كود جديد واكتبه، وبعد كده ادخل من هنا.`
+            `بريدك لسه مش متأكد (${normalizedEmail}). اطلب كود جديد واكتبه، وبعد كده ادخل من هنا.`
           );
           setLoading(false);
           return;
@@ -102,32 +109,46 @@ function StudentLoginForm() {
       }
 
       if (!data.user.email_confirmed_at) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
         setError("بريدك لسه مش متأكد. افتح الكود اللي بعتناه على بريدك وادخله، وبعد كده ادخل من هنا.");
         setLoading(false);
         return;
       }
 
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from("student_profiles")
         .select("user_id")
         .eq("user_id", data.user.id)
         .maybeSingle();
 
+      if (profileError) {
+        // فشل قراءة الملف (تشبع/مهلة) مش معناه إن الملف مش موجود:
+        // قبل كده كنا بنخرّجه ونقوله «حسابك ناقص» وهو حسابه سليم.
+        // الجلسة بتفضل قائمة والمحاولة التانية بتكمّل من نفس المكان.
+        setError("دخلت، بس مقدرناش نقرا ملفك دلوقتي عشان الخادم مشغول. اضغط تسجيل الدخول تاني بعد ثواني.");
+        setLoading(false);
+        return;
+      }
+
       if (!profile) {
-        await supabase.auth.signOut();
-        // الطالب اللي ملفه ناقص مش في المكان الغلط: حسابه ناقص. توجيهه
-        // لبوابة المدرسين بيدوّره في مكان ما يقدرش يستخدمه.
+        // ممكن يكون حساب مدرس دخل من بوابة الطالب بالغلط: نقوله صريحة
+        // بدل «حسابك ناقص» اللي بتخليه يفتكر إن بياناته ضاعت.
+        const { data: teacherRow } = await supabase
+          .from("teachers")
+          .select("id")
+          .eq("id", data.user.id)
+          .maybeSingle();
+        await supabase.auth.signOut({ scope: "local" });
         setError(
-          "حسابك ناقص — مفيش ملف طالب مربوط بالإيميل ده. كمّل التسجيل من صفحة حساب جديد، أو كلّم مدرسك يبعتلك دعوة."
+          teacherRow
+            ? "ده حساب مدرس، مش طالب. ادخل من بوابة المدرسين تحت."
+            : "حسابك ناقص — مفيش ملف طالب مربوط بالإيميل ده. كمّل التسجيل من صفحة حساب جديد، أو كلّم مدرسك يبعتلك دعوة."
         );
         setLoading(false);
         return;
       }
 
-      const next = searchParams.get("next");
-      const target = next && next.startsWith("/student") ? next : "/student";
-      router.replace(target);
+      router.replace(safeNext);
       router.refresh();
     } catch {
       setError("مفيش اتصال. جرّب تاني.");
@@ -139,10 +160,14 @@ function StudentLoginForm() {
     return (
       <div className="mt-7">
         <VerifyEmailStep
-          email={email.trim()}
+          email={email.trim().toLowerCase()}
           token={verifyToken}
           password={password}
-          next={searchParams.get("next") ?? "/student"}
+          next={
+            searchParams.get("next")?.startsWith("/student")
+              ? (searchParams.get("next") as string)
+              : "/student"
+          }
           buttonClassName="btn-primary"
         />
         {verifyError ? (
@@ -186,6 +211,15 @@ function StudentLoginForm() {
         />
       </div>
 
+      {searchParams.get("reset") === "1" ? (
+        <p
+          role="status"
+          className="rounded-control border border-success-100 bg-success-50 px-3.5 py-2.5 text-sm text-success-700"
+        >
+          كلمة السر اتغيرت. سجّل دخول بكلمة السر الجديدة.
+        </p>
+      ) : null}
+
       {error ? (
         <p
           role="alert"
@@ -208,7 +242,7 @@ function StudentLoginForm() {
       </button>
 
       <div className="flex items-center justify-between gap-3 pt-1">
-        <Link href="/forgot-password" className="link-quiet tap">
+        <Link href="/forgot-password?audience=student" className="link-quiet tap">
           نسيت كلمة السر؟
         </Link>
         <Link href="/student/signup" className="link-quiet tap">

@@ -263,7 +263,7 @@ export default function StudentSignupPage() {
           study_language: language,
           subject_id: subjectId,
           full_name: fullName.trim(),
-          email: email.trim(),
+          email: email.trim().toLowerCase(),
           password,
           whatsapp: whatsapp.trim(),
           country,
@@ -296,7 +296,7 @@ export default function StudentSignupPage() {
       try {
         const supabase = createClient();
         const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: email.trim().toLowerCase(),
           password,
         });
         if (signInError) throw signInError;
@@ -354,7 +354,7 @@ export default function StudentSignupPage() {
           </motion.div>
         ) : verifyToken ? (
           <VerifyEmailStep
-            email={email.trim()}
+            email={email.trim().toLowerCase()}
             token={verifyToken}
             password={password}
             next="/student"

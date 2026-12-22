@@ -20,7 +20,7 @@ export default function StudentSignOut() {
     setBusy(true);
     try {
       const supabase = createClient();
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
     } finally {
       router.replace("/student/login");
       router.refresh();

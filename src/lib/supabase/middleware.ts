@@ -14,10 +14,17 @@ const PROTECTED_PREFIX = "/dashboard";
  */
 const AUTH_TIMEOUT_MS = 2500;
 
-function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T | null> {
+const TIMED_OUT = Symbol("auth-timed-out");
+
+function withTimeout<T>(
+  promise: PromiseLike<T>,
+  ms: number
+): Promise<T | typeof TIMED_OUT | null> {
   return Promise.race([
     Promise.resolve(promise).catch(() => null),
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+    new Promise<typeof TIMED_OUT>((resolve) =>
+      setTimeout(() => resolve(TIMED_OUT), ms)
+    ),
   ]);
 }
 
@@ -107,7 +114,22 @@ export async function updateSession(request: NextRequest) {
   });
 
   const authResult = await withTimeout(supabase.auth.getUser(), AUTH_TIMEOUT_MS);
-  const user = authResult?.data?.user ?? null;
+  const authTimedOut = authResult === TIMED_OUT;
+  const user =
+    authResult && authResult !== TIMED_OUT ? authResult.data?.user ?? null : null;
+
+  // مهلة Auth مش معناها «مفيش جلسة»: تحت تشبع قاعدة البيانات كان
+  // الطالب/المدرس المسجّل بيترمي على صفحة الدخول كل ما يفتح صفحته،
+  // فيبان كأن دخوله اترفض. لو فيه كوكي جلسة والفحص بس بطيء، بنعدّي
+  // الطلب وصفحة السيرفر نفسها (مهلة أطول + حارس requireAuth/
+  // requireStudent) هي اللي بتقرر. مسارات المالك مستثناة: بتفضل
+  // مقفولة عند الشك.
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("auth-token"));
+  if (authTimedOut && hasAuthCookie && !isOwnerRoute) {
+    return response;
+  }
 
   // الحساب اللي بريده لسه مش متأكد ممنوع من أي مساحة محمية.
   if (user && !user.email_confirmed_at) {
@@ -117,7 +139,9 @@ export async function updateSession(request: NextRequest) {
     if (isProtected && !isLoginish && pathname !== "/owner/login") {
       const confirmUrl = request.nextUrl.clone();
       confirmUrl.pathname = isStudentArea ? "/student/login" : "/login";
-      confirmUrl.search = "?unconfirmed=1";
+      confirmUrl.search = "";
+      confirmUrl.searchParams.set("unconfirmed", "1");
+      confirmUrl.searchParams.set("next", pathname);
       return NextResponse.redirect(confirmUrl);
     }
   }

@@ -203,7 +203,8 @@ export type AssessmentInput = z.infer<typeof assessmentSchema>;
 /* ------------------------------------------------------------------ */
 
 export const loginSchema = z.object({
-  email: z.string().trim().email("الإيميل مش مظبوط."),
+  // الإيميل بيتخزن بحروف صغيرة: الدخول بـ Ahmed@… لازم يلاقي نفس الحساب.
+  email: z.string().trim().toLowerCase().email("الإيميل مش مظبوط."),
   password: z.string().min(6, "كلمة السر 6 حروف على الأقل."),
 });
 
@@ -211,12 +212,12 @@ export const signupSchema = z.object({
   name: z.string().trim().min(2, "الاسم قصير جدًا.").max(100),
   subject: z.string().trim().min(2, "اكتب المادة.").max(100),
   phone: egyptPhoneSchema,
-  email: z.string().trim().email("الإيميل مش مظبوط."),
+  email: z.string().trim().toLowerCase().email("الإيميل مش مظبوط."),
   password: z.string().min(8, "كلمة السر 8 حروف على الأقل."),
 });
 
 export const emailOnlySchema = z.object({
-  email: z.string().trim().email("الإيميل مش مظبوط."),
+  email: z.string().trim().toLowerCase().email("الإيميل مش مظبوط."),
 });
 
 export const newPasswordSchema = z

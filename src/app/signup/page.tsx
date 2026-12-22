@@ -109,7 +109,7 @@ export default function SignupPage() {
     >
         {verifyToken ? (
           <VerifyEmailStep
-            email={form.email.trim()}
+            email={form.email.trim().toLowerCase()}
             token={verifyToken}
             password={form.password}
             next="/dashboard"

@@ -132,6 +132,22 @@ function ForgotPasswordForm() {
   );
 }
 
+function BackToLogin() {
+  const searchParams = useSearchParams();
+  // رابط الرجوع بس بيحترم البوابة اللي جه منها؛ رابط الإيميل نفسه
+  // ثابت عشان قائمة السماح في Supabase ما تتكسرش.
+  const href =
+    searchParams.get("audience") === "student" ? "/student/login" : "/login";
+  return (
+    <p className="mt-6 text-center text-sm text-ink-muted">
+      افتكرت كلمة السر؟{" "}
+      <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
+        رجوع لتسجيل الدخول
+      </Link>
+    </p>
+  );
+}
+
 export default function ForgotPasswordPage() {
   return (
     <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-12">
@@ -157,12 +173,9 @@ export default function ForgotPasswordPage() {
           <ForgotPasswordForm />
         </Suspense>
 
-        <p className="mt-6 text-center text-sm text-ink-muted">
-          افتكرت كلمة السر؟{" "}
-          <Link href="/login" className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
-            رجوع لتسجيل الدخول
-          </Link>
-        </p>
+        <Suspense fallback={null}>
+          <BackToLogin />
+        </Suspense>
       </div>
     </main>
   );

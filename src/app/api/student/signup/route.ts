@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { normalizeEgyptPhone } from "@/lib/utils";
 import { allowRequest } from "@/lib/rate-limit";
 import { signupOptions } from "@/lib/signup-options";
+import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
 import {
   freshState,
   generateCode,
@@ -172,17 +173,31 @@ export async function POST(request: Request) {
   const code = generateCode();
   try {
     await sendCodeMail(d.email, code, d.full_name);
-  } catch {
-    // الحساب اتعمل والكود مشي: بنمسح الحساب عشان مايفضلش حساب معلّق
-    // صاحبه مش قادر يدخل ومفيش كود بيوصله.
+  } catch (err) {
+    // الكود ما وصلش: بنمسح الحساب عشان مايفضلش حساب معلّق صاحبه مش
+    // قادر يدخل ومفيش كود بيوصله، ويقدر يسجل تاني بنفس البريد.
     await admin.auth.admin.deleteUser(created.user.id);
+    if (isMailQuotaExhausted(err)) {
+      return Response.json(
+        { error: MAIL_QUOTA_MESSAGE, code: "MAIL_QUOTA_EXHAUSTED" },
+        { status: 503 }
+      );
+    }
     return fail("مقدرناش نبعت كود التأكيد على البريد ده. جرّب تاني بعد شوية.", 502);
   }
 
   const state = freshState(code, created.user.id);
-  await admin.auth.admin.updateUserById(created.user.id, {
+  const { error: stateError } = await admin.auth.admin.updateUserById(created.user.id, {
     app_metadata: { ...(created.user.app_metadata ?? {}), verify: state },
   });
+  if (stateError) {
+    // الحساب موجود والكود اتبعت بس حالته ما اتحفظتش فمش هيتقبل:
+    // نقوله يدخل من صفحة الدخول ويطلب كود جديد بدل كود ميت.
+    return fail(
+      "حسابك اتعمل، بس مقدرناش نحفظ كود التأكيد. ادخل من صفحة الدخول بنفس الإيميل وكلمة السر واطلب كود جديد.",
+      502
+    );
+  }
 
   return Response.json(
     {
