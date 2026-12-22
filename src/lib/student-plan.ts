@@ -25,6 +25,7 @@ export async function studentPlanFor(userId: string): Promise<StudentPlanContext
     .from("student_profiles")
     .select("plan")
     .eq("user_id", userId)
+    .abortSignal(AbortSignal.timeout(5000))
     .maybeSingle<{ plan: string | null }>();
 
   const plan = normalizeStudentPlan(data?.plan ?? null);

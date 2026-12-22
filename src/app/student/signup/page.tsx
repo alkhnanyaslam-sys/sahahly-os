@@ -135,7 +135,7 @@ export default function StudentSignupPage() {
       setLoadingOptions(true);
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const response = await fetch("/api/student/options", {
+          const response = await fetch("/api/student/options?public=1", {
             signal: AbortSignal.timeout(6000),
           });
           if (!response.ok) throw new Error("failed");

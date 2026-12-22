@@ -132,7 +132,7 @@ async function getTeacherAccess(
     .from("teachers")
     .select("is_suspended, subscription_status, trial_ends_at")
     .eq("id", teacherId)
-    .maybeSingle();
+    .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
 
   if (error) {
     if (!isMissingOptionalColumn(error)) return { blocked: true, trialEnded: false, readOnly: false };
@@ -141,7 +141,7 @@ async function getTeacherAccess(
       .from("teachers")
       .select("subscription_status")
       .eq("id", teacherId)
-      .maybeSingle();
+      .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
 
     if (fallback.error || !fallback.data) return { blocked: true, trialEnded: false, readOnly: false };
     return {
@@ -162,7 +162,7 @@ async function getTeacherAccess(
     .select("status, ends_at")
     .eq("kind", "teacher")
     .eq("subject_id", teacherId)
-    .maybeSingle<{ status: string; ends_at: string | null }>();
+    .abortSignal(AbortSignal.timeout(5000)).maybeSingle<{ status: string; ends_at: string | null }>();
 
   if (entitlement?.status === "stopped") {
     return { blocked: true, trialEnded: false, readOnly: false };
@@ -202,7 +202,7 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
     .from("teachers")
     .select("id, name")
     .eq("id", user.id)
-    .maybeSingle();
+    .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
 
   if (teacher) {
     const access = await getTeacherAccess(admin, teacher.id);
@@ -223,7 +223,7 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
     .from("assistants")
     .select("id, teacher_id, name, role")
     .eq("id", user.id)
-    .maybeSingle();
+    .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
 
   if (assistantById) {
     const access = await getTeacherAccess(admin, assistantById.teacher_id);
@@ -245,7 +245,7 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
       .from("assistants")
       .select("id, teacher_id, name, role")
       .eq("email", user.email)
-      .maybeSingle();
+      .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
 
     if (assistantByEmail) {
       const access = await getTeacherAccess(admin, assistantByEmail.teacher_id);
@@ -287,7 +287,7 @@ export const getPlatformAdmin = cache(
         .from("platform_admins")
         .select("user_id")
         .eq("user_id", user.id)
-        .maybeSingle();
+        .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
 
       // رفض صارم: لا بد أن يكون المستخدم مسجلاً في platform_admins
       if (error || !data) return null;
@@ -346,7 +346,7 @@ const getSuspendedState = cache(async (): Promise<boolean> => {
     .from("teachers")
     .select("is_suspended, subscription_status")
     .eq("id", user.id)
-    .maybeSingle<{ is_suspended: boolean | null; subscription_status: string | null }>();
+    .abortSignal(AbortSignal.timeout(5000)).maybeSingle<{ is_suspended: boolean | null; subscription_status: string | null }>();
 
   if (teacher?.is_suspended || teacher?.subscription_status === "expired") return true;
 
@@ -355,7 +355,7 @@ const getSuspendedState = cache(async (): Promise<boolean> => {
     .select("status")
     .eq("kind", "teacher")
     .eq("subject_id", user.id)
-    .maybeSingle<{ status: string }>();
+    .abortSignal(AbortSignal.timeout(5000)).maybeSingle<{ status: string }>();
 
   return entitlement?.status === "stopped";
 });

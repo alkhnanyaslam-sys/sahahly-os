@@ -24,13 +24,14 @@ export default async function DashboardLayout({
   const admin = createAdminClient();
   const month = currentMonthKey();
   const [assessments, unpaid] = await Promise.all([
-    admin.from("assessments").select("id").eq("teacher_id", auth.teacherId),
+    admin.from("assessments").select("id").eq("teacher_id", auth.teacherId).limit(500).abortSignal(AbortSignal.timeout(4000)),
     admin
       .from("payments")
       .select("id", { count: "exact", head: true })
       .eq("teacher_id", auth.teacherId)
       .eq("month", month)
-      .in("status", ["unpaid", "partial"]),
+      .in("status", ["unpaid", "partial"])
+      .abortSignal(AbortSignal.timeout(4000)),
   ]);
   const assessmentIds = (assessments.data ?? []).map((row) => row.id);
   const { count: pendingGrading } =
@@ -40,6 +41,7 @@ export default async function DashboardLayout({
           .select("id", { count: "exact", head: true })
           .in("assessment_id", assessmentIds)
           .eq("status", "needs_review")
+          .abortSignal(AbortSignal.timeout(4000))
       : { count: 0 };
 
   const badges: Record<string, number> = {};

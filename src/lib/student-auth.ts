@@ -35,6 +35,7 @@ export const getStudentContext = cache(
         "user_id, full_name, age, country, study_language, subject_id, whatsapp, grade_id, created_at"
       )
       .eq("user_id", user.id)
+      .abortSignal(AbortSignal.timeout(5000))
       .maybeSingle();
 
     if (!profile) return null;

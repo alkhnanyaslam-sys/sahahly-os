@@ -69,6 +69,11 @@ export async function GET(request: Request) {
   };
 
   if (!hasAuthCookie(request)) {
+    // الكاش العام على CDN لطلب التسجيل الصريح بس (?public=1): نفس الرابط
+    // بيخدم الطالب المسجّل ببيانات شخصية، وكاش CDN على الرابط وحده كان
+    // هيقدّم نسخة الزائر للطالب فيختفي مساره ومواده.
+    const publicRequest =
+      new URL(request.url).searchParams.get("public") === "1";
     return Response.json(
       {
         track_id: null,
@@ -77,7 +82,7 @@ export async function GET(request: Request) {
         profile_subject_id: null,
         ...base,
       },
-      { headers: PUBLIC_HEADERS }
+      { headers: publicRequest ? PUBLIC_HEADERS : PRIVATE_HEADERS }
     );
   }
 

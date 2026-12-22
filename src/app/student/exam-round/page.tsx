@@ -24,7 +24,8 @@ export default async function ExamRoundPage() {
     .from("exam_rounds")
     .select("id", { count: "exact", head: true })
     .eq("user_id", student.userId)
-    .gte("created_at", dayStart.toISOString());
+    .gte("created_at", dayStart.toISOString())
+    .abortSignal(AbortSignal.timeout(5000));
 
   const remaining =
     plan.limits.examRoundsPerDay === null
