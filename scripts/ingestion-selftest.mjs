@@ -299,5 +299,78 @@ const figRow = [...store4.rows.values()][0];
 check("pipeline: سؤال بصورة بلا صورة يتحجز NEEDS_REVIEW ومبيتحلش",
   figureRun.needsReview === 1 && figRow.status === "needs_review" && !solveCalled);
 
+/* ---------------- drive config + service account ---------------- */
+const drive = await imp("src/lib/ingestion/drive.ts");
+const driveEnvNames = [
+  "GOOGLE_SERVICE_ACCOUNT_JSON", "GOOGLE_SERVICE_ACCOUNT_EMAIL",
+  "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY", "GOOGLE_OAUTH_CLIENT_ID",
+  "GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_OAUTH_REFRESH_TOKEN",
+  "GOOGLE_DRIVE_ACCESS_TOKEN", "GOOGLE_DRIVE_FOLDER_ID",
+];
+for (const n of driveEnvNames) delete process.env[n];
+
+const emptyReport = drive.driveConfigReport();
+check("drive: من غير مفاتيح = غير مهيأ والناقص مذكور بالاسم",
+  !emptyReport.configured && emptyReport.mode === "none" &&
+  emptyReport.missing.includes("GOOGLE_SERVICE_ACCOUNT_JSON") &&
+  /غير مهيأ/.test(emptyReport.summary));
+check("drive: تقرير الإعدادات عمره ما بيحتوي قيم أسرار",
+  emptyReport.items.every((i) => !("value" in i)));
+
+process.env.GOOGLE_OAUTH_CLIENT_ID = "cid";
+const partialReport = drive.driveConfigReport();
+check("drive: OAuth ناقص جزئيًا بيعرض باقي الناقص",
+  !partialReport.configured &&
+  partialReport.missing.includes("GOOGLE_OAUTH_REFRESH_TOKEN"));
+delete process.env.GOOGLE_OAUTH_CLIENT_ID;
+
+/* مفتاح RSA مولّد في الاختبار + fetch وهمي: JWT موقع صح وscope قراءة بس */
+const { generateKeyPairSync, createVerify } = await import("node:crypto");
+const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const pem = privateKey.export({ type: "pkcs8", format: "pem" });
+process.env.GOOGLE_SERVICE_ACCOUNT_JSON = JSON.stringify({
+  client_email: "nazemly-ingestion@example.iam.gserviceaccount.com",
+  private_key: pem,
+  token_uri: "https://oauth2.googleapis.com/token",
+});
+process.env.GOOGLE_DRIVE_FOLDER_ID = "folder123";
+const saReport = drive.driveConfigReport();
+check("drive: service account JSON = مهيأ بالطريقة الموصى بها",
+  saReport.configured && saReport.mode === "service_account" && saReport.folderIdSet);
+
+let capturedAssertion = null;
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, init) => {
+  capturedAssertion = new URLSearchParams(init.body).get("assertion");
+  return new Response(JSON.stringify({ access_token: "tok-test", expires_in: 3600 }), { status: 200 });
+};
+const tok = await drive.getDriveAccessToken();
+globalThis.fetch = realFetch;
+const [h, c, sig] = capturedAssertion.split(".");
+const claims = JSON.parse(Buffer.from(c, "base64url").toString("utf8"));
+check("drive: JWT الـservice account موقع RS256 وscope=drive.readonly بس",
+  tok === "tok-test" &&
+  claims.scope === "https://www.googleapis.com/auth/drive.readonly" &&
+  claims.iss === "nazemly-ingestion@example.iam.gserviceaccount.com" &&
+  createVerify("RSA-SHA256").update(`${h}.${c}`).verify(publicKey, Buffer.from(sig, "base64url")));
+
+/* base64 JSON وزوج EMAIL+KEY بيشتغلوا كمان */
+process.env.GOOGLE_SERVICE_ACCOUNT_JSON = Buffer.from(JSON.stringify({
+  client_email: "a@b.iam.gserviceaccount.com", private_key: pem,
+})).toString("base64");
+check("drive: GOOGLE_SERVICE_ACCOUNT_JSON يقبل base64",
+  drive.serviceAccountKey()?.clientEmail === "a@b.iam.gserviceaccount.com");
+delete process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL = "a@b.iam.gserviceaccount.com";
+process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY = pem.replace(/\n/g, "\\n");
+check("drive: زوج EMAIL+PRIVATE_KEY مع \\n حرفية بيتصلح",
+  drive.serviceAccountKey()?.privateKey.includes("BEGIN PRIVATE KEY") &&
+  drive.driveAuthMode() === "service_account");
+process.env.GOOGLE_SERVICE_ACCOUNT_JSON = "{مش json";
+let badJsonThrew = false;
+try { drive.serviceAccountKey(); } catch { badJsonThrew = true; }
+check("drive: JSON تالف = خطأ واضح مش فشل صامت", badJsonThrew);
+for (const n of driveEnvNames) delete process.env[n];
+
 console.log(`\n${passed} PASS, ${failed} FAIL`);
 process.exit(failed === 0 ? 0 : 1);

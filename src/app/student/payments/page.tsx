@@ -141,8 +141,10 @@ export default async function StudentPaymentsPage() {
       </div>
 
       <p className="mt-4 rounded-card border border-line bg-surface-muted px-4 py-3.5 text-caption leading-7 text-ink-soft">
-        الاشتراك للمنصة، مش للمدرس: بتفتح واتساب برسالة جاهزة، والمنصة بتفعّل حسابك بعد الاتفاق. مفيش
-        بوابة دفع على الموقع، ومفيش سحب تلقائي، ومفيش بيانات كارت.
+        الاشتراك للمنصة، مش للمدرس: سجّل طلب التفعيل من{" "}
+        <Link href="/student/billing" className="font-bold underline">صفحة اشتراكي</Link> وهيفتح واتساب
+        برسالة جاهزة فيها رقم الطلب، والمنصة بتفعّل حسابك بعد تأكيد الدفع. مفيش بوابة دفع على
+        الموقع، ومفيش سحب تلقائي، ومفيش بيانات كارت.
       </p>
 
       {/* الزر ده ثابت لكل طالب، مش جوه قايمة طلبات المدرس:

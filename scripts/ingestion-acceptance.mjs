@@ -156,7 +156,7 @@ if (apiRoute === null) {
     "POST أفعال التحكم",
     /export\s+async\s+function\s+POST/.test(apiRoute) ? "معالج POST موجود" : "لا معالج POST"
   );
-  for (const action of ["scan_now", "pause", "resume", "retry_failed"]) {
+  for (const action of ["scan_now", "pause", "resume", "retry_failed", "test_connection", "test_file", "enable", "disable"]) {
     const found = apiRoute.includes(action) || libText.includes(action);
     record(found ? PASS : BLOCKED, `فعل ${action}`, found ? "مذكور في الـ API أو مكتبة الاستيراد" : "غير مذكور في العقد المنفّذ");
   }
@@ -204,11 +204,14 @@ if (vercelRaw === null) {
   if (!ingestionCron) {
     record(BLOCKED, "جدولة Cron الاستيراد في vercel.json", "لا إدخال ingestion — الجدولة الساعية لسه مش مسجلة");
   } else {
-    const hourly = /^\d{1,2}\s+\*\s+\*\s+\*\s+\*$/.test((ingestionCron.schedule ?? "").trim());
+    // Hobby بيرفض الساعي: اليومي هو المشحون، والساعي مقبول لو الخطة اترقّت Pro.
+    const sched = (ingestionCron.schedule ?? "").trim();
+    const hourly = /^\d{1,2}\s+\*\s+\*\s+\*\s+\*$/.test(sched);
+    const daily = /^\d{1,2}\s+\d{1,2}\s+\*\s+\*\s+\*$/.test(sched);
     record(
-      hourly ? PASS : FAIL,
-      "جدولة كل ساعة في vercel.json",
-      `${ingestionCron.path} @ "${ingestionCron.schedule}"${hourly ? "" : " — ليست كل ساعة"}`
+      hourly || daily ? PASS : FAIL,
+      "جدولة Cron الاستيراد في vercel.json (يومي Hobby أو ساعي Pro)",
+      `${ingestionCron.path} @ "${sched}"${daily ? " — يومي (Hobby)" : hourly ? " — ساعي" : " — صيغة غير متوقعة"}`
     );
   }
 }
@@ -227,7 +230,7 @@ if (pageText === null) {
   for (const label of ["Scan Now", "Pause", "Resume", "Retry Failed", "View Logs", "View Extracted", "Review Pending"]) {
     record(pageAll.includes(label) ? PASS : FAIL, `زر ${label}`, pageAll.includes(label) ? "" : "غير موجود في الصفحة");
   }
-  for (const action of ["scan_now", "pause", "resume", "retry_failed"]) {
+  for (const action of ["scan_now", "pause", "resume", "retry_failed", "test_connection", "test_file", "enable", "disable"]) {
     record(pageAll.includes(action) ? PASS : FAIL, `الصفحة ترسل فعل ${action}`, "");
   }
   const blockedMessage = /محجوب/.test(pageAll) && /migration/i.test(pageAll);
@@ -253,6 +256,7 @@ record(
 const envExample = read("env.example") ?? "";
 for (const name of [
   "GOOGLE_DRIVE_FOLDER_ID",
+  "GOOGLE_SERVICE_ACCOUNT_JSON",
   "GOOGLE_OAUTH_CLIENT_ID",
   "GOOGLE_OAUTH_CLIENT_SECRET",
   "GOOGLE_OAUTH_REFRESH_TOKEN",
@@ -266,7 +270,7 @@ if (docs === null) {
 } else {
   record(PASS, "docs/ingestion.md موجود", "");
   for (const [label, pattern] of [
-    ["جدولة كل ساعة وCRON_SECRET", /CRON_SECRET/],
+    ["جدولة الـcron وCRON_SECRET", /CRON_SECRET/],
     ["إعداد Drive بقراءة فقط", /drive\.readonly|قراءة فقط/],
     ["تطبيق migration يدويًا بعد موافقة المالك", /migration/],
     ["بوابة الحقوق وNEEDS_REVIEW", /NEEDS_REVIEW/],
@@ -282,6 +286,21 @@ const driveText = read("src/lib/ingestion/drive.ts") ?? "";
 const rightsText = read("src/lib/ingestion/rights.ts") ?? "";
 const dedupText = read("src/lib/ingestion/dedup.ts") ?? "";
 const storeText = read("src/lib/ingestion/store.ts") ?? "";
+const ownerApiText = read("src/app/api/owner/ingestion/route.ts") ?? "";
+const processText = read("src/lib/ingestion/process.ts") ?? "";
+const setupDoc = read("docs/google-drive-setup-ar.md") ?? "";
+record(/driveConfigReport/.test(driveText) && /غير مهيأ/.test(driveText) ? PASS : FAIL,
+  "تقرير إعدادات Drive بالناقص بالاسم", "");
+record(/serviceAccountAccessToken/.test(driveText) && /drive\.readonly/.test(driveText) ? PASS : FAIL,
+  "دعم service account بـJWT وscope قراءة فقط", "");
+record(/testDriveConnection/.test(driveText) && /test_connection/.test(ownerApiText) ? PASS : FAIL,
+  "اختبار اتصال آمن (ميتاداتا بس)", "");
+record(/processSingleFileTest/.test(processText) && /dryRun/.test(processText) && /stagingBefore/.test(processText) ? PASS : FAIL,
+  "اختبار ملف رسمي واحد dry-run ثم staging بعدّ قبل/بعد", "");
+record(/مش هنفعّل قبل ضبط Drive/.test(ownerApiText) ? PASS : FAIL,
+  "حارس التفعيل: لا enable قبل مفاتيح Drive", "");
+record(setupDoc.includes("oauthplayground") && setupDoc.includes("Viewer") && setupDoc.includes("GOOGLE_SERVICE_ACCOUNT_JSON") ? PASS : FAIL,
+  "دليل إسلام الدقيق (docs/google-drive-setup-ar.md)", "");
 
 /* ================= حالات القبول الـ 15 ================= */
 
@@ -407,7 +426,7 @@ const cases = [
     env: "تشغيل فعلي على بيئة فيها Drive وقاعدة بيانات",
   },
   {
-    title: "Cron كل ساعة محمي بـ CRON_SECRET واللوحة تعرض الحالة والعدّادات والسجل",
+    title: "Cron محمي بـ CRON_SECRET واللوحة تعرض الحالة والعدّادات والسجل",
     local: {
       status:
         cronText.includes("CRON_SECRET") && pageText !== null ? PASS : BLOCKED,

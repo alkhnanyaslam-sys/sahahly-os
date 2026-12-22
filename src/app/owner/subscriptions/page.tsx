@@ -193,16 +193,15 @@ export default async function OwnerSubscriptionsPage({
       )}
 
       <article className="card space-y-2 p-5">
-        <h2 className="text-lg font-extrabold text-ink">حالة الفوترة في قاعدة البيانات</h2>
+        <h2 className="text-lg font-extrabold text-ink">الفوترة وتفعيل واتساب</h2>
         <p className="text-sm leading-6 text-ink-muted">
-          جدولا plans وsubscriptions في القاعدة فيهما حاليًا{" "}
+          قرار المنصة النهائي: مفيش بوابة دفع. كل التفعيلات عن طريق واتساب — الطلب بيتسجل في
+          النظام، والدفع اليدوي بيتسجل بس لما تأكد استلامه وتعتمد من{" "}
+          <Link href="/owner/billing" className="font-bold text-sky-700 hover:underline">صفحة الفوترة</Link>
+          ، وساعتها الباقة بتتفعّل فعليًا (billing_plans / billing_subscriptions / billing_invoices).
+          جدولا plans وsubscriptions القديمين فيهما{" "}
           <strong className="text-ink tabular-nums">{plansDb}</strong> و
-          <strong className="text-ink tabular-nums">{subsDb}</strong> صف على الترتيب — يعني مفيش فوترة
-          آلية شغالة: الباقات معرفة في الكود، والتحصيل بيتم بالاتفاق على واتساب، والتفعيل يدوي من هنا
-          (account_entitlements للمدرس وطالب السنتر، وstudent_profiles.plan لطالب المنصة).
-          عشان فوترة كاملة يلزم: بوابة دفع، وجدول اشتراكات يربط الحساب بالباقة وفترة الفوترة وحالة الدفع،
-          وwebhooks لتجديد/إلغاء الاستحقاق تلقائيًا، وفواتير وإيصالات. لحد ما ده يتبني، مفيش أرقام إيرادات
-          بتتعرض هنا لأنها مش موجودة فعليًا.
+          <strong className="text-ink tabular-nums">{subsDb}</strong> صف ولسه مش موصولين بالكود.
         </p>
       </article>
     </main>

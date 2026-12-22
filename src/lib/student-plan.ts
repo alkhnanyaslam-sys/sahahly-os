@@ -28,6 +28,33 @@ export async function studentPlanFor(userId: string): Promise<StudentPlanContext
     .abortSignal(AbortSignal.timeout(5000))
     .maybeSingle<{ plan: string | null }>();
 
-  const plan = normalizeStudentPlan(data?.plan ?? null);
+  let plan = normalizeStudentPlan(data?.plan ?? null);
+
+  // باقة مدفوعة جت من اشتراك فوترة وخلصت مدته: بترجع مجانية تلقائيًا.
+  // الباقة اللي المالك حطها يدويًا من غير اشتراك فوترة ما بتتلمسش.
+  // أي فشل قراءة = الباقة زي ما هي (فشل مفتوح، ما نقفلش طالب مدفوع بالغلط).
+  if (plan !== "free") {
+    try {
+      // eslint-disable-next-line
+      const { data: sub, error } = await (admin.from("billing_subscriptions") as any)
+        .select("plan_code, status, ends_at")
+        .eq("audience", "student")
+        .eq("subject_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .abortSignal(AbortSignal.timeout(5000))
+        .maybeSingle();
+      if (!error && sub && sub.plan_code === plan) {
+        const ended =
+          sub.status === "cancelled" ||
+          sub.status === "expired" ||
+          (sub.status === "active" && sub.ends_at && Date.parse(sub.ends_at) <= Date.now());
+        if (ended) plan = "free";
+      }
+    } catch {
+      // تجاهل: الباقة الحالية تفضل شغالة
+    }
+  }
+
   return { plan, label: STUDENT_PLAN_LABELS[plan], limits: studentLimitsFor(plan) };
 }

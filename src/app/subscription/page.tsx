@@ -27,7 +27,8 @@ export default async function SubscriptionPage() {
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">اشتراكك محتاج تجديد</h1>
         <p className="mt-3 text-sm leading-7 text-ink-soft">
           {state}. عشان تكمّل شغلك على المنصة — الطلاب، الحضور، التصحيح، المولّدات — جدّد الاشتراك.
-          الاشتراك بيتفق عليه على واتساب، ومفيش دفع على الموقع.
+          التفعيل عن طريق واتساب المنصة: سجّل طلب التفعيل من صفحة اشتراكك وهيفتح واتساب برسالة
+          جاهزة، ومفيش دفع على الموقع.
         </p>
         <div className="mt-6 divide-y divide-line border-y border-line text-right">
           {TEACHER_TIERS.map((tier) => (
@@ -50,6 +51,9 @@ export default async function SubscriptionPage() {
             أوراق تصحيح زيادة: {EXTRA_PAPERS.papers} ورقة بـ{EXTRA_PAPERS.price} جنيه.
           </p>
         </div>
+        <Link href="/dashboard/billing" className="btn btn-primary mt-6 w-full px-6 py-3 sm:w-auto">
+          سجّل طلب التفعيل من حسابك
+        </Link>
         <a
           href={href}
           target="_blank"

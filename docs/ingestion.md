@@ -1,14 +1,16 @@
 # AI Question Ingestion — تشغيل استيراد الأسئلة من Google Drive
 
-نظام يراقب مجلد Google Drive كل ساعة، يكتشف الملفات الجديدة أو المعدّلة،
+نظام يراقب مجلد Google Drive يوميًا (04:00 UTC على Hobby؛ ساعي يتطلب Pro)، يكتشف الملفات الجديدة أو المعدّلة،
 يستخرج الأسئلة وإجاباتها بالذكاء الاصطناعي، يكشف المكرر، وينشر القابل للخدمة
 فقط في بنك الأسئلة. اللوحة في بوابة المالك: `/owner/ingestion`
 («استيراد الأسئلة AI» في التنقّل)، والبيانات والأفعال عبر
 `GET/POST /api/owner/ingestion`، والفحص الدوري عبر `GET /api/cron/ingestion`.
 
-> **حالة الإطلاق:** الـ migration (`db/migrations/2026-12-22-ingestion.sql`)
-> مقترحة وغير مطبّقة على الإنتاج. لحد ما تتطبّق بموافقة المالك، اللوحة بتعرض
-> رسالة «محجوب بغياب migration» بدل أي أرقام، ومفيش فحص أو استخراج بيحصل.
+> **حالة الإطلاق (22 ديسمبر 2026):** الكود والكرون اليومي منشورين والنظام
+> مقفول (`enabled=false`) لحد ضبط مفاتيح Drive واختبار ملف رسمي صغير.
+> خطوات المالك الدقيقة بالمصري في `docs/google-drive-setup-ar.md`
+> (service account موصى به، أو OAuth). لوحة المالك بتعرض تقرير إعدادات
+> بالناقص بالاسم حتى لو الجداول لسه مش مطبقة.
 
 ## المكوّنات والعقود
 
@@ -19,8 +21,8 @@
 | بوابة الحقوق | `src/lib/ingestion/rights.ts` |
 | عميل Drive | `src/lib/ingestion/drive.ts` (قراءة فقط) |
 | لوحة المالك | `src/app/owner/ingestion/` — محروسة بـ `requireSuperAdmin` زي باقي بوابة المالك |
-| أفعال اللوحة | `POST /api/owner/ingestion` مع `{ "action": "scan_now" \| "pause" \| "resume" \| "retry_failed" }` |
-| الجدولة | `GET /api/cron/ingestion` كل ساعة من Vercel Cron |
+| أفعال اللوحة | `POST /api/owner/ingestion` مع `{ "action": "scan_now" \| "pause" \| "resume" \| "retry_failed" \| "enable" \| "disable" \| "test_connection" \| "test_file" }` (`test_file` مع `dryRun` افتراضيًا true) |
+| الجدولة | `GET /api/cron/ingestion` يوميًا 04:00 UTC من Vercel Cron (Hobby) |
 
 ## 1) تطبيق الـ migration (يدوي، بعد موافقة المالك)
 
@@ -39,14 +41,16 @@
 
 المطلوب حساب يقدر يقرأ مجلد الأسئلة، من غير أي صلاحية كتابة أو حذف:
 
-- **الطريقة الأساسية — OAuth refresh token:** أنشئ OAuth client في Google Cloud
-  Console، فعّل Drive API، وخد refresh token للحساب المالك/المشارك في المجلد
-  بالـ scope الوحيد `https://www.googleapis.com/auth/drive.readonly`.
-  الكود بيجدّد الـ access token تلقائيًا من الـ refresh token.
-- **بديل service account:** لو اتنفّذ لاحقًا، شارك المجلد مع بريد الـ service
-  account بصلاحية **Viewer** فقط، وخزّن المفتاح في متغيرات بيئة السيرفر فقط.
-  (الكود الحالي بيقرأ متغيرات OAuth تحت؛ لا تضيف مسار service account من غير
-  تعديل كود ومراجعة.)
+- **الطريقة الموصى بها — service account (منفّذة):**
+  `GOOGLE_SERVICE_ACCOUNT_JSON` (محتوى ملف المفتاح أو base64) أو الزوج
+  EMAIL+PRIVATE_KEY، وشارك المجلد مع بريد الـservice account بصلاحية
+  **Viewer** فقط. الكود بيوقّع JWT وبياخد access token بـscope
+  `drive.readonly` بس — مفيش refresh token بينتهي.
+- **بديل OAuth refresh token:** OAuth client + refresh token بالـscope نفسه،
+  والكود بيجدّد الـaccess token تلقائيًا. تطبيق في وضع Testing الـrefresh
+  token بتاعه بينتهي بعد ٧ أيام — لازم Publish.
+- الخطوات الدقيقة للمالك (Google Cloud، redirect URI، Vercel، ترتيب
+  الاختبار): `docs/google-drive-setup-ar.md`.
 - **مشاركة المجلد:** شارك مجلد الأسئلة مع الحساب المستخدم بصلاحية قراءة
   (Viewer). ما تشاركش بصلاحية Editor — النظام ما بيحتاجش يكتب أو يحذف،
   وأي صلاحية زيادة مخاطرة على أصول الأسئلة.
@@ -60,7 +64,9 @@
 |---|---|
 | `GOOGLE_DRIVE_FOLDER_ID` | معرّف مجلد الأسئلة المراقب |
 | `GOOGLE_DRIVE_SHARED_DRIVE_ID` | اختياري: لو المجلد داخل Shared Drive |
-| `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` | OAuth client |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | مفتاح service account (الموصى به) |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL` / `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | بديل عن JSON |
+| `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` | OAuth client (بديل) |
 | `GOOGLE_OAUTH_REFRESH_TOKEN` | refresh token بصلاحية `drive.readonly` |
 | `GOOGLE_DRIVE_ACCESS_TOKEN` | تجربة محلية قصيرة العمر فقط |
 | `INGESTION_LICENSED_SOURCES` | مصادر مرخّصة موثّقة إضافية (قائمة مفصولة بفواصل) لبوابة الحقوق |
@@ -68,7 +74,7 @@
 | `GEMINI_API_KEY` | موجود أصلًا في المشروع لاستخراج/حل الأسئلة |
 
 بعد ضبط المتغيرات في Vercel لازم إعادة نشر (redeploy) عشان تسري، وبعدها
-اتأكد من اللوحة إن «اتصال Google Drive» بقى «متصل».
+اتأكد من كارت «إعداد Google Drive» في اللوحة إنه «مهيأ»، ثم «اختبار الاتصال (آمن)» ثم Scan Now ثم اختبار ملف رسمي صغير dry-run ثم إدخال staging، وآخر حاجة التفعيل.
 
 ## 3) الجدولة كل ساعة (Vercel Cron + CRON_SECRET)
 
@@ -93,7 +99,10 @@
 
 ## 4) التشغيل اليومي من اللوحة
 
-- **Scan Now:** فحص فوري للمجلد من غير انتظار الساعة.
+- **اختبار الاتصال (آمن):** ميتاداتا المجلد وأول ٥ أسماء ملفات، من غير تنزيل أو كتابة.
+- **اختبار ملف رسمي صغير:** dry-run (استخراج/تحقق/تكرار من غير كتابة) ثم
+  إدخال staging بعدّ قبل/بعد ومنع تكرار — للرسمي/الداخلي/المرخّص بس.
+- **Scan Now:** فحص فوري للمجلد من غير انتظار الـcron.
 - **Pause / Resume:** إيقاف مؤقت للمراقبة والمعالجة واستئنافها؛ الإيقاف
   ما بيمسحش حالة ولا مهام، والاستئناف بيكمل من نفس النقطة.
 - **Retry Failed:** إعادة جدولة الملفات/المهام الفاشلة بس.
@@ -164,8 +173,8 @@
 ## 8) متطلبات متبقية قبل الإطلاق الرسمي
 
 1. موافقة المالك وتطبيق الـ migration يدويًا على الإنتاج (قسم 1).
-2. ضبط متغيرات Drive و`CRON_SECRET` في Vercel وإعادة النشر، والتأكد إن
-   خطة Vercel تسمح بـ Cron كل ساعة وإن إدخال `vercel.json` موجود فعلًا.
+2. ضبط متغيرات Drive في Vercel وإعادة النشر (`CRON_SECRET` مضبوط أصلًا)،
+   واختبار الاتصال + ملف رسمي صغير قبل التفعيل.
 3. مشاركة مجلد الأسئلة بصلاحية قراءة فقط مع حساب OAuth، وتجربة Scan Now
    على مجلد تجريبي صغير قبل المجلد الكامل.
 4. شاشة/مسار مراجعة لكل سؤال معلّق (قبول/رفض/تصنيف حقوق) — اللوحة

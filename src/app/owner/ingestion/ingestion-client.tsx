@@ -73,8 +73,19 @@ type Stats = {
   needsReview: number | null;
 };
 
+type ConfigItem = { name: string; present: boolean; required: boolean; hint: string };
+type ConfigReport = {
+  configured: boolean;
+  mode: string;
+  summary: string;
+  missing: string[];
+  items: ConfigItem[];
+};
+
 type Snapshot = {
   driveConnected: boolean | null;
+  enabled: boolean | null;
+  config: ConfigReport | null;
   driveDetail: string | null;
   paused: boolean | null;
   lastScanAt: string | null;
@@ -91,7 +102,16 @@ type LoadState =
   | { kind: "blocked"; message: string }
   | { kind: "error"; message: string };
 
-type ActionName = "scan_now" | "pause" | "resume" | "retry_failed";
+type ActionName =
+  | "scan_now"
+  | "pause"
+  | "resume"
+  | "retry_failed"
+  | "enable"
+  | "disable"
+  | "test_connection"
+  | "test_file_dry"
+  | "test_file_apply";
 type ViewFilter = "all" | "extracted" | "review";
 
 /* ---------- تطبيع رد الـ API ---------- */
@@ -205,6 +225,26 @@ function deriveStatsFromFiles(files: IngestionFile[]): Stats {
   };
 }
 
+function normalizeConfig(payload: Rec): ConfigReport | null {
+  const c = asRec(payload.config);
+  if (!Array.isArray(c.items)) return null;
+  return {
+    configured: c.configured === true,
+    mode: typeof c.mode === "string" ? c.mode : "none",
+    summary: typeof c.summary === "string" ? c.summary : "",
+    missing: Array.isArray(c.missing) ? c.missing.filter((x): x is string => typeof x === "string") : [],
+    items: (c.items as unknown[]).map((raw) => {
+      const r = asRec(raw);
+      return {
+        name: String(r.name ?? ""),
+        present: r.present === true,
+        required: r.required === true,
+        hint: String(r.hint ?? ""),
+      };
+    }),
+  };
+}
+
 function normalizeSnapshot(payload: Rec): Snapshot {
   const root = asRec(payload.data ?? payload);
   const status = asRec(root.status);
@@ -268,6 +308,8 @@ function normalizeSnapshot(payload: Rec): Snapshot {
       "status",
     ]),
     driveDetail: pickStr([drive, root], ["drive_folder_name", "folder_name", "drive_account", "account_email", "folder_id", "drive_folder_id"]),
+    enabled,
+    config: normalizeConfig(root),
     paused,
     lastScanAt: pickStr(stateSources, ["last_scan_at", "lastScanAt", "last_run_at", "last_checked_at", "last_scan"]),
     nextScanAt: pickStr(stateSources, ["next_scan_at", "nextScanAt", "next_run_at", "next_check_at", "next_scan"]),
@@ -390,6 +432,7 @@ export function IngestionClient() {
   const [viewFilter, setViewFilter] = useState<ViewFilter>("all");
   const [errorsOnly, setErrorsOnly] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [configReport, setConfigReport] = useState<ConfigReport | null>(null);
   const filesRef = useRef<HTMLElement | null>(null);
   const logsRef = useRef<HTMLElement | null>(null);
 
@@ -398,6 +441,8 @@ export function IngestionClient() {
     try {
       const response = await fetch(API_PATH, { cache: "no-store" });
       const payload = (await response.json().catch(() => ({}))) as Rec;
+      const cfg = normalizeConfig(payload);
+      if (cfg) setConfigReport(cfg);
       const serverMessage =
         pickStr([payload, asRec(payload.error)], ["error", "message", "detail"]) ?? "";
       const blockedFlag =
@@ -448,9 +493,17 @@ export function IngestionClient() {
       const response = await fetch(API_PATH, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify(
+          action === "test_file_dry"
+            ? { action: "test_file", dryRun: true }
+            : action === "test_file_apply"
+              ? { action: "test_file", dryRun: false }
+              : { action }
+        ),
       });
       const payload = (await response.json().catch(() => ({}))) as Rec;
+      const cfg = normalizeConfig(payload);
+      if (cfg) setConfigReport(cfg);
       const serverMessage = pickStr([payload, asRec(payload.error)], ["message", "error", "detail"]);
       if (!response.ok || payload.ok === false) {
         if (looksLikeMissingMigration(response.status, serverMessage ?? "")) {
@@ -467,8 +520,22 @@ export function IngestionClient() {
         pause: "اتوقفت المراقبة والمعالجة.",
         resume: "استؤنفت المراقبة والمعالجة.",
         retry_failed: "اتعادت جدولة الملفات الفاشلة.",
+        enable: "اتفعّل نظام الاستيراد.",
+        disable: "اتقفل نظام الاستيراد.",
+        test_connection: "اختبار الاتصال خلص.",
+        test_file_dry: "اختبار الملف (dry-run) خلص من غير كتابة.",
+        test_file_apply: "اختبار الملف دخل staging.",
       };
-      setActionMessage(serverMessage ?? labels[action]);
+      const test = asRec(payload.test);
+      const testMessage =
+        typeof test.message === "string"
+          ? `${test.message}${Array.isArray(test.sampleFiles) && test.sampleFiles.length ? ` أول ملفات: ${(test.sampleFiles as string[]).join("، ")}` : ""}`
+          : typeof test.fileName === "string"
+            ? `الملف «${test.fileName}» (${test.rightsStatus}): ${test.state} — ${test.dryRun ? "كان هيدخل" : "دخل"} ${test.wouldStore} سؤال staging، مكرر ${test.duplicates}، مراجعة ${test.needsReview}، عدّ staging قبل ${test.stagingBefore ?? "؟"} بعد ${test.stagingAfter ?? "؟"}.`
+            : null;
+      const cfg2 = normalizeConfig(payload);
+      if (cfg2) setConfigReport(cfg2);
+      setActionMessage(testMessage ?? serverMessage ?? labels[action]);
       await load(true);
     } catch {
       setActionError("مقدرناش نوصل للسيرفر لتنفيذ الفعل. جرّب تاني.");
@@ -517,7 +584,7 @@ export function IngestionClient() {
             AI Question Ingestion
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-muted">
-            استيراد الأسئلة بالذكاء الاصطناعي: فحص مجلد Drive كل ساعة، استخراج الأسئلة
+            استيراد الأسئلة بالذكاء الاصطناعي: فحص مجلد Drive يوميًا (04:00 UTC على خطة Hobby)، استخراج الأسئلة
             وإجاباتها، كشف المكرر، وحجز أي مصدر تجاري غير موثّق الحقوق في NEEDS_REVIEW
             بدل خدمته للطلاب.
           </p>
@@ -576,6 +643,41 @@ export function IngestionClient() {
         </div>
       ) : null}
 
+
+      {/* تقرير إعدادات Drive: الناقص بالاسم، من غير أي قيم سرية */}
+      {configReport ? (
+        <section aria-label="إعدادات Google Drive" className="card p-5">
+          <p className="flex items-center gap-2 font-extrabold">
+            {configReport.configured ? (
+              <CheckCircle2 size={18} aria-hidden="true" className="text-success-700" />
+            ) : (
+              <CloudOff size={18} aria-hidden="true" className="text-danger-700" />
+            )}
+            إعداد Google Drive — {configReport.configured ? "مهيأ" : "غير مهيأ"}
+          </p>
+          <p className="mt-1 text-sm leading-6 text-ink-muted">{configReport.summary}</p>
+          <ul className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
+            {configReport.items.map((item) => (
+              <li key={item.name} className="flex items-start gap-2">
+                <span aria-hidden="true">{item.present ? "✓" : "✗"}</span>
+                <span>
+                  <code dir="ltr" className="font-bold">{item.name}</code>
+                  <span className="text-ink-muted">
+                    {" "}— {item.present ? "مضبوط" : item.required ? "ناقص (مطلوب)" : "مش مضبوط (اختياري/بديل)"}. {item.hint}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs leading-5 text-ink-muted">
+            الخطوات الدقيقة بالمصري في <code dir="ltr">docs/google-drive-setup-ar.md</code> — الأسرار
+            بتتحط في Vercel Environment Variables بس، وممنوع لصقها في الشات. بعد ضبطها: Redeploy،
+            ثم «اختبار الاتصال»، ثم Scan Now، ثم اختبار ملف رسمي صغير dry-run، وبعده إدخال staging،
+            وآخر حاجة التفعيل.
+          </p>
+        </section>
+      ) : null}
+
       {/* أزرار التحكم */}
       <section aria-label="أفعال الاستيراد" className="card p-5">
         <div className="flex flex-wrap items-center gap-2.5">
@@ -630,6 +732,72 @@ export function IngestionClient() {
               <RotateCcw size={16} aria-hidden="true" />
             )}
             Retry Failed · إعادة الفاشلة
+          </button>
+
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={() => void runAction("test_connection")}
+            className={actionButtonClass}
+          >
+            {busyAction === "test_connection" ? (
+              <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+            ) : (
+              <Cloud size={16} aria-hidden="true" />
+            )}
+            اختبار الاتصال (آمن)
+          </button>
+          <button
+            type="button"
+            disabled={actionsDisabled}
+            onClick={() => void runAction("test_file_dry")}
+            className={actionButtonClass}
+          >
+            {busyAction === "test_file_dry" ? (
+              <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+            ) : (
+              <FileSearch size={16} aria-hidden="true" />
+            )}
+            اختبار ملف رسمي صغير · dry-run
+          </button>
+          <button
+            type="button"
+            disabled={actionsDisabled}
+            onClick={() => {
+              if (window.confirm("هيدخل أسئلة الملف التجريبي الرسمي في staging بس (مش بنك الأسئلة)، مع منع التكرار بالبصمة. أكمل؟")) {
+                void runAction("test_file_apply");
+              }
+            }}
+            className={actionButtonClass}
+          >
+            {busyAction === "test_file_apply" ? (
+              <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+            ) : (
+              <CheckCircle2 size={16} aria-hidden="true" />
+            )}
+            إدخال الملف التجريبي staging
+          </button>
+          <button
+            type="button"
+            disabled={actionsDisabled || snapshot?.enabled === true}
+            onClick={() => {
+              if (window.confirm("تفعيل الاستيراد التلقائي؟ اعمل ده بس بعد نجاح اختبار الاتصال واختبار ملف رسمي صغير.")) {
+                void runAction("enable");
+              }
+            }}
+            className={actionButtonClass}
+          >
+            <PlayCircle size={16} aria-hidden="true" />
+            تفعيل النظام
+          </button>
+          <button
+            type="button"
+            disabled={actionsDisabled || snapshot?.enabled === false}
+            onClick={() => void runAction("disable")}
+            className={actionButtonClass}
+          >
+            <PauseCircle size={16} aria-hidden="true" />
+            قفل النظام
           </button>
           <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
           <button
@@ -709,7 +877,7 @@ export function IngestionClient() {
               <p className="mt-3 text-xl font-extrabold tabular-nums text-ink">
                 {snapshot.paused === null ? "غير متاح من الـ API" : snapshot.paused ? "متوقفة مؤقتًا" : "شغالة"}
               </p>
-              <p className="mt-1 text-xs text-ink-muted">فحص تلقائي كل ساعة عبر Vercel Cron</p>
+              <p className="mt-1 text-xs text-ink-muted">فحص تلقائي يومي 04:00 UTC عبر Vercel Cron (Hobby)</p>
             </article>
             <article className="card p-5">
               <p className="text-sm font-bold text-ink-muted">آخر فحص</p>
@@ -725,10 +893,10 @@ export function IngestionClient() {
                   ? "متوقف لحد الاستئناف"
                   : snapshot.nextScanAt
                     ? formatDateTimeAr(snapshot.nextScanAt)
-                    : "على رأس الساعة القادمة"}
+                    : "مع تشغيل الـcron اليومي القادم"}
               </p>
               <p className="mt-1 text-xs text-ink-muted">
-                {snapshot.nextScanAt ? "بتوقيت القاهرة" : "حسب جدولة كل ساعة — الـ API ما رجّعش وقتًا محددًا"}
+                {snapshot.nextScanAt ? "بتوقيت القاهرة" : "حسب جدولة الـcron اليومية — الـ API ما رجّعش وقتًا محددًا"}
               </p>
             </article>
           </section>
@@ -741,7 +909,7 @@ export function IngestionClient() {
               <CounterCard label="قيد المعالجة" value={snapshot.stats.inProgress} detail="شغالة دلوقتي" />
               <CounterCard label="ملفات فاشلة" value={snapshot.stats.failed} detail="تتعاد بـ Retry Failed" />
               <CounterCard label="أسئلة مستخرجة" value={snapshot.stats.extracted} detail="قبل كشف التكرار" />
-              <CounterCard label="أسئلة جديدة" value={snapshot.stats.inserted} detail="دخلت بنك الأسئلة" />
+              <CounterCard label="أسئلة جديدة" value={snapshot.stats.inserted} detail="دخلت staging (مش البنك مباشرة)" />
               <CounterCard label="أسئلة مكررة" value={snapshot.stats.duplicates} detail="اتكشفت وما دخلتش تاني" />
               <CounterCard label="إجابات من المصدر" value={snapshot.stats.sourceAnswers} detail="مطبوعة في المصدر نفسه" />
               <CounterCard label="إجابات AI" value={snapshot.stats.aiAnswers} detail="مولّدة وموسومة كإجابة AI" />

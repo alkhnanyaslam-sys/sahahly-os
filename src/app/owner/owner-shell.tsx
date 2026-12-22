@@ -77,6 +77,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "الأعمال",
     items: [
+      { href: "/owner/billing", label: "الفوترة وتفعيل واتساب", icon: CreditCard, scope: "payments.manage" },
       { href: "/owner/subscriptions", label: "الاشتراكات والخطط", icon: CreditCard, scope: "subscriptions.manage" },
       { href: "/owner/payments", label: "المدفوعات", icon: Wallet, scope: "payments.view" },
       { href: "/owner/accounts", label: "الحسابات والتفعيل", icon: UserCheck, scope: "users.manage" },

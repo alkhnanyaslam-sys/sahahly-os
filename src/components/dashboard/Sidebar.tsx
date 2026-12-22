@@ -89,6 +89,13 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     section: "الطلاب",
   },
   {
+    href: "/dashboard/billing",
+    label: "اشتراكي والتفعيل",
+    icon: Wallet,
+    permission: "billing.manage",
+    section: "الحساب",
+  },
+  {
     href: "/dashboard/settings",
     label: "الإعدادات",
     icon: Settings,
