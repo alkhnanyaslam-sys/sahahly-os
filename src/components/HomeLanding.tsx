@@ -252,7 +252,8 @@ export default function HomeLanding({
                   العلامة كبيرة، وتحتها سطر بيقول المنصة بتعمل إيه، والارتفاع
                   اتقصّ عشان المساحة تبان مقصودة مش فاضلة. */}
               <Image
-                src="https://txendrbonbhrmakopbfc.supabase.co/storage/v1/object/public/site-assets/illustrations/hero-classroom.webp"
+                src="/illustrations/hero-classroom.svg"
+                unoptimized
                 alt="مدرّسة مصرية بتساعد طلاب تالتة ثانوي في سنتر تعليمي"
                 width={1200}
                 height={750}
@@ -279,7 +280,8 @@ export default function HomeLanding({
           </p>
           <div className="mx-auto mt-8 grid max-w-4xl items-center gap-6 sm:grid-cols-2">
             <Image
-              src="https://txendrbonbhrmakopbfc.supabase.co/storage/v1/object/public/site-assets/illustrations/student-study.webp"
+              src="/illustrations/student-study.svg"
+              unoptimized
               alt="طالب تالتة ثانوي بيذاكر مواد علمية وأدبية ولغات من بنك الأسئلة"
               width={1200}
               height={570}
@@ -373,14 +375,14 @@ export default function HomeLanding({
 
           <div className="mt-10 grid gap-5 sm:grid-cols-2">
             <figure className="card card-hover overflow-hidden">
-              <Image src="https://txendrbonbhrmakopbfc.supabase.co/storage/v1/object/public/site-assets/illustrations/grading.webp" alt="تصحيح أوراق امتحانات الطلاب ومتابعة الدرجات على تابلت" width={1200} height={570} loading="lazy" sizes="(min-width: 640px) 560px, 100vw" className="aspect-[2/1] w-full object-cover" />
+              <Image src="/illustrations/grading.svg" alt="تصحيح أوراق امتحانات الطلاب ومتابعة الدرجات على تابلت" width={1200} height={570} loading="lazy" sizes="(min-width: 640px) 560px, 100vw" className="aspect-[2/1] w-full object-cover" unoptimized />
               <figcaption className="p-5">
                 <h3 className="text-[0.95rem] font-bold text-ink">تصحيح سؤال بسؤال، واعتمادك هو النهائي</h3>
                 <p className="mt-1 text-caption leading-7 text-ink-soft">النظام يصحح ويعلّم على الورقة، وانت تراجع وتعتمد قبل ما الدرجة توصل للطالب وولي الأمر.</p>
               </figcaption>
             </figure>
             <figure className="card card-hover overflow-hidden">
-              <Image src="https://txendrbonbhrmakopbfc.supabase.co/storage/v1/object/public/site-assets/illustrations/attendance-qr.webp" alt="طالب بيسجل حضوره بكود QR عند استقبال السنتر" width={1200} height={570} loading="lazy" sizes="(min-width: 640px) 560px, 100vw" className="aspect-[2/1] w-full object-cover" />
+              <Image src="/illustrations/attendance-qr.svg" alt="طالب بيسجل حضوره بكود QR عند استقبال السنتر" width={1200} height={570} loading="lazy" sizes="(min-width: 640px) 560px, 100vw" className="aspect-[2/1] w-full object-cover" unoptimized />
               <figcaption className="p-5">
                 <h3 className="text-[0.95rem] font-bold text-ink">حضور بالكود واشتراك الشهر في نفس اللحظة</h3>
                 <p className="mt-1 text-caption leading-7 text-ink-soft">مسحة واحدة على الباب تسجل الحضور وتظهر حالة الاشتراك قدام الاستقبال فورًا.</p>

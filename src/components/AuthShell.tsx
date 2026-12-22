@@ -86,7 +86,8 @@ export default function AuthShell({
           </div>
 
           <Image
-            src={audience === "student" ? "https://txendrbonbhrmakopbfc.supabase.co/storage/v1/object/public/site-assets/illustrations/student-study.webp" : "https://txendrbonbhrmakopbfc.supabase.co/storage/v1/object/public/site-assets/illustrations/hero-classroom.webp"}
+            src={audience === "student" ? "/illustrations/student-study.svg" : "/illustrations/hero-classroom.svg"}
+            unoptimized
             alt={audience === "student" ? "طالب بيذاكر من منصة نظملي" : "مدرّسة مع طلابها في سنتر تعليمي"}
             width={1200}
             height={audience === "student" ? 570 : 750}
