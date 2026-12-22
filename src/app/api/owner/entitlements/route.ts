@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { nextEndsAt, type EntitlementAction, type EntitlementKind } from "@/lib/entitlements";
+import { auditOwnerAction } from "@/lib/owner-center";
 
 export const runtime = "nodejs";
 
@@ -86,6 +87,12 @@ export async function POST(request: NextRequest) {
       ? await table.update(payload).eq("id", existing.id)
       : await table.insert(payload);
     if (error) return fail("مقدرناش نحفظ التغيير. جرّب تاني.", 500);
+    await auditOwnerAction({
+      action: `entitlement.${action}`,
+      entityType: kind,
+      entityId: subject_id,
+      details: { full_access: payload.full_access },
+    });
     return NextResponse.json(
       { ok: true, kind, subject_id, full_access: payload.full_access },
       { headers: HEADERS }
@@ -111,6 +118,13 @@ export async function POST(request: NextRequest) {
     : await table.insert({ ...payload, created_at: now });
 
   if (error) return fail("مقدرناش نسجّل التفعيل. جرّب تاني.", 500);
+
+  await auditOwnerAction({
+    action: `entitlement.${action}`,
+    entityType: kind,
+    entityId: subject_id,
+    details: { status, ends_at: endsAt },
+  });
 
   // للمدرس بنحدّث الحالة اللي القفل الحالي بيقراها، من غير ما نغيّر منطق القفل.
   if (kind === "teacher") {

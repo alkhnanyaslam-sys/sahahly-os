@@ -1,120 +1,467 @@
 import type { Metadata } from "next";
-import { Activity, FileCheck2, Users, GraduationCap } from "lucide-react";
+import Link from "next/link";
+import { Bell, FileUp, ListChecks, Plus, Users } from "lucide-react";
 import { requireSuperAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
-import { formatDateAr, formatNumber } from "@/lib/utils";
-import { TeacherTable } from "./teacher-table";
+import { deltaPercent, ownerTimeout } from "@/lib/owner-center";
+import { EmptyState, PageHead, Stat, Tone } from "@/components/owner/ui";
+import { formatDateAr, formatDateTimeAr, formatNumber } from "@/lib/utils";
+import {
+  autoGrain,
+  bankSubjectsCache,
+  bucketize,
+  countRows,
+  fetchTimestamps,
+  ownerRange,
+  printableCache,
+  table,
+  RANGE_OPTIONS,
+} from "./_data";
+import { CHART_COLORS, DistributionChart, TimeSeriesChart } from "./_charts";
 
-export const metadata: Metadata = {
-  title: "نظرة عامة",
-};
-
+export const metadata: Metadata = { title: "نظرة عامة" };
 export const dynamic = "force-dynamic";
 
-function MetricCard({
-  label,
-  value,
-  detail,
-  icon: Icon,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-  icon: typeof Users;
-}) {
-  return (
-    <article className="rounded-2xl border border-owner-line bg-white p-5 shadow-owner-card">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-bold text-owner-muted">{label}</p>
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-owner-ink">{value}</p>
-          <p className="mt-1.5 text-xs text-owner-muted">{detail}</p>
-        </div>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-owner-brand-tint text-owner-brand">
-          <Icon size={21} aria-hidden="true" />
-        </span>
-      </div>
-    </article>
-  );
+/**
+ * الرئيسية التنفيذية: مؤشرات حقيقية بعدّادات head وكاشات ملخص فقط —
+ * مفيش مسح question_bank ولا أرقام تقديرية. فلترة الفترة بتغيّر
+ * عدّادات «في الفترة» والمقارنة والرسوم للكيانات المؤرخة فعلًا.
+ */
+
+type AuditRow = {
+  id: string;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  outcome?: string | null;
+  created_at: string;
+};
+
+async function recentAudit(admin: ReturnType<typeof createAdminClient>): Promise<AuditRow[]> {
+  const withOutcome = await table(admin, "admin_audit_log")
+    .select("id, action, entity_type, entity_id, outcome, created_at")
+    .order("created_at", { ascending: false })
+    .limit(8)
+    .abortSignal(ownerTimeout());
+  if (!withOutcome.error && withOutcome.data) return withOutcome.data as AuditRow[];
+  // بيئة لسه ما طبّقتش عمود outcome (migration 003): ارجع للأعمدة الأساسية.
+  const basic = await table(admin, "admin_audit_log")
+    .select("id, action, entity_type, entity_id, created_at")
+    .order("created_at", { ascending: false })
+    .limit(8)
+    .abortSignal(ownerTimeout());
+  return (basic.data ?? []) as AuditRow[];
 }
 
-export default async function OwnerDashboardPage() {
+export default async function OwnerDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await requireSuperAdmin();
+  const params = await searchParams;
+  const range = ownerRange(params);
   const admin = createAdminClient();
+  const fromIso = range.from.toISOString();
+  const toIso = range.to.toISOString();
+  const prevFromIso = range.prevFrom.toISOString();
+  const prevToIso = range.prevTo.toISOString();
+  const nowIso = new Date().toISOString();
 
-  const [teachersCount, studentsCount, submissionsCount, teachersResult] = await Promise.all([
-    admin.from("teachers").select("id", { count: "exact", head: true }),
-    admin.from("students").select("id", { count: "exact", head: true }),
-    admin.from("submissions").select("id", { count: "exact", head: true }),
-    admin
-      .from("teachers")
-      .select("id, name, subject, phone, subscription_status, created_at")
+  // عدّاد إجمالي + فترة + فترة سابقة لجدول مؤرخ (head:true فقط).
+  const dated = (tableName: string, idColumn = "id") => [
+    countRows(table(admin, tableName).select(idColumn, { count: "exact", head: true })),
+    countRows(
+      table(admin, tableName)
+        .select(idColumn, { count: "exact", head: true })
+        .gte("created_at", fromIso)
+        .lt("created_at", toIso)
+    ),
+    countRows(
+      table(admin, tableName)
+        .select(idColumn, { count: "exact", head: true })
+        .gte("created_at", prevFromIso)
+        .lt("created_at", prevToIso)
+    ),
+  ] as const;
+
+  const [
+    teachersTotal, teachersPeriod, teachersPrev,
+    platformTotal, platformPeriod, platformPrev,
+    centerTotal, centerPeriod, centerPrev,
+    quizTotal, quizSubmittedTotal, quizSubmittedPeriod, quizSubmittedPrev,
+    sourceBooks, libraryBooks,
+    activeEntitlements, pendingJobs,
+    subjectsCache, printable,
+    teacherStamps, profileStamps, quizStamps,
+    auditRows, latestTeachers, latestProfiles, latestQuizzes,
+  ] = await Promise.all([
+    ...dated("teachers"),
+    ...dated("student_profiles", "user_id"),
+    ...dated("students"),
+    countRows(table(admin, "quiz_sessions").select("id", { count: "exact", head: true })),
+    countRows(
+      table(admin, "quiz_sessions").select("id", { count: "exact", head: true }).eq("status", "submitted")
+    ),
+    countRows(
+      table(admin, "quiz_sessions")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "submitted")
+        .gte("finished_at", fromIso)
+        .lt("finished_at", toIso)
+    ),
+    countRows(
+      table(admin, "quiz_sessions")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "submitted")
+        .gte("finished_at", prevFromIso)
+        .lt("finished_at", prevToIso)
+    ),
+    countRows(table(admin, "source_books").select("id", { count: "exact", head: true })),
+    countRows(table(admin, "library_books").select("id", { count: "exact", head: true })),
+    countRows(
+      table(admin, "account_entitlements")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "active")
+        .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
+    ),
+    countRows(
+      table(admin, "ingestion_jobs")
+        .select("id", { count: "exact", head: true })
+        .in("status", ["QUEUED", "PROCESSING"])
+    ),
+    bankSubjectsCache(admin),
+    printableCache(admin),
+    fetchTimestamps(admin, "teachers", "created_at", range.from, range.to),
+    fetchTimestamps(admin, "student_profiles", "created_at", range.from, range.to),
+    fetchTimestamps(admin, "quiz_sessions", "finished_at", range.from, range.to, (q) =>
+      q.eq("status", "submitted")
+    ),
+    recentAudit(admin),
+    table(admin, "teachers")
+      .select("id, name, subject, created_at")
       .order("created_at", { ascending: false })
-      .limit(100),
+      .limit(5)
+      .abortSignal(ownerTimeout()),
+    table(admin, "student_profiles")
+      .select("user_id, full_name, country, created_at")
+      .order("created_at", { ascending: false })
+      .limit(5)
+      .abortSignal(ownerTimeout()),
+    table(admin, "quiz_sessions")
+      .select("id, subject, status, score, num_questions, created_at")
+      .order("created_at", { ascending: false })
+      .limit(5)
+      .abortSignal(ownerTimeout()),
   ]);
 
-  const hasDataError = Boolean(
-    teachersCount.error
-    || studentsCount.error
-    || submissionsCount.error
-    || teachersResult.error
+  const grain = autoGrain(range.from, range.to);
+  const growth = bucketize(
+    { teachers: teacherStamps.rows, students: profileStamps.rows },
+    range.from,
+    range.to,
+    grain
   );
-  const teachers = (teachersResult.data ?? []).map((teacher) => ({
-    id: teacher.id,
-    name: teacher.name,
-    subject: teacher.subject,
-    phone: teacher.phone,
-    subscriptionStatus: teacher.subscription_status,
-    createdAtLabel: formatDateAr(teacher.created_at),
-  }));
+  const quizSeries = bucketize({ quizzes: quizStamps.rows }, range.from, range.to, grain);
+  const truncated = teacherStamps.truncated || profileStamps.truncated || quizStamps.truncated;
+
+  const booksTotal =
+    sourceBooks.count === null && libraryBooks.count === null
+      ? null
+      : (sourceBooks.count ?? 0) + (libraryBooks.count ?? 0);
+
+  const periodDetail = (period: number | null) =>
+    period === null ? "تعذّر عدّ الفترة" : `+${formatNumber(period)} في الفترة (${range.label})`;
+  const delta = (period: number | null, prev: number | null) =>
+    period === null || prev === null ? undefined : deltaPercent(period, prev);
+  const value = (count: number | null) => (count === null ? "—" : count);
+
+  const quickActions = [
+    { href: "/owner/questions/new", label: "إضافة سؤال", icon: Plus },
+    { href: "/owner/ingestion", label: "استيراد أسئلة", icon: FileUp },
+    { href: "/owner/users", label: "المستخدمون", icon: Users },
+    { href: "/owner/notifications", label: "إرسال إشعار", icon: Bell },
+    { href: "/owner/quality", label: "مراجعة الجودة", icon: ListChecks },
+  ];
 
   return (
-    <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
-      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="inline-flex items-center gap-2 text-sm font-bold text-owner-brand-mid">
-            <Activity size={16} aria-hidden="true" />
-            مركز إدارة المنصة
-          </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-owner-ink">نظرة عامة</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-owner-muted">
-            متابعة مؤشرات المنصة وتحديث اشتراكات المدرسين؛ الاشتراك المنتهي يوقف وصول الحساب.
-          </p>
-        </div>
-        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-owner-brand-line bg-owner-brand-tint-soft px-3.5 py-2 text-xs font-bold text-owner-brand-mid">
-          <span className="h-2 w-2 rounded-full bg-owner-success-dot" aria-hidden="true" />
-          لوحة المالك
-        </span>
+    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <PageHead
+        title="نظرة عامة"
+        description={`مؤشرات المنصة الحقيقية — الإجمالي، وما أُضيف في الفترة (${range.label})، والمقارنة بالفترة السابقة.`}
+      >
+        <nav aria-label="فلترة الفترة" className="tabs flex flex-wrap gap-1">
+          {RANGE_OPTIONS.map((option) => (
+            <Link
+              key={option.key}
+              href={option.key === "30d" ? "/owner" : `/owner?range=${option.key}`}
+              aria-current={range.key === option.key ? "page" : undefined}
+              className={`tab btn ${range.key === option.key ? "btn-primary" : "btn-secondary"}`}
+            >
+              {option.label}
+            </Link>
+          ))}
+          <Link href="/owner/analytics" className="btn btn-ghost">
+            فترة مخصصة في التحليلات
+          </Link>
+        </nav>
+      </PageHead>
+
+      <section aria-label="إجراءات سريعة" className="flex flex-wrap gap-2">
+        {quickActions.map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} className="btn btn-secondary">
+            <Icon size={16} aria-hidden="true" />
+            {label}
+          </Link>
+        ))}
       </section>
 
-      {hasDataError ? (
-        <div role="status" className="rounded-xl border border-owner-warning-line bg-owner-warning-tint px-4 py-3 text-sm leading-6 text-owner-warning">
-          تعذّر تحميل بعض البيانات. تأكد من إعداد جداول بوابة المالك وترحيلات قاعدة البيانات المطلوبة.
-        </div>
+      <section aria-label="مؤشرات المنصة" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat
+          label="المدرسون"
+          value={value(teachersTotal.count)}
+          detail={periodDetail(teachersPeriod.count)}
+          delta={delta(teachersPeriod.count, teachersPrev.count)}
+          href="/owner/teachers"
+        />
+        <Stat
+          label="طلاب المنصة"
+          value={value(platformTotal.count)}
+          detail={periodDetail(platformPeriod.count)}
+          delta={delta(platformPeriod.count, platformPrev.count)}
+          href="/owner/students"
+        />
+        <Stat
+          label="طلاب السناتر"
+          value={value(centerTotal.count)}
+          detail={periodDetail(centerPeriod.count)}
+          delta={delta(centerPeriod.count, centerPrev.count)}
+          href="/owner/students"
+        />
+        <Stat
+          label="أسئلة البنك الجاهزة"
+          value={subjectsCache.error || subjectsCache.rows.length === 0 ? "—" : subjectsCache.total}
+          detail={
+            subjectsCache.error
+              ? "كاش ملخص المواد غير متاح حاليًا"
+              : subjectsCache.rows.length === 0
+                ? "كاش الملخص فاضي — لم يُحسب بعد"
+                : `في ${formatNumber(subjectsCache.rows.length)} مادة${
+                    subjectsCache.computedAt ? ` · آخر حساب ${formatDateAr(subjectsCache.computedAt)}` : ""
+                  }`
+          }
+          href="/owner/questions"
+        />
+        <Stat
+          label="أسئلة بانتظار الجاهزية"
+          value={printable.error || printable.empty ? "—" : printable.waiting}
+          detail={
+            printable.error
+              ? "كاش عدّادات الطباعة غير متاح حاليًا"
+              : printable.empty
+                ? "كاش عدّادات الطباعة فاضي — لم يُحسب بعد"
+                : `مقابل ${formatNumber(printable.printable)} جاهزة للطالب العادي`
+          }
+          href="/owner/quality"
+        />
+        <Stat
+          label="الكتب والمصادر"
+          value={value(booksTotal)}
+          detail={`مصادر مسجلة ${sourceBooks.count === null ? "—" : formatNumber(sourceBooks.count)} · مكتبة الوزارة ${
+            libraryBooks.count === null ? "—" : formatNumber(libraryBooks.count)
+          }`}
+          href="/owner/books"
+        />
+        <Stat
+          label="اختبارات الطلاب"
+          value={value(quizTotal.count)}
+          detail={`مكتملة ${quizSubmittedTotal.count === null ? "—" : formatNumber(quizSubmittedTotal.count)} · ${periodDetail(quizSubmittedPeriod.count)}`}
+          delta={delta(quizSubmittedPeriod.count, quizSubmittedPrev.count)}
+          href="/owner/quizzes"
+        />
+        <Stat
+          label="اشتراكات مفعّلة"
+          value={value(activeEntitlements.count)}
+          detail={
+            activeEntitlements.error
+              ? "جدول الاستحقاقات غير متاح حاليًا"
+              : "استحقاقات نشطة وسارية الآن"
+          }
+          href="/owner/subscriptions"
+        />
+        <Stat
+          label="مهام استيراد معلّقة"
+          value={value(pendingJobs.count)}
+          detail={
+            pendingJobs.error
+              ? "جداول الاستيراد غير مطبّقة أو غير متاحة"
+              : "في الانتظار أو قيد المعالجة الآن"
+          }
+          href="/owner/ingestion"
+        />
+      </section>
+
+      {truncated ? (
+        <p role="status" className="alert alert-warning">
+          الرسوم مبنية على أول {formatNumber(10000)} سجل في الفترة (سقف حماية لقاعدة البيانات) —
+          العدّادات العلوية كاملة، لكن توزيع الرسم قد لا يشمل ما بعد السقف.
+        </p>
       ) : null}
 
-      <section aria-label="مؤشرات المنصة" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <MetricCard
-          label="المدرسون"
-          value={teachersCount.error ? "—" : formatNumber(teachersCount.count ?? 0)}
-          detail="إجمالي حسابات المدرسين"
-          icon={Users}
-        />
-        <MetricCard
-          label="الطلاب"
-          value={studentsCount.error ? "—" : formatNumber(studentsCount.count ?? 0)}
-          detail="إجمالي سجلات الطلاب"
-          icon={GraduationCap}
-        />
-        <MetricCard
-          label="أوراق التصحيح"
-          value={submissionsCount.error ? "—" : formatNumber(submissionsCount.count ?? 0)}
-          detail="إجمالي عمليات التسليم"
-          icon={FileCheck2}
-        />
+      <section className="grid gap-4 xl:grid-cols-2">
+        <article className="card p-5">
+          <h2 className="text-lg font-extrabold text-ink">نمو المستخدمين</h2>
+          <p className="mb-3 text-sm text-ink-muted">تسجيلات المدرسين وطلاب المنصة — {range.label}.</p>
+          {teacherStamps.error && profileStamps.error ? (
+            <EmptyState title="تعذّر تحميل بيانات النمو" description="جرّب تحديث الصفحة بعد شوية." />
+          ) : (
+            <TimeSeriesChart
+              data={growth}
+              series={[
+                { key: "teachers", label: "مدرسون جدد", color: CHART_COLORS[0] },
+                { key: "students", label: "طلاب منصة جدد", color: CHART_COLORS[1] },
+              ]}
+            />
+          )}
+        </article>
+
+        <article className="card p-5">
+          <h2 className="text-lg font-extrabold text-ink">اختبارات مكتملة</h2>
+          <p className="mb-3 text-sm text-ink-muted">جلسات سلّمها الطلاب فعلًا — {range.label}.</p>
+          {quizStamps.error ? (
+            <EmptyState title="تعذّر تحميل بيانات الاختبارات" description="جرّب تحديث الصفحة بعد شوية." />
+          ) : (
+            <TimeSeriesChart
+              data={quizSeries}
+              kind="area"
+              series={[{ key: "quizzes", label: "اختبار مكتمل", color: CHART_COLORS[0] }]}
+            />
+          )}
+        </article>
       </section>
 
-      <TeacherTable initialTeachers={teachers} />
+      <section className="grid gap-4 xl:grid-cols-2">
+        <article className="card p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-ink">توزيع الأسئلة على المواد</h2>
+              <p className="text-sm text-ink-muted">من كاش ملخص البنك — أكبر 10 مواد.</p>
+            </div>
+            <Link href="/owner/subjects" className="btn btn-ghost shrink-0">كل المواد</Link>
+          </div>
+          {subjectsCache.error || subjectsCache.rows.length === 0 ? (
+            <EmptyState
+              title="لا توجد بيانات مواد في الكاش"
+              description="الكاش بيتحسب دوريًا من البنك؛ لو فضل فاضي راجع مهام العدّادات."
+            />
+          ) : (
+            <DistributionChart
+              data={subjectsCache.rows.slice(0, 10).map((row) => ({ label: row.subject, value: row.count }))}
+              valueLabel="سؤال جاهز"
+            />
+          )}
+        </article>
+
+        <article className="card p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-ink">أحدث النشاط الإداري</h2>
+              <p className="text-sm text-ink-muted">من سجل تدقيق المالك.</p>
+            </div>
+            <Link href="/owner/audit" className="btn btn-ghost shrink-0">السجل كاملًا</Link>
+          </div>
+          {auditRows.length === 0 ? (
+            <EmptyState title="لا يوجد نشاط إداري مسجل بعد" />
+          ) : (
+            <ul className="divide-y divide-line">
+              {auditRows.map((row) => (
+                <li key={row.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm">
+                  <span className="font-bold text-ink" dir="ltr">{row.action}</span>
+                  <Tone tone="quiet">{row.entity_type}</Tone>
+                  {row.outcome ? (
+                    <Tone tone={row.outcome === "success" ? "success" : row.outcome === "blocked" ? "danger" : "warning"}>
+                      {row.outcome === "success" ? "نجح" : row.outcome === "blocked" ? "محجوب" : "فشل"}
+                    </Tone>
+                  ) : null}
+                  <span className="ms-auto text-xs text-ink-muted">{formatDateTimeAr(row.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-3">
+        <article className="card p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-extrabold text-ink">أحدث المدرسين</h2>
+            <Link href="/owner/teachers" className="btn btn-ghost">الكل</Link>
+          </div>
+          {(latestTeachers.data ?? []).length === 0 ? (
+            <EmptyState title="لا يوجد مدرسون بعد" />
+          ) : (
+            <ul className="divide-y divide-line text-sm">
+              {(latestTeachers.data as { id: string; name: string; subject: string | null; created_at: string }[]).map((row) => (
+                <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold text-ink">{row.name}</span>
+                    <span className="block truncate text-xs text-ink-muted">{row.subject ?? "—"}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-ink-muted">{formatDateAr(row.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+
+        <article className="card p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-extrabold text-ink">أحدث طلاب المنصة</h2>
+            <Link href="/owner/students" className="btn btn-ghost">الكل</Link>
+          </div>
+          {(latestProfiles.data ?? []).length === 0 ? (
+            <EmptyState title="لا يوجد طلاب منصة بعد" />
+          ) : (
+            <ul className="divide-y divide-line text-sm">
+              {(latestProfiles.data as { user_id: string; full_name: string; country: string | null; created_at: string }[]).map((row) => (
+                <li key={row.user_id} className="flex items-center justify-between gap-3 py-2.5">
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold text-ink">{row.full_name}</span>
+                    <span className="block truncate text-xs text-ink-muted">{row.country ?? "—"}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-ink-muted">{formatDateAr(row.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+
+        <article className="card p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-extrabold text-ink">أحدث الاختبارات</h2>
+            <Link href="/owner/quizzes" className="btn btn-ghost">الكل</Link>
+          </div>
+          {(latestQuizzes.data ?? []).length === 0 ? (
+            <EmptyState title="لا توجد اختبارات بعد" />
+          ) : (
+            <ul className="divide-y divide-line text-sm">
+              {(latestQuizzes.data as { id: string; subject: string; status: string; score: number | null; num_questions: number; created_at: string }[]).map((row) => (
+                <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold text-ink">{row.subject}</span>
+                    <span className="block text-xs text-ink-muted">
+                      {row.status === "submitted"
+                        ? `مكتمل · الدرجة ${row.score === null ? "—" : formatNumber(row.score)} من ${formatNumber(row.num_questions)} سؤال`
+                        : row.status}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs text-ink-muted">{formatDateAr(row.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      </section>
     </main>
   );
 }
