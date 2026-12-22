@@ -39,6 +39,21 @@ export async function GET(request: Request) {
   const summaries = await client
     .rpc("refresh_bank_summaries")
     .abortSignal(AbortSignal.timeout(240_000));
+  // الفصول لكل بوابة لوحدها: الحسابين مع بعض بيعدوا مهلة القاعدة.
+  const chaptersClient = admin as unknown as {
+    rpc: (fn: string, args: { p_gate_open: boolean }) => {
+      abortSignal: (signal: AbortSignal) => Promise<{
+        data: unknown;
+        error: { message?: string } | null;
+      }>;
+    };
+  };
+  const chaptersRegular = await chaptersClient
+    .rpc("refresh_bank_chapters_cache", { p_gate_open: false })
+    .abortSignal(AbortSignal.timeout(240_000));
+  const chaptersOwner = await chaptersClient
+    .rpc("refresh_bank_chapters_cache", { p_gate_open: true })
+    .abortSignal(AbortSignal.timeout(240_000));
   revalidateTag("printable-counts");
   revalidateTag("bank-subjects");
   revalidateTag("ministry-counts");
@@ -46,5 +61,7 @@ export async function GET(request: Request) {
     ok: true,
     rows: data,
     summaries: summaries.error ? null : summaries.data,
+    chapters: chaptersRegular.error ? null : chaptersRegular.data,
+    chapters_owner: chaptersOwner.error ? null : chaptersOwner.data,
   });
 }
