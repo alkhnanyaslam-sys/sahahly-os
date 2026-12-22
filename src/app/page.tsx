@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import HomeLanding from "@/components/HomeLanding";
 import { packagesState } from "@/lib/packages";
-import { publishedQuestionCount, QUESTION_COUNT_FALLBACK } from "@/lib/question-count";
+import { publishedQuestionCount } from "@/lib/question-count";
 import { siteConfig } from "@/config/site";
 
 // الصفحة التسويقية مش محتاجة توليد لحظي لكل زائر: ISR كل ٦٠ ثانية بيخلي
@@ -31,16 +31,16 @@ export default async function HomePage() {
   // الباقة المقفولة من إعدادات المالك بتختفي من صفحة الأسعار هنا، على السيرفر،
   // فمفيش فرق بين اللي المالك شايفه واللي الزائر شايفه.
   // الرقم لايف من البنك، وبيتحدّث مع إعادة توليد الصفحة كل ٦٠ ثانية.
-  // مهلة قصيرة مع fallback (إصلاح 504): لو قاعدة البيانات بطيئة الصفحة
-  // تفتح بالباقات مفتوحة وآخر رقم احتياطي بدل ما تعلّق لحد مهلة المنصة.
-  const withFallback = <T,>(promise: Promise<T>, fallback: T): Promise<T> =>
+  // مهلة قصوى: توليد الصفحة (بيلد/ISR) ما يعلّقش على استعلام بطيء —
+  // بعد ٨ ثواني بنكمل بالافتراضي والرقم الاحتياطي.
+  const withTimeout = <T,>(p: Promise<T>, fallback: T): Promise<T> =>
     Promise.race([
-      promise.catch(() => fallback),
-      new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 2500)),
+      p.catch(() => fallback),
+      new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 8000)),
     ]);
   const [state, questionCount] = await Promise.all([
-    withFallback(packagesState(), {}),
-    withFallback(publishedQuestionCount(), QUESTION_COUNT_FALLBACK),
+    withTimeout(packagesState(), {}),
+    withTimeout(publishedQuestionCount(), 15073),
   ]);
   const disabled = [
     ...(Object.entries(state?.teacher ?? {})

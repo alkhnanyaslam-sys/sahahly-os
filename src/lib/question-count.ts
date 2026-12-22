@@ -25,7 +25,8 @@ export async function publishedQuestionCount(): Promise<number> {
     const admin = createAdminClient();
     const { count, error } = await admin
       .from("question_bank")
-      .select("id", { count: "exact", head: true });
+      .select("id", { count: "exact", head: true })
+      .abortSignal(AbortSignal.timeout(8000));
     if (error || typeof count !== "number" || count <= 0) {
       return cache?.count ?? QUESTION_COUNT_FALLBACK;
     }
