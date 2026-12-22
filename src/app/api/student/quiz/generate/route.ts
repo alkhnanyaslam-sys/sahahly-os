@@ -26,6 +26,7 @@ import { subjectAllowedForStudent, PRINTABLE_ANSWER_STATUSES } from "@/lib/stude
 import { canReadBooks } from "@/lib/books-gate";
 import { passageTextsFor, passageFor } from "@/lib/passages";
 import { figurePathsOf } from "@/lib/quiz-figures";
+import { shuffle, shuffleOptions } from "@/lib/shuffle";
 
 export const runtime = "nodejs";
 // توليد الكويز من صورة بياخد ٢٠–٤٠ ثانية في الحالة العادية، وأكتر على يوم زحمة.
@@ -37,6 +38,8 @@ const DAILY_LIMIT = 10;
 const bodySchema = z.object({
   subject: z.string().trim().min(2).max(100),
   topic: z.string().trim().max(200).optional(),
+  /** فصول/موضوعات مختارة من بنك الأسئلة؛ غيابها = المنهج بالكامل. */
+  topics: z.array(z.string().trim().min(1).max(200)).max(60).optional(),
   difficulty: z.enum(["easy", "medium", "hard"]).default("medium"),
   num_questions: z.number().int().min(3).max(20),
   /** null = كويز من غير وقت. */
@@ -204,7 +207,7 @@ export async function POST(request: Request) {
     }
     let poolQuery = admin
       .from("question_bank")
-      .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices")
+      .select("id, topic, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices")
       .eq("subject", input.subject)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
       // الصف اللي محتاج شكل و**مرفوع معاه شكل** بيدخل الكويز: ده السؤال كامل،
@@ -229,7 +232,7 @@ export async function POST(request: Request) {
     if (!bookGateOpen) {
       poolQuery = poolQuery.or(regularStudentSourceFilter(sourceGate));
     }
-    const pool = await poolQuery.limit(400);
+    const pool = await poolQuery.limit(4000);
     if (pool.error) {
       return Response.json({ error: "مقدرناش نقرا البنك. جرّب تاني." }, { status: 500 });
     }
@@ -267,11 +270,17 @@ export async function POST(request: Request) {
         row: (typeof printable)[number];
         passage: { ok: true; text: string | null };
       }[];
-    const rows = servable.map((item) => item.row);
-    const passageByRowId = new Map(servable.map((item) => [item.row.id, item.passage.text]));
+    // اختيار الفصول: الطالب حدد فصول بعينها، فالبركة بتتفلتر عليها بس.
+    // من غير اختيار = المنهج بالكامل زي ما كان.
+    const wantedTopics = (input.topics ?? []).filter(Boolean);
+    const scoped = wantedTopics.length > 0
+      ? servable.filter((item) => wantedTopics.includes(((item.row as { topic?: string | null }).topic ?? "").trim()))
+      : servable;
+    const rows = scoped.map((item) => item.row);
+    const passageByRowId = new Map(scoped.map((item) => [item.row.id, item.passage.text]));
     if (rows.length < input.num_questions) {
       return Response.json(
-        { error: `المادة دي فيها ${rows.length} سؤال جاهز بس، والكويز طالب ${input.num_questions}. قلّل العدد.` },
+        { error: wantedTopics.length > 0 ? `الفصول اللي اخترتها فيها ${rows.length} سؤال جاهز بس، والاختبار طالب ${input.num_questions}. قلّل العدد أو زوّد فصول.` : `المادة دي فيها ${rows.length} سؤال جاهز بس، والكويز طالب ${input.num_questions}. قلّل العدد.` },
         { status: 422 }
       );
     }
@@ -281,7 +290,7 @@ export async function POST(request: Request) {
     // اللي ملهاش عمود (null) بتعدي زي ما هي، فالتغيير ده مابيشيلش أي سؤال
     // مالهوش توأم. ولو الحصيلة بعد الحذف قلت عن المطلوب، بنكمّل من النسخ
     // الزيادة بدل ما الكويز يطلع ناقص.
-    const shuffled = [...rows].sort(() => Math.random() - 0.5);
+    const shuffled = shuffle(rows);
     const seenGroups = new Set<string>();
     const unique: typeof shuffled = [];
     const spares: typeof shuffled = [];
@@ -321,11 +330,22 @@ export async function POST(request: Request) {
     if (insertError || !session) {
       return Response.json({ error: "مقدرناش نعمل الكويز. جرّب تاني." }, { status: 500 });
     }
+    // خلط اختيارات كل سؤال لكل محاولة، والإجابة بتفضل مربوطة باختيارها.
+    // الترتيب بيتخزن في الجلسة نفسها، فتحديث الصفحة ما بيغيّروش.
+    const optionOrders = picked.map((row) =>
+      shuffleOptions({
+        options: row.options as string[],
+        optionsLatex: Array.isArray((row as { options_latex?: unknown }).options_latex) ? ((row as unknown as { options_latex: string[] }).options_latex) : null,
+        correctIndex: row.correct_index,
+        acceptedIndices: Array.isArray(row.accepted_indices) ? (row.accepted_indices as number[]) : null,
+      })
+    );
     const publicQuestions = picked.map((row, index) => ({
       id: index + 1,
       format: row.format ?? "mcq",
       question: row.question,
-      options: row.options as string[],
+      options: optionOrders[index]!.options,
+      options_latex: optionOrders[index]!.optionsLatex,
       // النص اللي السؤال بيتقرأ منه. بيتبعت مع السؤال نفسه، مش بيتقرأ وقت
       // العرض: لو اتقرأ وقت العرض ومكانش موجود، الطالب بيشوف سؤال بلا نص.
       passage: passageByRowId.get(row.id) ?? null,
@@ -337,14 +357,14 @@ export async function POST(request: Request) {
     const answerKey = picked.map((row, index) => ({
       id: index + 1,
       format: row.format ?? "mcq",
-      correct_index: row.correct_index,
+      correct_index: optionOrders[index]!.correctIndex,
       explanation: row.explanation ?? "",
       // من كتب الشرح: الكتاب نفسه ولا احنا كتبناه. الواجهة بتعرض الفرق للطالب
       // (قرار المالك)، فالعمود لازم يسافر مع المفتاح مش يتقري وقت العرض.
       explanation_source: row.explanation_source ?? null,
       // المجموعة المقبولة بتتخزّن مع المفتاح: الكويز بيتصحح باللي كان وقت
       // توليده، مش باللي الصف بقى عليه بعدين.
-      accepted_indices: row.accepted_indices ?? null,
+      accepted_indices: optionOrders[index]!.acceptedIndices,
       model_answer: row.model_answer ?? "",
       bank_row_id: row.id,
       // من أين جاءت الإجابة: الواجهة لازم تعرف قبل ما تسمّيها «نموذج الإجابة».

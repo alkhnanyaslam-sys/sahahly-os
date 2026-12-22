@@ -13,9 +13,15 @@ export default function StudentBack({ fallback = "/student" }: { fallback?: stri
   const router = useRouter();
 
   function goBack() {
-    // الرجوع بيرجّع لكروت الأقسام على الرئيسية، مش لقسم تاني:
-    // الأقسام منفصلة عن بعضها، فمفيش تنقّل من قسم لقسم.
-    router.push(fallback);
+    // رجوع للمستوى السابق فعلًا: من صفحة فرعية لصفحتها الأم، ومن قسم
+    // للرئيسية. لو مفيش تاريخ داخل المنصة (رابط مباشر) بنرجع للرئيسية
+    // بدل ما نطلع بره المنصة أو ندخل في حلقة.
+    let sameApp = false;
+    try {
+      sameApp = sessionStorage.getItem("student-nav") === "1";
+    } catch { /* ignore */ }
+    if (sameApp && window.history.length > 1) router.back();
+    else router.push(fallback);
   }
 
   return (

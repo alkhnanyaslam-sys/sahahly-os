@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import StudentSections from "@/components/student/StudentSections";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
@@ -35,6 +36,7 @@ export default async function ReviewWeekPage() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+      <StudentSections variant="bar" />
       <header>
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">جدول المراجعة الأسبوعي</h1>
         <p className="mt-1 text-sm leading-7 text-ink-soft">
@@ -64,7 +66,7 @@ export default async function ReviewWeekPage() {
         <p className="rounded-card border border-line bg-surface-muted p-4 text-xs leading-6 text-ink-soft">
           عندك {toArabicDigits(week.lockedCount)} قسم كمان مش ظاهرين على {plan.label}. الباقة المجانية بتفتح
           10 أقسام، والمذاكرة الذكية بتفتح كل أقسامك.{" "}
-          <Link href="/student/subscription" className="font-bold text-sky-700">
+          <Link href="/student/payments" className="font-bold text-sky-700">
             رقّي باقتك
           </Link>
         </p>

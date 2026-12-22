@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Check } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
 import BrandLockup from "@/components/BrandLockup";
@@ -84,7 +85,17 @@ export default function AuthShell({
             </ul>
           </div>
 
-          <p className="relative z-10 text-xs text-white/40">
+          <Image
+            src={audience === "student" ? "https://txendrbonbhrmakopbfc.supabase.co/storage/v1/object/public/site-assets/illustrations/student-study.webp" : "https://txendrbonbhrmakopbfc.supabase.co/storage/v1/object/public/site-assets/illustrations/hero-classroom.webp"}
+            alt={audience === "student" ? "طالب بيذاكر من منصة نظملي" : "مدرّسة مع طلابها في سنتر تعليمي"}
+            width={1200}
+            height={audience === "student" ? 570 : 750}
+            loading="lazy"
+            sizes="520px"
+            className="relative z-10 mt-8 aspect-[2/1] w-full rounded-panel border border-white/10 object-cover"
+          />
+
+          <p className="relative z-10 mt-6 text-xs text-white/40">
             <span dir="ltr" lang="en" className="font-latin">
               تصميم إسلام شريف
             </span>

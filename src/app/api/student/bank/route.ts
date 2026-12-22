@@ -56,6 +56,7 @@ interface Row {
   preferred: boolean | null;
   passage_id: string | null;
   source_book: string | null;
+  topic: string | null;
 }
 
 function stringsOf(value: unknown): string[] {
@@ -91,7 +92,7 @@ async function bankRows(subject: string): Promise<Row[]> {
     let query = admin
     .from("question_bank")
     .select(
-      "id, subject, language, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book"
+      "id, subject, topic, language, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book"
     )
     .eq("subject", subject)
     .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
@@ -159,6 +160,26 @@ export async function GET(request: Request) {
     // بوابة الكتب fail-closed: لو مقدرناش نقرا الكتب المقفولة منخدمش حاجة
     // بدل ما نخدم كتاب مقفول بالغلط (انظر lib/source-books).
     return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 503 });
+  }
+  // وضع الفصول: أعداد فقط لكل فصل/موضوع، من غير أي نص سؤال أو إجابة —
+  // الطالب بيختار المادة والفصول والإعدادات الأول، والأسئلة ما بتتحمّلش
+  // للواجهة قبل ما يضغط «ابدأ الاختبار».
+  if (url.searchParams.get("chapters") === "1") {
+    const byTopic = new Map<string, number>();
+    let untopiced = 0;
+    for (const row of rows) {
+      const topic = row.topic?.trim();
+      if (!topic) { untopiced++; continue; }
+      byTopic.set(topic, (byTopic.get(topic) ?? 0) + 1);
+    }
+    return Response.json({
+      subject: parsed.data.subject,
+      total: rows.length,
+      untopiced,
+      chapters: [...byTopic.entries()]
+        .map(([topic, count]) => ({ topic, count }))
+        .sort((a, b) => b.count - a.count || a.topic.localeCompare(b.topic, "ar")),
+    });
   }
   const start = parsed.data.page * PAGE_SIZE;
   const pageRows = rows.slice(start, start + PAGE_SIZE);

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import StudentSections from "@/components/student/StudentSections";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { studentPlanFor } from "@/lib/student-plan";
@@ -29,6 +30,7 @@ export default async function ExamRoundPage() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+      <StudentSections variant="bar" />
       <header>
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">جولات أسئلة الامتحان</h1>
         <p className="mt-1 text-sm leading-7 text-ink-soft">

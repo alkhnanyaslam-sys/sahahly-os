@@ -27,6 +27,9 @@
     --primary: #0284c7;
     --primary-hover: #0369a1;
     --primary-soft: #eff8ff;
+    --accent: #0d9488;
+    --brand-grad: linear-gradient(135deg, #0284c7 0%, #0369a1 55%, #0f766e 130%);
+    --brand-grad-hover: linear-gradient(135deg, #0369a1 0%, #075985 55%, #115e59 130%);
 
     /* الحافة العلوية الأفتح، وظلال منخفضة العتامة واسعة الانتشار. */
     --card-hi: rgba(255, 255, 255, 0.9);
@@ -71,6 +74,9 @@
     --primary: #38bdf8;
     --primary-hover: #7dd3fc;
     --primary-soft: #0f2a3d;
+    --accent: #2dd4bf;
+    --brand-grad: linear-gradient(135deg, #0284c7 0%, #0369a1 55%, #0f766e 130%);
+    --brand-grad-hover: linear-gradient(135deg, #0ea5e9 0%, #0284c7 55%, #0d9488 130%);
 
     --card-hi: rgba(255, 255, 255, 0.055);
     --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.3), 0 16px 34px -26px rgba(0, 0, 0, 0.9);
@@ -100,6 +106,9 @@
   body {
     margin: 0;
     background-color: var(--background);
+    background-image: radial-gradient(60rem 28rem at 85% -10%, rgba(2, 132, 199, 0.07), transparent 60%),
+      radial-gradient(50rem 24rem at 0% 0%, rgba(13, 148, 136, 0.05), transparent 55%);
+    background-attachment: fixed;
     color: var(--foreground);
     font-family: var(--font-cairo), Tajawal, system-ui, sans-serif;
     line-height: 1.75;
@@ -145,6 +154,16 @@
   ::selection {
     background-color: #bae6fd;
     color: #0c4a6e;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--line-strong)) transparent;
+  }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--line-strong));
+    border-radius: 999px;
   }
 
   /* حلقة تركيز واحدة، واضحة على أي خلفية، لكل عنصر قابل للتفاعل. */
@@ -210,7 +229,7 @@
 
   .card-hover:hover {
     transform: translateY(-2px);
-    border-color: rgb(var(--line-strong));
+    border-color: rgba(2, 132, 199, 0.45);
     box-shadow: inset 0 1px 0 0 var(--card-hi), var(--shadow-raised);
   }
 
@@ -220,6 +239,8 @@
 
   .auth-panel {
     background-color: var(--panel-ink);
+    background-image: radial-gradient(32rem 18rem at 90% -10%, rgba(14, 165, 233, 0.35), transparent 60%),
+      radial-gradient(26rem 16rem at 0% 110%, rgba(13, 148, 136, 0.28), transparent 55%);
     box-shadow: inset 0 1px 0 0 var(--panel-line), var(--shadow-raised);
   }
 
@@ -289,12 +310,18 @@
   }
 
   .btn-primary {
-    @apply btn bg-sky-600 text-white;
+    @apply btn text-white;
+    background-image: var(--brand-grad);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), var(--shadow-accent);
   }
 
   .btn-primary:hover:not(:disabled) {
-    @apply bg-sky-700;
+    background-image: var(--brand-grad-hover);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    transform: translateY(0);
   }
 
   .btn-student {
@@ -483,6 +510,36 @@
   .table-clean tbody tr:hover {
     background-color: rgb(var(--surface-2));
   }
+
+  /* ---------- حالات: تنبيه، فارغ، تحميل ---------- */
+  .alert {
+    @apply flex items-start gap-2.5 rounded-control border px-4 py-3 text-sm font-semibold leading-7;
+  }
+  .alert-error { @apply alert border-danger-100 bg-danger-50 text-danger-700; }
+  .alert-success { @apply alert border-success-100 bg-success-50 text-success-700; }
+  .alert-warning { @apply alert border-warning-100 bg-warning-50 text-warning-700; }
+  .alert-info { @apply alert border-sky-200 text-sky-800; background-color: var(--primary-soft); }
+
+  .empty-state {
+    @apply flex flex-col items-center gap-2 rounded-panel border border-dashed border-line-strong px-6 py-12 text-center;
+    background-color: rgb(var(--surface) / 0.6);
+    color: rgb(var(--ink-muted));
+  }
+
+  .spinner {
+    @apply inline-block size-5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent;
+  }
+
+  .page-shell { @apply mx-auto w-full max-w-page px-4 sm:px-6; }
+  .section-pad { @apply py-14 sm:py-20; }
+
+  .input[aria-invalid="true"] {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
+  }
+
+  .field-error { @apply mt-1.5 text-caption font-semibold text-danger-600; }
+  .field-hint { @apply mt-1.5 text-caption text-ink-muted; }
 
   /* على الموبايل: أي زر أو حقل لازم يكون مريح للإصبع، وأي حقل 16px عشان المتصفح ما يزوّمش الصفحة. */
   @media (max-width: 640px) {
@@ -676,4 +733,20 @@ html[data-copy-guard="on"] body [data-copyable] {
 
 html[data-copy-guard="on"] img {
   -webkit-user-drag: none;
+}
+
+/* محتوى الأسئلة والاختبارات ما بيطبعش: الطباعة أسهل طريق لتسريب ورقة كاملة.
+   ده ردع ضمن حدود الويب، مش منع تصوير مطلق. */
+@media print {
+  .content-print-guard {
+    display: none !important;
+  }
+}
+
+/* موبايل: مفيش تمرير أفقي من محتوى عريض، والصور والجداول جوه حدود الشاشة. */
+html, body {
+  overflow-x: clip;
+}
+img, table {
+  max-width: 100%;
 }

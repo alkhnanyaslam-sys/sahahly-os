@@ -55,9 +55,9 @@ export const siteConfig: SiteConfig = {
     ],
   },
   navLinks: [
-    { label: "المميزات", href: "/#features" },
+    { label: "بنك الأسئلة", href: "/#bank" },
+    { label: "للمدرس والسنتر", href: "/#features" },
     { label: "الأسعار", href: "/#pricing" },
-    { label: "للسنتر", href: "/#audiences" },
     { label: "للطالب", href: "/#students" },
     { label: "المسابقة", href: "/contest" },
     { label: "أسئلة شائعة", href: "/faq" },

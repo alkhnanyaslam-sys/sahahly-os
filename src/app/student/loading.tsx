@@ -10,7 +10,7 @@ export default function StudentLoading() {
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8" aria-busy="true" aria-live="polite">
       <div className="space-y-2">
         <div className="skeleton h-7 w-56" />
-        <div className="skeleton h-4 w-72" />
+        <div className="skeleton h-4 w-full max-w-72" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
