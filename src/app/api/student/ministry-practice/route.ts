@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fetchAllPages } from "@/lib/question-bank";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { studentPlanFor } from "@/lib/student-plan";
@@ -35,6 +36,9 @@ interface PracticeRow {
   derived_index: number | null;
   derived_agrees: boolean | null;
   derived_dispute_note: string | null;
+  correct_index: number | null;
+  answer_origin: string | null;
+  answer_status: string | null;
   model_answer: string | null;
 }
 
@@ -63,6 +67,22 @@ function optionsOf(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === "string");
 }
 
+const DERIVED_ORIGINS = new Set([
+  "derived",
+  "derived_stem",
+  "model_draft",
+  "model_three_pass",
+  "model_two_pass",
+  "model_pipeline",
+  "figure_derived",
+  "inference_elimination",
+]);
+
+function isDerivedAnswer(origin: string | null, status: string | null): boolean {
+  if (status === "derived") return true;
+  return origin !== null && DERIVED_ORIGINS.has(origin);
+}
+
 /** GET: أسئلة مادة للتدريب المكتوب، من غير أي مفتاح في الرد. */
 export async function GET(request: Request) {
   // قرار صاحب المشروع (21 ديسمبر): أسئلة الوزارة مفتوحة للكل من غير تسجيل.
@@ -87,9 +107,13 @@ export async function GET(request: Request) {
   }
 
   const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("question_bank")
-    .select("id, subject, question, options, options_latex, stage, year, figures, needs_figure, passage_id")
+  // سقف ٦٠ صف قبل الفلترة كان معناه إن الصفوف اللي بعد أول ٦٠ (بترتيب القاعدة)
+  // عمرها ما بتظهر في التدريب، مش لأنها مرفوضة. بنجيب كل الصفوف المطابقة
+  // بصفحات، وبعدين نفلتر ونختار ١٠ عشوائي من المجموعة كلها.
+  const build = (from: number, to: number) =>
+    admin
+      .from("question_bank")
+      .select("id, subject, question, options, options_latex, stage, year, figures, needs_figure, passage_id")
     .eq("subject", parsed.data.subject)
     // نفس حكم باقي مسارات الطالب: الحالة اللي مش من التلاتة المسموحة مالهاش
     // مكان هنا كمان، وإلا صف موقوف أو من غير إجابة كان هيوصل للطالب من الباب ده.
@@ -102,10 +126,11 @@ export async function GET(request: Request) {
     .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
     .eq("figure_quarantined", false)
     // العنوان بيقول «أسئلة الوزارة»، فالفلتر بيقول نفس الكلام.
-    .like("source_book", `${MINISTRY_SOURCE_BOOK}%`)
-    .limit(60);
+      .like("source_book", `${MINISTRY_SOURCE_BOOK}%`)
+      .order("id", { ascending: true })
+      .range(from, to) as unknown as PromiseLike<{ data: unknown[] | null; error: unknown }>;
 
-  if (error) return Response.json({ error: "مقدرناش نجيب الأسئلة دلوقتي." }, { status: 500 });
+  const data = await fetchAllPages<unknown>(build);
 
   // الشرط اللي مينفعش يتشال: السؤال اللي بيعتمد على رسم ولازم الطالب يشوفه،
   // ومفيش صورة مرفوعة معاه، مايتعرضش هنا. الصف نفسه مش موقوف؛ بس مكانه مش هنا.
@@ -215,7 +240,9 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: row, error } = await admin
     .from("question_bank")
-    .select("id, subject, question, options, stage, year, derived_index, derived_agrees, derived_dispute_note, model_answer")
+    .select(
+      "id, subject, question, options, stage, year, correct_index, answer_origin, answer_status, derived_index, derived_agrees, derived_dispute_note, model_answer",
+    )
     .eq("id", parsed.data.question_id)
     .maybeSingle();
 
@@ -226,10 +253,19 @@ export async function POST(request: Request) {
   // الإجابة المرجّحة: المفتاح المشتق لو موجود، وإلا إجابة الصف نفسها (model_answer).
   // من غير السقوط ده كان الطالب بيكتب إجابته ومايشوفش حاجة، لأن derived_index فاضي
   // في البنك كله — وده اللي كان مخلي الشاشة دي مقفولة من يوم ما اتكتبت.
-  const derived =
-    typeof question.derived_index === "number" && options[question.derived_index]
+  // المفتاح المتحقق منه أولًا: نص الخيار اللي correct_index بيشاور عليه.
+  const keyed =
+    typeof question.correct_index === "number" && options[question.correct_index]
+      ? options[question.correct_index]
+      : null;
+  // الإجابة المشتقة بتتعرض بس لو الفلاج اتفتح. افتراضيًا مقفولة: الاستنتاج مش مفتاح كتاب،
+  // وقرار عرضه للإسلام مش للوكيل.
+  const derivedAllowed = process.env.SHOW_DERIVED_ANSWERS === "true";
+  const fromDerivation =
+    derivedAllowed && typeof question.derived_index === "number" && options[question.derived_index]
       ? options[question.derived_index]
-      : (question.model_answer ?? null);
+      : null;
+  const derived = keyed ?? fromDerivation ?? (question.model_answer ?? null);
 
   // eslint-disable-next-line
   await (admin.from("ministry_practice_answers") as any).insert({
@@ -242,6 +278,10 @@ export async function POST(request: Request) {
   return Response.json({
     agreed: question.derived_agrees === true,
     disputed: question.derived_agrees === false,
+    // هل الإجابة دي مشتقة (استنتاج) ولا مفتاح كتاب؟ الواجهة بتوسم المشتقة بس.
+    // القائمة مقصورة على مصادر الاستنتاج المعروفة، وأي مصدر تاني (book_key، printed،
+    // official…) مش هيتوسم — القاعدة هنا إن الوسم يبان بالغلط أسوأ من إنه يغيب.
+    answer_is_derived: isDerivedAnswer(question.answer_origin, question.answer_status),
     probable_answer: derived,
     dispute_note: question.derived_agrees === false ? question.derived_dispute_note : null,
   });

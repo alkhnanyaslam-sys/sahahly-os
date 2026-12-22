@@ -8,6 +8,8 @@ import {
   contentLanguageOf,
 } from "@/lib/student-track";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/types/database";
 
 /**
  * «بنك الأسئلة» للطالب — نفس الفلتر لمكانين.
@@ -73,12 +75,27 @@ async function callerEmail(): Promise<string | null> {
   }
 }
 
-/** كل صفوف المادة اللي مسموح للطالب يشوفها، بنفس ترتيب العدّاد. */
-export async function bankRows(subject: string): Promise<BankRow[]> {
-  const admin = createAdminClient();
-  const gateOpen = canReadBooks(await callerEmail());
-  const hidden = await hiddenSourceBooks(admin);
+/**
+ * كل صفوف المادة اللي مسموح للطالب يشوفها، بنفس ترتيب العدّاد.
+ *
+ * السقف اللي كان هنا (`.limit(4000)`) كان مضلّل: PostgREST بيرجّع ١٠٠٠ صف
+ * كحد أقصى للاستعلام الواحد (content-range: 0-999/2439)، فالاستعلام كان
+ * بياخد أول ١٠٠٠ صف بالترتيب والفلترة في الذاكرة بتشتغل عليهم بس. النتيجة:
+ * مادة عندها ٢٤٥٧ صف قابل للعرض كانت بتعرض ٨٧٩ — مش لأن الباقي مرفوض،
+ * لأن `id` بتاعه أعلى. الحل: صفحات بـ`range` لحد آخر صف، واللغة بتتفلتر في
+ * القاعدة مش في الذاكرة.
+ */
+const PAGE_SIZE = 1000;
+/** ٤٠ صفحة = ٤٠ ألف صف. أكبر مادة في البنك ٣ آلاف، فالحد شبكة أمان مش سقف عمل. */
+const MAX_PAGES = 40;
 
+function bankQuery(
+  admin: SupabaseClient<Database>,
+  subject: string,
+  gateOpen: boolean,
+  hidden: string[],
+  wanted: string
+) {
   let query = admin
     .from("question_bank")
     .select(BANK_COLUMNS)
@@ -89,6 +106,8 @@ export async function bankRows(subject: string): Promise<BankRow[]> {
     .eq("figure_quarantined", false)
     .not("key_multi", "is", true)
     .or("preferred.is.null,preferred.eq.true")
+    // فلتر اللغة في القاعدة: الصف بلا لغة مسموح، وغير كده لازم يطابق لغة المادة.
+    .or(`language.is.null,language.eq.${wanted}`)
     .or(
       hidden.length > 0
         ? `source_book.is.null,source_book.not.in.${inList(hidden)}`
@@ -97,15 +116,28 @@ export async function bankRows(subject: string): Promise<BankRow[]> {
 
   // نفس بوابة الكتب اللي الكويز بيسألها: الافتراضي مقفول، والغياب مش فتح.
   if (!gateOpen) query = query.like("source_book", `${MINISTRY_SOURCE_BOOK}%`);
+  return query;
+}
 
-  // ترتيب ثابت قبل الصفحات، زي عدّاد البوابة بالحرف — من غيره الصفوف تتكرر.
-  const { data, error } = await query.order("id", { ascending: true }).limit(4000);
-  if (error || !data) return [];
-  // فلتر اللغة: سكربت البوابة بيشيل أي صف لغته مش لغة المادة (`scripts-gate2.ts`
-  // سطر ٢٥)، وبدونه قسم الأحياء بيعرض أسئلة بالإنجليزي. أول صف ظهر في الإنتاج
-  // كان «Study the figure…» تحت الأحياء — ده اللي كشف النقص.
+export async function bankRows(subject: string): Promise<BankRow[]> {
+  const admin = createAdminClient();
+  const gateOpen = canReadBooks(await callerEmail());
+  const hidden = await hiddenSourceBooks(admin);
   const wanted = contentLanguageOf(subject);
-  return (data as unknown as BankRow[])
+
+  const all: BankRow[] = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const from = page * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    const { data, error } = await bankQuery(admin, subject, gateOpen, hidden, wanted)
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (error || !data) break;
+    all.push(...(data as unknown as BankRow[]));
+    if (data.length < PAGE_SIZE) break;
+  }
+
+  return all
     .filter((row) => !row.language || row.language === wanted)
     .filter((row) => quizShaped(row) && isPrintable(row as unknown as BankQuestion, true).ok);
 }

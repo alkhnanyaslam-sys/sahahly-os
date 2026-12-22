@@ -79,12 +79,39 @@ export async function harvestQuestions(
   return error ? 0 : rows.length;
 }
 
+
+/**
+ * صفحات حقيقية بدل سقف صامت.
+ *
+ * PostgREST بيرجّع ١٠٠٠ صف كحد أقصى للاستعلام الواحد مهما كان `limit`، فأي
+ * `.limit(400)` أو `.limit(2000)` بعديه فلترة أو خلط في الذاكرة معناه إن الكود
+ * شايف أول ١٠٠٠ صف بس. اللي بعديهم مش مرفوضين — هم بس مش موصولين.
+ */
+const FETCH_PAGE_SIZE = 1000;
+/** ٤٠ صفحة = ٤٠ ألف صف، شبكة أمان مش سقف عمل. */
+const FETCH_MAX_PAGES = 40;
+
+export async function fetchAllPages<T>(
+  build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let page = 0; page < FETCH_MAX_PAGES; page += 1) {
+    const from = page * FETCH_PAGE_SIZE;
+    const { data, error } = await build(from, from + FETCH_PAGE_SIZE - 1);
+    if (error || !data) break;
+    out.push(...data);
+    if (data.length < FETCH_PAGE_SIZE) break;
+  }
+  return out;
+}
+
 /** أسئلة عشوائية لمادة ومستوى، من اللي موجود في البنك بس. */
 export async function drawQuestions(
   admin: SupabaseClient,
   input: { subject: string; level?: string; stage?: string; year?: number; count: number }
 ): Promise<BankQuestion[]> {
-  let query = admin
+  const build = (from: number, to: number) => {
+    let query = admin
     .from("question_bank")
     .select("id, subject, stage, year, topic, level, format, question, options, correct_index, derived_index, derived_agrees, model_answer, scoring_points, explanation")
     .eq("subject", input.subject)
@@ -105,15 +132,18 @@ export async function drawQuestions(
     // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
     .or("row_state.is.null,row_state.eq.ready")
     .eq("format", "mcq");
-  if (input.level) query = query.eq("level", input.level);
-  if (input.stage) query = query.eq("stage", input.stage);
-  if (input.year) query = query.eq("year", input.year);
+    if (input.level) query = query.eq("level", input.level);
+    if (input.stage) query = query.eq("stage", input.stage);
+    if (input.year) query = query.eq("year", input.year);
+    return query.range(from, to) as unknown as PromiseLike<{ data: unknown[] | null; error: unknown }>;
+  };
 
-  const { data, error } = await query.limit(400);
-  if (error || !data) return [];
+  // كل الصفوف المطابقة، مش أول ٤٠٠ — الخلط والاختيار بعد كده على المجموعة كلها.
+  const data = await fetchAllPages<unknown>(build);
+  if (data.length === 0) return [];
 
   // المفتاح المشتق بيتحوّل لمفتاح الجولة، عشان التصحيح يمشي على مسار واحد.
-  const keyed = (data as (BankQuestion & { derived_index?: number | null; derived_agrees?: boolean | null })[]).map((q) => ({
+  const keyed = (data as unknown as (BankQuestion & { derived_index?: number | null; derived_agrees?: boolean | null })[]).map((q) => ({
     ...q,
     correct_index:
       typeof q.correct_index === "number"
@@ -123,7 +153,17 @@ export async function drawQuestions(
           : null,
   }));
 
-  const shuffled = keyed.filter((q) => q.correct_index !== null).sort(() => Math.random() - 0.5);
+  // البوابة هنا مش بتسأل عن الخيارات خالص: الصف اللي اختياراته فاضية أو ناقصة
+  // كان بيتعرض للطالب ومش لاقي يختار، والمفتاح اللي بره نطاق الاختيارات كان
+  // بيصحّح على خيار مش موجود. الشرط على الحقول اللي التصحيح بيعتمد عليها.
+  const usable = keyed.filter((q) => {
+    if (q.correct_index === null) return false;
+    const options = Array.isArray(q.options) ? q.options : [];
+    if (options.length < 4) return false;
+    if (q.correct_index < 0 || q.correct_index >= options.length) return false;
+    return options.every((option) => typeof option === "string" && option.trim().length > 0);
+  });
+  const shuffled = usable.sort(() => Math.random() - 0.5);
   return shuffled.slice(0, input.count);
 }
 
@@ -131,20 +171,23 @@ export async function drawQuestions(
 export async function bankSubjects(admin: SupabaseClient): Promise<{ subject: string; count: number }[]> {
   // نفس بوابة الجولة: عدد الأسئلة المعروض هو اللي فعلاً بينفع يتصحح عليه،
   // مش كل اللي في البنك. الأسئلة بلا مفتاح مكانها وضع الإجابة المكتوبة.
-  const { data } = await admin
-    .from("question_bank")
-    .select("subject")
-    .or("correct_index.not.is.null,derived_agrees.is.true")
-    .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
-    .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
-    .eq("figure_quarantined", false)
-    // حالة الصف: الفاضي معناه «مسموح»، زي isPrintable بالحرف. و`.neq` هنا
-    // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
-    .or("row_state.is.null,row_state.eq.ready")
-    .eq("format", "mcq")
-    .limit(2000);
+  const data = await fetchAllPages<{ subject: string }>((from, to) =>
+    admin
+      .from("question_bank")
+      .select("subject")
+      .or("correct_index.not.is.null,derived_agrees.is.true")
+      .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
+      .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
+      .eq("figure_quarantined", false)
+      // حالة الصف: الفاضي معناه «مسموح»، زي isPrintable بالحرف. و`.neq` هنا
+      // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
+      .or("row_state.is.null,row_state.eq.ready")
+      .eq("format", "mcq")
+      .order("id", { ascending: true })
+      .range(from, to) as unknown as PromiseLike<{ data: { subject: string }[] | null; error: unknown }>
+  );
   const counts = new Map<string, number>();
-  for (const row of (data ?? []) as { subject: string }[]) {
+  for (const row of data) {
     counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);
   }
   return [...counts.entries()]

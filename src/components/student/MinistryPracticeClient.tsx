@@ -23,6 +23,7 @@ interface PracticeQuestion {
 interface Reveal {
   agreed: boolean;
   disputed: boolean;
+  answer_is_derived?: boolean;
   probable_answer: string | null;
   dispute_note: string | null;
 }
@@ -88,6 +89,7 @@ export default function MinistryPracticeClient({
       setReveal({
         agreed: body.agreed,
         disputed: body.disputed,
+        answer_is_derived: body.answer_is_derived,
         probable_answer: body.probable_answer,
         dispute_note: body.dispute_note,
       });
@@ -215,10 +217,17 @@ export default function MinistryPracticeClient({
           {reveal ? (
             <div className="mt-4 rounded-control border border-line bg-slate-50 p-4 text-slate-900">
               {reveal.probable_answer ? (
-                <p className="text-sm leading-8 text-slate-900">
-                  <span className="font-extrabold">الإجابة المرجّحة: </span>
-                  {reveal.probable_answer}
-                </p>
+                <>
+                  <p className="text-sm leading-8 text-slate-900">
+                    <span className="font-extrabold">الإجابة المرجّحة: </span>
+                    {reveal.probable_answer}
+                  </p>
+                  {reveal.answer_is_derived === true ? (
+                    <p className="mt-2 rounded-control border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-900">
+                      إجابة مشتقة — مش مفتاح رسمي. اتحسبت بالاستدلال، ومراجعتها بشرية لسه مطلوبة.
+                    </p>
+                  ) : null}
+                </>
               ) : (
                 <p className="text-sm leading-8 text-slate-900">مفيش إجابة مرجّحة متاحة للسؤال ده.</p>
               )}
