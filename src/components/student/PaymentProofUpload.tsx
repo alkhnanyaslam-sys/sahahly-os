@@ -73,12 +73,12 @@ export default function PaymentProofUpload({
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label
           htmlFor={`proof-${paymentId}`}
-          className="btn-secondary cursor-pointer px-3 py-2 text-xs"
+          className="btn-secondary cursor-pointer px-3 text-xs"
         >
           <Paperclip size={14} aria-hidden="true" />
           اختار ملف
         </label>
-        <span className="text-xs text-ink-muted">
+        <span className="min-w-0 break-all text-xs text-ink-muted">
           {file ? file.name : "مفيش ملف مختار — صورة أو PDF"}
         </span>
       </div>
@@ -86,13 +86,13 @@ export default function PaymentProofUpload({
         type="button"
         onClick={upload}
         disabled={busy || !file}
-        className="btn-primary mt-3 w-full py-2.5"
+        className="btn-primary mt-3 w-full"
       >
         <Upload size={15} aria-hidden="true" />
         {busy ? "بيترفع…" : "ابعت الإثبات"}
       </button>
-      {error ? <p className="mt-2 text-xs text-danger-700">{error}</p> : null}
-      {done ? <p className="mt-2 text-xs text-success-700">تم رفع الإثبات، مستني مراجعة المدرس.</p> : null}
+      {error ? <p role="alert" className="alert-error mt-3">{error}</p> : null}
+      {done ? <p className="alert-success mt-3">تم رفع الإثبات، مستني مراجعة المدرس.</p> : null}
     </div>
   );
 }

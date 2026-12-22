@@ -27,7 +27,7 @@ export default async function MinistryPracticePage() {
         </p>
       </header>
       {subjects.length === 0 ? (
-        <p className="rounded-panel border border-line bg-surface p-4 text-sm leading-8 text-ink-soft">
+        <p className="empty-state text-sm leading-7">
           جاري الإضافة.
         </p>
       ) : (

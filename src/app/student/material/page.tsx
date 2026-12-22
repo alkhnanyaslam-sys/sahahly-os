@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileText, Sparkles, Upload } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
 import MaterialUpload from "@/components/students/MaterialUpload";
-import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
 import StudentBell from "@/components/student/StudentBell";
 import { studentPlanFor } from "@/lib/student-plan";
@@ -46,7 +44,7 @@ export default async function MaterialPage() {
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
       <StudentSections variant="bar" />
-      <header className="flex items-start justify-between gap-3">
+      <header className="mt-5 flex items-start justify-between gap-3">
         <div>
           <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">ارفع مذكرتك وذاكر منها</h1>
           <p className="mt-1 text-sm leading-6 text-ink-soft">
@@ -59,34 +57,28 @@ export default async function MaterialPage() {
       </header>
 
 
-      <section className="mt-5 rounded-card border border-line bg-white p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-          <Sparkles size={16} className="text-sky-700" aria-hidden="true" />
-          ملخص جاهز
-        </h2>
+      <section className="mt-5 card p-5">
+        <h2 className="text-base font-bold text-ink">ملخص جاهز</h2>
         <p className="mt-1 text-xs leading-6 text-ink-soft">
           سريع، بسيط، أو مفصل — من ملف من ملفاتك، أو ملخص عام لو لسه مرفعتش المادة.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Link href="/student/summaries/new" className="btn-student px-4 py-2">
+          <Link href="/student/summaries/new" className="btn-primary px-4">
             اعمل ملخص
           </Link>
-          <Link href="/student/summaries" className="btn-secondary px-4 py-2">
+          <Link href="/student/summaries" className="btn-secondary px-4">
             ملخصاتي
           </Link>
         </div>
       </section>
 
-      <section className="mt-5 rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-sky-900">
-          <Upload size={16} aria-hidden="true" />
-          ملف جديد
-        </h2>
+      <section className="mt-5 card p-5">
+        <h2 className="text-base font-bold text-ink">ملف جديد</h2>
         <p className="mt-1 text-xs leading-6 text-ink-soft">
           حد 15 ميجابايت للملف، وحتى {toArabicDigits(plan.limits.pdfPagesPerFile)} صفحة للملف الواحد على{" "}
           {plan.label}.
         </p>
-        <p className="mt-1 text-xs font-semibold text-sky-900">
+        <p className="mt-1 text-xs font-semibold text-ink">
           {plan.limits.filesLifetime
             ? `ملفاتك: ${toArabicDigits(monthFiles ?? 0)} من ${toArabicDigits(plan.limits.filesPerMonth)} (الباقة المجانية بتفتح ${toArabicDigits(plan.limits.filesPerMonth)} ملفات مرة واحدة، مش كل شهر).`
             : `ملفاتك الشهر ده: ${toArabicDigits(monthFiles ?? 0)} من ${toArabicDigits(plan.limits.filesPerMonth)}.`}
@@ -96,21 +88,20 @@ export default async function MaterialPage() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-card border border-line bg-white">
-        <h2 className="border-b border-line px-5 py-4 text-base font-bold text-ink">ملفاتك</h2>
+      <section className="mt-4 card">
+        <h2 className="border-b border-line px-4 py-3.5 text-base font-bold text-ink sm:px-5">ملفاتك</h2>
         {materials.length === 0 ? (
-          <p className="px-5 py-8 text-sm text-ink-muted">لسه مفيش ملفات. ابدأ بملف واحد.</p>
+          <div className="empty-state m-4"><p className="text-sm font-semibold text-ink">لسه مفيش ملفات</p><p className="text-sm leading-7">ابدأ بملف واحد، وهنقراه ونجهّز لك منه ملخص وكويزات.</p></div>
         ) : (
           <ul className="divide-y divide-line">
             {materials.map((row) => {
               const state = STATE_LABELS[String(row.text_state)] ?? STATE_LABELS.pending!;
               const hasSummary = Boolean(row.summary);
               return (
-                <li key={String(row.id)} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <li key={String(row.id)} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 font-semibold text-ink">
-                      <FileText size={16} className="shrink-0 text-ink-muted" aria-hidden="true" />
-                      <span className="truncate">{row.file_name}</span>
+                    <p className="font-semibold text-ink">
+                      <span className="break-all">{row.file_name}</span>
                     </p>
                     <p className="mt-1 text-xs text-ink-muted">
                       {toArabicDigits(row.page_count ?? 0)} صفحة ·{" "}
@@ -120,7 +111,7 @@ export default async function MaterialPage() {
                   <div className="flex items-center gap-2">
                     <span className={state.className}>{state.label}</span>
                     {row.text_state === "ok" ? (
-                      <Link href={`/student/material/${row.id}`} className="btn-secondary px-3 py-1.5">
+                      <Link href={`/student/material/${row.id}`} className="btn-secondary px-3">
                         {hasSummary ? "افتح الملخص" : "اعمل ملخص"}
                       </Link>
                     ) : null}

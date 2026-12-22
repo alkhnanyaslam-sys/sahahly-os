@@ -1,8 +1,7 @@
 "use client";
 
 import { motion, type Variants } from "framer-motion";
-import { Clock3, Quote, ShieldCheck, Video } from "lucide-react";
-import { DEMO_VIDEO, TESTIMONIALS, TRUST_FACTS } from "@/lib/traction";
+import { TRUST_FACTS } from "@/lib/traction";
 
 const reveal: Variants = {
   hidden: { opacity: 0, y: 16 },
@@ -12,7 +11,7 @@ const reveal: Variants = {
 export default function Credibility({ initial = "hidden" }: { initial?: string }) {
   return (
     <section id="credibility" className="scroll-mt-24 border-b border-line/70">
-      <div className="mx-auto max-w-page px-4 py-16 sm:px-6 sm:py-24">
+      <div className="mx-auto max-w-page px-4 py-12 sm:px-6 sm:py-16">
         <motion.div
           className="max-w-2xl"
           initial={initial}
@@ -29,45 +28,32 @@ export default function Credibility({ initial = "hidden" }: { initial?: string }
         </motion.div>
 
         <motion.ul
-          className="mt-8 grid gap-px overflow-hidden rounded-panel border border-line bg-line sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-8 grid gap-px overflow-hidden rounded-card border border-line bg-line sm:grid-cols-2 lg:grid-cols-4"
           initial={initial}
           whileInView="visible"
           viewport={{ once: true, amount: 0.2 }}
           variants={reveal}
         >
           {TRUST_FACTS.map((fact) => (
-            <li key={fact.label} className="bg-surface p-5">
+            <li key={fact.label} className="bg-surface p-4 sm:p-6">
               <p className="font-latin text-lg font-extrabold tracking-tight text-ink">{fact.value}</p>
               <p className="mt-1 text-caption leading-7 text-ink-soft">{fact.label}</p>
             </li>
           ))}
         </motion.ul>
 
-        <div className="mt-8 grid gap-5">
-
-
-          {/* مكان آراء المدرسين: مبني ومصمم، وبيتشحن بأراء حقيقية بس */}
-          <motion.div
-            initial={initial}
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
-            variants={reveal}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-panel border border-dashed border-line-strong bg-surface px-4 py-3"
-          >
-            <span className="flex items-center gap-2 text-sm font-bold text-ink">
-              <Quote size={15} aria-hidden="true" className="text-sky-600" />
-              آراء المدرسين
-            </span>
-            <p className="text-caption leading-6 text-ink-soft">
-              المكان ده محجوز لأول مدرسين يستخدموا النظام فعلاً. مفيش رأي واحد هنا مكتوب باسم مستعار
-              ولا بتقييم نجوم متألف — أول ما يبقى عندنا رأي حقيقي بموافقة صاحبه، بينزل هنا.
-            </p>
-            <p className="flex items-center gap-1.5 text-caption font-semibold text-ink-muted">
-              <ShieldCheck size={14} aria-hidden="true" className="text-sky-600" />
-              آراء حقيقية، بأسماء أصحابها وموافقتهم.
-            </p>
-          </motion.div>
-        </div>
+        <motion.p
+          initial={initial}
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          variants={reveal}
+          className="mt-6 max-w-3xl border-t border-line pt-4 text-caption leading-7 text-ink-soft"
+        >
+          <span className="font-bold text-ink">آراء المدرسين: </span>
+          المكان ده محجوز لأول مدرسين يستخدموا النظام فعلاً. مفيش رأي هنا مكتوب باسم مستعار ولا
+          بتقييم نجوم متألف — أول ما يبقى عندنا رأي حقيقي بموافقة صاحبه، بينزل هنا بأسماء أصحابه
+          وموافقتهم.
+        </motion.p>
       </div>
     </section>
   );

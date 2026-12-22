@@ -21,7 +21,7 @@ export default async function SubscriptionPage() {
   const href = activationHref({ kind: "teacher", name, state, priceSentence: sentence });
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-surface-muted px-4">
+    <main className="flex min-h-screen items-center justify-center bg-surface-muted px-4 py-8">
       <section className="card w-full max-w-xl px-6 py-10 text-center">
         <TimerOff size={30} className="mx-auto text-warning-600" aria-hidden="true" />
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">اشتراكك محتاج تجديد</h1>
@@ -29,11 +29,11 @@ export default async function SubscriptionPage() {
           {state}. عشان تكمّل شغلك على المنصة — الطلاب، الحضور، التصحيح، المولّدات — جدّد الاشتراك.
           الاشتراك بيتفق عليه على واتساب، ومفيش دفع على الموقع.
         </p>
-        <div className="mt-5 space-y-2 text-right">
+        <div className="mt-6 divide-y divide-line border-y border-line text-right">
           {TEACHER_TIERS.map((tier) => (
             <div
               key={tier.id}
-              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-line px-4 py-3"
+              className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 py-3"
             >
               <span className="text-sm font-bold text-ink">{tier.name}</span>
               <span className="text-sm font-bold text-ink">
@@ -54,17 +54,17 @@ export default async function SubscriptionPage() {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-pill bg-whatsapp px-6 py-3 text-sm font-bold text-white shadow-pop hover:bg-whatsapp-hover"
+          className="btn mt-6 w-full bg-whatsapp px-6 py-3 text-white hover:bg-whatsapp-hover sm:w-auto"
         >
           <MessageCircle size={18} aria-hidden="true" />
           اشترك — كلّمنا على واتساب
         </a>
         <p className="mt-5 text-xs text-ink-muted">
-          <Link href="/dashboard/settings" className="font-semibold hover:text-sky-700">
+          <Link href="/dashboard/settings" className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
             إعدادات الحساب
           </Link>
           {" · "}
-          <Link href="/" className="font-semibold hover:text-sky-700">
+          <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
             الصفحة الرئيسية
           </Link>
         </p>

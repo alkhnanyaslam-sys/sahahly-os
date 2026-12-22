@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, CalendarDays, Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 
 interface Day {
   date: string;
@@ -55,17 +55,14 @@ export default function StudyPlanClient({
   return (
     <div className="space-y-4">
       {error ? (
-        <p role="alert" className="flex items-start gap-1.5 rounded-lg bg-danger-50 px-3 py-2 text-xs leading-6 text-danger-700">
-          <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <p role="alert" className="alert-error">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           {error}
         </p>
       ) : null}
 
-      <section className="rounded-card border border-line bg-white p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
-          <CalendarDays size={16} aria-hidden="true" />
-          خطة جديدة
-        </h2>
+      <section className="card p-5">
+        <h2 className="text-base font-bold text-ink">خطة جديدة</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="plan-subject" className="label">المادة</label>
@@ -114,7 +111,7 @@ export default function StudyPlanClient({
           type="button"
           onClick={create}
           disabled={busy || subject.trim().length < 2 || !examOn}
-          className="btn-student mt-3 w-full py-3"
+          className="btn-primary mt-3 w-full"
         >
           {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
           اعمل الخطة
@@ -122,13 +119,13 @@ export default function StudyPlanClient({
       </section>
 
       {days ? (
-        <section className="rounded-card border border-line bg-white p-5">
+        <section className="card p-5">
           <h2 className="text-sm font-bold text-ink">خطتك من النهارده للامتحان</h2>
-          <ol className="mt-3 space-y-2">
+          <ol className="mt-3 divide-y divide-line">
             {days.map((day) => (
-              <li key={day.date} className="rounded-lg border border-line-soft px-3 py-2">
-                <p className="text-[11px] font-bold text-ink-muted">{day.label}</p>
-                <p className="text-xs leading-6 text-ink-soft">{day.task}</p>
+              <li key={day.date} className="py-3 first:pt-0 last:pb-0">
+                <p className="text-caption font-bold text-ink-muted">{day.label}</p>
+                <p className="text-sm leading-7 text-ink-soft">{day.task}</p>
               </li>
             ))}
           </ol>

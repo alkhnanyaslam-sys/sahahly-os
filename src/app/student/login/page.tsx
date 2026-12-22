@@ -143,10 +143,10 @@ function StudentLoginForm() {
           token={verifyToken}
           password={password}
           next={searchParams.get("next") ?? "/student"}
-          buttonClassName="btn-student"
+          buttonClassName="btn-primary"
         />
         {verifyError ? (
-          <p className="mt-3 text-center text-sm text-danger-600">{verifyError}</p>
+          <p role="alert" className="alert-error mt-3">{verifyError}</p>
         ) : null}
       </div>
     );
@@ -189,14 +189,14 @@ function StudentLoginForm() {
       {error ? (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-control border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700"
+          className="alert-error"
         >
           <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </p>
       ) : null}
 
-      <button type="submit" className="btn-student w-full py-3 text-base" disabled={loading}>
+      <button type="submit" className="btn-primary w-full text-base" disabled={loading}>
         {loading ? (
           <>
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -208,10 +208,10 @@ function StudentLoginForm() {
       </button>
 
       <div className="flex items-center justify-between gap-3 pt-1">
-        <Link href="/forgot-password" className="text-sm font-semibold text-sky-700 underline-offset-4 hover:underline">
+        <Link href="/forgot-password" className="link-quiet tap">
           نسيت كلمة السر؟
         </Link>
-        <Link href="/student/signup" className="text-sm font-semibold text-sky-700 underline-offset-4 hover:underline">
+        <Link href="/student/signup" className="link-quiet tap">
           اعمل حساب طالب
         </Link>
       </div>
@@ -228,7 +228,7 @@ export default function StudentLoginPage() {
       footer={
         <>
           مدرس أو سنتر؟{" "}
-          <Link href="/login" className="font-semibold text-sky-700 underline-offset-4 hover:underline">
+          <Link href="/login" className="link-quiet tap">
             بوابة المدرسين
           </Link>
         </>

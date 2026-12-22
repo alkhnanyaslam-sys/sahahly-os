@@ -83,19 +83,19 @@ export default function BankEntry({
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="block text-sm">
-          <span className="mb-1 block text-slate-600">المادة</span>
+          <span className="label">المادة</span>
           <input className="input w-full" value={subject} onChange={(e) => setSubject(e.target.value)} />
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block text-slate-600">الصف</span>
+          <span className="label">الصف</span>
           <input className="input w-full" value={level} onChange={(e) => setLevel(e.target.value)} />
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block text-slate-600">الدرس (اختياري)</span>
+          <span className="label">الدرس (اختياري)</span>
           <input className="input w-full" value={lesson} onChange={(e) => setLesson(e.target.value)} />
         </label>
         <label className="block text-sm">
-          <span className="mb-1 block text-slate-600">الدرجة</span>
+          <span className="label">الدرجة</span>
           <input
             className="input w-full"
             type="number"
@@ -109,7 +109,7 @@ export default function BankEntry({
       </div>
 
       <label className="block text-sm">
-        <span className="mb-1 block text-slate-600">نص السؤال كما هو مطبوع</span>
+        <span className="label">نص السؤال كما هو مطبوع</span>
         <textarea
           className="input w-full"
           rows={3}
@@ -120,7 +120,7 @@ export default function BankEntry({
       </label>
 
       <label className="block text-sm">
-        <span className="mb-1 block text-slate-600">الإجابة</span>
+        <span className="label">الإجابة</span>
         <textarea
           className="input w-full"
           rows={2}
@@ -130,21 +130,21 @@ export default function BankEntry({
       </label>
 
       <fieldset className="space-y-2 text-sm">
-        <legend className="mb-1 text-slate-600">الإجابة دي إيه؟</legend>
-        <label className="flex items-start gap-2">
-          <input type="radio" checked={status === "official"} onChange={() => setStatus("official")} />
+        <legend className="label">الإجابة دي إيه؟</legend>
+        <label className="flex min-h-11 items-start gap-2 py-1">
+          <input type="radio" className="mt-1 size-4 accent-sky-600" checked={status === "official"} onChange={() => setStatus("official")} />
           <span>
             إجابة رسمية من الوزارة
-            <span className="block text-xs text-slate-500">
+            <span className="block text-xs text-ink-muted">
               هتتطبع على ورقة الإجابة بوسم «إجابة رسمية».
             </span>
           </span>
         </label>
-        <label className="flex items-start gap-2">
-          <input type="radio" checked={status === "derived"} onChange={() => setStatus("derived")} />
+        <label className="flex min-h-11 items-start gap-2 py-1">
+          <input type="radio" className="mt-1 size-4 accent-sky-600" checked={status === "derived"} onChange={() => setStatus("derived")} />
           <span>
             إجابة مستخرجة أو محسوبة
-            <span className="block text-xs text-slate-500">
+            <span className="block text-xs text-ink-muted">
               هتتطبع بوسم «إجابة غير رسمية»، والورقة هتقول إنها مش إجابة وزارة.
             </span>
           </span>
@@ -153,7 +153,7 @@ export default function BankEntry({
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="block text-sm">
-          <span className="mb-1 block text-slate-600">صفحة المصدر (اختياري)</span>
+          <span className="label">صفحة المصدر (اختياري)</span>
           <input
             className="input w-28"
             type="number"
@@ -169,13 +169,13 @@ export default function BankEntry({
       </div>
 
       {error && (
-        <p className="flex items-center gap-2 text-sm text-red-700">
+        <p role="alert" className="alert-error">
           <AlertCircle size={16} aria-hidden="true" />
           {error}
         </p>
       )}
       {saved && (
-        <p className="flex items-center gap-2 text-sm text-emerald-700">
+        <p role="status" className="alert-success">
           <CheckCircle2 size={16} aria-hidden="true" />
           اتحفظ {saved.inserted ?? 1} سؤال في البنك
           {(saved.duplicates ?? 0) > 0 ? " (وفيه نسخة مكررة اتشالت)" : ""}.

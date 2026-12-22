@@ -151,29 +151,39 @@ export default function BankBrowserClient({
 
   return (
     <div className="content-print-guard space-y-4">
-      <ol className="flex items-center gap-2" aria-label="خطوات إعداد الاختبار">
-        {steps.map((item, i) => (
-          <li key={item.key} className="flex items-center gap-2">
-            <span
+      <div>
+        <ol className="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="خطوات إعداد الاختبار">
+          {steps.map((item, i) => (
+            <li
+              key={item.key}
               aria-current={step === item.key ? "step" : undefined}
-              className={`flex items-center gap-1.5 rounded-pill px-3 py-1.5 text-sm font-bold ${
+              className={`flex min-h-11 items-center gap-1.5 text-sm ${
                 i === stepIndex
-                  ? "bg-sky-600 text-white"
+                  ? "font-extrabold text-ink"
                   : i < stepIndex
-                    ? "bg-sky-50 text-sky-800"
-                    : "bg-surface-muted text-ink-muted"
+                    ? "font-semibold text-ink-soft"
+                    : "font-medium text-ink-muted"
               }`}
             >
               {i < stepIndex ? <Check size={14} aria-hidden="true" /> : null}
               {item.label}
-            </span>
-            {i < steps.length - 1 ? <span aria-hidden="true" className="text-ink-muted">←</span> : null}
-          </li>
-        ))}
-      </ol>
+            </li>
+          ))}
+        </ol>
+        <div
+          className="progress-track"
+          role="progressbar"
+          aria-valuenow={stepIndex + 1}
+          aria-valuemin={1}
+          aria-valuemax={steps.length}
+          aria-label="خطوة إعداد الاختبار"
+        >
+          <div className="progress-fill" style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }} />
+        </div>
+      </div>
 
       {error ? (
-        <p role="alert" className="rounded-panel border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+        <p role="alert" className="alert-warning">
           {error}
         </p>
       ) : null}
@@ -182,21 +192,20 @@ export default function BankBrowserClient({
         <section aria-label="اختار المادة">
           <h2 className="text-base font-extrabold text-ink">اختار المادة اللي عايز تمتحن عليها</h2>
           {subjects.length === 0 ? (
-            <p className="mt-3 rounded-panel border border-line bg-surface p-4 text-sm text-ink-soft">
-              مفيش مواد متاحة لحسابك دلوقتي. جرّب بعد شوية أو كلّم مدرسك.
-            </p>
+            <div className="empty-state mt-4">
+              <p className="text-sm font-semibold text-ink">مفيش مواد متاحة لحسابك دلوقتي</p>
+              <p className="text-sm leading-7">جرّب بعد شوية أو كلّم مدرسك.</p>
+            </div>
           ) : (
-            <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <ul className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3">
               {subjects.map((item) => (
                 <li key={item.subject}>
                   <button
                     type="button"
                     onClick={() => void chooseSubject(item.subject)}
-                    className={`flex h-full w-full flex-col items-start gap-1 rounded-panel border p-4 text-start transition-colors ${
-                      subject === item.subject
-                        ? "border-sky-400 bg-sky-50"
-                        : "border-line bg-surface hover:border-sky-300"
-                    }`}
+                    aria-pressed={subject === item.subject}
+                    data-state={subject === item.subject ? "selected" : undefined}
+                    className="option h-full flex-col items-start gap-1 p-4"
                   >
                     <span className="text-base font-extrabold text-ink">{item.subject}</span>
                     <span className="text-caption text-ink-muted">
@@ -217,20 +226,23 @@ export default function BankBrowserClient({
             اختار فصل أو أكثر، أو امتحن على المنهج بالكامل.
           </p>
           {busy ? (
-            <p className="mt-4 flex items-center gap-2 text-sm text-ink-muted">
-              <Loader2 size={16} className="animate-spin" aria-hidden="true" /> بنجيب الفصول…
-            </p>
+            <div className="mt-4 space-y-2" aria-busy="true" aria-live="polite">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="skeleton h-14 w-full" />
+              ))}
+              <span className="sr-only">بنجيب الفصول…</span>
+            </div>
           ) : chapters === null ? (
-            <div className="mt-4 rounded-panel border border-line bg-surface p-4">
-              <p className="text-sm text-ink-soft">مقدرناش نجيب الفصول.</p>
-              <button type="button" onClick={() => void chooseSubject(subject)} className="btn-student mt-3 px-4 py-2 text-sm">
+            <div className="empty-state mt-4">
+              <p className="text-sm font-semibold text-ink">مقدرناش نجيب الفصول</p>
+              <button type="button" onClick={() => void chooseSubject(subject)} className="btn-primary mt-2 px-4">
                 جرّب تاني
               </button>
             </div>
           ) : total === 0 ? (
-            <div className="mt-4 rounded-panel border border-line bg-surface p-4">
-              <p className="text-sm font-semibold text-ink">المادة دي لسه مفيهاش أسئلة جاهزة للاختبار.</p>
-              <button type="button" onClick={() => setStep("subjects")} className="btn-student mt-3 px-4 py-2 text-sm">
+            <div className="empty-state mt-4">
+              <p className="text-sm font-semibold text-ink">المادة دي لسه مفيهاش أسئلة جاهزة للاختبار</p>
+              <button type="button" onClick={() => setStep("subjects")} className="btn-primary mt-2 px-4">
                 ارجع واختار مادة تانية
               </button>
             </div>
@@ -240,12 +252,11 @@ export default function BankBrowserClient({
                 type="button"
                 aria-pressed={wholeSyllabus}
                 onClick={() => { setWholeSyllabus(true); setPicked(new Set()); }}
-                className={`mt-3 flex w-full items-center justify-between rounded-panel border p-4 text-start ${
-                  wholeSyllabus ? "border-sky-400 bg-sky-50" : "border-line bg-surface hover:border-sky-300"
-                }`}
+                data-state={wholeSyllabus ? "selected" : undefined}
+                className="option mt-3 items-center justify-between p-4"
               >
                 <span className="font-extrabold text-ink">المنهج بالكامل</span>
-                <span className="text-caption text-ink-muted">{toArabicDigits(total)} سؤال</span>
+                <span className="badge-quiet shrink-0">{toArabicDigits(total)} سؤال</span>
               </button>
               {chapters.length > 0 ? (
                 <ul className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -257,12 +268,11 @@ export default function BankBrowserClient({
                           type="button"
                           aria-pressed={active}
                           onClick={() => toggleChapter(chapter.topic)}
-                          className={`flex h-full w-full items-center justify-between gap-2 rounded-panel border p-3.5 text-start ${
-                            active ? "border-sky-400 bg-sky-50" : "border-line bg-surface hover:border-sky-300"
-                          }`}
+                          data-state={active ? "selected" : undefined}
+                          className="option h-full items-center justify-between"
                         >
                           <span className="min-w-0 text-sm font-bold leading-6 text-ink">{chapter.topic}</span>
-                          <span className="shrink-0 text-caption text-ink-muted">
+                          <span className="badge-quiet shrink-0">
                             {toArabicDigits(chapter.count)}
                           </span>
                         </button>
@@ -283,14 +293,14 @@ export default function BankBrowserClient({
             </>
           )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" onClick={() => setStep("subjects")} className="tap gap-1 rounded-pill border border-line bg-surface px-4 py-2 text-sm font-bold text-ink-soft">
+            <button type="button" onClick={() => setStep("subjects")} className="btn-secondary px-4">
               <ArrowRight size={16} aria-hidden="true" /> رجوع للمواد
             </button>
             <button
               type="button"
               disabled={busy || total === 0 || (!wholeSyllabus && picked.size === 0)}
               onClick={() => { setError(null); setStep("settings"); }}
-              className="btn-student px-5 py-2.5 text-sm disabled:opacity-60"
+              className="btn-primary px-5"
             >
               كمّل للإعدادات
             </button>
@@ -313,16 +323,16 @@ export default function BankBrowserClient({
             — المتاح {toArabicDigits(available)} سؤال، والترتيب بيختلف في كل محاولة.
           </p>
           {available < 3 ? (
-            <div className="mt-4 rounded-panel border border-line bg-surface p-4">
+            <div className="empty-state mt-4">
               <p className="text-sm font-semibold text-ink">
                 اللي اخترته فيه {toArabicDigits(available)} سؤال بس، والاختبار محتاج ٣ على الأقل.
               </p>
-              <button type="button" onClick={() => setStep("chapters")} className="btn-student mt-3 px-4 py-2 text-sm">
+              <button type="button" onClick={() => setStep("chapters")} className="btn-primary mt-2 px-4">
                 ارجع وغيّر الفصول
               </button>
             </div>
           ) : (
-            <div className="mt-4 grid gap-3 rounded-panel border border-line bg-surface p-4 sm:grid-cols-3">
+            <div className="card mt-4 grid gap-4 p-4 sm:grid-cols-3 sm:p-5">
               <label className="text-sm font-bold text-ink">
                 عدد الأسئلة
                 <input
@@ -331,7 +341,7 @@ export default function BankBrowserClient({
                   max={Math.min(20, available)}
                   value={count}
                   onChange={(event) => setCount(Number(event.target.value) || 10)}
-                  className="mt-1 w-full rounded-control border border-line bg-white px-3 py-2 text-sm font-bold text-ink"
+                  className="input mt-1.5 font-semibold"
                 />
                 <span className="mt-1 block text-caption font-normal text-ink-muted">
                   أقصى عدد: {toArabicDigits(Math.min(20, available))}
@@ -342,7 +352,7 @@ export default function BankBrowserClient({
                 <select
                   value={minutes === null ? "none" : String(minutes)}
                   onChange={(event) => setMinutes(event.target.value === "none" ? null : Number(event.target.value))}
-                  className="mt-1 w-full rounded-control border border-line bg-white px-3 py-2 text-sm font-bold text-ink"
+                  className="input mt-1.5 font-semibold"
                 >
                   <option value="none">من غير وقت</option>
                   <option value="5">٥ دقايق</option>
@@ -357,7 +367,7 @@ export default function BankBrowserClient({
                 <select
                   value={difficulty}
                   onChange={(event) => setDifficulty(event.target.value as "easy" | "medium" | "hard")}
-                  className="mt-1 w-full rounded-control border border-line bg-white px-3 py-2 text-sm font-bold text-ink"
+                  className="input mt-1.5 font-semibold"
                 >
                   <option value="easy">سهل</option>
                   <option value="medium">متوسط</option>
@@ -367,14 +377,14 @@ export default function BankBrowserClient({
             </div>
           )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" onClick={() => setStep("chapters")} className="tap gap-1 rounded-pill border border-line bg-surface px-4 py-2 text-sm font-bold text-ink-soft">
+            <button type="button" onClick={() => setStep("chapters")} className="btn-secondary px-4">
               <ArrowRight size={16} aria-hidden="true" /> رجوع للفصول
             </button>
             <button
               type="button"
               onClick={() => void startExam()}
               disabled={starting || available < 3}
-              className="btn-student px-6 py-3 text-base disabled:opacity-60"
+              className="btn-primary px-6 text-base"
             >
               {starting ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <PlayCircle size={18} aria-hidden="true" />}
               {starting ? "بنجهّز الاختبار…" : "ابدأ الاختبار"}

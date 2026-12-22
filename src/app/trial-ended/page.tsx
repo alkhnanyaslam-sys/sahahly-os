@@ -15,8 +15,8 @@ const WHATSAPP = `https://wa.me/201016295024?text=${encodeURIComponent(
 export default function TrialEndedPage() {
   return (
     <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-16">
-      <div className="card w-full max-w-xl p-7 sm:p-10">
-        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-100">
+      <div className="card w-full max-w-xl p-6 sm:p-8">
+        <span className="tile-accent">
           <CalendarClock size={24} aria-hidden="true" />
         </span>
 
@@ -36,7 +36,7 @@ export default function TrialEndedPage() {
             href={WHATSAPP}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn w-full bg-[#25D366] px-6 py-3 text-white hover:bg-[#1FB855] sm:w-auto"
+            className="btn w-full bg-whatsapp px-6 py-3 text-white hover:bg-whatsapp-hover sm:w-auto"
           >
             فعّل حسابك على واتساب
           </a>

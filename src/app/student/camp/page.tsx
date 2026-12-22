@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, BookOpenCheck, CalendarDays, Repeat2, Tent } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatScore } from "@/lib/utils";
 import { buildCampPlan, type CampTopic } from "@/lib/camp";
 import ExamDateForm from "@/components/students/ExamDateForm";
-import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
 import { subjectLabel } from "@/lib/utils";
 import StudentBell from "@/components/student/StudentBell";
@@ -87,7 +85,7 @@ export default async function CampPage() {
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-4xl lg:px-8">
       <StudentSections variant="bar" />
-      <header className="flex items-start justify-between gap-3">
+      <header className="mt-5 flex items-start justify-between gap-3">
         <div>
           <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">
             خطتك لحد الامتحان
@@ -99,11 +97,8 @@ export default async function CampPage() {
       </header>
 
 
-      <section className="mt-5 rounded-card border border-sky-200/70 bg-sky-50/60 p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-sky-900">
-          <CalendarDays size={16} aria-hidden="true" />
-          مواعيد امتحاناتك
-        </h2>
+      <section className="mt-5 card p-5">
+        <h2 className="text-base font-bold text-ink">مواعيد امتحاناتك</h2>
         <p className="mt-1 text-xs leading-6 text-ink-soft">
           حط تاريخ امتحان كل مادة، والمعسكر يوزّع اللي محتاج تراجعه على الأيام الباقية.
         </p>
@@ -113,12 +108,9 @@ export default async function CampPage() {
       </section>
 
       {upcoming.length === 0 && past.length === 0 ? (
-        <section className="mt-4 rounded-card border border-line bg-white p-5">
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
-            <Tent size={17} className="text-sky-700" aria-hidden="true" />
-            لسه مفيش خطة
-          </h2>
-          <p className="mt-2 text-sm leading-7 text-ink-soft">
+        <section className="empty-state mt-4">
+          <h2 className="text-base font-bold text-ink">لسه مفيش خطة</h2>
+          <p className="max-w-md text-sm leading-7">
             حدّد موعد امتحان واحد على الأقل، وأول ما يبقى عندك أخطاء مسجلة هنبني الخطة عليها. مفيش خطة
             من غير بيانات، ومش هنألّف لك مواضيع مش من شغلك.
           </p>
@@ -127,7 +119,7 @@ export default async function CampPage() {
 
       <div className="mt-4 space-y-4">
         {upcoming.map((plan) => (
-          <section key={subjectLabel(plan.subject)} className="rounded-card border border-line bg-white p-5">
+          <section key={subjectLabel(plan.subject)} className="card p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-lg font-bold text-ink">{subjectLabel(plan.subject)}</h2>
               <p className="text-xs font-semibold text-ink-muted">
@@ -141,17 +133,13 @@ export default async function CampPage() {
                 الامتحان النهاردة، مفيش وقت لخطة. راجع أخطاءك المستحقة بس، وخلاص.
               </p>
             ) : plan.state === "thin-data" ? (
-              <div className="mt-3 rounded-xl bg-amber-50 p-3">
-                <p className="flex items-center gap-2 text-sm font-bold text-amber-900">
-                  <AlertTriangle size={15} aria-hidden="true" />
-                  البيانات مش كفاية لخطة
-                </p>
-                <p className="mt-1 text-sm leading-7 text-ink-soft">
+              <div className="alert-warning mt-3 flex-col items-stretch">
+                <p className="font-bold">البيانات مش كفاية لخطة</p>
+                <p className="mt-1 leading-7">
                   عندك {formatScore(plan.daysLeft)} يوم، لكن لسه مفيش عندنا أخطاء كفاية في {subjectLabel(plan.subject)} عشان
                   نعرف تراجع إيه. اعمل كويز قصير، وبعدها الخطة تتبني على أخطائك الحقيقية.
                 </p>
-                <Link href="/student/quiz/new" className="btn-student mt-3 px-5 py-2.5">
-                  <BookOpenCheck size={16} aria-hidden="true" />
+                <Link href="/student/quiz/new" className="btn-primary mt-3 self-start px-5">
                   ابدأ كويز في {subjectLabel(plan.subject)}
                 </Link>
               </div>
@@ -159,8 +147,8 @@ export default async function CampPage() {
               <>
                 <ol className="mt-4 space-y-2">
                   {plan.days.map((day) => (
-                    <li key={day.date} className="flex gap-3 rounded-xl bg-surface-muted p-3">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sky-600 text-xs font-bold text-white">
+                    <li key={day.date} className="flex gap-3 rounded-card border border-line bg-surface-muted p-3.5">
+                      <span className="option-key">
                         {formatScore(day.dayNumber)}
                       </span>
                       <div className="min-w-0">
@@ -177,12 +165,10 @@ export default async function CampPage() {
                 </ol>
 
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <Link href="/student/today" className="btn-student px-5 py-2.5">
-                    <Repeat2 size={16} aria-hidden="true" />
+                  <Link href="/student/today" className="btn-primary px-5">
                     راجع أخطاءك
                   </Link>
-                  <Link href="/student/quiz/new" className="btn-secondary px-5 py-2.5">
-                    <BookOpenCheck size={16} aria-hidden="true" />
+                  <Link href="/student/quiz/new" className="btn-secondary px-5">
                     كويز على درس
                   </Link>
                 </div>

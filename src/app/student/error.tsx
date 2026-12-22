@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Home, RotateCcw, AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 /**
  * حد خطأ قسم الطالب (تدقيق 22 ديسمبر 2026).
@@ -21,10 +21,10 @@ export default function StudentError({
 }) {
   return (
     <main className="mx-auto flex min-h-[calc(100vh-12rem)] w-full max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
-      <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
-        <AlertTriangle size={30} aria-hidden="true" />
+      <span className="tile">
+        <AlertTriangle size={20} aria-hidden="true" />
       </span>
-      <h1 className="mt-6 text-2xl font-bold text-ink sm:text-3xl">حصلت مشكلة وإحنا بنحمّل الصفحة</h1>
+      <h1 className="mt-5 text-2xl font-bold text-ink">حصلت مشكلة وإحنا بنحمّل الصفحة</h1>
       <p className="mt-3 max-w-md text-sm leading-7 text-ink-soft">
         جرّب إعادة المحاولة، ولو المشكلة فضلت موجودة ارجع لصفحة الطالب الرئيسية أو كلّم
         المدرس. مذاكرتك ونتايجك محفوظة زي ما هي.
@@ -35,12 +35,10 @@ export default function StudentError({
         </p>
       ) : null}
       <div className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
-        <button type="button" onClick={() => reset()} className="btn-primary w-full px-6 py-3 sm:w-auto">
-          <RotateCcw size={16} aria-hidden="true" />
+        <button type="button" onClick={() => reset()} className="btn-primary w-full px-6 sm:w-auto">
           إعادة المحاولة
         </button>
-        <Link href="/student" className="btn-secondary w-full px-6 py-3 sm:w-auto">
-          <Home size={16} aria-hidden="true" />
+        <Link href="/student" className="btn-secondary w-full px-6 sm:w-auto">
           صفحة الطالب
         </Link>
       </div>

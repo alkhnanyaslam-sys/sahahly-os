@@ -82,14 +82,14 @@ export default function ExamRoundClient({
   return (
     <div className="space-y-4">
       {error ? (
-        <p role="alert" className="flex items-start gap-1.5 rounded-lg bg-danger-50 px-3 py-2 text-xs leading-6 text-danger-700">
+        <p role="alert" className="alert-error">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
           {error}
         </p>
       ) : null}
 
       {result ? (
-        <div className="rounded-card border border-line bg-white p-5">
+        <div className="card p-5">
           <p className="text-sm font-bold text-ink">
             {result.total > 0
               ? `نتيجتك: ${toArabicDigits(result.score)} من ${toArabicDigits(result.total)}`
@@ -109,14 +109,15 @@ export default function ExamRoundClient({
       ) : null}
 
       {!round ? (
-        <div className="rounded-card border border-line bg-white p-5">
+        <div className="card p-5">
           <label htmlFor="round-subject" className="label">
             اختار المادة
           </label>
           {subjects.length === 0 ? (
-            <p className="mt-2 text-xs leading-6 text-ink-soft">
-              البنك لسه مفيهوش أسئلة. اعمل كويز من مذكراتك الأول، وأسئلته بتتحفظ في البنك وتفتح الجولات.
-            </p>
+            <div className="empty-state mt-3">
+              <p className="text-sm font-semibold text-ink">البنك لسه مفيهوش أسئلة</p>
+              <p className="text-sm leading-7">اعمل كويز من مذكراتك الأول، وأسئلته بتتحفظ في البنك وتفتح الجولات.</p>
+            </div>
           ) : (
             <>
               <select
@@ -139,7 +140,7 @@ export default function ExamRoundClient({
                 type="button"
                 onClick={start}
                 disabled={busy}
-                className="btn-student mt-3 w-full py-3"
+                className="btn-primary mt-4 w-full"
               >
                 {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
                 ابدأ جولة
@@ -149,31 +150,57 @@ export default function ExamRoundClient({
         </div>
       ) : (
         <div className="space-y-3">
+          <div
+            className="progress-track"
+            role="progressbar"
+            aria-valuenow={Object.keys(answers).length}
+            aria-valuemin={0}
+            aria-valuemax={round.questions.length}
+            aria-label="الأسئلة اللي جاوبتها"
+          >
+            <div
+              className="progress-fill"
+              style={{ width: `${round.questions.length ? (Object.keys(answers).length / round.questions.length) * 100 : 0}%` }}
+            />
+          </div>
+          <p className="text-sm font-semibold text-ink-soft">
+            جاوبت {toArabicDigits(Object.keys(answers).length)} من {toArabicDigits(round.questions.length)}
+          </p>
           {round.questions.map((question, index) => (
-            <fieldset key={question.id} className="rounded-card border border-line bg-white p-4">
+            <fieldset key={question.id} className="card p-4 sm:p-5">
               <legend className="px-1 text-xs font-bold text-ink-muted">
-                سؤال {toArabicDigits(index + 1)}
+                سؤال {toArabicDigits(index + 1)} من {toArabicDigits(round.questions.length)}
               </legend>
-              <p className="text-sm font-semibold leading-7 text-ink">{question.question}</p>
-              <div className="mt-2 space-y-1.5">
-                {question.options.map((option, optionIndex) => (
-                  <label key={optionIndex} className="flex cursor-pointer items-start gap-2 text-sm text-ink-soft">
+              <p className="question-text break-words">{question.question}</p>
+              <div className="mt-4 space-y-2.5">
+                {question.options.map((option, optionIndex) => {
+                  const selected = answers[String(question.id)] === optionIndex;
+                  return (
+                  <label
+                    key={optionIndex}
+                    data-state={selected ? "selected" : undefined}
+                    className="option cursor-pointer"
+                  >
                     <input
                       type="radio"
                       name={`q-${question.id}`}
-                      checked={answers[String(question.id)] === optionIndex}
+                      checked={selected}
                       onChange={() =>
                         setAnswers((prev) => ({ ...prev, [String(question.id)]: optionIndex }))
                       }
-                      className="mt-1"
+                      className="sr-only"
                     />
-                    <span>{option}</span>
+                    <span className="option-key" aria-hidden="true">
+                      {["أ", "ب", "ج", "د", "هـ", "و"][optionIndex] ?? optionIndex + 1}
+                    </span>
+                    <span className="min-w-0 break-words">{option}</span>
                   </label>
-                ))}
+                  );
+                })}
               </div>
             </fieldset>
           ))}
-          <button type="button" onClick={submit} disabled={busy} className="btn-student w-full py-3">
+          <button type="button" onClick={submit} disabled={busy} className="btn-primary w-full">
             {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
             سلّم الجولة
           </button>

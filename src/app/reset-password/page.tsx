@@ -124,15 +124,15 @@ export default function ResetPasswordPage() {
     <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-12">
       <div className="card w-full max-w-md p-6 sm:p-8">
         <div className="flex items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2 text-sky-600">
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-600 text-white">
+          <Link href="/" className="flex min-h-11 items-center gap-2 text-sky-700">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
               <GraduationCap size={22} aria-hidden="true" />
             </span>
             <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
               {siteConfig.name}
             </span>
           </Link>
-          <ThemeToggle className="px-2" />
+          <ThemeToggle className="min-h-11 px-3" />
         </div>
 
         <h1 className="mt-6 text-center text-2xl font-bold text-ink">كلمة سر جديدة</h1>
@@ -148,7 +148,7 @@ export default function ResetPasswordPage() {
           <div className="mt-6 space-y-4">
             <p
               role="alert"
-              className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm leading-7 text-danger-700"
+              className="alert-error"
             >
               {linkExpired
                 ? "اللينك ده انتهت مدته أو اتستخدم قبل كده. اطلب لينك جديد."
@@ -177,7 +177,7 @@ export default function ResetPasswordPage() {
                 disabled={loading}
                 required
               />
-              <p className="mt-1 text-xs text-ink-muted">8 حروف على الأقل.</p>
+              <p className="field-hint">8 حروف على الأقل.</p>
             </div>
 
             <div>
@@ -200,7 +200,7 @@ export default function ResetPasswordPage() {
             {error ? (
               <p
                 role="alert"
-                className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+                className="alert-error"
               >
                 {error}
               </p>

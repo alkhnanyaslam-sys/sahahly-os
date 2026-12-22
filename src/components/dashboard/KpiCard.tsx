@@ -2,8 +2,8 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const DOTS = {
-  ok: "bg-emerald-500",
-  wait: "bg-amber-500",
+  ok: "bg-success-600",
+  wait: "bg-warning-600",
   quiet: "bg-line-strong",
 } as const;
 
@@ -32,7 +32,7 @@ export default function KpiCard({
     <article className="card p-5">
       <div className="flex items-start justify-between gap-3">
         <p className="stat-label">{label}</p>
-        <span className="flex size-9 items-center justify-center rounded-control border border-line text-ink-muted">
+        <span className="tile">
           <Icon size={17} aria-hidden="true" />
         </span>
       </div>

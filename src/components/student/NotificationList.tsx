@@ -22,9 +22,10 @@ export default function NotificationList({
 
   if (items.length === 0) {
     return (
-      <p className="rounded-card border border-line bg-surface-muted px-4 py-6 text-center text-sm text-ink-muted">
-        مفيش إشعارات لحد دلوقتي.
-      </p>
+      <div className="empty-state">
+        <p className="text-sm font-semibold text-ink">مفيش إشعارات لحد دلوقتي</p>
+        <p className="text-sm leading-7">أي رسالة من مدرسك هتظهر هنا.</p>
+      </div>
     );
   }
 
@@ -33,14 +34,12 @@ export default function NotificationList({
       {items.map((item) => (
         <li
           key={item.id}
-          className={`rounded-card border p-4 ${
-            item.readAt ? "border-line bg-white" : "border-sky-200 bg-sky-50/60"
-          }`}
+          className={`card p-4 ${item.readAt ? "" : "border-line-strong"}`}
         >
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-base font-bold text-ink">{item.title}</h2>
             {!item.readAt ? (
-              <span className="rounded-pill bg-sky-600 px-2 py-0.5 text-[11px] font-bold text-white">
+              <span className="badge-sky shrink-0">
                 جديد
               </span>
             ) : null}
@@ -53,7 +52,7 @@ export default function NotificationList({
                 href={whatsappUrl(teacher.phone, `بخصوص إشعار «${item.title}»`)!}
                 target="_blank"
                 rel="noreferrer"
-                className="tap gap-1 rounded-pill border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"
+                className="btn-secondary px-3 text-xs"
               >
                 <MessageCircle size={13} aria-hidden="true" />
                 كلّم المدرس على واتساب

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Loader2, RotateCcw, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { formatScore } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import { isolateNotation } from "@/lib/text-dir";
@@ -125,30 +125,31 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
   const options = Array.isArray(question?.options) ? (question.options as string[]) : [];
 
   return (
-    <section className="rounded-card border border-line bg-white p-5 shadow-card">
+    <section className="card p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold text-ink">مراجعة أخطائك</h2>
-        <span className="rounded-pill bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-800">
+        <span className="badge-sky tabular-nums">
           {formatScore(due)} للمراجعة
         </span>
       </div>
 
       {error ? (
-        <p role="alert" className="mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700">
+        <p role="alert" className="alert-error mt-3">
           {error}
         </p>
       ) : null}
 
       {!question && !error && !done ? (
-        <p className="mt-3 flex items-center gap-2 text-sm text-ink-muted">
-          <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-          بنجهّز سؤال من أخطائك…
-        </p>
+        <div className="mt-3 space-y-2" aria-busy="true">
+          <div className="skeleton h-5 w-2/3" />
+          <div className="skeleton h-11 w-full" />
+          <span className="sr-only">بنجهّز سؤال من أخطائك…</span>
+        </div>
       ) : null}
 
       {done ? (
-        <div className="mt-3">
-          <p className="text-sm leading-7 text-ink-soft">
+        <div className="empty-state mt-3 border-0 bg-transparent py-6">
+          <p className="max-w-md text-sm font-semibold leading-7">
             خلصت أخطاء النهاردة. أي سؤال تغلط فيه بعد كده هيرجع لك هنا في وقته.
           </p>
           <Link href="/student/quiz/new" className="btn-student mt-3 w-full py-2.5">
@@ -157,10 +158,11 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
           </Link>
         </div>
       ) : loading && !question ? (
-        <p className="mt-3 flex items-center gap-2 text-sm text-ink-muted">
-          <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-          بيتحمّل...
-        </p>
+        <div className="mt-3 space-y-2" aria-busy="true">
+          <div className="skeleton h-5 w-2/3" />
+          <div className="skeleton h-11 w-full" />
+          <span className="sr-only">بيتحمّل سؤال المراجعة…</span>
+        </div>
       ) : question ? (
         <div className="mt-3">
           <p className="text-xs font-semibold text-ink-muted">
@@ -173,7 +175,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
 
           {isWritten ? (
             <div className="mt-3">
-              <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-900">
+              <p className="alert-warning text-xs leading-6">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
                 {provenance.official
                   ? "سؤال متولّد، راجع الإجابة النموذجية بنفسك. لو فيها خطأ، بلّغنا."
@@ -208,7 +210,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                     </p>
                   ) : null}
                   <p
-                    className={`mt-1 whitespace-pre-wrap rounded-lg bg-sky-50 px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(question?.model_answer).align}`}
+                    className={`mt-1 whitespace-pre-wrap rounded-control bg-sky-50 px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(question?.model_answer).align}`}
                     dir={bidi(question?.model_answer).dir}
                   >
                     {question?.model_answer}
@@ -230,11 +232,8 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                             }
                             aria-pressed={checked}
                             disabled={Boolean(result)}
-                            className={`flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-right text-sm transition-colors ${
-                              checked
-                                ? "border-success-600 bg-success-50 text-success-700"
-                                : "border-line bg-white text-ink-soft hover:bg-surface-muted"
-                            }`}
+                            data-state={checked ? "correct" : undefined}
+                            className="option text-sm"
                           >
                             {checked ? (
                               <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -258,7 +257,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
               )}
 
               {result ? (
-                <div className="mt-3 rounded-xl bg-surface-muted p-3">
+                <div className="explanation mt-3">
                   <p className={`text-sm font-bold ${result.correct ? "text-success-700" : "text-danger-700"}`}>
                     {result.correct
                       ? "غطيت كل نقاط الإجابة"
@@ -284,14 +283,8 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                   dir={bidi(option).dir}
                   onClick={() => answer(index)}
                   disabled={Boolean(result) || loading}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-3 text-sm transition-colors ${
-                    bidi(option).dir === "ltr" ? "text-left" : "text-right"} ${
-                    isRight
-                      ? "border-success-600 bg-success-50 text-success-700"
-                      : isChosen
-                        ? "border-danger-600 bg-danger-50 text-danger-700"
-                        : "border-line bg-white text-ink hover:bg-surface-muted"
-                  }`}
+                  data-state={isRight ? "correct" : isChosen ? "wrong" : undefined}
+                  className={`option items-center justify-between text-sm ${bidi(option).dir === "ltr" ? "text-left" : "text-right"}`}
                 >
                   <span>{isolateNotation(option)}</span>
                   {isRight ? <CheckCircle2 size={16} aria-hidden="true" /> : null}
@@ -303,7 +296,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
           )}
 
           {!isWritten && result ? (
-            <div className="mt-3 rounded-xl bg-surface-muted p-3">
+            <div className="explanation mt-3">
               <p className={`text-sm font-bold ${result.correct ? "text-success-700" : "text-danger-700"}`}>
                 {result.correct ? "إجابة صحيحة" : "إجابة غير صحيحة"}
               </p>

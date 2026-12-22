@@ -27,7 +27,7 @@ export default function AppShowcase() {
 
   return (
     <section id="inside" className="scroll-mt-24 border-t border-line/70 bg-surface">
-      <div className="mx-auto max-w-page px-4 py-16 sm:px-6 sm:py-24">
+      <div className="mx-auto max-w-page px-4 py-12 sm:px-6 sm:py-16">
         <motion.div
           className="max-w-2xl"
           initial={reduceMotion ? "visible" : "hidden"}
@@ -41,13 +41,13 @@ export default function AppShowcase() {
             كل إجابة صح معلّمة على الورقة نفسها، والدرجة النهائية 20 من 20 معتمدة قبل ما الطالب يشوفها.
             ده الشغل اللي كان بياخد الليل كله.
           </p>
-          <Link href="/signup" className="link-quiet mt-5">
+          <Link href="/signup" className="link-quiet mt-3 min-h-11">
             جرّبها على ورقة من عندك
             <ArrowLeft size={15} aria-hidden="true" />
           </Link>
         </motion.div>
 
-        <div className="mt-10">
+        <div className="mt-8">
           <ShotFrame
             shot={SHOT}
             title="تصحيح ورقة كاملة، والدرجة معتمدة"

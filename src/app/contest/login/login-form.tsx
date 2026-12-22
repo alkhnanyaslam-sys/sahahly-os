@@ -39,45 +39,45 @@ export default function ContestLoginForm() {
 
   return (
     <form
-      className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="card space-y-4 p-6"
       onSubmit={(event) => {
         event.preventDefault();
         if (!busy) void submit();
       }}
     >
       <label className="block">
-        <span className="mb-1 block text-sm font-bold">البريد الإلكتروني</span>
+        <span className="label">البريد الإلكتروني</span>
         <input
           type="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-sky-500"
+          className="input"
           autoComplete="email"
           dir="ltr"
           required
         />
       </label>
       <label className="block">
-        <span className="mb-1 block text-sm font-bold">كلمة السر</span>
+        <span className="label">كلمة السر</span>
         <input
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-sky-500"
+          className="input"
           autoComplete="current-password"
           dir="ltr"
           required
         />
       </label>
       {error ? (
-        <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
+        <p role="alert" className="alert-error">
           {error}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={busy || !email || !password}
-        className="w-full rounded-xl bg-sky-600 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-sky-700 disabled:bg-slate-300"
+        className="btn-primary w-full py-3"
       >
         {busy ? "بندخل…" : "دخول"}
       </button>

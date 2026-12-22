@@ -118,21 +118,21 @@ export default function RegisterForm({
     Boolean(consents.participation);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {verified ? (
-        <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+        <p className="alert-success">
           رقم واتسابك متأكد.
         </p>
       ) : alreadyRegistered ? (
-        <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+        <p className="alert-warning">
           بياناتك محفوظة. تأكيد رقم الواتساب لسه ناقص، وتقدر تكمله من صفحة الرفع.
         </p>
       ) : null}
 
       {whatsappLink ? (
-        <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-4">
-          <p className="text-sm font-bold text-sky-900">ابعت الرسالة من واتساب وهنفعّلك الحساب.</p>
-          <p className="mt-1 text-sm leading-7 text-sky-900/80">
+        <div className="alert-info flex-col gap-0">
+          <p className="font-bold">ابعت الرسالة من واتساب وهنفعّلك الحساب.</p>
+          <p className="mt-1 text-sm leading-7">
             الكود بتاعك:{" "}
             <span className="font-mono text-base font-extrabold tracking-wider">{whatsappLink.code}</span>{" "}
             — اضغط الزرار، وواتساب هيفتح بالكود جاهز. ابعت الرسالة زي ما هي.
@@ -141,11 +141,11 @@ export default function RegisterForm({
             href={whatsappLink.wa_link}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 inline-flex rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white"
+            className="btn mt-3 bg-whatsapp text-white hover:bg-whatsapp-hover"
           >
             افتح واتساب وابعت الكود
           </a>
-          <p className="mt-2 text-xs text-sky-900/60">
+          <p className="mt-2 text-xs text-sky-800">
             الكود صالح {Math.round(whatsappLink.expires_in_seconds / 60)} دقايق. لو خلص، اضغط «احفظ» تاني
             وهنجيب واحد جديد.
           </p>
@@ -154,34 +154,34 @@ export default function RegisterForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block text-sm font-bold">الاسم الثلاثي</span>
+          <span className="label">الاسم الثلاثي</span>
           <input
             value={form.full_name}
             onChange={(event) => update("full_name", event.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-sky-500"
+            className="input"
             placeholder="مثال: محمد أحمد علي"
             autoComplete="name"
           />
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-sm font-bold">الاسم على المتصدرين</span>
+          <span className="label">الاسم على المتصدرين</span>
           <input
             value={form.display_name}
             onChange={(event) => update("display_name", event.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-sky-500"
+            className="input"
             placeholder="اختياري، مثال: محمد أ."
             maxLength={40}
           />
-          <span className="mt-1 block text-xs text-slate-500">ده اللي بيظهر للناس. رقمك وبريدك ما بيظهروش أبدًا.</span>
+          <span className="field-hint">ده اللي بيظهر للناس. رقمك وبريدك ما بيظهروش أبدًا.</span>
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-sm font-bold">رقم الواتساب</span>
+          <span className="label">رقم الواتساب</span>
           <input
             value={form.whatsapp}
             onChange={(event) => update("whatsapp", event.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-sky-500"
+            className="input"
             placeholder="01xxxxxxxxx"
             inputMode="tel"
             autoComplete="tel"
@@ -189,11 +189,11 @@ export default function RegisterForm({
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-sm font-bold">المحافظة</span>
+          <span className="label">المحافظة</span>
           <select
             value={form.governorate}
             onChange={(event) => update("governorate", event.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-500"
+            className="input"
           >
             <option value="">اختار المحافظة</option>
             {EGYPT_GOVERNORATES.map((governorate) => (
@@ -206,17 +206,17 @@ export default function RegisterForm({
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-bold">الشعبة</legend>
+        <legend className="label">الشعبة</legend>
         <div className="flex flex-wrap gap-2">
           {CONTEST_TRACKS.map((track) => (
             <button
               key={track.value}
               type="button"
               onClick={() => update("academic_track", track.value)}
-              className={`rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
+              className={`inline-flex min-h-11 items-center rounded-control border px-4 py-2 text-sm font-semibold transition-colors ${
                 form.academic_track === track.value
                   ? "border-sky-600 bg-sky-50 text-sky-800"
-                  : "border-slate-300 text-slate-700 hover:border-slate-400"
+                  : "border-line bg-surface text-ink-soft hover:border-line-strong hover:bg-surface-muted hover:text-ink"
               }`}
               aria-pressed={form.academic_track === track.value}
             >
@@ -227,17 +227,17 @@ export default function RegisterForm({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-bold">النظام التعليمي</legend>
+        <legend className="label">النظام التعليمي</legend>
         <div className="flex flex-wrap gap-2">
           {CONTEST_SYSTEMS.map((system) => (
             <button
               key={system.value}
               type="button"
               onClick={() => update("educational_system", system.value)}
-              className={`rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
+              className={`inline-flex min-h-11 items-center rounded-control border px-4 py-2 text-sm font-semibold transition-colors ${
                 form.educational_system === system.value
                   ? "border-sky-600 bg-sky-50 text-sky-800"
-                  : "border-slate-300 text-slate-700 hover:border-slate-400"
+                  : "border-line bg-surface text-ink-soft hover:border-line-strong hover:bg-surface-muted hover:text-ink"
               }`}
               aria-pressed={form.educational_system === system.value}
             >
@@ -247,25 +247,25 @@ export default function RegisterForm({
         </div>
       </fieldset>
 
-      <fieldset className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+      <fieldset className="rounded-card border border-line bg-surface p-4 sm:p-6">
         <legend className="px-1 text-sm font-bold">الموافقات</legend>
         <div className="space-y-3">
           {CONTEST_CONSENTS.map((consent) => (
-            <label key={consent.type} className="flex cursor-pointer items-start gap-3">
+            <label key={consent.type} className="flex min-h-11 cursor-pointer items-start gap-3 py-1">
               <input
                 type="checkbox"
                 checked={Boolean(consents[consent.type])}
                 onChange={(event) =>
                   setConsents((prev) => ({ ...prev, [consent.type]: event.target.checked }))
                 }
-                className="mt-1 h-4 w-4 accent-sky-600"
+                className="mt-1.5 h-5 w-5 shrink-0 accent-sky-600"
               />
               <span>
                 <span className="block text-sm font-bold">
                   {consent.label}
-                  {consent.required ? <span className="text-rose-600"> *</span> : null}
+                  {consent.required ? <span className="text-danger-600"> *</span> : null}
                 </span>
-                <span className="mt-0.5 block text-xs leading-5 text-slate-600">{consent.detail}</span>
+                <span className="mt-0.5 block text-xs leading-5 text-ink-soft">{consent.detail}</span>
               </span>
             </label>
           ))}
@@ -273,12 +273,12 @@ export default function RegisterForm({
       </fieldset>
 
       {error ? (
-        <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
+        <p role="alert" className="alert-error">
           {error}
         </p>
       ) : null}
       {saved ? (
-        <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+        <p className="alert-success">
           اتحفظت بياناتك.
         </p>
       ) : null}
@@ -287,12 +287,12 @@ export default function RegisterForm({
         type="button"
         onClick={submit}
         disabled={!canSubmit || busy}
-        className="w-full rounded-xl bg-sky-600 px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+        className="btn-primary w-full py-3"
       >
         {busy ? "بنحفظ…" : "احفظ وكمّل"}
       </button>
       {!consents.participation ? (
-        <p className="text-center text-xs text-slate-500">الموافقة على المشاركة مطلوبة عشان تكمّل.</p>
+        <p className="text-center text-xs text-ink-muted">الموافقة على المشاركة مطلوبة عشان تكمّل.</p>
       ) : null}
     </div>
   );

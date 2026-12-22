@@ -3,9 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { AlertCircle, FileText, Info, Loader2, Sparkles } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { AlertCircle } from "lucide-react";
 import { SUMMARY_KINDS, STUDENT_SUMMARY_KINDS, type StudentSummaryKind } from "@/lib/summary-kinds";
 
 export interface MaterialOption {
@@ -86,16 +84,15 @@ export default function SummaryGeneratorForm({
   if (generating) {
     return (
       <div className="card mt-4 p-5 sm:p-7">
-        <div className="py-14 text-center" role="status" aria-live="polite">
-          <motion.span
-            className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sky-100 text-sky-600"
-            animate={{ scale: [1, 1.12, 1] }}
-            transition={{ duration: 1.4, repeat: Infinity }}
-          >
-            <Sparkles size={30} aria-hidden="true" />
-          </motion.span>
-          <p className="mt-4 text-lg font-bold text-ink">بنجهّز الملخص...</p>
-          <p className="mt-1 text-sm text-ink-muted">ممكن ياخد لحد نص دقيقة.</p>
+        <div className="py-6" role="status" aria-live="polite" aria-busy="true">
+          <p className="text-center text-lg font-bold text-ink">بنجهّز الملخص…</p>
+          <p className="mt-1 text-center text-sm text-ink-muted">ممكن ياخد لحد نص دقيقة.</p>
+          <div className="mt-6 space-y-2.5">
+            <div className="skeleton h-6 w-1/2" />
+            <div className="skeleton h-4 w-full" />
+            <div className="skeleton h-4 w-full" />
+            <div className="skeleton h-4 w-2/3" />
+          </div>
         </div>
       </div>
     );
@@ -128,13 +125,11 @@ export default function SummaryGeneratorForm({
             type="button"
             onClick={() => setSource("material")}
             disabled={materials.length === 0}
-            className={cn(
-              "rounded-xl border px-3 py-3 text-right transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-              source === "material" ? "border-sky-500 bg-sky-50" : "border-line bg-white hover:bg-surface-muted"
-            )}
+            aria-pressed={source === "material"}
+            data-state={source === "material" ? "selected" : undefined}
+            className="option h-full flex-col items-start gap-0 disabled:opacity-50"
           >
-            <span className="flex items-center gap-1.5 text-sm font-bold text-ink">
-              <FileText size={15} aria-hidden="true" />
+            <span className="text-sm font-bold text-ink">
               من ملف من ملفاتي
             </span>
             <span className="mt-1 block text-xs leading-5 text-ink-muted">
@@ -146,13 +141,11 @@ export default function SummaryGeneratorForm({
           <button
             type="button"
             onClick={() => setSource("topic")}
-            className={cn(
-              "rounded-xl border px-3 py-3 text-right transition-colors",
-              source === "topic" ? "border-sky-500 bg-sky-50" : "border-line bg-white hover:bg-surface-muted"
-            )}
+            aria-pressed={source === "topic"}
+            data-state={source === "topic" ? "selected" : undefined}
+            className="option h-full flex-col items-start gap-0"
           >
-            <span className="flex items-center gap-1.5 text-sm font-bold text-ink">
-              <Info size={15} aria-hidden="true" />
+            <span className="text-sm font-bold text-ink">
               ملخص عام
             </span>
             <span className="mt-1 block text-xs leading-5 text-ink-muted">
@@ -207,10 +200,9 @@ export default function SummaryGeneratorForm({
                 key={id}
                 type="button"
                 onClick={() => setKind(id)}
-                className={cn(
-                  "rounded-xl border px-3 py-3 text-right transition-colors",
-                  kind === id ? "border-sky-500 bg-sky-50" : "border-line bg-white hover:bg-surface-muted"
-                )}
+                aria-pressed={kind === id}
+                data-state={kind === id ? "selected" : undefined}
+                className="option h-full flex-col items-start gap-0"
               >
                 <span className="block text-sm font-bold text-ink">{spec.label}</span>
                 <span className="mt-1 block text-xs leading-5 text-ink-muted">{spec.hint}</span>
@@ -224,7 +216,7 @@ export default function SummaryGeneratorForm({
       {error ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+          className="alert-error"
         >
           <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>
@@ -241,8 +233,7 @@ export default function SummaryGeneratorForm({
         </div>
       ) : null}
 
-      <button type="submit" className="btn-student w-full py-3">
-        <Sparkles size={18} aria-hidden="true" />
+      <button type="submit" className="btn-primary w-full">
         جهّز الملخص
       </button>
 

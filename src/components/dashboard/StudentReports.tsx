@@ -115,11 +115,11 @@ export default function StudentReports({
           <div className="md:col-span-2">
             <label htmlFor="report-search" className="text-xs font-semibold text-ink-soft">
               بحث
-              <span className="relative mt-1 block">
-                <Search size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+              <span className="search mt-1 block">
+                <Search aria-hidden="true" className="search-icon" />
                 <input
                   id="report-search"
-                  className="input w-full pr-9"
+                  className="input"
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
@@ -149,17 +149,17 @@ export default function StudentReports({
         </FilterBar>
 
         {filteredRows.length ? (
-          <div className="overflow-x-auto">
-            <table className="table-clean min-w-[850px]">
+          <div className="table-wrap rounded-none border-0">
+            <table className="table-clean tabular-nums">
               <thead>
                 <tr>
-                  <th>الطالب</th>
-                  <th>حضر</th>
-                  <th>غاب</th>
-                  <th>تأخر</th>
-                  <th>تعويضية</th>
-                  <th>نسبة الحضور</th>
-                  <th>أحدث ورقة إجابة</th>
+                  <th scope="col">الطالب</th>
+                  <th scope="col">حضر</th>
+                  <th scope="col">غاب</th>
+                  <th scope="col">تأخر</th>
+                  <th scope="col">تعويضية</th>
+                  <th scope="col">نسبة الحضور</th>
+                  <th scope="col">أحدث ورقة إجابة</th>
                 </tr>
               </thead>
               <tbody>
@@ -183,8 +183,8 @@ export default function StudentReports({
                           <span className="text-xs text-ink-muted">{REPORT_SCREEN.noRecords}</span>
                         ) : (
                           <span className="inline-flex items-center gap-2">
-                            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
-                              <span className="block h-full rounded-full bg-sky-600" style={{ width: `${rate}%` }} />
+                            <span className="progress-track w-16" aria-hidden="true">
+                              <span className="progress-fill block" style={{ width: `${rate}%` }} />
                             </span>
                             <span className="text-xs font-semibold text-ink-soft">
                               {formatPercentValue(rate)}
@@ -200,7 +200,7 @@ export default function StudentReports({
                                 href={row.paper.href}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 hover:text-sky-800"
+                                className="link-quiet min-h-11"
                               >
                                 <FileText size={15} aria-hidden="true" />
                                 <span className="max-w-48 truncate">{row.paper.title}</span>
@@ -221,7 +221,7 @@ export default function StudentReports({
             </table>
           </div>
         ) : (
-          <div className="px-5 py-14 text-center">
+          <div className="empty-state m-4">
             <CalendarDays size={28} aria-hidden="true" className="mx-auto text-ink-muted" />
             <p className="mt-3 font-semibold text-ink">
               {rows.length ? REPORT_SCREEN.emptyNoMatch : REPORT_SCREEN.emptyNoStudents}
@@ -239,17 +239,17 @@ export default function StudentReports({
           <h1 className="text-xl font-bold text-ink">{REPORT_DOCUMENT.heading(monthLabel)}</h1>
           <p className="mt-1 text-sm leading-7 text-ink-soft">{REPORT_DOCUMENT.intro}</p>
         </header>
-        <table className="table-clean w-full">
+        <table className="table-clean w-full tabular-nums">
           <thead>
             <tr>
-              <th>{REPORT_DOCUMENT.table.student}</th>
-              <th>{REPORT_DOCUMENT.table.code}</th>
-              <th>{REPORT_DOCUMENT.table.present}</th>
-              <th>{REPORT_DOCUMENT.table.absent}</th>
-              <th>{REPORT_DOCUMENT.table.late}</th>
-              <th>{REPORT_DOCUMENT.table.makeup}</th>
-              <th>{REPORT_DOCUMENT.table.rate}</th>
-              <th>{REPORT_DOCUMENT.table.paper}</th>
+              <th scope="col">{REPORT_DOCUMENT.table.student}</th>
+              <th scope="col">{REPORT_DOCUMENT.table.code}</th>
+              <th scope="col">{REPORT_DOCUMENT.table.present}</th>
+              <th scope="col">{REPORT_DOCUMENT.table.absent}</th>
+              <th scope="col">{REPORT_DOCUMENT.table.late}</th>
+              <th scope="col">{REPORT_DOCUMENT.table.makeup}</th>
+              <th scope="col">{REPORT_DOCUMENT.table.rate}</th>
+              <th scope="col">{REPORT_DOCUMENT.table.paper}</th>
             </tr>
           </thead>
           <tbody>
@@ -298,17 +298,17 @@ function SummaryCard({
     sky: "bg-sky-100 text-sky-700",
     green: "bg-success-100 text-success-700",
     rose: "bg-danger-50 text-danger-700",
-    violet: "bg-violet-100 text-violet-700",
+    violet: "bg-sky-50 text-sky-700",
   };
 
   return (
     <article className="card flex items-center gap-4 p-4 sm:p-5">
-      <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${tones[tone]}`}>
+      <span className={`flex size-11 shrink-0 items-center justify-center rounded-card ${tones[tone]}`}>
         <Icon size={20} aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <p className="text-sm text-ink-muted">{label}</p>
-        <p className="mt-0.5 text-2xl font-bold leading-tight text-ink">{value}</p>
+        <p className="stat-label">{label}</p>
+        <p className="mt-0.5 text-2xl font-bold leading-tight tabular-nums text-ink">{value}</p>
       </div>
     </article>
   );

@@ -22,7 +22,7 @@ export default function SuspendedPage() {
   });
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-surface-muted px-4">
+    <main className="flex min-h-screen items-center justify-center bg-surface-muted px-4 py-8">
       <section className="card w-full max-w-lg px-6 py-10 text-center">
         <ShieldAlert size={30} className="mx-auto text-danger-600" aria-hidden="true" />
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">الحساب موقوف</h1>
@@ -33,13 +33,13 @@ export default function SuspendedPage() {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-pill bg-whatsapp px-5 py-2.5 text-sm font-bold text-white shadow-pop hover:bg-whatsapp-hover"
+          className="btn mt-6 w-full bg-whatsapp px-6 py-3 text-white hover:bg-whatsapp-hover sm:w-auto"
         >
           <MessageCircle size={16} aria-hidden="true" />
           كلّمنا على واتساب
         </a>
         <p className="mt-4 text-xs text-ink-muted">
-          <Link href="/" className="font-semibold hover:text-sky-700">
+          <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
             رجوع للصفحة الرئيسية
           </Link>
         </p>

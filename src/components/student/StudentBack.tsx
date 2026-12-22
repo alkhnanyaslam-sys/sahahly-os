@@ -28,7 +28,7 @@ export default function StudentBack({ fallback = "/student" }: { fallback?: stri
     <button
       type="button"
       onClick={goBack}
-      className="tap shrink-0 gap-1 rounded-pill border border-line bg-surface px-3 py-2 text-sm font-bold text-ink-soft"
+      className="btn-secondary shrink-0 px-3 text-sm"
       aria-label="رجوع خطوة لورا"
     >
       <ChevronRight size={16} aria-hidden="true" />

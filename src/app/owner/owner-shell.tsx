@@ -369,7 +369,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
         <header className="border-b border-line bg-surface">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
             <span className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-600 text-white">
+              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-sky-600 text-white">
                 <ShieldCheck size={22} aria-hidden="true" />
               </span>
               <span>
@@ -389,7 +389,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
     <nav aria-label="التنقل في مركز تحكم المالك" className="flex h-full flex-col">
       <div className={`flex items-center gap-3 px-4 py-4 ${collapsed ? "lg:justify-center lg:px-2" : ""}`}>
         <Link href="/owner" className="flex min-w-0 items-center gap-3" aria-label="مركز تحكم المالك">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-600 text-white">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
             <ShieldCheck size={22} aria-hidden="true" />
           </span>
           <span className={collapsed ? "lg:hidden" : ""}>
@@ -426,13 +426,9 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
                       href={href}
                       aria-current={itemActive ? "page" : undefined}
                       title={collapsed ? label : undefined}
-                      className={`nav-link flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-bold transition-colors ${
+                      className={`nav-link flex items-center gap-2.5 px-2.5 py-2 font-bold ${
                         collapsed ? "lg:justify-center lg:px-0" : ""
-                      } ${
-                        itemActive
-                          ? "bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
-                          : "text-ink-soft hover:bg-surface-muted hover:text-ink"
-                      }`}
+                      } ${itemActive ? "text-sky-800" : ""}`}
                     >
                       <Icon size={17} className="shrink-0" aria-hidden="true" />
                       <span className={collapsed ? "lg:hidden" : ""}>{label}</span>

@@ -45,7 +45,7 @@ export default async function NewSummaryPage() {
       <p>
         <Link
           href="/student/summaries"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-sky-600"
+          className="btn-secondary px-3 text-sm"
         >
           <ArrowRight size={16} aria-hidden="true" />
           العودة لملخصاتي
@@ -61,7 +61,7 @@ export default async function NewSummaryPage() {
       </p>
 
       {subjects.length === 0 ? (
-        <p className="card mt-4 p-6 text-sm text-ink-soft">
+        <p className="empty-state mt-4 text-sm leading-7">
           مفيش مواد متاحة دلوقتي. جرّب تاني بعد شوية أو كلّم المدرس.
         </p>
       ) : (

@@ -1,4 +1,3 @@
-import type React from "react";
 import Image from "next/image";
 import { Check } from "lucide-react";
 import Link from "next/link";
@@ -29,14 +28,6 @@ const BRAND_PATHS: Record<string, string> = {
     "M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065m1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z",
   telegram:
     "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0m4.962 7.224c.1-.002.321.023.465.14a.5.5 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635",
-};
-
-const BRAND_STYLES: Record<string, { bg: string; ring: string; hover: string }> = {
-  whatsapp: { bg: "#25D366", ring: "#1DA851", hover: "#1eb356" },
-  facebook: { bg: "#1877F2", ring: "#0f63cc", hover: "#166fe0" },
-  linkedin: { bg: "#0A66C2", ring: "#084d92", hover: "#095aad" },
-  telegram: { bg: "#229ED9", ring: "#1a7fae", hover: "#1e8ec2" },
-  github: { bg: "#181717", ring: "#000000", hover: "#2a2a2a" },
 };
 
 const PRODUCT_LINKS = [
@@ -70,11 +61,11 @@ export default function Footer() {
 
   return (
     <footer className="no-print w-full border-t border-line bg-surface">
-      <div className="mx-auto max-w-page px-4 pb-24 pt-12 sm:px-6 sm:pb-14">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="mx-auto max-w-page px-4 pb-24 pt-12 sm:px-6 sm:pb-16">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <div className="max-w-sm">
             <Link href="/" className="flex items-center gap-2.5" aria-label="نظملي — الصفحة الرئيسية">
-              <span className="flex h-9 w-9 items-center justify-center rounded-[0.625rem] bg-sky-600 text-white">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
                 <BrandMark className="h-[20px] w-[20px]" />
               </span>
               <span className="text-[19px] font-extrabold leading-none tracking-tight text-ink">
@@ -89,12 +80,12 @@ export default function Footer() {
 
           <nav aria-label="روابط المنصة">
             <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">المنصة</h2>
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-2">
               {PRODUCT_LINKS.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm font-semibold text-ink-soft transition-colors duration-200 ease-smooth hover:text-sky-700"
+                    className="nav-link -mx-3"
                   >
                     {link.label}
                   </Link>
@@ -105,12 +96,12 @@ export default function Footer() {
 
           <nav aria-label="روابط الدخول">
             <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">الدخول</h2>
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-2">
               {ACCESS_LINKS.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-sm font-semibold text-ink-soft transition-colors duration-200 ease-smooth hover:text-sky-700"
+                    className="nav-link -mx-3"
                   >
                     {link.label}
                   </Link>
@@ -135,7 +126,7 @@ export default function Footer() {
                   وخلفية بيضا، والعلامة جوّه على 64px بـ object-contain. مفيش
                   علامة بحجمها الطبيعي، عشان الأربعة يطلعوا بنفس الوزن البصري.
                 */}
-                <span className="flex h-[88px] w-[88px] items-center justify-center rounded-xl border border-line bg-white p-3">
+                <span className="flex h-[88px] w-[88px] items-center justify-center rounded-card border border-line bg-white p-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={ref.mark}
@@ -163,7 +154,7 @@ export default function Footer() {
             الدعم والشكاوي:{" "}
             <a
               href="mailto:nazmleyy.os@gmail.com?subject=%D8%A7%D9%84%D8%AF%D8%B9%D9%85%20%D9%88%D8%A7%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%8A"
-              className="font-bold text-sky-700 hover:underline"
+              className="inline-flex min-h-11 items-center font-bold text-sky-700 underline-offset-4 hover:underline"
               dir="ltr"
             >
               nazmleyy.os@gmail.com
@@ -178,7 +169,6 @@ export default function Footer() {
 
           <ul className="flex items-center gap-2" aria-label="روابط التواصل الاجتماعي">
             {designer.socials.map((social) => {
-              const brand = BRAND_STYLES[social.platform] ?? BRAND_STYLES.github;
               const path = BRAND_PATHS[social.platform];
               return (
                 <li key={social.platform}>
@@ -188,14 +178,7 @@ export default function Footer() {
                     rel="noopener noreferrer"
                     aria-label={social.label}
                     title={social.label}
-                    style={
-                      {
-                        backgroundColor: brand.bg,
-                        borderColor: brand.ring,
-                        "--brand-hover": brand.hover,
-                      } as React.CSSProperties
-                    }
-                    className="flex h-10 w-10 items-center justify-center rounded-control border text-white shadow-sm transition-[background-color,transform,box-shadow] duration-200 ease-smooth hover:-translate-y-0.5 hover:bg-[var(--brand-hover)] hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                    className="flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface text-ink-soft transition-colors duration-200 ease-smooth hover:border-line-strong hover:bg-surface-muted hover:text-ink"
                   >
                     {path ? <BrandSvg path={path} /> : null}
                   </a>
@@ -221,7 +204,7 @@ export default function Footer() {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="text-caption font-semibold text-ink-soft transition-colors duration-200 ease-smooth hover:text-sky-700"
+                  className="nav-link -mx-3 text-caption"
                 >
                   {link.label}
                 </Link>

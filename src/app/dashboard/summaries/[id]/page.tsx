@@ -43,9 +43,9 @@ export default async function TeacherSummaryPage({ params }: { params: Promise<{
   const content = parseSummaryContent(row.content);
 
   return (
-    <main className="mx-auto w-full max-w-4xl print:max-w-none print:px-0">
+    <div className="mx-auto w-full max-w-4xl print:max-w-none print:px-0">
       <div className="no-print">
-        <Link href="/dashboard/summaries" className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700">
+        <Link href="/dashboard/summaries" className="link-quiet min-h-11">
           <ArrowRight size={15} aria-hidden="true" />
           رجوع لمولّد الملخصات
         </Link>
@@ -67,16 +67,16 @@ export default async function TeacherSummaryPage({ params }: { params: Promise<{
             shortSource={row.source_short}
           />
         ) : (
-          <div className="rounded-card border border-line bg-white p-6">
+          <div className="card p-6">
             <p className="text-sm leading-7 text-ink-soft">
               الملخص ده محفوظ بشكل مش مفهوم. جرّب تعمل ملخص جديد.
             </p>
-            <Link href="/dashboard/summaries" className="btn-student mt-4 px-5 py-2.5">
+            <Link href="/dashboard/summaries" className="btn-primary mt-4">
               ملخص جديد
             </Link>
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

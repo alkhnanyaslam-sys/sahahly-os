@@ -276,7 +276,7 @@ export default function GradingWorkspace({
           <span className="badge-sky">{STATUS_LABELS[status]}</span>
           <div className="text-center">
             <p className="text-xs font-semibold text-ink-muted">الدرجة</p>
-            <p className="text-2xl font-bold text-sky-700" dir="ltr">
+            <p className="text-2xl font-bold tabular-nums text-sky-700" dir="ltr">
               {formatScore(displayTotal)}
               <span className="text-base font-semibold text-ink-muted"> / {formatNumber(totalMarks)}</span>
             </p>
@@ -305,17 +305,17 @@ export default function GradingWorkspace({
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <h2 className="text-base font-bold text-ink">ورقة الطالب</h2>
             {pages.length > 1 ? (
-              <div className="flex items-center gap-2">
+              <div className="pagination">
                 <button
                   type="button"
                   onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
                   disabled={pageIndex === 0}
                   aria-label="الصفحة السابقة"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-soft hover:bg-surface-muted disabled:opacity-40"
+                  className="page-btn"
                 >
                   <ChevronRight size={16} aria-hidden="true" />
                 </button>
-                <span className="text-sm font-semibold text-ink-soft">
+                <span className="px-1 text-sm font-semibold tabular-nums text-ink-soft">
                   {formatNumber(pageIndex + 1)} / {formatNumber(pages.length)}
                 </span>
                 <button
@@ -323,7 +323,7 @@ export default function GradingWorkspace({
                   onClick={() => setPageIndex((i) => Math.min(pages.length - 1, i + 1))}
                   disabled={pageIndex === pages.length - 1}
                   aria-label="الصفحة التالية"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-soft hover:bg-surface-muted disabled:opacity-40"
+                  className="page-btn"
                 >
                   <ChevronLeft size={16} aria-hidden="true" />
                 </button>
@@ -333,12 +333,12 @@ export default function GradingWorkspace({
 
           <div className="max-h-[75vh] overflow-auto bg-surface-muted p-3">
             {!currentPage ? (
-              <p className="py-16 text-center text-sm text-ink-muted">مفيش صور تتعرض.</p>
+              <div className="empty-state"><p className="text-sm font-semibold">مفيش صور تتعرض.</p></div>
             ) : currentPage.kind === "pdf" ? (
               <iframe
                 src={currentPage.url}
                 title="ملف PDF للطالب"
-                className="h-[70vh] w-full rounded-lg border border-line bg-white"
+                className="h-[70vh] w-full rounded-control border border-line bg-white"
               />
             ) : (
               <div dir="ltr" className="relative mx-auto w-full max-w-2xl">
@@ -348,7 +348,7 @@ export default function GradingWorkspace({
                   alt={`صفحة ${pageIndex + 1} من ورقة الطالب`}
                   decoding="async"
                   fetchPriority="high"
-                  className="block h-auto w-full rounded-lg border border-line bg-white"
+                  className="block h-auto w-full rounded-control border border-line bg-white"
                 />
                 {pageGrades.map((grade) => {
                   if (!grade.bounding_box) return null;
@@ -401,9 +401,9 @@ export default function GradingWorkspace({
 
           <div className="max-h-[60vh] flex-1 space-y-3 overflow-y-auto p-4">
             {grades.length === 0 ? (
-              <p className="py-10 text-center text-sm text-ink-muted">
-                مفيش أسئلة مستخرجة من الورقة دي.
-              </p>
+              <div className="empty-state py-10">
+                <p className="text-sm font-semibold">مفيش أسئلة مستخرجة من الورقة دي.</p>
+              </div>
             ) : (
               grades.map((grade) => (
                 <QuestionGradeCard
@@ -439,14 +439,14 @@ export default function GradingWorkspace({
             {error ? (
               <p
                 role="alert"
-                className="flex items-start gap-2 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+                className="alert-error"
               >
                 <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{error}</span>
               </p>
             ) : null}
 
-            <div className="space-y-2 rounded-lg border border-line bg-surface-muted px-3 py-2">
+            <div className="space-y-2 rounded-control border border-line bg-surface-muted px-3 py-2">
               <p className="text-xs font-semibold text-ink-soft">
                 ابعت النتيجة بنفسك من واتسابك (الموقع مابيبعتش حاجة لوحده):
               </p>
@@ -473,7 +473,7 @@ export default function GradingWorkspace({
             {notice ? (
               <p
                 role="status"
-                className="flex items-start gap-2 rounded-lg border border-success-100 bg-success-50 px-3 py-2 text-sm text-success-700"
+                className="alert-success"
               >
                 <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{notice}</span>
@@ -547,8 +547,8 @@ const QuestionGradeCard = memo(function QuestionGradeCard({
     <article
       onClick={() => onActivate(grade.question_number, grade.page_index)}
       className={cn(
-        "rounded-lg border p-3 transition-colors",
-        isActive ? "border-sky-400 bg-sky-50" : "border-line bg-white"
+        "rounded-card border p-3 transition-colors",
+        isActive ? "border-sky-400 bg-sky-50" : "border-line bg-surface"
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -557,7 +557,7 @@ const QuestionGradeCard = memo(function QuestionGradeCard({
             type="button"
             onClick={() => onActivate(grade.question_number, grade.page_index)}
             aria-pressed={isActive}
-            className="rounded text-start font-bold text-ink hover:text-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            className="flex min-h-11 items-center rounded-control text-start font-bold text-ink hover:text-sky-700"
           >
             السؤال {grade.question_number}
           </button>
@@ -566,7 +566,7 @@ const QuestionGradeCard = memo(function QuestionGradeCard({
           ) : null}
         </div>
         <div className="flex items-center gap-2">
-          <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold", color.chip)}>
+          <span className={cn("badge border-transparent", color.chip)}>
             {parsed !== null && parsed !== undefined
               ? parsed >= grade.max_mark
                 ? "صحيح"
@@ -590,7 +590,7 @@ const QuestionGradeCard = memo(function QuestionGradeCard({
             }
             aria-invalid={invalid}
             className={cn(
-              "input w-16 px-2 py-1.5 text-center",
+              "input min-h-11 w-16 px-2 py-1.5 text-center tabular-nums",
               invalid ? "border-danger-600 focus:border-danger-600" : ""
             )}
           />

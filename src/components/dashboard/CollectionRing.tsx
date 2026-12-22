@@ -25,7 +25,7 @@ export default function CollectionRing({
 
   return (
     <section className="card p-5" aria-label="تحصيل الشهر">
-      <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">تحصيل الشهر</h2>
+      <h2 className="stat-label">تحصيل الشهر</h2>
       <div className="mt-4 flex items-center gap-5">
         <svg viewBox="0 0 128 128" className="h-28 w-28 shrink-0" role="img" aria-label={`سداد ${percent}٪`}>
           <circle cx="64" cy="64" r={r} fill="none" stroke="currentColor" className="text-line" strokeWidth="10" />
@@ -35,7 +35,7 @@ export default function CollectionRing({
             r={r}
             fill="none"
             stroke="currentColor"
-            className="text-emerald-600"
+            className="text-success-600"
             strokeWidth="10"
             strokeLinecap="round"
             strokeDasharray={`${dash} ${circumference}`}
@@ -62,7 +62,7 @@ export default function CollectionRing({
         </svg>
 
         <div className="min-w-0">
-          <p className="text-2xl font-extrabold leading-none tracking-tight text-ink">
+          <p className="text-2xl font-extrabold leading-none tracking-tight tabular-nums text-ink">
             {formatEGP(collected)}
           </p>
           <p className="mt-2 text-caption leading-6 text-ink-muted">

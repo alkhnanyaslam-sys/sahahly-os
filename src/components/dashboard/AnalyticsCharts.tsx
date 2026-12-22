@@ -49,10 +49,10 @@ interface AnalyticsChartsProps {
   weakTopics: WeakTopic[];
 }
 
-const SKY_600 = "#0284C7";
-const SKY_300 = "#7DD3FC";
-const GRID = "#E2E8F0";
-const AXIS = "#64748B";
+const SKY_600 = "#14665a";
+const SKY_300 = "#8ab5a6";
+const GRID = "#e4e1d8";
+const AXIS = "#69716a";
 
 /**
  * تقسيم الاسم على سطرين بدل قصّه بـ«…»: عنوان الواجب واسم الدرس
@@ -204,9 +204,9 @@ export default function AnalyticsCharts({
             </ResponsiveContainer>
           </div>
         ) : (
-          <p className="py-10 text-center text-sm text-ink-muted">
-            لسه مفيش أوراق معتمدة، فأول ما تعتمد ورقة يظهر المتوسط هنا.
-          </p>
+          <div className="empty-state mt-4">
+            <p className="max-w-md text-sm font-semibold leading-7">لسه مفيش أوراق معتمدة، فأول ما تعتمد ورقة يظهر المتوسط هنا.</p>
+          </div>
         )}
       </section>
 
@@ -240,9 +240,9 @@ export default function AnalyticsCharts({
         </div>
 
         {approvedCount === 0 ? (
-          <p className="py-10 text-center text-sm text-ink-muted">
-            لسه مفيش أوراق معتمدة للواجب ده.
-          </p>
+          <div className="empty-state mt-4">
+            <p className="text-sm font-semibold">لسه مفيش أوراق معتمدة للواجب ده.</p>
+          </div>
         ) : (
           <div className="mt-5 grid gap-6 lg:grid-cols-2">
             <div>
@@ -289,9 +289,9 @@ export default function AnalyticsCharts({
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="rounded-lg border border-line bg-surface-muted px-4 py-8 text-center text-sm text-ink-muted">
+                <div className="empty-state py-10"><p className="text-sm font-semibold">
                   مفيش دروس عدّت نسبة الغلط {formatPercentValue(50)}.
-                </p>
+                </p></div>
               )}
             </div>
 
@@ -302,7 +302,7 @@ export default function AnalyticsCharts({
                   {weakQuestions.map((question) => (
                     <li
                       key={question.question_number}
-                      className="flex items-start gap-3 rounded-lg border border-warning-100 bg-warning-50 px-3 py-2.5"
+                      className="flex items-start gap-3 rounded-card border border-warning-100 bg-warning-50 px-3 py-2.5"
                     >
                       <AlertTriangle
                         size={18}
@@ -327,9 +327,9 @@ export default function AnalyticsCharts({
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-lg border border-line bg-surface-muted px-4 py-8 text-center text-sm text-ink-muted">
+                <div className="empty-state py-10"><p className="text-sm font-semibold">
                   مفيش أسئلة عدّت نسبة الغلط {formatPercentValue(50)}.
-                </p>
+                </p></div>
               )}
             </div>
           </div>

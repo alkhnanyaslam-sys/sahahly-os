@@ -61,7 +61,7 @@ export default function PaymentDetailsForm({
         </p>
       </div>
       <form onSubmit={save} className="grid gap-3 px-5 py-4 md:grid-cols-2">
-        <label htmlFor="payment-number" className="text-xs font-semibold text-ink-soft">
+        <label htmlFor="payment-number" className="label text-xs">
           رقم التحويل
           <input
             id="payment-number"
@@ -73,7 +73,7 @@ export default function PaymentDetailsForm({
             onChange={(event) => setNumber(event.target.value)}
           />
         </label>
-        <label htmlFor="payment-wallet" className="text-xs font-semibold text-ink-soft">
+        <label htmlFor="payment-wallet" className="label text-xs">
           اسم المحفظة أو الخدمة
           <input
             id="payment-wallet"
@@ -90,10 +90,10 @@ export default function PaymentDetailsForm({
             <Save size={16} aria-hidden="true" />
             احفظ
           </button>
-          {saved ? <span className="text-xs font-semibold text-success-700">اتحفظ</span> : null}
+          {saved ? <span role="status" className="badge-success">اتحفظ</span> : null}
         </div>
       </form>
-      {error ? <p className="px-5 pb-4 text-sm text-danger-700">{error}</p> : null}
+      {error ? <p role="alert" className="alert-error mx-5 mb-4">{error}</p> : null}
     </section>
   );
 }

@@ -74,19 +74,19 @@ export default async function PaymentsPage() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="card px-4 py-4">
           <p className="text-xs font-semibold text-ink-muted">مدفوع</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink">{paidCount}</p>
+          <p className="mt-1 text-2xl font-extrabold tabular-nums text-ink">{paidCount}</p>
         </div>
         <div className="card px-4 py-4">
           <p className="text-xs font-semibold text-ink-muted">مدفوع جزئي</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink">{partialCount}</p>
+          <p className="mt-1 text-2xl font-extrabold tabular-nums text-ink">{partialCount}</p>
         </div>
         <div className="card px-4 py-4">
           <p className="text-xs font-semibold text-ink-muted">متأخر</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink">{Math.max(0, unpaid)}</p>
+          <p className="mt-1 text-2xl font-extrabold tabular-nums text-ink">{Math.max(0, unpaid)}</p>
         </div>
         <div className="card px-4 py-4">
           <p className="text-xs font-semibold text-ink-muted">المحصّل الشهر ده</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink">{formatEGP(collected)}</p>
+          <p className="mt-1 text-2xl font-extrabold tabular-nums text-ink">{formatEGP(collected)}</p>
         </div>
       </div>
 
@@ -98,20 +98,20 @@ export default async function PaymentsPage() {
           </Link>
         </div>
 
-        <p className="mt-2 rounded-xl border border-line bg-surface-muted px-3 py-2.5 text-xs leading-6 text-ink-soft">
+        <p className="alert-info mt-2 text-xs leading-6">
           التحصيل كاش في الإيد. بعد ما تستلم الفلوس، سجّلها للطالب في الشهر ده، والسجل بيظهر هنا وفي
           التقارير. مفيش رقم تحويل ولا رفع إثبات على المنصة.
         </p>
 
         {active.length ? (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[28rem] text-sm">
+          <div className="table-wrap mt-4">
+            <table className="table-clean tabular-nums">
               <thead>
-                <tr className="text-right text-xs text-ink-muted">
-                  <th className="pb-2 font-semibold">الطالب</th>
-                  <th className="pb-2 font-semibold">الكود</th>
-                  <th className="pb-2 font-semibold">الحالة</th>
-                  <th className="pb-2 font-semibold">المبلغ</th>
+                <tr>
+                  <th scope="col">الطالب</th>
+                  <th scope="col">الكود</th>
+                  <th scope="col">الحالة</th>
+                  <th scope="col">المبلغ</th>
                 </tr>
               </thead>
               <tbody>
@@ -119,12 +119,12 @@ export default async function PaymentsPage() {
                   const paid = paidByStudent.get(student.id);
                   const part = partialByStudent.get(student.id);
                   return (
-                    <tr key={student.id} className="border-t border-line">
-                      <td className="py-2.5 font-semibold text-ink">{student.name}</td>
-                      <td className="py-2.5 text-ink-muted" dir="ltr">
+                    <tr key={student.id}>
+                      <td className="font-semibold text-ink">{student.name}</td>
+                      <td className="text-ink-muted" dir="ltr">
                         {student.student_code}
                       </td>
-                      <td className="py-2.5">
+                      <td>
                         {paid !== undefined ? (
                           <span className="badge-success">مدفوع</span>
                         ) : part !== undefined ? (
@@ -133,7 +133,7 @@ export default async function PaymentsPage() {
                           <span className="badge-danger">متأخر</span>
                         )}
                       </td>
-                      <td className="py-2.5 text-ink">
+                      <td className="text-ink">
                         {paid !== undefined ? formatEGP(paid) : part !== undefined ? formatEGP(part) : "—"}
                       </td>
                     </tr>
@@ -143,7 +143,7 @@ export default async function PaymentsPage() {
             </table>
           </div>
         ) : (
-          <p className="mt-4 text-sm text-ink-muted">مفيش طلبة نشطين على حسابك لسه.</p>
+          <div className="empty-state mt-4"><p className="text-sm font-semibold">مفيش طلبة نشطين على حسابك لسه.</p></div>
         )}
       </section>
     </div>

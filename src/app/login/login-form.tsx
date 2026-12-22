@@ -111,7 +111,7 @@ function LoginForm() {
       {passwordWasReset ? (
         <p
           role="status"
-          className="rounded-control border border-success-100 bg-success-50 px-3.5 py-2.5 text-sm text-success-700"
+          className="alert-success"
         >
           كلمة السر اتغيرت. سجّل دخول بكلمة السر الجديدة.
         </p>
@@ -120,7 +120,7 @@ function LoginForm() {
       {error ? (
         <p
           role="alert"
-          className="rounded-control border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700"
+          className="alert-error"
         >
           {error}
         </p>
@@ -129,7 +129,7 @@ function LoginForm() {
       <div className="flex justify-start">
         <Link
           href="/forgot-password"
-          className="text-sm font-semibold text-sky-700 underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-sky-700 underline-offset-4 hover:underline"
         >
           نسيت كلمة السر؟
         </Link>

@@ -105,28 +105,30 @@ export default function QuestionsEditor({
   return (
     <div className="space-y-5">
       <section className="card p-5">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="tabs" role="group" aria-label="طريقة إدخال الأسئلة">
           <button
             type="button"
+            aria-pressed={format === "paste"}
             onClick={() => setFormat("paste")}
-            className={format === "paste" ? "btn-primary px-4 py-2 text-sm" : "btn-ghost px-4 py-2 text-sm"}
+            className={format === "paste" ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
           >
             لصق الأسئلة
           </button>
           <button
             type="button"
+            aria-pressed={format === "csv"}
             onClick={() => setFormat("csv")}
-            className={format === "csv" ? "btn-primary px-4 py-2 text-sm" : "btn-ghost px-4 py-2 text-sm"}
+            className={format === "csv" ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
           >
             ملف CSV
           </button>
-          <label className="btn-secondary cursor-pointer px-4 py-2 text-sm">
+          <label className="btn-secondary ms-auto cursor-pointer">
             اختار ملف
             <input type="file" accept=".csv,text/csv,text/plain" onChange={onFile} className="hidden" />
           </label>
         </div>
 
-        <p className="mt-3 text-xs leading-6 text-slate-500">
+        <p className="mt-3 text-xs leading-6 text-ink-muted">
           {format === "paste" ? (
             <>
               سطر «س:» بيبدأ سؤال جديد، وكل خيار في سطر لوحده (أ) ب) ج) أو -). حط <span className="font-bold">*</span> في
@@ -176,18 +178,18 @@ export default function QuestionsEditor({
         </div>
 
         {message ? (
-          <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-emerald-700">
+          <p role="status" className="alert-success mt-3">
             <CheckCircle2 size={16} /> {message}
           </p>
         ) : null}
       </section>
 
       {errors.length > 0 ? (
-        <section className="rounded-xl border border-rose-200 bg-rose-50 p-4">
-          <p className="flex items-center gap-2 text-sm font-bold text-rose-800">
+        <section role="alert" className="alert-error flex-col p-4">
+          <p className="flex items-center gap-2 text-sm font-bold text-danger-700">
             <AlertCircle size={16} /> مش هنحفظ غير لما كل الأسطر تبقى مفهومة
           </p>
-          <ul className="mt-2 list-inside list-disc space-y-1 text-sm leading-6 text-rose-900">
+          <ul className="mt-2 list-inside list-disc space-y-1 text-sm leading-6 text-danger-700">
             {errors.slice(0, 20).map((error) => (
               <li key={error}>{error}</li>
             ))}
@@ -197,13 +199,13 @@ export default function QuestionsEditor({
 
       {preview && preview.length > 0 ? (
         <section className="card p-5">
-          <h2 className="text-sm font-bold text-slate-700">
+          <h2 className="text-sm font-bold text-ink-soft">
             معاينة: {preview.length} سؤال (لسه ماتحفظوش)
           </h2>
           <ol className="mt-3 space-y-3">
             {preview.map((question, index) => (
-              <li key={index} className="rounded-lg border border-slate-200 p-3">
-                <p className="text-sm font-semibold text-slate-800">
+              <li key={index} className="rounded-control border border-line p-3">
+                <p className="text-sm font-semibold text-ink">
                   {index + 1}. {question.prompt}
                 </p>
                 <ul className="mt-2 space-y-1 text-sm">
@@ -212,8 +214,8 @@ export default function QuestionsEditor({
                       key={optionIndex}
                       className={
                         optionIndex === question.correct_index
-                          ? "font-semibold text-emerald-700"
-                          : "text-slate-600"
+                          ? "font-semibold text-success-700"
+                          : "text-ink-soft"
                       }
                     >
                       {option}
@@ -228,17 +230,17 @@ export default function QuestionsEditor({
       ) : null}
 
       <section className="card p-5">
-        <h2 className="text-sm font-bold text-slate-700">الأسئلة المحفوظة ({saved.length})</h2>
+        <h2 className="text-sm font-bold text-ink-soft">الأسئلة المحفوظة ({saved.length})</h2>
         {saved.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">لسه مفيش أسئلة. الصق الأسئلة فوق واحفظها.</p>
+          <div className="empty-state mt-3 py-10"><p className="text-sm font-semibold">لسه مفيش أسئلة. الصق الأسئلة فوق واحفظها.</p></div>
         ) : (
           <ol className="mt-3 space-y-2">
             {saved.map((question) => (
-              <li key={question.id} className="rounded-lg border border-slate-200 p-3 text-sm">
-                <p className="font-semibold text-slate-800">
+              <li key={question.id} className="rounded-control border border-line p-3 text-sm">
+                <p className="font-semibold text-ink">
                   {question.position}. {question.prompt}
                 </p>
-                <p className="mt-1 text-slate-600">
+                <p className="mt-1 text-ink-soft">
                   الصح: {question.options[question.correct_index] ?? "—"}
                 </p>
               </li>

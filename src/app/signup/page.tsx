@@ -101,7 +101,7 @@ export default function SignupPage() {
       footer={
         <>
           لديك حساب بالفعل؟{" "}
-          <Link href="/login" className="font-semibold text-sky-700 underline-offset-4 hover:underline">
+          <Link href="/login" className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
             تسجيل الدخول
           </Link>
         </>
@@ -200,13 +200,13 @@ export default function SignupPage() {
               disabled={loading}
               required
             />
-            <p className="mt-1.5 text-xs text-ink-muted">8 حروف على الأقل.</p>
+            <p className="field-hint">8 حروف على الأقل.</p>
           </div>
 
           {error ? (
             <p
               role="alert"
-              className="rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+              className="alert-error"
             >
               {error}
             </p>

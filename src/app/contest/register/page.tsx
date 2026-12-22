@@ -10,10 +10,10 @@ export default async function ContestRegisterPage() {
 
   if (!context.contest) {
     return (
-      <section className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+      <section className="empty-state">
         <h1 className="text-xl font-extrabold">مفيش مسابقة مفتوحة دلوقتي</h1>
-        <p className="mt-2 text-sm text-slate-600">أول ما تفتح مسابقة هتقدر تسجّل بياناتك.</p>
-        <Link href="/contest" className="mt-5 inline-flex text-sm font-bold text-sky-700">
+        <p className="mt-2 text-sm text-ink-soft">أول ما تفتح مسابقة هتقدر تسجّل بياناتك.</p>
+        <Link href="/contest" className="link-quiet mt-2 min-h-11">
           رجوع
         </Link>
       </section>
@@ -21,10 +21,10 @@ export default async function ContestRegisterPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-extrabold">بيانات المشاركة</h1>
-        <p className="mt-2 text-sm leading-7 text-slate-600">
+        <h1 className="title">بيانات المشاركة</h1>
+        <p className="mt-2 text-sm leading-7 text-ink-soft">
           بنستخدم حسابك الحالي على نظملي ({context.email ?? "بدون بريد"}). مفيش حساب تاني ومفيش كلمة سر جديدة.
         </p>
       </header>

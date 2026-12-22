@@ -158,20 +158,20 @@ function Modal({
 }) {
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="modal-backdrop no-print"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <button type="button" aria-label="إغلاق" className="absolute inset-0 bg-ink/40" onClick={onClose} />
-      <div className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-card border border-line bg-white shadow-pop">
+      <div className="modal relative max-h-[90vh] overflow-y-auto p-0">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 className="text-lg font-bold text-ink">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted"
+            className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-muted"
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -379,10 +379,7 @@ export default function AssessmentsManager({
         <p
           role={feedback.kind === "error" ? "alert" : "status"}
           className={cn(
-            "flex items-start gap-2 rounded-lg border px-4 py-3 text-sm",
-            feedback.kind === "error"
-              ? "border-danger-100 bg-danger-50 text-danger-700"
-              : "border-success-100 bg-success-50 text-success-700"
+            feedback.kind === "error" ? "alert-error" : "alert-success"
           )}
         >
           {feedback.kind === "error" ? (
@@ -395,7 +392,7 @@ export default function AssessmentsManager({
             type="button"
             onClick={() => setFeedback(null)}
             aria-label="إخفاء الرسالة"
-            className="shrink-0 opacity-70 hover:opacity-100"
+            className="-m-2 flex size-11 shrink-0 items-center justify-center rounded-control opacity-70 hover:opacity-100"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -426,18 +423,18 @@ export default function AssessmentsManager({
         </div>
 
         {assessments.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="table-clean">
+          <div className="table-wrap rounded-none border-0">
+            <table className="table-clean tabular-nums">
               <thead>
                 <tr>
-                  <th>العنوان</th>
-                  <th>النوع</th>
-                  <th>المجموعة</th>
-                  <th>الدرجة</th>
-                  <th>الموعد النهائي</th>
-                  <th>نموذج الإجابة</th>
-                  <th>التسليمات</th>
-                  <th />
+                  <th scope="col">العنوان</th>
+                  <th scope="col">النوع</th>
+                  <th scope="col">المجموعة</th>
+                  <th scope="col">الدرجة</th>
+                  <th scope="col">الموعد النهائي</th>
+                  <th scope="col">نموذج الإجابة</th>
+                  <th scope="col">التسليمات</th>
+                  <th scope="col"><span className="sr-only">إجراءات</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -488,7 +485,7 @@ export default function AssessmentsManager({
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
                             href={`/dashboard/assessments/${assessment.id}/questions`}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-soft hover:bg-surface-muted"
+                            className="flex size-11 items-center justify-center rounded-control border border-line text-ink-soft hover:bg-surface-muted"
                             title="أسئلة الاختبار على الشاشة"
                             aria-label={`أسئلة ${assessment.title}`}
                           >
@@ -496,7 +493,7 @@ export default function AssessmentsManager({
                           </Link>
                           <button
                             type="button"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-soft hover:bg-surface-muted"
+                            className="flex size-11 items-center justify-center rounded-control border border-line text-ink-soft hover:bg-surface-muted"
                             onClick={() => openEdit(assessment)}
                             aria-label={`تعديل ${assessment.title}`}
                           >
@@ -504,7 +501,7 @@ export default function AssessmentsManager({
                           </button>
                           <button
                             type="button"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink-muted hover:bg-danger-50 hover:text-danger-600 disabled:opacity-40"
+                            className="flex size-11 items-center justify-center rounded-control border border-line text-ink-muted hover:bg-danger-50 hover:text-danger-700 disabled:opacity-40"
                             onClick={() => void deleteAssessment(assessment)}
                             disabled={busy}
                             title={
@@ -525,9 +522,9 @@ export default function AssessmentsManager({
             </table>
           </div>
         ) : (
-          <p className="px-5 py-10 text-center text-sm text-ink-muted">
-            لسه مفيش واجبات. اعمل أول واجب وارفع نموذج إجابته.
-          </p>
+          <div className="empty-state m-4">
+            <p className="max-w-md text-sm font-semibold leading-7">لسه مفيش واجبات. اعمل أول واجب وارفع نموذج إجابته.</p>
+          </div>
         )}
       </section>
 
@@ -660,7 +657,7 @@ export default function AssessmentsManager({
               />
 
               {form.new_scheme_file ? (
-                <div className="flex items-center gap-3 rounded-lg border border-line bg-white px-3 py-2">
+                <div className="flex items-center gap-3 rounded-control border border-line bg-surface px-3 py-2">
                   <FileText size={18} className="shrink-0 text-sky-600" aria-hidden="true" />
                   <span dir="ltr" className="min-w-0 flex-1 truncate text-left text-sm text-ink">
                     {form.new_scheme_file.name}
@@ -670,13 +667,13 @@ export default function AssessmentsManager({
                     onClick={() => setForm({ ...form, new_scheme_file: null })}
                     disabled={busy}
                     aria-label="إلغاء الملف الجديد"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-danger-50 hover:text-danger-600"
+                    className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-danger-50 hover:text-danger-700"
                   >
                     <X size={16} aria-hidden="true" />
                   </button>
                 </div>
               ) : form.existing_scheme && !form.remove_scheme ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white px-3 py-2">
+                <div className="flex flex-wrap items-center gap-2 rounded-control border border-line bg-surface px-3 py-2">
                   <FileText size={18} className="shrink-0 text-sky-600" aria-hidden="true" />
                   <span className="flex-1 text-sm text-ink-soft">يوجد نموذج إجابة مرفوع.</span>
                   <button
@@ -701,7 +698,7 @@ export default function AssessmentsManager({
                   type="button"
                   onClick={() => schemeInputRef.current?.click()}
                   disabled={busy}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-sky-200 bg-sky-50 px-4 py-4 text-sm font-semibold text-sky-700 hover:bg-sky-100"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-dashed border-line-strong bg-surface-raised px-4 py-4 text-sm font-semibold text-ink-soft hover:border-sky-300 hover:text-sky-700"
                 >
                   <Paperclip size={16} aria-hidden="true" />
                   {form.remove_scheme ? "اختار نموذج جديد (أو احفظ عشان تشيله)" : "ارفع نموذج الإجابة"}
@@ -715,7 +712,7 @@ export default function AssessmentsManager({
             {modalError ? (
               <p
                 role="alert"
-                className="flex items-start gap-2 rounded-lg border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700"
+                className="alert-error"
               >
                 <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{modalError}</span>

@@ -15,7 +15,7 @@ export default function AttendanceTrend({ points }: { points: TrendPoint[] }) {
   if (daysWithData.length < 2) {
     return (
       <section className="card p-5">
-        <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">حضور آخر 7 أيام</h2>
+        <h2 className="stat-label">حضور آخر 7 أيام</h2>
         <p className="mt-3 text-sm leading-7 text-ink-soft">
           لسه مفيش حضور مسجّل كفاية لرسم شكل. أول ما تسجّل حضور يومين، الخط يظهر هنا.
         </p>
@@ -37,14 +37,14 @@ export default function AttendanceTrend({ points }: { points: TrendPoint[] }) {
   return (
     <section className="card p-5">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">حضور آخر 7 أيام</h2>
+        <h2 className="stat-label">حضور آخر 7 أيام</h2>
         <p className="text-xs text-ink-muted">
           {toArabicDigits(daysWithData.length)} يوم فيه تسجيل
         </p>
       </div>
       <svg viewBox={`0 0 ${w} ${h}`} className="mt-3 h-16 w-full" role="img" aria-label="شكل الحضور في آخر سبعة أيام">
-        <path d={area} className="fill-emerald-500/10" />
-        <path d={line} fill="none" className="stroke-emerald-600" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={area} className="fill-sky-600/10" />
+        <path d={line} fill="none" className="stroke-sky-600" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       </svg>
       <div className="mt-2 flex justify-between text-[10px] text-ink-muted">
         {points.map((p) => (

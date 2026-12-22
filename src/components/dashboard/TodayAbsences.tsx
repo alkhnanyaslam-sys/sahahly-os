@@ -70,7 +70,7 @@ export default function TodayAbsences({
             سجّل الغياب، وبعدها ابعت لولي الأمر رسالة واتساب من عندك بسؤال عن السبب.
           </p>
         </div>
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           <label htmlFor="absent-student" className="text-xs font-semibold text-ink-soft">
             الطالب
             <select
@@ -94,7 +94,7 @@ export default function TodayAbsences({
         </div>
       </div>
 
-      {error ? <p className="px-5 pt-3 text-sm text-danger-700">{error}</p> : null}
+      {error ? <p role="alert" className="alert-error m-4 mb-0">{error}</p> : null}
 
       {rows.length ? (
         <ul className="divide-y divide-line">
@@ -102,7 +102,7 @@ export default function TodayAbsences({
             <li key={row.attendanceId} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
               <div className="min-w-0">
                 <span className="block text-sm font-semibold text-ink">{row.studentName}</span>
-                <span dir="ltr" className="font-latin block text-right text-[11px] tracking-wider text-ink-muted">
+                <span dir="ltr" className="font-latin block text-right text-xs tracking-wider text-ink-muted">
                   {row.studentCode}
                 </span>
               </div>
@@ -115,9 +115,9 @@ export default function TodayAbsences({
           ))}
         </ul>
       ) : (
-        <p className="px-5 py-8 text-center text-sm text-ink-muted">
-          مفيش غياب مسجل النهاردة ({dateLabel}).
-        </p>
+        <div className="empty-state m-4 py-10">
+          <p className="text-sm font-semibold">مفيش غياب مسجل النهاردة ({dateLabel}).</p>
+        </div>
       )}
     </section>
   );

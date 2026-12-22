@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Send, Sparkles } from "lucide-react";
+import { Loader2, Send } from "lucide-react";
 import { bidi } from "@/lib/text-dir";
 
 /**
@@ -70,17 +70,17 @@ export default function QuizCoach({ quizId, items = [] }: { quizId: string; item
   };
 
   return (
-    <section className="rounded-panel border border-line bg-surface p-4">
-      <header className="mb-3 flex items-center gap-2">
-        <Sparkles size={16} className="text-sky-700" aria-hidden="true" />
-        <h2 className="text-base font-extrabold text-ink">مدرّس الكويز</h2>
-      </header>
+    <section className="card p-4 sm:p-5">
+      <h2 className="mb-3 text-base font-extrabold text-ink">مدرّس الكويز</h2>
 
       {messages.length === 0 && busy && (
-        <p className="flex items-center gap-2 text-sm text-ink-soft">
-          <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-          بيقرا كويزك ويكتب التحليل…
-        </p>
+        <div aria-busy="true" aria-live="polite">
+          <p className="text-sm font-semibold text-ink-soft">بيقرا كويزك ويكتب التحليل…</p>
+          <div className="mt-3 space-y-2">
+            <div className="skeleton h-4 w-full" />
+            <div className="skeleton h-4 w-2/3" />
+          </div>
+        </div>
       )}
 
       <div className="space-y-3">
@@ -89,8 +89,8 @@ export default function QuizCoach({ quizId, items = [] }: { quizId: string; item
             key={index}
             className={
               message.role === "coach"
-                ? "rounded-lg bg-sky-50 px-3 py-2 text-sm leading-7 text-ink-soft"
-                : "rounded-lg bg-surface-muted px-3 py-2 text-sm leading-7 text-ink"
+                ? "explanation"
+                : "rounded-card border border-line bg-surface-muted px-4 py-3 text-sm leading-8 text-ink"
             }
           >
             <p className={`whitespace-pre-wrap ${bidi(message.text).align}`} dir={bidi(message.text).dir}>
@@ -108,7 +108,7 @@ export default function QuizCoach({ quizId, items = [] }: { quizId: string; item
               type="button"
               disabled={busy}
               onClick={() => void send(`اشرحلي سؤال ${item.number}: ${item.label}`, item.number)}
-              className="rounded-full border border-line px-3 py-1 text-xs text-ink-soft hover:bg-surface-muted disabled:opacity-50"
+              className="btn-secondary px-3 text-xs"
             >
               اسأل عن سؤال {item.number}
             </button>
@@ -116,7 +116,7 @@ export default function QuizCoach({ quizId, items = [] }: { quizId: string; item
         </div>
       )}
 
-      {error && <p className="mt-3 text-xs leading-6 text-rose-700">{error}</p>}
+      {error && <p role="alert" className="alert-error mt-3">{error}</p>}
 
       <form
         className="mt-3 flex items-end gap-2"
@@ -131,9 +131,9 @@ export default function QuizCoach({ quizId, items = [] }: { quizId: string; item
           rows={2}
           maxLength={600}
           placeholder="اسأل عن أي حاجة في الكويز ده…"
-          className="input resize-none leading-7"
+          className="input min-h-11 resize-none leading-7"
         />
-        <button type="submit" disabled={busy || !input.trim()} className="btn-primary px-3 py-2 disabled:opacity-50">
+        <button type="submit" disabled={busy || !input.trim()} className="btn-primary shrink-0 px-4" aria-label="ابعت السؤال">
           {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
         </button>
       </form>

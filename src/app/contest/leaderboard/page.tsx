@@ -10,9 +10,9 @@ export default async function LeaderboardPage() {
 
   if (!context?.contest) {
     return (
-      <section className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+      <section className="empty-state">
         <h1 className="text-xl font-extrabold">مفيش مسابقة مفتوحة دلوقتي</h1>
-        <Link href="/contest" className="mt-4 inline-flex text-sm font-bold text-sky-700">
+        <Link href="/contest" className="link-quiet mt-2 min-h-11">
           رجوع للمسابقة
         </Link>
       </section>
@@ -26,16 +26,16 @@ export default async function LeaderboardPage() {
   ]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold">المتصدرون</h1>
-          <p className="mt-2 text-sm text-slate-600">
+          <h1 className="title">المتصدرون</h1>
+          <p className="mt-2 text-sm text-ink-soft">
             الترتيب بالنقاط المعتمدة فقط. عند التعادل: عدد الملفات المقبولة، ثم أقدم اعتماد.
           </p>
         </div>
         {mine ? (
-          <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm">
+          <div className="alert-info">
             <span className="font-bold text-sky-900">مرتبتك: {mine.rank ?? "—"}</span>
             <span className="mx-2 text-sky-300">|</span>
             <span className="font-bold text-sky-900">{mine.points} نقطة</span>
@@ -44,29 +44,29 @@ export default async function LeaderboardPage() {
       </header>
 
       {top.length === 0 ? (
-        <p className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600 shadow-sm">
+        <p className="empty-state text-sm">
           مفيش نقاط معتمدة لسه. أول ملف مقبول بيفتح الترتيب.
         </p>
       ) : (
-        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-          <table className="w-full text-right text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500">
+        <div className="table-wrap">
+          <table className="table-clean">
+            <thead>
               <tr>
-                <th className="px-4 py-3 font-semibold">#</th>
-                <th className="px-4 py-3 font-semibold">الاسم</th>
-                <th className="px-4 py-3 font-semibold">السنتر</th>
-                <th className="px-4 py-3 font-semibold">ملفات مقبولة</th>
-                <th className="px-4 py-3 font-semibold">النقاط</th>
+                <th className="font-semibold">#</th>
+                <th className="font-semibold">الاسم</th>
+                <th className="font-semibold">السنتر</th>
+                <th className="font-semibold">ملفات مقبولة</th>
+                <th className="font-semibold">النقاط</th>
               </tr>
             </thead>
             <tbody>
               {top.map((row) => (
-                <tr key={`${row.position}-${row.display_name}`} className="border-t border-slate-100">
-                  <td className="px-4 py-3 font-extrabold text-slate-500">{row.position}</td>
-                  <td className="px-4 py-3 font-bold">{row.display_name}</td>
-                  <td className="px-4 py-3 text-slate-600">{row.center_name ?? "—"}</td>
-                  <td className="px-4 py-3 text-slate-600">{row.approved_uploads}</td>
-                  <td className="px-4 py-3 font-extrabold text-sky-700">{row.points}</td>
+                <tr key={`${row.position}-${row.display_name}`}>
+                  <td className="font-extrabold text-ink-muted">{row.position}</td>
+                  <td className="font-bold">{row.display_name}</td>
+                  <td className="text-ink-soft">{row.center_name ?? "—"}</td>
+                  <td className="text-ink-soft">{row.approved_uploads}</td>
+                  <td className="font-extrabold text-sky-700">{row.points}</td>
                 </tr>
               ))}
             </tbody>
@@ -74,7 +74,7 @@ export default async function LeaderboardPage() {
         </div>
       )}
 
-      <p className="text-xs leading-6 text-slate-500">
+      <p className="text-xs leading-6 text-ink-muted">
         ما بنعرضش أرقام هواتف ولا بريد ولا ملفات. الاسم المعروض هو اللي اخترته وقت التسجيل.
       </p>
     </div>

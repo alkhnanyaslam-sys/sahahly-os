@@ -77,9 +77,9 @@ export default function TrackPage() {
       <p className="mt-2 text-sm leading-7 text-ink-soft">
         اختار مرة واحدة. بعدها هتشوف مواد شعبتك بس، والتدريب بيجيلك من المادة اللي تختارها.
       </p>
-      {error && <p className="mt-4 rounded-panel bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+      {error && <p role="alert" className="alert-error mt-4">{error}</p>}
       {loading ? (
-        <p className="mt-6 text-sm text-ink-muted">بيحمّل…</p>
+        <div className="mt-6 space-y-3" aria-busy="true" aria-live="polite"><div className="skeleton h-16 w-full" /><div className="skeleton h-16 w-full" /><span className="sr-only">بيحمّل…</span></div>
       ) : (
         <div className="mt-6 space-y-3">
           {tracks.map((track) => (
@@ -88,13 +88,13 @@ export default function TrackPage() {
               type="button"
               disabled={saving}
               onClick={() => choose(track.id)}
-              className="w-full rounded-panel border border-line bg-white px-5 py-4 text-right text-base font-bold text-ink hover:border-sky-300 disabled:opacity-60"
+              className="option min-h-16 px-5 text-base font-bold text-ink disabled:opacity-60"
             >
               {track.name}
             </button>
           ))}
           {tracks.length === 0 && (
-            <p className="rounded-panel border border-line bg-surface p-4 text-sm text-ink-soft">
+            <p className="alert-info">
               مفيش مسارات متاحة دلوقتي. جرّب تاني بعد شوية.
             </p>
           )}

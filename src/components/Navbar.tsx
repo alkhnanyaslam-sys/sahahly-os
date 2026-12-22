@@ -15,7 +15,7 @@ export default function Navbar() {
   const links = siteConfig.navLinks.filter((l) => l.href !== "/login");
 
   return (
-    <header className="no-print sticky top-0 z-40 w-full border-b border-line bg-surface/90 backdrop-blur">
+    <header className="no-print sticky top-0 z-40 w-full border-b border-line bg-surface">
       <nav
         className="mx-auto grid h-16 max-w-page grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:px-6"
         aria-label="التنقل الرئيسي"
@@ -25,7 +25,7 @@ export default function Navbar() {
           className="flex min-h-11 items-center gap-2.5"
           onClick={() => setOpen(false)}
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-[0.625rem] text-white shadow-accent [background-image:var(--brand-grad)]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
             <BrandMark className="h-[20px] w-[20px]" />
           </span>
           <BrandLockup />
@@ -36,7 +36,7 @@ export default function Navbar() {
             <li key={link.href}>
               <Link
                 href={link.href}
-                className="relative rounded-lg px-3 py-2 text-sm font-semibold text-ink-soft transition-colors duration-200 ease-smooth hover:text-ink after:absolute after:inset-x-3 after:-bottom-px after:h-px after:origin-right after:scale-x-0 after:bg-sky-600 after:transition-transform after:duration-200 after:ease-smooth hover:after:scale-x-100"
+                className="nav-link"
               >
                 {link.label}
               </Link>
@@ -49,7 +49,7 @@ export default function Navbar() {
           <Link href="/login" className="btn-ghost">
             تسجيل الدخول
           </Link>
-          <Link href="/signup" className="btn-secondary">
+          <Link href="/signup" className="btn-primary">
             جرّب أسبوعًا مجانًا
           </Link>
         </div>
@@ -82,7 +82,7 @@ export default function Navbar() {
               <Link
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="block rounded-control px-3 py-2.5 text-sm font-semibold text-ink-soft transition-colors duration-200 ease-smooth hover:bg-surface-muted hover:text-ink"
+                className="nav-link w-full"
               >
                 {link.label}
               </Link>

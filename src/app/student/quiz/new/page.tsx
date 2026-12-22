@@ -6,8 +6,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { AlertCircle, ArrowRight, Loader2, Sparkles } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { AlertCircle, ArrowRight } from "lucide-react";
 
 interface Subject {
   id: string;
@@ -170,7 +169,7 @@ export default function NewQuizPage() {
     <main className="mx-auto w-full max-w-xl px-4 py-8">
       <Link
         href="/student"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-sky-600"
+        className="btn-secondary px-3 text-sm"
       >
         <ArrowRight size={16} aria-hidden="true" />
         العودة للوحة
@@ -186,28 +185,30 @@ export default function NewQuizPage() {
         <p className="mt-1 text-sm text-ink-muted">حدّد اللي عايزه، وإحنا نجهّز الأسئلة بالذكاء الاصطناعي.</p>
 
         {generating ? (
-          <div className="py-14 text-center" role="status" aria-live="polite">
-            <motion.span
-              className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sky-100 text-sky-600"
-              animate={{ scale: [1, 1.12, 1] }}
-              transition={{ duration: 1.4, repeat: Infinity }}
-            >
-              <Sparkles size={30} aria-hidden="true" />
-            </motion.span>
-            <p className="mt-4 text-lg font-bold text-ink">بنجهّز أسئلتك...</p>
-            <p className="mt-1 text-sm text-ink-muted">ممكن ياخد لحد نص دقيقة.</p>
+          <div className="py-8" role="status" aria-live="polite" aria-busy="true">
+            <p className="text-center text-lg font-bold text-ink">بنجهّز أسئلتك…</p>
+            <p className="mt-1 text-center text-sm text-ink-muted">ممكن ياخد لحد نص دقيقة.</p>
+            <div className="mt-6 space-y-2.5">
+              <div className="skeleton h-6 w-2/3" />
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="skeleton h-14 w-full" />
+              ))}
+            </div>
           </div>
         ) : loading ? (
-          <div className="flex items-center justify-center gap-2 py-14 text-ink-muted">
-            <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-            بيتحمّل...
+          <div className="space-y-4 py-6" aria-busy="true" aria-live="polite">
+            <div className="skeleton h-11 w-full" />
+            <div className="skeleton h-11 w-full" />
+            <div className="skeleton h-11 w-1/2" />
+            <span className="sr-only">بيتحمّل…</span>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
             {available.length === 0 ? (
-              <p className="rounded-card border border-line bg-surface-muted px-4 py-3.5 text-sm leading-7 text-ink-soft">
-                مواد صفك جاري الإضافة. بنجهّز أسئلتها وبتظهر أول ما تبقى جاهزة — مش محتاج تعمل حاجة.
-              </p>
+              <div className="empty-state">
+                <p className="text-sm font-semibold text-ink">مواد صفك جاري الإضافة</p>
+                <p className="text-sm leading-7">بنجهّز أسئلتها وبتظهر أول ما تبقى جاهزة — مش محتاج تعمل حاجة.</p>
+              </div>
             ) : null}
 
             <div>
@@ -255,12 +256,9 @@ export default function NewQuizPage() {
                     key={d.value}
                     type="button"
                     onClick={() => setDifficulty(d.value)}
-                    className={cn(
-                      "rounded-control border px-2 py-3 text-center transition-all duration-200 ease-smooth",
-                      difficulty === d.value
-                        ? "border-sky-500 bg-sky-50 shadow-[inset_0_1px_0_0_var(--card-hi)]"
-                        : "border-line bg-surface hover:border-line-strong hover:bg-surface-muted"
-                    )}
+                    aria-pressed={difficulty === d.value}
+                    data-state={difficulty === d.value ? "selected" : undefined}
+                    className="option min-h-14 flex-col items-center justify-center gap-0.5 px-2 py-2.5 text-center"
                   >
                     <span className="block text-sm font-bold text-ink">{d.label}</span>
                     <span className="block text-xs text-ink-muted">{d.hint}</span>
@@ -307,7 +305,7 @@ export default function NewQuizPage() {
                     </option>
                   ))}
                 </select>
-                <label className="mt-2 flex items-center gap-2 text-sm text-ink-soft">
+                <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
                   <input
                     type="checkbox"
                     checked={untimed}
@@ -321,15 +319,14 @@ export default function NewQuizPage() {
             {error ? (
               <p
                 role="alert"
-                className="flex items-start gap-2 rounded-control border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700"
+                className="alert-error"
               >
                 <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{error}</span>
               </p>
             ) : null}
 
-            <button type="submit" disabled={available.length === 0} className="btn-student w-full py-3 disabled:opacity-60">
-              <Sparkles size={18} aria-hidden="true" />
+            <button type="submit" disabled={available.length === 0} className="btn-primary w-full">
               جهّز الكويز
             </button>
           </form>

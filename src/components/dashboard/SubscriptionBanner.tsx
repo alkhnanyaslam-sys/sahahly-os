@@ -29,7 +29,7 @@ export default function SubscriptionBanner({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-whatsapp px-4 py-2 text-sm font-bold text-white shadow-pop hover:bg-whatsapp-hover"
+          className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-whatsapp px-4 py-2 text-sm font-bold text-white hover:bg-whatsapp-hover"
         >
           <MessageCircle size={16} aria-hidden="true" />
           اشترك — كلّمنا على واتساب

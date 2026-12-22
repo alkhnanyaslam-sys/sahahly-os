@@ -86,7 +86,7 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
   return (
     <div className="space-y-4">
       {error ? (
-        <p role="alert" className="rounded-control border border-danger-100 bg-danger-50 px-3.5 py-2.5 text-sm text-danger-700">
+        <p role="alert" className="alert-error">
           {error}
         </p>
       ) : null}
@@ -95,7 +95,7 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
         const dayLessons = initialLessons.filter((lesson) => lesson.weekday === index);
         if (!dayLessons.length) return null;
         return (
-          <section key={day} className="card px-4 py-3">
+          <section key={day} className="card px-4 py-3.5">
             <h2 className="text-sm font-extrabold text-ink">{day}</h2>
             <ul className="mt-2 space-y-2">
               {dayLessons.map((lesson) => (
@@ -112,10 +112,10 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
                     type="button"
                     onClick={() => remove(lesson.id)}
                     disabled={busy}
-                    className="flex size-8 items-center justify-center rounded-lg border border-line text-ink-muted transition-colors duration-200 ease-smooth hover:border-danger-100 hover:bg-danger-50 hover:text-danger-700"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-control border border-line text-ink-muted transition-colors hover:border-danger-100 hover:bg-danger-50 hover:text-danger-700"
                     aria-label={`احذف درس ${lesson.subject}`}
                   >
-                    <Trash2 size={14} aria-hidden="true" />
+                    <Trash2 size={16} aria-hidden="true" />
                   </button>
                 </li>
               ))}
@@ -130,19 +130,19 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="text-xs font-bold text-ink-soft">المادة</span>
-              <input name="subject" required maxLength={60} className="input mt-1 w-full" placeholder="رياضيات" />
+              <input name="subject" required maxLength={60} className="input mt-1" placeholder="رياضيات" />
             </label>
             <label className="block">
               <span className="text-xs font-bold text-ink-soft">اسم المدرس</span>
-              <input name="teacher_name" maxLength={60} className="input mt-1 w-full" placeholder="أ. محمد" />
+              <input name="teacher_name" maxLength={60} className="input mt-1" placeholder="أ. محمد" />
             </label>
             <label className="block">
               <span className="text-xs font-bold text-ink-soft">المكان</span>
-              <input name="place" maxLength={80} className="input mt-1 w-full" placeholder="سنتر النور" />
+              <input name="place" maxLength={80} className="input mt-1" placeholder="سنتر النور" />
             </label>
             <label className="block">
               <span className="text-xs font-bold text-ink-soft">اليوم</span>
-              <select name="weekday" className="input mt-1 w-full" defaultValue="0">
+              <select name="weekday" className="input mt-1" defaultValue="0">
                 {WEEKDAYS.map((day, index) => (
                   <option key={day} value={index}>{day}</option>
                 ))}
@@ -150,25 +150,25 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
             </label>
             <label className="block">
               <span className="text-xs font-bold text-ink-soft">وقت البداية</span>
-              <input name="starts_at" type="time" defaultValue="16:00" className="input mt-1 w-full" dir="ltr" />
+              <input name="starts_at" type="time" defaultValue="16:00" className="input mt-1" dir="ltr" />
             </label>
             <label className="block">
               <span className="text-xs font-bold text-ink-soft">المدة (دقيقة)</span>
-              <input name="duration_minutes" type="number" min={15} max={300} defaultValue={60} className="input mt-1 w-full" dir="ltr" />
+              <input name="duration_minutes" type="number" min={15} max={300} defaultValue={60} className="input mt-1" dir="ltr" />
             </label>
           </div>
           <div className="flex items-center gap-2">
-            <button type="submit" disabled={busy} className="btn-primary px-4 py-2">
+            <button type="submit" disabled={busy} className="btn-primary px-4">
               {busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
               احفظ الدرس
             </button>
-            <button type="button" onClick={() => setAdding(false)} className="btn-secondary px-4 py-2">
+            <button type="button" onClick={() => setAdding(false)} className="btn-secondary px-4">
               إلغاء
             </button>
           </div>
         </form>
       ) : (
-        <button type="button" onClick={() => setAdding(true)} className="btn-primary px-4 py-2">
+        <button type="button" onClick={() => setAdding(true)} className="btn-primary px-4">
           <Plus size={14} aria-hidden="true" />
           أضف درس
         </button>

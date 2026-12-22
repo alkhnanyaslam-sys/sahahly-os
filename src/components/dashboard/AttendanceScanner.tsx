@@ -312,7 +312,7 @@ export default function AttendanceScanner({
               ))}
             </select>
           </div>
-          <label className="flex items-end gap-2 pb-2.5 text-sm font-semibold text-ink-soft">
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft sm:items-end sm:pb-2.5">
             <input
               type="checkbox"
               checked={isMakeup}
@@ -354,7 +354,7 @@ export default function AttendanceScanner({
           <div
             id={SCANNER_ELEMENT_ID}
             className={cn(
-              "overflow-hidden rounded-lg border border-line bg-surface-muted",
+              "overflow-hidden rounded-control border border-line bg-surface-muted",
               cameraOn ? "block" : "hidden"
             )}
           />
@@ -376,7 +376,7 @@ export default function AttendanceScanner({
             )}
           </button>
           {cameraError ? (
-            <p role="alert" className="mt-2 text-sm text-danger-700">
+            <p role="alert" className="alert-error mt-3">
               {cameraError}
             </p>
           ) : null}
@@ -396,9 +396,9 @@ export default function AttendanceScanner({
           )}
         >
           {!outcome ? (
-            <p className="py-8 text-center text-sm text-ink-muted">
-              ستظهر نتيجة آخر مسح هنا.
-            </p>
+            <div className="empty-state border-0 bg-transparent py-8">
+              <p className="text-sm font-semibold">ستظهر نتيجة آخر مسح هنا.</p>
+            </div>
           ) : (
             <div className="flex items-start gap-3">
               <span
@@ -474,9 +474,9 @@ export default function AttendanceScanner({
               ))}
             </ul>
           ) : (
-            <p className="px-5 py-8 text-center text-sm text-ink-muted">
-              لسه ما اتسجّلش حضور في الجلسة دي.
-            </p>
+            <div className="empty-state m-4 py-10">
+              <p className="text-sm font-semibold">لسه ما اتسجّلش حضور في الجلسة دي.</p>
+            </div>
           )}
         </div>
       </section>

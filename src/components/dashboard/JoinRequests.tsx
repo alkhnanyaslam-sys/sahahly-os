@@ -57,8 +57,9 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
 
   if (!initialRequests.length) {
     return (
-      <section className="card px-5 py-8 text-center text-sm text-ink-soft">
-        مفيش طلبات تقديم لسه. ابعت لينك المجموعة للطلاب وهتلاقي طلباتهم هنا.
+      <section className="empty-state">
+        <p className="text-sm font-semibold">مفيش طلبات تقديم لسه.</p>
+        <p className="max-w-md text-sm leading-7">ابعت لينك المجموعة للطلاب وهتلاقي طلباتهم هنا.</p>
       </section>
     );
   }
@@ -66,7 +67,7 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
   return (
     <div className="space-y-3">
       {error ? (
-        <p role="alert" className="rounded-xl border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+        <p role="alert" className="alert-error">
           {error}
         </p>
       ) : null}
@@ -85,7 +86,7 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
                 ) : null}
                 {row.grade ? ` · ${row.grade}` : ""}
               </p>
-              <p className="mt-0.5 text-[11px] text-ink-muted">وصل {formatDateTimeAr(row.created_at)}</p>
+              <p className="mt-0.5 text-xs text-ink-muted">وصل {formatDateTimeAr(row.created_at)}</p>
               {row.note ? <p className="mt-1.5 text-xs leading-6 text-ink-soft">{row.note}</p> : null}
             </div>
             <span
@@ -106,7 +107,7 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className="btn-primary px-3 py-1.5"
+                  className="btn-primary"
                   disabled={busy === row.id}
                   onClick={() => decide(row.id, "approve")}
                 >
@@ -115,7 +116,7 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
                 </button>
                 <button
                   type="button"
-                  className="btn-secondary px-3 py-1.5"
+                  className="btn-secondary"
                   disabled={busy === row.id}
                   onClick={() => {
                     setRejectingId(row.id);
@@ -128,8 +129,8 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
               </div>
 
               {rejectingId === row.id ? (
-                <div className="mt-2 rounded-xl border border-line bg-surface-muted p-2">
-                  <label htmlFor={`join-reason-${row.id}`} className="text-[11px] font-bold text-ink-soft">
+                <div className="mt-2 rounded-card border border-line bg-surface-muted p-2">
+                  <label htmlFor={`join-reason-${row.id}`} className="label text-xs">
                     سبب الرفض
                   </label>
                   <textarea
@@ -138,16 +139,16 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
                     onChange={(event) => setReason(event.target.value)}
                     rows={2}
                     maxLength={300}
-                    className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1.5 text-xs text-ink"
+                    className="input"
                     placeholder="مثال: المجموعة كاملة، أو الأرقام مش مظبوطة"
                   />
                   <div className="mt-1.5 flex items-center justify-end gap-1.5">
-                    <button type="button" className="btn-secondary px-2.5 py-1.5" onClick={() => setRejectingId(null)}>
+                    <button type="button" className="btn-secondary" onClick={() => setRejectingId(null)}>
                       تراجع
                     </button>
                     <button
                       type="button"
-                      className="btn-primary px-2.5 py-1.5"
+                      className="btn-danger"
                       disabled={busy === row.id || reason.trim().length < 3}
                       onClick={() => decide(row.id, "reject", reason.trim())}
                     >
@@ -158,7 +159,7 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
               ) : null}
             </div>
           ) : row.decision_note ? (
-            <p className="mt-2 text-[11px] font-semibold text-danger-700">سبب الرفض: {row.decision_note}</p>
+            <p className="mt-2 text-xs font-semibold text-danger-700">سبب الرفض: {row.decision_note}</p>
           ) : null}
         </article>
       ))}

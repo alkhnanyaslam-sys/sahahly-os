@@ -34,7 +34,7 @@ export default async function LoginPage() {
       footer={
         <>
           معندكش حساب؟{" "}
-          <Link href="/signup" className="font-semibold text-sky-700 underline-offset-4 hover:underline">
+          <Link href="/signup" className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
             اعمل حساب مدرس
           </Link>
         </>

@@ -110,7 +110,7 @@ export default async function GradingQueuePage({
         subtitle="راجع الأوراق اللي صححها الذكاء الاصطناعي، وعدّل الدرجات قبل ما تعتمدها."
       />
 
-      <nav aria-label="تصفية الأوراق" className="flex flex-wrap gap-2">
+      <nav aria-label="تصفية الأوراق" className="tabs">
         {FILTERS.map((item) => {
           const active = item.key === filter;
           return (
@@ -118,11 +118,7 @@ export default async function GradingQueuePage({
               key={item.key}
               href={`/dashboard/grading?status=${item.key}`}
               aria-current={active ? "page" : undefined}
-              className={
-                active
-                  ? "rounded-full bg-sky-100 px-4 py-1.5 text-sm font-semibold text-sky-700"
-                  : "rounded-full border border-line bg-white px-4 py-1.5 text-sm font-semibold text-ink-soft hover:bg-surface-muted"
-              }
+              className={active ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
             >
               {item.label}
             </Link>
@@ -132,16 +128,16 @@ export default async function GradingQueuePage({
 
       <section className="card">
         {submissions.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="table-clean">
+          <div className="table-wrap rounded-none border-0">
+            <table className="table-clean tabular-nums">
               <thead>
                 <tr>
-                  <th>الطالب</th>
-                  <th>الواجب / الامتحان</th>
-                  <th>الدرجة</th>
-                  <th>الحالة</th>
-                  <th>وقت التسليم</th>
-                  <th />
+                  <th scope="col">الطالب</th>
+                  <th scope="col">الواجب / الامتحان</th>
+                  <th scope="col">الدرجة</th>
+                  <th scope="col">الحالة</th>
+                  <th scope="col">وقت التسليم</th>
+                  <th scope="col"><span className="sr-only">إجراءات</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -201,7 +197,7 @@ export default async function GradingQueuePage({
           </div>
         ) : (
           otherCounts && otherCounts.all > 0 ? (
-            <div className="px-5 py-12 text-center">
+            <div className="empty-state m-4">
               <p className="text-sm font-semibold text-ink">
                 مفيش أوراق في «{FILTERS.find((item) => item.key === filter)?.label}» دلوقتي.
               </p>
@@ -215,9 +211,10 @@ export default async function GradingQueuePage({
               </Link>
             </div>
           ) : (
-            <p className="px-5 py-12 text-center text-sm text-ink-muted">
-              مفيش أوراق مصحّحة لسه. أول ورقة الطالب يسلّمها وتتصحح هتظهر هنا.
-            </p>
+            <div className="empty-state m-4">
+              <p className="text-sm font-semibold">مفيش أوراق مصحّحة لسه.</p>
+              <p className="max-w-md text-sm leading-7">أول ورقة الطالب يسلّمها وتتصحح هتظهر هنا.</p>
+            </div>
           )
         )}
       </section>

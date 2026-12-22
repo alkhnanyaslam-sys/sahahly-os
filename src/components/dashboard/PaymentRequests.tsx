@@ -225,27 +225,27 @@ export default function PaymentRequests({
           </p>
         </div>
         <dl className="grid grid-cols-2 gap-3 px-5 py-4 sm:grid-cols-4">
-          <div className="rounded-xl bg-surface-muted px-3 py-2">
+          <div className="rounded-card bg-surface-muted px-3 py-2">
             <dt className="text-xs font-semibold text-ink-soft">مدفوع بالكامل</dt>
-            <dd className="mt-0.5 text-base font-bold text-ink">
+            <dd className="mt-0.5 text-base font-bold tabular-nums text-ink">
               {countPhrase(summary.paid, STUDENTS)}
             </dd>
           </div>
-          <div className="rounded-xl bg-surface-muted px-3 py-2">
+          <div className="rounded-card bg-surface-muted px-3 py-2">
             <dt className="text-xs font-semibold text-ink-soft">دفع جزء</dt>
-            <dd className="mt-0.5 text-base font-bold text-ink">
+            <dd className="mt-0.5 text-base font-bold tabular-nums text-ink">
               {countPhrase(summary.partial, STUDENTS)}
             </dd>
           </div>
-          <div className="rounded-xl bg-surface-muted px-3 py-2">
+          <div className="rounded-card bg-surface-muted px-3 py-2">
             <dt className="text-xs font-semibold text-ink-soft">لسه ما دفعش</dt>
-            <dd className="mt-0.5 text-base font-bold text-ink">
+            <dd className="mt-0.5 text-base font-bold tabular-nums text-ink">
               {countPhrase(summary.unpaid, STUDENTS)}
             </dd>
           </div>
-          <div className="rounded-xl bg-surface-muted px-3 py-2">
+          <div className="rounded-card bg-surface-muted px-3 py-2">
             <dt className="text-xs font-semibold text-ink-soft">المحصّل الشهر ده</dt>
-            <dd className="mt-0.5 text-base font-bold text-ink">{formatEGP(summary.total)}</dd>
+            <dd className="mt-0.5 text-base font-bold tabular-nums text-ink">{formatEGP(summary.total)}</dd>
           </div>
         </dl>
       </section>
@@ -324,10 +324,10 @@ export default function PaymentRequests({
       </section>
 
       {error ? (
-        <p className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">{error}</p>
+        <p role="alert" className="alert-error">{error}</p>
       ) : null}
       {feedback ? (
-        <p className="rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-700">{feedback}</p>
+        <p role="status" className="alert-success">{feedback}</p>
       ) : null}
 
       <section className="card overflow-hidden">
@@ -344,16 +344,16 @@ export default function PaymentRequests({
         </div>
 
         {rows.length ? (
-          <div className="overflow-x-auto">
-            <table className="table-clean min-w-[900px]">
+          <div className="table-wrap rounded-none border-0">
+            <table className="table-clean tabular-nums">
               <thead>
                 <tr>
-                  <th>الطالب</th>
-                  <th>الشهر</th>
-                  <th>المبلغ</th>
-                  <th>الحالة</th>
-                  <th>الإثبات</th>
-                  <th>الإجراء</th>
+                  <th scope="col">الطالب</th>
+                  <th scope="col">الشهر</th>
+                  <th scope="col">المبلغ</th>
+                  <th scope="col">الحالة</th>
+                  <th scope="col">الإثبات</th>
+                  <th scope="col">الإجراء</th>
                 </tr>
               </thead>
               <tbody>
@@ -364,21 +364,21 @@ export default function PaymentRequests({
                     <tr key={row.id}>
                       <td>
                         <span className="block font-semibold text-ink">{row.studentName}</span>
-                        <span dir="ltr" className="font-latin block text-right text-[11px] tracking-wider text-ink-muted">
+                        <span dir="ltr" className="font-latin block text-right text-xs tracking-wider text-ink-muted">
                           {row.studentCode}
                         </span>
                         {row.note ? (
                           <span className="mt-1 block text-xs text-ink-muted">{row.note}</span>
                         ) : null}
                         <details className="mt-1">
-                          <summary className="cursor-pointer text-[11px] font-semibold text-sky-700">
+                          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-sky-700">
                             {row.linkedName ? `بوابة الطالب: ${row.linkedName}` : "مش مربوط بحساب بوابة — اربط"}
                           </summary>
                           <div className="mt-1.5 space-y-1.5">
                             {row.linkedName ? (
                               <button
                                 type="button"
-                                className="btn-secondary px-2 py-1 text-[11px]"
+                                className="btn-secondary px-3 text-xs"
                                 disabled={busy}
                                 onClick={() => link(row, null)}
                               >
@@ -393,7 +393,7 @@ export default function PaymentRequests({
                                 }}
                                 className="flex items-center gap-1.5"
                               >
-                                <select name="portal_user_id" className="input px-2 py-1 text-[11px]" defaultValue="">
+                                <select name="portal_user_id" className="input min-h-11 w-auto px-2 py-1 text-xs" defaultValue="">
                                   <option value="">اختار حساب البوابة</option>
                                   {accounts.map((account) => (
                                     <option key={account.id} value={account.id}>
@@ -402,7 +402,7 @@ export default function PaymentRequests({
                                     </option>
                                   ))}
                                 </select>
-                                <button type="submit" className="btn-primary px-2 py-1 text-[11px]" disabled={busy}>
+                                <button type="submit" className="btn-primary px-3 text-xs" disabled={busy}>
                                   <Link2 size={12} aria-hidden="true" />
                                   ربط
                                 </button>
@@ -416,7 +416,7 @@ export default function PaymentRequests({
                       <td>
                         <span className={badge.className}>{badge.label}</span>
                         {row.requestedAt ? (
-                          <span className="mt-1 block text-[11px] text-ink-muted">
+                          <span className="mt-1 block text-xs text-ink-muted">
                             اتبعت {formatDateAr(row.requestedAt)}
                           </span>
                         ) : null}
@@ -427,7 +427,7 @@ export default function PaymentRequests({
                           <img
                             src={row.proofUrl}
                             alt={`إثبات تحويل ${row.studentName}`}
-                            className="mb-1.5 h-16 w-16 rounded-lg border border-line object-cover"
+                            className="mb-1.5 h-16 w-16 rounded-control border border-line object-cover"
                           />
                         ) : null}
                         {row.proofUrl ? (
@@ -435,7 +435,7 @@ export default function PaymentRequests({
                             href={row.proofUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 hover:underline"
+                            className="link-quiet min-h-11"
                           >
                             <FileText size={14} aria-hidden="true" />
                             افتح الإثبات
@@ -444,7 +444,7 @@ export default function PaymentRequests({
                           <span className="text-xs text-ink-muted">لسه مرفوع</span>
                         )}
                         {row.proofUploadedAt ? (
-                          <span className="mt-1 block text-[11px] text-ink-muted">
+                          <span className="mt-1 block text-xs text-ink-muted">
                             اترفع {formatDateAr(row.proofUploadedAt)}
                           </span>
                         ) : null}
@@ -466,7 +466,7 @@ export default function PaymentRequests({
                           {state === "settled" ? (
                             <Link
                               href={`/dashboard/payments/${row.id}/receipt`}
-                              className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 hover:underline"
+                              className="link-quiet min-h-11"
                             >
                               <FileText size={14} aria-hidden="true" />
                               الإيصال
@@ -499,10 +499,10 @@ export default function PaymentRequests({
                           )}
                         </div>
                         {rejectingId === row.id ? (
-                          <div className="mt-2 rounded-xl border border-line bg-surface-muted p-2 text-right">
+                          <div className="mt-2 rounded-card border border-line bg-surface-muted p-2 text-right">
                             <label
                               htmlFor={`reason-${row.id}`}
-                              className="text-[11px] font-bold text-ink-soft"
+                              className="text-xs font-bold text-ink-soft"
                             >
                               سبب الرفض (الطالب هيشوفه)
                             </label>
@@ -512,7 +512,7 @@ export default function PaymentRequests({
                               onChange={(event) => setRejectReason(event.target.value)}
                               rows={2}
                               maxLength={300}
-                              className="mt-1 w-full rounded-lg border border-line bg-white px-2 py-1.5 text-xs text-ink"
+                              className="input mt-1"
                               placeholder="مثال: الصورة مش واضحة، أو المبلغ أقل من المطلوب"
                             />
                             <div className="mt-1.5 flex items-center justify-end gap-1.5">
@@ -528,7 +528,7 @@ export default function PaymentRequests({
                               </button>
                               <button
                                 type="button"
-                                className="btn-primary px-2.5 py-1.5"
+                                className="btn-danger px-2.5 py-1.5"
                                 disabled={busy || rejectReason.trim().length < 3}
                                 onClick={() => decide(row, "cancel", rejectReason.trim())}
                               >
@@ -538,7 +538,7 @@ export default function PaymentRequests({
                           </div>
                         ) : null}
                         {row.decisionNote && row.status !== "paid" ? (
-                          <p className="mt-1.5 text-[11px] font-semibold text-danger-700">
+                          <p className="mt-1.5 text-xs font-semibold text-danger-700">
                             سبب الرفض: {row.decisionNote}
                           </p>
                         ) : null}
@@ -550,9 +550,10 @@ export default function PaymentRequests({
             </table>
           </div>
         ) : (
-          <p className="px-5 py-10 text-center text-sm text-ink-muted">
-            مفيش طلبات دفع لسه. ابعت أول طلب من النموذج اللي فوق: الطالب هيشوفه في حسابه على البوابة ويرفع صورة التحويل من عنده، والطلب بيفضل مستني لحد ما تراجع الصورة وتأكّد إن الفلوس وصلت.
-          </p>
+          <div className="empty-state m-4">
+            <p className="text-sm font-semibold">مفيش طلبات دفع لسه.</p>
+            <p className="max-w-md text-sm leading-7">ابعت أول طلب من النموذج اللي فوق: الطالب هيشوفه في حسابه على البوابة ويرفع صورة التحويل من عنده، والطلب بيفضل مستني لحد ما تراجع الصورة وتأكّد إن الفلوس وصلت.</p>
+          </div>
         )}
       </section>
     </>

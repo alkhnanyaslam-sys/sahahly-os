@@ -108,7 +108,7 @@ export default function MinistryPracticeClient({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-panel border border-line bg-surface p-4">
+      <div className="card p-4 sm:p-5">
         <label className="block text-sm font-bold text-ink" htmlFor="practice-subject">
           المادة
         </label>
@@ -117,7 +117,7 @@ export default function MinistryPracticeClient({
             id="practice-subject"
             value={subject}
             onChange={(event) => setSubject(event.target.value)}
-            className="min-w-[12rem] rounded-control border border-line bg-white px-3 py-2 text-sm font-semibold text-ink"
+            className="input w-auto min-w-48 flex-1 sm:flex-none"
           >
             {subjects.map((item) => (
               <option key={item.subject} value={item.subject}>
@@ -129,7 +129,7 @@ export default function MinistryPracticeClient({
             type="button"
             onClick={load}
             disabled={busy || !subject}
-            className="inline-flex items-center gap-2 rounded-control bg-sky-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+            className="btn-primary px-4"
           >
             {busy ? <Loader2 size={16} className="animate-spin" /> : <PenLine size={16} />}
             ابدأ التدريب
@@ -142,14 +142,14 @@ export default function MinistryPracticeClient({
       </div>
 
       {error ? (
-        <p className="flex items-start gap-2 rounded-panel border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+        <p role="alert" className="alert-warning">
           <TriangleAlert size={16} className="mt-1 shrink-0" />
           {error}
         </p>
       ) : null}
 
       {current ? (
-        <div className="rounded-panel border border-line bg-surface p-5">
+        <div className="card p-4 sm:p-6">
           <div className="flex items-center justify-between text-caption text-ink-muted">
             <span>
               سؤال {toArabicDigits(index + 1)} من {toArabicDigits(questions?.length ?? 0)}
@@ -159,8 +159,21 @@ export default function MinistryPracticeClient({
               {current.year ? ` — ${toArabicDigits(current.year)}` : ""}
             </span>
           </div>
+          <div
+            className="progress-track mt-3"
+            role="progressbar"
+            aria-valuenow={index + 1}
+            aria-valuemin={1}
+            aria-valuemax={questions?.length ?? 1}
+            aria-label="تقدمك في التدريب"
+          >
+            <div
+              className="progress-fill"
+              style={{ width: `${questions?.length ? ((index + 1) / questions.length) * 100 : 0}%` }}
+            />
+          </div>
           {current.passage ? (
-            <div className="mt-3 rounded-control border border-line bg-surface-muted p-4">
+            <div className="mt-4 rounded-card border border-line bg-surface-muted p-4">
               <p className="text-caption font-bold text-ink-muted">اقرأ النص، وبعدين جاوب:</p>
               <div className="mt-2 space-y-2 text-sm leading-8 text-ink-soft">
                 {current.passage.split(/\n+/).filter((part) => part.trim()).map((part, partIndex) => (
@@ -169,31 +182,32 @@ export default function MinistryPracticeClient({
               </div>
             </div>
           ) : null}
-          <p className="mt-3 text-base font-bold leading-9 text-ink">{current.question}</p>
+          <p className="question-text mt-4 break-words">{current.question}</p>
           {current.figures && current.figures.length > 0 ? (
-            <div className="mt-3 space-y-2">
+            <div className="mt-3 space-y-2 text-center">
               {current.figures.map((figure, figureIndex) => (
                 <img
                   key={figureIndex}
                   src={figure.url}
                   alt={`شكل السؤال ${toArabicDigits(index + 1)}`}
-                  className="w-full rounded-control border border-line bg-white"
-                  style={{ objectFit: "contain" }}
+className="question-figure"
                 />
               ))}
             </div>
           ) : null}
           {current.options.length > 0 ? (
-            <ol className="mt-3 space-y-1 text-sm leading-8 text-ink-soft">
+            <ol className="mt-4 space-y-2.5">
               {current.options.map((option, position) => (
-                <li key={position}>
-                  <span className="font-bold text-ink-muted">{toArabicDigits(position + 1)}. </span>
+                <li key={position} className="option">
+                  <span className="option-key" aria-hidden="true">{["أ", "ب", "ج", "د", "هـ", "و"][position] ?? position + 1}</span>
+                  <span className="min-w-0">
                   {(() => {
                     const latex = current.options_latex?.[position];
                     return typeof latex === "string" && latex.trim()
                       ? <MathText text={latex} />
                       : option;
                   })()}
+                  </span>
                 </li>
               ))}
             </ol>
@@ -209,21 +223,21 @@ export default function MinistryPracticeClient({
             rows={5}
             disabled={Boolean(reveal)}
             placeholder="اكتب الحل بخطواته زي ما هتكتبه في الورقة."
-            className="mt-2 w-full rounded-control border border-line bg-white px-3 py-2 text-sm leading-8 text-ink disabled:bg-slate-100 disabled:text-slate-700"
+            className="input mt-2 min-h-36 leading-8"
           />
 
           {reveal ? (
-            <div className="mt-4 rounded-control border border-line bg-slate-50 p-4 text-slate-900">
+            <div className="explanation mt-4">
               {reveal.probable_answer ? (
-                <p className="text-sm leading-8 text-slate-900">
+                <p className="leading-8">
                   <span className="font-extrabold">الإجابة المرجّحة: </span>
                   {reveal.probable_answer}
                 </p>
               ) : (
-                <p className="text-sm leading-8 text-slate-900">مفيش إجابة مرجّحة متاحة للسؤال ده.</p>
+                <p className="leading-8">مفيش إجابة مرجّحة متاحة للسؤال ده.</p>
               )}
               {reveal.disputed ? (
-                <p className="mt-2 flex items-start gap-2 text-sm leading-8 text-amber-900">
+                <p className="mt-2 flex items-start gap-2 leading-8 text-warning-700">
                   <TriangleAlert size={16} className="mt-1.5 shrink-0" />
                   <span>
                     إجابة السؤال ده عليها خلاف، والسؤال محتاج مراجعة مدرس قبل ما تعتمد على الإجابة اللي فوق.
@@ -231,7 +245,7 @@ export default function MinistryPracticeClient({
                   </span>
                 </p>
               ) : reveal.agreed ? (
-                <p className="mt-2 flex items-start gap-2 text-sm leading-8 text-emerald-800">
+                <p className="mt-2 flex items-start gap-2 leading-8 text-success-700">
                   <CheckCircle2 size={16} className="mt-1.5 shrink-0" />
                   <span>موديلين من عيلتين مختلفتين اتفقوا على الإجابة دي.</span>
                 </p>
@@ -244,7 +258,7 @@ export default function MinistryPracticeClient({
               <button
                 type="button"
                 onClick={next}
-                className="rounded-control bg-sky-600 px-4 py-2 text-sm font-bold text-white hover:bg-sky-700"
+                className="btn-primary px-4"
               >
                 السؤال اللي بعده
               </button>
@@ -253,7 +267,7 @@ export default function MinistryPracticeClient({
                 type="button"
                 onClick={submit}
                 disabled={busy}
-                className="inline-flex items-center gap-2 rounded-control bg-sky-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+                className="btn-primary px-4"
               >
                 {busy ? <Loader2 size={16} className="animate-spin" /> : null}
                 سجّل إجابتي وشوف الإجابة المرجّحة

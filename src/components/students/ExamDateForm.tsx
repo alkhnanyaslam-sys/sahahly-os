@@ -140,7 +140,7 @@ export default function ExamDateForm({
       </div>
 
       {error ? (
-        <p role="alert" className="mt-2 text-xs font-semibold text-danger-700">
+        <p role="alert" className="alert-error mt-2 text-xs">
           {error}
         </p>
       ) : null}
@@ -150,16 +150,16 @@ export default function ExamDateForm({
           {exams.map((row) => (
             <li
               key={`${subjectLabel(row.subject)}-${row.exam_on}`}
-              className="flex items-center gap-2 rounded-pill border border-sky-200 bg-sky-50/70 px-3 py-1.5 text-xs font-semibold text-sky-900"
+              className="badge-sky min-h-11 gap-1 pe-1 ps-3 tabular-nums"
             >
               {subjectLabel(row.subject)} · {row.exam_on}
               <button
                 type="button"
                 onClick={() => void remove(row)}
                 aria-label={`حذف موعد ${subjectLabel(row.subject)}`}
-                className="text-sky-700 hover:text-danger-700"
+                className="flex size-11 items-center justify-center rounded-full text-sky-700 hover:text-danger-700"
               >
-                <Trash2 size={13} aria-hidden="true" />
+                <Trash2 size={15} aria-hidden="true" />
               </button>
             </li>
           ))}

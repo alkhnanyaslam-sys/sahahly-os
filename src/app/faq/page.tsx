@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, BookOpenCheck, GraduationCap, MessageCircle } from "lucide-react";
+import { ArrowLeft, MessageCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { whatsappHref } from "@/lib/wa-link";
 
@@ -110,13 +110,13 @@ export default function FaqPage() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-10 sm:px-6">
+      <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
         <header>
           <p className="eyebrow">أسئلة شائعة</p>
-          <h1 className="mt-3 text-3xl font-bold leading-tight text-ink">
+          <h1 className="title mt-3">
             اللي بيتسأل قبل ما تسجّل
           </h1>
-          <p className="mt-3 text-ink-muted">
+          <p className="mt-3 max-w-2xl text-body text-ink-soft">
             كل إجابة هنا عن حاجة شغالة في النظام النهاردة. اللي لسه مش شغال بنقول عليه إنه مش شغال.
           </p>
         </header>
@@ -126,32 +126,21 @@ export default function FaqPage() {
             <a
               key={group.id}
               href={`#${group.id}`}
-              className="tap rounded-pill border border-line bg-white px-4 text-sm font-semibold text-ink-soft hover:border-sky-300 hover:text-sky-700"
+              className="inline-flex min-h-11 items-center rounded-pill border border-line bg-surface px-4 text-sm font-semibold text-ink-soft transition-colors hover:border-line-strong hover:text-ink"
             >
               {group.audience}
             </a>
           ))}
         </nav>
 
-        {GROUPS.map((group) => {
-          const Icon = group.icon === "teacher" ? GraduationCap : BookOpenCheck;
-          const accent =
-            group.icon === "teacher"
-              ? "text-sky-700 bg-sky-50 ring-sky-100"
-              : "text-sky-700 bg-sky-50 ring-sky-100";
-          return (
-            <section key={group.id} id={group.id} className="mt-10 scroll-mt-24">
-              <h2 className="flex items-center gap-2 text-xl font-bold text-ink">
-                <span className={`flex size-9 items-center justify-center rounded-xl ring-1 ring-inset ${accent}`}>
-                  <Icon size={18} aria-hidden="true" />
-                </span>
-                {group.audience}
-              </h2>
+        {GROUPS.map((group) => (
+            <section key={group.id} id={group.id} className="mt-12 scroll-mt-24">
+              <h2 className="text-xl font-bold text-ink">{group.audience}</h2>
 
-              <div className="mt-4 divide-y divide-line overflow-hidden rounded-card border border-line bg-white">
+              <div className="mt-4 divide-y divide-line border-y border-line">
                 {group.items.map((item) => (
-                  <details key={item.q} className="group px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
-                    <summary className="flex cursor-pointer items-start justify-between gap-3 text-sm font-bold text-ink">
+                  <details key={item.q} className="group [&_summary::-webkit-details-marker]:hidden">
+                    <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-3 text-sm font-bold text-ink transition-colors hover:text-sky-700">
                       <span>{item.q}</span>
                       <span
                         aria-hidden="true"
@@ -160,21 +149,20 @@ export default function FaqPage() {
                         +
                       </span>
                     </summary>
-                    <p className="mt-2 text-sm leading-7 text-ink-soft">{item.a}</p>
+                    <p className="max-w-2xl pb-4 text-sm leading-8 text-ink-soft">{item.a}</p>
                   </details>
                 ))}
               </div>
             </section>
-          );
-        })}
+        ))}
 
-        <section className="mt-10 rounded-card border border-line bg-surface-muted p-5">
+        <section className="mt-12 border-t border-line pt-6">
           <h2 className="text-base font-bold text-ink">سؤالك مش هنا؟</h2>
           <p className="mt-2 text-sm leading-7 text-ink-soft">
             اسأل على واتساب وهنرد عليك بنفس الصراحة. ولو عندك شكوى أو مشكلة في حسابك، ابعتلنا على{" "}
             <a
               href="mailto:nazmleyy.os@gmail.com?subject=%D8%A7%D9%84%D8%AF%D8%B9%D9%85%20%D9%88%D8%A7%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%8A"
-              className="font-bold text-sky-700 hover:underline"
+              className="inline-flex min-h-11 items-center font-bold text-sky-700 underline-offset-4 hover:underline"
               dir="ltr"
             >
               nazmleyy.os@gmail.com
@@ -204,7 +192,7 @@ export default function FaqPage() {
         </section>
 
         <p className="mt-8">
-          <Link href="/" className="tap gap-2 text-sm font-semibold text-sky-700 hover:text-sky-800">
+          <Link href="/" className="link-quiet min-h-11">
             <ArrowLeft size={16} aria-hidden="true" />
             رجوع للصفحة الرئيسية
           </Link>

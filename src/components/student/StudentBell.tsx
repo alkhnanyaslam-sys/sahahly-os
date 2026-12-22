@@ -9,7 +9,7 @@ export default async function StudentBell({ userId }: { userId: string }) {
     <Link
       href="/student/notifications"
       aria-label={unread > 0 ? `عندك ${unread} إشعار جديد` : "الإشعارات"}
-      className="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-surface text-ink-soft"
+      className="relative flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-surface text-ink-soft hover:bg-surface-muted"
     >
       <Bell size={18} aria-hidden="true" />
       {unread > 0 ? (

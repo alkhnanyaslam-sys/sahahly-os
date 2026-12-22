@@ -37,18 +37,18 @@ const SECTIONS = [
 
 export default function PrivacyPage() {
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-extrabold">الخصوصية وحقوقك</h1>
-        <p className="mt-2 text-sm leading-7 text-slate-600">
+        <h1 className="title">الخصوصية وحقوقك</h1>
+        <p className="mt-2 text-sm leading-7 text-ink-soft">
           ملكية ملفك وموافقتك جزء من التصميم، مش بند في آخر الصفحة.
         </p>
       </header>
-      <div className="space-y-3">
+      <div className="max-w-3xl">
         {SECTIONS.map((section) => (
-          <section key={section.title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section key={section.title} className="border-t border-line py-4">
             <h2 className="text-sm font-extrabold">{section.title}</h2>
-            <p className="mt-2 text-sm leading-7 text-slate-600">{section.body}</p>
+            <p className="mt-2 text-sm leading-7 text-ink-soft">{section.body}</p>
           </section>
         ))}
       </div>

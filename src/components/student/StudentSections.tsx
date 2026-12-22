@@ -1,50 +1,29 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { FileText, Library, PenLine, PlayCircle, RotateCcw, Sunrise, Tent, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import StudentBack from "@/components/student/StudentBack";
 import StudentSignOut from "@/components/student/StudentSignOut";
-import { SECTION_PALETTE } from "@/config/palette";
 
 /**
- * تنقّل الطالب بين أقسامه.
- *
- * نفس لغة الصناديق المستخدمة في أقسام الصفحة العامة: مربّع أيقونة 44 بكسل،
- * لون واحد (sky)، ونفس نسب الكارت. نسختان: شبكة في الصفحة الرئيسية،
- * وشريط رفيع في بقية صفحات الطالب.
- */
-
-/**
- * لون لكل قسم: نفس التشبّع ونفس الإضاءة، فالستة يقرأون كعائلة واحدة،
- * واللون ثابت في الشبكة والشريط وصفحة القسم نفسها.
+ * تنقّل الطالب بين أقسامه: لون واحد هادئ، بلا أيقونة جنب كل عنوان وبلا
+ * لون مختلف لكل قسم. نسختان: قائمة أقسام في الرئيسية، وعنوان القسم الحالي
+ * مع زر الرجوع في بقية الصفحات عشان الطالب يعرف هو فين.
  */
 export const STUDENT_SECTIONS = [
-  { href: "/student/today", label: "النهاردة", art: "/brand/sections/today.svg", hint: "خطتك وأخطاؤك", icon: Sunrise,
-    color: SECTION_PALETTE.amber },
-  { href: "/student/today#review", label: "أخطائي", art: "/brand/sections/mistakes.svg", hint: "راجع غلطاتك", icon: RotateCcw,
-    color: SECTION_PALETTE.rose },
-  { href: "/student/material", label: "موادي", art: "/brand/sections/materials.svg", hint: "ملفاتك وملخصاتك", icon: FileText,
-    color: SECTION_PALETTE.cyan },
-  { href: "/student/payments", label: "المدفوعات", art: "/brand/sections/payments.svg", hint: "اشتراك الشهر", icon: Wallet,
-    color: SECTION_PALETTE.emerald },
-  { href: "/student/camp", label: "المعسكر", art: "/brand/sections/camp.svg", hint: "خطة الامتحان", icon: Tent,
-    color: SECTION_PALETTE.violet },
-  { href: "/student/quiz/new", label: "كويز جديد", art: "/brand/sections/quiz.svg", hint: "أسئلة في دقائق", icon: PlayCircle,
-    color: SECTION_PALETTE.indigo },
-  { href: "/student/study-plan", label: "خطط المذاكرة", art: "/brand/sections/camp.svg", hint: "لحد الامتحان", icon: PlayCircle,
-    color: SECTION_PALETTE.indigo },
-  { href: "/student/review-week", label: "جدول المراجعة", art: "/brand/sections/mistakes.svg", hint: "أسبوعك مقسّم", icon: PlayCircle,
-    color: SECTION_PALETTE.violet },
-  { href: "/student/exam-round", label: "جولة امتحان", art: "/brand/sections/quiz.svg", hint: "على وقتك", icon: PlayCircle,
-    color: SECTION_PALETTE.emerald },
-  { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", art: "/brand/sections/quiz.svg", hint: "إجابة مكتوبة", icon: PenLine,
-    color: SECTION_PALETTE.amber },
-  { href: "/student/bank", label: "بنك الأسئلة", art: "/brand/sections/quiz.svg", hint: "حلّ سؤال ورا سؤال", icon: Library,
-    color: SECTION_PALETTE.cyan },
+  { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك" },
+  { href: "/student/today#review", label: "أخطائي", hint: "راجع غلطاتك" },
+  { href: "/student/material", label: "موادي", hint: "ملفاتك وملخصاتك" },
+  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر" },
+  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان" },
+  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق" },
+  { href: "/student/study-plan", label: "خطط المذاكرة", hint: "لحد الامتحان" },
+  { href: "/student/review-week", label: "جدول المراجعة", hint: "أسبوعك مقسّم" },
+  { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك" },
+  { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", hint: "إجابة مكتوبة" },
+  { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال" },
 ] as const;
 
 /** الأقسام اللي بتظهر كصناديق في الشبكة (المكتبة شريط بس). */
@@ -61,6 +40,8 @@ const SECTION_EXTRAS: Record<string, readonly string[]> = {
 function isActive(pathname: string, href: string): boolean {
   const base = href.split("#")[0]!;
   if (base === "/student/today") return pathname === "/student/today" && !href.includes("#");
+  // الحل والنتيجة تحت «كويز جديد» في ذهن الطالب، حتى لو الرابط فيه معرّف الجلسة.
+  if (base === "/student/quiz/new") return pathname.startsWith("/student/quiz/");
   if (pathname === base || pathname.startsWith(`${base}/`)) return true;
   // مسارات متداخلة أو معاينات بتنتهي بنفس اسم القسم بتتحسب عليه.
   const slug = base.split("/").pop() ?? "";
@@ -86,52 +67,32 @@ export default function StudentSections({
 
   if (variant === "bar") {
     // القسم مش صفحة من صفحات كتير: مفيش شريط بيعرض باقي الأقسام هنا.
-    // اللي بيظهر لوحة القسم اللي الطالب اختاره بس — بنفس صورته ولونه وإيفكته
-    // اللي شافهم في الكارت على الرئيسية، فبيحس إنه دخل القسم ده هو.
+    // اللي بيظهر زر الرجوع واسم القسم الحالي بس، فالطالب يعرف هو فين
+    // ويرجع خطوة من غير ما الشريط يزحم الصفحة.
     const current = STUDENT_SECTIONS.find((section) => isActive(pathname, section.href));
     return (
       <nav aria-label="القسم" className={className}>
-        <div className="flex items-center justify-between gap-2">
-          <StudentBack />
+        <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <StudentBack />
+            {current ? (
+              <div className="min-w-0">
+                <p className="truncate text-base font-extrabold leading-6 text-ink">{current.label}</p>
+                <p className="truncate text-caption leading-5 text-ink-muted">{current.hint}</p>
+              </div>
+            ) : null}
+          </div>
           <StudentSignOut />
         </div>
-        {current ? (
-          <div
-            className="mt-2 flex items-center gap-2.5 rounded-card border px-2.5 py-2"
-            style={{
-              backgroundColor: current.color.tint,
-              borderColor: current.color.mid,
-              boxShadow: `0 8px 24px -18px ${current.color.strong}`,
-            }}
-          >
-            <Image
-              src={current.art}
-              alt=""
-              width={640}
-              height={400}
-              aria-hidden="true"
-              className="h-11 w-16 shrink-0 rounded-lg object-cover"
-              style={{ backgroundColor: current.color.tint }}
-            />
-            <div className="min-w-0 flex-1 text-right">
-              <p className="truncate text-base font-extrabold leading-tight" style={{ color: current.color.deep }}>
-                {current.label}
-              </p>
-              <p className="mt-0.5 truncate text-[11px] leading-4" style={{ color: current.color.strong }}>
-                {current.hint}
-              </p>
-            </div>
-          </div>
-        ) : null}
       </nav>
     );
   }
 
   return (
     <nav aria-label="أقسامك" className={className}>
-      <ul className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">
+      <h2 className="text-base font-extrabold text-ink">أقسامك</h2>
+      <ul className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
         {STUDENT_SECTIONS.map((section) => {
-          const Icon = section.icon;
           const active = isActive(pathname, section.href);
           return (
             <li key={section.href}>
@@ -139,24 +100,12 @@ export default function StudentSections({
                 href={section.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "card flex h-full flex-col gap-1.5 p-2 transition-colors lg:p-3",
-                  active ? "ring-1 ring-inset ring-sky-200" : "hover:bg-surface-muted"
+                  "flex min-h-16 h-full flex-col justify-center gap-0.5 card px-3.5 py-3 transition-colors hover:border-line-strong hover:bg-surface-muted",
+                  active ? "border-transparent bg-surface-muted" : ""
                 )}
               >
-                <Image
-                  src={section.art}
-                  alt=""
-                  width={640}
-                  height={400}
-                  aria-hidden="true"
-                  className="h-auto w-full rounded-lg"
-                  style={{ backgroundColor: section.color.tint }}
-                />
-                <span className="mt-1 flex items-center gap-1.5">
-                  <Icon size={14} style={{ color: section.color.strong }} aria-hidden="true" />
-                  <span className="text-sm font-bold leading-tight text-ink">{section.label}</span>
-                </span>
-                <span className="hidden text-xs leading-5 text-ink-muted sm:block">{section.hint}</span>
+                <span className="text-sm font-bold leading-6 text-ink">{section.label}</span>
+                <span className="text-caption leading-5 text-ink-muted">{section.hint}</span>
               </Link>
             </li>
           );

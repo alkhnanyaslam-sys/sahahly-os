@@ -98,7 +98,7 @@ export default function MaterialSummaryActions({
         ) : null}
       </div>
       {error ? (
-        <p role="alert" className="mt-2 text-xs font-semibold text-danger-700">
+        <p role="alert" className="alert-error mt-2 text-xs">
           {error}
         </p>
       ) : null}

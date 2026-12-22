@@ -25,7 +25,7 @@ export default async function ExamGeneratorPage() {
 
       {AI_EXAM_GENERATOR.enabled ? null : (
         <section className="card max-w-3xl p-6">
-          <p className="inline-flex items-center rounded-control border border-warning-line bg-warning-tint px-2.5 py-1 text-caption font-bold text-warning">
+          <p className="badge badge-warning">
             تحت الصيانة
           </p>
 
@@ -45,7 +45,7 @@ export default async function ExamGeneratorPage() {
             العدد مش كفاية المنصة بتقول كده بدل ما تألّف سؤال.
           </p>
 
-          <Link href="/dashboard/bank-paper" className="btn-primary mt-5 inline-flex px-4 py-2">
+          <Link href="/dashboard/bank-paper" className="btn-primary mt-5">
             اعمل ورقة أسئلة
           </Link>
         </section>

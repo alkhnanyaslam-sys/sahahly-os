@@ -91,7 +91,7 @@ export default function BankBrowser() {
       <section className="card space-y-4 p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">المادة</span>
+            <span className="label">المادة</span>
             <select className="input w-full" value={subject} onChange={(e) => setSubject(e.target.value)}>
               {SUBJECTS.map((item) => (
                 <option key={item} value={item}>{item}</option>
@@ -99,7 +99,7 @@ export default function BankBrowser() {
             </select>
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">الدرس (اختياري)</span>
+            <span className="label">الدرس (اختياري)</span>
             <input
               className="input w-full"
               value={lessonKey}
@@ -108,16 +108,17 @@ export default function BankBrowser() {
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">نوع السؤال</span>
+            <span className="label">نوع السؤال</span>
             <select className="input w-full" value={format} onChange={(e) => setFormat(e.target.value)}>
               {FORMATS.map((item) => (
                 <option key={item.value} value={item.value}>{item.label}</option>
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-2 pt-6 text-sm text-slate-600">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-ink-soft lg:pt-6">
             <input
               type="checkbox"
+              className="size-4 accent-sky-600"
               checked={officialOnly}
               onChange={(e) => setOfficialOnly(e.target.checked)}
             />
@@ -129,16 +130,24 @@ export default function BankBrowser() {
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             <span className="mr-2">اعرض الأسئلة</span>
           </button>
-          <span className="text-sm text-slate-500">{total} سؤال في البنك بالفلتر ده</span>
+          <span className="text-sm tabular-nums text-ink-muted">{total} سؤال في البنك بالفلتر ده</span>
         </div>
-        {error && <p className="text-sm text-rose-600">{error}</p>}
+        {error && <p role="alert" className="alert-error">{error}</p>}
       </section>
 
-      <section className="card divide-y divide-slate-100">
+      <section className="card divide-y divide-line">
+        {rows.length === 0 && loading && (
+          <div className="space-y-3 p-5" aria-busy="true">
+            <div className="skeleton h-11 w-full" />
+            <div className="skeleton h-11 w-5/6" />
+            <div className="skeleton h-11 w-2/3" />
+            <span className="sr-only">بيحمّل الأسئلة…</span>
+          </div>
+        )}
         {rows.length === 0 && !loading && (
-          <p className="p-6 text-sm text-slate-600">
-            مفيش أسئلة بالفلتر ده. جرّب مادة تانية أو شيل فلتر الدرس.
-          </p>
+          <div className="empty-state m-4">
+            <p className="max-w-md text-sm font-semibold leading-7">مفيش أسئلة بالفلتر ده. جرّب مادة تانية أو شيل فلتر الدرس.</p>
+          </div>
         )}
         {rows.map((row) => {
           const provenance = answerProvenance({
@@ -149,17 +158,16 @@ export default function BankBrowser() {
           });
           return (
             <article key={row.id} className="space-y-1 p-4">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                 <span
-                  className="rounded-full px-2 py-0.5 font-semibold"
-                  style={
+                  className={
                     provenance.tone === "official"
-                      ? { backgroundColor: "#dcfce7", color: "#166534" }
+                      ? "badge-success"
                       : provenance.tone === "published"
-                        ? { backgroundColor: "#e0f2fe", color: "#075985" }
+                        ? "badge-sky"
                         : provenance.tone === "question_official"
-                          ? { backgroundColor: "#fef3c7", color: "#92400e" }
-                          : { backgroundColor: "#fee2e2", color: "#b91c1c" }
+                          ? "badge-warning"
+                          : "badge-danger"
                   }
                 >
                   {provenance.badge}
@@ -168,40 +176,40 @@ export default function BankBrowser() {
                 <span>{row.marks ?? 1} درجة</span>
                 {row.options_count > 0 && <span>{row.options_count} اختيارات</span>}
                 {row.language === "en" && (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">إنجليزي</span>
+                  <span className="badge-quiet">إنجليزي</span>
                 )}
                 {row.cross_confirmed && (
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">
+                  <span className="badge-success">
                     متأكد من نسختين (عربي وإنجليزي)
                   </span>
                 )}
                 {row.check_status === "verified_key_defective" && (
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-700">
+                  <span className="badge-warning">
                     خلية المفتاح الرسمي كانت معطوبة — الإجابة متحققة من المادة
                   </span>
                 )}
                 {row.check_status === "verified_magnitude" && (
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-700">
+                  <span className="badge-warning">
                     المفتاح الرسمي بالمقدار بس
                   </span>
                 )}
                 {row.figures_count > 0 && (
-                  <span className="rounded-full bg-sky-50 px-2 py-0.5 text-sky-700">
+                  <span className="badge-sky">
                     فيه شكل مقصوص ({row.figures_count})
                   </span>
                 )}
                 {row.language && row.language !== "ar" && (
-                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-700">
+                  <span className="badge-sky">
                     {row.language === "fr" ? "السؤال بالفرنساوي" : row.language === "en" ? "السؤال بالإنجليزي" : `لغة السؤال: ${row.language}`}
                   </span>
                 )}
                 {row.needs_figure && (
-                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-700">
+                  <span className="badge-warning">
                     مستني شكل — مش بيدخل ورقة
                   </span>
                 )}
                 {row.has_figure && row.figures_count === 0 && (
-                  <span className="rounded-full bg-rose-50 px-2 py-0.5 text-rose-700">
+                  <span className="badge-danger">
                     محتاج شكل ومفيش شكل مرفوع
                   </span>
                 )}
@@ -209,7 +217,7 @@ export default function BankBrowser() {
               </div>
               <p className="leading-7">{bidiText(row.question)}</p>
               {/* ملاحظة الوزارة داخلية: بتفضل في قاعدة البيانات وبتتخفي عن المدرس، زي قرار المالك 08:50. */}
-                            <p className="text-xs text-slate-500">{provenance.note}</p>
+                            <p className="text-xs text-ink-muted">{provenance.note}</p>
             </article>
           );
         })}
@@ -217,7 +225,7 @@ export default function BankBrowser() {
 
       {/* إسناد نص التنزيل: شروط مشروع التنزيل بتطلب ذكر المصدر ولينك لـ tanzil.net
           في أي موقع أو تطبيق بيستخدم النص. مكان ظاهر للمدرس، مش تعليق في الكود. */}
-      <p className="text-xs leading-6 text-slate-500">
+      <p className="text-xs leading-6 text-ink-muted">
         فحص الاقتباسات القرآنية بيقارن بنص{" "}
         <a href="https://tanzil.net" target="_blank" rel="noreferrer noopener" className="underline underline-offset-4">
           مشروع التنزيل (tanzil.net)

@@ -158,14 +158,11 @@ export default function NotificationComposer({
                 type="button"
                 onClick={() => setAudience("all")}
                 aria-pressed={audience === "all"}
-                className={`flex items-center justify-between gap-2 rounded-card border px-4 py-3 text-start ${
-                  audience === "all"
-                    ? "border-sky-300 bg-sky-50 text-sky-900"
-                    : "border-line bg-white text-ink-soft"
-                }`}
+                data-state={audience === "all" ? "selected" : undefined}
+                className="option items-center justify-between"
               >
                 <span className="text-sm font-bold">كل الطلبة</span>
-                <span className="rounded-pill bg-white px-2 py-0.5 text-xs font-bold text-sky-800">
+                <span className="badge-sky tabular-nums">
                   {countPhrase(studentCount, STUDENTS)}
                 </span>
               </button>
@@ -174,14 +171,11 @@ export default function NotificationComposer({
                 onClick={() => groups.length && setAudience("group")}
                 disabled={groups.length === 0}
                 aria-pressed={audience === "group"}
-                className={`flex items-center justify-between gap-2 rounded-card border px-4 py-3 text-start ${
-                  audience === "group"
-                    ? "border-sky-300 bg-sky-50 text-sky-900"
-                    : "border-line bg-white text-ink-soft"
-                }`}
+                data-state={audience === "group" ? "selected" : undefined}
+                className="option items-center justify-between disabled:opacity-50"
               >
                 <span className="text-sm font-bold">مجموعة واحدة</span>
-                <span className="rounded-pill bg-white px-2 py-0.5 text-xs font-bold text-sky-800">
+                <span className="badge-sky tabular-nums">
                   {groupsPhrase(groups.length)}
                 </span>
               </button>
@@ -215,15 +209,15 @@ export default function NotificationComposer({
               {audience === "all" ? `ابعت لـ ${countPhrase(studentCount, STUDENTS)}` : "ابعت للمجموعة"}
             </button>
           </div>
-          {error ? <p role="alert" className="text-xs font-semibold text-danger-700">{error}</p> : null}
-          {ok ? <p className="text-xs font-semibold text-success-700">{ok}</p> : null}
+          {error ? <p role="alert" className="alert-error">{error}</p> : null}
+          {ok ? <p role="status" className="alert-success">{ok}</p> : null}
         </div>
       </section>
 
       <section className="card p-5">
         <h2 className="text-lg font-bold text-ink">اللي بعتّه</h2>
         {sent.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-muted">لسه مفيش إشعارات.</p>
+          <div className="empty-state mt-3 py-10"><p className="text-sm font-semibold">لسه مفيش إشعارات.</p></div>
         ) : (
           <ul className="mt-3 divide-y divide-line">
             {sent.map((item) => (
@@ -241,7 +235,7 @@ export default function NotificationComposer({
                       <button
                         type="button"
                         onClick={() => selectAll(item.id, recipients[item.id]!.map((s) => s.phone))}
-                        className="btn-secondary rounded-pill px-3 py-1.5 text-xs font-bold"
+                        className="btn-secondary rounded-pill px-3 text-xs"
                       >
                         تحديد الكل
                       </button>
@@ -251,7 +245,7 @@ export default function NotificationComposer({
                       <button
                         type="button"
                         onClick={() => void copyMessage(item)}
-                        className="btn-secondary rounded-pill px-3 py-1.5 text-xs font-bold"
+                        className="btn-secondary rounded-pill px-3 text-xs"
                       >
                         <Copy size={13} className="inline" aria-hidden="true" /> انسخ الرسالة
                       </button>
@@ -265,7 +259,7 @@ export default function NotificationComposer({
                           }
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded-pill bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white"
+                          className="inline-flex min-h-11 items-center rounded-pill bg-success-600 px-3 text-xs font-bold text-white hover:bg-success-700"
                         >
                           افتح واتساب أول طالب
                         </a>
@@ -273,7 +267,7 @@ export default function NotificationComposer({
                         <span
                           aria-disabled="true"
                           title="اختار طالبًا واحدًا على الأقل"
-                          className="cursor-not-allowed rounded-pill bg-emerald-600/40 px-3 py-1.5 text-xs font-bold text-white"
+                          className="inline-flex min-h-11 cursor-not-allowed items-center rounded-pill bg-success-600/40 px-3 text-xs font-bold text-white"
                         >
                           افتح واتساب أول طالب
                         </span>
@@ -282,7 +276,7 @@ export default function NotificationComposer({
                         <span className="text-xs font-semibold text-success-700">النص اتنسخ</span>
                       ) : null}
                     </div>
-                    <p className="mt-1.5 text-[11px] leading-5 text-ink-muted">
+                    <p className="mt-1.5 text-xs leading-5 text-ink-muted">
                       واتساب بيفتح محادثة واحدة كل مرة، فمفيش إرسال جماعي من هنا. انسخ النص وكمّل
                       بالترتيب، أو اعمل قائمة بث على تليفونك مرة واحدة.
                     </p>
@@ -292,19 +286,19 @@ export default function NotificationComposer({
                         return (
                           <span
                             key={`${item.id}-${student.phone}`}
-                            className={`flex items-center gap-1 rounded-pill border px-2.5 py-1 text-xs font-semibold ${
+                            className={`flex min-h-11 items-center gap-1 rounded-pill border ps-3 pe-1 text-xs font-semibold ${
                               isSelected
-                                ? "border-emerald-300 bg-emerald-100 text-emerald-900"
-                                : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                ? "border-success-100 bg-success-100 text-success-700"
+                                : "border-success-100 bg-success-50 text-success-700"
                             }`}
                           >
                             <button
                               type="button"
                               onClick={() => toggle(item.id, student.phone)}
                               aria-pressed={isSelected}
-                              className="flex items-center gap-1"
+                              className="flex min-h-11 items-center gap-1"
                             >
-                              {isSelected ? <Check size={13} aria-hidden="true" /> : <span className="inline-block size-3 rounded-sm border border-emerald-400" aria-hidden="true" />}
+                              {isSelected ? <Check size={13} aria-hidden="true" /> : <span className="inline-block size-3 rounded-sm border border-success-100" aria-hidden="true" />}
                               {student.name}
                             </button>
                             <a
@@ -313,9 +307,9 @@ export default function NotificationComposer({
                               rel="noreferrer"
                               title={`افتح محادثة واتساب مع ${student.name}`}
                               aria-label={`افتح محادثة واتساب مع ${student.name}`}
-                              className="ms-0.5 flex size-5 items-center justify-center rounded-full bg-emerald-600 text-white"
+                              className="flex size-11 items-center justify-center rounded-full text-success-700 hover:bg-success-100"
                             >
-                              <MessageCircle size={11} aria-hidden="true" />
+                              <MessageCircle size={16} aria-hidden="true" />
                             </a>
                           </span>
                         );

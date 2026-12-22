@@ -48,9 +48,9 @@ export default async function AnalyticsPage({
           title="تحليل نقاط الضعف"
           subtitle="لسه مفيش واجبات أو امتحانات، فأول ما تصحح أول دفعة تظهر هنا."
         />
-        <p className="card px-5 py-12 text-center text-sm text-ink-muted">
+        <div className="empty-state"><p className="max-w-md text-sm leading-7">
           لسه مفيش واجبات ولا امتحانات. أول ما تصحح أول دفعة، التحليل يظهر هنا.
-        </p>
+        </p></div>
       </div>
     );
   }
