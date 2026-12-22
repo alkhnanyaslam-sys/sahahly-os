@@ -25,12 +25,21 @@ export default async function StudentHomePage() {
   const student = await requireStudent();
   const admin = createAdminClient();
 
-  const { data: sessions } = await admin
-    .from("quiz_sessions")
-    .select("id, subject, topic, status, score, num_questions, created_at")
-    .eq("user_id", student.userId)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const [{ data: sessions }, { data: roster }] = await Promise.all([
+    admin
+      .from("quiz_sessions")
+      .select("id, subject, topic, status, score, num_questions, created_at")
+      .eq("user_id", student.userId)
+      .order("created_at", { ascending: false })
+      .limit(50)
+      .abortSignal(AbortSignal.timeout(5000)),
+    admin
+      .from("students")
+      .select("group_id")
+      .eq("portal_user_id", student.userId)
+      .abortSignal(AbortSignal.timeout(5000))
+      .maybeSingle<{ group_id: string | null }>(),
+  ]);
 
   const list = sessions ?? [];
   const finished = list.filter(
@@ -60,12 +69,6 @@ export default async function StudentHomePage() {
   const trial = trialState(student.createdAt);
 
   // اختبارات المدرس لمجموعة الطالب: الأسئلة على الشاشة، والتصحيح مطابقة.
-  const { data: roster } = await admin
-    .from("students")
-    .select("group_id")
-    .eq("portal_user_id", student.userId)
-    .maybeSingle<{ group_id: string | null }>();
-
   let openAssessments: {
     id: string;
     title: string;
@@ -82,17 +85,19 @@ export default async function StudentHomePage() {
       .eq("group_id", roster.group_id)
       .is("archived_at", null)
       .order("created_at", { ascending: false })
-      .limit(20);
+      .limit(20)
+      .abortSignal(AbortSignal.timeout(5000));
 
     const ids = (asmts ?? []).map((item) => item.id);
     if (ids.length > 0) {
       const [{ data: questionRows }, { data: attemptRows }] = await Promise.all([
-        admin.from("assessment_questions").select("assessment_id").in("assessment_id", ids),
+        admin.from("assessment_questions").select("assessment_id").in("assessment_id", ids).abortSignal(AbortSignal.timeout(5000)),
         admin
           .from("assessment_attempts")
           .select("assessment_id, score, max_score, status")
           .eq("student_id", student.userId)
-          .in("assessment_id", ids),
+          .in("assessment_id", ids)
+          .abortSignal(AbortSignal.timeout(5000)),
       ]);
       const counts = new Map<string, number>();
       for (const question of questionRows ?? []) {

@@ -33,11 +33,13 @@ async function loadMinistryCounts(): Promise<{ subject: string; count: number }[
   const totalPages = Math.max(1, Math.ceil(total / 1000));
   const data = await parallelPages<{
     subject: string;
-    figures: unknown;
+    first_figure: unknown;
     needs_figure?: boolean | null;
   }>(totalPages, 6, async (pageIndex) => {
     const from = pageIndex * 1000;
-    const page = await buildQuery("subject, figures, needs_figure")
+    // أول عنصر بس من figures: الحكم محتاج «فيه شكل ولا لأ» مش الشكل نفسه،
+    // وجلب JSON الأشكال كامل لكل صف كان بيضخّم المسح بلا داعي.
+    const page = await buildQuery("subject, needs_figure, first_figure:figures->0")
       .order("id", { ascending: true })
       .range(from, from + 999)
       .abortSignal(AbortSignal.timeout(20000));
@@ -46,14 +48,13 @@ async function loadMinistryCounts(): Promise<{ subject: string; count: number }[
         cause: page.error ?? undefined,
       });
     }
-    return page.data as { subject: string; figures: unknown; needs_figure?: boolean | null }[];
+    return page.data as { subject: string; first_figure: unknown; needs_figure?: boolean | null }[];
   });
 
   // نفس قاعدة الـAPI: الصف يتشال بس لو محتاج شكل ومفيش شكل مرفوع.
   const counts = new Map<string, number>();
   for (const row of data) {
-    const figureCount = Array.isArray(row.figures) ? row.figures.length : 0;
-    if (row.needs_figure === true && figureCount === 0) continue;
+    if (row.needs_figure === true && !row.first_figure) continue;
     counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);
   }
   return [...counts.entries()]
