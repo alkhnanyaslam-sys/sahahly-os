@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
+import { formatMoney, getPlatformSettings } from "@/lib/platform-settings";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
 import { EmptyState, Field, FilterForm, PageHead, Stat } from "@/components/owner/ui";
-import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
+import { formatDateAr, formatMonthLabel, formatNumber } from "@/lib/utils";
 import {
   autoGrain,
   bankSubjectsCache,
@@ -48,7 +49,8 @@ export default async function OwnerAnalyticsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireSuperAdmin();
+  await requireAdminScope("analytics.view");
+  const { currency } = await getPlatformSettings();
   const params = await searchParams;
   const range = ownerRange(params);
   const admin = createAdminClient();
@@ -261,7 +263,7 @@ export default async function OwnerAnalyticsPage({
         />
         <Stat
           label="مدفوعات سناتر مسجلة"
-          value={paymentRows.error ? "—" : formatEGP(paymentsTotal)}
+          value={paymentRows.error ? "—" : formatMoney(paymentsTotal, currency)}
           detail={
             paymentRows.error
               ? "جدول المدفوعات غير متاح حاليًا"
@@ -392,7 +394,7 @@ export default async function OwnerAnalyticsPage({
                     {paymentData.map((row) => (
                       <tr key={row.label}>
                         <td>{row.label}</td>
-                        <td className="tabular-nums">{formatEGP(row.value)}</td>
+                        <td className="tabular-nums">{formatMoney(row.value, currency)}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -1,7 +1,7 @@
 import { firstZodError } from "@/lib/validation";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, requireApiAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { revalidateTag } from "next/cache";
 import { PACKAGE_IDS, packagesStateFresh, type PackageKind } from "@/lib/packages";
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return fail("الطلب ده مش مسموح من هنا.", 403);
 
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope("subscriptions.manage");
   } catch (error) {
     if (error instanceof ApiAuthError) return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
     return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
 /** الحالة الحالية لكل الباقات، لشاشة المالك. */
 export async function GET() {
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope("subscriptions.manage");
   } catch {
     return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
   }

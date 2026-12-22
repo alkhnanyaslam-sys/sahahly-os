@@ -1,7 +1,10 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { OWNER_SESSION_COOKIE, refreshOwnerSessionToken } from "@/lib/owner-session";
-import { OWNER_EMAIL } from "@/lib/owner-email";
+import {
+  OWNER_SESSION_COOKIE,
+  refreshOwnerSessionToken,
+  verifyOwnerSessionToken,
+} from "@/lib/owner-session";
 import type { Database } from "@/types/database";
 
 const PROTECTED_PREFIX = "/dashboard";
@@ -70,6 +73,73 @@ async function teacherLockState(userId: string): Promise<"open" | "locked" | "su
 }
 
 
+/* ------------------------------------------------------------------ */
+/* وضع الصيانة من إعدادات المنصة                                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * كاش ذاكرة قصير لحالة الصيانة داخل الـ middleware: قراءة واحدة كل
+ * 15 ثانية بمهلة 900ms، والفشل مفتوح (المنصة شغالة) عشان تشبع
+ * قاعدة البيانات عمره ما يقفل الموقع بالغلط. أعمدة آمنة بس.
+ */
+let maintenanceCache: { on: boolean; at: number } | null = null;
+const MAINTENANCE_TTL_MS = 15_000;
+
+async function maintenanceModeOn(): Promise<boolean> {
+  if (maintenanceCache && Date.now() - maintenanceCache.at < MAINTENANCE_TTL_MS) {
+    return maintenanceCache.on;
+  }
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return false;
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/platform_settings?id=eq.1&select=maintenance_mode`,
+      {
+        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(900),
+      }
+    );
+    if (!res.ok) return maintenanceCache?.on ?? false;
+    const rows = (await res.json()) as Array<{ maintenance_mode?: unknown }>;
+    const on = rows[0]?.maintenance_mode === true;
+    maintenanceCache = { on, at: Date.now() };
+    return on;
+  } catch {
+    return maintenanceCache?.on ?? false;
+  }
+}
+
+/** مسارات ما بتتوقفش في الصيانة: بوابة الإدارة ومهام النظام والوارد. */
+function maintenanceExempt(pathname: string): boolean {
+  return (
+    pathname === "/maintenance" ||
+    pathname === "/owner" ||
+    pathname.startsWith("/owner/") ||
+    pathname.startsWith("/api/owner/") ||
+    pathname.startsWith("/api/cron/") ||
+    pathname.startsWith("/api/webhooks/") ||
+    pathname.startsWith("/api/whatsapp/") ||
+    pathname === "/api/platform/status"
+  );
+}
+
+/** المسارات اللي كانت محمية قبل الصيانة ولسه محتاجة فحص جلسة كامل. */
+function needsSessionCheck(pathname: string): boolean {
+  return (
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname === "/owner" ||
+    pathname.startsWith("/owner/") ||
+    pathname.startsWith("/api/owner/") ||
+    pathname === "/student" ||
+    (pathname.startsWith("/student/") &&
+      pathname !== "/student/login" &&
+      pathname !== "/student/signup")
+  );
+}
+
 /**
  * تجديد جلسة Supabase في كل طلب، وحماية مسارات لوحة التحكم.
  * - المستخدم غير المسجّل الذي يفتح /dashboard يُحوَّل إلى /login.
@@ -78,6 +148,34 @@ async function teacherLockState(userId: string): Promise<"open" | "locked" | "su
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { pathname } = request.nextUrl;
+
+  // وضع الصيانة: الزوار والطلاب والمدرسون يشوفوا صفحة الصيانة،
+  // وصاحب جلسة بوابة الإدارة (المالك أو طاقمه) بيعدي عشان يقدر
+  // يقفل الصيانة من الإعدادات. الفحص مكاش وفشله مفتوح.
+  if (!maintenanceExempt(pathname) && (await maintenanceModeOn())) {
+    const adminSession = await verifyOwnerSessionToken(
+      request.cookies.get(OWNER_SESSION_COOKIE)?.value
+    );
+    if (!adminSession) {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json(
+          { error: "المنصة تحت الصيانة مؤقتًا. يرجى المحاولة لاحقًا.", maintenance: true },
+          { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "300" } }
+        );
+      }
+      const target = request.nextUrl.clone();
+      target.pathname = "/maintenance";
+      target.search = "";
+      return NextResponse.rewrite(target, {
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+  }
+
+  // الصفحات العامة: فحص الصيانة بس، من غير Auth (إصلاح 504).
+  if (!needsSessionCheck(pathname)) {
+    return response;
+  }
   const isOwnerRoute = pathname === "/owner"
     || pathname.startsWith("/owner/")
     || pathname === "/api/owner"
@@ -166,16 +264,16 @@ export async function updateSession(request: NextRequest) {
   const isPublicOwnerApi = pathname === "/api/owner/login";
 
   if (isOwnerRoute && !isOwnerLoginRoute && !isPublicOwnerApi) {
-    const ownerEmailMatches = Boolean(
-      user?.email
-      && user.email.trim().toLowerCase() === OWNER_EMAIL
-    );
-    const renewedOwnerToken = ownerEmailMatches && user
-      ? await refreshOwnerSessionToken(
-          request.cookies.get(OWNER_SESSION_COOKIE)?.value,
-          user.id
-        )
-      : null;
+    // جلسة بوابة الإدارة بتتصدر بس بعد فحص العضوية والدور عند الدخول،
+    // فالـ middleware بيتحقق من توقيعها وإنها لنفس مستخدم Supabase
+    // الحالي. فرض نطاقات الدور نفسه على السيرفر في كل صفحة وAPI،
+    // فإلغاء دور بيشتغل فورًا حتى لو الجلسة لسه سارية.
+    const sessionCookie = request.cookies.get(OWNER_SESSION_COOKIE)?.value;
+    const sessionUserId = await verifyOwnerSessionToken(sessionCookie);
+    const renewedOwnerToken =
+      sessionUserId && (!user || user.id === sessionUserId)
+        ? await refreshOwnerSessionToken(sessionCookie, sessionUserId)
+        : null;
 
     if (!renewedOwnerToken) {
       if (pathname.startsWith("/api/owner/")) {

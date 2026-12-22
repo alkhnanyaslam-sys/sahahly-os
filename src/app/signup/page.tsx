@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { firstZodError, signupSchema } from "@/lib/validation";
 import ThemeToggle from "@/components/ThemeToggle";
 import AuthShell from "@/components/AuthShell";
+import RegistrationClosedBanner from "@/components/RegistrationClosedBanner";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
 import { subjectLabel } from "@/lib/utils";
 
@@ -33,6 +34,7 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [verifyToken, setVerifyToken] = useState<string | null>(null);
+  const [registrationClosed, setRegistrationClosed] = useState(false);
 
   function update<K extends keyof SignupFormState>(key: K, value: SignupFormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -116,6 +118,7 @@ export default function SignupPage() {
           />
         ) : (
         <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
+          <RegistrationClosedBanner closed={registrationClosed} onClosedChange={setRegistrationClosed} />
           <div>
             <label htmlFor="name" className="label">
               الاسم
@@ -212,7 +215,7 @@ export default function SignupPage() {
             </p>
           ) : null}
 
-          <button type="submit" className="btn-primary w-full py-3 text-base" disabled={loading}>
+          <button type="submit" className="btn-primary w-full py-3 text-base" disabled={loading || registrationClosed}>
             {loading ? (
               <>
                 <Loader2 size={16} className="animate-spin" aria-hidden="true" />

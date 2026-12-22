@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest, refundRequest } from "@/lib/rate-limit";
 import { trialState } from "@/lib/student-trial";
+import { getPlatformSettings } from "@/lib/platform-settings";
 import { generateSummary, SummaryRejectedError } from "@/lib/gemini";
 import { groundQuotes } from "@/lib/summary-ground";
 import { styleGuideForStudent } from "@/lib/external-books";
@@ -54,7 +55,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
-  const trial = trialState(student.createdAt);
+  const settings = await getPlatformSettings();
+  const trial = trialState(student.createdAt, new Date(), settings.trialDays);
   if (trial.expired) {
     return Response.json(
       {

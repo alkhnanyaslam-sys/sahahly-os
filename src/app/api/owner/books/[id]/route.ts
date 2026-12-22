@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, requireApiAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { EXTERNAL_BOOKS_BUCKET, ORIGIN_TYPES } from "@/lib/external-books";
 
@@ -30,7 +30,7 @@ function sameOrigin(request: NextRequest): boolean {
 export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(request)) return fail("الطلب ده مش مسموح من هنا.", 403);
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope("books.manage");
   } catch (error) {
     if (error instanceof ApiAuthError) return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
     return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
@@ -69,7 +69,7 @@ export async function DELETE(request: NextRequest, context: { params: Promise<{ 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(request)) return fail("الطلب ده مش مسموح من هنا.", 403);
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope("books.manage");
   } catch (error) {
     if (error instanceof ApiAuthError) return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
     return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);

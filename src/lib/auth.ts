@@ -4,6 +4,15 @@ import { redirect } from "next/navigation";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { OWNER_EMAIL } from "@/lib/owner-email";
 import { OWNER_SESSION_COOKIE, refreshOwnerSessionToken } from "@/lib/owner-session";
+import {
+  isAdminRole,
+  roleHasScope,
+  scopesForRole,
+  type AdminRole,
+  type AdminScope,
+} from "@/lib/admin-roles";
+
+export type { AdminRole, AdminScope } from "@/lib/admin-roles";
 import type { AssistantRole } from "@/types/database";
 
 /** "owner" = المدرس صاحب الحساب، وباقي الأدوار للمساعدين. */
@@ -42,6 +51,9 @@ export interface AuthContext {
 export interface PlatformAdminContext {
   userId: string;
   email: string;
+  /** مالك أو دور إداري متدرج معيّن من المالك. */
+  role: AdminRole;
+  scopes: readonly AdminScope[];
 }
 
 const ROLE_PERMISSIONS: Record<AppRole, readonly Permission[]> = {
@@ -275,6 +287,17 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
   return null;
 });
 
+/**
+ * هوية بوابة الإدارة: مالك أو طاقم إداري متدرج.
+ *
+ * - المالك: نفس الشروط الحالية حرفيًا — البريد المقيّد + عضوية
+ *   platform_admins + جلسة بوابة صالحة. صلاحياته كاملة.
+ * - الطاقم: عضوية platform_admins بدور معيّن من المالك وحالة مفعّلة
+ *   + جلسة بوابة صالحة. الدور بيتقرأ من القاعدة في كل طلب، فإلغاؤه
+ *   أو تعطيله بيشتغل فورًا حتى لو الجلسة لسه سارية.
+ * - قبل تطبيق ترحيل الأدوار (أعمدة role/is_active مش موجودة) بيرجع
+ *   السلوك الحالي بالضبط: المالك بس، ومفيش حد بياخد صلاحية جديدة.
+ */
 export const getPlatformAdmin = cache(
   async (): Promise<PlatformAdminContext | null> => {
     try {
@@ -285,33 +308,122 @@ export const getPlatformAdmin = cache(
       } = await supabase.auth.getUser();
 
       if (userError || !user?.email) return null;
-      if (user.email.trim().toLowerCase() !== OWNER_EMAIL) return null;
+      if (!user.email_confirmed_at) return null;
 
       const cookieStore = await cookies();
       const ownerToken = cookieStore.get(OWNER_SESSION_COOKIE)?.value;
       if (!await refreshOwnerSessionToken(ownerToken, user.id)) return null;
 
       const admin = createAdminClient();
-      const { data, error } = await admin
-        .from("platform_admins")
-        .select("user_id")
+      const isOwnerEmail =
+        user.email.trim().toLowerCase() === OWNER_EMAIL;
+
+      // eslint-disable-next-line
+      const { data, error } = await (admin.from("platform_admins") as any)
+        .select("user_id, role, is_active")
         .eq("user_id", user.id)
-        .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
+        .abortSignal(AbortSignal.timeout(5000))
+        .maybeSingle();
 
-      // رفض صارم: لا بد أن يكون المستخدم مسجلاً في platform_admins
-      if (error || !data) return null;
+      if (error) {
+        // أعمدة الأدوار لسه مش موجودة (الترحيل ما اتطبقش): عضوية
+        // platform_admins + بريد المالك بس، زي قبل الأدوار بالضبط.
+        const missingRoleColumns =
+          error.code === "42703" ||
+          error.code === "PGRST204" ||
+          /role|is_active/i.test(error.message ?? "");
+        if (!missingRoleColumns || !isOwnerEmail) return null;
+        const { data: legacy, error: legacyError } = await admin
+          .from("platform_admins")
+          .select("user_id")
+          .eq("user_id", user.id)
+          .abortSignal(AbortSignal.timeout(5000))
+          .maybeSingle();
+        if (legacyError || !legacy) return null;
+        return {
+          userId: user.id,
+          email: user.email,
+          role: "owner",
+          scopes: scopesForRole("owner"),
+        };
+      }
 
-      return { userId: user.id, email: user.email };
+      if (!data) return null;
+
+      if (isOwnerEmail) {
+        // المالك ما بيتعطّلش ولا بيتنزّل دوره من جدول الأدوار:
+        // هويته مربوطة بالبريد المقيّد + العضوية زي ما كانت.
+        return {
+          userId: user.id,
+          email: user.email,
+          role: "owner",
+          scopes: scopesForRole("owner"),
+        };
+      }
+
+      const role = (data as { role?: unknown }).role;
+      const isActive = (data as { is_active?: unknown }).is_active === true;
+      if (!isActive || !isAdminRole(role) || role === "owner") return null;
+
+      return {
+        userId: user.id,
+        email: user.email,
+        role,
+        scopes: scopesForRole(role),
+      };
     } catch {
       return null;
     }
   }
 );
 
-/** Requires both the server-managed platform_admins membership and OWNER_EMAIL. */
-export async function requireSuperAdmin(): Promise<PlatformAdminContext> {
+export function adminHasScope(
+  admin: PlatformAdminContext,
+  scope: AdminScope
+): boolean {
+  return roleHasScope(admin.role, scope);
+}
+
+/**
+ * للصفحات الإدارية: جلسة إدارة صالحة + النطاق المطلوب.
+ * اللي معندوش النطاق بيتحوّل لنظرة عامة يقدر يشوفها، أو لصفحة الدخول
+ * لو مش إداري أصلًا. الفرض هنا على السيرفر قبل أي قراءة بيانات.
+ */
+export async function requireAdminScope(
+  scope: AdminScope
+): Promise<PlatformAdminContext> {
   const platformAdmin = await getPlatformAdmin();
   if (!platformAdmin) redirect("/owner/login");
+  if (!adminHasScope(platformAdmin, scope)) {
+    if (scope !== "dashboard.view" && adminHasScope(platformAdmin, "dashboard.view")) {
+      redirect("/owner?denied=1");
+    }
+    redirect("/owner/login");
+  }
+  return platformAdmin;
+}
+
+/** للـ API الإدارية: نفس الفرض، بس بيرمي ApiAuthError بدل التحويل. */
+export async function requireApiAdminScope(
+  scope: AdminScope
+): Promise<PlatformAdminContext> {
+  const platformAdmin = await getPlatformAdmin();
+  if (!platformAdmin) {
+    throw new ApiAuthError(403, "غير مصرح بتنفيذ هذا الإجراء.");
+  }
+  if (!adminHasScope(platformAdmin, scope)) {
+    throw new ApiAuthError(403, "دورك الإداري مش مسموح له بالإجراء ده.");
+  }
+  return platformAdmin;
+}
+
+/**
+ * مالك المنصة بس (مش أي دور إداري): تعيين الأدوار وإعدادات المنصة.
+ * باقي الصفحات بتستخدم requireAdminScope بنطاقها المحدد.
+ */
+export async function requireSuperAdmin(): Promise<PlatformAdminContext> {
+  const platformAdmin = await getPlatformAdmin();
+  if (!platformAdmin || platformAdmin.role !== "owner") redirect("/owner/login");
   return platformAdmin;
 }
 
@@ -327,10 +439,13 @@ export async function requireFullAccessApi(): Promise<AuthContext> {
   return context;
 }
 
-/** API guard. Returns the same non-enumerating denial for missing and non-owner sessions. */
+/**
+ * API guard للمالك بس. باقي مسارات الإدارة بتستخدم
+ * requireApiAdminScope / guardOwnerApi بنطاق محدد لكل مسار.
+ */
 export async function requireApiSuperAdmin(): Promise<PlatformAdminContext> {
   const platformAdmin = await getPlatformAdmin();
-  if (!platformAdmin) {
+  if (!platformAdmin || platformAdmin.role !== "owner") {
     throw new ApiAuthError(403, "غير مصرح بتنفيذ هذا الإجراء.");
   }
   return platformAdmin;

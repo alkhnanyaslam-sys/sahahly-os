@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * فإعادة التسمية هنا لا تنقل الأسئلة — الواجهة تنبّه لذلك قبل الحفظ.
  */
 export async function PATCH(request: Request) {
-  const denied = await guardOwnerApi(request, { write: true });
+  const denied = await guardOwnerApi(request, { write: true, scope: "subjects.manage" });
   if (denied) return denied;
 
   let body: {

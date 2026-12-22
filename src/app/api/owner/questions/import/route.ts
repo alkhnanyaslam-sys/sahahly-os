@@ -77,7 +77,7 @@ function toInput(raw: Record<string, unknown>): QuestionInput {
  * dryRun=true يتحقق فقط من غير حفظ.
  */
 export async function POST(request: Request) {
-  const denied = await guardOwnerApi(request, { write: true });
+  const denied = await guardOwnerApi(request, { write: true, scope: "content.manage" });
   if (denied) return denied;
 
   let body: { rows?: unknown; dryRun?: unknown };

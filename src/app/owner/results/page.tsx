@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout } from "@/lib/owner-center";
 import {
   anyTable,
@@ -39,7 +39,7 @@ const BUCKETS = [
 ] as const;
 
 export default async function OwnerResultsPage({ searchParams }: { searchParams: Promise<Params> }) {
-  await requireSuperAdmin();
+  await requireAdminScope("results.view");
   const params = await searchParams;
   const subject = cleanParam(params.subject);
   const kind = ["all", "quiz", "round", "attempt"].includes(params.kind ?? "") ? (params.kind as string) : "all";

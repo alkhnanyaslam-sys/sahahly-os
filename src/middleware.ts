@@ -8,19 +8,13 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * الـ middleware للمسارات المحمية بس (إصلاح 504 — ٢٢ ديسمبر ٢٠٢٦):
-     * كان بيشتغل على كل الموقع وبيستدعي supabase.auth.getUser() في كل طلب،
-     * فبطء قاعدة البيانات كان بيعلّق الرئيسية والصفحات العامة كلها لحد
-     * MIDDLEWARE_INVOCATION_TIMEOUT. الصفحات العامة (الرئيسية، الدخول،
-     * التسجيل) ما تحتاجش جلسة في الـ middleware؛ الصفحة نفسها بتتحقق
-     * على السيرفر عند الحاجة.
+     * فحص الجلسة الكامل للمسارات المحمية بس (إصلاح 504 — ٢٢ ديسمبر ٢٠٢٦):
      * - /dashboard و/owner و/api/owner: حماية كاملة + قفل الاشتراك.
      * - /student ما عدا login/signup: فحص تأكيد البريد.
+     * باقي المسارات بتمر على فحص وضع الصيانة بس: قراءة إعدادات واحدة
+     * مكاشة 15 ثانية بمهلة قصيرة وفشل مفتوح، من غير أي استدعاء Auth،
+     * فبطء قاعدة البيانات ما يعلّقش الصفحات العامة.
      */
-    "/dashboard/:path*",
-    "/owner/:path*",
-    "/api/owner/:path*",
-    "/student",
-    "/student/((?!login|signup).*)",
+    "/((?!_next/static|_next/image|favicon.ico|brand/|illustrations/|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|avif|txt|xml|webmanifest|woff2?)$).*)",
   ],
 };

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, requireApiAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -42,7 +42,7 @@ function daysAgo(days: number): string {
 
 export async function GET(_request: NextRequest) {
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope("backup.manage");
   } catch (error) {
     if (error instanceof ApiAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.status, headers: HEADERS });

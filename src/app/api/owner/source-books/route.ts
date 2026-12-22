@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * من المالك ويُسجّل في التدقيق كما هو.
  */
 export async function PATCH(request: Request) {
-  const denied = await guardOwnerApi(request, { write: true });
+  const denied = await guardOwnerApi(request, { write: true, scope: "books.manage" });
   if (denied) return denied;
 
   let body: {

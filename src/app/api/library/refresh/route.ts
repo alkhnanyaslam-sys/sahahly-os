@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, requireApiAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -33,7 +33,7 @@ function countRows(payload: unknown): number | null {
 
 export async function POST() {
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope("books.manage");
   } catch (error) {
     if (error instanceof ApiAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.status, headers: HEADERS });
