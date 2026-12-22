@@ -4,6 +4,7 @@ import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth"
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { MINISTRY_SOURCE_BOOK, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { shuffle } from "@/lib/shuffle";
 
 export const runtime = "nodejs";
 
@@ -112,14 +113,13 @@ export async function GET(request: Request) {
   // نفس قاعدة الكويز بالحرف: الصف يتشال **بس** لو محتاج شكل ومفيش شكل مرفوع.
   // قبل كده كان الشرط «لازم يكون معاه شكل»، وده كان بيفضي القسم في ٩ مواد
   // كاملة لأن أسئلة الوزارة فيها مفيش صور — والطالب كان بيشوف «غير متاح».
-  const withFigures = ((data ?? []) as { id: string; subject: string; question: string; options: unknown; stage: string | null; year: number | null; figures: unknown; needs_figure?: boolean | null }[])
-    .filter((row) => {
+  const withFigures = shuffle(
+    ((data ?? []) as { id: string; subject: string; question: string; options: unknown; stage: string | null; year: number | null; figures: unknown; needs_figure?: boolean | null }[]).filter((row) => {
       const count = Array.isArray(row.figures) ? row.figures.length : 0;
       if (row.needs_figure === true && count === 0) return false;
       return true;
     })
-    .sort(() => Math.random() - 0.5)
-    .slice(0, 10);
+  ).slice(0, 10);
 
   // الشكل جزء من السؤال: بنوقّع مساراته هنا زي ورقة المدرس بالحرف. النسخة اللي
   // قبل دي كانت بتختار الصفوف اللي معاها شكل وترجّع السؤال بلا الشكل، فالطالب

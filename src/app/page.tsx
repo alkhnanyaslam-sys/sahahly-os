@@ -1,16 +1,40 @@
+import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import HomeLanding from "@/components/HomeLanding";
 import { packagesState } from "@/lib/packages";
 import { publishedQuestionCount } from "@/lib/question-count";
+import { siteConfig } from "@/config/site";
 
-export const dynamic = "force-dynamic";
+// الصفحة التسويقية مش محتاجة توليد لحظي لكل زائر: ISR كل ٦٠ ثانية بيخلي
+// عدد الأسئلة وحالة الباقات محدّثة بحد أقصى دقيقة، والصفحة بتتخدم من
+// الكاش على طول بدل استعلامين لقاعدة البيانات في كل طلب.
+export const revalidate = 60;
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: siteConfig.name,
+  alternateName: siteConfig.nameAr,
+  applicationCategory: "EducationalApplication",
+  operatingSystem: "Web",
+  inLanguage: "ar-EG",
+  description: siteConfig.description,
+  url: siteConfig.url,
+};
 
 export default async function HomePage() {
   // الباقة المقفولة من إعدادات المالك بتختفي من صفحة الأسعار هنا، على السيرفر،
   // فمفيش فرق بين اللي المالك شايفه واللي الزائر شايفه.
-  const state = await packagesState();
-  // رقم لايف من البنك، بكاش ٦٠ ثانية جوه publishedQuestionCount.
-  const questionCount = await publishedQuestionCount();
+  // الرقم لايف من البنك، وبيتحدّث مع إعادة توليد الصفحة كل ٦٠ ثانية.
+  const [state, questionCount] = await Promise.all([
+    packagesState(),
+    publishedQuestionCount(),
+  ]);
   const disabled = [
     ...(Object.entries(state?.teacher ?? {})
       .filter(([, enabled]) => enabled === false)
@@ -22,6 +46,10 @@ export default async function HomePage() {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Navbar />
       <HomeLanding disabledPlans={disabled} questionCount={questionCount} />
     </>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import StudentSections from "@/components/student/StudentSections";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import LessonsManager, { type LessonRow } from "@/components/student/LessonsManager";
@@ -34,6 +35,7 @@ export default async function StudentLessonsPage() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-5 px-4 py-8 sm:px-6">
+      <StudentSections variant="bar" />
       <section>
         <p className="eyebrow">جدولك</p>
         <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">دروسي في الأسبوع</h1>

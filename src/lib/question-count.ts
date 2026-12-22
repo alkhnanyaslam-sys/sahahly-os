@@ -14,7 +14,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 const TTL_MS = 60_000;
 
 /** آخر رقم مقيس يدويًا، بيستخدم بس لو أول استعلام فشل. */
-export const QUESTION_COUNT_FALLBACK = 10814;
+export const QUESTION_COUNT_FALLBACK = 15073;
 
 let cache: { count: number; at: number } | null = null;
 

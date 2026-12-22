@@ -589,7 +589,12 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   const progress = ((index + 1) / questions.length) * 100;
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6">
+    <main className="content-print-guard mx-auto w-full max-w-2xl px-4 py-6">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <Link href="/student" className="tap gap-1 rounded-pill border border-line bg-surface px-3 py-2 text-sm font-bold text-ink-soft">
+          خروج — إجاباتك محفوظة وتقدر تكمّل
+        </Link>
+      </div>
       <header className="card sticky top-2 z-10 flex items-center justify-between px-4 py-3">
         <div>
           <p className="text-sm font-bold text-ink">{subject}</p>

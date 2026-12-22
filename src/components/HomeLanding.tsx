@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import BrandMark from "@/components/BrandMark";
 import { toArabicDigits } from "@/lib/utils";
 import AppShowcase from "@/components/AppShowcase";
 import ShotFrame, { type Shot } from "@/components/ShotFrame";
@@ -211,6 +210,15 @@ export default function HomeLanding({
               variants={reveal}
               className="mt-6 flex flex-col gap-2 text-caption font-semibold text-ink-muted"
             >
+              {questionCount ? (
+                <li className="flex items-start gap-1.5">
+                  <Check size={14} aria-hidden="true" className="mt-1 shrink-0 text-sky-600" />
+                  <span>
+                    بنك أسئلة تالتة ثانوي فيه أكتر من {toArabicDigits(questionCount)} سؤال
+                    بإجابات وشرح، وبيزيد كل يوم
+                  </span>
+                </li>
+              ) : null}
               {TRUST.map((item) => (
                 <li key={item} className="flex items-start gap-1.5">
                   <Check size={14} aria-hidden="true" className="mt-1 shrink-0 text-sky-600" />
@@ -243,21 +251,15 @@ export default function HomeLanding({
               {/* مش إطار فاضي وعلامة صغيرة في نصه: ده بيتقري كصورة مالبستش.
                   العلامة كبيرة، وتحتها سطر بيقول المنصة بتعمل إيه، والارتفاع
                   اتقصّ عشان المساحة تبان مقصودة مش فاضلة. */}
-              <div className="flex aspect-[504/340] flex-col items-center justify-center gap-4 overflow-hidden rounded-[0.875rem] border border-line bg-surface-muted px-6 text-center">
-                <BrandMark className="h-24 w-24 text-sky-600" />
-                <div className="text-ink">
-                  <p className="text-xl font-extrabold tracking-tight">NAZEMLY OS</p>
-                  <p className="mt-1 text-sm font-bold text-ink-muted">نظملي</p>
-                </div>
-                <div className="max-w-[19rem] space-y-1 text-center">
-                  <p className="text-[15px] font-extrabold leading-6 text-ink">
-                    مش محتاج حاجة مع نظملي.
-                  </p>
-                  <p className="text-[12.5px] font-semibold leading-6 text-ink-soft">
-                    كل اللي الطالب محتاجه، وكل اللي المدرس محتاجه — ومفيش حاجة برا نظملي.
-                  </p>
-                </div>
-              </div>
+              <Image
+                src="https://txendrbonbhrmakopbfc.supabase.co/storage/v1/object/public/site-assets/illustrations/hero-classroom.webp"
+                alt="مدرّسة مصرية بتساعد طلاب تالتة ثانوي في سنتر تعليمي"
+                width={1200}
+                height={750}
+                priority
+                sizes="(min-width: 1024px) 560px, 100vw"
+                className="aspect-[504/340] w-full rounded-[0.875rem] border border-line object-cover"
+              />
             </div>
           </motion.figure>
         </div>
@@ -275,14 +277,25 @@ export default function HomeLanding({
             أسئلة موجودة في البنك — مش بتألّف سؤال. وكل إجابة على ورقة الإجابة مكتوب
             جنبها مصدرها.
           </p>
-          <div className="mt-8 flex justify-center">
+          <div className="mx-auto mt-8 grid max-w-4xl items-center gap-6 sm:grid-cols-2">
+            <Image
+              src="https://txendrbonbhrmakopbfc.supabase.co/storage/v1/object/public/site-assets/illustrations/student-study.webp"
+              alt="طالب تالتة ثانوي بيذاكر مواد علمية وأدبية ولغات من بنك الأسئلة"
+              width={1200}
+              height={570}
+              loading="lazy"
+              sizes="(min-width: 640px) 420px, 100vw"
+              className="w-full rounded-panel border border-line object-cover shadow-card"
+            />
+            <div className="flex justify-center">
             <div className="rounded-2xl border border-line bg-white px-10 py-7 shadow-sm">
               <div className="text-3xl font-extrabold text-emerald-700 sm:text-4xl">
-                {toArabicDigits(questionCount ?? 0)} سؤال جاهز
+                أكتر من {toArabicDigits(questionCount ?? 0)} سؤال
               </div>
               <div className="mt-2 text-sm text-slate-600">
-                وبيزيد كل يوم — بإجاباتها مراجَعة على الكتاب، وجاهزة للطبع
+                في بنك تالتة ثانوي وبيزيد كل يوم — بإجابات وشرح، وجاهزة للكويزات والطبع
               </div>
+            </div>
             </div>
           </div>
         </div>
@@ -357,6 +370,23 @@ export default function HomeLanding({
             </motion.article>
           </motion.div>
 
+
+          <div className="mt-10 grid gap-5 sm:grid-cols-2">
+            <figure className="card card-hover overflow-hidden">
+              <Image src="https://txendrbonbhrmakopbfc.supabase.co/storage/v1/object/public/site-assets/illustrations/grading.webp" alt="تصحيح أوراق امتحانات الطلاب ومتابعة الدرجات على تابلت" width={1200} height={570} loading="lazy" sizes="(min-width: 640px) 560px, 100vw" className="aspect-[2/1] w-full object-cover" />
+              <figcaption className="p-5">
+                <h3 className="text-[0.95rem] font-bold text-ink">تصحيح سؤال بسؤال، واعتمادك هو النهائي</h3>
+                <p className="mt-1 text-caption leading-7 text-ink-soft">النظام يصحح ويعلّم على الورقة، وانت تراجع وتعتمد قبل ما الدرجة توصل للطالب وولي الأمر.</p>
+              </figcaption>
+            </figure>
+            <figure className="card card-hover overflow-hidden">
+              <Image src="https://txendrbonbhrmakopbfc.supabase.co/storage/v1/object/public/site-assets/illustrations/attendance-qr.webp" alt="طالب بيسجل حضوره بكود QR عند استقبال السنتر" width={1200} height={570} loading="lazy" sizes="(min-width: 640px) 560px, 100vw" className="aspect-[2/1] w-full object-cover" />
+              <figcaption className="p-5">
+                <h3 className="text-[0.95rem] font-bold text-ink">حضور بالكود واشتراك الشهر في نفس اللحظة</h3>
+                <p className="mt-1 text-caption leading-7 text-ink-soft">مسحة واحدة على الباب تسجل الحضور وتظهر حالة الاشتراك قدام الاستقبال فورًا.</p>
+              </figcaption>
+            </figure>
+          </div>
 
           <div className="mt-14">
             <ShotFrame

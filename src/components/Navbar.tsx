@@ -25,7 +25,7 @@ export default function Navbar() {
           className="flex min-h-11 items-center gap-2.5"
           onClick={() => setOpen(false)}
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-[0.625rem] bg-sky-600 text-white shadow-accent">
+          <span className="flex h-9 w-9 items-center justify-center rounded-[0.625rem] text-white shadow-accent [background-image:var(--brand-grad)]">
             <BrandMark className="h-[20px] w-[20px]" />
           </span>
           <BrandLockup />

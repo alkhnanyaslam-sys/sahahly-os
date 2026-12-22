@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import StudentBack from "@/components/student/StudentBack";
 import { useRouter } from "next/navigation";
 
 /**
@@ -71,6 +72,7 @@ export default function TrackPage() {
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-10">
+      <StudentBack />
       <h1 className="text-2xl font-extrabold text-ink">شعبتك إيه؟</h1>
       <p className="mt-2 text-sm leading-7 text-ink-soft">
         اختار مرة واحدة. بعدها هتشوف مواد شعبتك بس، والتدريب بيجيلك من المادة اللي تختارها.

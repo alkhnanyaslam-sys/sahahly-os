@@ -34,7 +34,7 @@ export default async function StudentBankPage() {
 
   return (
     <div className="mx-auto max-w-page px-4 py-6 sm:px-6">
-      <StudentSections className="mb-5" />
+      <StudentSections variant="bar" className="mb-5" />
       <header className="mb-4">
         <h1 className="text-xl font-extrabold text-ink">بنك الأسئلة</h1>
         <p className="mt-1 text-sm leading-7 text-ink-soft">

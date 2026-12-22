@@ -328,7 +328,7 @@ export default function NewQuizPage() {
               </p>
             ) : null}
 
-            <button type="submit" className="btn-student w-full py-3">
+            <button type="submit" disabled={available.length === 0} className="btn-student w-full py-3 disabled:opacity-60">
               <Sparkles size={18} aria-hidden="true" />
               جهّز الكويز
             </button>

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { shuffle } from "@/lib/shuffle";
 
 /**
  * بنك الأسئلة الجاهزة.
@@ -123,7 +124,7 @@ export async function drawQuestions(
           : null,
   }));
 
-  const shuffled = keyed.filter((q) => q.correct_index !== null).sort(() => Math.random() - 0.5);
+  const shuffled = shuffle(keyed.filter((q) => q.correct_index !== null));
   return shuffled.slice(0, input.count);
 }
 

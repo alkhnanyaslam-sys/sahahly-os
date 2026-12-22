@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { FileText, Library, PenLine, PlayCircle, RotateCcw, Sunrise, Tent, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 import StudentBack from "@/components/student/StudentBack";
@@ -77,6 +78,11 @@ export default function StudentSections({
   className?: string;
 }) {
   const pathname = usePathname() ?? "";
+  // علامة إن الطالب اتنقل جوه المنصة، عشان زر الرجوع يرجع خطوة حقيقية
+  // بدل ما يطلع بره لو دخل من رابط مباشر.
+  useEffect(() => {
+    try { sessionStorage.setItem("student-nav", "1"); } catch { /* ignore */ }
+  }, [pathname]);
 
   if (variant === "bar") {
     // القسم مش صفحة من صفحات كتير: مفيش شريط بيعرض باقي الأقسام هنا.

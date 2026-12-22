@@ -24,14 +24,14 @@ export default async function StudentAssessmentPage({
 
   if (!row) {
     return (
-      <div className="card p-6 text-sm leading-7 text-slate-700">
+      <div className="mx-auto w-full max-w-3xl px-4 py-6"><div className="card p-6 text-sm leading-7 text-slate-700">
         حسابك مش مربوط بصف عند مدرس، فالاختبارات مش متاحة. كلّم مدرسك يضيفك.
         <div className="mt-3">
           <Link href="/student" className="btn-ghost px-4 py-2 text-sm">
             <ArrowRight size={15} /> رجوع
           </Link>
         </div>
-      </div>
+      </div></div>
     );
   }
 
@@ -60,14 +60,14 @@ export default async function StudentAssessmentPage({
 
   if (!questions || questions.length === 0) {
     return (
-      <div className="card p-6 text-sm leading-7 text-slate-700">
+      <div className="mx-auto w-full max-w-3xl px-4 py-6"><div className="card p-6 text-sm leading-7 text-slate-700">
         الاختبار ده لسه مفيش فيه أسئلة.
         <div className="mt-3">
           <Link href="/student" className="btn-ghost px-4 py-2 text-sm">
             <ArrowRight size={15} /> رجوع
           </Link>
         </div>
-      </div>
+      </div></div>
     );
   }
 
@@ -84,7 +84,7 @@ export default async function StudentAssessmentPage({
     : null;
 
   return (
-    <div className="space-y-4">
+    <div className="content-print-guard mx-auto w-full max-w-3xl space-y-4 px-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-bold text-slate-900">{assessment.title as string}</h1>
