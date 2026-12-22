@@ -184,7 +184,24 @@ async function loadBankSubjects(): Promise<{ subject: string; count: number }[]>
     .sort((a, b) => b.count - a.count);
 }
 
-const cachedBankSubjects = unstable_cache(loadBankSubjects, ["bank-subjects-v1"], {
+async function loadBankSubjectsCached(): Promise<{ subject: string; count: number }[]> {
+  // جدول ملخص SQL (migration 048) أولًا؛ المسح احتياطي لو الملخص فاضي.
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("bank_subjects_cache" as never)
+    .select("subject, count")
+    .order("count", { ascending: false })
+    .abortSignal(AbortSignal.timeout(5000));
+  if (!error && data && data.length > 0) {
+    return (data as unknown as { subject: string; count: number }[]).map((row) => ({
+      subject: row.subject,
+      count: Number(row.count),
+    }));
+  }
+  return loadBankSubjects();
+}
+
+const cachedBankSubjects = unstable_cache(loadBankSubjectsCached, ["bank-subjects-v2"], {
   revalidate: 1800,
   tags: ["bank-subjects"],
 });

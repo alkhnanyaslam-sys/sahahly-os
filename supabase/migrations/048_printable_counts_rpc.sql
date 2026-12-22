@@ -173,3 +173,52 @@ begin
 end;
 $$;
 grant execute on function public.refresh_printable_counts_cache() to service_role;
+
+create table if not exists public.bank_subjects_cache (
+  subject text not null,
+  count bigint not null,
+  computed_at timestamptz not null default now()
+);
+create table if not exists public.ministry_counts_cache (
+  subject text not null,
+  count bigint not null,
+  computed_at timestamptz not null default now()
+);
+grant select on public.bank_subjects_cache to service_role;
+grant select on public.ministry_counts_cache to service_role;
+
+create or replace function public.refresh_bank_summaries()
+returns integer
+language plpgsql
+as $$
+declare v_rows integer;
+begin
+  delete from public.bank_subjects_cache;
+  insert into public.bank_subjects_cache (subject, count, computed_at)
+  select subject, count(*), now()
+  from public.question_bank
+  where (correct_index is not null or derived_agrees is true)
+    and answer_status in ('official','derived','published_third_party')
+    and (needs_figure is null or needs_figure = false or figures is not null)
+    and figure_quarantined = false
+    and (row_state is null or row_state = 'ready')
+    and format = 'mcq'
+    and subject is not null
+  group by subject;
+
+  delete from public.ministry_counts_cache;
+  insert into public.ministry_counts_cache (subject, count, computed_at)
+  select subject, count(*), now()
+  from public.question_bank
+  where answer_status in ('official','derived','published_third_party')
+    and (needs_figure is null or needs_figure = false or figures is not null)
+    and figure_quarantined = false
+    and source_book like 'وزارة التربية والتعليم%'
+    and not (needs_figure = true and (figures is null or jsonb_array_length(figures) = 0))
+    and subject is not null
+  group by subject;
+  get diagnostics v_rows = row_count;
+  return v_rows;
+end;
+$$;
+grant execute on function public.refresh_bank_summaries() to service_role;
