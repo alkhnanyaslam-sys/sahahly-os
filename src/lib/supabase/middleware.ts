@@ -7,6 +7,21 @@ import type { Database } from "@/types/database";
 const PROTECTED_PREFIX = "/dashboard";
 
 /**
+ * مهلة قصيرة لأي استدعاء شبكي في الـ middleware (إصلاح 504): لو قاعدة
+ * البيانات أو خدمة المصادقة بطيئة، ما نعلّقش الطلب لحد مهلة المنصة.
+ * السقوط آمن: getUser المتأخر = مفيش مستخدم، فالمسارات المحمية تتحوّل
+ * للدخول بدل ما تتفتح.
+ */
+const AUTH_TIMEOUT_MS = 2500;
+
+function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T | null> {
+  return Promise.race([
+    Promise.resolve(promise).catch(() => null),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+}
+
+/**
  * قفل الاشتراك: بعد ما التجربة أو الاشتراك يخلص، لوحة المدرس بتتحوّل لصفحة
  * اشتراك واحدة فيها السعر وزر واتساب. الحساب الموقوف بيروح لصفحة «موقوف».
  * الحسابات اللي لسه في التجربة أو مفعّلة بتعدي عادي.
@@ -21,8 +36,8 @@ async function teacherLockState(userId: string): Promise<"open" | "locked" | "su
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
   try {
     const [teacherRes, entitlementRes] = await Promise.all([
-      fetch(`${url}/rest/v1/teachers?id=eq.${userId}&select=is_suspended,subscription_status,trial_ends_at`, { headers, cache: "no-store" }),
-      fetch(`${url}/rest/v1/account_entitlements?kind=eq.teacher&subject_id=eq.${userId}&select=status,ends_at`, { headers, cache: "no-store" }),
+      fetch(`${url}/rest/v1/teachers?id=eq.${userId}&select=is_suspended,subscription_status,trial_ends_at`, { headers, cache: "no-store", signal: AbortSignal.timeout(AUTH_TIMEOUT_MS) }),
+      fetch(`${url}/rest/v1/account_entitlements?kind=eq.teacher&subject_id=eq.${userId}&select=status,ends_at`, { headers, cache: "no-store", signal: AbortSignal.timeout(AUTH_TIMEOUT_MS) }),
     ]);
     const teacher = ((await teacherRes.json()) as Array<{ is_suspended: boolean | null; subscription_status: string | null; trial_ends_at: string | null }>)[0];
     if (!teacher) return "open";
@@ -91,9 +106,8 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const authResult = await withTimeout(supabase.auth.getUser(), AUTH_TIMEOUT_MS);
+  const user = authResult?.data?.user ?? null;
 
   // الحساب اللي بريده لسه مش متأكد ممنوع من أي مساحة محمية.
   if (user && !user.email_confirmed_at) {

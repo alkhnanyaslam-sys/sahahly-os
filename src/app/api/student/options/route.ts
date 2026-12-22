@@ -43,7 +43,9 @@ export async function GET(request: Request) {
     subjectsQuery = subjectsQuery.eq("language", language);
   }
 
-  const [subjects, systems, stages, grades, tracks, subjectGrades] = await Promise.all([
+  // مهلة ٨ ثوانٍ (إصلاح 504): رد 503 سريع أرحم من تعليق الطلب لحد مهلة المنصة.
+  const queriesResult = await Promise.race([
+    Promise.all([
     subjectsQuery,
     admin
       .from("education_systems")
@@ -65,7 +67,16 @@ export async function GET(request: Request) {
     // مواد كل صف وشعبة، من قرار الوزير 234 لسنة 2025 — عشان الطالب ما يشوفش
     // مادة مش من مواد صفه (طالب أدبي مش بيشوف الفيزياء).
     admin.from("subject_grades").select("subject_id, grade_id, track_id"),
+    ]),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000)),
   ]);
+  if (!queriesResult) {
+    return Response.json(
+      { error: "الخادم مشغول دلوقتي. جرّب تاني بعد لحظات." },
+      { status: 503 }
+    );
+  }
+  const [subjects, systems, stages, grades, tracks, subjectGrades] = queriesResult;
 
   if (
     subjects.error ||
