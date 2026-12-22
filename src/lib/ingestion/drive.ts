@@ -1,13 +1,20 @@
 /**
  * عميل Google Drive REST (v3) لنظام الـingestion — قراءة فقط.
  *
- * الإعداد (واحد من طريقين، من غير أي أسرار في الكود):
- * 1) GOOGLE_DRIVE_ACCESS_TOKEN — توكن جاهز (بيخلص عادة بعد ساعة؛
+ * الإعداد (واحد من ثلاثة، من غير أي أسرار في الكود):
+ * 1) Service account (الموصى به — الأسهل والآمن): GOOGLE_SERVICE_ACCOUNT_JSON
+ *    محتوى ملف مفتاح JSON كما هو أو base64 منه، ونشارك المجلد مع بريد
+ *    الـservice account بصلاحية Viewer. أو الزوج
+ *    GOOGLE_SERVICE_ACCOUNT_EMAIL + GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY.
+ *    مفيش refresh token بينتهي ولا شاشة موافقة.
+ * 2) Refresh-token flow: GOOGLE_OAUTH_CLIENT_ID + GOOGLE_OAUTH_CLIENT_SECRET
+ *    + GOOGLE_OAUTH_REFRESH_TOKEN، وبيتجدد الـaccess token تلقائيًا.
+ *    (تنبيه: تطبيق OAuth في وضع Testing الـrefresh token بتاعه بينتهي
+ *    بعد ٧ أيام — لازم Publish للتطبيق.)
+ * 3) GOOGLE_DRIVE_ACCESS_TOKEN — توكن جاهز (بيخلص عادة بعد ساعة؛
  *    مناسب للتجربة اليدوية بس).
- * 2) Refresh-token flow (الموصى به للـcron): GOOGLE_OAUTH_CLIENT_ID +
- *    GOOGLE_OAUTH_CLIENT_SECRET + GOOGLE_OAUTH_REFRESH_TOKEN، وبيتجدد
- *    الـaccess token تلقائيًا عند الحاجة. الـscope الكافي:
- *    https://www.googleapis.com/auth/drive.readonly
+ * الـscope الوحيد المطلوب في كل الطرق:
+ * https://www.googleapis.com/auth/drive.readonly
  *
  * اختياري:
  * - GOOGLE_DRIVE_FOLDER_ID: حصر المسح في مجلد (بيتتبع المجلدات الفرعية
@@ -17,7 +24,10 @@
  *
  * غياب الإعداد = DriveConfigError برسالة واضحة، مش فشل صامت.
  */
+import { createSign } from "node:crypto";
 import type { DriveFileMeta } from "./types";
+
+export const DRIVE_READONLY_SCOPE = "https://www.googleapis.com/auth/drive.readonly";
 
 const DRIVE_API = "https://www.googleapis.com/drive/v3";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
@@ -35,53 +45,267 @@ export class DriveApiError extends Error {
   }
 }
 
-export function driveConfigured(): boolean {
-  if (process.env.GOOGLE_DRIVE_ACCESS_TOKEN?.trim()) return true;
+const env = (name: string): string => process.env[name]?.trim() ?? "";
+
+export type DriveAuthMode = "service_account" | "oauth_refresh" | "access_token" | "none";
+
+export interface DriveConfigItem {
+  name: string;
+  present: boolean;
+  required: boolean;
+  hint: string;
+}
+
+export interface DriveConfigReport {
+  configured: boolean;
+  mode: DriveAuthMode;
+  folderIdSet: boolean;
+  sharedDriveIdSet: boolean;
+  /** أسماء المتغيرات الناقصة للطريقة الأقرب للاكتمال (فاضية لو مهيأ). */
+  missing: string[];
+  items: DriveConfigItem[];
+  /** جملة عربية واحدة تلخص الحالة للوحة المالك. */
+  summary: string;
+}
+
+interface ServiceAccountKey {
+  clientEmail: string;
+  privateKey: string;
+  tokenUri: string;
+}
+
+/**
+ * يقرأ مفتاح service account من البيئة من غير ما يسرّب قيمته:
+ * GOOGLE_SERVICE_ACCOUNT_JSON (JSON خام أو base64) أو الزوج
+ * EMAIL + PRIVATE_KEY (الـ\n الحرفية بتتحول لأسطر). null لو مش موجود،
+ * وDriveConfigError لو موجود بس صيغته غلط.
+ */
+export function serviceAccountKey(): ServiceAccountKey | null {
+  const raw = env("GOOGLE_SERVICE_ACCOUNT_JSON");
+  if (raw) {
+    let parsed: { client_email?: string; private_key?: string; token_uri?: string };
+    try {
+      const text = raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8");
+      parsed = JSON.parse(text) as typeof parsed;
+    } catch {
+      throw new DriveConfigError(
+        "GOOGLE_SERVICE_ACCOUNT_JSON مش JSON صالح (ولا base64 لJSON): انسخ محتوى ملف المفتاح كله كما هو."
+      );
+    }
+    if (!parsed.client_email || !parsed.private_key) {
+      throw new DriveConfigError(
+        "GOOGLE_SERVICE_ACCOUNT_JSON ناقص client_email أو private_key: ده مش ملف مفتاح service account كامل."
+      );
+    }
+    return {
+      clientEmail: parsed.client_email,
+      privateKey: parsed.private_key.replace(/\\n/g, "\n"),
+      tokenUri: parsed.token_uri || TOKEN_ENDPOINT,
+    };
+  }
+  const email = env("GOOGLE_SERVICE_ACCOUNT_EMAIL");
+  const key = env("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY");
+  if (email || key) {
+    if (!email || !key) {
+      throw new DriveConfigError(
+        "إعداد service account ناقص: لازم GOOGLE_SERVICE_ACCOUNT_EMAIL وGOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY مع بعض، أو GOOGLE_SERVICE_ACCOUNT_JSON لوحده."
+      );
+    }
+    return { clientEmail: email, privateKey: key.replace(/\\n/g, "\n"), tokenUri: TOKEN_ENDPOINT };
+  }
+  return null;
+}
+
+function hasServiceAccountEnv(): boolean {
   return Boolean(
-    process.env.GOOGLE_OAUTH_CLIENT_ID?.trim() &&
-      process.env.GOOGLE_OAUTH_CLIENT_SECRET?.trim() &&
-      process.env.GOOGLE_OAUTH_REFRESH_TOKEN?.trim()
+    env("GOOGLE_SERVICE_ACCOUNT_JSON") ||
+      (env("GOOGLE_SERVICE_ACCOUNT_EMAIL") && env("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY"))
   );
 }
 
+function hasOauthEnv(): boolean {
+  return Boolean(
+    env("GOOGLE_OAUTH_CLIENT_ID") && env("GOOGLE_OAUTH_CLIENT_SECRET") && env("GOOGLE_OAUTH_REFRESH_TOKEN")
+  );
+}
+
+export function driveAuthMode(): DriveAuthMode {
+  if (hasServiceAccountEnv()) return "service_account";
+  if (hasOauthEnv()) return "oauth_refresh";
+  if (env("GOOGLE_DRIVE_ACCESS_TOKEN")) return "access_token";
+  return "none";
+}
+
+export function driveConfigured(): boolean {
+  return driveAuthMode() !== "none";
+}
+
+/**
+ * تقرير إعدادات آمن للعرض في لوحة المالك: أسماء وحضور فقط،
+ * عمره ما بيحتوي قيمة أي سر.
+ */
+export function driveConfigReport(): DriveConfigReport {
+  const mode = driveAuthMode();
+  const saMissing: string[] = [];
+  if (!env("GOOGLE_SERVICE_ACCOUNT_JSON")) {
+    if (!env("GOOGLE_SERVICE_ACCOUNT_EMAIL")) saMissing.push("GOOGLE_SERVICE_ACCOUNT_EMAIL");
+    if (!env("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY")) saMissing.push("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY");
+    if (saMissing.length === 2) saMissing.splice(0, 2, "GOOGLE_SERVICE_ACCOUNT_JSON");
+  }
+  const oauthMissing = [
+    "GOOGLE_OAUTH_CLIENT_ID",
+    "GOOGLE_OAUTH_CLIENT_SECRET",
+    "GOOGLE_OAUTH_REFRESH_TOKEN",
+  ].filter((name) => !env(name));
+  // الطريقة اللي بدأها فعلًا هي اللي نعرض ناقصها، وإلا الأقرب للاكتمال.
+  const startedOauth = oauthMissing.length < 3;
+  const startedSa = Boolean(
+    env("GOOGLE_SERVICE_ACCOUNT_EMAIL") || env("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY")
+  );
+  const missing =
+    mode !== "none"
+      ? []
+      : startedOauth && !startedSa
+        ? oauthMissing
+        : startedSa && !startedOauth
+          ? saMissing
+          : saMissing.length <= oauthMissing.length
+            ? saMissing
+            : oauthMissing;
+
+  const item = (name: string, required: boolean, hint: string): DriveConfigItem => ({
+    name,
+    present: Boolean(env(name)),
+    required,
+    hint,
+  });
+  const items: DriveConfigItem[] = [
+    item("GOOGLE_SERVICE_ACCOUNT_JSON", mode === "service_account", "الطريقة الموصى بها: محتوى ملف مفتاح service account كله (أو base64 منه)."),
+    item("GOOGLE_SERVICE_ACCOUNT_EMAIL", false, "بديل عن JSON: بريد الـservice account (نفس اللي بتشارك المجلد معاه Viewer)."),
+    item("GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY", false, "بديل عن JSON: الـprivate_key من ملف المفتاح."),
+    item("GOOGLE_OAUTH_CLIENT_ID", mode === "oauth_refresh", "بديل OAuth: من Google Cloud Console → Credentials."),
+    item("GOOGLE_OAUTH_CLIENT_SECRET", mode === "oauth_refresh", "بديل OAuth: سر الـOAuth client."),
+    item("GOOGLE_OAUTH_REFRESH_TOKEN", mode === "oauth_refresh", "بديل OAuth: refresh token بصلاحية drive.readonly."),
+    item("GOOGLE_DRIVE_ACCESS_TOKEN", false, "تجربة يدوية قصيرة العمر بس — ما يعتمدش عليه."),
+    item("GOOGLE_DRIVE_FOLDER_ID", true, "معرّف مجلد الأسئلة المراقب (من رابط المجلد في Drive)."),
+    item("GOOGLE_DRIVE_SHARED_DRIVE_ID", false, "اختياري: بس لو المجلد داخل Shared Drive."),
+    item("CRON_SECRET", true, "سر حماية مسار الـcron (مضبوط أصلًا في المشروع)."),
+    item("GEMINI_API_KEY", true, "لاستخراج الأسئلة (مضبوط أصلًا في المشروع)."),
+  ];
+
+  const folderIdSet = Boolean(env("GOOGLE_DRIVE_FOLDER_ID"));
+  const modeLabel =
+    mode === "service_account"
+      ? "service account"
+      : mode === "oauth_refresh"
+        ? "OAuth refresh token"
+        : mode === "access_token"
+          ? "access token قصير العمر (تجربة بس)"
+          : "لا شيء";
+  const summary =
+    mode === "none"
+      ? `غير مهيأ: ناقص ${missing.join(" + ")} (أو بديل OAuth كامل). راجع docs/google-drive-setup-ar.md.`
+      : `مهيأ بـ${modeLabel}${folderIdSet ? " ومجلد مراقب مضبوط" : " — لكن GOOGLE_DRIVE_FOLDER_ID مش مضبوط فالمسح هيشوف كل اللي الحساب يقدر يقراه"}.`;
+
+  return {
+    configured: mode !== "none",
+    mode,
+    folderIdSet,
+    sharedDriveIdSet: Boolean(env("GOOGLE_DRIVE_SHARED_DRIVE_ID")),
+    missing,
+    items,
+    summary,
+  };
+}
+
 export function driveFolderId(): string | null {
-  return process.env.GOOGLE_DRIVE_FOLDER_ID?.trim() || null;
+  return env("GOOGLE_DRIVE_FOLDER_ID") || null;
 }
 
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
-/** يرجّع access token صالح، أو يرمي DriveConfigError لو الإعداد ناقص. */
-export async function getDriveAccessToken(): Promise<string> {
-  const direct = process.env.GOOGLE_DRIVE_ACCESS_TOKEN?.trim();
-  if (direct) return direct;
+const b64url = (input: string | Buffer): string =>
+  Buffer.from(input).toString("base64url");
 
-  const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID?.trim();
-  const clientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET?.trim();
-  const refreshToken = process.env.GOOGLE_OAUTH_REFRESH_TOKEN?.trim();
-  if (!clientId || !clientSecret || !refreshToken) {
+/** JWT موقع بمفتاح service account → access token بصلاحية قراءة فقط. */
+async function serviceAccountAccessToken(key: ServiceAccountKey): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = b64url(
+    JSON.stringify({
+      iss: key.clientEmail,
+      scope: DRIVE_READONLY_SCOPE,
+      aud: key.tokenUri,
+      iat: now,
+      exp: now + 3600,
+    })
+  );
+  let signature: string;
+  try {
+    signature = createSign("RSA-SHA256")
+      .update(`${header}.${claims}`)
+      .sign(key.privateKey, "base64url");
+  } catch {
     throw new DriveConfigError(
-      "Google Drive مش مضبوط: عيّن GOOGLE_DRIVE_ACCESS_TOKEN أو " +
-        "(GOOGLE_OAUTH_CLIENT_ID + GOOGLE_OAUTH_CLIENT_SECRET + GOOGLE_OAUTH_REFRESH_TOKEN)."
+      "توقيع JWT بمفتاح الـservice account فشل: الـprivate_key صيغته غلط أو ناقص أسطر BEGIN/END PRIVATE KEY."
     );
   }
+  const response = await fetch(key.tokenUri, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: `${header}.${claims}.${signature}`,
+    }),
+  });
+  if (!response.ok) {
+    throw new DriveApiError(
+      `تبادل توكن service account فشل (${response.status}): اتأكد إن Drive API مفعّلة في المشروع وإن المفتاح مش ملغي.`,
+      response.status
+    );
+  }
+  const payload = (await response.json()) as { access_token?: string; expires_in?: number };
+  if (!payload.access_token) {
+    throw new DriveApiError("تبادل توكن service account رجّع رد من غير access_token.", response.status);
+  }
+  cachedToken = {
+    value: payload.access_token,
+    expiresAt: Date.now() + (payload.expires_in ?? 3600) * 1000,
+  };
+  return cachedToken.value;
+}
 
+/** يرجّع access token صالح، أو يرمي DriveConfigError لو الإعداد ناقص. */
+export async function getDriveAccessToken(): Promise<string> {
+  const mode = driveAuthMode();
+  if (mode === "access_token") return env("GOOGLE_DRIVE_ACCESS_TOKEN");
+  if (mode === "none") {
+    const report = driveConfigReport();
+    throw new DriveConfigError(
+      `Google Drive مش مضبوط: ناقص ${report.missing.join(" + ")}. الخطوات في docs/google-drive-setup-ar.md.`
+    );
+  }
   if (cachedToken && cachedToken.expiresAt > Date.now() + 60_000) {
     return cachedToken.value;
   }
-
+  if (mode === "service_account") {
+    const key = serviceAccountKey();
+    if (!key) throw new DriveConfigError("إعداد service account ناقص.");
+    return serviceAccountAccessToken(key);
+  }
   const response = await fetch(TOKEN_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: refreshToken,
+      client_id: env("GOOGLE_OAUTH_CLIENT_ID"),
+      client_secret: env("GOOGLE_OAUTH_CLIENT_SECRET"),
+      refresh_token: env("GOOGLE_OAUTH_REFRESH_TOKEN"),
       grant_type: "refresh_token",
     }),
   });
   if (!response.ok) {
     throw new DriveApiError(
-      `تجديد توكن Google فشل (${response.status}): راجع الـrefresh token وصلاحياته.`,
+      `تجديد توكن Google فشل (${response.status}): راجع الـrefresh token (لو التطبيق في وضع Testing بينتهي بعد ٧ أيام) وصلاحياته.`,
       response.status
     );
   }
@@ -96,6 +320,17 @@ export async function getDriveAccessToken(): Promise<string> {
   return cachedToken.value;
 }
 
+/** تلميح عربي مفهوم لأخطاء Drive الشائعة، بدل رسالة خام. */
+export function driveErrorHint(status: number): string {
+  if (status === 401) return "التوكن مرفوض/منتهي: راجع المفتاح أو الـrefresh token.";
+  if (status === 403)
+    return "ممنوع: غالبًا Drive API مش مفعّلة في مشروع Google Cloud، أو المجلد مش متشارك مع الحساب/الـservice account بصلاحية Viewer.";
+  if (status === 404)
+    return "مش موجود أو مش متشارك: راجع GOOGLE_DRIVE_FOLDER_ID وإن المجلد متشارك مع نفس الحساب.";
+  if (status === 429) return "حد معدل Google: استنى شوية وجرّب تاني.";
+  return "راجع السجل وإعدادات Google Cloud.";
+}
+
 async function driveFetch(path: string, params: Record<string, string> = {}): Promise<Response> {
   const token = await getDriveAccessToken();
   const url = new URL(`${DRIVE_API}${path}`);
@@ -105,7 +340,7 @@ async function driveFetch(path: string, params: Record<string, string> = {}): Pr
   if (!response.ok) {
     const body = await response.text().catch(() => "");
     throw new DriveApiError(
-      `Google Drive API ${path} فشل (${response.status})${body ? `: ${body.slice(0, 300)}` : ""}`,
+      `Google Drive API ${path} فشل (${response.status}): ${driveErrorHint(response.status)}${body ? ` [${body.slice(0, 200)}]` : ""}`,
       response.status
     );
   }
@@ -342,4 +577,57 @@ export function isSupportedIngestionMime(mimeType: string | null | undefined): b
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
     mimeType === GOOGLE_DOC_MIME
   );
+}
+
+export interface DriveConnectionTest {
+  ok: boolean;
+  mode: DriveAuthMode;
+  /** بريد الحساب اللي التوكن شغال بيه إن رجعته Google (service account أو مستخدم). */
+  accountEmail: string | null;
+  folder: { id: string; name: string } | null;
+  /** أسماء أول ملفات باينة في المجلد (ميتاداتا بس، من غير تنزيل). */
+  sampleFiles: string[];
+  message: string;
+}
+
+/**
+ * اختبار اتصال آمن: توكن + ميتاداتا المجلد + أسماء أول ٥ ملفات.
+ * لا تنزيل محتوى ولا كتابة في Drive ولا قاعدة البيانات.
+ */
+export async function testDriveConnection(): Promise<DriveConnectionTest> {
+  const report = driveConfigReport();
+  if (!report.configured) {
+    return {
+      ok: false,
+      mode: report.mode,
+      accountEmail: null,
+      folder: null,
+      sampleFiles: [],
+      message: report.summary,
+    };
+  }
+  // about.get بيأكد إن التوكن صالح وإن Drive API مفعّلة.
+  const aboutRes = await driveFetch("/about", { fields: "user(emailAddress,displayName)" });
+  const about = (await aboutRes.json()) as {
+    user?: { emailAddress?: string; displayName?: string };
+  };
+  const accountEmail = about.user?.emailAddress ?? null;
+
+  const folderId = driveFolderId();
+  let folder: DriveConnectionTest["folder"] = null;
+  if (folderId) {
+    const meta = await getDriveFileMeta(folderId);
+    folder = { id: meta.id, name: meta.name };
+  }
+  const page = await listDriveFiles({ pageSize: 5 });
+  return {
+    ok: true,
+    mode: report.mode,
+    accountEmail,
+    folder,
+    sampleFiles: page.files.map((f) => f.name),
+    message: folder
+      ? `الاتصال شغال: المجلد «${folder.name}» باين، وأول ملفاته معروضة تحت (ميتاداتا بس).`
+      : "الاتصال شغال، بس GOOGLE_DRIVE_FOLDER_ID مش مضبوط: العينة دي من كل اللي الحساب يقدر يقراه. اضبط المجلد قبل التفعيل.",
+  };
 }
