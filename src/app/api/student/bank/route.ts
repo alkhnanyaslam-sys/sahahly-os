@@ -192,6 +192,33 @@ export async function GET(request: Request) {
   });
   if (!parsed.success) return Response.json({ error: "اختار مادة الأول." }, { status: 400 });
 
+  // وضع الفصول من جدول ملخص SQL (migration 048) أولًا: مسح المادة كاملة
+  // كان بيفشل 503 تحت ضغط القاعدة. الملخص أعداد فقط، مفيش نص سؤال.
+  if (url.searchParams.get("chapters") === "1") {
+    const gateOpen = canReadBooks(await callerEmail());
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from("bank_chapters_cache" as never)
+      .select("topic, count")
+      .eq("gate_open", gateOpen)
+      .eq("subject", parsed.data.subject)
+      .abortSignal(AbortSignal.timeout(5000));
+    if (!error && data && data.length > 0) {
+      const chapters: { topic: string; count: number }[] = [];
+      let untopiced = 0;
+      let total = 0;
+      for (const row of data as unknown as { topic: string | null; count: number }[]) {
+        const count = Number(row.count);
+        total += count;
+        const topic = row.topic?.trim();
+        if (!topic) untopiced += count;
+        else chapters.push({ topic, count });
+      }
+      chapters.sort((a, b) => b.count - a.count || a.topic.localeCompare(b.topic, "ar"));
+      return Response.json({ subject: parsed.data.subject, total, untopiced, chapters });
+    }
+  }
+
   let rows: Row[];
   try {
     rows = await bankRows(parsed.data.subject);
