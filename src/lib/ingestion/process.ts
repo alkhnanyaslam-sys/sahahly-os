@@ -384,3 +384,85 @@ export async function processQueue(
   }
   return result;
 }
+
+/** عدّ صفوف question_staging (head count) لعدّ قبل/بعد في اختبار الملف الواحد. */
+export async function stagingRowCount(): Promise<number | null> {
+  const { count, error } = await db()
+    .from("question_staging")
+    .select("id", { count: "exact", head: true });
+  if (error) return null;
+  return typeof count === "number" ? count : null;
+}
+
+export interface SingleFileTestResult {
+  dryRun: boolean;
+  fileId: string;
+  fileName: string;
+  rightsStatus: RightsStatus;
+  state: string;
+  /** أسئلة كانت هتدخل staging (dry) أو دخلت فعلًا. */
+  wouldStore: number;
+  duplicates: number;
+  needsReview: number;
+  stagingBefore: number | null;
+  stagingAfter: number | null;
+  reason?: string | null;
+}
+
+/**
+ * اختبار ملف واحد صغير قابل للخدمة حقوقيًا (رسمي/داخلي/مرخّص فقط —
+ * التجاري/المجهول بيترفض هنا قبل أي تنزيل):
+ * - dryRun: تنزيل + استخراج + تحقق + كشف تكرار بالبصمة، من غير أي
+ *   كتابة (لا staging ولا حالة ملف ولا تقدم).
+ * - غير dry: نفس الخط ويدخل staging بس (مش question_bank) مع عدّ
+ *   قبل/بعد؛ إعادة التشغيل idempotent بالبصمات.
+ */
+export async function processSingleFileTest(
+  file: IngestionFile,
+  options: { dryRun: boolean }
+): Promise<SingleFileTestResult> {
+  if (!isServable(file.rights_status)) {
+    throw new Error(
+      `الملف «${file.name}» حقوقه ${file.rights_status}: الاختبار للرسمي/الداخلي/المرخّص الموثّق بس، والتجاري/المجهول ما بيتنزّلش.`
+    );
+  }
+  const stagingBefore = await stagingRowCount();
+  const counters: AnswerCounters = { source: 0, ai: 0 };
+  const realStore = makeStore(file, counters);
+  const dryStore: IngestionStore = {
+    getProgress: async () => null,
+    saveProgress: async () => undefined,
+    findByFingerprint: realStore.findByFingerprint,
+    insertStaging: async (row) => {
+      const existing = await findLinkByFingerprint(row.fingerprint);
+      if (existing?.staging_id) return { id: existing.staging_id, duplicate: true };
+      return { id: `dry-run:${row.fingerprint.slice(0, 12)}`, duplicate: false };
+    },
+    linkDuplicateSource: async () => undefined,
+  };
+
+  const pipelineFile = await toPipelineFile(file);
+  const outcome = await processFile(pipelineFile, {
+    store: options.dryRun ? dryStore : realStore,
+  });
+  const stagingAfter = await stagingRowCount();
+  await addLog({
+    level: outcome.state === "failed" ? "error" : "info",
+    fileId: file.id,
+    message: `اختبار ملف واحد (${options.dryRun ? "dry-run من غير كتابة" : "إدخال staging"}) «${file.name}»: ${outcome.state} — ${options.dryRun ? "كان هيدخل" : "دخل"} ${outcome.stored}، مكرر ${outcome.duplicates}، مراجعة ${outcome.needsReview}، staging قبل ${stagingBefore ?? "؟"} بعد ${stagingAfter ?? "؟"}.`,
+    meta: { dryRun: options.dryRun, stagingBefore, stagingAfter },
+  }).catch(() => undefined);
+  return {
+    dryRun: options.dryRun,
+    fileId: file.id,
+    fileName: file.name,
+    rightsStatus: file.rights_status,
+    state: outcome.state,
+    wouldStore: outcome.stored,
+    duplicates: outcome.duplicates,
+    needsReview: outcome.needsReview,
+    stagingBefore,
+    stagingAfter,
+    reason: outcome.reason,
+  };
+}
