@@ -20,19 +20,24 @@ export interface PriceTier {
 }
 
 export const TEACHER_TIERS: PriceTier[] = [
-  { id: "starter", name: "البداية", monthly: 350, yearly: 3500 },
-  { id: "pro", name: "الاحتراف", monthly: 1000, yearly: 10000 },
+  { id: "starter", name: "البداية", monthly: 499, yearly: 4990 },
+  { id: "pro", name: "الاحتراف", monthly: 1299, yearly: 12990 },
   { id: "center", name: "السنتر والمؤسسات", monthly: 0, yearly: null, onRequest: true, note: "السعر بالاتفاق" },
 ];
 
 export const STUDENT_TIERS: PriceTier[] = [
   { id: "free", name: "الباقة المجانية", monthly: 0, yearly: null },
-  { id: "smart", name: "المذاكرة الذكية", monthly: 70, yearly: null },
-  { id: "camp", name: "معسكر التفوق", monthly: 120, yearly: null },
+  { id: "smart", name: "المذاكرة الذكية", monthly: 99, yearly: null },
+  { id: "camp", name: "معسكر التفوق", monthly: 149, yearly: null },
 ];
 
 /** أوراق التصحيح الإضافية: 500 ورقة بـ100 ${unit}. */
-export const EXTRA_PAPERS = { papers: 500, price: 100 } as const;
+export const EXTRA_PAPERS = { papers: 500, price: 149 } as const;
+
+/** باقة ترم الطالب: صلاحيات «المذاكرة الذكية» لترم كامل بسعر مقدم.
+ * 449/180 يوم ≈ 75 جنيهًا شهريًا — أوفر من الشهري 99، وفي نطاق سوق
+ * بنوك الأسئلة (400–600 حتى الامتحان) بلا إفراط ولا تفريط. */
+export const STUDENT_TERM = { planId: "smart", name: "المذاكرة الذكية — ترم", price: 449, days: 180 } as const;
 
 export type PayerKind = "teacher" | "student";
 
@@ -82,7 +87,7 @@ export function priceSentence(
   const camp = STUDENT_TIERS.find((tier) => tier.id === "camp");
   return [
     "باقات الطالب: الباقة المجانية،",
-    `المذاكرة الذكية ${egp(smart?.monthly ?? 0)} ${unit} في الشهر،`,
+    `المذاكرة الذكية ${egp(smart?.monthly ?? 0)} ${unit} في الشهر أو ${egp(STUDENT_TERM.price)} ${unit} للترم (${STUDENT_TERM.days} يوم)،`,
     `ومعسكر التفوق ${egp(camp?.monthly ?? 0)} ${unit} في الشهر.`,
   ].join(" ");
 }

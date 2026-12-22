@@ -47,14 +47,15 @@ check("days left", daysLeft("2027-01-21T12:00:00Z", now) === 30);
 const teacher = fallbackPlans("teacher");
 const starter = teacher.find((p) => p.code === "starter" && p.duration_days === 30);
 const center = teacher.find((p) => p.code === "center");
-check("fallback starter 350", starter?.price_amount === 350 && starter.id === null);
+check("fallback starter 499", starter?.price_amount === 499 && starter.id === null);
 check("fallback center on request", center?.price_on_request === true && !purchasable(center));
 const student = fallbackPlans("student");
-check("fallback smart 70 / camp 120",
-  student.find((p) => p.code === "smart")?.price_amount === 70 &&
-  student.find((p) => p.code === "camp")?.price_amount === 120);
+check("fallback smart 99 / camp 149 / term 449",
+  student.find((p) => p.code === "smart" && p.duration_days === 30)?.price_amount === 99 &&
+  student.find((p) => p.code === "smart" && p.duration_days === 180)?.price_amount === 449 &&
+  student.find((p) => p.code === "camp")?.price_amount === 149);
 check("free not purchasable", !purchasable(student.find((p) => p.code === "free")!));
-check("price label", planPriceLabel(starter!) === "350 جنيه / شهر");
+check("price label", planPriceLabel(starter!) === "499 جنيه / شهر");
 
 // الإيراد: مدفوع مؤكد بس، منح الإدارة والمعلّق والمرفوض بره
 check("revenue excludes grants and pending", revenueOf([
@@ -71,7 +72,7 @@ const href = activationRequestHref({
   name: "طالب تجريبي",
   email: "student@example.com",
   planName: "المذاكرة الذكية",
-  priceLabel: "70 جنيه / شهر",
+  priceLabel: "99 جنيه / شهر",
   invoiceNumber: "INV-2026-000001",
 });
 const decoded = decodeURIComponent(href);

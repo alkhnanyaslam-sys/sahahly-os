@@ -11,7 +11,7 @@
  * ما بتتغيرش من الفوترة.
  */
 
-import { STUDENT_TIERS, TEACHER_TIERS } from "@/lib/pricing";
+import { STUDENT_TERM, STUDENT_TIERS, TEACHER_TIERS } from "@/lib/pricing";
 
 export type BillingAudience = "teacher" | "student";
 
@@ -232,6 +232,15 @@ export function fallbackPlans(audience: BillingAudience): BillingPlan[] {
       is_public: true,
       sort_order: (index + 1) * 10,
     });
+    if (audience === "student" && tier.id === STUDENT_TERM.planId) {
+      plans.push({
+        id: null, audience, code: tier.id, name: STUDENT_TERM.name,
+        description: null, price_amount: STUDENT_TERM.price, currency: "EGP",
+        duration_days: STUDENT_TERM.days, price_on_request: false,
+        features: [], is_active: true, is_public: true,
+        sort_order: (index + 1) * 10 + 1,
+      });
+    }
     if (tier.yearly) {
       plans.push({
         id: null,
