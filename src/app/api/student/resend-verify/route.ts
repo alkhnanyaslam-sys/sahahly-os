@@ -36,11 +36,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (!(await allowRequest("student-resend-verify", ip, 10 * 60, 10))) {
-    return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -54,6 +49,11 @@ export async function POST(request: Request) {
       { error: firstZodError(parsed.error, "البيانات ناقصة أو مش مظبوطة.") },
       { status: 400 }
     );
+  }
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  if (!(await allowRequest("student-resend-verify", ip, 10 * 60, 10))) {
+    return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
   }
 
   const anon = createSupabaseClient(

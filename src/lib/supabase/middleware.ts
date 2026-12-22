@@ -185,6 +185,16 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  // منطقة الطالب: غير المسجل يتحوّل لدخول الطالب على السيرفر بدل ما
+  // يستلم shell فاضي 200 ويكتشف من الواجهة. (الـmatcher بيستثني
+  // /student/login و/student/signup أصلًا.)
+  if (!user && (pathname === "/student" || pathname.startsWith("/student/"))) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/student/login";
+    loginUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
   // لا تحويل من صفحات الدخول بناءً على وجود كوكي: الجلسة قد تكون منتهية أو
   // لحساب غير مدرس، وكان ذلك يصنع حلقة تحويل بين /login و/dashboard.
   // الصفحة نفسها تقرر على السيرفر بعد التحقق الحقيقي من الجلسة.

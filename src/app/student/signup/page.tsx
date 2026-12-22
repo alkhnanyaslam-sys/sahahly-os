@@ -257,6 +257,7 @@ export default function StudentSignupPage() {
     try {
       const response = await fetch("/api/student/signup", {
         method: "POST",
+        signal: AbortSignal.timeout(20_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           age: Number(age),
