@@ -5,6 +5,7 @@ import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { drawQuestions } from "@/lib/question-bank";
 import { firstZodError } from "@/lib/validation";
+import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
 
 export const runtime = "nodejs";
 
@@ -40,6 +41,10 @@ export async function POST(request: Request) {
   }
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
+
+  // التخصيص الموحد: جولة في مادة بره مسار الطالب مرفوضة مهما اتبعت.
+  const guard = await assertSubjectAllowed(student.userId, parsed.data.subject);
+  if (!guard.allowed) return subjectGuardResponse(guard);
 
   const plan = await studentPlanFor(student.userId);
   if (!(await packageAllowed("student", plan.plan, student.userId))) {

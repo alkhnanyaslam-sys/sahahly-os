@@ -6,6 +6,8 @@ import { studentPlanFor } from "@/lib/student-plan";
 import { bankSubjects } from "@/lib/question-bank";
 import ExamRoundClient from "@/components/student/ExamRoundClient";
 import { withTimeout } from "@/lib/perf-cache";
+import { redirect } from "next/navigation";
+import { personalizationFor, subjectInPersonalization } from "@/lib/student-personalization";
 
 export const metadata: Metadata = { title: "جولات أسئلة الامتحان" };
 export const dynamic = "force-dynamic";
@@ -13,10 +15,15 @@ export const dynamic = "force-dynamic";
 export default async function ExamRoundPage() {
   const student = await requireStudent();
   const admin = createAdminClient();
-  const [plan, subjects] = await Promise.all([
+  const [plan, allSubjects, personalization] = await Promise.all([
     studentPlanFor(student.userId),
     withTimeout(bankSubjects(admin), 12000, []),
+    personalizationFor(student.userId),
   ]);
+  if (!personalization.complete) redirect("/student/track");
+  const subjects = allSubjects.filter((item) =>
+    subjectInPersonalization(personalization, item.subject)
+  );
 
   const dayStart = new Date();
   dayStart.setUTCHours(0, 0, 0, 0);

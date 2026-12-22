@@ -2,6 +2,11 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { firstZodError } from "@/lib/validation";
+import {
+  assertSubjectAllowed,
+  isKnownSubject,
+  subjectGuardResponse,
+} from "@/lib/student-personalization";
 
 export const runtime = "nodejs";
 
@@ -45,6 +50,14 @@ export async function POST(request: Request) {
   }
   const parsed = lessonSchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
+
+  // مادة منهج معروفة بره مسار الطالب مرفوضة (علمي علوم ما يجدولش
+  // رياضيات منهج)، والعنوان الحر غير المنهجي (كورس خارجي) مسموح لأنه
+  // جدول دروس الطالب الشخصي مش محتوى منصة.
+  if (await isKnownSubject(parsed.data.subject)) {
+    const guard = await assertSubjectAllowed(student.userId, parsed.data.subject);
+    if (!guard.allowed) return subjectGuardResponse(guard);
+  }
 
   const row = await studentRow(student.userId);
   if (!row) return Response.json({ error: "مفيش صف طالب مربوط بحسابك. كلّم مدرسك." }, { status: 404 });

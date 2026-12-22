@@ -8,7 +8,8 @@ import {
   sourceAllowedForStudent,
   studentSourceGate,
 } from "@/lib/source-books";
-import { PRINTABLE_ANSWER_STATUSES, contentLanguageOf, subjectAllowedForStudent } from "@/lib/student-track";
+import { PRINTABLE_ANSWER_STATUSES, contentLanguageOf } from "@/lib/student-track";
+import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { parallelPages, swrCache } from "@/lib/perf-cache";
 
@@ -207,17 +208,8 @@ export async function GET(request: Request) {
   });
   if (!parsed.success) return Response.json({ error: "اختار مادة الأول." }, { status: 400 });
 
-  const guard = await subjectAllowedForStudent(student.userId, parsed.data.subject);
-  if (!guard.allowed) {
-    return Response.json(
-      {
-        error: guard.trackId
-          ? "المادة دي مش من مواد مسارك. اختار مادة من مواد شعبتك."
-          : "اختار شعبتك الأول عشان موادك تظهر لك.",
-      },
-      { status: 403 }
-    );
-  }
+  const guard = await assertSubjectAllowed(student.userId, parsed.data.subject);
+  if (!guard.allowed) return subjectGuardResponse(guard);
 
   // وضع الفصول من جدول ملخص SQL (migration 048) أولًا: مسح المادة كاملة
   // كان بيفشل 503 تحت ضغط القاعدة. الملخص أعداد فقط، مفيش نص سؤال.
@@ -363,11 +355,14 @@ export async function POST(request: Request) {
   if (parsed.data.choice_index >= stringsOf(row.options).length) {
     return Response.json({ error: "الاختيار ده مش من اختيارات السؤال." }, { status: 400 });
   }
-  if (row.subject) {
-    const guard = await subjectAllowedForStudent(student.userId, row.subject);
-    if (!guard.allowed) {
-      return Response.json({ error: "السؤال ده مش متاح." }, { status: 404 });
-    }
+  // مادة السؤال لازم تكون من مسار الطالب، وبلا مادة = مش متاح:
+  // الكشف ما يعديش على صف بره التخصيص الموحد.
+  if (!row.subject) {
+    return Response.json({ error: "السؤال ده مش متاح." }, { status: 404 });
+  }
+  const guard = await assertSubjectAllowed(student.userId, row.subject);
+  if (!guard.allowed) {
+    return Response.json({ error: "السؤال ده مش متاح." }, { status: 404 });
   }
 
   // نفس بوابة الكتب اللي GET بيطبقها (تدقيق 22 ديسمبر): قبل كده الكشف كان

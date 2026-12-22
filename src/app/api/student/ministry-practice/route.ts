@@ -4,6 +4,7 @@ import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth"
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { MINISTRY_SOURCE_BOOK, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
 import { shuffle } from "@/lib/shuffle";
 
 export const runtime = "nodejs";
@@ -81,6 +82,10 @@ export async function GET(request: Request) {
   if (!parsed.success) return Response.json({ error: "اختار مادة الأول." }, { status: 400 });
 
   if (student) {
+    // الزائر مفتوح بقرار المالك (21 ديسمبر)، لكن المسجل بيتخصص:
+    // علمي علوم ما ياخدش أسئلة رياضيات وزارة من رابط مباشر.
+    const guard = await assertSubjectAllowed(student.userId, parsed.data.subject);
+    if (!guard.allowed) return subjectGuardResponse(guard);
     const plan = await studentPlanFor(student.userId);
     if (!(await packageAllowed("student", plan.plan, student.userId))) {
       return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
@@ -222,6 +227,11 @@ export async function POST(request: Request) {
   if (error || !row) return Response.json({ error: "السؤال مش موجود." }, { status: 404 });
 
   const question = row as PracticeRow;
+  // الكشف للمسجل بنفس التخصيص: سؤال بره مساره مش متاح، حتى بمعرّفه.
+  const guard = await assertSubjectAllowed(student.userId, question.subject);
+  if (!guard.allowed) {
+    return Response.json({ error: "السؤال مش موجود." }, { status: 404 });
+  }
   const options = optionsOf(question.options);
   // الإجابة المرجّحة: المفتاح المشتق لو موجود، وإلا إجابة الصف نفسها (model_answer).
   // من غير السقوط ده كان الطالب بيكتب إجابته ومايشوفش حاجة، لأن derived_index فاضي
