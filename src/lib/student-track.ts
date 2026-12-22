@@ -85,7 +85,27 @@ async function profileOf(userId: string): Promise<ProfileRow> {
  * أكبر من اللي ممكن يوصله، والكويز بياخد من نفس البركة الواسعة. دلوقتي العدّاد
  * والكويز والورقة بيستخدموا نفس الدالة، والفرق بيتقال بالنص: كام سؤال مستني.
  */
-export async function printableCountsBySubject(
+// العدّ بيمسح كل صفوف البنك القابلة للطبع صفحة صفحة، وده كان بيخلي
+// /api/student/options ياخد ~16 ثانية في كل طلب. النتيجة بتتخزن 5 دقائق
+// في ذاكرة العملية (لكل وضع بوابة على حدة) والطلبات المتزامنة بتشارك
+// نفس الحساب بدل ما كل طلب يعيد المسح.
+const countsCache = new Map<boolean, { at: number; promise: Promise<Map<string, SubjectCount>> }>();
+const COUNTS_TTL_MS = 5 * 60 * 1000;
+
+export function printableCountsBySubject(
+  bookGateOpen = false
+): Promise<Map<string, SubjectCount>> {
+  const hit = countsCache.get(bookGateOpen);
+  if (hit && Date.now() - hit.at < COUNTS_TTL_MS) return hit.promise;
+  const promise = computePrintableCountsBySubject(bookGateOpen).catch((error) => {
+    countsCache.delete(bookGateOpen);
+    throw error;
+  });
+  countsCache.set(bookGateOpen, { at: Date.now(), promise });
+  return promise;
+}
+
+async function computePrintableCountsBySubject(
   bookGateOpen = false
 ): Promise<Map<string, SubjectCount>> {
   const admin = createAdminClient();
