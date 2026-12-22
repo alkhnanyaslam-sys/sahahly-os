@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { STUDENT_TIERS, TEACHER_TIERS, egp } from "@/lib/pricing";
+import { EXTRA_PAPERS, STUDENT_TERM, STUDENT_TIERS, TEACHER_TIERS, egp } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "شروط الاستخدام",
@@ -51,8 +51,9 @@ const SECTIONS: Section[] = [
       `باقة البداية: ${egp(TEACHER_TIERS.find((tier) => tier.id === "starter")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(TEACHER_TIERS.find((tier) => tier.id === "starter")?.yearly ?? 0)} جنيه سنويًا (شهرين مجانًا).`,
       `باقة الاحتراف: ${egp(TEACHER_TIERS.find((tier) => tier.id === "pro")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(TEACHER_TIERS.find((tier) => tier.id === "pro")?.yearly ?? 0)} جنيه سنويًا (شهرين مجانًا).`,
       "باقة السنتر والمؤسسات: السعر بالاتفاق.",
-      "أوراق تصحيح إضافية: 500 ورقة بـ 100 جنيه.",
-      `باقات الطالب: مجانًا، أو ${egp(STUDENT_TIERS.find((tier) => tier.id === "smart")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(STUDENT_TIERS.find((tier) => tier.id === "camp")?.monthly ?? 0)} جنيه شهريًا.`,
+      `أوراق تصحيح إضافية: ${EXTRA_PAPERS.papers} ورقة بـ ${EXTRA_PAPERS.price} جنيه.`,
+      `باقات الطالب: مجانًا، أو ${egp(STUDENT_TIERS.find((tier) => tier.id === "smart")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(STUDENT_TIERS.find((tier) => tier.id === "camp")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(STUDENT_TERM.price)} جنيه للترم (${STUDENT_TERM.days} يوم) للمذاكرة الذكية.`,
+      "تغيير الأسعار يسري على الاشتراكات والتجديدات الجديدة فقط؛ الاشتراك المدفوع والفاتورة الصادرة قبل التغيير يفضلوا بسعرهم لحد نهاية مدتهم.",
     ],
   },
   {

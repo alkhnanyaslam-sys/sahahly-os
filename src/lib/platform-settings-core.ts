@@ -97,7 +97,7 @@ export function currencyLabel(currency: string): string {
   return currency === "EGP" ? "جنيه" : currency;
 }
 
-/** مبلغ مع وحدة العملة المضبوطة: «350 جنيه» أو «350 USD». */
+/** مبلغ مع وحدة العملة المضبوطة: «499 جنيه» أو «499 USD». */
 export function formatMoney(amount: number, currency: string): string {
   const value = new Intl.NumberFormat("en-US", {
     maximumFractionDigits: 0,

@@ -3,7 +3,7 @@
  * الأسعار نفسها بتتقرا من pricing.ts، والصفحة دي بتضيف الجمهور والمميزات والزرار.
  */
 
-import { STUDENT_TIERS, TEACHER_TIERS, egp } from "@/lib/pricing";
+import { EXTRA_PAPERS, STUDENT_TERM, STUDENT_TIERS, TEACHER_TIERS, egp } from "@/lib/pricing";
 import { PLAN_LIMITS, STUDENT_LIMITS } from "@/lib/plan-limits";
 import { currencyLabel } from "@/lib/platform-settings-core";
 
@@ -40,13 +40,13 @@ export interface Plan {
  * مفيش بوابة دفع على المنصة.
  */
 export function teacherPlanNote(currency = "EGP"): string {
-  return `لو احتجت أوراق تصحيح إضافية في أي شهر، تقدر تضيف 500 ورقة بـ 100 ${currencyLabel(currency)} فقط. التفعيل عبر واتساب.`;
+  return `لو احتجت أوراق تصحيح إضافية في أي شهر، تقدر تضيف ${EXTRA_PAPERS.papers} ورقة بـ ${EXTRA_PAPERS.price} ${currencyLabel(currency)} فقط. التفعيل عبر واتساب.`;
 }
 
 export const TEACHER_PLAN_NOTE = teacherPlanNote();
 
 export const STUDENT_PLAN_NOTE =
-  "الأسعار شهرية، والتفعيل عبر واتساب بعد ما تعمل حسابك — مفيش بوابة دفع.";
+  `الأسعار شهرية أو ترم للمذاكرة الذكية، والتفعيل عبر واتساب بعد ما تعمل حسابك — مفيش بوابة دفع.`;
 
 export function teacherPlans(currency = "EGP"): Plan[] {
   const unit = currencyLabel(currency);
@@ -136,6 +136,7 @@ export function studentPlans(currency = "EGP"): Plan[] {
     pitch: "لمذاكرة منتظمة على مدار الشهر: تلخيص واختبارات ومراجعة متباعدة لكل المواد.",
     price: egp(studentTier("smart").monthly),
     priceNote: `${unit} / شهريًا`,
+    yearly: `أو ${egp(STUDENT_TERM.price)} ${unit} للترم كامل (${STUDENT_TERM.days} يوم)`,
     features: [
       `تلخيص حتى ${STUDENT_LIMITS.smart.filesPerMonth} ملفات PDF شهريًا (بحد أقصى ${STUDENT_LIMITS.smart.pdfPagesPerFile} صفحة للملف).`,
       `توليد حتى ${STUDENT_LIMITS.smart.quizzesPerMonth} كويز شهريًا من مذكراتك (${STUDENT_LIMITS.smart.questionsPerQuiz} أسئلة للكويز).`,
