@@ -1,0 +1,41 @@
+import { revalidateTag } from "next/cache";
+import { createAdminClient } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+export const maxDuration = 300;
+export const dynamic = "force-dynamic";
+
+/**
+ * تحديث جدول ملخص عدّادات البنك (printable_counts_cache) يوميًا.
+ * الحساب SQL واحد في قاعدة البيانات (migration 048) بدل مسح التطبيق
+ * لـ١٢٠ ألف صف. لو فشل تحت الضغط، الملخص القديم بيفضل يتخدم.
+ */
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) {
+    return Response.json({ error: "CRON_SECRET مش مضبوط على السيرفر." }, { status: 500 });
+  }
+  if ((request.headers.get("authorization") ?? "") !== `Bearer ${secret}`) {
+    return Response.json({ error: "مش مسموح." }, { status: 401 });
+  }
+  const admin = createAdminClient();
+  const client = admin as unknown as {
+    rpc: (fn: string) => {
+      abortSignal: (signal: AbortSignal) => Promise<{
+        data: unknown;
+        error: { message?: string } | null;
+      }>;
+    };
+  };
+  const { data, error } = await client
+    .rpc("refresh_printable_counts_cache")
+    .abortSignal(AbortSignal.timeout(240_000));
+  if (error) {
+    return Response.json(
+      { ok: false, error: error.message ?? "refresh failed" },
+      { status: 500 }
+    );
+  }
+  revalidateTag("printable-counts");
+  return Response.json({ ok: true, rows: data });
+}

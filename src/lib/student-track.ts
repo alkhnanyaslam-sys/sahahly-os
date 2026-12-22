@@ -102,14 +102,44 @@ async function profileOf(userId: string): Promise<ProfileRow> {
 // دلوقتي: Data Cache مشترك ٣٠ دقيقة (stale بيتخدم أثناء التحديث)،
 // صفحات متوازية بحد ٦، ومهلة إلغاء لكل صفحة. فشل أي صفحة بيرمي بدل
 // عدّاد ناقص صامت بيتخزن ويكدب على الطالب.
-const cachedPrintableCounts = unstable_cache(
-  async (bookGateOpen: boolean): Promise<[string, SubjectCount][]> => {
-    const counts = await computePrintableCountsBySubject(bookGateOpen);
-    return [...counts.entries()];
-  },
-  ["printable-counts-v2"],
-  { revalidate: 1800, tags: ["printable-counts"] }
-);
+async function loadPrintableCounts(
+  bookGateOpen: boolean
+): Promise<[string, SubjectCount][]> {
+  // جدول ملخص في قاعدة البيانات (migration 048) بيتحسب بـSQL مرة واحدة
+  // وبيتحدث بـcron يومي: قراءته ~٣٠ صف. المسح الكامل من التطبيق كان
+  // بيفشل تحت ضغط القاعدة فالكاش عمره ما سخن والعدّاد وقع/كذب.
+  // الملخص القديم بيتخدم زي ما هو لحد التحديث الجاي — رقم متأخر ساعات
+  // أصدق من صفر أو تعليق، والبوابة نفسها لسه بتتحقق صف صف وقت التقديم.
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("printable_counts_cache" as never)
+    .select("subject, language, printable, waiting, waiting_symbols")
+    .eq("gate_open", bookGateOpen)
+    .abortSignal(AbortSignal.timeout(5000));
+  if (!error && data && data.length > 0) {
+    return (data as unknown as {
+      subject: string;
+      language: string | null;
+      printable: number;
+      waiting: number;
+      waiting_symbols: number;
+    }[]).map((row) => [
+      `${row.subject}\u0000${row.language ?? ""}`,
+      {
+        printable: Number(row.printable),
+        waiting: Number(row.waiting),
+        waitingSymbols: Number(row.waiting_symbols),
+      },
+    ]);
+  }
+  const counts = await computePrintableCountsBySubject(bookGateOpen);
+  return [...counts.entries()];
+}
+
+const cachedPrintableCounts = unstable_cache(loadPrintableCounts, ["printable-counts-v3"], {
+  revalidate: 1800,
+  tags: ["printable-counts"],
+});
 
 export async function printableCountsBySubject(
   bookGateOpen = false
