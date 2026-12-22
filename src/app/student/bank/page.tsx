@@ -2,7 +2,7 @@ import StudentSections from "@/components/student/StudentSections";
 import BankBrowserClient from "@/components/student/BankBrowserClient";
 import { requireStudent } from "@/lib/student-auth";
 import { canReadBooks } from "@/lib/books-gate";
-import { printableCountsBySubject } from "@/lib/student-track";
+import { contentLanguageOf, printableCountsBySubject } from "@/lib/student-track";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +22,12 @@ export default async function StudentBankPage() {
 
   const bySubject = new Map<string, number>();
   for (const [key, value] of counts) {
-    const [subject] = key.split("\u0000");
+    const [subject, language] = key.split("\u0000");
     if (!subject) continue;
+    // نفس فلتر اللغة اللي التصفح بيستخدمه: الصف بلا لغة مسموح، وغير كده لازم
+    // يطابق لغة المادة. جمع كل اللغات على مادة واحدة كان بيعطي كارت
+    // «الكيمياء ٢١٩٦» والتصفح ١٥٩٤ — رقم في الشاشة مش مطابق للواقع.
+    if (language && language !== contentLanguageOf(subject)) continue;
     bySubject.set(subject, (bySubject.get(subject) ?? 0) + value.printable);
   }
 
