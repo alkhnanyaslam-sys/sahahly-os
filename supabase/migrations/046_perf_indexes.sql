@@ -15,7 +15,7 @@ create index concurrently if not exists question_bank_status_id_idx
   on public.question_bank (answer_status, id);
 
 create index concurrently if not exists question_bank_source_book_idx
-  on public.question_bank (source_book);
+  on public.question_bank (source_book text_pattern_ops);
 
 create index concurrently if not exists subject_grades_track_idx
   on public.subject_grades (track_id, subject_id);

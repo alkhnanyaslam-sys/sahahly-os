@@ -137,16 +137,18 @@ async function computePrintableCountsBySubject(
   const gate = await studentSourceGate(admin);
   const hidden = gate.hidden;
   const pageSize = 1000;
+  // View خفيفة (migration 047): الحكم من غير جلب model_answer/parts/figures
+  // كاملة لكل صف — ده كان أثقل جزء في المسح وبيفشّله تحت الضغط.
   const columns =
-    "subject, language, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
+    "subject, language, format, question, options, options_latex, first_figure, has_figure, answer_status, needs_figure, has_model_answer, parts_count, parts_missing_answer, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
 
   const buildQuery = (select: string, head = false) => {
     let query = admin
-      .from("question_bank")
+      .from("question_bank_light" as never)
       .select(select, head ? { count: "exact", head: true } : undefined)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
-      .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
-      .or("model_answer.not.is.null,parts.not.is.null")
+      .or("needs_figure.is.null,needs_figure.eq.false,first_figure.not.is.null")
+      .or("has_model_answer.eq.true,parts_count.gt.0")
       // نفس شروط الورقة بالحرف: الشكل المشكوك فيه، والسؤال بمفتاح مزدوج،
       // والسؤال مش العربي كله بره الحساب. من غير التلاتة دول العدّاد بيطلع
       // أعلى من رقم شاشة المدرس بـ47 سؤال، والطالب بيفتكر إن عنده أكتر.
@@ -198,7 +200,22 @@ async function computePrintableCountsBySubject(
         cause: error ?? undefined,
       });
     }
-    const rows = data as unknown as CountRow[];
+    const rows = (data as unknown as (CountRow & {
+      first_figure?: unknown;
+      has_model_answer?: boolean;
+      parts_count?: number;
+      parts_missing_answer?: boolean;
+    })[]).map((row) => ({
+      ...row,
+      figures: row.first_figure ? [row.first_figure] : [],
+      model_answer: row.has_model_answer ? "x" : null,
+      parts:
+        row.parts_count && row.parts_count > 0
+          ? Array.from({ length: row.parts_count }, () => ({
+              answer: row.parts_missing_answer ? "" : "x",
+            }))
+          : null,
+    })) as unknown as CountRow[];
     // القطع: الصف اللي بيشاور على قطعة مش موجودة الكويز بيشيله، فالعدّاد بيشيله
     // كمان. الفشل بيقفل: لو قراءة القطع وقعت، الصفوف اللي بتشاور على قطعة
     // بتتحسب «مستنية» مش «جاهزة».

@@ -89,12 +89,12 @@ async function loadBankRows(subject: string, gateOpen: boolean): Promise<Row[]> 
   // متسلسلة وبتعيد جلب المادة كلها بنصوصها في كل طلب من غير كاش).
   const buildQuery = (select: string, head = false) => {
     let query = admin
-      .from("question_bank")
+      .from("question_bank_light" as never)
       .select(select, head ? { count: "exact", head: true } : undefined)
       .eq("subject", subject)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
-      .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
-      .or("model_answer.not.is.null,parts.not.is.null")
+      .or("needs_figure.is.null,needs_figure.eq.false,first_figure.not.is.null")
+      .or("has_model_answer.eq.true,parts_count.gt.0")
       .eq("figure_quarantined", false)
       .not("key_multi", "is", true)
       .or("preferred.is.null,preferred.eq.true")
@@ -119,8 +119,9 @@ async function loadBankRows(subject: string, gateOpen: boolean): Promise<Row[]> 
   }
   const PAGE = 1000;
   const totalPages = Math.max(1, Math.ceil(total / PAGE));
+  // View خفيفة (migration 047): بلا model_answer/parts/figures كاملة.
   const columns =
-    "id, subject, topic, language, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
+    "id, subject, topic, language, question, options, options_latex, first_figure, has_figure, needs_figure, answer_status, has_model_answer, parts_count, parts_missing_answer, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
   const data = await parallelPages<Row>(totalPages, 6, async (pageIndex) => {
     const from = pageIndex * PAGE;
     const page = await buildQuery(columns)
@@ -130,7 +131,22 @@ async function loadBankRows(subject: string, gateOpen: boolean): Promise<Row[]> 
     if (page.error || !page.data) {
       throw new Error("bank rows: page query failed", { cause: page.error ?? undefined });
     }
-    return page.data as unknown as Row[];
+    return (page.data as unknown as (Row & {
+      first_figure?: unknown;
+      has_model_answer?: boolean;
+      parts_count?: number;
+      parts_missing_answer?: boolean;
+    })[]).map((row) => ({
+      ...row,
+      figures: row.first_figure ? [row.first_figure] : [],
+      model_answer: row.has_model_answer ? "x" : null,
+      parts:
+        row.parts_count && row.parts_count > 0
+          ? Array.from({ length: row.parts_count }, () => ({
+              answer: row.parts_missing_answer ? "" : "x",
+            }))
+          : null,
+    })) as unknown as Row[];
   });
   // فلتر اللغة: سكربت البوابة بيشيل أي صف لغته مش لغة المادة (`scripts-gate2.ts`
   // سطر ٢٥)، وبدونه قسم الأحياء بيعرض أسئلة بالإنجليزي. أول صف ظهر في الإنتاج
@@ -207,8 +223,26 @@ export async function GET(request: Request) {
   const start = parsed.data.page * PAGE_SIZE;
   const pageRows = rows.slice(start, start + PAGE_SIZE);
 
-  // الشكل جزء من السؤال: مساراته بتتوقّع هنا زي باقي شاشات الطالب.
+  // الأشكال الكاملة لصفحة العرض بس (٢٠ صف): الصفوف المخزنة خفيفة فيها
+  // أول شكل بس، والسؤال ممكن يكون له أكتر من شكل.
   const admin = createAdminClient();
+  if (pageRows.length > 0) {
+    const { data: fullFigures } = await admin
+      .from("question_bank")
+      .select("id, figures")
+      .in("id", pageRows.map((row) => row.id))
+      .abortSignal(AbortSignal.timeout(8000));
+    const byId = new Map(
+      ((fullFigures ?? []) as { id: string; figures: unknown }[]).map((row) => [
+        row.id,
+        row.figures,
+      ])
+    );
+    for (const row of pageRows) {
+      if (byId.has(row.id)) row.figures = byId.get(row.id);
+    }
+  }
+  // الشكل جزء من السؤال: مساراته بتتوقّع هنا زي باقي شاشات الطالب.
   const paths = new Set<string>();
   for (const row of pageRows) {
     for (const figure of Array.isArray(row.figures) ? (row.figures as { path?: string }[]) : []) {
