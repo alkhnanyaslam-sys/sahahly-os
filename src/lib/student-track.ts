@@ -1,4 +1,7 @@
+import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
+import { parallelPages } from "@/lib/perf-cache";
+import { signupOptions } from "@/lib/signup-options";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import {
   MINISTRY_SOURCE_BOOK,
@@ -78,6 +81,7 @@ async function profileOf(userId: string): Promise<ProfileRow> {
     .from("student_profiles")
     .select("track_id, grade_id")
     .eq("user_id", userId)
+    .abortSignal(AbortSignal.timeout(5000))
     .maybeSingle<ProfileRow>();
   return { track_id: data?.track_id ?? null, grade_id: data?.grade_id ?? null };
 }
@@ -91,24 +95,26 @@ async function profileOf(userId: string): Promise<ProfileRow> {
  * أكبر من اللي ممكن يوصله، والكويز بياخد من نفس البركة الواسعة. دلوقتي العدّاد
  * والكويز والورقة بيستخدموا نفس الدالة، والفرق بيتقال بالنص: كام سؤال مستني.
  */
-// العدّ بيمسح كل صفوف البنك القابلة للطبع صفحة صفحة، وده كان بيخلي
-// /api/student/options ياخد ~16 ثانية في كل طلب. النتيجة بتتخزن 5 دقائق
-// في ذاكرة العملية (لكل وضع بوابة على حدة) والطلبات المتزامنة بتشارك
-// نفس الحساب بدل ما كل طلب يعيد المسح.
-const countsCache = new Map<boolean, { at: number; promise: Promise<Map<string, SubjectCount>> }>();
-const COUNTS_TTL_MS = 5 * 60 * 1000;
+// العدّ بيمسح صفوف البنك القابلة للطبع (~١٢٠ ألف صف) بنفس حكم الورقة،
+// فهو أثقل حساب في مسار الطالب. قبل الإصلاح كان بيتخزن ٥ دقائق في ذاكرة
+// كل instance لوحده وصفحاته متسلسلة: كل instance بارد يعيد المسح كله،
+// وده كان بيخنق قاعدة البيانات وبيعلّق التسجيل واللاندنج معاه.
+// دلوقتي: Data Cache مشترك ٣٠ دقيقة (stale بيتخدم أثناء التحديث)،
+// صفحات متوازية بحد ٦، ومهلة إلغاء لكل صفحة. فشل أي صفحة بيرمي بدل
+// عدّاد ناقص صامت بيتخزن ويكدب على الطالب.
+const cachedPrintableCounts = unstable_cache(
+  async (bookGateOpen: boolean): Promise<[string, SubjectCount][]> => {
+    const counts = await computePrintableCountsBySubject(bookGateOpen);
+    return [...counts.entries()];
+  },
+  ["printable-counts-v2"],
+  { revalidate: 1800, tags: ["printable-counts"] }
+);
 
-export function printableCountsBySubject(
+export async function printableCountsBySubject(
   bookGateOpen = false
 ): Promise<Map<string, SubjectCount>> {
-  const hit = countsCache.get(bookGateOpen);
-  if (hit && Date.now() - hit.at < COUNTS_TTL_MS) return hit.promise;
-  const promise = computePrintableCountsBySubject(bookGateOpen).catch((error) => {
-    countsCache.delete(bookGateOpen);
-    throw error;
-  });
-  countsCache.set(bookGateOpen, { at: Date.now(), promise });
-  return promise;
+  return new Map(await cachedPrintableCounts(bookGateOpen));
 }
 
 async function computePrintableCountsBySubject(
@@ -133,10 +139,11 @@ async function computePrintableCountsBySubject(
   const pageSize = 1000;
   const columns =
     "subject, language, format, question, options, options_latex, figures, has_figure, answer_status, needs_figure, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
-  for (let from = 0; ; from += pageSize) {
-    let pageQuery = admin
+
+  const buildQuery = (select: string, head = false) => {
+    let query = admin
       .from("question_bank")
-      .select(columns)
+      .select(select, head ? { count: "exact", head: true } : undefined)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
       .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
       .or("model_answer.not.is.null,parts.not.is.null")
@@ -148,26 +155,55 @@ async function computePrintableCountsBySubject(
       // الكويز بياخد النسخة المفضّلة بس لما الصف له توأم: العدّاد بيعدّ اللي
       // الكويز بياخده فعلًا، مش اللي في الجدول.
       .or("preferred.is.null,preferred.eq.true")
-      .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null")
-      // بوابة المصدر نفسها اللي الكويز بيسألها (lib/source-books): الطالب
-      // العادي بيعدّ له الوزاري الرسمي والأصلي الداخلي والمرخّص الموثّق بس،
-      // والتجاري غير الموثّق مايتعدّش. الافتراضي مقفول، والغياب مش فتح.
-      // الشرط بيتحط لما بوابة الكتب مقفولة بس: حطه دائمًا كان بيشيل أي صف
-      // `source_book` بتاعه فاضي من عدّاد المالك — ١١ صف رياضيات مثلًا.
-      ;
-    if (!bookGateOpen) pageQuery = pageQuery.or(regularStudentSourceFilter(gate));
+      .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null");
+    // بوابة المصدر نفسها اللي الكويز بيسألها (lib/source-books): الطالب
+    // العادي بيعدّ له الوزاري الرسمي والأصلي الداخلي والمرخّص الموثّق بس،
+    // والتجاري غير الموثّق مايتعدّش. الافتراضي مقفول، والغياب مش فتح.
+    // الشرط بيتحط لما بوابة الكتب مقفولة بس: حطه دائمًا كان بيشيل أي صف
+    // `source_book` بتاعه فاضي من عدّاد المالك — ١١ صف رياضيات مثلًا.
+    if (!bookGateOpen) query = query.or(regularStudentSourceFilter(gate));
+    return query;
+  };
+
+  // عدّ خفيف الأول عشان الصفحات تمشي متوازية بدل ١٢٠ طلب متسلسل.
+  const { count: total, error: countError } = await buildQuery("id", true).abortSignal(
+    AbortSignal.timeout(15000)
+  );
+  if (countError || typeof total !== "number") {
+    throw new Error("printable counts: count query failed", {
+      cause: countError ?? undefined,
+    });
+  }
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  type CountRow = BankQuestion & {
+    subject: string | null;
+    language: string | null;
+    correct_index?: number | null;
+    passage_id?: string | null;
+    source_book?: string | null;
+  };
+
+  await parallelPages<CountRow>(totalPages, 6, async (pageIndex) => {
+    const from = pageIndex * pageSize;
     // ترتيب ثابت قبل الصفحات: `range` من غير `order by` مش مضمون يرجع نفس
     // الترتيب كل صفحة، فصفوف بتتكرر وصفوف بتتخطى — ١١ صف رياضيات كانوا
     // ناقصين من العدّاد لهذا السبب بالظبط، والكويز بيسلّمهم.
-    const { data, error } = await pageQuery
+    const { data, error } = await buildQuery(columns)
       .order("id", { ascending: true })
-      .range(from, from + pageSize - 1);
-    if (error || !data || data.length === 0) break;
+      .range(from, from + pageSize - 1)
+      .abortSignal(AbortSignal.timeout(20000));
+    if (error || !data) {
+      throw new Error("printable counts: page query failed", {
+        cause: error ?? undefined,
+      });
+    }
+    const rows = data as unknown as CountRow[];
     // القطع: الصف اللي بيشاور على قطعة مش موجودة الكويز بيشيله، فالعدّاد بيشيله
     // كمان. الفشل بيقفل: لو قراءة القطع وقعت، الصفوف اللي بتشاور على قطعة
     // بتتحسب «مستنية» مش «جاهزة».
     let passageTexts: Map<string, string> | null = null;
-    const passageIds = (data as unknown as { passage_id?: string | null }[]).map((row) => row.passage_id ?? null);
+    const passageIds = rows.map((row) => row.passage_id ?? null);
     if (passageIds.some(Boolean)) {
       try {
         passageTexts = await passageTextsFor(admin, passageIds);
@@ -175,7 +211,7 @@ async function computePrintableCountsBySubject(
         passageTexts = null;
       }
     }
-    for (const row of data as unknown as (BankQuestion & { subject: string | null; language: string | null; correct_index?: number | null; passage_id?: string | null; source_book?: string | null })[]) {
+    for (const row of rows) {
       if (!row.subject) continue;
       // إعادة فحص بوابة المصدر على الصف نفسه: شرط القاعدة ترشيح، والحكم
       // الأخير هنا — صف مصدره مش مسموح للطالب ده مايتعدّش لا جاهز ولا مستني.
@@ -205,11 +241,10 @@ async function computePrintableCountsBySubject(
       bump(row.subject, language, "waiting");
       if ((verdict.reason ?? "").startsWith("الاختيار رقم")) bump(row.subject, language, "waitingSymbols");
     }
-    if (data.length < pageSize) break;
-  }
+    return rows;
+  });
   return counts;
 }
-
 
 /**
  * اللغة اللي صفوف المادة المفروض تكون بيها.
@@ -241,22 +276,19 @@ export async function subjectsForTrack(
   trackId: string | null,
   bookGateOpen = false
 ): Promise<TrackSubject[]> {
-  const admin = createAdminClient();
-  const counts = await printableCountsBySubject(bookGateOpen);
   if (!trackId) return [];
-
-  const { data: links } = await admin
-    .from("subject_grades")
-    .select("subject_id")
-    .eq("track_id", trackId);
-  const allowed = new Set((links ?? []).map((row) => (row as { subject_id: string }).subject_id));
+  // الروابط والمواد من كاش الخيارات المرجعية (ساعة) بالتوازي مع العدّادات
+  // (كاش ٣٠ دقيقة): مفيش استعلام حي في الطلب العادي.
+  const [counts, options] = await Promise.all([
+    printableCountsBySubject(bookGateOpen),
+    signupOptions(),
+  ]);
+  const allowed = new Set(
+    options.subject_grades
+      .filter((row) => row.track_id === trackId)
+      .map((row) => row.subject_id)
+  );
   if (allowed.size === 0) return [];
-
-  const { data: subjects } = await admin
-    .from("subjects")
-    .select("id, name, language")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
 
   const sum = (subjectName: string, language: string | null): SubjectCount => {
     const own = counts.get(`${subjectName}\u0000${language ?? ""}`) ?? { printable: 0, waiting: 0, waitingSymbols: 0 };
@@ -270,7 +302,7 @@ export async function subjectsForTrack(
     };
   };
 
-  return ((subjects ?? []) as { id: string; name: string; language: string | null }[])
+  return options.subjects
     .filter((subject) => allowed.has(subject.id))
     .map((subject) => {
       const count = sum(subject.name, contentLanguageOf(subject.name));
@@ -290,27 +322,32 @@ export async function subjectsForTrack(
 }
 
 /** مسار الطالب الحالي، أو null لو لسه مختارش. */
-export async function studentTrackFor(userId: string): Promise<StudentTrackContext> {
+export async function studentTrackFor(
+  userId: string,
+  callerEmail?: string | null
+): Promise<StudentTrackContext> {
   const profile = await profileOf(userId);
   if (!profile.track_id) {
     return { trackId: null, trackName: null, gradeId: profile.grade_id, subjects: [] };
   }
   const admin = createAdminClient();
-  const { data: track } = await admin
-    .from("education_tracks")
-    .select("name")
-    .eq("id", profile.track_id)
-    .maybeSingle<{ name: string }>();
   // نفس حساب الكويز بالحرف: البوابة على إيميل صاحب الحساب، والفشل بيقفل.
-  const callerEmail = await admin.auth.admin
-    .getUserById(userId)
-    .then((result) => result.data.user?.email ?? null)
-    .catch(() => null);
+  // الإيميل بييجي من الجلسة لو متاح بدل استدعاء Auth Admin إضافي.
+  const [options, email] = await Promise.all([
+    signupOptions().catch(() => null),
+    callerEmail !== undefined
+      ? Promise.resolve(callerEmail)
+      : admin.auth.admin
+          .getUserById(userId)
+          .then((result) => result.data.user?.email ?? null)
+          .catch(() => null),
+  ]);
   return {
     trackId: profile.track_id,
-    trackName: track?.name ?? null,
+    trackName:
+      options?.tracks.find((track) => track.id === profile.track_id)?.name ?? null,
     gradeId: profile.grade_id,
-    subjects: await subjectsForTrack(profile.track_id, canReadBooks(callerEmail)),
+    subjects: await subjectsForTrack(profile.track_id, canReadBooks(email)),
   };
 }
 

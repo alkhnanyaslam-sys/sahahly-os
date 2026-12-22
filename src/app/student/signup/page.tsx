@@ -125,24 +125,43 @@ export default function StudentSignupPage() {
   const [verifyToken, setVerifyToken] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
+  // الخيارات بتتحمل في الخلفية من أول ما الصفحة تفتح، والخطوات الأولى
+  // (العمر/اللغة) مش محتاجاها أصلًا: الفورم بيظهر فورًا بدل شاشة
+  // «بيتحمّل» مسدودة. إعادة محاولة تلقائية مرتين بمهلة ٦ ثوانٍ للمحاولة.
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      try {
-        const response = await fetch("/api/student/options");
-        if (!response.ok) throw new Error("failed");
-        const data = (await response.json()) as Options;
-        if (!cancelled) setOptions(data);
-      } catch {
-        if (!cancelled) setOptionsError("مقدرناش نحمّل الخيارات. حدّث الصفحة.");
-      } finally {
-        if (!cancelled) setLoadingOptions(false);
+      setLoadingOptions(true);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const response = await fetch("/api/student/options", {
+            signal: AbortSignal.timeout(6000),
+          });
+          if (!response.ok) throw new Error("failed");
+          const data = (await response.json()) as Options;
+          if (!cancelled) {
+            setOptions(data);
+            setOptionsError(null);
+            setLoadingOptions(false);
+          }
+          return;
+        } catch {
+          if (attempt < 2) {
+            await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+            if (cancelled) return;
+          }
+        }
+      }
+      if (!cancelled) {
+        setOptionsError("مقدرناش نحمّل الخيارات. الخادم مشغول دلوقتي.");
+        setLoadingOptions(false);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [optionsAttempt]);
 
   // مواد الطالب = مواد صفه (وشعبته) من subject_grades، ومفلترة بلغة الدراسة.
   // لو الصف مش متحدد (طالب برّه مصر) بترجع مواد اللغة كلها زي الأول.
@@ -196,6 +215,8 @@ export default function StudentSignupPage() {
       if (!Number.isInteger(n) || n < 5 || n > 80) return "اكتب سنك بين 5 و80.";
     }
     if (step === 1 && !language) return "اختار لغة الدراسة.";
+    if (step === 2 && loadingOptions) return "الخيارات لسه بتتحمّل، ثانية واحدة.";
+    if (step === 2 && optionsError) return "الخيارات ما اتحمّلتش. اضغط إعادة المحاولة.";
     if (step === 2) {
       if (showEducation) {
         if (!stageId) return "اختار المرحلة الدراسية.";
@@ -339,15 +360,24 @@ export default function StudentSignupPage() {
             next="/student"
             buttonClassName="btn-student"
           />
-        ) : loadingOptions ? (
+        ) : step >= 2 && loadingOptions ? (
           <div className="flex items-center justify-center gap-2 py-16 text-ink-muted">
             <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-            بيتحمّل...
+            بيتحمّل الخيارات...
           </div>
-        ) : optionsError ? (
-          <p role="alert" className="py-10 text-center text-sm text-danger-700">
-            {optionsError}
-          </p>
+        ) : step >= 2 && optionsError ? (
+          <div className="py-10 text-center">
+            <p role="alert" className="text-sm text-danger-700">
+              {optionsError}
+            </p>
+            <button
+              type="button"
+              onClick={() => setOptionsAttempt((value) => value + 1)}
+              className="btn-student mt-4 px-6 py-2.5"
+            >
+              إعادة المحاولة
+            </button>
+          </div>
         ) : (
           <>
             <div className="mb-5">

@@ -2,6 +2,9 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
 import { shuffle } from "@/lib/shuffle";
+import { unstable_cache } from "next/cache";
+import { createAdminClient } from "@/lib/supabase/server";
+import { parallelPages } from "@/lib/perf-cache";
 
 /**
  * بنك الأسئلة الجاهزة.
@@ -110,7 +113,7 @@ export async function drawQuestions(
   if (input.stage) query = query.eq("stage", input.stage);
   if (input.year) query = query.eq("year", input.year);
 
-  const { data, error } = await query.limit(400);
+  const { data, error } = await query.limit(400).abortSignal(AbortSignal.timeout(10000));
   if (error || !data) return [];
 
   // المفتاح المشتق بيتحوّل لمفتاح الجولة، عشان التصحيح يمشي على مسار واحد.
@@ -129,30 +132,49 @@ export async function drawQuestions(
 }
 
 /** المواد اللي فيها أسئلة فعلًا، للاختيار في الشاشة. */
-export async function bankSubjects(admin: SupabaseClient): Promise<{ subject: string; count: number }[]> {
+async function loadBankSubjects(): Promise<{ subject: string; count: number }[]> {
+  const admin = createAdminClient();
   // نفس بوابة الجولة: عدد الأسئلة المعروض هو اللي فعلاً بينفع يتصحح عليه،
   // مش كل اللي في البنك. الأسئلة بلا مفتاح مكانها وضع الإجابة المكتوبة.
   // صفحات `.range()`: سقف PostgREST ألف صف في الرد، و`.limit(2000)` كانت
   // بتعدّ أول ألف صف من كل المواد فأعداد شاشة الجولة مقتطعة.
-  const data: { subject: string }[] = [];
-  for (let from = 0; ; from += 1000) {
-    const page = await admin
-    .from("question_bank")
-    .select("subject")
-    .or("correct_index.not.is.null,derived_agrees.is.true")
-    .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
-    .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
-    .eq("figure_quarantined", false)
-    // حالة الصف: الفاضي معناه «مسموح»، زي isPrintable بالحرف. و`.neq` هنا
-    // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
-    .or("row_state.is.null,row_state.eq.ready")
-    .eq("format", "mcq")
-    .order("id", { ascending: true })
-    .range(from, from + 999);
-    if (page.error || !page.data || page.data.length === 0) break;
-    data.push(...(page.data as { subject: string }[]));
-    if (page.data.length < 1000) break;
+  // إصلاح أداء: المسح ده كان متسلسل ومن غير كاش في كل فتح لصفحة الجولة؛
+  // دلوقتي صفحات متوازية والنتيجة في Data Cache ٣٠ دقيقة.
+  const buildQuery = (select: string, head = false) =>
+    admin
+      .from("question_bank")
+      .select(select, head ? { count: "exact", head: true } : undefined)
+      .or("correct_index.not.is.null,derived_agrees.is.true")
+      .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
+      .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
+      .eq("figure_quarantined", false)
+      // حالة الصف: الفاضي معناه «مسموح»، زي isPrintable بالحرف. و`.neq` هنا
+      // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
+      .or("row_state.is.null,row_state.eq.ready")
+      .eq("format", "mcq");
+
+  const { count: total, error: countError } = await buildQuery("id", true).abortSignal(
+    AbortSignal.timeout(15000)
+  );
+  if (countError || typeof total !== "number") {
+    throw new Error("bank subjects: count query failed", {
+      cause: countError ?? undefined,
+    });
   }
+  const totalPages = Math.max(1, Math.ceil(total / 1000));
+  const data = await parallelPages<{ subject: string }>(totalPages, 6, async (pageIndex) => {
+    const from = pageIndex * 1000;
+    const page = await buildQuery("subject")
+      .order("id", { ascending: true })
+      .range(from, from + 999)
+      .abortSignal(AbortSignal.timeout(20000));
+    if (page.error || !page.data) {
+      throw new Error("bank subjects: page query failed", {
+        cause: page.error ?? undefined,
+      });
+    }
+    return page.data as { subject: string }[];
+  });
   const counts = new Map<string, number>();
   for (const row of data) {
     counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);
@@ -160,4 +182,16 @@ export async function bankSubjects(admin: SupabaseClient): Promise<{ subject: st
   return [...counts.entries()]
     .map(([subject, count]) => ({ subject, count }))
     .sort((a, b) => b.count - a.count);
+}
+
+const cachedBankSubjects = unstable_cache(loadBankSubjects, ["bank-subjects-v1"], {
+  revalidate: 1800,
+  tags: ["bank-subjects"],
+});
+
+export async function bankSubjects(
+  _admin?: SupabaseClient
+): Promise<{ subject: string; count: number }[]> {
+  void _admin;
+  return cachedBankSubjects();
 }

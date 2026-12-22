@@ -8,7 +8,7 @@ import { siteConfig } from "@/config/site";
 // الصفحة التسويقية مش محتاجة توليد لحظي لكل زائر: ISR كل ٦٠ ثانية بيخلي
 // عدد الأسئلة وحالة الباقات محدّثة بحد أقصى دقيقة، والصفحة بتتخدم من
 // الكاش على طول بدل استعلامين لقاعدة البيانات في كل طلب.
-export const revalidate = 60;
+export const revalidate = 600;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -36,11 +36,11 @@ export default async function HomePage() {
   const withTimeout = <T,>(p: Promise<T>, fallback: T): Promise<T> =>
     Promise.race([
       p.catch(() => fallback),
-      new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 8000)),
+      new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 5000)),
     ]);
   const [state, questionCount] = await Promise.all([
     withTimeout(packagesState(), {}),
-    withTimeout(publishedQuestionCount(), 15073),
+    withTimeout(publishedQuestionCount(), 120318),
   ]);
   const disabled = [
     ...(Object.entries(state?.teacher ?? {})

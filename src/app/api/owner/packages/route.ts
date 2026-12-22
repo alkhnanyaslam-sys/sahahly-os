@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
-import { PACKAGE_IDS, packagesState, type PackageKind } from "@/lib/packages";
+import { revalidateTag } from "next/cache";
+import { PACKAGE_IDS, packagesStateFresh, type PackageKind } from "@/lib/packages";
 
 export const runtime = "nodejs";
 
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
   const { kind, id, enabled } = parsed.data as { kind: PackageKind; id: string; enabled: boolean };
   if (!PACKAGE_IDS[kind].includes(id)) return fail("الباقة مش معروفة.", 400);
 
-  const current = await packagesState();
+  const current = await packagesStateFresh();
   const next = { ...current, [kind]: { ...(current[kind] ?? {}), [id]: enabled } };
 
   const admin = createAdminClient();
@@ -61,6 +62,7 @@ export async function POST(request: NextRequest) {
   const settings = admin.from("platform_settings") as any;
   const { error } = await settings.update({ packages: next }).eq("id", 1);
   if (error) return fail("مقدرناش نحفظ التغيير. جرّب تاني.", 500);
+  revalidateTag("packages-state");
 
   return NextResponse.json({ ok: true, kind, id, enabled, packages: next }, { headers: HEADERS });
 }
@@ -72,7 +74,7 @@ export async function GET() {
   } catch {
     return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
   }
-  const state = await packagesState();
+  const state = await packagesStateFresh();
   const all = (Object.keys(PACKAGE_IDS) as PackageKind[]).map((kind) => ({
     kind,
     packages: PACKAGE_IDS[kind].map((id) => ({ id, enabled: state?.[kind]?.[id] !== false })),

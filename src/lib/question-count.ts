@@ -11,10 +11,10 @@ import { createAdminClient } from "@/lib/supabase/server";
  * timeout) الصفحة ما تقعش — بترجع آخر رقم معروف، ولو مفيش، الرقم الاحتياطي.
  */
 
-const TTL_MS = 60_000;
+const TTL_MS = 600_000;
 
 /** آخر رقم مقيس يدويًا، بيستخدم بس لو أول استعلام فشل. */
-export const QUESTION_COUNT_FALLBACK = 15073;
+export const QUESTION_COUNT_FALLBACK = 120318;
 
 let cache: { count: number; at: number } | null = null;
 
@@ -26,7 +26,7 @@ export async function publishedQuestionCount(): Promise<number> {
     const { count, error } = await admin
       .from("question_bank")
       .select("id", { count: "exact", head: true })
-      .abortSignal(AbortSignal.timeout(8000));
+      .abortSignal(AbortSignal.timeout(4000));
     if (error || typeof count !== "number" || count <= 0) {
       return cache?.count ?? QUESTION_COUNT_FALLBACK;
     }

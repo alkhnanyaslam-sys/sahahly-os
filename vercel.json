@@ -12,5 +12,8 @@
       "path": "/api/cron/ingestion",
       "schedule": "0 4 * * *"
     }
+  ],
+  "regions": [
+    "dub1"
   ]
 }

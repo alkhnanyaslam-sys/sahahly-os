@@ -10,6 +10,7 @@ import {
 } from "@/lib/source-books";
 import { PRINTABLE_ANSWER_STATUSES, contentLanguageOf } from "@/lib/student-track";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
+import { parallelPages, swrCache } from "@/lib/perf-cache";
 
 export const runtime = "nodejs";
 
@@ -77,54 +78,60 @@ function quizShaped(row: Row): boolean {
   );
 }
 
-async function bankRows(subject: string): Promise<Row[]> {
+async function loadBankRows(subject: string, gateOpen: boolean): Promise<Row[]> {
   const admin = createAdminClient();
-  const gateOpen = canReadBooks(await callerEmail());
   const gate = await studentSourceGate(admin);
   const hidden = gate.hidden;
 
   // PostgREST سقفه 1000 صف في الرد الواحد مهما كان الـlimit: `.limit(4000)`
   // كانت بترجع أول 1000 بس، ففيزياء (2,097 في العدّاد) ظهرت 961 في البنك.
-  // الحل نفس نمط عدّاد المواد في student-track: صفحات `.range()` متتالية
-  // بترتيب ثابت لحد ما صفحة ترجع ناقصة. الاستعلام بيتبني من الأول كل صفحة
-  // لأن باني Supabase بيتنفذ مرة واحدة.
-  const buildQuery = () => {
+  // الصفحات بترتيب ثابت، ومتوازية بحد ٦ بعد عدّ خفيف (إصلاح أداء: كانت
+  // متسلسلة وبتعيد جلب المادة كلها بنصوصها في كل طلب من غير كاش).
+  const buildQuery = (select: string, head = false) => {
     let query = admin
-    .from("question_bank")
-    .select(
-      "id, subject, topic, language, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book"
-    )
-    .eq("subject", subject)
-    .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
-    .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
-    .or("model_answer.not.is.null,parts.not.is.null")
-    .eq("figure_quarantined", false)
-    .not("key_multi", "is", true)
-    .or("preferred.is.null,preferred.eq.true")
-    .or(
-      hidden.length > 0
-        ? `source_book.is.null,source_book.not.in.${inList(hidden)}`
-        : "source_book.not.is.null,source_book.is.null"
-    );
+      .from("question_bank")
+      .select(select, head ? { count: "exact", head: true } : undefined)
+      .eq("subject", subject)
+      .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
+      .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
+      .or("model_answer.not.is.null,parts.not.is.null")
+      .eq("figure_quarantined", false)
+      .not("key_multi", "is", true)
+      .or("preferred.is.null,preferred.eq.true")
+      .or(
+        hidden.length > 0
+          ? `source_book.is.null,source_book.not.in.${inList(hidden)}`
+          : "source_book.not.is.null,source_book.is.null"
+      );
 
-  // نفس بوابة المصدر اللي الكويز بيسألها (lib/source-books): الطالب العادي
-  // يشوف الوزاري الرسمي والأصلي الداخلي والمرخّص الموثّق بس، والتجاري غير
-  // الموثّق محجوب. الافتراضي مقفول، والغياب مش فتح.
+    // نفس بوابة المصدر اللي الكويز بيسألها (lib/source-books): الطالب العادي
+    // يشوف الوزاري الرسمي والأصلي الداخلي والمرخّص الموثّق بس، والتجاري غير
+    // الموثّق محجوب. الافتراضي مقفول، والغياب مش فتح.
     if (!gateOpen) query = query.or(regularStudentSourceFilter(gate));
     return query;
   };
 
-  const PAGE = 1000;
-  const data: Row[] = [];
-  for (let from = 0; ; from += PAGE) {
-    // ترتيب ثابت قبل الصفحات، زي عدّاد البوابة بالحرف — من غيره الصفوف تتكرر.
-    const page = await buildQuery()
-      .order("id", { ascending: true })
-      .range(from, from + PAGE - 1);
-    if (page.error || !page.data) return [];
-    data.push(...(page.data as unknown as Row[]));
-    if (page.data.length < PAGE) break;
+  const { count: total, error: countError } = await buildQuery("id", true).abortSignal(
+    AbortSignal.timeout(15000)
+  );
+  if (countError || typeof total !== "number") {
+    throw new Error("bank rows: count query failed", { cause: countError ?? undefined });
   }
+  const PAGE = 1000;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE));
+  const columns =
+    "id, subject, topic, language, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
+  const data = await parallelPages<Row>(totalPages, 6, async (pageIndex) => {
+    const from = pageIndex * PAGE;
+    const page = await buildQuery(columns)
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1)
+      .abortSignal(AbortSignal.timeout(20000));
+    if (page.error || !page.data) {
+      throw new Error("bank rows: page query failed", { cause: page.error ?? undefined });
+    }
+    return page.data as unknown as Row[];
+  });
   // فلتر اللغة: سكربت البوابة بيشيل أي صف لغته مش لغة المادة (`scripts-gate2.ts`
   // سطر ٢٥)، وبدونه قسم الأحياء بيعرض أسئلة بالإنجليزي. أول صف ظهر في الإنتاج
   // كان «Study the figure…» تحت الأحياء — ده اللي كشف النقص.
@@ -134,6 +141,22 @@ async function bankRows(subject: string): Promise<Row[]> {
     .filter((row) => sourceAllowedForStudent(row.source_book, gate, gateOpen))
     .filter((row) => !row.language || row.language === wanted)
     .filter((row) => quizShaped(row) && isPrintable(row as unknown as BankQuestion, true).ok);
+}
+
+// صفوف المادة بتتخزن ١٠ دقائق في ذاكرة الـinstance (لكل وضع بوابة لوحده)
+// وstale بيتخدم أثناء التحديث: تصفح الفصول والصفحات مايعيدش جلب المادة
+// كلها من قاعدة البيانات في كل ضغطة. الصفوف دي سيرفر بس — الرد بيتصفى
+// قبل ما يطلع (مفيش إجابة في GET).
+const cachedBankRows = swrCache<string, Row[]>(10 * 60 * 1000, async (key) => {
+  const separator = key.lastIndexOf("\u0000");
+  const subject = key.slice(0, separator);
+  const gateOpen = key.slice(separator + 1) === "open";
+  return loadBankRows(subject, gateOpen);
+});
+
+async function bankRows(subject: string): Promise<Row[]> {
+  const gateOpen = canReadBooks(await callerEmail());
+  return cachedBankRows(`${subject}\u0000${gateOpen ? "open" : "closed"}`);
 }
 
 async function callerEmail(): Promise<string | null> {
@@ -239,6 +262,7 @@ export async function POST(request: Request) {
       "id, subject, language, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book, explanation"
     )
     .eq("id", parsed.data.question_id)
+    .abortSignal(AbortSignal.timeout(8000))
     .maybeSingle();
 
   const row = data as unknown as (Row & { explanation: string | null }) | null;

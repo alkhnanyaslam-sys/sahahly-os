@@ -3,15 +3,19 @@
 import Link from "next/link";
 import Image from "next/image";
 import { toArabicDigits } from "@/lib/utils";
-import AppShowcase from "@/components/AppShowcase";
+import dynamic from "next/dynamic";
 import ShotFrame, { type Shot } from "@/components/ShotFrame";
-import LandingFaq from "@/components/LandingFaq";
-import PricingSection from "@/components/PricingSection";
-import Credibility from "@/components/Credibility";
+// أقسام تحت أول شاشة بتتحمل في chunks منفصلة (إصلاح أداء): حزمة اللاندنج
+// الأولى كانت ~٧٠٠KB JS فالـhydration على الموبايل بيأخر استجابة الأزرار.
+// الأسعار والأسئلة الشائعة بتفضل SSR للنص، والباقي client-only.
+const AppShowcase = dynamic(() => import("@/components/AppShowcase"), { ssr: false });
+const LandingFaq = dynamic(() => import("@/components/LandingFaq"));
+const PricingSection = dynamic(() => import("@/components/PricingSection"));
+const Credibility = dynamic(() => import("@/components/Credibility"), { ssr: false });
 import { whatsappHref } from "@/lib/wa-link";
 import { TEACHER_PLANS, STUDENT_PLANS, TEACHER_PLAN_NOTE, STUDENT_PLAN_NOTE } from "@/lib/plans";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import ExplainerVideo from "@/components/ExplainerVideo";
+const ExplainerVideo = dynamic(() => import("@/components/ExplainerVideo"), { ssr: false });
 import {
   ArrowLeft,
   BarChart3,

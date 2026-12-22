@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { unstable_cache } from "next/cache";
+import { createAdminClient } from "@/lib/supabase/server";
 
 /**
  * كتب المصدر اللي اتقفلت من الخدمة.
@@ -197,16 +199,39 @@ export function regularStudentSourceFilter(gate: StudentSourceGate): string {
  * `kind`/الاسم، والمرخّص بالحالة بس بيبقى محجوب لحد ما العمود يوصل —
  * اتجاه القفل، مش الفتح.
  */
-export async function studentSourceGate(admin: SupabaseClient): Promise<StudentSourceGate> {
+async function loadStudentSourceGate(): Promise<StudentSourceGate> {
+  const admin = createAdminClient();
   const first = await admin
     .from("source_books")
-    .select("name, kind, serving, license_status");
+    .select("name, kind, serving, license_status")
+    .abortSignal(AbortSignal.timeout(5000));
   if (!first.error && first.data) {
     return buildStudentSourceGate(first.data as unknown as SourceBookGateRow[]);
   }
-  const retry = await admin.from("source_books").select("name, kind, serving");
+  const retry = await admin
+    .from("source_books")
+    .select("name, kind, serving")
+    .abortSignal(AbortSignal.timeout(5000));
   if (retry.error || !retry.data) {
     throw new SourceBooksGateError(retry.error ?? first.error ?? undefined);
   }
   return buildStudentSourceGate(retry.data as unknown as SourceBookGateRow[]);
+}
+
+// البوابة بتتسأل في كل طلب بنك/كويز/عدّاد، وجدولها صغير ونادر التغيير:
+// Data Cache ٣٠ ثانية بيمنع استعلام حي في كل طلب، وإغلاق كتاب من المالك
+// بيبان في حدود ٣٠ ثانية. الفشل بيرمي ومابيتخزنش (fail-closed زي ما هو).
+const cachedStudentSourceGate = unstable_cache(
+  loadStudentSourceGate,
+  ["student-source-gate-v1"],
+  { revalidate: 30, tags: ["student-source-gate"] }
+);
+
+export async function studentSourceGate(
+  // العميل بيتمرر تاريخيًا من المستدعين؛ القراءة نفسها من عميل إداري داخلي
+  // عشان الكاش يبقى مشترك. التوقيع ثابت عشان المستدعين مايتغيروش.
+  _admin?: SupabaseClient
+): Promise<StudentSourceGate> {
+  void _admin;
+  return cachedStudentSourceGate();
 }
