@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
 import { signFigurePaths, figurePathsOf } from "@/lib/quiz-figures";
 import { getStudentContext } from "@/lib/student-auth";
-import { getAuthContext, getPlatformAdmin } from "@/lib/auth";
+import { adminHasScope, getAuthContext, getPlatformAdmin } from "@/lib/auth";
 import { canReadBooks } from "@/lib/books-gate";
 import { sourceAllowedForStudent, studentSourceGate } from "@/lib/source-books";
 import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
@@ -105,7 +105,14 @@ export default async function FigureViewerPage({
 
   const student = await getStudentContext().catch(() => null);
   const teacher = student ? null : await getAuthContext().catch(() => null);
-  const owner = student || teacher ? null : await getPlatformAdmin().catch(() => null);
+  const platformAdmin = student || teacher ? null : await getPlatformAdmin().catch(() => null);
+  // الطاقم الإداري يحتاج نطاق المحتوى، وبوابة الكتب (BOOKS_GATE) زي ما هي:
+  // أشكال المصادر التجارية للمالك بس مهما كان الدور.
+  const owner =
+    platformAdmin &&
+    (platformAdmin.role === "owner" || adminHasScope(platformAdmin, "content.view"))
+      ? platformAdmin
+      : null;
   if (!student && !teacher && !owner) redirect("/student/login");
   const email = student?.email ?? teacher?.email ?? owner?.email ?? null;
 

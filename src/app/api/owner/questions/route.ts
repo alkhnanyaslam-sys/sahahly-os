@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 /** إضافة سؤال جديد: held للمراجعة افتراضيًا، والنشر باختيار صريح ومصدر موثّق. */
 export async function POST(request: Request) {
-  const denied = await guardOwnerApi(request, { write: true });
+  const denied = await guardOwnerApi(request, { write: true, scope: "content.manage" });
   if (denied) return denied;
 
   let body: Record<string, unknown>;

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
+import { ApiAuthError, requireApiAdminScope, type AdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   BOOK_TYPES,
@@ -30,9 +30,9 @@ function sameOrigin(request: NextRequest): boolean {
   }
 }
 
-async function requireOwner() {
+async function requireOwner(scope: AdminScope) {
   try {
-    await requireApiSuperAdmin();
+    await requireApiAdminScope(scope);
     return null;
   } catch (error) {
     if (error instanceof ApiAuthError) return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
@@ -42,7 +42,7 @@ async function requireOwner() {
 
 /** قايمة الكتب الخارجية للمالك. */
 export async function GET() {
-  const denied = await requireOwner();
+  const denied = await requireOwner("books.view");
   if (denied) return denied;
 
   const admin = createAdminClient();
@@ -77,7 +77,7 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return fail("الطلب ده مش مسموح من هنا.", 403);
-  const denied = await requireOwner();
+  const denied = await requireOwner("books.manage");
   if (denied) return denied;
 
   let form: FormData;

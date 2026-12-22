@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { getPlatformSettings, REGISTRATION_CLOSED_MESSAGE } from "@/lib/platform-settings";
 import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
 import { firstZodError, signupSchema } from "@/lib/validation";
 import { normalizeEgyptPhone } from "@/lib/utils";
@@ -12,7 +13,7 @@ import {
 
 export const runtime = "nodejs";
 
-const TRIAL_DAYS = 7;
+// أيام التجربة وإغلاق التسجيل من إعدادات المنصة (الافتراضي 7 أيام وتسجيل مفتوح).
 
 /**
  * إنشاء حساب مدرس جديد:
@@ -31,6 +32,14 @@ export async function POST(request: Request) {
   const parsed = signupSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
+  }
+
+  const settings = await getPlatformSettings();
+  if (!settings.registrationEnabled) {
+    return Response.json(
+      { error: REGISTRATION_CLOSED_MESSAGE, code: "REGISTRATION_CLOSED" },
+      { status: 403 }
+    );
   }
 
   const { name, subject, phone, email, password } = parsed.data;
@@ -80,7 +89,7 @@ export async function POST(request: Request) {
   }
 
   // نهاية التجربة تُحسب على السيرفر وتُحفظ، لا تُشتق من created_at عند القراءة.
-  const trialEndsAt = new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const trialEndsAt = new Date(Date.now() + settings.trialDays * 24 * 60 * 60 * 1000).toISOString();
 
   const { error: insertError } = await admin.from("teachers").insert({
     id: created.user.id,

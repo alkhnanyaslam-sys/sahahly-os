@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout } from "@/lib/owner-center";
 import { anyTable, statusTone } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -51,7 +51,7 @@ function progressText(progress: unknown): string {
 }
 
 export default async function OwnerJobsPage() {
-  await requireSuperAdmin();
+  await requireAdminScope("jobs.view");
   const admin = createAdminClient();
 
   const [settings, recentJobs, problemFiles, aiLog, bankCache, ministryCache, studentSummaries, teacherSummaries] =

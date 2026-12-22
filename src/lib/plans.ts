@@ -5,6 +5,7 @@
 
 import { STUDENT_TIERS, TEACHER_TIERS, egp } from "@/lib/pricing";
 import { PLAN_LIMITS, STUDENT_LIMITS } from "@/lib/plan-limits";
+import { currencyLabel } from "@/lib/platform-settings-core";
 
 const teacherTier = (id: string) => {
   const tier = TEACHER_TIERS.find((item) => item.id === id);
@@ -33,13 +34,23 @@ export interface Plan {
   cta: { label: string; href: string; external?: boolean };
 }
 
-export const TEACHER_PLAN_NOTE =
-  "لو احتجت أوراق تصحيح إضافية في أي شهر، تقدر تضيف 500 ورقة بـ 100 جنيه فقط.";
+/**
+ * وحدة العملة من إعدادات المنصة (الافتراضي جنيه). الأرقام ثابتة،
+ * والوحدة المعروضة هي اللي بتتغير. التفعيل دايمًا عبر واتساب —
+ * مفيش بوابة دفع على المنصة.
+ */
+export function teacherPlanNote(currency = "EGP"): string {
+  return `لو احتجت أوراق تصحيح إضافية في أي شهر، تقدر تضيف 500 ورقة بـ 100 ${currencyLabel(currency)} فقط. التفعيل عبر واتساب.`;
+}
+
+export const TEACHER_PLAN_NOTE = teacherPlanNote();
 
 export const STUDENT_PLAN_NOTE =
-  "الأسعار شهرية، وبتتفعل من شاشة الاشتراك جوه حساب الطالب أو بالتواصل معانا.";
+  "الأسعار شهرية، والتفعيل عبر واتساب بعد ما تعمل حسابك — مفيش بوابة دفع.";
 
-export const TEACHER_PLANS: Plan[] = [
+export function teacherPlans(currency = "EGP"): Plan[] {
+  const unit = currencyLabel(currency);
+  return [
   {
     id: "starter",
     name: "البداية",
@@ -47,8 +58,8 @@ export const TEACHER_PLANS: Plan[] = [
     pitch: "مناسبة ليك لو بتبدأ تنظم شغلك وتستغنى عن الدفاتر الورقية.",
     price: egp(teacherTier("starter").monthly),
     limits: `${PLAN_LIMITS.starter.maxActiveStudents} طالب نشط · ${PLAN_LIMITS.starter.maxPapersPerMonth} ورقة تصحيح شهريًا`,
-    priceNote: "جنيه / شهريًا",
-    yearly: `أو ${egp(teacherTier("starter").yearly ?? 0)} جنيه سنويًا — شهرين مجانًا`,
+    priceNote: `${unit} / شهريًا`,
+    yearly: `أو ${egp(teacherTier("starter").yearly ?? 0)} ${unit} سنويًا — شهرين مجانًا`,
     features: [
       `حتى ${PLAN_LIMITS.starter.maxActiveStudents} طالب نشط.`,
       "تسجيل الحضور والغياب بالكود.",
@@ -65,8 +76,8 @@ export const TEACHER_PLANS: Plan[] = [
     pitch: "كل أدوات النظام مفتوحة عشان توفر وقتك ووقت فريقك وتتابع مستوى كل طالب بدقة.",
     price: egp(teacherTier("pro").monthly),
     limits: `${PLAN_LIMITS.pro.maxActiveStudents} طالب نشط · ${PLAN_LIMITS.pro.maxPapersPerMonth?.toLocaleString("en-US")} ورقة تصحيح شهريًا`,
-    priceNote: "جنيه / شهريًا",
-    yearly: `أو ${egp(teacherTier("pro").yearly ?? 0)} جنيه سنويًا — شهرين مجانًا`,
+    priceNote: `${unit} / شهريًا`,
+    yearly: `أو ${egp(teacherTier("pro").yearly ?? 0)} ${unit} سنويًا — شهرين مجانًا`,
     popular: true,
     features: [
       `حتى ${PLAN_LIMITS.pro.maxActiveStudents} طالب نشط.`,
@@ -95,9 +106,14 @@ export const TEACHER_PLANS: Plan[] = [
     ],
     cta: { label: "كلّمنا على واتساب", href: "whatsapp-teacher", external: true },
   },
-];
+  ];
+}
 
-export const STUDENT_PLANS: Plan[] = [
+export const TEACHER_PLANS: Plan[] = teacherPlans();
+
+export function studentPlans(currency = "EGP"): Plan[] {
+  const unit = currencyLabel(currency);
+  return [
   {
     id: "free",
     name: "الباقة المجانية",
@@ -119,7 +135,7 @@ export const STUDENT_PLANS: Plan[] = [
     audience: "لمذاكرة منتظمة على مدار الشهر",
     pitch: "لمذاكرة منتظمة على مدار الشهر: تلخيص واختبارات ومراجعة متباعدة لكل المواد.",
     price: egp(studentTier("smart").monthly),
-    priceNote: "جنيه / شهريًا",
+    priceNote: `${unit} / شهريًا`,
     features: [
       `تلخيص حتى ${STUDENT_LIMITS.smart.filesPerMonth} ملفات PDF شهريًا (بحد أقصى ${STUDENT_LIMITS.smart.pdfPagesPerFile} صفحة للملف).`,
       `توليد حتى ${STUDENT_LIMITS.smart.quizzesPerMonth} كويز شهريًا من مذكراتك (${STUDENT_LIMITS.smart.questionsPerQuiz} أسئلة للكويز).`,
@@ -135,7 +151,7 @@ export const STUDENT_PLANS: Plan[] = [
     audience: "الأكثر طلباً",
     pitch: "للمراجعة النهائية قبل الامتحان: ملفات أكبر، كويزات أكتر، وتقارير مستوى أسبوعية.",
     price: egp(studentTier("camp").monthly),
-    priceNote: "جنيه / شهريًا",
+    priceNote: `${unit} / شهريًا`,
     popular: true,
     features: [
       `تلخيص حتى ${STUDENT_LIMITS.camp.filesPerMonth} ملف PDF شهريًا (بحد أقصى ${STUDENT_LIMITS.camp.pdfPagesPerFile} صفحة للملف).`,
@@ -146,4 +162,7 @@ export const STUDENT_PLANS: Plan[] = [
     ],
     cta: { label: "ابدأ بمعسكر التفوق", href: "/student/signup" },
   },
-];
+  ];
+}
+
+export const STUDENT_PLANS: Plan[] = studentPlans();

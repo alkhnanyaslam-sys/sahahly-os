@@ -6,6 +6,7 @@ import {
   OWNER_SESSION_COOKIE,
 } from "@/lib/owner-session";
 import { OWNER_EMAIL } from "@/lib/owner-email";
+import { isAdminRole } from "@/lib/admin-roles";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -125,7 +126,9 @@ async function loginWithPassword(
   email: string,
   password: string
 ) {
-  if (email !== OWNER_EMAIL || !password || password.length > MAX_PASSWORD_LENGTH) {
+  // الدخول للمالك أو لطاقم إداري معيّن منه في platform_admins.
+  // العضوية والدور بيتفحصوا بعد التحقق من كلمة السر، والرد عام دايمًا.
+  if (!email || !password || password.length > MAX_PASSWORD_LENGTH) {
     return jsonError();
   }
 
@@ -164,19 +167,40 @@ async function loginWithPassword(
       await supabase.auth.signInWithPassword({ email, password });
 
     const user = signIn?.user ?? null;
-    const emailMatches = user?.email?.trim().toLowerCase() === OWNER_EMAIL;
-    const membership = user && emailMatches
-      ? await admin
-          .from("platform_admins")
-          .select("user_id")
+    const isOwnerEmail = user?.email?.trim().toLowerCase() === OWNER_EMAIL;
+    // eslint-disable-next-line
+    const membership = user
+      ? await (admin.from("platform_admins") as any)
+          .select("user_id, role, is_active")
           .eq("user_id", user.id)
           .maybeSingle()
       : null;
-    const membershipIsValid = Boolean(
-      membership && !membership.error && membership.data
-    );
+    let membershipIsValid = false;
+    if (membership && !membership.error && membership.data) {
+      const role = (membership.data as { role?: unknown }).role;
+      const isActive =
+        (membership.data as { is_active?: unknown }).is_active === true;
+      membershipIsValid = isOwnerEmail
+        ? true
+        : isActive && isAdminRole(role) && role !== "owner";
+    } else if (
+      membership?.error &&
+      (membership.error.code === "42703" ||
+        membership.error.code === "PGRST204" ||
+        /role|is_active/i.test(membership.error.message ?? ""))
+    ) {
+      // ترحيل الأدوار لسه ما اتطبقش: المالك بس، زي قبل كده بالضبط.
+      if (isOwnerEmail && user) {
+        const legacy = await admin
+          .from("platform_admins")
+          .select("user_id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        membershipIsValid = Boolean(!legacy.error && legacy.data);
+      }
+    }
 
-    if (signInError || !user || !emailMatches || !membershipIsValid) {
+    if (signInError || !user || !user.email_confirmed_at || !membershipIsValid) {
       await supabase.auth.signOut();
       if (attemptId) await completeLoginAttempt(admin, attemptId, "failure");
       attemptId = null;
@@ -200,7 +224,9 @@ async function loginWithPassword(
       owner_idle_timeout_seconds?: number;
     } | null;
 
-    if (sessionPolicy?.require_owner_mfa) {
+    // علم MFA خاص بالمالك بالاسم: بيقفل دخول المالك بس لحد ما خطوة
+    // التحقق الإضافية تتنفذ، ومش بيقفل الطاقم الإداري.
+    if (isOwnerEmail && sessionPolicy?.require_owner_mfa) {
       await supabase.auth.signOut();
       if (attemptId) await completeLoginAttempt(admin, attemptId, "failure");
       attemptId = null;

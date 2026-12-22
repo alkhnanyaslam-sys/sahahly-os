@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /** تصدير النتائج المكتملة CSV بنفس فلاتر صفحة النتائج (حد أقصى 1000 صف لكل نوع). */
 export async function GET(request: Request) {
-  const denied = await guardOwnerApi(request);
+  const denied = await guardOwnerApi(request, "results.view");
   if (denied) return denied;
 
   const url = new URL(request.url);

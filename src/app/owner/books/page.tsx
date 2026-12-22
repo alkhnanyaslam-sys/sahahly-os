@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import { bankTable, loadSourceBooks, tableOf } from "@/lib/owner-questions-server";
 import { isDocumentedAllowedSourceBook } from "@/lib/source-books";
@@ -70,7 +70,7 @@ export default async function OwnerBooksPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireSuperAdmin();
+  await requireAdminScope("books.view");
   const params = await searchParams;
   const rawTab = typeof params.tab === "string" ? params.tab : "";
   const tab: Tab = rawTab === "sources" || rawTab === "library" ? rawTab : "external";

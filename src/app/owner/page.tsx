@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bell, FileUp, ListChecks, Plus, Users } from "lucide-react";
-import { requireSuperAdmin } from "@/lib/auth";
+import { adminHasScope, requireAdminScope, type AdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { deltaPercent, ownerTimeout } from "@/lib/owner-center";
 import { EmptyState, PageHead, Stat, Tone } from "@/components/owner/ui";
@@ -58,7 +58,7 @@ export default async function OwnerDashboardPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireSuperAdmin();
+  const actor = await requireAdminScope("dashboard.view");
   const params = await searchParams;
   const range = ownerRange(params);
   const admin = createAdminClient();
@@ -176,16 +176,23 @@ export default async function OwnerDashboardPage({
     period === null || prev === null ? undefined : deltaPercent(period, prev);
   const value = (count: number | null) => (count === null ? "—" : count);
 
-  const quickActions = [
-    { href: "/owner/questions/new", label: "إضافة سؤال", icon: Plus },
-    { href: "/owner/ingestion", label: "استيراد أسئلة", icon: FileUp },
-    { href: "/owner/users", label: "المستخدمون", icon: Users },
-    { href: "/owner/notifications", label: "إرسال إشعار", icon: Bell },
-    { href: "/owner/quality", label: "مراجعة الجودة", icon: ListChecks },
-  ];
+  const quickActions = (
+    [
+      { href: "/owner/questions/new", label: "إضافة سؤال", icon: Plus, scope: "content.manage" },
+      { href: "/owner/ingestion", label: "استيراد أسئلة", icon: FileUp, scope: "ingestion.manage" },
+      { href: "/owner/users", label: "المستخدمون", icon: Users, scope: "users.view" },
+      { href: "/owner/notifications", label: "إرسال إشعار", icon: Bell, scope: "notifications.manage" },
+      { href: "/owner/quality", label: "مراجعة الجودة", icon: ListChecks, scope: "content.review" },
+    ] as { href: string; label: string; icon: typeof Plus; scope: AdminScope }[]
+  ).filter((action) => adminHasScope(actor, action.scope));
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      {params.denied ? (
+        <div className="alert alert-warning" role="alert">
+          الصفحة اللي طلبتها مش ضمن صلاحيات دورك الإداري، فحوّلناك للنظرة العامة.
+        </div>
+      ) : null}
       <PageHead
         title="نظرة عامة"
         description={`مؤشرات المنصة الحقيقية — الإجمالي، وما أُضيف في الفترة (${range.label})، والمقارنة بالفترة السابقة.`}

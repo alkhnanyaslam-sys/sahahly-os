@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /** تصدير سجل النشاط CSV بنفس فلاتر الصفحة (حد أقصى 5000 صف). */
 export async function GET(request: Request) {
-  const denied = await guardOwnerApi(request);
+  const denied = await guardOwnerApi(request, "audit.view");
   if (denied) return denied;
 
   const params = Object.fromEntries(new URL(request.url).searchParams.entries());

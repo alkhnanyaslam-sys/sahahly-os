@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
 import { EmptyState, PageHead, Stat, Tone } from "@/components/owner/ui";
@@ -75,7 +75,7 @@ const PRIORITY_LABELS: Record<string, string> = {
 };
 
 export default async function OwnerNotificationsPage() {
-  await requireSuperAdmin();
+  await requireAdminScope("notifications.manage");
   const admin = createAdminClient();
   const nowIso = new Date().toISOString();
 

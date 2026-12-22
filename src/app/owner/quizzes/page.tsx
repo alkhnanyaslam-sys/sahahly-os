@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireSuperAdmin } from "@/lib/auth";
+import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import {
   ASSESSMENT_TYPE_LABELS,
@@ -556,7 +556,7 @@ export default async function OwnerQuizzesPage({
 }: {
   searchParams: Promise<Params>;
 }) {
-  await requireSuperAdmin();
+  await requireAdminScope("quizzes.view");
   const params = await searchParams;
   const tab = TABS.some((item) => item.key === params.tab) ? (params.tab as string) : "sessions";
 

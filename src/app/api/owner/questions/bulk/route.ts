@@ -21,7 +21,7 @@ const MAX_IDS = 100;
  * وبحالة نشر يختارها المالك صراحة — المصدر التجاري غير الموثّق لا يُفتح هنا.
  */
 export async function POST(request: Request) {
-  const denied = await guardOwnerApi(request, { write: true });
+  const denied = await guardOwnerApi(request, { write: true, scope: "content.review" });
   if (denied) return denied;
 
   let body: { ids?: unknown; action?: unknown; reason?: unknown; targetStatus?: unknown };
