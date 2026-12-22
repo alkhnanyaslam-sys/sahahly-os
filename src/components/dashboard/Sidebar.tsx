@@ -96,6 +96,13 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     section: "الحساب",
   },
   {
+    href: "/dashboard/growth",
+    label: "نمو طلابي والعمولات",
+    icon: QrCode,
+    permission: "billing.manage",
+    section: "الحساب",
+  },
+  {
     href: "/dashboard/settings",
     label: "الإعدادات",
     icon: Settings,
