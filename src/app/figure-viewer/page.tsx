@@ -4,8 +4,8 @@ import { signFigurePaths, figurePathsOf } from "@/lib/quiz-figures";
 import { getStudentContext } from "@/lib/student-auth";
 import { getAuthContext, getPlatformAdmin } from "@/lib/auth";
 import { canReadBooks } from "@/lib/books-gate";
-import { hiddenSourceBooks } from "@/lib/source-books";
-import { MINISTRY_SOURCE_BOOK, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { sourceAllowedForStudent, studentSourceGate } from "@/lib/source-books";
+import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 
 export const runtime = "nodejs";
@@ -30,8 +30,9 @@ export const dynamic = "force-dynamic";
  *   1. جلسة موثّقة: طالب، أو مدرس/مساعد، أو مالك المنصة.
  *   2. صف حقيقي في `question_bank` بيحمل المسار ده في `figures` وبيعدّي
  *      نفس حكم البوابة (`isPrintable` + حالة إجابة قابلة للخدمة).
- *   3. بوابة الكتب: كتاب مقفول `serving=false` بره للكل، وكتاب تجاري بره
- *      للي بوابة الكتب مقفولة عليه (نفس قاعدة بنك الطالب بالحرف).
+ *   3. بوابة المصدر: كتاب مقفول `serving=false` بره للكل، والطالب العادي
+ *      يشوف شكل الوزاري الرسمي والأصلي الداخلي والمرخّص الموثّق بس —
+ *      التجاري غير الموثّق بره (نفس قاعدة بنك الطالب بالحرف، lib/source-books).
  */
 
 function safePath(value: string | undefined): string {
@@ -67,9 +68,9 @@ interface FigureRow {
 /** هل فيه صف ظاهر لصاحب الجلسة دي بيملك الشكل ده فعلًا؟ أي خطأ = لا. */
 async function figureServable(path: string, email: string | null): Promise<boolean> {
   const admin = createAdminClient();
-  let hidden: string[];
+  let gate;
   try {
-    hidden = await hiddenSourceBooks(admin);
+    gate = await studentSourceGate(admin);
   } catch {
     return false;
   }
@@ -89,8 +90,7 @@ async function figureServable(path: string, email: string | null): Promise<boole
   return (data as unknown as FigureRow[]).some((row) => {
     // الاحتواء في jsonb ممكن يطابق كائن أكبر؛ المسار لازم يكون مذكور بالحرف.
     if (!figurePathsOf(row.figures).includes(path)) return false;
-    if (row.source_book !== null && hidden.includes(row.source_book)) return false;
-    if (!gateOpen && !(row.source_book ?? "").startsWith(MINISTRY_SOURCE_BOOK)) return false;
+    if (!sourceAllowedForStudent(row.source_book, gate, gateOpen)) return false;
     return isPrintable(row as unknown as BankQuestion, true).ok;
   });
 }

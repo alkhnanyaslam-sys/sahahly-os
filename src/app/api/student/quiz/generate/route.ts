@@ -2,7 +2,13 @@ import { firstZodError } from "@/lib/validation";
 import { allowRequest } from "@/lib/rate-limit";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { hiddenSourceBooks, inList } from "@/lib/source-books";
+import {
+  inList,
+  regularStudentSourceFilter,
+  sourceAllowedForStudent,
+  studentSourceGate,
+  type StudentSourceGate,
+} from "@/lib/source-books";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { generateQuizQuestions, QUESTION_FORMATS, type QuestionFormat } from "@/lib/gemini";
 import { verifyQuizQuestions } from "@/lib/quiz-verify";
@@ -16,7 +22,7 @@ import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { harvestQuestions } from "@/lib/question-bank";
 import { styleGuideForStudent } from "@/lib/external-books";
-import { subjectAllowedForStudent, PRINTABLE_ANSWER_STATUSES, MINISTRY_SOURCE_BOOK } from "@/lib/student-track";
+import { subjectAllowedForStudent, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
 import { canReadBooks } from "@/lib/books-gate";
 import { passageTextsFor, passageFor } from "@/lib/passages";
 import { figurePathsOf } from "@/lib/quiz-figures";
@@ -190,9 +196,9 @@ export async function POST(request: Request) {
 
     // بوابة الكتب fail-closed: فشل قراءة الكتب المقفولة بيوقف التوليد بدل
     // ما يفتح البوابة على كتاب مقفول (انظر lib/source-books).
-    let hiddenBooks: string[];
+    let sourceGate: StudentSourceGate;
     try {
-      hiddenBooks = await hiddenSourceBooks(admin);
+      sourceGate = await studentSourceGate(admin);
     } catch {
       return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 503 });
     }
@@ -214,13 +220,14 @@ export async function POST(request: Request) {
       .not("key_multi", "is", true)
       // التكرار: الكويز بياخد النسخة المفضّلة بس، والنسخة التانية تفضل في السجل.
       .or("preferred.is.null,preferred.eq.true")
-      .or(hiddenBooks.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hiddenBooks)}` : "source_book.not.is.null,source_book.is.null")
+      .or(sourceGate.hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(sourceGate.hidden)}` : "source_book.not.is.null,source_book.is.null")
       // لغة المادة هي اللي بتحكم، مش العربي دايمًا: ورقة إنجليزي بتتجمّع من
       // صفوف إنجليزي، ولو فلترنا عربي على كل مادة بيبقى الإنجليزي صفر.
       .or(subjectLanguage ? `language.is.null,language.eq.${subjectLanguage}` : "language.not.is.null,language.is.null");
-    // بوابة الكتب: اللي مش مسموح له يشوف كتب تجارية بياخد صفوف الوزارة بس.
+    // بوابة المصدر (lib/source-books): الطالب العادي بياخد الوزاري الرسمي
+    // والأصلي الداخلي والمرخّص الموثّق بس — التجاري غير الموثّق بره البركة.
     if (!bookGateOpen) {
-      poolQuery = poolQuery.like("source_book", `${MINISTRY_SOURCE_BOOK}%`);
+      poolQuery = poolQuery.or(regularStudentSourceFilter(sourceGate));
     }
     const pool = await poolQuery.limit(400);
     if (pool.error) {
@@ -235,6 +242,8 @@ export async function POST(request: Request) {
     // عنده اختيارات على مستوي الأب كان هيتسرب. السبعة الحالية خارجة فعلاً،
     // والقاعدة دي بتسند الخروج على قاعدة مش على شكل بيانات الصدفة.
     const printable = ((pool.data ?? []) as unknown as (BankQuestion & { id: string; correct_index: number | null; marks: number | null; passage_id?: string | null; source_book?: string | null })[])
+      // إعادة فحص بوابة المصدر على الصف نفسه، زي عدّاد المواد وبنك الطالب.
+      .filter((row) => sourceAllowedForStudent(row.source_book ?? null, sourceGate, bookGateOpen))
       .filter((row) => Array.isArray(row.options) && row.options.length >= 2 && typeof row.correct_index === "number")
       .filter((row) => !(Array.isArray((row as unknown as { parts?: unknown[] }).parts)
         && ((row as unknown as { parts: unknown[] }).parts.length > 0)))

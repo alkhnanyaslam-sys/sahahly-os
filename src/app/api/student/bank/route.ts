@@ -2,12 +2,13 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getStudentContext } from "@/lib/student-auth";
 import { canReadBooks } from "@/lib/books-gate";
-import { hiddenSourceBooks, inList } from "@/lib/source-books";
 import {
-  MINISTRY_SOURCE_BOOK,
-  PRINTABLE_ANSWER_STATUSES,
-  contentLanguageOf,
-} from "@/lib/student-track";
+  inList,
+  regularStudentSourceFilter,
+  sourceAllowedForStudent,
+  studentSourceGate,
+} from "@/lib/source-books";
+import { PRINTABLE_ANSWER_STATUSES, contentLanguageOf } from "@/lib/student-track";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 
 export const runtime = "nodejs";
@@ -78,7 +79,8 @@ function quizShaped(row: Row): boolean {
 async function bankRows(subject: string): Promise<Row[]> {
   const admin = createAdminClient();
   const gateOpen = canReadBooks(await callerEmail());
-  const hidden = await hiddenSourceBooks(admin);
+  const gate = await studentSourceGate(admin);
+  const hidden = gate.hidden;
 
   let query = admin
     .from("question_bank")
@@ -98,8 +100,10 @@ async function bankRows(subject: string): Promise<Row[]> {
         : "source_book.not.is.null,source_book.is.null"
     );
 
-  // نفس بوابة الكتب اللي الكويز بيسألها: الافتراضي مقفول، والغياب مش فتح.
-  if (!gateOpen) query = query.like("source_book", `${MINISTRY_SOURCE_BOOK}%`);
+  // نفس بوابة المصدر اللي الكويز بيسألها (lib/source-books): الطالب العادي
+  // يشوف الوزاري الرسمي والأصلي الداخلي والمرخّص الموثّق بس، والتجاري غير
+  // الموثّق محجوب. الافتراضي مقفول، والغياب مش فتح.
+  if (!gateOpen) query = query.or(regularStudentSourceFilter(gate));
 
   // ترتيب ثابت قبل الصفحات، زي عدّاد البوابة بالحرف — من غيره الصفوف تتكرر.
   const { data, error } = await query.order("id", { ascending: true }).limit(4000);
@@ -109,6 +113,8 @@ async function bankRows(subject: string): Promise<Row[]> {
   // كان «Study the figure…» تحت الأحياء — ده اللي كشف النقص.
   const wanted = contentLanguageOf(subject);
   return (data as unknown as Row[])
+    // إعادة فحص بوابة المصدر على الصف نفسه، زي عدّاد المواد بالحرف.
+    .filter((row) => sourceAllowedForStudent(row.source_book, gate, gateOpen))
     .filter((row) => !row.language || row.language === wanted)
     .filter((row) => quizShaped(row) && isPrintable(row as unknown as BankQuestion, true).ok);
 }
@@ -208,18 +214,16 @@ export async function POST(request: Request) {
   // بيعدي على أي صف قابل للطباعة حتى لو كتابه مقفول serving أو تجاري
   // والبوابة مقفولة على الطالب — يعني معرّف سؤال واحد كان بيكشف إجابته
   // وشرحه بره البوابة. الفشل هنا بيقفل (503) مش بيفتح.
-  let hidden: string[];
+  let gate;
   try {
-    hidden = await hiddenSourceBooks(admin);
+    gate = await studentSourceGate(admin);
   } catch {
     return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 503 });
   }
   const gateOpen = canReadBooks(await callerEmail());
-  const sourceBook = row.source_book ?? null;
-  if (
-    (sourceBook !== null && hidden.includes(sourceBook)) ||
-    (!gateOpen && !(sourceBook ?? "").startsWith(MINISTRY_SOURCE_BOOK))
-  ) {
+  // نفس حكم القائمة بالحرف: داخلي/وزاري/مرخّص موثّق يعدّي للطالب العادي،
+  // وتجاري غير موثّق أو كتاب مقفول serving أو بلا مصدر مايتكشفش.
+  if (!sourceAllowedForStudent(row.source_book ?? null, gate, gateOpen)) {
     return Response.json({ error: "السؤال ده مش متاح." }, { status: 404 });
   }
 
