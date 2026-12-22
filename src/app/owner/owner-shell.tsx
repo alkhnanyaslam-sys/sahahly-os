@@ -70,6 +70,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/owner/quality", label: "الجودة", icon: ListChecks, scope: "content.review" },
       { href: "/owner/books", label: "الكتب والمصادر", icon: BookOpen, scope: "books.view" },
       { href: "/owner/subjects", label: "المواد والصفوف", icon: Library, scope: "subjects.manage" },
+      { href: "/owner/curriculum", label: "المناهج والأنظمة", icon: Library, scope: "subjects.manage" },
       { href: "/owner/quizzes", label: "الاختبارات", icon: ClipboardList, scope: "quizzes.view" },
       { href: "/owner/results", label: "النتائج", icon: Trophy, scope: "results.view" },
     ],
