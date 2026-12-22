@@ -39,7 +39,7 @@ export default async function HomePage() {
       new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 8000)),
     ]);
   const [state, questionCount] = await Promise.all([
-    withTimeout(packagesState(), null),
+    withTimeout(packagesState(), {}),
     withTimeout(publishedQuestionCount(), 15073),
   ]);
   const disabled = [
