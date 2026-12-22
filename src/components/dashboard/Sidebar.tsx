@@ -151,7 +151,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
     setSigningOut(true);
     try {
       const supabase = createClient();
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
     } finally {
       router.replace("/login");
       router.refresh();

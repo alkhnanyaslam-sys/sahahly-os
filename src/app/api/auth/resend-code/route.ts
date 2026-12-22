@@ -87,9 +87,15 @@ export async function POST(request: Request) {
     );
   }
 
-  await admin.auth.admin.updateUserById(user.id, {
+  const { error: saveError } = await admin.auth.admin.updateUserById(user.id, {
     app_metadata: { ...(user.app_metadata ?? {}), verify: next },
   });
+  if (saveError) {
+    return Response.json(
+      { error: "بعتنا الكود بس مقدرناش نحفظه. اطلب كود جديد بعد دقيقة." },
+      { status: 502 }
+    );
+  }
 
   return Response.json({ ok: true });
 }

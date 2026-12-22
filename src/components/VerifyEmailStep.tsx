@@ -75,12 +75,16 @@ export default function VerifyEmailStep({
       }
 
       const supabase = createClient();
+      // الدخول بالإيميل المعروض الحالي: لو الطالب صحّح إيميله، الحساب
+      // بقى على العنوان الجديد، والدخول بالقديم كان بيرفضه بعد التأكيد.
       const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
+        email: shownEmail.trim().toLowerCase(),
         password,
       });
       if (signInError) {
-        router.replace("/login");
+        // حسابه اتأكد خلاص: نوديه لبوابته هو (طالب/مدرس) يدخل يدويًا،
+        // مش لبوابة المدرس دايمًا فيتوه.
+        router.replace(next.startsWith("/student") ? "/student/login" : "/login");
         return;
       }
 
@@ -161,7 +165,6 @@ export default function VerifyEmailStep({
           <p dir="ltr" className="font-latin text-xs font-semibold text-sky-800">
             {shownEmail}
           </p>
-          <p dir="ltr" className="text-left font-medium text-ink">{email}</p>
           <p>الحساب مش هيفتح غير لما تدخل الكود.</p>
         </div>
       </div>
@@ -215,6 +218,9 @@ export default function VerifyEmailStep({
           )}
         </button>
 
+      </form>
+
+      <div className="mt-4 space-y-4">
         <button
           type="button"
           onClick={resend}
@@ -256,7 +262,7 @@ export default function VerifyEmailStep({
             الإيميل غلط؟ صحّحه
           </button>
         )}
-      </form>
+      </div>
     </div>
   );
 }

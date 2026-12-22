@@ -29,14 +29,24 @@ export const getStudentContext = cache(
     if (!user.email_confirmed_at) return null;
 
     const admin = createAdminClient();
-    const { data: profile } = await admin
-      .from("student_profiles")
-      .select(
-        "user_id, full_name, age, country, study_language, subject_id, whatsapp, grade_id, created_at"
-      )
-      .eq("user_id", user.id)
-      .abortSignal(AbortSignal.timeout(5000))
-      .maybeSingle();
+    // قراءة الملف بمهلة أطول وإعادة محاولة واحدة عند الخطأ: فشل مؤقت
+    // تحت التشبع كان بيتحول لـ«مفيش طالب» فيترمي على صفحة الدخول وهو
+    // مسجّل فعلًا. الملف الناقص فعلًا بيرجع من غير خطأ فبيفضل مرفوض.
+    let profile = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const result = await admin
+        .from("student_profiles")
+        .select(
+          "user_id, full_name, age, country, study_language, subject_id, whatsapp, grade_id, created_at"
+        )
+        .eq("user_id", user.id)
+        .abortSignal(AbortSignal.timeout(8000))
+        .maybeSingle();
+      if (!result.error) {
+        profile = result.data;
+        break;
+      }
+    }
 
     if (!profile) return null;
 

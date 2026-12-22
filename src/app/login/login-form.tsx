@@ -9,6 +9,7 @@ import { firstZodError, loginSchema } from "@/lib/validation";
 import { siteConfig } from "@/config/site";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
+import VerifyEmailStep from "@/components/VerifyEmailStep";
 
 function LoginForm() {
   const router = useRouter();
@@ -21,6 +22,9 @@ function LoginForm() {
       : null
   );
   const [loading, setLoading] = useState(false);
+  // حساب مدرس بريده مش متأكد وقفل صفحة الكود: بنبعتله كود جديد وبنعرض
+  // شاشة الكود هنا، بدل «اعمل حساب جديد» اللي التسجيل بيرفضه أصلًا.
+  const [verifyToken, setVerifyToken] = useState<string | null>(null);
   const passwordWasReset = searchParams.get("reset") === "1";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -41,12 +45,58 @@ function LoginForm() {
         password: parsed.data.password,
       });
 
-      if (signInError) {
+      const next = searchParams.get("next");
+      const target =
+        next && next.startsWith("/dashboard") && !next.startsWith("//")
+          ? next
+          : "/dashboard";
+
+      if (signInError || !signInData?.user) {
+        if (signInError?.message.toLowerCase().includes("not confirmed")) {
+          // تحقق مقفول وحساب قديم: كلمة السر الصح بتأكّد وبتدخّل.
+          const confirmed = await fetch("/api/auth/confirm-email-login", {
+            method: "POST",
+            signal: AbortSignal.timeout(20_000),
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: parsed.data.email, password: parsed.data.password }),
+          }).catch(() => null);
+          if (confirmed?.ok) {
+            const retry = await supabase.auth.signInWithPassword({
+              email: parsed.data.email,
+              password: parsed.data.password,
+            });
+            if (!retry.error && retry.data.user) {
+              router.replace(target);
+              router.refresh();
+              return;
+            }
+          }
+          // تحقق شغال: كود جديد وشاشة الكود هنا نفسها.
+          const resent = await fetch("/api/auth/resend-verify-login", {
+            method: "POST",
+            signal: AbortSignal.timeout(20_000),
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: parsed.data.email, password: parsed.data.password }),
+          }).catch(() => null);
+          const resentBody = (await resent?.json().catch(() => ({}))) as {
+            verify_token?: string;
+            error?: string;
+          };
+          if (resent?.ok && resentBody.verify_token) {
+            setVerifyToken(resentBody.verify_token);
+            setLoading(false);
+            return;
+          }
+          setError(
+            resentBody.error ??
+              "بريدك لسه مش متأكد. اطلب كود جديد واكتبه، وبعد كده ادخل من هنا."
+          );
+          setLoading(false);
+          return;
+        }
         setError(
-          /timeout|abort|fetch/i.test(signInError.message)
+          signInError && /timeout|abort|fetch/i.test(signInError.message)
             ? "الاتصال بطيء دلوقتي. جرّب تاني بعد ثواني."
-            : signInError.message.toLowerCase().includes("not confirmed")
-            ? "بريدك لسه مش متأكد. افتح الكود اللي بعتناه وادخله، أو اعمل حساب جديد بنفس البريد تاني عشان نبعت كود جديد."
             : "الإيميل أو كلمة السر مش صح."
         );
         setLoading(false);
@@ -54,21 +104,54 @@ function LoginForm() {
       }
 
       // بوابة إضافية على العميل: الحساب غير المؤكد مايفضلش داخل بجلسة.
-      if (signInData?.user && !signInData.user.email_confirmed_at) {
-        await supabase.auth.signOut();
+      if (!signInData.user.email_confirmed_at) {
+        await supabase.auth.signOut({ scope: "local" });
         setError("بريدك لسه مش متأكد. افتح الكود اللي بعتناه على بريدك وادخله، وبعد كده ادخل من هنا.");
         setLoading(false);
         return;
       }
 
-      const next = searchParams.get("next");
-      const target = next && next.startsWith("/dashboard") ? next : "/dashboard";
+      // طالب دخل من بوابة المدرس بالغلط: قبل كده كان بيتلف بين /login
+      // و/dashboard ويفتكر إن كلمة سره مرفوضة. بنقوله صريحة ونخرّجه
+      // من الجهاز ده بس. فشل القراءة ما بيمنعش الدخول: حارس اللوحة
+      // على السيرفر هو اللي بيقرر.
+      const [{ data: studentProfile }, { data: teacherRow }] = await Promise.all([
+        supabase
+          .from("student_profiles")
+          .select("user_id")
+          .eq("user_id", signInData.user.id)
+          .maybeSingle(),
+        supabase
+          .from("teachers")
+          .select("id")
+          .eq("id", signInData.user.id)
+          .maybeSingle(),
+      ]);
+      if (studentProfile && !teacherRow) {
+        await supabase.auth.signOut({ scope: "local" });
+        setError("ده حساب طالب، مش مدرس. ادخل من بوابة الطالب: /student/login");
+        setLoading(false);
+        return;
+      }
+
       router.replace(target);
       router.refresh();
     } catch {
       setError("حصل خطأ مش متوقع. جرّب تاني.");
       setLoading(false);
     }
+  }
+
+  if (verifyToken) {
+    const next = searchParams.get("next");
+    return (
+      <VerifyEmailStep
+        email={email.trim().toLowerCase()}
+        token={verifyToken}
+        password={password}
+        next={next && next.startsWith("/dashboard") ? next : "/dashboard"}
+      />
+    );
   }
 
   return (

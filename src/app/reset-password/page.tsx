@@ -111,8 +111,21 @@ export default function ResetPasswordPage() {
         return;
       }
 
+      // نرجّعه لبوابته هو: الطالب كان بيروح لبوابة المدرس بعد تغيير
+      // كلمة السر فيتلف ويفتكر إن كلمته الجديدة مرفوضة. الخروج هنا
+      // شامل عن قصد: تغيير كلمة السر بيقفل الجلسات التانية.
+      const { data: userData } = await supabase.auth.getUser();
+      let loginPath = "/login?reset=1";
+      if (userData.user) {
+        const { data: profile } = await supabase
+          .from("student_profiles")
+          .select("user_id")
+          .eq("user_id", userData.user.id)
+          .maybeSingle();
+        if (profile) loginPath = "/student/login?reset=1";
+      }
       await supabase.auth.signOut();
-      router.replace("/login?reset=1");
+      router.replace(loginPath);
       router.refresh();
     } catch {
       setError("حصل خطأ مش متوقع. جرّب تاني.");

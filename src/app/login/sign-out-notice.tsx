@@ -13,7 +13,7 @@ export default function SignOutNotice({ email }: { email: string }) {
   async function signOut() {
     setBusy(true);
     try {
-      await createClient().auth.signOut();
+      await createClient().auth.signOut({ scope: "local" });
     } finally {
       router.refresh();
       setBusy(false);
