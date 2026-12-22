@@ -883,3 +883,21 @@ MIGRATIONS, in order, through the Management API with the project PAT:
 PROVENANCE FLAGS APPLIED (`scripts/flag-source-provenance.py --apply`): **1,482 rows** - `source_is_key` 339 (physics, a key site), `source_is_answer_file` 851 (the ministry `ans_*.pdf` and others), `source_unrecorded` 292 (chemistry, the column held a class token). 4,972 rows carry no flag. The flag changes nothing about serving; it stops a row being described as verified against a source that is not a question paper.
 
 THE LANGUAGE FIX IS COMPLETE: all six foreign-language subjects now carry the language of their own rows, and **5,340 printable rows can reach a student** (5,545 printable, 205 unreachable - the ministry editions in Arabic subjects, which is correct).
+
+## الطالب: التنقل، بنك الأسئلة، الخلط، والحماية البصرية (22 Dec, 02:30)
+
+**بنك الأسئلة بقى أربع خطوات:** مادة ← فصول ← إعدادات ← «ابدأ الامتحان». الخطوات محفوظة في الـURL (`?subject=…&lessons=…`)، فالرجوع في المتصفح بيرجّع خطوة لورا بالاختيارات. **مفيش أي طلب أسئلة قبل البدء**: الصفحة بتحمّل المواد وأعدادها بس، والفصول من `GET /api/student/bank/lessons` (أسماء وأعداد، مش أسئلة). الأسئلة بتتولد جوّه جلسة الكويز زي ما كانت.
+
+**الخلط:** `lib/shuffle.ts` — Fisher–Yates بمصدر crypto مع رفض التحيّز. الخلط بيحصل وقت توليد الجلسة، والترتيب بيتخزّن في `quiz_sessions.questions` — فالتحديث في نص الامتحان مابيغيّرش الترتيب، والمحاولة الجديدة (جلسة جديدة) بترتيب جديد. **الاختيارات نفسها مابتتخلطش** (سؤال بيقول «الترتيب الصحيح» بيتكسر لو اتخلطت).
+
+**سقف ٤٠٠ اتشال:** كان بياخد أول ٤٠٠ صف من كل مادة بنفس الترتيب كل مرة (٨٤٪ من الإنجليزي عمره ما وصل كويز). بقى عدّ ثم نافذة ٤٠٠ في مكان عشوائي.
+
+**`row_state`:** البوابة بقت تقبل `ready` · `published` · `published_verified` · الفاضي (`SERVABLE_ROW_STATES` في `question-bank-paper.ts`). `published_with_book_error` و`held` و`rejected` و`superseded` و`printed` لسه محجوبين.
+
+**الشكل العريض:** كان في حاوية `overflow-x-auto` بارتفاع ٤٥vh — في RTL السحب بيبدأ من اليمين، فالطالب كان يشوف مستطيل أبيض فاضي والرسوم بره الشاشة (شكل ٢٤٠٠×٤٨٢). بقى الشكل كله بعرض الكارت + زرار «عرض الشكل كامل». اتشاف بعينه على صفحة اختبار ٣٦٠px.
+
+**التنقل:** «أخطائي» بقت صفحة (`/student/mistakes`) بدل مرساة جوه «النهاردة». `StudentBack` بيرجّع خطوة واحدة بالتاريخ لو الطالب جاي من جوه المنصة، وإلا للمستوى الأعلى. اتضاف لصفحات: كويز جديد، دروسي، جدول المراجعة، خطط المذاكرة، جولة امتحان، تدريب الوزارة، المسار، المادة، الملخص. و«خروج» في هيدر الامتحان.
+
+**الحماية البصرية:** `ScreenShield` — علامة مائية مربوطة بالمحاولة/الجلسة، تغطية المحتوى لما الصفحة تخرج من التركيز، ومنع Ctrl+P/S، ومسح الحافظة عند PrintScreen، وورقة طباعة بتقول إن المحتوى محمي. **مش منع تصوير** — تطبيق ويب مايقدرش، والحد ده مكتوب في التقرير.
+
+**ما اتجرّبش:** `npm install` في صندوق العمل ضرب timeout أربع مرات، فـ`tsc` و`next build` و`next dev` ما اشتغلوش. الكود اتقرا يدويًا، والشكل العريض بس هو اللي اتشاف بالبكسل. **لازم build قبل النشر.**

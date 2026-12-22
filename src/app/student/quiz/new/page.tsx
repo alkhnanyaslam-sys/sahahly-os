@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { AlertCircle, ArrowRight, Loader2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import StudentBack from "@/components/student/StudentBack";
 
 interface Subject {
   id: string;
@@ -168,6 +169,9 @@ export default function NewQuizPage() {
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-8">
+      <div className="mb-3">
+        <StudentBack fallback="/student" />
+      </div>
       <Link
         href="/student"
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-sky-600"

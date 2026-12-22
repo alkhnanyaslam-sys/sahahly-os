@@ -677,3 +677,15 @@ html[data-copy-guard="on"] body [data-copyable] {
 html[data-copy-guard="on"] img {
   -webkit-user-drag: none;
 }
+
+/* حماية بصرية لشاشات الأسئلة (data-screen-shield تُضاف من المكوّن).
+   الطباعة على شاشة فيها أسئلة بتطلع ورقة بتقول إن المحتوى محمي — مش الورقة
+   نفسها. ده مش منع تصوير: اللي عنده كاميرا هيصوّر. */
+@media print {
+  html[data-screen-shield="on"] body > *:not(.print\:block) {
+    display: none !important;
+  }
+  html[data-screen-shield="on"] .print\:block {
+    display: block !important;
+  }
+}

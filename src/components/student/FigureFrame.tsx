@@ -1,15 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { Maximize2 } from "lucide-react";
 
 /**
  * شكل السؤال في شاشة الطالب.
  *
- * الشكل العريض (نسبة العرض/الارتفاع أكبر من ٣:١) بيتصغّر لعرض الموبايل لدرجة
- * إنه يبقى شريط رمادي مش مقروء، فالطالب مش بيعرف إن فيه حاجة تستاهل إنه يدوس
- * عليها. فالعريض بيتحط في حاوية بتسحب أفقيًا وبيترسم بطوله الكامل (٤٥vh)،
- * يعني مقروء من أول نظرة، والطالب يسحب يمين وشمال. الدوس بيفتح العارض الكامل
- * على أي حال، والسطر تحت الشكل بيقول كده بالنص.
+ * قياس على ٣٦٠px: عرض الكارت الفعلي ~٢٨٨px. شكل نسبة أبعاده ٥:١ (٢٤٠٠×٤٨٢)
+ * لو اتعرض بعرض الكارت كامل بيطلع **~٥٨px** — ده ثامبنيل مش رسم: المحاور
+ * والأرقام ومسمّيات (أ)(ب)(ج)(د) كلهم بقوا خط رمادي. ولو اتعرض بارتفاع ٤٥vh
+ * جوه حاوية بتسحب، في صفحة عربية السحب بيبدأ من اليمين — فالطالب بيفتح سؤال
+ * ويلاقي مستطيل أبيض فاضي والرسوم بره الشاشة.
+ *
+ * فالقاعدة دلوقتي: **الشكل العريض بياخد ارتفاع مقروء (٢٢٠–٢٦٠px) وبيتسحب
+ * أفقيًا**، والحاوية `dir="ltr"` عشان السحب يبدأ من أول الشكل (الشمال) مش من
+ * آخره. الصورة نفسها لينك يفتح العارض الكامل، وتحتها زرار صريح — الطالب لازم
+ * يشوف إن فيه رسم وإنه أكتر من رسم، مش يستنتجها.
+ *
+ * الشكل العادي (نسبة أقل من ٢٫٢) بيتعرض كامل بعرض الكارت زي الأول.
  */
 export function FigureFrame({
   href,
@@ -20,47 +28,59 @@ export function FigureFrame({
   src: string;
   alt?: string;
 }) {
-  const [wide, setWide] = useState(false);
+  const [ratio, setRatio] = useState(0);
+  const wide = ratio > 2.2;
 
   return (
-    <div>
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group block"
-      >
+    <div className="mt-3">
+      <a href={href} target="_blank" rel="noopener noreferrer" className="block">
         {wide ? (
-          <div className="w-full overflow-x-auto rounded-control border border-line bg-white">
+          <div
+            dir="ltr"
+            className="w-full overflow-x-auto overscroll-x-contain rounded-control border border-line bg-white"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={src}
               alt={alt}
               onLoad={(event) => {
                 const image = event.currentTarget;
                 if (!image.naturalWidth || !image.naturalHeight) return;
-                setWide(image.naturalWidth / image.naturalHeight > 3);
+                setRatio(image.naturalWidth / image.naturalHeight);
               }}
-              className="block h-[45vh] w-auto max-w-none"
+              className="block h-[220px] w-auto max-w-none sm:h-[260px]"
             />
           </div>
         ) : (
+          /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={src}
             alt={alt}
             onLoad={(event) => {
               const image = event.currentTarget;
               if (!image.naturalWidth || !image.naturalHeight) return;
-              setWide(image.naturalWidth / image.naturalHeight > 3);
+              setRatio(image.naturalWidth / image.naturalHeight);
             }}
-            className="max-h-[70vh] w-full rounded-control border border-line bg-white object-contain"
+            className="block max-h-[70vh] w-full rounded-control border border-line bg-white object-contain"
           />
         )}
       </a>
-      <p className="mt-1 text-[11px] font-bold text-ink-muted">
-        {wide
-          ? "الشكل عريض — اسحب الشكل أفقيًا، ودوس عليه للتكبير الكامل."
-          : "دوس على الشكل للتكبير."}
-      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="tap inline-flex items-center gap-1.5 rounded-pill border border-line bg-white px-3 py-1.5 text-xs font-bold text-sky-800 hover:bg-surface-muted"
+        >
+          <Maximize2 size={14} aria-hidden="true" />
+          عرض الشكل كامل
+        </a>
+        {wide ? (
+          <span className="text-[11px] font-bold text-ink-muted">
+            الشكل عريض — اسحبه لرؤية باقيه، أو دوس عليه لعرضه كامل.
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }

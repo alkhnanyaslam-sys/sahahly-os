@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, BookOpenCheck, CalendarDays, FileText, Sparkles, Wallet } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, CalendarDays, FileText, RotateCcw, Sparkles, Wallet } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatScore, subjectLabel, dueReviewSentence } from "@/lib/utils";
-import ReviewCard from "@/components/students/ReviewCard";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
 import StudentBell from "@/components/student/StudentBell";
@@ -131,9 +130,21 @@ export default async function StudentTodayPage() {
           </section>
 
           {hasDue ? (
-            <div id="review" className="scroll-mt-20">
-              <ReviewCard initialDue={due} />
-            </div>
+            // «أخطائي» بقت صفحة لوحدها بدل جزء في نص «النهاردة»: القسم في
+            // قايمة الأقسام، ولازم يفتح صفحته هو (٢٢ ديسمبر).
+            <Link
+              href="/student/mistakes"
+              className="card card-hover flex items-center justify-between gap-3 px-4 py-3.5"
+            >
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink-muted">أخطائي</p>
+                <p className="mt-1 text-sm font-bold text-ink">{dueLabel}</p>
+                <p className="mt-0.5 text-caption text-ink-muted">افتح المراجعة وأصلّح غلطاتك</p>
+              </div>
+              <span className="tile shrink-0">
+                <RotateCcw size={18} aria-hidden="true" />
+              </span>
+            </Link>
           ) : null}
 
           <Link

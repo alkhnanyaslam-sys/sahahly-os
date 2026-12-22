@@ -4,17 +4,39 @@ import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
 /**
- * رجوع من القسم لكروت الأقسام على الرئيسية.
+ * رجوع خطوة واحدة لورا.
  *
- * كل قسم لوحده، فمفيش رجوع لقسم تاني ولا history.back ممكن يودّي مكان غلط:
- * الزرار بيرجّع دايمًا لصفحة الطالب الرئيسية (كروت الأقسام).
+ * قبل كده الزرار ده كان بيرجّع دايمًا لكروت الأقسام على الرئيسية — يعني من
+ * جوّه امتحان أو من صفحة نتيجة، «رجوع» بيرمي الطالب بره القسم كله. دلوقتي:
+ * لو الطالب وصل من صفحة تانية جوه المنصة، الزرار بيرجّع خطوة واحدة بالتاريخ
+ * (ونفس اللي بيعمله زرار المتصفح)، ولو فتح الرابط على طول أو جاي من بره،
+ * بيروح للمستوى الأعلى اللي بيتحدد في `fallback`.
  */
-export default function StudentBack({ fallback = "/student" }: { fallback?: string }) {
+export default function StudentBack({
+  fallback = "/student",
+  label = "رجوع",
+}: {
+  fallback?: string;
+  label?: string;
+}) {
   const router = useRouter();
 
   function goBack() {
-    // الرجوع بيرجّع لكروت الأقسام على الرئيسية، مش لقسم تاني:
-    // الأقسام منفصلة عن بعضها، فمفيش تنقّل من قسم لقسم.
+    let cameFromInside = false;
+    try {
+      const referrer = document.referrer;
+      if (referrer) {
+        const url = new URL(referrer);
+        cameFromInside =
+          url.origin === window.location.origin && url.pathname.startsWith("/student");
+      }
+    } catch {
+      cameFromInside = false;
+    }
+    if (cameFromInside && window.history.length > 1) {
+      router.back();
+      return;
+    }
     router.push(fallback);
   }
 
@@ -26,7 +48,7 @@ export default function StudentBack({ fallback = "/student" }: { fallback?: stri
       aria-label="رجوع خطوة لورا"
     >
       <ChevronRight size={16} aria-hidden="true" />
-      رجوع
+      {label}
     </button>
   );
 }

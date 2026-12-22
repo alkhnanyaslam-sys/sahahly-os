@@ -12,6 +12,9 @@ export const dynamic = "force-dynamic";
  * العدد اللي على كل كارت بييجي من `printableCountsBySubject` — نفس العدّاد اللي
  * بيغذّي البوابة، مش عدد صفوف البنك. كارت بيقول رقم والطالب بيفتح يلاقي أقل =
  * رقم كدّاب، والرقم ده بيتقال للمالك.
+ *
+ * الصفحة بتحمّل المواد وأعدادها بس. مفيش سؤال واحد بيتبعت للمتصفح قبل
+ * «ابدأ الامتحان» — القايمة والأعداد مش محتوى، والأسئلة بتتولد جوّه الجلسة.
  */
 export default async function StudentBankPage() {
   const student = await requireStudent();
@@ -30,11 +33,11 @@ export default async function StudentBankPage() {
 
   return (
     <div className="mx-auto max-w-page px-4 py-6 sm:px-6">
-      <StudentSections className="mb-5" />
+      <StudentSections variant="bar" className="mb-5" />
       <header className="mb-4">
         <h1 className="text-xl font-extrabold text-ink">بنك الأسئلة</h1>
         <p className="mt-1 text-sm leading-7 text-ink-soft">
-          اختار المادة، وحلّ سؤال ورا سؤال. الإجابة بتظهر بعد ما تختار — مش قبلها.
+          اختار المادة، بعدين الفصول، بعدين الإعدادات. الأسئلة بتظهر لما تدوس «ابدأ الامتحان» — مش قبلها.
         </p>
       </header>
       <BankBrowserClient subjects={subjects} />

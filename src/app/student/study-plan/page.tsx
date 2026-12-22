@@ -4,6 +4,7 @@ import { requireStudent } from "@/lib/student-auth";
 import { studentPlanFor } from "@/lib/student-plan";
 import { toArabicDigits } from "@/lib/utils";
 import StudyPlanClient from "@/components/student/StudyPlanClient";
+import StudentBack from "@/components/student/StudentBack";
 
 export const metadata: Metadata = { title: "خطط المذاكرة" };
 export const dynamic = "force-dynamic";
@@ -41,6 +42,9 @@ export default async function StudyPlanPage() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+      <div className="mb-3">
+        <StudentBack fallback="/student" />
+      </div>
       <header>
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">خطط المذاكرة</h1>
         <p className="mt-1 text-sm leading-7 text-ink-soft">

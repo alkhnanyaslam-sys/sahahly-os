@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr } from "@/lib/utils";
 import SummaryArticle, { parseSummaryContent } from "@/components/SummaryArticle";
+import StudentBack from "@/components/student/StudentBack";
 
 export const metadata: Metadata = { title: "ملخص" };
 export const dynamic = "force-dynamic";
@@ -51,6 +52,9 @@ export default async function StudentSummaryPage({ params }: { params: Promise<{
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 print:max-w-none print:px-0">
+      <div className="mb-3">
+        <StudentBack fallback="/student/summaries" />
+      </div>
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
         <Link href="/student/summaries" className="tap gap-1.5 text-sm font-semibold text-sky-800">
           <ArrowRight size={15} aria-hidden="true" />

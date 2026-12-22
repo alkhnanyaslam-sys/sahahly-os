@@ -24,7 +24,7 @@ import { SECTION_PALETTE } from "@/config/palette";
 export const STUDENT_SECTIONS = [
   { href: "/student/today", label: "النهاردة", art: "/brand/sections/today.svg", hint: "خطتك وأخطاؤك", icon: Sunrise,
     color: SECTION_PALETTE.amber },
-  { href: "/student/today#review", label: "أخطائي", art: "/brand/sections/mistakes.svg", hint: "راجع غلطاتك", icon: RotateCcw,
+  { href: "/student/mistakes", label: "أخطائي", art: "/brand/sections/mistakes.svg", hint: "راجع غلطاتك", icon: RotateCcw,
     color: SECTION_PALETTE.rose },
   { href: "/student/material", label: "موادي", art: "/brand/sections/materials.svg", hint: "ملفاتك وملخصاتك", icon: FileText,
     color: SECTION_PALETTE.cyan },
@@ -59,7 +59,7 @@ const SECTION_EXTRAS: Record<string, readonly string[]> = {
 
 function isActive(pathname: string, href: string): boolean {
   const base = href.split("#")[0]!;
-  if (base === "/student/today") return pathname === "/student/today" && !href.includes("#");
+  if (base === "/student/today") return pathname === "/student/today";
   if (pathname === base || pathname.startsWith(`${base}/`)) return true;
   // مسارات متداخلة أو معاينات بتنتهي بنفس اسم القسم بتتحسب عليه.
   const slug = base.split("/").pop() ?? "";

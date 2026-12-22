@@ -9,6 +9,7 @@ import { bidi } from "@/lib/text-dir";
 import BrandMark from "@/components/BrandMark";
 import { siteConfig } from "@/config/site";
 import MaterialSummaryActions from "@/components/students/MaterialSummaryActions";
+import StudentBack from "@/components/student/StudentBack";
 
 export const metadata: Metadata = { title: "ملخص المادة" };
 export const dynamic = "force-dynamic";
@@ -51,6 +52,9 @@ export default async function MaterialSummaryPage({
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 print:max-w-none print:px-0">
+      <div className="mb-3">
+        <StudentBack fallback="/student/material" />
+      </div>
       <p className="no-print">
         <Link href="/student/material" className="tap gap-1.5 text-sm font-semibold text-sky-800">
           <ArrowRight size={15} aria-hidden="true" />

@@ -141,6 +141,15 @@ const FIGURE_WORDS = [
  */
 const FIGURE_NUMBERED = /الشكل\s*\(?\s*[0-9\u0661-\u0669]|fig(?:ure)?\s*\(?\s*[0-9]/i;
 
+/**
+ * حالات الصف اللي بيوصل منها السؤال للطالب.
+ *
+ * ليه قايمة مش شرط واحد: العمود ده اتكتب عليه من مسارات كتير (١٦ قيمة
+ * مختلفة)، والكود كان عارف واحدة بس. اللي مش في القايمة بيتحجب — والقايمة
+ * دي مكان واحد يتوسّع فيه بقرار، مش شرط مخبّي في مسار.
+ */
+export const SERVABLE_ROW_STATES = new Set(["ready", "published", "published_verified"]);
+
 export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boolean; reason?: string } {
   // السؤال اللي محتاج شكل: يتطبع بالشكل المقصوص من صفحة المصدر. ولو مفيش
   // شكل مرفوع، ميتطبعش خالص — سؤال من غير رسمه مش سؤال، والسبب بيتقال بالنص.
@@ -214,11 +223,25 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
   if ((row as unknown as { answer_confirmed?: boolean | null }).answer_confirmed === false) {
     return { ok: false, reason: "الإجابة مش مؤكدة" };
   }
-  // حالة الصف: ready بيطبع، waiting_confirmation بيستنى، rejected بره خالص —
-  // الستة دول الكتاب نفسه كسرهم، مش سؤال مستني حد.
+  // حالة الصف: `ready` بيطبع، وزيها `published` و`published_verified` — دول
+  // صفوف اتحكم عليها إنها تتنشر (الاسم نفسه بيقول كده)، والبوابة كانت بترميها
+  // لأن القيمة مش `ready` بالحرف: ١٢٤ صف في القاعدة (٦٣ published_verified،
+  // ٥٦ published، ٥ published_with_book_error).
+  // `published_with_book_error` مستثناة عن قصد: الاسم بيقول فيه خطأ في الكتاب،
+  // وده قرار محتوى مش بوابة. `held` و`rejected` و`superseded` و`printed`
+  // و`needs_figure` و`loaded_not_served` كلهم معناهم «متتعرضش»، والفاضي
+  // (null) بيعدّي زي الأول — الغياب مش دليل على منع، و٨١٢٠ صف فاضيين.
   const rowState = (row as unknown as { row_state?: string | null }).row_state;
-  if (rowState && rowState !== "ready") {
-    return { ok: false, reason: rowState === "rejected" ? "سؤال مرفوض" : "مستني تأكيد الإجابة" };
+  if (rowState && !SERVABLE_ROW_STATES.has(rowState)) {
+    return {
+      ok: false,
+      reason:
+        rowState === "rejected"
+          ? "سؤال مرفوض"
+          : rowState === "published_with_book_error"
+            ? "منشور مع خطأ في الكتاب — مستني قرار محتوى"
+            : `حالة الصف «${rowState}» مش من حالات العرض`,
+    };
   }
   if (!row.question || !row.question.trim()) return { ok: false, reason: "نص السؤال فاضي" };
   // السؤال بأجزاء بيحمل إجابته في الأجزاء، وحقول الإجابة الواحدة بتاعته فاضية

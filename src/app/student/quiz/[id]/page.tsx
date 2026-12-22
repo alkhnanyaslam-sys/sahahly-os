@@ -582,7 +582,16 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <header className="card sticky top-2 z-10 flex items-center justify-between px-4 py-3">
+      <header className="card sticky top-2 z-10 flex items-center justify-between gap-2 px-4 py-3">
+        {/* خروج من الامتحان: الإجابات محفوظة على الجهاز، والوقت بيتحسب على
+            السيرفر من وقت البداية، فالخروج مش بيلغي المحاولة — بس الطالب
+            محتاج باب يخرج منه بدل ما يقفل المتصفح. */}
+        <Link
+          href="/student"
+          className="tap shrink-0 rounded-pill border border-line bg-surface px-2.5 py-1.5 text-xs font-bold text-ink-soft"
+        >
+          خروج
+        </Link>
         <div>
           <p className="text-sm font-bold text-ink">{subject}</p>
           <p className="text-xs text-ink-muted">

@@ -21,6 +21,7 @@ import { subjectAllowedForStudent, PRINTABLE_ANSWER_STATUSES, MINISTRY_SOURCE_BO
 import { canReadBooks } from "@/lib/books-gate";
 import { passageTextsFor, passageFor } from "@/lib/passages";
 import { figurePathsOf } from "@/lib/quiz-figures";
+import { cryptoRandomInt, fisherYates } from "@/lib/shuffle";
 
 export const runtime = "nodejs";
 // توليد الكويز من صورة بياخد ٢٠–٤٠ ثانية في الحالة العادية، وأكتر على يوم زحمة.
@@ -38,6 +39,12 @@ const bodySchema = z.object({
   time_limit_minutes: z.number().int().min(1).max(120).nullable().optional(),
   /** bank = من بنك الأسئلة (الافتراضي)، material = من ملف الطالب. */
   source: z.enum(["bank", "material"]).default("bank"),
+  /**
+   * الفصول اللي الطالب اختارها في بنك الأسئلة. فاضية أو غايبة = المنهج كامل.
+   * المفاتيح هي `lesson_key` زي ما هي في البنك، والفلتر بيتحقق منه سيرفر
+   * (مادة تانية أو مفتاح مش موجود بيرجع «مفيش أسئلة كفاية» مش أسئلة من بره).
+   */
+  lesson_keys: z.array(z.string().trim().min(1).max(200)).max(40).optional(),
   formats: z.array(z.enum(QUESTION_FORMATS)).min(1).optional(),
   /** لو موجود، الأسئلة تُبنى من نص الملف اللي الطالب رفعه. */
   material_id: z.string().uuid().optional(),
@@ -198,9 +205,17 @@ export async function POST(request: Request) {
       : "language.not.is.null,language.is.null";
 
     const hiddenBooks = await hiddenSourceBooks(admin);
-    let poolQuery = admin
-      .from("question_bank")
-      .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices")
+    // كل صف بيعدّي البوابة لازم تكون له فرصة يظهر. الاستعلام ده بيرجّع صفوف
+    // كاملة (نص السؤال والاختيارات والشرح)، فسحب ٢٤٤٨ صف في طلب واحد مش
+    // عملي في دالة واحدة على Hobby — بس `limit(400)` من غير `range` كان
+    // بياخد **أول** ٤٠٠ صف بنفس الترتيب كل مرة: ٨٤٪ من الإنجليزي عمره ما وصل
+    // لكويز، ونفس النطاق بيتكرر لكل طالب وفي كل كويز. ده سقف محتوى مش سقف
+    // أداء، واتحوّل لعيّنة عشوائية: عدّ الصفوف الأول، وبعدين نافذة عشوائية.
+    const POOL_COLUMNS = "id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices";
+    const buildPool = (columns: string, countOnly: boolean) => {
+      let query = admin
+        .from("question_bank")
+        .select(columns, countOnly ? { count: "exact" as const, head: true } : undefined)
       .eq("subject", input.subject)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
       // الصف اللي محتاج شكل و**مرفوع معاه شكل** بيدخل الكويز: ده السؤال كامل،
@@ -220,11 +235,25 @@ export async function POST(request: Request) {
       // لغة المادة هي اللي بتحكم، مش العربي دايمًا: ورقة إنجليزي بتتجمّع من
       // صفوف إنجليزي، ولو فلترنا عربي على كل مادة بيبقى الإنجليزي صفر.
       .or(languageFilter);
-    // بوابة الكتب: اللي مش مسموح له يشوف كتب تجارية بياخد صفوف الوزارة بس.
-    if (!bookGateOpen) {
-      poolQuery = poolQuery.like("source_book", `${MINISTRY_SOURCE_BOOK}%`);
-    }
-    const pool = await poolQuery.limit(400);
+      // بوابة الكتب: اللي مش مسموح له يشوف كتب تجارية بياخد صفوف الوزارة بس.
+      if (!bookGateOpen) {
+        query = query.like("source_book", `${MINISTRY_SOURCE_BOOK}%`);
+      }
+      // درس/فصل محدّد: الامتحان بيتجمّع من الفصول اللي الطالب اختارها بس.
+      if (input.lesson_keys && input.lesson_keys.length > 0) {
+        query = query.in("lesson_key", input.lesson_keys);
+      }
+      return query;
+    };
+
+    const { count: poolTotal } = await buildPool("id", true);
+    const total = poolTotal ?? 0;
+    // نافذة ٤٠٠ صف في مكان عشوائي: كل صف فرصته، والحجم فضل ثابت. العشوائية
+    // من crypto (lib/shuffle) مش Math.random.
+    const windowSize = 400;
+    const span = Math.max(0, total - windowSize);
+    const offset = span > 0 ? cryptoRandomInt(span + 1) : 0;
+    const pool = await buildPool(POOL_COLUMNS, false).range(offset, offset + windowSize - 1);
     if (pool.error) {
       return Response.json({ error: "مقدرناش نقرا البنك. جرّب تاني." }, { status: 500 });
     }
@@ -274,7 +303,9 @@ export async function POST(request: Request) {
     // اللي ملهاش عمود (null) بتعدي زي ما هي، فالتغيير ده مابيشيلش أي سؤال
     // مالهوش توأم. ولو الحصيلة بعد الحذف قلت عن المطلوب، بنكمّل من النسخ
     // الزيادة بدل ما الكويز يطلع ناقص.
-    const shuffled = [...rows].sort(() => Math.random() - 0.5);
+    // خلط عادل (Fisher–Yates) مش `sort(random-0.5)`: الترتيب اللي بيطلع من
+    // المقارن العشوائي متحيّز، والعنصر الأول بيفضل في مكانه أكتر من حقه.
+    const shuffled = fisherYates(rows);
     const seenGroups = new Set<string>();
     const unique: typeof shuffled = [];
     const spares: typeof shuffled = [];
@@ -511,6 +542,9 @@ export async function POST(request: Request) {
       styleSources: styleGuide.sources,
     });
 
+    // ترتيب الأسئلة عشوائي في كل محاولة، والأرقام بتتوزّع بعد الخلط فالترتيب
+    // المخزّن هو نفسه اللي الطالب بيشوفه (المفتاح بيتكتب بنفس الأرقام).
+    items = fisherYates(items);
     const publicQuestions = items.map((q, index) => ({
       id: index + 1,
       format: q.format,

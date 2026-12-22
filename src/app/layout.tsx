@@ -4,6 +4,7 @@ import "./globals.css";
 import ChromeGate from "@/components/ChromeGate";
 import { siteConfig } from "@/config/site";
 import CopyGuard from "@/components/CopyGuard";
+import ScreenShield from "@/components/student/ScreenShield";
 import TelegramBanner from "@/components/TelegramBanner";
 import WhatsAppCta from "@/components/WhatsAppCta";
 
@@ -92,6 +93,7 @@ export default function RootLayout({
       <body className="flex min-h-screen flex-col bg-surface-muted text-ink">
         <TelegramBanner />
         <CopyGuard />
+        <ScreenShield />
         <ChromeGate>{children}</ChromeGate>
         <WhatsAppCta />
       </body>

@@ -6,6 +6,7 @@ import { studentPlanFor } from "@/lib/student-plan";
 import { buildWeekPlan } from "@/lib/review-week";
 import { toArabicDigits } from "@/lib/utils";
 import ReviewWeekClient from "@/components/student/ReviewWeekClient";
+import StudentBack from "@/components/student/StudentBack";
 
 export const metadata: Metadata = { title: "جدول المراجعة الأسبوعي" };
 export const dynamic = "force-dynamic";
@@ -35,6 +36,9 @@ export default async function ReviewWeekPage() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+      <div className="mb-3">
+        <StudentBack fallback="/student" />
+      </div>
       <header>
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">جدول المراجعة الأسبوعي</h1>
         <p className="mt-1 text-sm leading-7 text-ink-soft">

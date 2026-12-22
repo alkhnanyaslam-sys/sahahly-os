@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import LessonsManager, { type LessonRow } from "@/components/student/LessonsManager";
+import StudentBack from "@/components/student/StudentBack";
 
 export const metadata: Metadata = { title: "دروسي" };
 export const dynamic = "force-dynamic";
@@ -34,6 +35,9 @@ export default async function StudentLessonsPage() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-5 px-4 py-8 sm:px-6">
+      <div className="mb-3">
+        <StudentBack fallback="/student" />
+      </div>
       <section>
         <p className="eyebrow">جدولك</p>
         <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">دروسي في الأسبوع</h1>

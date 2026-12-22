@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import StudentBack from "@/components/student/StudentBack";
 
 /**
  * سؤال واحد عند أول دخول: مسارك إيه؟
@@ -71,6 +72,9 @@ export default function TrackPage() {
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-10">
+      <div className="mb-3">
+        <StudentBack fallback="/student" />
+      </div>
       <h1 className="text-2xl font-extrabold text-ink">شعبتك إيه؟</h1>
       <p className="mt-2 text-sm leading-7 text-ink-soft">
         اختار مرة واحدة. بعدها هتشوف مواد شعبتك بس، والتدريب بيجيلك من المادة اللي تختارها.

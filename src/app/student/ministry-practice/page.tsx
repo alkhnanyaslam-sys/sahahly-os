@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import { MINISTRY_SOURCE_BOOK, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
 import MinistryPracticeClient from "@/components/student/MinistryPracticeClient";
+import StudentBack from "@/components/student/StudentBack";
 
 export const metadata: Metadata = { title: "تدريب على أسئلة الوزارة" };
 export const dynamic = "force-dynamic";
@@ -39,6 +40,9 @@ export default async function MinistryPracticePage() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+      <div className="mb-3">
+        <StudentBack fallback="/student" />
+      </div>
       <header>
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">تدريب على أسئلة الوزارة</h1>
         <p className="mt-1 text-sm leading-7 text-ink-soft">
