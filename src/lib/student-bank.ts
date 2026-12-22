@@ -91,15 +91,14 @@ const MAX_PAGES = 40;
 
 function bankQuery(
   admin: SupabaseClient<Database>,
-  subject: string,
+  subject: string | null,
   gateOpen: boolean,
   hidden: string[],
-  wanted: string
+  wanted: string | null
 ) {
   let query = admin
     .from("question_bank")
     .select(BANK_COLUMNS)
-    .eq("subject", subject)
     .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
     .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
     .or("model_answer.not.is.null,parts.not.is.null")
@@ -110,13 +109,17 @@ function bankQuery(
     // `row_state` فاضي. صف عليه `hold_reason` معناه إن حد حجبه وقال ليه.
     .is("hold_reason", null)
     // فلتر اللغة في القاعدة: الصف بلا لغة مسموح، وغير كده لازم يطابق لغة المادة.
-    .or(`language.is.null,language.eq.${wanted}`)
+
     .or(
       hidden.length > 0
         ? `source_book.is.null,source_book.not.in.${inList(hidden)}`
         : "source_book.not.is.null,source_book.is.null"
     );
 
+  if (subject) query = query.eq("subject", subject);
+  // فلتر اللغة في القاعدة لما بنسأل عن مادة واحدة. للعدّاد عبر كل المواد
+  // الفلتر بيتطبق في الذاكرة لكل صف بلغة مادته.
+  if (wanted) query = query.or(`language.is.null,language.eq.${wanted}`);
   // نفس بوابة الكتب اللي الكويز بيسألها: الافتراضي مقفول، والغياب مش فتح.
   if (!gateOpen) query = query.like("source_book", `${MINISTRY_SOURCE_BOOK}%`);
   return query;
@@ -143,4 +146,38 @@ export async function bankRows(subject: string): Promise<BankRow[]> {
   return all
     .filter((row) => !row.language || row.language === wanted)
     .filter((row) => quizShaped(row) && isPrintable(row as unknown as BankQuestion, true).ok);
+}
+
+/**
+ * عدّاد المواد — نفس `bankRows` بالحرف، مرة واحدة لكل الصفحة.
+ *
+ * الكارت والتصفح كانوا مصدرين مختلفين: الكارت بيجمع لغات المادة، والتصفح
+ * بيفلتر على لغة واحدة، فكارت «الكيمياء ٢١٩٦» كان بيفتح على ١٥٩٤. الحل مش
+ * توحيد الأرقام — الحل إن العدّاد بيمرّر كل صف على نفس `quizShaped` و
+ * `isPrintable` اللي التصفح بيمرّرها، فالرقمين بيتساووا بالبناء مش بالاتفاق.
+ */
+export async function bankCountsBySubject(): Promise<Map<string, number>> {
+  const admin = createAdminClient();
+  const gateOpen = canReadBooks(await callerEmail());
+  const hidden = await hiddenSourceBooks(admin);
+  const counts = new Map<string, number>();
+
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const from = page * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    const { data, error } = await bankQuery(admin, null, gateOpen, hidden, null)
+      .order("id", { ascending: true })
+      .range(from, to);
+    if (error || !data) break;
+    for (const row of data as unknown as BankRow[]) {
+      if (!row.subject) continue;
+      const wanted = contentLanguageOf(row.subject);
+      if (row.language && row.language !== wanted) continue;
+      if (!quizShaped(row)) continue;
+      if (!isPrintable(row as unknown as BankQuestion, true).ok) continue;
+      counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);
+    }
+    if (data.length < PAGE_SIZE) break;
+  }
+  return counts;
 }
