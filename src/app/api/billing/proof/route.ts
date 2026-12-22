@@ -77,9 +77,7 @@ export async function POST(request: NextRequest) {
     .upload(path, buffer, { contentType: signature.mime, upsert: false });
   if (uploadError) return fail("مقدرناش نرفع الإثبات. جرّب تاني.", 500);
 
-  if (invoice.proof_path) await admin.storage.from(BUCKET).remove([invoice.proof_path]);
-
-  const { error: updateError } = await invoices
+  const { data: updated, error: updateError } = await invoices
     .update({
       proof_path: path,
       proof_mime: signature.mime,
@@ -88,11 +86,18 @@ export async function POST(request: NextRequest) {
       updated_at: new Date().toISOString(),
     })
     .eq("id", invoice.id)
-    .eq("status", "pending");
-  if (updateError) {
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
+  if (updateError || !updated) {
     await admin.storage.from(BUCKET).remove([path]);
-    return fail("مقدرناش نحفظ الإثبات. جرّب تاني.", 500);
+    return fail(
+      updateError ? "مقدرناش نحفظ الإثبات. جرّب تاني." : "الطلب اتراجع بالفعل، مش محتاج إثبات جديد.",
+      updateError ? 500 : 409
+    );
   }
+  // القديم يتشال بس بعد ما الجديد اتحفظ على الطلب فعلًا.
+  if (invoice.proof_path) await admin.storage.from(BUCKET).remove([invoice.proof_path]);
 
   return NextResponse.json({ ok: true, invoice_id: invoice.id }, { status: 201, headers: BILLING_HEADERS });
 }

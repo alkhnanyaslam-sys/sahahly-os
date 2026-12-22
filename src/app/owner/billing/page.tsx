@@ -6,7 +6,7 @@ import { ownerTimeout } from "@/lib/owner-center";
 import { PageHead, Stat } from "@/components/owner/ui";
 import { billingPlans, paymentDetails } from "@/lib/billing-server";
 import { revenueOf, type BillingInvoice, type BillingSubscription } from "@/lib/billing";
-import { formatEGP } from "@/lib/utils";
+import { formatDateAr, formatEGP } from "@/lib/utils";
 import OwnerBillingClient, {
   type GrantAccount,
   type OwnerInvoice,
@@ -48,7 +48,7 @@ export default async function OwnerBillingPage() {
   const admin = createAdminClient();
   const nowIso = new Date().toISOString();
 
-  const [pendingRes, recentRes, subsRes, paidRes, teacherPlans, studentPlans, details, teachersRes, studentsRes] =
+  const [pendingRes, recentRes, subsRes, paidRes, eventsRes, teacherPlans, studentPlans, details, teachersRes, studentsRes] =
     await Promise.all([
       (admin.from("billing_invoices") as AnyTable)
         .select(INVOICE_COLUMNS)
@@ -71,6 +71,11 @@ export default async function OwnerBillingPage() {
         .eq("status", "paid")
         .limit(5000)
         .abortSignal(ownerTimeout()),
+      (admin.from("billing_events") as AnyTable)
+        .select("id, actor, action, audience, details, created_at")
+        .order("created_at", { ascending: false })
+        .limit(30)
+        .abortSignal(ownerTimeout()),
       billingPlans("teacher", { includeInactive: true }),
       billingPlans("student", { includeInactive: true }),
       paymentDetails(),
@@ -85,6 +90,22 @@ export default async function OwnerBillingPage() {
   const subscriptions = (subsRes.data ?? []) as BillingSubscription[];
   const paid = (paidRes.data ?? []) as Pick<BillingInvoice, "status" | "amount" | "method">[];
   const tablesReady = !pendingRes.error && !subsRes.error;
+  const events = (eventsRes.data ?? []) as {
+    id: string;
+    actor: string;
+    action: string;
+    audience: string | null;
+    details: Record<string, unknown> | null;
+    created_at: string;
+  }[];
+  const EVENT_LABELS: Record<string, string> = {
+    "invoice.requested": "طلب تفعيل اتسجل",
+    "invoice.approved": "اعتماد وتفعيل",
+    "invoice.rejected": "رفض طلب",
+    "invoice.cancelled_by_user": "إلغاء طلب من المستخدم",
+    "subscription.granted": "منح إداري",
+    "subscription.cancelled": "إلغاء اشتراك",
+  };
 
   const allSubjectIds = [...pending, ...recent, ...subscriptions];
   const [teacherNames, studentNames] = await Promise.all([
@@ -161,6 +182,33 @@ export default async function OwnerBillingPage() {
         paymentDetails={details}
         accounts={accounts}
       />
+
+      <section className="card space-y-3 p-5">
+        <h2 className="text-lg font-extrabold text-ink">سجل الطلبات والتفعيلات (آخر 30)</h2>
+        <p className="text-sm text-ink-muted">
+          كل طلب واعتماد ورفض ومنح وإلغاء بيتسجل هنا وفي سجل تدقيق المالك.
+        </p>
+        {events.length ? (
+          <ul className="divide-y divide-line text-sm">
+            {events.map((event) => (
+              <li key={event.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <span className="font-semibold text-ink">
+                  {EVENT_LABELS[event.action] ?? event.action}
+                  {event.details?.invoice_number ? (
+                    <span className="tabular-nums text-ink-muted"> · {String(event.details.invoice_number)}</span>
+                  ) : null}
+                  {event.audience ? (
+                    <span className="text-ink-muted"> · {event.audience === "teacher" ? "مدرس" : "طالب"}</span>
+                  ) : null}
+                </span>
+                <span className="text-ink-muted">{formatDateAr(event.created_at)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-muted">لسه مفيش أحداث فوترة مسجلة.</p>
+        )}
+      </section>
     </main>
   );
 }

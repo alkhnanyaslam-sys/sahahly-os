@@ -25,6 +25,7 @@ export const STUDENT_SECTIONS = [
   { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك" },
   { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", hint: "إجابة مكتوبة" },
   { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال" },
+  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة" },
 ] as const;
 
 /** الأقسام اللي بتظهر كصناديق في الشبكة (المكتبة شريط بس). */
