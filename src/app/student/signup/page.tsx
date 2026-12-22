@@ -122,6 +122,20 @@ export default function StudentSignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [verifyToken, setVerifyToken] = useState<string | null>(null);
+  const [attribution, setAttribution] = useState<{ ref?: string; source?: string; campaign?: string }>({});
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      setAttribution({
+        ref: params.get("ref") ?? window.localStorage.getItem("nz_ref") ?? undefined,
+        source: params.get("utm_source") ?? window.localStorage.getItem("nz_source") ?? undefined,
+        campaign: params.get("utm_campaign") ?? window.localStorage.getItem("nz_campaign") ?? undefined,
+      });
+    } catch {
+      // بلا إسناد — التسجيل بيكمل عادي.
+    }
+  }, []);
   const [done, setDone] = useState(false);
 
   // الخيارات بتتحمل في الخلفية من أول ما الصفحة تفتح، والخطوات الأولى
@@ -271,6 +285,9 @@ export default function StudentSignupPage() {
           stage_id: showEducation ? stageId || null : null,
           grade_id: showEducation ? gradeId || null : null,
           track_id: showEducation ? trackId || null : null,
+          referral_code: attribution.ref || undefined,
+          acquisition_source: attribution.source || undefined,
+          utm_campaign: attribution.campaign || undefined,
         }),
       });
 

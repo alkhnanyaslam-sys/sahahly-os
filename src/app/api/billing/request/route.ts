@@ -17,6 +17,7 @@ const bodySchema = z.object({
   transfer_reference: z.string().trim().max(120).optional(),
   note: z.string().trim().max(500).optional(),
   idempotency_key: z.string().trim().min(8).max(80).optional(),
+  promo_code: z.string().trim().max(24).optional(),
 });
 
 function fail(message: string, status: number) {
@@ -51,6 +52,7 @@ export async function POST(request: NextRequest) {
     transferReference: parsed.data.transfer_reference || null,
     note: parsed.data.note || null,
     idempotencyKey: parsed.data.idempotency_key || null,
+    promoCode: parsed.data.promo_code || null,
   });
   if (!result.invoice) return fail(result.error ?? "مقدرناش نسجّل الطلب.", result.status ?? 500);
 

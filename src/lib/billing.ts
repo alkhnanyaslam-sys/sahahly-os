@@ -114,6 +114,10 @@ export interface BillingInvoice {
   proof_uploaded_at: string | null;
   period_starts_at: string | null;
   period_ends_at: string | null;
+  list_amount?: number | null;
+  discount_amount?: number;
+  promo_code?: string | null;
+  referral_teacher_id?: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
   review_note: string | null;

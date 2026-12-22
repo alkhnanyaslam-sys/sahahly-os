@@ -1,0 +1,282 @@
+import { createAdminClient } from "@/lib/supabase/server";
+import {
+  commissionAmount,
+  normalizePromoCode,
+  promoCodeForTeacher,
+  sanitizeSource,
+  type FunnelRow,
+} from "@/lib/growth";
+
+/**
+ * نمو المبيعات على السيرفر. كل القراءات محدودة الحجم ومفهرسة، والفشل
+ * بيتحول لقيم فاضية بدل ما يوقع صفحة — خصوصًا قبل تطبيق ترحيل 053.
+ */
+
+// eslint-disable-next-line
+type AnyTable = any;
+
+function table(name: string): AnyTable {
+  return createAdminClient().from(name) as AnyTable;
+}
+
+export interface ReferralCode {
+  teacher_id: string;
+  code: string;
+  student_discount_percent: number;
+  teacher_commission_percent: number;
+  is_active: boolean;
+}
+
+const CODE_COLUMNS =
+  "teacher_id, code, student_discount_percent, teacher_commission_percent, is_active";
+
+function normalizeCode(row: Record<string, unknown>): ReferralCode {
+  return {
+    teacher_id: String(row.teacher_id),
+    code: String(row.code),
+    student_discount_percent: Number(row.student_discount_percent ?? 20),
+    teacher_commission_percent: Number(row.teacher_commission_percent ?? 25),
+    is_active: row.is_active !== false,
+  };
+}
+
+/** كود المدرس: بيتنشأ أول مرة يفتح صفحة النمو، وبعدين ثابت. */
+export async function ensureTeacherCode(teacherId: string): Promise<ReferralCode | null> {
+  try {
+    const { data: existing } = await table("growth_referral_codes")
+      .select(CODE_COLUMNS)
+      .eq("teacher_id", teacherId)
+      .abortSignal(AbortSignal.timeout(5000))
+      .maybeSingle();
+    if (existing) return normalizeCode(existing);
+
+    const base = promoCodeForTeacher(teacherId);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = attempt === 0 ? base : `${base}${attempt}`;
+      const { data, error } = await table("growth_referral_codes")
+        .insert({ teacher_id: teacherId, code })
+        .select(CODE_COLUMNS)
+        .single();
+      if (!error && data) return normalizeCode(data);
+      // تصادم كود نادر: جرّب لاحقة. تصادم مدرس: اقرأ الموجود.
+      const { data: raced } = await table("growth_referral_codes")
+        .select(CODE_COLUMNS)
+        .eq("teacher_id", teacherId)
+        .maybeSingle();
+      if (raced) return normalizeCode(raced);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function resolvePromoCode(
+  raw: string | null | undefined
+): Promise<ReferralCode | null> {
+  const code = normalizePromoCode(raw);
+  if (!code) return null;
+  try {
+    const { data } = await table("growth_referral_codes")
+      .select(CODE_COLUMNS)
+      .eq("code", code)
+      .eq("is_active", true)
+      .abortSignal(AbortSignal.timeout(5000))
+      .maybeSingle();
+    return data ? normalizeCode(data) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** إسناد أول لمسة: أول مصدر للطالب هو اللي يثبت، وما يتغيرش بعدين. */
+export async function recordAttribution(input: {
+  studentUserId: string;
+  promoCode?: string | null;
+  source?: string | null;
+  utmCampaign?: string | null;
+}): Promise<void> {
+  try {
+    const promo = await resolvePromoCode(input.promoCode);
+    await table("growth_attributions").insert({
+      student_user_id: input.studentUserId,
+      referral_code: promo?.code ?? normalizePromoCode(input.promoCode),
+      teacher_id: promo?.teacher_id ?? null,
+      source: promo ? "teacher_promo" : sanitizeSource(input.source),
+      utm_campaign: input.utmCampaign?.slice(0, 80) || null,
+    });
+  } catch {
+    // موجود أصلًا (unique) أو الترحيل لسه ما اتطبقش — الإسناد ما يعطّلش التسجيل.
+  }
+}
+
+/** عمولة عند اعتماد دفع فعلي بس، مرة واحدة لكل فاتورة (unique). */
+export async function recordCommission(invoice: {
+  id: string;
+  audience: string;
+  subject_id: string;
+  amount: number;
+  promo_code?: string | null;
+  referral_teacher_id?: string | null;
+}): Promise<void> {
+  if (invoice.audience !== "student" || !invoice.referral_teacher_id) return;
+  if (!(invoice.amount > 0)) return;
+  try {
+    const { data: codeRow } = await table("growth_referral_codes")
+      .select(CODE_COLUMNS)
+      .eq("teacher_id", invoice.referral_teacher_id)
+      .maybeSingle();
+    const percent = codeRow ? Number(codeRow.teacher_commission_percent ?? 25) : 25;
+    await table("growth_commissions").insert({
+      invoice_id: invoice.id,
+      teacher_id: invoice.referral_teacher_id,
+      student_user_id: invoice.subject_id,
+      referral_code: invoice.promo_code ?? null,
+      paid_amount: invoice.amount,
+      commission_percent: percent,
+      commission_amount: commissionAmount(invoice.amount, percent),
+      status: "pending",
+    });
+  } catch {
+    // مكررة أو ترحيل غايب — الاعتماد نفسه ما يقفش.
+  }
+}
+
+export interface TeacherGrowthStats {
+  attributed: number;
+  requests: number;
+  paid: number;
+  revenue: number;
+  commissionPending: number;
+  commissionApproved: number;
+  commissionPaid: number;
+}
+
+export async function teacherGrowthStats(teacherId: string): Promise<TeacherGrowthStats> {
+  const empty: TeacherGrowthStats = {
+    attributed: 0, requests: 0, paid: 0, revenue: 0,
+    commissionPending: 0, commissionApproved: 0, commissionPaid: 0,
+  };
+  try {
+    const [attr, invoices, commissions] = await Promise.all([
+      table("growth_attributions")
+        .select("id", { count: "exact", head: true })
+        .eq("teacher_id", teacherId)
+        .abortSignal(AbortSignal.timeout(5000)),
+      table("billing_invoices")
+        .select("status, amount")
+        .eq("referral_teacher_id", teacherId)
+        .limit(2000)
+        .abortSignal(AbortSignal.timeout(5000)),
+      table("growth_commissions")
+        .select("status, commission_amount")
+        .eq("teacher_id", teacherId)
+        .limit(2000)
+        .abortSignal(AbortSignal.timeout(5000)),
+    ]);
+    const stats = { ...empty, attributed: attr.count ?? 0 };
+    for (const row of invoices.data ?? []) {
+      stats.requests += 1;
+      if (row.status === "paid") {
+        stats.paid += 1;
+        stats.revenue += Number(row.amount || 0);
+      }
+    }
+    for (const row of commissions.data ?? []) {
+      const amount = Number(row.commission_amount || 0);
+      if (row.status === "pending") stats.commissionPending += amount;
+      else if (row.status === "approved") stats.commissionApproved += amount;
+      else if (row.status === "paid") stats.commissionPaid += amount;
+    }
+    return stats;
+  } catch {
+    return empty;
+  }
+}
+
+export interface OwnerGrowth {
+  ready: boolean;
+  totals: { attributed: number; requests: number; paid: number; revenue: number; discount: number; commissionPending: number };
+  bySource: FunnelRow[];
+  byCode: FunnelRow[];
+  commissions: Record<string, unknown>[];
+}
+
+/** لوحة مصادر وتحويل للمالك: تجميعات محدودة، بلا مسح بنك أو جداول ضخمة. */
+export async function ownerGrowth(): Promise<OwnerGrowth> {
+  const empty: OwnerGrowth = {
+    ready: false,
+    totals: { attributed: 0, requests: 0, paid: 0, revenue: 0, discount: 0, commissionPending: 0 },
+    bySource: [], byCode: [], commissions: [],
+  };
+  try {
+    const [attributions, invoices, commissions] = await Promise.all([
+      table("growth_attributions")
+        .select("source, referral_code")
+        .order("created_at", { ascending: false })
+        .limit(5000)
+        .abortSignal(AbortSignal.timeout(8000)),
+      table("billing_invoices")
+        .select("status, amount, discount_amount, promo_code, audience, method")
+        .eq("audience", "student")
+        .order("created_at", { ascending: false })
+        .limit(5000)
+        .abortSignal(AbortSignal.timeout(8000)),
+      table("growth_commissions")
+        .select("id, teacher_id, referral_code, paid_amount, commission_amount, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100)
+        .abortSignal(AbortSignal.timeout(8000)),
+    ]);
+    if (attributions.error || invoices.error) return empty;
+
+    const sourceMap = new Map<string, FunnelRow>();
+    const codeMap = new Map<string, FunnelRow>();
+    const rowFor = (map: Map<string, FunnelRow>, key: string): FunnelRow => {
+      const existing = map.get(key);
+      if (existing) return existing;
+      const created: FunnelRow = { key, attributed: 0, requests: 0, paid: 0, revenue: 0, discount: 0, commission: 0 };
+      map.set(key, created);
+      return created;
+    };
+
+    const totals = { ...empty.totals };
+    for (const row of attributions.data ?? []) {
+      totals.attributed += 1;
+      rowFor(sourceMap, String(row.source || "direct")).attributed += 1;
+      if (row.referral_code) rowFor(codeMap, String(row.referral_code)).attributed += 1;
+    }
+    for (const row of invoices.data ?? []) {
+      if (row.method === "owner_grant") continue;
+      totals.requests += 1;
+      const codeRow = row.promo_code ? rowFor(codeMap, String(row.promo_code)) : null;
+      if (codeRow) codeRow.requests += 1;
+      if (row.status === "paid") {
+        totals.paid += 1;
+        totals.revenue += Number(row.amount || 0);
+        totals.discount += Number(row.discount_amount || 0);
+        if (codeRow) {
+          codeRow.paid += 1;
+          codeRow.revenue += Number(row.amount || 0);
+          codeRow.discount += Number(row.discount_amount || 0);
+        }
+      }
+    }
+    for (const row of commissions.data ?? []) {
+      if (row.status === "pending") totals.commissionPending += Number(row.commission_amount || 0);
+      if (row.referral_code) {
+        rowFor(codeMap, String(row.referral_code)).commission += Number(row.commission_amount || 0);
+      }
+    }
+
+    return {
+      ready: true,
+      totals,
+      bySource: [...sourceMap.values()].sort((a, b) => b.attributed - a.attributed),
+      byCode: [...codeMap.values()].sort((a, b) => b.paid - a.paid || b.attributed - a.attributed),
+      commissions: (commissions.data ?? []) as Record<string, unknown>[],
+    };
+  } catch {
+    return empty;
+  }
+}
