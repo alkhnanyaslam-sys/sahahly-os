@@ -82,7 +82,13 @@ async function bankRows(subject: string): Promise<Row[]> {
   const gate = await studentSourceGate(admin);
   const hidden = gate.hidden;
 
-  let query = admin
+  // PostgREST سقفه 1000 صف في الرد الواحد مهما كان الـlimit: `.limit(4000)`
+  // كانت بترجع أول 1000 بس، ففيزياء (2,097 في العدّاد) ظهرت 961 في البنك.
+  // الحل نفس نمط عدّاد المواد في student-track: صفحات `.range()` متتالية
+  // بترتيب ثابت لحد ما صفحة ترجع ناقصة. الاستعلام بيتبني من الأول كل صفحة
+  // لأن باني Supabase بيتنفذ مرة واحدة.
+  const buildQuery = () => {
+    let query = admin
     .from("question_bank")
     .select(
       "id, subject, language, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book"
@@ -103,16 +109,26 @@ async function bankRows(subject: string): Promise<Row[]> {
   // نفس بوابة المصدر اللي الكويز بيسألها (lib/source-books): الطالب العادي
   // يشوف الوزاري الرسمي والأصلي الداخلي والمرخّص الموثّق بس، والتجاري غير
   // الموثّق محجوب. الافتراضي مقفول، والغياب مش فتح.
-  if (!gateOpen) query = query.or(regularStudentSourceFilter(gate));
+    if (!gateOpen) query = query.or(regularStudentSourceFilter(gate));
+    return query;
+  };
 
-  // ترتيب ثابت قبل الصفحات، زي عدّاد البوابة بالحرف — من غيره الصفوف تتكرر.
-  const { data, error } = await query.order("id", { ascending: true }).limit(4000);
-  if (error || !data) return [];
+  const PAGE = 1000;
+  const data: Row[] = [];
+  for (let from = 0; ; from += PAGE) {
+    // ترتيب ثابت قبل الصفحات، زي عدّاد البوابة بالحرف — من غيره الصفوف تتكرر.
+    const page = await buildQuery()
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (page.error || !page.data) return [];
+    data.push(...(page.data as unknown as Row[]));
+    if (page.data.length < PAGE) break;
+  }
   // فلتر اللغة: سكربت البوابة بيشيل أي صف لغته مش لغة المادة (`scripts-gate2.ts`
   // سطر ٢٥)، وبدونه قسم الأحياء بيعرض أسئلة بالإنجليزي. أول صف ظهر في الإنتاج
   // كان «Study the figure…» تحت الأحياء — ده اللي كشف النقص.
   const wanted = contentLanguageOf(subject);
-  return (data as unknown as Row[])
+  return data
     // إعادة فحص بوابة المصدر على الصف نفسه، زي عدّاد المواد بالحرف.
     .filter((row) => sourceAllowedForStudent(row.source_book, gate, gateOpen))
     .filter((row) => !row.language || row.language === wanted)

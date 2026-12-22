@@ -14,7 +14,11 @@ export default async function MinistryPracticePage() {
   // المواد اللي فيها أسئلة وزارة بلا مفتاح مطبوع — دي اللي بتتدرب هنا.
   // نفس بوابة الـ API بالحرف: لو الاتنين اختلفوا، الصفحة هتقول صفر والـ API
   // هيرجع أسئلة، أو العكس — وده عيب جديد مكان العيب القديم.
-  const { data } = await admin
+  // صفحات `.range()`: سقف PostgREST ألف صف في الرد، و`.limit(2000)` كانت
+  // بتعدّ أول ألف بس فأعداد المواد ناقصة (أسئلة الوزارة فوق الألف).
+  const data: { subject: string; figures: unknown; needs_figure?: boolean | null }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const page = await admin
     .from("question_bank")
     .select("subject, figures, needs_figure")
     .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
@@ -24,11 +28,16 @@ export default async function MinistryPracticePage() {
     .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
     .eq("figure_quarantined", false)
     .like("source_book", `${MINISTRY_SOURCE_BOOK}%`)
-    .limit(2000);
+    .order("id", { ascending: true })
+    .range(from, from + 999);
+    if (page.error || !page.data || page.data.length === 0) break;
+    data.push(...(page.data as typeof data));
+    if (page.data.length < 1000) break;
+  }
 
   // نفس قاعدة الـAPI: الصف يتشال بس لو محتاج شكل ومفيش شكل مرفوع.
   const counts = new Map<string, number>();
-  for (const row of (data ?? []) as { subject: string; figures: unknown; needs_figure?: boolean | null }[]) {
+  for (const row of data) {
     const figureCount = Array.isArray(row.figures) ? row.figures.length : 0;
     if (row.needs_figure === true && figureCount === 0) continue;
     counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);

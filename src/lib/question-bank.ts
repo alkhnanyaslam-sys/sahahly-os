@@ -131,7 +131,11 @@ export async function drawQuestions(
 export async function bankSubjects(admin: SupabaseClient): Promise<{ subject: string; count: number }[]> {
   // نفس بوابة الجولة: عدد الأسئلة المعروض هو اللي فعلاً بينفع يتصحح عليه،
   // مش كل اللي في البنك. الأسئلة بلا مفتاح مكانها وضع الإجابة المكتوبة.
-  const { data } = await admin
+  // صفحات `.range()`: سقف PostgREST ألف صف في الرد، و`.limit(2000)` كانت
+  // بتعدّ أول ألف صف من كل المواد فأعداد شاشة الجولة مقتطعة.
+  const data: { subject: string }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const page = await admin
     .from("question_bank")
     .select("subject")
     .or("correct_index.not.is.null,derived_agrees.is.true")
@@ -142,9 +146,14 @@ export async function bankSubjects(admin: SupabaseClient): Promise<{ subject: st
     // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
     .or("row_state.is.null,row_state.eq.ready")
     .eq("format", "mcq")
-    .limit(2000);
+    .order("id", { ascending: true })
+    .range(from, from + 999);
+    if (page.error || !page.data || page.data.length === 0) break;
+    data.push(...(page.data as { subject: string }[]));
+    if (page.data.length < 1000) break;
+  }
   const counts = new Map<string, number>();
-  for (const row of (data ?? []) as { subject: string }[]) {
+  for (const row of data) {
     counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);
   }
   return [...counts.entries()]
