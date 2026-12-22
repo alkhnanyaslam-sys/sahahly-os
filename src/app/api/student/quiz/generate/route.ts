@@ -188,7 +188,14 @@ export async function POST(request: Request) {
       .maybeSingle<{ language: string | null }>();
     const subjectLanguage = subjectRow?.language ?? null;
 
-    const hiddenBooks = await hiddenSourceBooks(admin);
+    // بوابة الكتب fail-closed: فشل قراءة الكتب المقفولة بيوقف التوليد بدل
+    // ما يفتح البوابة على كتاب مقفول (انظر lib/source-books).
+    let hiddenBooks: string[];
+    try {
+      hiddenBooks = await hiddenSourceBooks(admin);
+    } catch {
+      return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 503 });
+    }
     let poolQuery = admin
       .from("question_bank")
       .select("id, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices")

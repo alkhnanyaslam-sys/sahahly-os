@@ -3,13 +3,13 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, studentCodeSchema, uuidSchema } from "@/lib/validation";
 import { chunk, normalizeEgyptPhone } from "@/lib/utils";
+import { generateStudentCode } from "@/lib/student-code";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const MAX_ROWS = 1000;
 const INSERT_BATCH_SIZE = 100;
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 const importRowSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -31,16 +31,6 @@ const importSchema = z.object({
 interface RowError {
   row: number;
   error: string;
-}
-
-function randomCode(): string {
-  const bytes = new Uint8Array(6);
-  crypto.getRandomValues(bytes);
-  let code = "ST-";
-  for (const byte of bytes) {
-    code += CODE_ALPHABET[byte % CODE_ALPHABET.length];
-  }
-  return code;
 }
 
 /**
@@ -171,8 +161,8 @@ export async function POST(request: Request) {
         return;
       }
     } else {
-      code = randomCode();
-      while (usedCodes.has(code)) code = randomCode();
+      code = generateStudentCode();
+      while (usedCodes.has(code)) code = generateStudentCode();
     }
     usedCodes.add(code);
 

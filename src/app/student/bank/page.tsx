@@ -2,7 +2,7 @@ import StudentSections from "@/components/student/StudentSections";
 import BankBrowserClient from "@/components/student/BankBrowserClient";
 import { requireStudent } from "@/lib/student-auth";
 import { canReadBooks } from "@/lib/books-gate";
-import { printableCountsBySubject } from "@/lib/student-track";
+import { contentLanguageOf, printableCountsBySubject } from "@/lib/student-track";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +17,14 @@ export default async function StudentBankPage() {
   const student = await requireStudent();
   const counts = await printableCountsBySubject(canReadBooks(student.email ?? null));
 
+  // نفس فلتر لغة قائمة التصفح (`api/student/bank`): لغة المادة نفسها
+  // (`contentLanguageOf`) + الصفوف بلا لغة مسجّلة بس. جمع كل اللغات كان
+  // بيطلع كارت رياضيات 216 والتصفح بيفتح على 72 — رقم بيكدب على الطالب.
   const bySubject = new Map<string, number>();
   for (const [key, value] of counts) {
-    const [subject] = key.split("\u0000");
+    const [subject, language] = key.split("\u0000");
     if (!subject) continue;
+    if (language && language !== contentLanguageOf(subject)) continue;
     bySubject.set(subject, (bySubject.get(subject) ?? 0) + value.printable);
   }
 

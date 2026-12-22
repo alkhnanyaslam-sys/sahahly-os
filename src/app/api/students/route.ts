@@ -3,11 +3,11 @@ import { limitsFor } from "@/lib/plan-limits";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, studentSchema, uuidSchema } from "@/lib/validation";
 import { normalizeEgyptPhone } from "@/lib/utils";
+import { generateStudentCode } from "@/lib/student-code";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_CODE_ATTEMPTS = 8;
 
 /**
@@ -27,16 +27,6 @@ async function authorize() {
       Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
     return { auth: null, response };
   }
-}
-
-function randomCode(): string {
-  const bytes = new Uint8Array(6);
-  crypto.getRandomValues(bytes);
-  let code = "ST-";
-  for (const byte of bytes) {
-    code += CODE_ALPHABET[byte % CODE_ALPHABET.length];
-  }
-  return code;
 }
 
 const STUDENT_COLUMNS =
@@ -123,7 +113,7 @@ export async function POST(request: Request) {
   const providedCode = input.student_code?.trim() || null;
 
   for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt += 1) {
-    const code = providedCode ?? randomCode();
+    const code = providedCode ?? generateStudentCode();
 
     const { data, error } = await admin
       .from("students")

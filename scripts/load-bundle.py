@@ -16,13 +16,24 @@ Usage:
 
 What it does, in order:
   1. runs the bundle's own manifest check if it ships one (exit 0 required);
-  2. uploads every referenced crop to Supabase Storage as figs/<sha1-16>.png
+  2. runs the load gate (`scripts/gate_rows.py` -> `src/lib/load-gate.ts`) on
+     every row that would be published, in the bank's column shape, before
+     any upload or database write; a gate hold refuses the whole bundle;
+  3. uploads every referenced crop to Supabase Storage as figs/<sha1-16>.png
      (opaque: no book name in the object path);
-  3. inserts rows that are absent, and updates rows that exist but whose
+  4. inserts rows that are absent, and updates rows that exist but whose
      answer is still null - the version that was waiting for a key. A row that
      exists with an answer already is HELD and named, never overwritten;
-  4. reads everything back and prints rows loaded, rows held with the reason,
+  5. reads everything back and prints rows loaded, rows held with the reason,
      and the bank's row count before and after.
+
+Held is a state, not a suggestion (22 Dec 2026): a bundle row declaring
+`answer_status='held'` (or `row_state='held'/'rejected'`, or a `hold_reason`)
+loads held - it is never rewritten to `published_third_party` - and a row
+already held in the bank is never published by a later bundle: the update is
+refused and named. Held rows are exempt from the gate's publish-blocking
+verdict because they do not serve; the gate guards the door to publication,
+not the shelf.
 
 Every write is guarded on the value it expects, so a wrong bundle refuses
 instead of shifting data. Nothing is deleted; a row it cannot place is held.
@@ -98,6 +109,91 @@ def upload(path):
     except urllib.error.HTTPError as exc:
         raise SystemExit("upload failed for %s: %s" % (os.path.basename(path), exc.read().decode()[:200]))
     return obj
+
+
+ANSWER_STATUSES = ("official", "derived", "published_third_party", "held", "missing")
+
+
+def declared_status(row):
+    """حالة الإجابة اللي الصف هيتحمّل بيها، أو None لو معلنة بقيمة مجهولة.
+
+    المحجوز بيتحمّل محجوز: row_state held/rejected أو hold_reason بيغلبوا أي
+    answer_status منشور معلن في نفس الصف، عشان التناقض يتحل ناحية الحجز مش
+    ناحية النشر. الغياب بس هو اللي بياخد الافتراضي القديم.
+    """
+    if str(row.get("row_state") or "").strip() in ("held", "rejected") or row.get("hold_reason"):
+        return "held"
+    status = str(row.get("answer_status") or "").strip()
+    if not status:
+        return "published_third_party"
+    return status if status in ANSWER_STATUSES else None
+
+
+def option_order(row):
+    """الاختيارات بترتيب التحميل وفهرس الإجابة، زي ما row_values بيحسبهم."""
+    options = row.get("options")
+    letter = (row.get("answer_letter") or row.get("printed_answer") or "").strip()
+    if isinstance(options, dict):
+        keys = [k for k in ORDER if k in options] + [k for k in options if k not in ORDER]
+        return [options[k] for k in keys], (keys.index(letter) if letter in keys else None), letter
+    opts = options or []
+    index = ORDER.index(letter) if letter in ORDER and ORDER.index(letter) < len(opts) else None
+    return opts, index, letter
+
+
+def run_gate(rows, by_name):
+    """بوابة التحميل على الصفوف اللي هتتنشر، قبل أي رفع أو كتابة.
+
+    البوابة بتقرا أسماء أعمدة البنك (question/figures/key_letter/
+    correct_index)، والحزمة بتتكلم stem/figure_file/answer_letter؛ الترجمة
+    هنا صريحة عشان البوابة تحكم على اللي هيتخزن فعلًا: الشكل بيتحسب موجود
+    بس لو ملفه في الحزمة فعلًا، والفهرس هو اللي row_values هيكتبه.
+    الصفوف المحجوزة بره الحكم: مش بتتخدم، فحجزها مش سبب لرفض الحزمة.
+    """
+    gate = []
+    for row in rows:
+        if declared_status(row) == "held":
+            continue
+        opts, index, letter = option_order(row)
+        declared_files = row.get("figure_files") or (
+            [row["figure_file"]] if row.get("figure_file") else []
+        )
+        figures = [
+            {"path": os.path.basename(str(name))}
+            for name in declared_files
+            if os.path.basename(str(name)) in by_name
+        ]
+        if not figures and isinstance(row.get("figures"), list) and row["figures"]:
+            figures = row["figures"]
+        is_essay = row.get("qtype") == "essay"
+        gate.append({
+            "question": row.get("stem") or row.get("question") or "",
+            "options": opts,
+            "figures": figures or None,
+            "needs_figure": bool(row.get("needs_figure")),
+            "has_figure": bool(row.get("has_figure") or figures),
+            "key_letter": None if is_essay else (letter or None),
+            "correct_index": index,
+            "audit_note": row.get("audit_note") or row.get("answer_note"),
+            "format": "essay" if is_essay else "mcq",
+            "language": row.get("language") or "ar",
+        })
+    if not gate:
+        print("gate: every row is held; nothing would publish, gate skipped")
+        return
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gate_rows
+    fd, tmp = tempfile.mkstemp(suffix=".jsonl", prefix="load-bundle-gate-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            for gate_row in gate:
+                handle.write(json.dumps(gate_row, ensure_ascii=False) + "\n")
+        code = gate_rows.run(tmp)
+    finally:
+        os.unlink(tmp)
+    if code != 0:
+        raise SystemExit("load gate refused the bundle - nothing uploaded or written")
+    print("gate: %d publishable row(s) clean" % len(gate))
 
 
 def pageno(value):
@@ -191,15 +287,15 @@ def checked_accepted(declared, options, index, bank_row_id):
 
 
 def row_values(row, fig_path):
-    options = row.get("options")
-    if isinstance(options, dict):
-        keys = [k for k in ORDER if k in options] + [k for k in options if k not in ORDER]
-        opts = [options[k] for k in keys]
-        letter = (row.get("answer_letter") or row.get("printed_answer") or "").strip()
-        index = keys.index(letter) if letter in keys else None
-    else:
-        opts = options or []
-        index = None
+    opts, index, letter = option_order(row)
+    declared_index = row.get("correct_index")
+    if declared_index is not None and index is not None and declared_index != index:
+        return {"__error__": "declared correct_index disagrees with answer_letter"}
+    if index is None and isinstance(declared_index, int) and not isinstance(declared_index, bool):
+        index = declared_index if 0 <= declared_index < len(opts) else None
+    status = declared_status(row)
+    if status is None:
+        return {"__error__": "unknown answer_status: %r" % row.get("answer_status")}
     stem = row.get("stem") or ""
     digest = hashlib.sha256(
         (re.sub(r"\s+", " ", stem.strip()) + "|" + "|".join(re.sub(r"\s+", " ", str(o).strip()) for o in opts)).encode()
@@ -231,7 +327,7 @@ def row_values(row, fig_path):
         explanation = (row.get("confirm_note") or "").strip()
         if explanation:
             explanation_source = explanation_source or "ai_explanation"
-    if not explanation:
+    if not explanation and status != "held":
         return {"__error__": "no explanation on the row"}
     accepted = checked_accepted(row.get("accepted_indices"), opts, index, row.get("bank_row_id"))
     if isinstance(accepted, dict) and accepted.get("__error__"):
@@ -249,19 +345,21 @@ def row_values(row, fig_path):
         "marks": "1",
         "question_hash": digest,
         "key_page": pageno(row.get("key_page")),
-        "answer_status": "published_third_party",
+        "answer_status": status,
+        "hold_reason": row.get("hold_reason"),
         "lesson_key": row.get("load_batch"),
         "load_batch": row.get("load_batch"),
         "row_state": row.get("row_state"),
         "language": row.get("language") or "ar",
         "needs_figure": bool(row.get("needs_figure")),
         "key_letter": row.get("printed_answer") or row.get("answer_letter"),
-        "provenance_class": "publisher_printed_key",
-        "answer_origin": "book_key",
+        # المحجوز مبياخدش ادعاء مصدر افتراضي: اللي الحزمة مقالتوش يفضل فاضي.
+        "provenance_class": row.get("provenance_class") or (None if status == "held" else "publisher_printed_key"),
+        "answer_origin": row.get("answer_origin") or (None if status == "held" else "book_key"),
         "figures": figures,
         "answer_confirmed": row.get("answer_confirmed"),
-        "explanation": explanation,
-        "explanation_source": explanation_source or ("printed_explanation" if row.get("answer_source") else "ai_explanation"),
+        "explanation": explanation or None,
+        "explanation_source": (explanation_source or ("printed_explanation" if row.get("answer_source") else "ai_explanation")) if explanation else None,
         "explanation_page": explanation_page,
         # ملاحظة للطالب لما الإجابة المخزّنة تختلف عن المفتاح المطبوع: الكتاب
         # غلط والصف بيتحمل. مش علامة شك، ولا بتتشال.
@@ -277,7 +375,7 @@ INSERT_COLUMNS = [
     "lesson_key", "load_batch", "row_state", "language", "needs_figure", "key_letter",
     "provenance_class", "answer_origin", "figures", "answer_confirmed",
     "explanation", "explanation_source", "explanation_page", "answer_note", "answer_bullets_ar",
-    "accepted_indices",
+    "accepted_indices", "hold_reason",
 ]
 
 
@@ -319,12 +417,14 @@ def main():
                 if name.lower().endswith(".png"):
                     by_name[name] = os.path.join(root, name)
 
+    run_gate(rows, by_name)
+
     existing = {}
     ids = [r["bank_row_id"] for r in rows]
     for start in range(0, len(ids), 500):
         chunk = ids[start:start + 500]
         for hit in sql(
-            "select bank_row_id, model_answer, figures, explanation, question from question_bank where bank_row_id in (%s)"
+            "select bank_row_id, model_answer, figures, explanation, question, answer_status, row_state from question_bank where bank_row_id in (%s)"
             % ",".join(esc(i) for i in chunk)
         ):
             existing[hit["bank_row_id"]] = hit
@@ -360,6 +460,17 @@ def main():
             continue
         current = existing.get(row["bank_row_id"])
         old_expl = (current.get("explanation") or "").strip() if current else ""
+        # صف محجوز في البنك مبيتنشرش بحزمة لاحقة: التحديث بيترفض وبيتسمّى.
+        # الحزمة المحجوزة نفسها تقدر تكمل الصف وهو محجوز زي ما هو.
+        current_held = bool(current) and (
+            current.get("answer_status") == "held"
+            or str(current.get("row_state") or "").strip() in ("held", "rejected")
+        )
+        if current_held and values["answer_status"] != "held":
+            held.append((row["bank_row_id"], "existing row is held - refusing to publish it"))
+            continue
+        if current_held:
+            values["row_state"] = values.get("row_state") or current.get("row_state")
         if current is None:
             inserts.append(values)
         elif not (current.get("model_answer") or "").strip():
@@ -387,7 +498,9 @@ def main():
         print("!! %d row(s) declare a figure and got none - they load marked needs_figure and will not serve:" % len(figure_missing))
         for bank_row_id, reason in figure_missing:
             print("   figure-missing", bank_row_id, "-", reason)
-    print("to insert:", len(inserts), "| to update (answer was null):", len(updates), "| held:", len(held))
+    print("to insert:", len(inserts), "| to update (answer was null):", len(updates), "| held:", len(held),
+          "| loading as held:", sum(1 for v in inserts if v["answer_status"] == "held")
+          + sum(1 for v, _c, _m in updates if v["answer_status"] == "held"))
     # كل صف متوقف بيتطبع، ومكتوب في ملف: طباعة أول ٢٠ بس كانت بتخفي الباقي،
     # فتحميل فيه ٣٠ متوقف كان بيقول ٢٠ ومحدش يعرف مين الـ١٠.
     for bank_row_id, reason in held:
@@ -429,8 +542,15 @@ def main():
             columns = ("figures", "needs_figure")
             guard = "figures is null"
         else:
-            columns = ("options", "correct_index", "model_answer", "answer_status", "figures", "needs_figure", "question_hash", "explanation", "explanation_source", "accepted_indices")
-            guard = "model_answer is null"
+            columns = ("options", "correct_index", "model_answer", "answer_status", "figures", "needs_figure", "question_hash", "explanation", "explanation_source", "accepted_indices", "hold_reason", "row_state")
+            # الحارس بيغطي حالة الحجز اللي قريناها: لو الصف اتحجز بين القراءة
+            # والكتابة، التحديث بيترفض بدل ما ينشره.
+            guard = (
+                "model_answer is null"
+                " and answer_status is not distinct from %s"
+                " and row_state is not distinct from %s"
+                % (esc(current.get("answer_status")), esc(current.get("row_state")))
+            )
         sets = ["%s=%s" % (column, esc(values.get(column))) for column in columns]
         result = sql(
             "update question_bank set %s, updated_at=now(), updated_by='load-bundle' "

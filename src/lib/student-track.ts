@@ -100,6 +100,8 @@ export async function printableCountsBySubject(
     current[key] += 1;
     counts.set(mapKey, current);
   };
+  // fail-closed: فشل قراءة بوابة الكتب بيرمي وبيطلع لحد خطأ قسم الطالب
+  // (student/error.tsx) بدل عدّاد يفتح كتاب مقفول أو يصفّر مواد موجودة.
   const hidden = await hiddenSourceBooks(admin);
   const pageSize = 1000;
   const columns =
