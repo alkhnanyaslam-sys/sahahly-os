@@ -88,6 +88,19 @@ export default async function LibraryPage({
         })}
       </nav>
 
+      {tree.total === 0 ? (
+        <p role="alert" className="rounded-card border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+          مقدرناش نقرا قايمة الكتب دلوقتي. حدّث الصفحة وجرّب تاني.
+        </p>
+      ) : visibleStages.length === 0 ? (
+        <div className="rounded-card border border-line bg-surface p-4">
+          <p className="text-sm font-semibold text-ink">مفيش كتب بالفلتر ده.</p>
+          <Link href="/library?stage=all" className="btn-student mt-3 inline-flex px-4 py-2 text-sm">
+            اعرض كل المراحل
+          </Link>
+        </div>
+      ) : null}
+
       {visibleStages.map((stage) => (
         <section key={stage.key} className="space-y-3">
           {activeStage ? null : (

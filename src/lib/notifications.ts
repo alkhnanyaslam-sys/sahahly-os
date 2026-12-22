@@ -82,17 +82,18 @@ export async function unreadCountForStudent(userId: string): Promise<number> {
 }
 
 /** يعلّم كل ما وصل لهذا الطالب كمقروء. */
-export async function markAllReadForStudent(userId: string): Promise<void> {
+export async function markAllReadForStudent(userId: string): Promise<boolean> {
   const all = await notificationsForStudent(userId);
   const unread = all.filter((n) => !n.readAt).map((n) => n.id);
-  if (unread.length === 0) return;
+  if (unread.length === 0) return true;
   const admin = createAdminClient();
-  await admin
+  const { error } = await admin
     .from("notification_reads")
     .upsert(
       unread.map((id) => ({ notification_id: id, user_id: userId })),
       { onConflict: "notification_id,user_id", ignoreDuplicates: true }
     );
+  return !error;
 }
 
 /** رقم المدرس واسمه، لزر واتساب على كل إشعار. */

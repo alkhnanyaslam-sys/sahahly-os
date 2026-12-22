@@ -83,12 +83,26 @@ async function loadLibraryTree(): Promise<{
 }> {
   const admin = createAdminClient();
 
+  // صفحات صريحة: سقف PostgREST ألف صف، والاستعلام الواحد كان بيقتطع
+  // المكتبة بصمت لو الكتب عدّت الألف.
+  const loadBooks = async () => {
+    const rows: unknown[] = [];
+    for (let from = 0; from < 20000; from += 1000) {
+      const page = await admin
+        .from("library_books")
+        .select("id, title, subject, subject_variant, url, file_name, grade_label, grade_id, stage_label")
+        .order("id", { ascending: true })
+        .range(from, from + 999)
+        .abortSignal(AbortSignal.timeout(8000));
+      if (page.error) return page;
+      rows.push(...(page.data ?? []));
+      if (!page.data || page.data.length < 1000) break;
+    }
+    return { data: rows, error: null };
+  };
+
   const [booksResult, gradesResult, indexesResult] = await Promise.all([
-    admin
-      .from("library_books")
-      .select("id, title, subject, subject_variant, url, file_name, grade_label, grade_id, stage_label")
-      .order("title", { ascending: true })
-      .abortSignal(AbortSignal.timeout(8000)),
+    loadBooks(),
     admin
       .from("education_grades")
       .select("id, name, sort_order, stage_id")
@@ -133,6 +147,14 @@ async function loadLibraryTree(): Promise<{
   const stages = new Map<string, Map<string, Map<string, LibraryBook[]>>>();
 
   for (const row of books) {
+    // كتاب من غير رابط ملف صالح ما يتعرضش كأنه جاهز للفتح.
+    let bookUrl: URL;
+    try {
+      bookUrl = new URL(row.url);
+    } catch {
+      continue;
+    }
+    if (bookUrl.protocol !== "https:") continue;
     const stageLabel = row.stage_label ?? "غير محددة";
     const gradeLabel = row.grade_label ?? "غير محدد";
     const subject = row.subject ?? "مواد أخرى";
@@ -190,7 +212,7 @@ async function loadLibraryTree(): Promise<{
     httpStatus: row.http_status ?? null,
   }));
 
-  return { stages: tree, indexes, total: books.length };
+  return { stages: tree, indexes, total: tree.reduce((sum, stage) => sum + stage.total, 0) };
 }
 
 // شجرة المكتبة مرجعية نادرة التغيير وكانت بتتقرا بـ٣ استعلامات في كل

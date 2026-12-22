@@ -46,9 +46,10 @@ export async function GET() {
   if (denied) return denied;
 
   const admin = createAdminClient();
-  const { data, error } = await (admin.from("external_books") as any)
+  const { data, error, count } = await (admin.from("external_books") as any)
     .select(
-      "id, title, publisher, book_type, stage_id, grade_id, subject_id, stage_label, grade_label, subject_label, file_name, byte_size, page_count, chunk_count, status, index_note, created_at, origin_type, origin_note, active"
+      "id, title, publisher, book_type, stage_id, grade_id, subject_id, stage_label, grade_label, subject_label, file_name, byte_size, page_count, chunk_count, status, index_note, created_at, origin_type, origin_note, active",
+      { count: "exact" }
     )
     .order("created_at", { ascending: false })
     .limit(500);
@@ -58,7 +59,13 @@ export async function GET() {
   const books = data ?? [];
   const indexed = books.filter((book: any) => book.status === "indexed").length;
   const chunks = books.reduce((sum: number, book: any) => sum + (book.chunk_count ?? 0), 0);
-  return NextResponse.json({ books, indexed, chunks }, { headers: HEADERS });
+  // الأعداد دي على المعروض بس؛ لو الكتب أكتر من حد العرض بنقول كده صراحة
+  // بدل ما الرقم يبان إنه الإجمالي وهو مقتطع.
+  const total = typeof count === "number" ? count : books.length;
+  return NextResponse.json(
+    { books, indexed, chunks, total, truncated: total > books.length },
+    { headers: HEADERS }
+  );
 }
 
 /**

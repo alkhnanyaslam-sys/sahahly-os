@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Search } from "lucide-react";
 import { answerProvenance } from "@/lib/answer-provenance";
 import { bidiText } from "@/lib/bidi";
@@ -50,12 +50,17 @@ export default function BankBrowser() {
   const [lessonKey, setLessonKey] = useState("");
   const [format, setFormat] = useState("");
   const [officialOnly, setOfficialOnly] = useState(true);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
   const [rows, setRows] = useState<Row[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const requestSeq = useRef(0);
+  const PAGE_SIZE = 30;
 
   const load = useCallback(async () => {
+    const seq = ++requestSeq.current;
     setLoading(true);
     setError(null);
     try {
@@ -63,10 +68,15 @@ export default function BankBrowser() {
         subject,
         format,
         official_only: officialOnly ? "1" : "0",
+        limit: String(PAGE_SIZE),
+        offset: String(page * PAGE_SIZE),
       });
       if (lessonKey.trim()) params.set("lesson_key", lessonKey.trim());
+      if (search.trim()) params.set("q", search.trim());
       const response = await fetch(`/api/teacher/bank/browse?${params.toString()}`);
-      const payload = await response.json();
+      const payload = await response.json().catch(() => null);
+      // رد قديم وصل بعد رد أحدث (كتابة سريعة في الفلاتر) ما يدهسش النتيجة.
+      if (seq !== requestSeq.current) return;
       if (!response.ok) {
         setError(payload?.error ?? "مقدرناش نقرا البنك.");
         setRows([]);
@@ -76,15 +86,25 @@ export default function BankBrowser() {
       setRows(payload.rows ?? []);
       setTotal(payload.total ?? 0);
     } catch {
-      setError("الشبكة قطعت. جرّب تاني.");
+      if (seq === requestSeq.current) setError("الشبكة قطعت. جرّب تاني.");
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
-  }, [subject, lessonKey, format, officialOnly]);
+  }, [subject, lessonKey, format, officialOnly, search, page]);
 
+  // تأخير بسيط: الكتابة في البحث/الدرس ما تبعتش طلب مع كل حرف.
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => void load(), 350);
+    return () => window.clearTimeout(timer);
   }, [load]);
+
+  function clearFilters() {
+    setLessonKey("");
+    setFormat("");
+    setSearch("");
+    setOfficialOnly(true);
+    setPage(0);
+  }
 
   return (
     <div className="space-y-5">
@@ -92,7 +112,7 @@ export default function BankBrowser() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block text-sm">
             <span className="label">المادة</span>
-            <select className="input w-full" value={subject} onChange={(e) => setSubject(e.target.value)}>
+            <select className="input w-full" value={subject} onChange={(e) => { setSubject(e.target.value); setPage(0); }}>
               {SUBJECTS.map((item) => (
                 <option key={item} value={item}>{item}</option>
               ))}
@@ -103,13 +123,13 @@ export default function BankBrowser() {
             <input
               className="input w-full"
               value={lessonKey}
-              onChange={(e) => setLessonKey(e.target.value)}
+              onChange={(e) => { setLessonKey(e.target.value); setPage(0); }}
               placeholder="مفتاح الدرس زي ما هو في البنك"
             />
           </label>
           <label className="block text-sm">
             <span className="label">نوع السؤال</span>
-            <select className="input w-full" value={format} onChange={(e) => setFormat(e.target.value)}>
+            <select className="input w-full" value={format} onChange={(e) => { setFormat(e.target.value); setPage(0); }}>
               {FORMATS.map((item) => (
                 <option key={item.value} value={item.value}>{item.label}</option>
               ))}
@@ -120,12 +140,24 @@ export default function BankBrowser() {
               type="checkbox"
               className="size-4 accent-sky-600"
               checked={officialOnly}
-              onChange={(e) => setOfficialOnly(e.target.checked)}
+              onChange={(e) => { setOfficialOnly(e.target.checked); setPage(0); }}
             />
             إجابات من الوزارة بس
           </label>
         </div>
-        <div className="flex items-center gap-3">
+        <label className="block text-sm">
+          <span className="mb-1 block text-slate-600">بحث في نص السؤال (اختياري)</span>
+          <input
+            className="input w-full"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(0); }}
+            placeholder="كلمة من السؤال"
+          />
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className="btn-secondary px-4 py-2" onClick={clearFilters} disabled={loading}>
+            مسح الفلاتر
+          </button>
           <button type="button" className="btn-primary px-4 py-2" onClick={() => void load()} disabled={loading}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             <span className="mr-2">اعرض الأسئلة</span>
@@ -222,6 +254,20 @@ export default function BankBrowser() {
           );
         })}
       </section>
+
+      {total > PAGE_SIZE ? (
+        <nav className="flex items-center justify-between gap-3" aria-label="صفحات البنك">
+          <button type="button" className="btn-secondary px-4 py-2" disabled={loading || page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>
+            السابق
+          </button>
+          <span className="text-sm text-slate-500">
+            صفحة {page + 1} من {Math.max(1, Math.ceil(total / PAGE_SIZE))}
+          </span>
+          <button type="button" className="btn-secondary px-4 py-2" disabled={loading || (page + 1) * PAGE_SIZE >= total} onClick={() => setPage((value) => value + 1)}>
+            التالي
+          </button>
+        </nav>
+      ) : null}
 
       {/* إسناد نص التنزيل: شروط مشروع التنزيل بتطلب ذكر المصدر ولينك لـ tanzil.net
           في أي موقع أو تطبيق بيستخدم النص. مكان ظاهر للمدرس، مش تعليق في الكود. */}

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { getStudentContext } from "@/lib/student-auth";
+import { getStudentContext, requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { canReadBooks } from "@/lib/books-gate";
 import {
   inList,
@@ -8,7 +8,7 @@ import {
   sourceAllowedForStudent,
   studentSourceGate,
 } from "@/lib/source-books";
-import { PRINTABLE_ANSWER_STATUSES, contentLanguageOf } from "@/lib/student-track";
+import { PRINTABLE_ANSWER_STATUSES, contentLanguageOf, subjectAllowedForStudent } from "@/lib/student-track";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { parallelPages, swrCache } from "@/lib/perf-cache";
 
@@ -184,13 +184,40 @@ async function callerEmail(): Promise<string | null> {
   }
 }
 
+async function requireStudent() {
+  try {
+    return { student: await requireApiStudent(), response: null };
+  } catch (error) {
+    const response =
+      studentAuthErrorResponse(error) ??
+      Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
+    return { student: null, response };
+  }
+}
+
 export async function GET(request: Request) {
+  // صفحة البنك للطالب المسجل، والـAPI لازم يقول نفس الكلام: من غير الحارس
+  // ده أي حد من غير حساب كان بيصفح الأسئلة ويكشف إجاباتها صفحة صفحة.
+  const { student, response: authResponse } = await requireStudent();
+  if (!student) return authResponse;
   const url = new URL(request.url);
   const parsed = listSchema.safeParse({
     subject: url.searchParams.get("subject") ?? "",
     page: url.searchParams.get("page") ?? 0,
   });
   if (!parsed.success) return Response.json({ error: "اختار مادة الأول." }, { status: 400 });
+
+  const guard = await subjectAllowedForStudent(student.userId, parsed.data.subject);
+  if (!guard.allowed) {
+    return Response.json(
+      {
+        error: guard.trackId
+          ? "المادة دي مش من مواد مسارك. اختار مادة من مواد شعبتك."
+          : "اختار شعبتك الأول عشان موادك تظهر لك.",
+      },
+      { status: 403 }
+    );
+  }
 
   // وضع الفصول من جدول ملخص SQL (migration 048) أولًا: مسح المادة كاملة
   // كان بيفشل 503 تحت ضغط القاعدة. الملخص أعداد فقط، مفيش نص سؤال.
@@ -307,6 +334,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const { student, response: authResponse } = await requireStudent();
+  if (!student) return authResponse;
   let body: unknown;
   try {
     body = await request.json();
@@ -330,6 +359,15 @@ export async function POST(request: Request) {
   // الكشف ممنوع على صف مش من البوابة: لو مش ظاهر للطالب، إجابته مش من حقه.
   if (!row || !quizShaped(row) || !isPrintable(row as unknown as BankQuestion, true).ok) {
     return Response.json({ error: "السؤال ده مش متاح." }, { status: 404 });
+  }
+  if (parsed.data.choice_index >= stringsOf(row.options).length) {
+    return Response.json({ error: "الاختيار ده مش من اختيارات السؤال." }, { status: 400 });
+  }
+  if (row.subject) {
+    const guard = await subjectAllowedForStudent(student.userId, row.subject);
+    if (!guard.allowed) {
+      return Response.json({ error: "السؤال ده مش متاح." }, { status: 404 });
+    }
   }
 
   // نفس بوابة الكتب اللي GET بيطبقها (تدقيق 22 ديسمبر): قبل كده الكشف كان

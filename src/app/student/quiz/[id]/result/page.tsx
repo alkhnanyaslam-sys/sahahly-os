@@ -10,22 +10,28 @@ import StudentSections from "@/components/student/StudentSections";
 import { isolateNotation } from "@/lib/text-dir";
 import { subjectLabel } from "@/lib/utils";
 import { figurePathsInQuestions, figuresFor, signFigurePaths } from "@/lib/quiz-figures";
+import { resolveCorrectIndex } from "@/lib/answer-index";
 
 export const dynamic = "force-dynamic";
 
-const LETTERS = ["أ", "ب", "ج", "د"];
+const LETTERS = ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح", "ط", "ي"];
 
 interface Question {
   id: number;
+  format?: string;
   question: string;
   options: string[];
+  passage?: string | null;
   /** أشكال مقصوصة من صفحة المصدر: مسارات في bucket خاص، مش روابط. */
   figures?: { path?: string }[];
 }
 interface AnswerKeyItem {
   id: number;
-  correct_index: number;
+  format?: string;
+  correct_index: number | null;
   explanation: string;
+  model_answer?: string;
+  marks?: number | null;
   /** كل الخيارات اللي بتتحسب صح في الصف ده. الغياب = الخيار المخزّن لوحده. */
   accepted_indices?: number[] | null;
   /** الصف اللي السؤال جاي منه: الشرح الناقص في مفتاح قديم بيتقري منه. */
@@ -69,7 +75,7 @@ export default async function QuizResultPage({
   // فتح الكويز عاش ساعة، والطالب بيرجع للصفحة دي بعدين.
   const signedFigures = await signFigurePaths(admin, figurePathsInQuestions(questions));
   const key = (keyRow?.answer_key ?? []) as AnswerKeyItem[];
-  const answers = (session.answers ?? {}) as Record<string, number>;
+  const answers = (session.answers ?? {}) as Record<string, number | string>;
 
   // مفتاح الكويز بيتكتب وقت التوليد. لو الصف اتشرح بعد كده، المفتاح بيفضل
   // من غير شرح والطالب بيشوف إجابة من غير سبب. بنقرا الشرح من البنك هنا.
@@ -104,9 +110,17 @@ export default async function QuizResultPage({
     return explanationFromBank.get(item.bank_row_id ?? "") ?? { text: "", source: null };
   };
 
-  const total = questions.length || session.num_questions;
+  // الدرجة المحفوظة درجات (سؤال بدرجتين بيتحسب اتنين)، فالمقام لازم يكون
+  // مجموع درجات الاختيارات من المفتاح — مش عدد الأسئلة. قبل كده النتيجة
+  // هنا ممكن تعدّي ١٠٠٪ وتختلف عن اللي شافها الطالب وقت التسليم.
+  const mcqKey = key.filter((item) => (item.format ?? "mcq") === "mcq");
+  const writtenCount = key.length - mcqKey.length;
+  const total = mcqKey.reduce(
+    (sum, item) => sum + (typeof item.marks === "number" && item.marks > 0 ? item.marks : 1),
+    0
+  ) || questions.length || session.num_questions;
   const score = session.score ?? 0;
-  const percent = Math.round((score / Math.max(1, total)) * 100);
+  const percent = Math.min(100, Math.round((score / Math.max(1, total)) * 100));
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-6">
@@ -119,7 +133,8 @@ export default async function QuizResultPage({
         </p>
         <p className="stat-value mt-3 text-5xl">{formatPercentAr(percent)}</p>
         <p className="mt-1 text-ink-soft">
-          {toArabicDigits(score)} من {toArabicDigits(total)} إجابة صحيحة
+          {toArabicDigits(score)} من {toArabicDigits(total)} درجة اختيار من متعدد
+          {writtenCount > 0 ? ` · وفيه ${toArabicDigits(writtenCount)} سؤال مكتوب تقيّمه بنفسك` : ""}
         </p>
         <div className="progress-track mx-auto mt-4 max-w-sm" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="نسبتك">
           <div className="progress-fill" style={{ width: `${percent}%` }} />
@@ -152,7 +167,18 @@ export default async function QuizResultPage({
           const k = key.find((x) => x.id === q.id);
           const chosen = answers[String(q.id)];
           const hasChosen = typeof chosen === "number";
-          const correct = k ? chosen === k.correct_index : false;
+          const isWritten = Boolean((k?.format ?? q.format) && (k?.format ?? q.format) !== "mcq");
+          // نفس حكم التصحيح وقت التسليم: نص الإجابة والمجموعة المقبولة،
+          // مش الرقم المخزّن لوحده.
+          const resolved = k
+            ? resolveCorrectIndex({
+                options: q.options ?? [],
+                answerText: k.model_answer ?? "",
+                stored: k.correct_index,
+                acceptedIndices: k.accepted_indices ?? null,
+              })
+            : null;
+          const correct = hasChosen && Boolean(resolved?.accepted.includes(chosen as number));
           const figures = figuresFor(q.figures, signedFigures);
           return (
             <li key={q.id} className="card p-4 sm:p-5">
@@ -195,13 +221,27 @@ export default async function QuizResultPage({
                   شكل السؤال مش متاح دلوقتي.
                 </p>
               ) : null}
+              {q.passage ? (
+                <p dir="ltr" className="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg bg-surface-muted px-3 py-2 text-left text-sm leading-7 text-ink-soft">
+                  {q.passage}
+                </p>
+              ) : null}
+              {isWritten ? (
+                <div className="mt-3 space-y-2 text-sm leading-7">
+                  <p className="whitespace-pre-wrap rounded-lg border border-line px-3 py-2 text-ink-soft">
+                    {typeof chosen === "string" && chosen.trim() ? chosen : "ما كتبتش إجابة."}
+                  </p>
+                  {k?.model_answer ? (
+                    <p className="whitespace-pre-wrap rounded-lg bg-sky-50 px-3 py-2 text-ink-soft">
+                      <strong className="text-sky-700">الإجابة المرجّحة: </strong>
+                      {k.model_answer}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
               <ul className="mt-4 space-y-2.5">
                 {q.options.map((opt, oi) => {
-                  const accepted = k
-                    ? Array.isArray(k.accepted_indices) && k.accepted_indices.length >= 2
-                      ? k.accepted_indices
-                      : k.correct_index === null ? [] : [k.correct_index]
-                    : [];
+                  const accepted = resolved?.accepted ?? [];
                   const isAccepted = accepted.includes(oi);
                   const isChosen = hasChosen && oi === chosen;
                   return (
@@ -225,7 +265,8 @@ export default async function QuizResultPage({
                   );
                 })}
               </ul>
-              {!hasChosen ? (
+              )}
+              {!isWritten && !hasChosen ? (
                 <p className="mt-2 text-xs font-semibold text-warning-700">ما جاوبتش على السؤال ده.</p>
               ) : null}
               {(() => {

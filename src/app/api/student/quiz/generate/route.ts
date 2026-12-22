@@ -213,7 +213,7 @@ export async function POST(request: Request) {
     }
     let poolQuery = admin
       .from("question_bank")
-      .select("id, topic, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices")
+      .select("id, topic, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices, explanation_source")
       .eq("subject", input.subject)
       .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
       // الصف اللي محتاج شكل و**مرفوع معاه شكل** بيدخل الكويز: ده السؤال كامل،
@@ -253,7 +253,10 @@ export async function POST(request: Request) {
     const printable = ((pool.data ?? []) as unknown as (BankQuestion & { id: string; correct_index: number | null; marks: number | null; passage_id?: string | null; source_book?: string | null })[])
       // إعادة فحص بوابة المصدر على الصف نفسه، زي عدّاد المواد وبنك الطالب.
       .filter((row) => sourceAllowedForStudent(row.source_book ?? null, sourceGate, bookGateOpen))
-      .filter((row) => Array.isArray(row.options) && row.options.length >= 2 && typeof row.correct_index === "number")
+      .filter((row) => Array.isArray(row.options) && row.options.length >= 2
+        && row.options.every((option) => typeof option === "string" && option.trim().length > 0)
+        && typeof row.correct_index === "number"
+        && row.correct_index >= 0 && row.correct_index < row.options.length)
       .filter((row) => !(Array.isArray((row as unknown as { parts?: unknown[] }).parts)
         && ((row as unknown as { parts: unknown[] }).parts.length > 0)))
       // نفس حكم الورقة المطبوعة بالظبط، بس بالشكل مسموح: isPrintable بترفض
@@ -371,6 +374,9 @@ export async function POST(request: Request) {
       // المجموعة المقبولة بتتخزّن مع المفتاح: الكويز بيتصحح باللي كان وقت
       // توليده، مش باللي الصف بقى عليه بعدين.
       accepted_indices: optionOrders[index]!.acceptedIndices,
+      // درجة السؤال من الصف: من غيرها التصحيح بيحسب كل سؤال بدرجة واحدة
+      // حتى لو سؤال الوزارة بدرجتين، فالنتيجة المعروضة غير الحقيقية.
+      marks: typeof row.marks === "number" && row.marks > 0 ? row.marks : 1,
       model_answer: row.model_answer ?? "",
       bank_row_id: row.id,
       // من أين جاءت الإجابة: الواجهة لازم تعرف قبل ما تسمّيها «نموذج الإجابة».
@@ -384,11 +390,22 @@ export async function POST(request: Request) {
       answer_badge: answerProvenance({ status: row.answer_status ?? "", source: row.source_book ?? null }).badge,
       answer_note: answerProvenance({ status: row.answer_status ?? "", source: row.source_book ?? null }).note,
     }));
-    await admin.from("quiz_answer_keys").insert({ session_id: session.id, answer_key: answerKey });
-    await admin
-      .from("quiz_sessions")
-      .update({ questions: publicQuestions, num_questions: publicQuestions.length, status: "ready" })
-      .eq("id", session.id);
+    const { error: keyError } = await admin
+      .from("quiz_answer_keys")
+      .insert({ session_id: session.id, answer_key: answerKey });
+    const { data: readyRows, error: readyError } = keyError
+      ? { data: null, error: keyError }
+      : await admin
+          .from("quiz_sessions")
+          .update({ questions: publicQuestions, num_questions: publicQuestions.length, status: "ready" })
+          .eq("id", session.id)
+          .select("id");
+    if (keyError || readyError || !readyRows || readyRows.length === 0) {
+      // كويز من غير مفتاح أو من غير أسئلة مايتقالش عليه «جاهز»: نعلّمه فاشل
+      // ونقول للطالب يجرب تاني بدل ما يفتح اختبار مكسور.
+      await admin.from("quiz_sessions").update({ status: "failed" }).eq("id", session.id);
+      return Response.json({ error: "مقدرناش نجهّز الكويز. جرّب تاني." }, { status: 500 });
+    }
     return Response.json({ ok: true, session_id: session.id, source: "bank" }, { status: 201 });
   }
 
