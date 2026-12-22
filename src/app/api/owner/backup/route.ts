@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { auditOwnerAction, csvResponse, ownerJson, ownerTimeout } from "@/lib/owner-center";
-import { anyTable, cleanParam, guardOwnerApi } from "@/lib/owner-ops";
-import { BACKUP_TABLES, latestBackup, runDatabaseBackup, verifyBackup } from "@/lib/db-backup";
+import { anyTable, cleanParam, guardOwnerApiActor } from "@/lib/owner-ops";
+import { manifestTotals, SENSITIVE_BACKUP_TABLES } from "@/lib/backup-core";
+import {
+  advanceBackupVerify,
+  advanceDatabaseBackup,
+  listBackupManifests,
+} from "@/lib/db-backup";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -9,10 +14,12 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
- * النسخ الاحتياطي والتصدير الآمن.
+ * النسخ الاحتياطي المجزأ والتصدير الآمن.
  * - GET ?entity=... : تصدير CSV بأعمدة آمنة صريحة (من غير هواتف/أسرار).
- * - POST action=run : تشغيل نسخة كاملة الآن بنفس آلية الكرون اليومي.
- * - POST action=verify : تنزيل آخر نسخة وفكّها والتحقق إنها بتتقرأ.
+ * - GET ?view=status : حالة أحدث النسخ وجداولها (أعداد وحالة فقط، بلا صفوف).
+ * - POST action=run : بدء/استئناف نسخة شاملة وتقديمها ميزانية واحدة؛
+ *   الواجهة تكرر الاستدعاء لحد الاكتمال وتقدر توقف في أي وقت.
+ * - POST action=verify : تحقق مجزأ (بصمات + فك + عدّ) من آخر نسخة مكتملة.
  * مفيش استعادة من هنا: الاستعادة إجراء خارجي محتاج موافقة صريحة.
  */
 
@@ -58,10 +65,45 @@ const EXPORTS: Record<
 };
 
 export async function GET(request: Request) {
-  const denied = await guardOwnerApi(request);
-  if (denied) return denied;
+  const { denied, actorId } = await guardOwnerApiActor(request);
+  if (denied || !actorId) return denied ?? ownerJson({ error: "غير مصرح." }, 403);
 
-  const entity = cleanParam(new URL(request.url).searchParams.get("entity") ?? undefined, 40);
+  const params = new URL(request.url).searchParams;
+  if (params.get("view") === "status") {
+    const manifests = await listBackupManifests(10);
+    return ownerJson({
+      ok: true,
+      runs: manifests.map((manifest) => ({
+        run_id: manifest.runId,
+        scope: manifest.scope,
+        status: manifest.status,
+        inventory_source: manifest.inventorySource,
+        created_at: manifest.createdAt,
+        updated_at: manifest.updatedAt,
+        finished_at: manifest.finishedAt,
+        totals: manifestTotals(manifest),
+        verify: {
+          status: manifest.verify.status,
+          checked_parts: manifest.verify.checkedParts,
+          checked_rows: manifest.verify.checkedRows,
+          error: manifest.verify.error,
+          finished_at: manifest.verify.finishedAt,
+        },
+        // أسماء وأعداد وحالة فقط — صفوف الجداول الحساسة لا تخرج من الباكت.
+        tables: manifest.tables.map((table) => ({
+          table: table.table,
+          status: table.status,
+          rows: table.rows,
+          estimated_rows: table.estimatedRows,
+          parts: table.parts.length,
+          sensitive: SENSITIVE_BACKUP_TABLES.has(table.table),
+          error: table.error,
+        })),
+      })),
+    });
+  }
+
+  const entity = cleanParam(params.get("entity") ?? undefined, 40);
   const config = EXPORTS[entity];
   if (!config) return ownerJson({ error: "كيان التصدير مش معروف." }, 400);
 
@@ -86,28 +128,45 @@ export async function GET(request: Request) {
   await auditOwnerAction({
     action: "owner.backup.export",
     entityType: config.table,
+    actorId,
     details: { entity, rows: rows.length, columns: keys },
   });
   return csvResponse(config.filename, config.headers, rows);
 }
 
-const bodySchema = z.object({ action: z.enum(["run", "verify"]) });
+const bodySchema = z.object({
+  action: z.enum(["run", "verify"]),
+  force_new: z.boolean().optional(),
+  run_id: z.string().max(80).optional(),
+});
 
 export async function POST(request: Request) {
-  const denied = await guardOwnerApi(request);
-  if (denied) return denied;
+  const { denied, actorId } = await guardOwnerApiActor(request);
+  if (denied || !actorId) return denied ?? ownerJson({ error: "غير مصرح." }, 403);
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return ownerJson({ error: "الإجراء مش معروف." }, 400);
 
   if (parsed.data.action === "run") {
     try {
-      const result = await runDatabaseBackup();
+      const result = await advanceDatabaseBackup({ forceNew: parsed.data.force_new });
       await auditOwnerAction({
         action: "owner.backup.run",
         entityType: "db_backup",
-        entityId: result.file,
-        details: { tables: result.tables, rows: result.rows, bytes: result.bytes, pruned: result.pruned.length },
+        entityId: result.runId,
+        actorId,
+        outcome: result.error ? "failure" : "success",
+        details: {
+          status: result.status,
+          complete: result.complete,
+          tables: result.tables,
+          tables_done: result.tablesDone,
+          tables_failed: result.tablesFailed,
+          rows: result.rows,
+          bytes: result.bytes,
+          current_table: result.currentTable,
+          error: result.error,
+        },
       });
       return ownerJson({ ok: true, ...result });
     } catch (error) {
@@ -115,6 +174,7 @@ export async function POST(request: Request) {
       await auditOwnerAction({
         action: "owner.backup.run",
         entityType: "db_backup",
+        actorId,
         outcome: "failure",
         details: { reason: message },
       });
@@ -122,31 +182,29 @@ export async function POST(request: Request) {
     }
   }
 
-  // verify: آخر نسخة موجودة فعلًا في المخزن.
   try {
-    const latest = await latestBackup();
-    if (!latest) return ownerJson({ error: "مفيش أي نسخة محفوظة لسه عشان نتحقق منها." }, 404);
-    const check = await verifyBackup(latest.name);
+    const check = await advanceBackupVerify({ runId: parsed.data.run_id });
     await auditOwnerAction({
       action: "owner.backup.verify",
       entityType: "db_backup",
-      entityId: latest.name,
-      details: { lines: check.lines, bytes: check.bytes, tables: Object.keys(check.tables).length },
+      entityId: check.runId,
+      actorId,
+      outcome: check.status === "failed" ? "failure" : "success",
+      details: {
+        status: check.status,
+        checked_parts: check.checkedParts,
+        total_parts: check.totalParts,
+        checked_rows: check.checkedRows,
+        error: check.error,
+      },
     });
-    return ownerJson({
-      ok: true,
-      file: check.file,
-      bytes: check.bytes,
-      lines: check.lines,
-      tables_in_backup: Object.keys(check.tables).length,
-      tables_expected: BACKUP_TABLES.length,
-      per_table: check.tables,
-    });
+    return ownerJson({ ok: true, ...check });
   } catch (error) {
     const message = error instanceof Error ? error.message : "فشل غير معروف";
     await auditOwnerAction({
       action: "owner.backup.verify",
       entityType: "db_backup",
+      actorId,
       outcome: "failure",
       details: { reason: message },
     });

@@ -220,18 +220,23 @@ async function AssessmentsTab({ params }: { params: Params }) {
   const archived = cleanParam(params.archived, 10);
   const { page, pageSize, from, to } = parsePage(new URLSearchParams(params as Record<string, string>));
 
-  let query = anyTable(admin, "assessments").select(
-    "id, teacher_id, group_id, title, type, total_marks, deadline, archived_at, created_at",
-    { count: "exact" }
+  const buildQuery = (columns: string) => {
+    let query = anyTable(admin, "assessments").select(columns, { count: "exact" });
+    if (q) query = query.ilike("title", likePattern(q));
+    if (type) query = query.eq("type", type);
+    if (archived === "yes") query = query.not("archived_at", "is", null);
+    if (archived === "no") query = query.is("archived_at", null);
+    return query.order("created_at", { ascending: false }).range(from, to).abortSignal(ownerTimeout(8000));
+  };
+  // أعمدة المالك من migration 049؛ قبل تطبيقها نرجع للأعمدة القديمة.
+  let { data, count, error } = await buildQuery(
+    "id, teacher_id, group_id, owner_id, owner_status, title, type, total_marks, deadline, archived_at, created_at"
   );
-  if (q) query = query.ilike("title", likePattern(q));
-  if (type) query = query.eq("type", type);
-  if (archived === "yes") query = query.not("archived_at", "is", null);
-  if (archived === "no") query = query.is("archived_at", null);
-  const { data, count, error } = await query
-    .order("created_at", { ascending: false })
-    .range(from, to)
-    .abortSignal(ownerTimeout(8000));
+  if (error && /owner_id|owner_status/.test(error.message ?? "")) {
+    ({ data, count, error } = await buildQuery(
+      "id, teacher_id, group_id, title, type, total_marks, deadline, archived_at, created_at"
+    ));
+  }
   const rows = (data ?? []) as Record<string, unknown>[];
   const ids = rows.map((row) => String(row.id));
   const names = await teacherNames(admin, rows.map((row) => row.teacher_id as string));
@@ -366,10 +371,20 @@ async function AssessmentsTab({ params }: { params: Params }) {
                         {row.deadline ? ` · الموعد ${formatDateTimeAr(String(row.deadline))}` : ""}
                       </span>
                     </td>
-                    <td>{names.get(String(row.teacher_id)) ?? "مدرس"}</td>
+                    <td>{row.owner_id ? "مالك المنصة" : (names.get(String(row.teacher_id)) ?? "مدرس")}</td>
                     <td>{ASSESSMENT_TYPE_LABELS[String(row.type)] ?? String(row.type)}</td>
                     <td>
-                      {row.archived_at ? <Tone tone="quiet">مؤرشف</Tone> : <Tone tone="success">نشط</Tone>}
+                      {row.archived_at ? (
+                        <Tone tone="quiet">مؤرشف</Tone>
+                      ) : row.owner_id ? (
+                        row.owner_status === "published" ? (
+                          <Tone tone="success">مالك — منشور</Tone>
+                        ) : (
+                          <Tone tone="warning">مالك — مسودة</Tone>
+                        )
+                      ) : (
+                        <Tone tone="success">نشط</Tone>
+                      )}
                     </td>
                     <td className="tabular-nums">{formatNumber(questionsByAssessment.get(id) ?? 0)}</td>
                     <td className="tabular-nums">
@@ -571,7 +586,7 @@ export default async function OwnerQuizzesPage({
     <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <PageHead
         title="الاختبارات"
-        description="كويزات الطلاب وتقييمات المدرسين وجولات الامتحان، ومنشئ اختبار من بنك الأسئلة. عرض ونسخ وتصدير بس — مفيش حذف نتائج من هنا."
+        description="كويزات الطلاب وتقييمات المدرسين وجولات الامتحان، ومنشئ اختبار باسم المالك من بنك الأسئلة (حفظ مسودة ونشر داخلي وأرشفة منطقية). مفيش حذف نتائج من هنا."
       />
       <section className="grid gap-4 sm:grid-cols-3" aria-label="أعداد الاختبارات">
         <Stat label="كويزات الطلاب" value={sessions.error ? "—" : (sessions.count ?? 0)} detail="كل الجلسات المحفوظة" href="/owner/quizzes?tab=sessions" />

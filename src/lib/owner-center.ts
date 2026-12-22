@@ -28,11 +28,14 @@ export async function auditOwnerAction(input: {
   entityId?: string | null;
   outcome?: string;
   details?: Record<string, unknown>;
+  /** platform_admins.user_id للفاعل، لما يكون معروفًا من حارس الـAPI. */
+  actorId?: string | null;
 }): Promise<void> {
   try {
     const admin = createAdminClient();
     // eslint-disable-next-line
     await (admin.from("admin_audit_log") as any).insert({
+      actor_id: input.actorId ?? null,
       action: input.action,
       entity_type: input.entityType,
       entity_id: input.entityId ?? null,

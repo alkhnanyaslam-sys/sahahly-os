@@ -23,13 +23,29 @@ export function anyTable(admin: ReturnType<typeof createAdminClient>, name: stri
 
 /** حارس API موحّد: مالك + نفس الأصل. يرجّع Response عند الرفض. */
 export async function guardOwnerApi(request: Request): Promise<Response | null> {
-  if (!isSameOrigin(request)) return ownerJson({ error: "الطلب ده مش مسموح من هنا." }, 403);
+  const { denied } = await guardOwnerApiActor(request);
+  return denied;
+}
+
+/**
+ * نفس الحارس لكنه يرجّع هوية المالك (requireApiSuperAdmin خادميًا:
+ * بريد المالك + عضوية platform_admins + جلسة مالك)، لربط الملكية
+ * والتدقيق بالفاعل الفعلي بدل قبول أي معرّف من العميل.
+ */
+export async function guardOwnerApiActor(
+  request: Request
+): Promise<{ denied: Response | null; actorId: string | null }> {
+  if (!isSameOrigin(request)) {
+    return { denied: ownerJson({ error: "الطلب ده مش مسموح من هنا." }, 403), actorId: null };
+  }
   try {
-    await requireApiSuperAdmin();
-    return null;
+    const actor = await requireApiSuperAdmin();
+    return { denied: null, actorId: actor.userId };
   } catch (error) {
-    if (error instanceof ApiAuthError) return ownerJson({ error: error.message }, error.status);
-    return ownerJson({ error: "مش عارفين نتأكد من حسابك." }, 500);
+    if (error instanceof ApiAuthError) {
+      return { denied: ownerJson({ error: error.message }, error.status), actorId: null };
+    }
+    return { denied: ownerJson({ error: "مش عارفين نتأكد من حسابك." }, 500), actorId: null };
   }
 }
 
