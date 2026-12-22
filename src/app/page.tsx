@@ -5,6 +5,9 @@ import { packagesState } from "@/lib/packages";
 import { publishedQuestionCount } from "@/lib/question-count";
 import { siteConfig } from "@/config/site";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { visitorGate } from "@/lib/curriculum-core";
 
 // الصفحة التسويقية مش محتاجة توليد لحظي لكل زائر: ISR كل ٦٠ ثانية بيخلي
 // عدد الأسئلة وحالة الباقات محدّثة بحد أقصى دقيقة، والصفحة بتتخدم من
@@ -30,7 +33,15 @@ function buildJsonLd(platformName: string) {
   };
 }
 
-export default async function HomePage() {
+export default async function HomePage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
+  // بوابة الزائر (قرار إسلام): أول فتح للموقع = صفحة تسجيل، وبعدها
+  // المنصة حسب صف الطالب ونظامه ومساره. الصفحات التعريفية والقانونية
+  // متاحة بروابطها، و?explore=1 يعرض الصفحة التعريفية دون تسجيل.
+  const params=await searchParams;
+  const jar=await cookies();
+  const hasSession=jar.getAll().some(c=>c.name.startsWith("sb-")&&c.name.includes("auth-token"));
+  const gate=visitorGate("/",hasSession,params.explore==="1");
+  if(gate) redirect(gate);
   // الباقة المقفولة من إعدادات المالك بتختفي من صفحة الأسعار هنا، على السيرفر،
   // فمفيش فرق بين اللي المالك شايفه واللي الزائر شايفه.
   // الرقم لايف من البنك، وبيتحدّث مع إعادة توليد الصفحة كل ٦٠ ثانية.

@@ -32,6 +32,7 @@ const signupSchema = z.object({
   stage_id: uuid.nullable().optional(),
   grade_id: uuid.nullable().optional(),
   track_id: uuid.nullable().optional(),
+  current_term: z.enum(["term1","term2","full_year"]).optional(),
   referral_code: z.string().trim().max(24).optional(),
   acquisition_source: z.string().trim().max(40).optional(),
   utm_campaign: z.string().trim().max(80).optional(),
@@ -121,6 +122,10 @@ export async function POST(request: Request) {
   }
 
   // تحقق من تسلسل النظام > المرحلة > الصف > الشعبة (إن وُجدت)
+  if (d.system_id && d.stage_id) {
+    const stage = options.stages.find((row) => row.id === d.stage_id);
+    if (!stage || stage.system_id !== d.system_id) return fail("النظام والمرحلة غير متطابقين.", 400);
+  }
   if (d.grade_id) {
     const grade = options.grades.find((row) => row.id === d.grade_id);
     if (!grade || (d.stage_id && grade.stage_id !== d.stage_id)) {
@@ -146,7 +151,7 @@ export async function POST(request: Request) {
       // مش قيمة مكتوبة في الكود. لو التحقق شغال، الحساب يفضل غير مؤكد لحد
       // ما الطالب يكتب الكود اللي وصله؛ ولو مقفول، يدخل على طول زي الأول.
       email_confirm: !needsVerification,
-      user_metadata: { name: d.full_name, role: "student" },
+      user_metadata: { name: d.full_name, role: "student", current_term: d.current_term ?? "full_year" },
     });
 
   if (createError || !created.user) {

@@ -116,6 +116,8 @@ export default function StudentSignupPage() {
   const [whatsapp, setWhatsapp] = useState("");
   const [country, setCountry] = useState("مصر");
   const [password, setPassword] = useState("");
+  const [systemId, setSystemId] = useState("");
+  const [term, setTerm] = useState("full_year");
   const [stageId, setStageId] = useState("");
   const [gradeId, setGradeId] = useState("");
   const [trackId, setTrackId] = useState("");
@@ -199,10 +201,11 @@ export default function StudentSignupPage() {
     return byLanguage.filter((s) => allowed.has(s.id));
   }, [options.subjects, options.subject_grades, options.grades, language, gradeId, trackId]);
 
-  const egyptSystem = useMemo(
-    () => options.systems.find((s) => s.country === "مصر") ?? null,
+  const egyptSystems = useMemo(
+    () => options.systems.filter((s) => s.country === "مصر"),
     [options.systems]
   );
+  const egyptSystem = egyptSystems.find((s) => s.id === systemId) ?? egyptSystems[0] ?? null;
   const showEducation = country === "مصر" && egyptSystem !== null;
   const stages = useMemo(
     () => options.stages.filter((s) => s.system_id === egyptSystem?.id),
@@ -284,6 +287,7 @@ export default function StudentSignupPage() {
           whatsapp: whatsapp.trim(),
           country,
           system_id: showEducation ? egyptSystem?.id ?? null : null,
+          current_term: term,
           stage_id: showEducation ? stageId || null : null,
           grade_id: showEducation ? gradeId || null : null,
           track_id: showEducation ? trackId || null : null,
@@ -496,7 +500,17 @@ export default function StudentSignupPage() {
                     <p className="mt-1 text-sm text-ink-muted">
                       على أساسها بنعرض لك مواد صفك، والمواد اللي مش من صفك مش هتظهر.
                     </p>
-                    {showEducation ? (
+                    {showEducation ? (<>
+                      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                        <div><label htmlFor="system" className="label">النظام التعليمي</label>
+                        <select id="system" className="input" value={egyptSystem?.id ?? ""} onChange={(e)=>{setSystemId(e.target.value);setStageId("");setGradeId("");setTrackId("");}} disabled={submitting}>
+                          {egyptSystems.map((s)=>(<option key={s.id} value={s.id}>{s.name}</option>))}
+                        </select></div>
+                        <div><label htmlFor="term" className="label">الترم الحالي</label>
+                        <select id="term" className="input" value={term} onChange={(e)=>setTerm(e.target.value)} disabled={submitting}>
+                          <option value="term1">الفصل الدراسي الأول</option><option value="term2">الفصل الدراسي الثاني</option><option value="full_year">العام كاملًا</option>
+                        </select></div>
+                      </div>
                       <div className="mt-5 grid gap-4 sm:grid-cols-3">
                         <div>
                           <label htmlFor="stage" className="label">
@@ -564,7 +578,7 @@ export default function StudentSignupPage() {
                             </select>
                           </div>
                         ) : null}
-                      </div>
+                      </div></>
                     ) : null}
                   </div>
                 ) : null}
@@ -748,6 +762,9 @@ export default function StudentSignupPage() {
           <Link href="/student/login" className="link-quiet tap">
             تسجيل الدخول
           </Link>
+          {" · "}<Link href="/?explore=1" className="link-quiet tap">تعرّف على المنصة</Link>
+          {" · "}<Link href="/terms" className="link-quiet tap">الشروط</Link>
+          {" · "}<Link href="/privacy" className="link-quiet tap">الخصوصية</Link>
         </p>
       ) : null}
     </main>
