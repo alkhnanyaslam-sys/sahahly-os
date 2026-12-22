@@ -31,9 +31,16 @@ export default async function HomePage() {
   // الباقة المقفولة من إعدادات المالك بتختفي من صفحة الأسعار هنا، على السيرفر،
   // فمفيش فرق بين اللي المالك شايفه واللي الزائر شايفه.
   // الرقم لايف من البنك، وبيتحدّث مع إعادة توليد الصفحة كل ٦٠ ثانية.
+  // مهلة قصوى: توليد الصفحة (بيلد/ISR) ما يعلّقش على استعلام بطيء —
+  // بعد ٨ ثواني بنكمل بالافتراضي والرقم الاحتياطي.
+  const withTimeout = <T,>(p: Promise<T>, fallback: T): Promise<T> =>
+    Promise.race([
+      p.catch(() => fallback),
+      new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 8000)),
+    ]);
   const [state, questionCount] = await Promise.all([
-    packagesState(),
-    publishedQuestionCount(),
+    withTimeout(packagesState(), null),
+    withTimeout(publishedQuestionCount(), 15073),
   ]);
   const disabled = [
     ...(Object.entries(state?.teacher ?? {})
