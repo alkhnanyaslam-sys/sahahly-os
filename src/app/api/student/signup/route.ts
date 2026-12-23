@@ -22,7 +22,9 @@ const uuid = z.string().uuid();
 const signupSchema = z.object({
   age: z.number().int().min(5).max(80),
   study_language: z.enum(["ar", "en", "fr", "de"]),
-  subject_id: uuid,
+  // بلا خطوة اختيار مواد: المادة اختيارية لتوافق قديم، ومواد الصف
+  // كلها بتفتح تلقائيًا بعد التأهيل.
+  subject_id: uuid.nullable().optional(),
   full_name: z.string().trim().min(2, "الاسم قصير جدًا.").max(100),
   email: z.string().trim().toLowerCase().email("الإيميل مش مظبوط.").max(254),
   password: z.string().min(8, "كلمة السر 8 حروف على الأقل.").max(100),
@@ -95,13 +97,16 @@ export async function POST(request: Request) {
   // التحقق المرجعي (مادة/صف/شعبة) من كاش الخيارات بدل ٤ استعلامات
   // متسلسلة على قاعدة مشبعة — نفس البيانات اللي الشاشة عرضتها.
   const options = await signupOptions();
-  const subject = options.subjects.find((row) => row.id === d.subject_id);
+  const subject = d.subject_id
+    ? options.subjects.find((row) => row.id === d.subject_id) ?? null
+    : null;
   // العربي والإنجليزي إلزاميين لكل طالب ثانوي عام مهما كانت لغة دراسته،
   // زي ما الشاشة بتعرضهم بالحرف.
   const alwaysAllowed = new Set(["اللغة العربية", "اللغة الإنجليزية", "English"]);
   if (
-    !subject ||
-    (subject.language !== d.study_language && !alwaysAllowed.has(subject.name))
+    d.subject_id &&
+    (!subject ||
+      (subject.language !== d.study_language && !alwaysAllowed.has(subject.name)))
   ) {
     return fail("المادة المختارة غير متاحة.", 400);
   }
@@ -109,7 +114,7 @@ export async function POST(request: Request) {
   // المادة لازم تكون من مواد الصف (والشعبة لو الصف له شعب)، من subject_grades
   // المبنية على قرار الوزير 234 لسنة 2025. طالب أدبي مينفعش يختار الفيزياء
   // حتى لو بعت الطلب على طول للسيرفر.
-  if (d.grade_id) {
+  if (d.grade_id && d.subject_id) {
     const matches = options.subject_grades.some(
       (row) =>
         row.grade_id === d.grade_id &&
@@ -167,14 +172,15 @@ export async function POST(request: Request) {
     full_name: d.full_name,
     age: d.age,
     study_language: d.study_language,
-    subject_id: d.subject_id,
+    subject_id: d.subject_id ?? null,
     whatsapp,
     country: d.country,
     system_id: d.system_id ?? null,
     stage_id: d.stage_id ?? null,
     grade_id: d.grade_id ?? null,
     track_id: d.track_id ?? null,
-  });
+    // الأنواع المولّدة لسه بتطلب subject_id نصًا؛ العمود يقبل الفراغ.
+  } as never);
 
   if (profileError) {
     await admin.auth.admin.deleteUser(created.user.id);

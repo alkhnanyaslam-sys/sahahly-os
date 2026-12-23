@@ -10,98 +10,114 @@
   :root {
     color-scheme: light;
 
-    --background: #f7f6f2;
-    --foreground: #1b211e;
+    /* الهوية المعتمدة: أبيض دافئ، أزرق كهربائي/ملكي، أخضر مزرق، بنفسجي ناعم، كحلي. */
+    --background: #fffdf8;
+    --foreground: #0b1f3a;
 
     --surface: 255 255 255;
-    --surface-2: 250 249 245;
-    --surface-muted: 241 239 233;
+    --surface-2: 248 250 252;
+    --surface-muted: 241 245 249;
 
-    --line: 228 225 216;
-    --line-strong: 205 200 188;
+    --line: 226 232 240;
+    --line-strong: 203 213 225;
 
-    --ink: 27 33 30;
-    --ink-soft: 62 70 66;
-    --ink-muted: 105 112 106;
+    --ink: 11 31 58;
+    --ink-soft: 51 65 85;
+    --ink-muted: 100 116 139;
 
-    --primary: #14665a;
-    --primary-hover: #0f5249;
-    --primary-soft: #e9f2ef;
-    --accent: #b07a2a;
-    --brand-grad: linear-gradient(0deg, #14665a, #14665a);
-    --brand-grad-hover: linear-gradient(0deg, #0f5249, #0f5249);
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --secondary: #0d9488;
+    --secondary-soft: #f0fdfa;
+    --violet: #8b5cf6;
+    --violet-soft: #f5f3ff;
+    --navy: #0b1f3a;
+    --accent: #0d9488;
+    --brand-grad: linear-gradient(135deg, #2563eb, #1d4ed8);
+    --brand-grad-hover: linear-gradient(135deg, #1d4ed8, #1e40af);
 
-    /* الحافة العلوية الأفتح، وظلال منخفضة العتامة واسعة الانتشار. */
     --card-hi: rgba(255, 255, 255, 0.9);
-    --shadow-card: 0 1px 2px rgba(27, 33, 30, 0.04);
-    --shadow-raised: 0 1px 2px rgba(27, 33, 30, 0.05), 0 12px 32px -20px rgba(27, 33, 30, 0.25);
-    --shadow-pop: 0 8px 24px -12px rgba(27, 33, 30, 0.22);
-    --shadow-accent: 0 1px 2px rgba(20, 102, 90, 0.25);
+    --shadow-card: 0 1px 2px rgba(11, 31, 58, 0.05), 0 8px 24px -18px rgba(11, 31, 58, 0.18);
+    --shadow-raised: 0 2px 4px rgba(11, 31, 58, 0.05), 0 16px 36px -20px rgba(11, 31, 58, 0.28);
+    --shadow-pop: 0 12px 32px -12px rgba(11, 31, 58, 0.28);
+    --shadow-accent: 0 3px 0 #1e40af, 0 10px 20px -12px rgba(37, 99, 235, 0.55);
 
-    --halo: linear-gradient(0deg, transparent, transparent);
-    --grid-line: rgba(27, 33, 30, 0.035);
+    --halo:
+      radial-gradient(42rem 22rem at 85% -6rem, rgba(37, 99, 235, 0.13), transparent 65%),
+      radial-gradient(34rem 20rem at 8% -4rem, rgba(13, 148, 136, 0.11), transparent 65%),
+      radial-gradient(28rem 18rem at 55% 0, rgba(139, 92, 246, 0.08), transparent 65%);
+    --grid-line: rgba(11, 31, 58, 0.04);
 
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-1: 120ms;
     --dur-2: 200ms;
     --dur-3: 320ms;
 
-    --ring: #14665a;
-    --ring-halo: 0 0 0 3px rgba(20, 102, 90, 0.18);
+    --ring: #2563eb;
+    --ring-halo: 0 0 0 3px rgba(37, 99, 235, 0.2);
 
-    /* لوحة العلامة في شاشات الدخول: سطح غامق ثابت في الوضعين. */
     --success: #15803d; --success-soft: #f0fdf4;
     --warning: #b45309; --warning-soft: #fffbeb;
     --error: #b91c1c; --error-soft: #fef2f2;
-    --info: #14665a; --info-soft: #e9f2ef;
+    --info: #1d4ed8; --info-soft: #eff6ff;
     --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
     --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-16: 64px;
-    --panel-ink: #17302b;
-    --panel-line: rgba(255, 255, 255, 0.08);
+    /* لوحة العلامة والشريط الجانبي: كحلي كامل ثابت في الوضعين. */
+    --panel-ink: #0b1f3a;
+    --panel-line: rgba(255, 255, 255, 0.1);
   }
 
   :root.dark {
     color-scheme: dark;
 
-    --background: #101312;
-    --foreground:#eceeec;
+    --background: #081426;
+    --foreground: #edf2fa;
 
-    --surface: 24 28 26;
-    --surface-2: 30 35 32;
-    --surface-muted: 18 21 19;
+    --surface: 13 30 54;
+    --surface-2: 17 38 66;
+    --surface-muted: 10 24 45;
 
-    --line: 44 50 46;
-    --line-strong: 66 74 68;
+    --line: 32 53 84;
+    --line-strong: 55 82 120;
 
-    --ink: 236 238 236;
-    --ink-soft: 198 204 199;
-    --ink-muted: 150 158 152;
+    --ink: 237 242 250;
+    --ink-soft: 203 213 225;
+    --ink-muted: 160 176 198;
 
-    --primary: #4fb3a1;
-    --primary-hover: #6fc4b3;
-    --primary-soft: #17302b;
-    --accent: #d2a24c;
-    --brand-grad: linear-gradient(0deg, #14665a, #14665a);
-    --brand-grad-hover: linear-gradient(0deg, #187a6b, #187a6b);
+    --primary: #3b82f6;
+    --primary-hover: #93c5fd;
+    --primary-soft: #12294d;
+    --secondary: #2dd4bf;
+    --secondary-soft: #0b2e2a;
+    --violet: #a78bfa;
+    --violet-soft: #241a45;
+    --navy: #0b1f3a;
+    --accent: #2dd4bf;
+    --brand-grad: linear-gradient(135deg, #2563eb, #1d4ed8);
+    --brand-grad-hover: linear-gradient(135deg, #3b82f6, #2563eb);
 
-    --card-hi: rgba(255, 255, 255, 0.055);
-    --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.3), 0 16px 34px -26px rgba(0, 0, 0, 0.9);
-    --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.35), 0 34px 70px -40px rgba(0, 0, 0, 0.95);
-    --shadow-pop: 0 12px 32px -14px rgba(0, 0, 0, 0.7);
-    --shadow-accent: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 32px -18px rgba(56, 189, 248, 0.4);
+    --card-hi: rgba(255, 255, 255, 0.06);
+    --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.35), 0 16px 34px -26px rgba(0, 0, 0, 0.9);
+    --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.4), 0 34px 70px -40px rgba(0, 0, 0, 0.95);
+    --shadow-pop: 0 12px 32px -14px rgba(0, 0, 0, 0.75);
+    --shadow-accent: 0 3px 0 #172554, 0 14px 28px -14px rgba(59, 130, 246, 0.65);
 
-    --halo: linear-gradient(0deg, transparent, transparent);
+    --halo:
+      radial-gradient(42rem 22rem at 85% -6rem, rgba(59, 130, 246, 0.2), transparent 65%),
+      radial-gradient(34rem 20rem at 8% -4rem, rgba(45, 212, 191, 0.12), transparent 65%),
+      radial-gradient(28rem 18rem at 55% 0, rgba(167, 139, 250, 0.12), transparent 65%);
     --grid-line: rgba(255, 255, 255, 0.05);
 
-    --ring: #6fc4b3;
-    --ring-halo: 0 0 0 3px rgba(111, 196, 179, 0.25);
+    --ring: #93c5fd;
+    --ring-halo: 0 0 0 3px rgba(147, 197, 253, 0.28);
 
     --success: #86efac; --success-soft: #123323;
     --warning: #fcd34d; --warning-soft: #3b2d12;
     --error: #fca5a5; --error-soft: #3b1d24;
-    --info: #6fc4b3; --info-soft: #17302b;
-    --panel-ink: #12241f;
-    --panel-line: rgba(255, 255, 255, 0.07);
+    --info: #93c5fd; --info-soft: #12294d;
+    --panel-ink: #0b1f3a;
+    --panel-line: rgba(255, 255, 255, 0.09);
   }
 
   * {
@@ -159,8 +175,54 @@
   }
 
   ::selection {
-    background-color: #cfe4de;
-    color: #0f3d35;
+    background-color: #dbeafe;
+    color: #1e3a8a;
+  }
+
+  /* إعدادات الإتاحة المحفوظة محليًا (AccessibilitySettings + سكربت layout):
+     خط أكبر، تباين عالٍ، تقليل حركة — تُطبق فعليًا على كل الشاشات. */
+  html[data-font-size="large"] { font-size: 112.5%; }
+  html[data-font-size="xlarge"] { font-size: 125%; }
+
+  html[data-contrast="high"]:not(.dark) {
+    --background: #ffffff;
+    --surface-2: 255 255 255;
+    --surface-muted: 241 245 249;
+    --line: 148 163 184;
+    --line-strong: 100 116 139;
+    --ink: 2 12 27;
+    --ink-soft: 30 41 59;
+    --ink-muted: 51 65 85;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --ring: #1d4ed8;
+  }
+  html[data-contrast="high"].dark {
+    --background: #020617;
+    --surface: 2 12 27;
+    --surface-2: 8 25 48;
+    --surface-muted: 2 12 27;
+    --line: 71 101 145;
+    --line-strong: 125 155 196;
+    --ink: 255 255 255;
+    --ink-soft: 226 232 240;
+    --ink-muted: 203 213 225;
+    --primary: #93c5fd;
+    --primary-hover: #bfdbfe;
+    --ring: #bfdbfe;
+  }
+  html[data-contrast="high"] :focus-visible {
+    outline-width: 3px;
+    outline-offset: 3px;
+  }
+  html[data-motion="reduce"] { scroll-behavior: auto; }
+  html[data-motion="reduce"] .card-hover:hover { transform: none !important; }
+  html[data-motion="reduce"] *,
+  html[data-motion="reduce"] *::before,
+  html[data-motion="reduce"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 
   * {
@@ -188,6 +250,7 @@
     html {
       scroll-behavior: auto;
     }
+    .card-hover:hover { transform: none !important; }
 
     *,
     *::before,
@@ -235,7 +298,7 @@
   }
 
   .card-hover:hover {
-    transform: none;
+    transform: translateY(-2px);
     border-color: rgb(var(--line-strong));
     box-shadow: inset 0 1px 0 0 var(--card-hi), var(--shadow-raised);
   }
@@ -622,6 +685,109 @@
   .question-figure { @apply mx-auto max-h-[26rem] w-auto max-w-full rounded-card border border-line object-contain;
     background-color: #fff; }
 
+
+  /* ============================================================
+     كلاسات مساعدة للفرق الأخرى (طالب/مدرس/مالك) — الهوية المعتمدة.
+     sidebar-navy: شريط جانبي كحلي كامل. learning-path: مسار تعلم منقط.
+     card-dense: بطاقة كثيفة. btn-teal / badge-teal / badge-violet: لمسات.
+     ============================================================ */
+  .sidebar-navy {
+    background: linear-gradient(180deg, #0b1f3a, #081831);
+    color: #e2e8f0;
+    border-inline-end: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .sidebar-navy-link {
+    @apply flex min-h-11 items-center gap-2.5 rounded-control px-3 text-sm font-semibold;
+    color: rgba(226, 232, 240, 0.78);
+    transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+  }
+  .sidebar-navy-link:hover { background-color: rgba(255, 255, 255, 0.08); color: #fff; }
+  .sidebar-navy-link[aria-current="page"] {
+    background-color: rgba(37, 99, 235, 0.32);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.35);
+  }
+  .surface-navy { background-color: var(--navy); color: #f1f5f9; }
+
+  .learning-path { position: relative; }
+  .learning-path::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 1.375rem;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    border-inline-start: 3px dotted rgb(var(--line-strong));
+  }
+  .learning-path-node {
+    @apply relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full border-2 font-extrabold;
+    border-color: rgb(var(--line-strong));
+    background-color: rgb(var(--surface));
+    color: rgb(var(--ink-muted));
+  }
+  .learning-path-node[data-state="done"] {
+    border-color: var(--secondary);
+    background-color: var(--secondary);
+    color: #fff;
+  }
+  .learning-path-node[data-state="current"] {
+    border-color: var(--primary);
+    background-color: var(--primary-soft);
+    color: var(--primary-hover);
+    box-shadow: var(--ring-halo);
+  }
+  .learning-path-node[data-state="locked"] { opacity: 0.55; }
+
+  .card-dense {
+    @apply rounded-card border border-line px-3.5 py-3;
+    background-color: rgb(var(--surface));
+    box-shadow: var(--shadow-card);
+  }
+  .btn-teal {
+    @apply btn text-white;
+    background-color: #0d9488;
+    box-shadow: 0 3px 0 #0f766e, 0 10px 20px -12px rgba(13, 148, 136, 0.55);
+  }
+  .btn-teal:hover:not(:disabled) { background-color: #0f766e; }
+  .btn-violet-soft {
+    @apply btn border;
+    border-color: transparent;
+    background-color: var(--violet-soft);
+    color: var(--violet);
+  }
+  html.dark .btn-violet-soft { color: #c4b5fd; }
+  .badge-teal { @apply badge; background-color: var(--secondary-soft); color: var(--secondary); }
+  html.dark .badge-teal { color: #5eead4; }
+  .badge-violet { @apply badge; background-color: var(--violet-soft); color: var(--violet); }
+  html.dark .badge-violet { color: #c4b5fd; }
+  .text-gradient-brand {
+    background: linear-gradient(90deg, #2563eb, #0d9488 60%, #8b5cf6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  html.dark .text-gradient-brand {
+    background: linear-gradient(90deg, #93c5fd, #5eead4 60%, #c4b5fd);
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
+  /* حالات موحدة: تحميل/فراغ/خطأ/نجاح */
+  .state-box {
+    @apply flex flex-col items-center gap-2 rounded-panel border px-6 py-10 text-center;
+  }
+  .state-empty { @apply state-box border-dashed border-line-strong; background-color: rgb(var(--surface) / 0.6); color: rgb(var(--ink-muted)); }
+  .state-error { @apply state-box; border-color: var(--error); background-color: var(--error-soft); color: var(--error); }
+  .state-success { @apply state-box; border-color: var(--success); background-color: var(--success-soft); color: var(--success); }
+  .state-loading { @apply state-box border-line; background-color: rgb(var(--surface)); color: rgb(var(--ink-muted)); }
+
+  /* حركة الشرح المتحرك والسplash (تتوقف مع تقليل الحركة من القاعدة العامة) */
+  @keyframes nazemly-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes nazemly-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes nazemly-dash { to { stroke-dashoffset: -24; } }
+  .anim-float { animation: nazemly-float 3s ease-in-out infinite; }
+  .anim-pop { animation: nazemly-pop 480ms var(--ease) both; }
+  .anim-dash { stroke-dasharray: 6 6; animation: nazemly-dash 1.2s linear infinite; }
+
   /* على الموبايل: أي زر أو حقل لازم يكون مريح للإصبع، وأي حقل 16px عشان المتصفح ما يزوّمش الصفحة. */
   @media (max-width: 640px) {
     .btn {
@@ -685,19 +851,55 @@ html.dark .text-sky-600,
 html.dark .text-sky-700,
 html.dark .text-sky-800,
 html.dark .text-sky-900 {
-  color: #6fc4b3;
+  color: #93c5fd;
 }
 
 html.dark .bg-sky-50,
 html.dark .bg-sky-100 {
-  background-color: #17302b;
+  background-color: #12294d;
 }
 
 html.dark .border-sky-100,
 html.dark .border-sky-200,
 html.dark .border-sky-300 {
-  border-color: #2c4f47;
+  border-color: #1e3a5f;
 }
+
+html.dark .ring-sky-100 { --tw-ring-color: #1e3a5f; }
+
+/* ألوان Tailwind مباشرة قديمة تنكسر في الداكن: كهرماني/رمادي/أخضر */
+html.dark .bg-amber-50 { background-color: #3b2d12; }
+html.dark .border-amber-200 { border-color: #6b521f; }
+html.dark .text-amber-800,
+html.dark .text-amber-900 { color: #fcd34d; }
+html.dark .text-slate-500 { color: rgb(var(--ink-muted)); }
+html.dark .text-slate-600 { color: rgb(var(--ink-soft)); }
+html.dark .bg-emerald-100 { background-color: #123323; }
+html.dark .text-teal-600,
+html.dark .text-teal-700 { color: #5eead4; }
+html.dark .bg-teal-50 { background-color: #0b2e2a; }
+html.dark .text-violet-600,
+html.dark .text-violet-700 { color: #c4b5fd; }
+html.dark .bg-violet-50 { background-color: #241a45; }
+html.dark .bg-white\/95 { background-color: rgb(var(--surface) / 0.95) !important; }
+html.dark .border-emerald-200 { border-color: #1d4d33; }
+
+/* كلاسات المالك الثابتة الفاتحة: تقلب مع الداكن بدل ما تفضل بيضاء */
+html.dark .bg-owner-canvas { background-color: var(--background) !important; }
+html.dark .bg-owner-surface-muted,
+html.dark .bg-owner-surface-tint { background-color: rgb(var(--surface)) !important; }
+html.dark .bg-owner-surface-hover,
+html.dark .bg-owner-brand-tint,
+html.dark .bg-owner-brand-tint-soft { background-color: var(--primary-soft) !important; }
+html.dark .text-owner-ink { color: rgb(var(--ink)) !important; }
+html.dark .text-owner-body { color: rgb(var(--ink-soft)) !important; }
+html.dark .text-owner-muted { color: rgb(var(--ink-muted)) !important; }
+html.dark .border-owner-line,
+html.dark .border-owner-line-soft,
+html.dark .border-owner-line-faint { border-color: rgb(var(--line)) !important; }
+html.dark .border-owner-line-strong,
+html.dark .border-owner-brand-line,
+html.dark .border-owner-brand-line-strong { border-color: rgb(var(--line-strong)) !important; }
 
 html.dark .text-success-600,
 html.dark .text-success-700 {
@@ -745,6 +947,10 @@ html.dark .divide-line > :not([hidden]) ~ :not([hidden]) {
 @media print {
   body {
     background: #ffffff;
+  }
+  html.dark .bg-white {
+    background-color: #ffffff !important;
+    color: #0b1f3a;
   }
 
   .no-print {

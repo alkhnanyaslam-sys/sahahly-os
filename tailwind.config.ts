@@ -1,6 +1,8 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  // الوضع الليلي بكلاس .dark على <html> (زر التبديل)، مش تفضيل نظام التشغيل.
+  darkMode: ["class"],
   content: [
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -10,18 +12,34 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        /* سلّم العلامة: أخضر مزرق عميق هادئ. الاسم sky باقٍ لتوافق الكلاسات الحالية. */
+        /* سلّم العلامة المعتمد: أزرق كهربائي/ملكي. الاسم sky باقٍ لتوافق
+           الكلاسات الحالية في كل الصفحات (طالب/مدرس/مالك) فيعيد تلوينها كلها. */
         sky: {
-          50: "#EEF4F1",
-          100: "#DCE9E3",
-          200: "#B9D2C8",
-          300: "#8AB5A6",
-          400: "#5A9684",
-          500: "#357A68",
-          600: "#14665A",
-          700: "#0F5249",
-          800: "#0C423B",
-          900: "#09332E",
+          50: "#EFF6FF",
+          100: "#DBEAFE",
+          200: "#BFDBFE",
+          300: "#93C5FD",
+          400: "#60A5FA",
+          500: "#3B82F6",
+          600: "#2563EB",
+          700: "#1D4ED8",
+          800: "#1E40AF",
+          900: "#1E3A8A",
+        },
+        /* أسماء صريحة للهوية المعتمدة للاستخدام الجديد. */
+        brand: {
+          DEFAULT: "#2563EB",
+          deep: "#1D4ED8",
+          soft: "#EFF6FF",
+          teal: "#0D9488",
+          violet: "#8B5CF6",
+        },
+        navy: {
+          DEFAULT: "#0B1F3A",
+          700: "#16345E",
+          800: "#10294D",
+          900: "#0B1F3A",
+          950: "#071426",
         },
         /* الأسطح والأحبار: كلها من متغيّر واحد، فتشتغل في الوضعين بلا استثناءات. */
         surface: {
@@ -63,21 +81,21 @@ const config: Config = {
         },
         /* بوابة المالك: لون واحد لكل دور، مفيش hex جوّه الصفحات. */
         owner: {
-          ink: "#15243b",
-          body: "#52647c",
-          muted: "#718198",
-          canvas: "#f5f8fc",
-          line: { DEFAULT: "#dce6f2", soft: "#e8eef6", faint: "#edf1f6", strong: "#c4d2e4" },
-          surface: { muted: "#f7f9fc", hover: "#f1f5fa", tint: "#fafcff" },
+          ink: "#0B1F3A",
+          body: "#475569",
+          muted: "#64748B",
+          canvas: "#FFFDF8",
+          line: { DEFAULT: "#E2E8F0", soft: "#EDF2F7", faint: "#F1F5F9", strong: "#CBD5E1" },
+          surface: { muted: "#F8FAFC", hover: "#EFF6FF", tint: "#FFFFFF" },
           brand: {
-            DEFAULT: "#14665a",
-            deep: "#0f5249",
-            soft: "#357a68",
-            mid: "#2c6b5e",
-            tint: "#e9f2ef",
-            "tint-soft": "#f2f7f4",
-            line: "#d7e5de",
-            "line-strong": "#b9d2c8",
+            DEFAULT: "#2563EB",
+            deep: "#1D4ED8",
+            soft: "#3B82F6",
+            mid: "#1D4ED8",
+            tint: "#EFF6FF",
+            "tint-soft": "#F5F9FF",
+            line: "#DBEAFE",
+            "line-strong": "#BFDBFE",
           },
           success: { DEFAULT: "#17603a", tint: "#edf9f1", line: "#d7eadf", dot: "#2b9b61" },
           danger: { DEFAULT: "#a3322b", tint: "#fff1f0", line: "#f3d1d1" },
@@ -98,9 +116,9 @@ const config: Config = {
         caption: ["0.8125rem", { lineHeight: "1.75" }],
       },
       borderRadius: {
-        control: "0.625rem",
-        card: "0.875rem",
-        panel: "1.125rem",
+        control: "0.75rem",
+        card: "1rem",
+        panel: "1.25rem",
         pill: "999px",
       },
       boxShadow: {

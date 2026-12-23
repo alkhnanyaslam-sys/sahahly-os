@@ -1,9 +1,7 @@
-import Image from "next/image";
-import { Check } from "lucide-react";
+import { Check, Mail } from "lucide-react";
 import Link from "next/link";
-import { siteConfig } from "@/config/site";
 import BrandMark from "@/components/BrandMark";
-import { CONTENT_REFERENCES } from "@/config/references";
+import InstallApp from "@/components/InstallApp";
 
 /**
  * شعار الكلام: كلمتين تحت اللوجو. مكانهم هنا في ثابت واحد عشان تبديلهم
@@ -30,6 +28,16 @@ const BRAND_PATHS: Record<string, string> = {
     "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0m4.962 7.224c.1-.002.321.023.465.14a.5.5 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635",
 };
 
+/* صف السوشيال: أيقونات فقط، بالروابط المعتمدة، بلا تكرار بريد/واتساب الدعم. */
+const SOCIAL_LINKS = [
+  { platform: "telegram", label: "نظملي على تيليجرام", href: "https://t.me/nazemlyos" },
+  { platform: "facebook", label: "نظملي على فيسبوك", href: "https://www.facebook.com/share/1M8ejDiHtp/" },
+  { platform: "whatsapp", label: "نظملي على واتساب", href: "https://wa.me/201016295024" },
+  { platform: "linkedin", label: "إسلام شريف على لينكدإن", href: "https://www.linkedin.com/in/eslam-sherif-5555b1449" },
+] as const;
+
+const SUPPORT_EMAIL = "nazmleyy.os@gmail.com";
+
 const PRODUCT_LINKS = [
   { label: "المميزات", href: "/#features" },
   { label: "قسم الطالب", href: "/#students" },
@@ -53,11 +61,11 @@ const FOOTER_FEATURES = [
   "حضور بالكود واشتراك الشهر على شاشة واحدة",
   "بيشتغل على أي موبايل من غير تحميل تطبيق",
   "أسبوع تجريبي كامل من غير بطاقة بنكية",
-  "مكتبة كتب الوزارة جوّه المنصة",
+  "بنك أسئلة بإجابات وشرح لكل سؤال",
 ];
 
-export default function Footer({ platformName = "NAZEMLY OS" }: { platformName?: string }) {
-  const { designer } = siteConfig;
+export default function Footer({ platformName: _platformName = "NAZEMLY OS" }: { platformName?: string }) {
+  void _platformName;
 
   return (
     <footer className="no-print w-full border-t border-line bg-surface">
@@ -69,7 +77,7 @@ export default function Footer({ platformName = "NAZEMLY OS" }: { platformName?:
                 <BrandMark className="h-[20px] w-[20px]" />
               </span>
               <span className="text-[19px] font-extrabold leading-none tracking-tight text-ink">
-                {siteConfig.nameAr}
+                نظملي
               </span>
             </Link>
             <p className="mt-2 text-[13px] font-semibold leading-6 text-ink-muted">{BRAND_TAGLINE}</p>
@@ -111,64 +119,41 @@ export default function Footer({ platformName = "NAZEMLY OS" }: { platformName?:
           </nav>
         </div>
 
-        {/*
-          المرجع في الفوتر: اللوجو الرسمي للوزارة بالحجم الكبير الدائري زي ما
-          كان، وجنبه التلاتة التانية على بلاك بيضاء بنفس مقاسهم الحالي. تحت كل
-          علامة وصفها زي ما هو، وبعد الصف اسم الوزارة والسطر الثابت وعنوان الدعم.
-          مفيش فلتر ولا تلوين ولا تكبير فوق المصدر.
-        */}
-        <div className="mt-12 border-t border-line pt-8">
-          <ul className="grid grid-cols-2 justify-items-center gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-0">
-            {CONTENT_REFERENCES.map((ref) => (
-              <li key={ref.name} className="flex w-full max-w-[16rem] flex-col items-center text-center">
-                {/*
-                  كل العلامات بنفس المعالجة: مربع 88px بحواف مستديرة وحد رفيع
-                  وخلفية بيضا، والعلامة جوّه على 64px بـ object-contain. مفيش
-                  علامة بحجمها الطبيعي، عشان الأربعة يطلعوا بنفس الوزن البصري.
-                */}
-                <span className="flex h-[88px] w-[88px] items-center justify-center rounded-card border border-line bg-white p-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={ref.mark}
-                    alt={ref.name}
-                    width={ref.width}
-                    height={ref.height}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-16 w-16 object-contain"
-                  />
-                </span>
-                <p className="mt-2 min-h-[3rem] max-w-[11rem] text-[13px] font-bold leading-6 text-ink">{ref.name}</p>
-                <p className="mt-1 max-w-[11rem] text-xs leading-6 text-ink-muted">{ref.caption}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="mx-auto mt-8 max-w-[24rem] text-center text-[0.95rem] font-semibold leading-8 text-ink-soft [text-wrap:balance]">
-            الامتحانات والشرح والملخصات من مناهج وزارة التربية والتعليم المصرية
-          </p>
-          <p className="mx-auto mt-3 max-w-[34rem] text-center text-[11px] leading-6 text-ink-muted">
-            المنصة نظام مستقل لإدارة العملية التعليمية، وتعتمد في بنوك أسئلتها ومواصفاتها على المقررات
-            والمراجع الرسمية المعتمدة في جمهورية مصر العربية.
-          </p>
-          <p className="mt-4 text-center text-xs leading-6 text-ink-muted">
-            الدعم والشكاوي:{" "}
-            <a
-              href="mailto:nazmleyy.os@gmail.com?subject=%D8%A7%D9%84%D8%AF%D8%B9%D9%85%20%D9%88%D8%A7%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%8A"
-              className="inline-flex min-h-11 items-center font-bold text-sky-700 underline-offset-4 hover:underline"
-              dir="ltr"
-            >
-              nazmleyy.os@gmail.com
-            </a>
-          </p>
+        {/* جانب الدعم/التواصل كما هو: بريد الدعم، وزر واتساب العائم من WhatsAppCta. */}
+        <div className="mt-12 grid gap-4 border-t border-line pt-8 lg:grid-cols-2">
+          <div className="card-dense flex flex-wrap items-center gap-3 p-4">
+            <span className="tile-accent" aria-hidden="true">
+              <Mail size={18} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold text-ink">الدعم والشكاوي</p>
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("الدعم والشكاوى")}`}
+                className="inline-flex min-h-11 items-center font-bold text-sky-700 underline-offset-4 hover:underline"
+                dir="ltr"
+              >
+                {SUPPORT_EMAIL}
+              </a>
+            </div>
+          </div>
+          <InstallApp variant="strip" />
         </div>
 
         <div className="mt-10 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p dir="ltr" lang="en" className="font-latin text-caption text-ink-muted">
-            Design by <span className="font-semibold text-ink-soft">Eslam Sherif</span>
+            Developed by{" "}
+            <a
+              href="https://wa.me/201016295024"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline"
+            >
+              Eslam
+            </a>
           </p>
 
           <ul className="flex items-center gap-2" aria-label="روابط التواصل الاجتماعي">
-            {designer.socials.map((social) => {
+            {SOCIAL_LINKS.map((social) => {
               const path = BRAND_PATHS[social.platform];
               return (
                 <li key={social.platform}>
@@ -214,7 +199,7 @@ export default function Footer({ platformName = "NAZEMLY OS" }: { platformName?:
         </nav>
 
         <p className="mt-4 text-center text-xs leading-6 text-ink-muted sm:text-right">
-          © 2026 <span dir="ltr" lang="en" className="font-latin">{platformName}</span> — جميع الحقوق محفوظة
+          © 2026 <span dir="ltr" lang="en" className="font-latin">NAZEMLY OS</span> — جميع الحقوق محفوظة لنظملي
         </p>
       </div>
     </footer>

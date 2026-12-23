@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Sidebar from "@/components/dashboard/Sidebar";
 import { permissionsFor, requirePermission, type AppRole } from "@/lib/auth";
 import SubscriptionBanner from "@/components/dashboard/SubscriptionBanner";
+import TeacherChat from "@/components/dashboard/TeacherChat";
 import { createAdminClient } from "@/lib/supabase/server";
 import { currentMonthKey } from "@/lib/utils";
 
@@ -68,6 +69,7 @@ export default async function DashboardLayout({
           <div className="mx-auto w-full max-w-page">{children}</div>
         </main>
       </div>
+      <TeacherChat />
     </div>
   );
 }

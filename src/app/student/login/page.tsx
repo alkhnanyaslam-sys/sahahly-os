@@ -7,6 +7,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import AuthShell from "@/components/AuthShell";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
+import GoogleAuthButton from "@/components/student/GoogleAuthButton";
 
 function StudentLoginForm() {
   const router = useRouter();
@@ -178,7 +179,14 @@ function StudentLoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
+    <div className="mt-7">
+      <GoogleAuthButton />
+      <div className="my-5 flex items-center gap-3" aria-hidden="true">
+        <span className="h-px flex-1 bg-line" />
+        <span className="text-caption font-bold text-ink-muted">أو بالبريد</span>
+        <span className="h-px flex-1 bg-line" />
+      </div>
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <div>
         <label htmlFor="student-email" className="label">
           الإيميل
@@ -249,7 +257,11 @@ function StudentLoginForm() {
           اعمل حساب طالب
         </Link>
       </div>
+      <p className="text-center text-caption leading-5 text-ink-muted">
+        جلستك محفوظة على جهازك بأمان، فمش هتعيد إدخال بياناتك كل مرة إلا لو سجّلت خروج.
+      </p>
     </form>
+    </div>
   );
 }
 

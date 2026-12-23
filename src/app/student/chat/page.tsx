@@ -26,7 +26,14 @@ export default async function StudentChatPage() {
           المخزّن. لو مفيش إجابة موثوقة، المساعد هيقولك كده صراحة.
         </p>
       </header>
-      <StudentChatClient subjects={personalization.subjects.map((s) => s.name)} />
+      <StudentChatClient
+        subjects={personalization.subjects.map((s) => s.name)}
+        contextLabel={
+          personalization.gradeName
+            ? `${personalization.gradeName}${personalization.trackName ? ` — ${personalization.trackName}` : ""}`
+            : null
+        }
+      />
     </div>
   );
 }

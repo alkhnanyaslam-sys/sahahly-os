@@ -6,6 +6,7 @@ import StudentsManager, {
   type ManagerStudent,
 } from "@/components/dashboard/StudentsManager";
 import PageHeader from "@/components/dashboard/PageHeader";
+import GroupInviteLinks from "@/components/dashboard/GroupInviteLinks";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,8 @@ export default async function StudentsPage() {
         month={month}
         canManagePayments={hasPermission(auth.role, "payments.manage")}
       />
+
+      <GroupInviteLinks />
     </div>
   );
     }

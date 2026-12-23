@@ -25,6 +25,7 @@ export interface StudentReportRow {
   name: string;
   studentCode: string;
   isActive: boolean;
+  parentPhone: string | null;
   attendance: AttendanceCounts;
   totalSessions: number;
   paper: {

@@ -12,6 +12,7 @@ const AppShowcase = dynamic(() => import("@/components/AppShowcase"), { ssr: fal
 const LandingFaq = dynamic(() => import("@/components/LandingFaq"));
 const PricingSection = dynamic(() => import("@/components/PricingSection"));
 const Credibility = dynamic(() => import("@/components/Credibility"), { ssr: false });
+const InstallApp = dynamic(() => import("@/components/InstallApp"), { ssr: false });
 import { whatsappHref } from "@/lib/wa-link";
 import { teacherPlans, studentPlans, teacherPlanNote, STUDENT_PLAN_NOTE } from "@/lib/plans";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
@@ -148,7 +149,7 @@ export default function HomeLanding({
   return (
     <main className="pb-20 lg:pb-0">
       {/* ============ الهيرو ============ */}
-      <section className="border-b border-line/70">
+      <section className="aurora grid-lines border-b border-line/70">
         <div className="mx-auto grid max-w-page items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-12">
           <motion.div
             initial={initial}
@@ -191,7 +192,7 @@ export default function HomeLanding({
             >
               {questionCount ? (
                 <li className="text-ink-soft">
-                  بنك أسئلة تالتة ثانوي فيه أكتر من {toArabicDigits(questionCount)} سؤال
+                  بنك الأسئلة فيه أكتر من {toArabicDigits(questionCount)} سؤال
                   بإجابات وشرح، وبيزيد كل يوم
                 </li>
               ) : null}
@@ -246,14 +247,16 @@ export default function HomeLanding({
               أسئلة موجودة في البنك — مش بتألّف سؤال. وكل إجابة على ورقة الإجابة مكتوب
               جنبها مصدرها.
             </p>
-            <p className="mt-6 border-s-2 border-sky-600 ps-4">
-              <span className="stat-value block">
-                أكتر من {toArabicDigits(questionCount ?? 0)} سؤال
-              </span>
-              <span className="mt-2 block text-caption leading-7 text-ink-muted">
-                في بنك تالتة ثانوي وبيزيد كل يوم — بإجابات وشرح، وجاهزة للكويزات والطبع
-              </span>
-            </p>
+            {questionCount ? (
+              <p className="mt-6 border-s-2 border-sky-600 ps-4">
+                <span className="stat-value block">
+                  أكتر من {toArabicDigits(questionCount)} سؤال
+                </span>
+                <span className="mt-2 block text-caption leading-7 text-ink-muted">
+                  في بنك الأسئلة وبيزيد كل يوم — بإجابات وشرح، وجاهزة للكويزات والطبع
+                </span>
+              </p>
+            ) : null}
           </div>
           <Image
             src="/illustrations/student-study.svg"
@@ -271,17 +274,16 @@ export default function HomeLanding({
       <section id="explainer" className="scroll-mt-24 border-b border-line/70 bg-surface">
         <div className="mx-auto max-w-page px-4 py-12 sm:px-6 sm:py-16">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="eyebrow">شوف النظام شغال</p>
+            <p className="eyebrow">شرح نظملي في ٣١ ثانية</p>
             <h2 className="title mt-3">
-              من ورقة الطالب للدرجة، في نصف دقيقة
+              مذاكرتك رحلة منظمة… وفصلك كله تحت سيطرتك
             </h2>
           </div>
           <div className="mx-auto mt-8 max-w-4xl">
             <ExplainerVideo />
           </div>
           <p className="mx-auto mt-4 max-w-3xl text-center text-caption leading-7 text-ink-soft">
-            الفيديو من النظام نفسه، بكل شاشاته. شغّل الصوت لو حابب تسمع الشرح، أو سيبها مكتومة
-            والكابشنز مكتوبة جوه الفيديو.
+            مشهدان متحركان: واحد للطالب وواحد للمدرس، بنص مصاحب وصوت عربي من متصفحك إن توفر.
           </p>
         </div>
       </section>
@@ -507,6 +509,14 @@ export default function HomeLanding({
         initial={initial}
         footerLink={{ label: "عندك سؤال عن باقة الطلاب؟ كلّمنا على واتساب", href: studentWa }}
       />
+
+      <section className="border-t border-line/70">
+        <div className="mx-auto max-w-page px-4 py-12 sm:px-6 sm:py-16">
+          <div className="mx-auto max-w-3xl">
+            <InstallApp />
+          </div>
+        </div>
+      </section>
 
       <LandingFaq />
 

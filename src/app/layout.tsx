@@ -5,7 +5,7 @@ import ChromeGate from "@/components/ChromeGate";
 import { siteConfig } from "@/config/site";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import CopyGuard from "@/components/CopyGuard";
-import TelegramBanner from "@/components/TelegramBanner";
+import SplashIntro from "@/components/SplashIntro";
 import WhatsAppCta from "@/components/WhatsAppCta";
 
 const cairo = Cairo({
@@ -74,7 +74,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0284C7",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#2563EB" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1F3A" },
+  ],
 };
 
 export default async function RootLayout({
@@ -92,12 +95,13 @@ export default async function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try { if (document.cookie.split('; ').includes('nazemly-theme=dark')) document.documentElement.classList.add('dark'); } catch {}",
+              "try { if (document.cookie.split('; ').includes('nazemly-theme=dark')) document.documentElement.classList.add('dark'); var a=JSON.parse(localStorage.getItem('nazemly-a11y')||'{}'); var r=document.documentElement; if(a.fontSize&&a.fontSize!=='normal')r.dataset.fontSize=a.fontSize; if(a.contrast==='high')r.dataset.contrast='high'; if(a.motion==='reduce')r.dataset.motion='reduce'; } catch {}",
           }}
         />
       </head>
-      <body className="flex min-h-screen flex-col bg-surface-muted text-ink">
-        <TelegramBanner />
+      <body className="flex min-h-screen flex-col text-ink">
+        {/* لا بانر ترحيب إعلاني افتراضي: أول زيارة للزائر = SplashIntro بس. */}
+        <SplashIntro />
         <CopyGuard />
         <ChromeGate platformName={platformName}>{children}</ChromeGate>
         <WhatsAppCta />

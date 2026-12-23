@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Check } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
 import BrandLockup from "@/components/BrandLockup";
+import AccessibilitySettings from "@/components/AccessibilitySettings";
 
 /**
  * هيكل واحد لكل شاشات الدخول والتسجيل: نموذج على اليمين، ولوحة علامة على الشمال.
@@ -12,7 +13,7 @@ import BrandLockup from "@/components/BrandLockup";
 const COPY = {
   teacher: {
     eyebrow: "للمدرس والسنتر",
-    headline: "شغل السنتر كله، من شاشة واحدة",
+    headline: "فصلك كله تحت سيطرتك، من شاشة واحدة",
     lines: [
       "ورق الطلبة يتصحح سؤالًا بسؤال، وأنت تعتمد الدرجة.",
       "الحضور بالكود، واشتراك الشهر في نفس الشاشة.",
@@ -21,7 +22,7 @@ const COPY = {
   },
   student: {
     eyebrow: "للطالب",
-    headline: "مذاكرتك على شاشة واحدة",
+    headline: "مذاكرتك رحلة منظمة، خطوة بخطوة",
     lines: [
       "شاشة «النهاردة» تقول لك ابدأ بإيه.",
       "كل سؤال تغلط فيه يرجع لك في وقته.",
@@ -96,11 +97,7 @@ export default function AuthShell({
             className="mt-8 aspect-[2/1] w-full rounded-card border border-white/10 object-cover"
           />
 
-          <p className="mt-6 text-xs text-white/40">
-            <span dir="ltr" lang="en" className="font-latin">
-              تصميم إسلام شريف
-            </span>
-          </p>
+          <p className="mt-6 text-xs font-semibold text-white/50">نظّم واطمن</p>
         </aside>
 
         <div className="min-w-0">
@@ -111,11 +108,17 @@ export default function AuthShell({
               </span>
               <BrandLockup />
             </Link>
-            {headerSlot}
+            <div className="flex items-center gap-1.5">
+              <AccessibilitySettings className="w-11 justify-center px-0" />
+              {headerSlot}
+            </div>
           </div>
 
           <div className="card p-6 sm:p-8">
-            <div className="hidden items-center justify-end lg:flex">{headerSlot}</div>
+            <div className="hidden items-center justify-end gap-1.5 lg:flex">
+              <AccessibilitySettings className="w-11 justify-center px-0" />
+              {headerSlot}
+            </div>
             <h1 className="title mt-1 lg:mt-0">{title}</h1>
             {subtitle ? <p className="mt-2 text-sm leading-7 text-ink-muted">{subtitle}</p> : null}
             {children}

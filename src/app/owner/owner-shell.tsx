@@ -382,11 +382,11 @@ export function OwnerShell({
         <header className="border-b border-line bg-surface">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
             <span className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-sky-600 text-white">
+              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-[#0B1F3A] text-white">
                 <ShieldCheck size={22} aria-hidden="true" />
               </span>
               <span>
-                <span className="block text-base font-extrabold tracking-tight">نظّملي</span>
+                <span className="block text-base font-extrabold tracking-tight">نظملي</span>
                 <span className="block text-xs font-semibold text-ink-muted">مركز تحكم المالك</span>
               </span>
             </span>
@@ -402,18 +402,18 @@ export function OwnerShell({
     <nav aria-label="التنقل في مركز تحكم المالك" className="flex h-full flex-col">
       <div className={`flex items-center gap-3 px-4 py-4 ${collapsed ? "lg:justify-center lg:px-2" : ""}`}>
         <Link href="/owner" className="flex min-w-0 items-center gap-3" aria-label="مركز تحكم المالك">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-white/10 text-white ring-1 ring-white/20">
             <ShieldCheck size={22} aria-hidden="true" />
           </span>
           <span className={collapsed ? "lg:hidden" : ""}>
-            <span className="block text-base font-extrabold tracking-tight text-ink">نظّملي</span>
-            <span className="block text-xs font-semibold text-ink-muted">مركز تحكم المالك</span>
+            <span className="block text-base font-extrabold tracking-tight text-white">نظملي</span>
+            <span className="block text-xs font-semibold text-sky-200/80">مركز تحكم المالك</span>
           </span>
         </Link>
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="btn btn-ghost ms-auto px-2 lg:hidden"
+          className="btn btn-ghost ms-auto px-2 text-sky-100 hover:bg-white/10 lg:hidden"
           aria-label="إغلاق القائمة"
         >
           <X size={18} aria-hidden="true" />
@@ -429,7 +429,7 @@ export function OwnerShell({
           .map((group) => (
           <section key={group.title} className="mt-4 first:mt-1">
             <h2
-              className={`px-2 pb-1.5 text-xs font-extrabold text-ink-muted ${
+              className={`px-2 pb-1.5 text-xs font-extrabold text-sky-200/60 ${
                 collapsed ? "lg:sr-only" : ""
               }`}
             >
@@ -444,9 +444,13 @@ export function OwnerShell({
                       href={href}
                       aria-current={itemActive ? "page" : undefined}
                       title={collapsed ? label : undefined}
-                      className={`nav-link flex items-center gap-2.5 px-2.5 py-2 font-bold ${
+                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-bold transition-colors ${
                         collapsed ? "lg:justify-center lg:px-0" : ""
-                      } ${itemActive ? "text-sky-800" : ""}`}
+                      } ${
+                        itemActive
+                          ? "bg-white/15 text-white shadow-[inset_3px_0_0_0_var(--color-sky-400,#38bdf8)]"
+                          : "text-sky-100/75 hover:bg-white/10 hover:text-white"
+                      }`}
                     >
                       <Icon size={17} className="shrink-0" aria-hidden="true" />
                       <span className={collapsed ? "lg:hidden" : ""}>{label}</span>
@@ -464,7 +468,7 @@ export function OwnerShell({
         ))}
       </div>
 
-      <div className="border-t border-line p-3">
+      <div className="border-t border-white/10 p-3">
         <Link
           href="/owner/questions/new"
           className={`btn btn-primary w-full ${collapsed ? "lg:px-0" : ""}`}
@@ -476,7 +480,7 @@ export function OwnerShell({
         <button
           type="button"
           onClick={toggleCollapsed}
-          className="btn btn-ghost mt-2 hidden w-full lg:inline-flex"
+          className="btn btn-ghost mt-2 hidden w-full text-sky-100/80 hover:bg-white/10 hover:text-white lg:inline-flex"
           aria-pressed={collapsed}
           aria-label={collapsed ? "توسيع القائمة الجانبية" : "طي القائمة الجانبية"}
         >
@@ -505,7 +509,7 @@ export function OwnerShell({
         />
       ) : null}
       <aside
-        className={`fixed inset-y-0 right-0 z-50 w-72 border-l border-line bg-surface transition-transform duration-200 lg:hidden ${
+        className={`fixed inset-y-0 right-0 z-50 h-full w-72 bg-[#0B1F3A] text-white shadow-raised transition-transform duration-200 lg:hidden ${
           mobileOpen ? "visible translate-x-0" : "invisible translate-x-full"
         }`}
         aria-hidden={!mobileOpen}
@@ -515,7 +519,7 @@ export function OwnerShell({
 
       <div className="flex min-h-screen">
         <aside
-          className={`sticky top-0 hidden h-screen shrink-0 border-l border-line bg-surface transition-[width] duration-200 lg:block ${
+          className={`sticky top-0 hidden h-screen shrink-0 bg-[#0B1F3A] text-white transition-[width] duration-200 lg:block ${
             collapsed ? "w-20" : "w-72"
           }`}
         >

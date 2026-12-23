@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, Download } from "lucide-react";
+import { Copy, Download, MessageCircle } from "lucide-react";
 
 interface Props {
   code: string;
@@ -41,7 +41,7 @@ export default function TeacherGrowthClient(props: Props) {
 
   const message = [
     `أهلًا بيكم، أنا ${props.teacherName}.`,
-    `سجّلوا في NAZEMLY OS من الرابط ده: ${link}`,
+    `سجّلوا في نظملي من الرابط ده: ${link}`,
     `واستخدموا كود الخصم ${props.code} عند طلب الاشتراك عشان تاخدوا خصم ${props.discountPercent}% على أول اشتراك.`,
     "هتلاقوا بنك أسئلة مشروح ومراجعة لأخطائكم وخطة مذاكرة لشعبتكم.",
   ].join("\n");
@@ -89,10 +89,23 @@ export default function TeacherGrowthClient(props: Props) {
         <div className="min-w-64 flex-1 space-y-2">
           <h3 className="text-sm font-extrabold text-ink">رسالة واتساب جاهزة لطلابك</h3>
           <pre className="whitespace-pre-wrap rounded-lg bg-surface-muted p-4 text-sm leading-7 text-ink-soft">{message}</pre>
-          <button type="button" className="btn btn-secondary px-4" onClick={() => copy("message", message)}>
-            <Copy className="h-4 w-4" aria-hidden /> {copied === "message" ? "اتنسخت" : "انسخ الرسالة"}
-          </button>
-          <p className="text-xs text-ink-muted">النسخ بس — الإرسال من حسابك إنت، مفيش إرسال آلي من المنصة.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-secondary min-h-11 px-4" onClick={() => copy("message", message)}>
+              <Copy className="h-4 w-4" aria-hidden /> {copied === "message" ? "اتنسخت" : "انسخ الرسالة"}
+            </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-success-100 bg-success-50 px-4 py-2 text-sm font-semibold text-success-700 hover:bg-success-100"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden /> شارك على واتساب
+            </a>
+          </div>
+          <p className="text-xs text-ink-muted">
+            المشاركة بتفتح واتسابك إنت وانت تختار تبعت لمين — مفيش إرسال آلي من المنصة.
+            وإنت كمدرس ما بتدخلش كود برومو أبدًا في تسجيلك أو اشتراكك؛ الكود ده لطلابك بس.
+          </p>
         </div>
       </div>
     </section>

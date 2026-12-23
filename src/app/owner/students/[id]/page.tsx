@@ -9,6 +9,7 @@ import { countTable, isUuid, LANGUAGE_LABELS, table, type PlatformStudentRow } f
 import { STUDENT_PLAN_LABELS, normalizeStudentPlan } from "@/lib/plan-limits";
 import { PageHead, Stat, Tone } from "@/components/owner/ui";
 import { AdminNoteForm, StudentEditForm } from "@/components/owner/people/actions";
+import { StudyProfileForm, type StudyOption } from "./study-profile-form";
 import { formatDateAr, formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "تفاصيل طالب" };
@@ -32,13 +33,26 @@ export default async function OwnerStudentDetailPage({
   const { id } = await params;
   if (!isUuid(id)) notFound();
 
-  const { data: profileData } = await table("student_profiles")
-    .select("user_id, full_name, age, study_language, whatsapp, country, stage_id, grade_id, track_id, plan, created_at")
+  const profileQuery = await table("student_profiles")
+    .select("user_id, full_name, age, study_language, whatsapp, country, system_id, stage_id, grade_id, track_id, plan, created_at")
     .eq("user_id", id)
     .abortSignal(ownerTimeout())
     .maybeSingle();
+  // لو أعمدة الملف الدراسي مش مطبّقة بعد (قبل 007/057) نعرض الطالب
+  // بالبيانات الأساسية بدل 404 مضلل.
+  const profileData =
+    profileQuery.data ??
+    (profileQuery.error
+      ? (
+          await table("student_profiles")
+            .select("user_id, full_name, age, study_language, whatsapp, country, plan, created_at")
+            .eq("user_id", id)
+            .abortSignal(ownerTimeout())
+            .maybeSingle()
+        ).data
+      : null);
   if (!profileData) notFound();
-  const profile = profileData as PlatformStudentRow;
+  const profile = profileData as PlatformStudentRow & { system_id: string | null };
   const plan = normalizeStudentPlan(profile.plan);
 
   let email: string | null = null;
@@ -69,6 +83,42 @@ export default async function OwnerStudentDetailPage({
       .abortSignal(ownerTimeout())
       .maybeSingle(),
   ]);
+
+  // خيارات الملف الدراسي + السنة/الترم (055/057) بحالة صادقة عند غيابها.
+  const [systemsRes, stagesRes, gradesRes, tracksRes, yearsRes, yearTermRes] = await Promise.all([
+    table("education_systems").select("id, name").eq("is_active", true).order("sort_order").abortSignal(ownerTimeout()),
+    table("education_stages").select("id, name, system_id").order("sort_order").abortSignal(ownerTimeout()),
+    table("education_grades").select("id, name, stage_id").order("sort_order").abortSignal(ownerTimeout()),
+    table("education_tracks").select("id, name, grade_id").order("sort_order").abortSignal(ownerTimeout()),
+    table("academic_years").select("id, code").order("code", { ascending: false }).abortSignal(ownerTimeout()),
+    table("student_profiles").select("academic_year_id, current_term").eq("user_id", id).abortSignal(ownerTimeout()).maybeSingle(),
+  ]);
+  const toOptions = (rows: unknown, parentKey?: string): StudyOption[] =>
+    ((rows ?? []) as Record<string, string | null>[])
+      .filter((row) => row.id && (row.name ?? row.code))
+      .map((row) => ({
+        id: row.id as string,
+        name: (row.name ?? row.code) as string,
+        parentId: parentKey ? row[parentKey] : null,
+      }));
+  const systemOptions = toOptions(systemsRes.data);
+  const stageOptions = toOptions(stagesRes.data, "system_id");
+  const gradeOptions = toOptions(gradesRes.data, "stage_id");
+  const trackOptions = toOptions(tracksRes.data, "grade_id");
+  const yearOptions = toOptions(yearsRes.data);
+  const yearTermAvailable = !yearTermRes.error && !yearsRes.error;
+  const yearTerm = (yearTermRes.data ?? null) as {
+    academic_year_id: string | null;
+    current_term: "term1" | "term2" | "full_year" | null;
+  } | null;
+  const nameOf = (options: StudyOption[], optionId: string | null) =>
+    optionId ? (options.find((row) => row.id === optionId)?.name ?? "—") : null;
+  const studyPath = [
+    nameOf(systemOptions, profile.system_id),
+    nameOf(stageOptions, profile.stage_id),
+    nameOf(gradeOptions, profile.grade_id),
+    nameOf(trackOptions, profile.track_id),
+  ].filter(Boolean).join(" / ");
 
   const quizzes = (quizzesRes.data ?? []) as {
     id: string; subject: string | null; score: number | null; status: string; num_questions: number | null; created_at: string;
@@ -104,7 +154,7 @@ export default async function OwnerStudentDetailPage({
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div><dt className="text-ink-muted">البريد</dt><dd dir="ltr" className="text-left font-bold">{email ?? "غير متاح"}</dd></div>
             <div><dt className="text-ink-muted">واتساب</dt><dd dir="ltr" className="text-left font-bold tabular-nums">{profile.whatsapp ?? "—"}</dd></div>
-            <div><dt className="text-ink-muted">المرحلة / الصف / المسار</dt><dd className="font-bold">{[profile.stage_id, profile.grade_id, profile.track_id].filter(Boolean).join(" / ") || "—"}</dd></div>
+            <div><dt className="text-ink-muted">النظام / المرحلة / الصف / الشعبة</dt><dd className="font-bold">{studyPath || "غير محدد بعد"}</dd></div>
             <div><dt className="text-ink-muted">لغة الدراسة</dt><dd className="font-bold">{LANGUAGE_LABELS[profile.study_language ?? ""] ?? profile.study_language ?? "—"}</dd></div>
           </dl>
           {centerLink ? (
@@ -121,6 +171,23 @@ export default async function OwnerStudentDetailPage({
             country={profile.country}
             studyLanguage={profile.study_language}
             plan={plan}
+          />
+          <StudyProfileForm
+            userId={profile.user_id}
+            current={{
+              systemId: profile.system_id,
+              stageId: profile.stage_id,
+              gradeId: profile.grade_id,
+              trackId: profile.track_id,
+              academicYearId: yearTerm?.academic_year_id ?? null,
+              currentTerm: yearTerm?.current_term ?? null,
+            }}
+            systems={systemOptions}
+            stages={stageOptions}
+            grades={gradeOptions}
+            tracks={trackOptions}
+            academicYears={yearOptions}
+            yearTermAvailable={yearTermAvailable}
           />
           <p className="text-xs leading-5 text-ink-muted">
             تغيير الباقة هنا بيكتب student_profiles.plan مباشرة — وهو العمود اللي حدود الطالب بتتقرا منه فعليًا،

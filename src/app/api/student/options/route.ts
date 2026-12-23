@@ -1,4 +1,5 @@
 import { getStudentContext } from "@/lib/student-auth";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { studentTrackFor } from "@/lib/student-track";
 import { personalizationFor } from "@/lib/student-personalization";
 import { signupOptions } from "@/lib/signup-options";
@@ -79,6 +80,9 @@ export async function GET(request: Request) {
       {
         track_id: null,
         track_name: null,
+        system_id: null,
+        stage_id: null,
+        current_term: "full_year",
         track_subjects: [],
         profile_subject_id: null,
         ...base,
@@ -96,19 +100,45 @@ export async function GET(request: Request) {
           track_id: null,
           track_name: null,
           grade_id: null,
+          system_id: null,
+          stage_id: null,
+          current_term: "full_year",
           profile_complete: false,
           track_subjects: [] as Awaited<ReturnType<typeof studentTrackFor>>["subjects"],
           profile_subject_id: null,
         };
       }
-      const [track, personalization] = await Promise.all([
-        studentTrackFor(context.userId, context.email),
-        personalizationFor(context.userId),
-      ]);
+      const admin = createAdminClient();
+      const supabase = await createClient();
+      const [track, personalization, profileResult, userResult] =
+        await Promise.all([
+          studentTrackFor(context.userId, context.email),
+          personalizationFor(context.userId),
+          admin
+            .from("student_profiles")
+            .select("system_id, stage_id")
+            .eq("user_id", context.userId)
+            .maybeSingle<{
+              system_id: string | null;
+              stage_id: string | null;
+            }>(),
+          supabase.auth.getUser(),
+        ]);
+      const term = (
+        userResult.data.user?.user_metadata as
+          | Record<string, unknown>
+          | undefined
+      )?.current_term;
       return {
         track_id: track.trackId,
         track_name: track.trackName,
         grade_id: personalization.gradeId,
+        system_id: profileResult.data?.system_id ?? null,
+        stage_id: profileResult.data?.stage_id ?? null,
+        current_term:
+          term === "term1" || term === "term2" || term === "full_year"
+            ? term
+            : "full_year",
         profile_complete: personalization.complete,
         track_subjects: track.subjects,
         profile_subject_id: context.subjectId ?? null,
@@ -119,6 +149,9 @@ export async function GET(request: Request) {
       track_id: null,
       track_name: null,
       grade_id: null,
+      system_id: null,
+      stage_id: null,
+      current_term: "full_year",
       profile_complete: false,
       track_subjects: [] as Awaited<ReturnType<typeof studentTrackFor>>["subjects"],
       profile_subject_id: null,

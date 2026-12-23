@@ -123,8 +123,8 @@ export default async function FigureViewerPage({
   const url = path ? signed.get(path) : undefined;
 
   return (
-    <main dir="rtl" className="min-h-screen bg-white">
-      <div className="sticky top-0 z-10 border-b border-line bg-white/95 px-3 py-2 backdrop-blur">
+    <main dir="rtl" className="min-h-screen bg-surface">
+      <div className="sticky top-0 z-10 border-b border-line bg-surface/95 px-3 py-2 backdrop-blur">
         <p className="text-xs font-bold text-ink-muted">
           شكل السؤال بالحجم الكامل — اسحبه أفقيًا لو أوسع من الشاشة.
         </p>
@@ -135,7 +135,7 @@ export default async function FigureViewerPage({
             src={url}
             alt="شكل السؤال"
             style={{ width: "auto", maxWidth: "300vw", height: "auto" }}
-            className="block"
+            className="block bg-white"
           />
         </div>
       ) : (

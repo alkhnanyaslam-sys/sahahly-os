@@ -14,14 +14,14 @@ import { createHash } from "crypto";
  */
 export default function SessionWatermark({ userId }: { userId: string }) {
   const code = createHash("sha256").update(`nazemly:${userId}`).digest("hex").slice(0, 8).toUpperCase();
-  const label = `NAZEMLY · ${code}`;
+  const label = `نظملي · ${code}`;
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden select-none">
       <div className="absolute inset-0 grid grid-cols-2 content-around justify-items-center sm:grid-cols-3">
         {Array.from({ length: 12 }).map((_, i) => (
           <span
             key={i}
-            className="-rotate-12 whitespace-nowrap text-[13px] font-bold tracking-widest text-slate-900/[0.055]"
+            className="-rotate-12 whitespace-nowrap text-[13px] font-bold tracking-widest text-ink/[0.06]"
           >
             {label}
           </span>

@@ -12,20 +12,21 @@ import StudentSignOut from "@/components/student/StudentSignOut";
  * لون مختلف لكل قسم. نسختان: قائمة أقسام في الرئيسية، وعنوان القسم الحالي
  * مع زر الرجوع في بقية الصفحات عشان الطالب يعرف هو فين.
  */
+/** الأقسام الرئيسية الـ13 المعتمدة، بترتيبها المعتمد. */
 export const STUDENT_SECTIONS = [
   { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك" },
   { href: "/student/today#review", label: "أخطائي", hint: "راجع غلطاتك" },
   { href: "/student/material", label: "موادي", hint: "ملفاتك وملخصاتك" },
   { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر" },
-  { href: "/student/billing", label: "اشتراكي", hint: "الباقة والتفعيل" },
+  { href: "/student/billing", label: "اشتراكي والتفعيل", hint: "الباقة والتفعيل" },
   { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان" },
   { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق" },
+  { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال" },
+  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة" },
   { href: "/student/study-plan", label: "خطط المذاكرة", hint: "لحد الامتحان" },
   { href: "/student/review-week", label: "جدول المراجعة", hint: "أسبوعك مقسّم" },
   { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك" },
-  { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", hint: "إجابة مكتوبة" },
-  { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال" },
-  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة" },
+  { href: "/student/ministry-practice", label: "تدريب أسئلة الوزارة", hint: "إجابة مكتوبة" },
 ] as const;
 
 /** الأقسام اللي بتظهر كصناديق في الشبكة (المكتبة شريط بس). */
@@ -93,7 +94,7 @@ export default function StudentSections({
   return (
     <nav aria-label="أقسامك" className={className}>
       <h2 className="text-base font-extrabold text-ink">أقسامك</h2>
-      <ul className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-3">
+      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
         {STUDENT_SECTIONS.map((section) => {
           const active = isActive(pathname, section.href);
           return (

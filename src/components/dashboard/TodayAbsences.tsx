@@ -6,6 +6,7 @@ import { UserX } from "lucide-react";
 import { formatDateAr } from "@/lib/utils";
 import { attendanceDraft } from "@/lib/whatsapp-link";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
+import WhatsAppQueueSender from "@/components/dashboard/WhatsAppQueueSender";
 
 export interface AbsenceRow {
   attendanceId: string;
@@ -62,6 +63,7 @@ export default function TodayAbsences({
   }
 
   return (
+    <div className="space-y-4">
     <section className="card overflow-hidden" aria-label="غياب النهاردة">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-5 py-4">
         <div>
@@ -120,5 +122,17 @@ export default function TodayAbsences({
         </div>
       )}
     </section>
+    {rows.length > 1 ? (
+      <WhatsAppQueueSender
+        title="ابعت تنبيه الغياب لأولياء الأمور واحدًا تلو الآخر"
+        items={rows.map((row) => ({
+          id: row.attendanceId,
+          studentName: row.studentName,
+          parentPhone: row.parentPhone,
+          message: attendanceDraft({ studentName: row.studentName, dateLabel }),
+        }))}
+      />
+    ) : null}
+    </div>
   );
 }

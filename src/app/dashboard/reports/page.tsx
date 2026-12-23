@@ -7,6 +7,7 @@ import StudentReports, {
 } from "@/components/dashboard/StudentReports";
 import type { AttendanceStatus, SubmissionStatus } from "@/types/database";
 import PageHeader from "@/components/dashboard/PageHeader";
+import WhatsAppQueueSender from "@/components/dashboard/WhatsAppQueueSender";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export default async function StudentReportsPage({
   const [studentsResult, attendanceResult, assessmentsResult] = await Promise.all([
     admin
       .from("students")
-      .select("id, name, student_code, is_active")
+      .select("id, name, student_code, is_active, parent_phone")
       .eq("teacher_id", auth.teacherId)
       .order("name", { ascending: true })
       .limit(STUDENTS_LIMIT),
@@ -147,6 +148,7 @@ export default async function StudentReportsPage({
       name: student.name,
       studentCode: student.student_code,
       isActive: student.is_active,
+      parentPhone: student.parent_phone ?? null,
       attendance: counts,
       totalSessions: counts.present + counts.absent + counts.late + counts.makeup_session,
       paper: submission
@@ -188,6 +190,27 @@ export default async function StudentReportsPage({
           papers: paperCount,
         }}
         currentMonthLabel={formatMonthLabel(month)}
+      />
+
+      <WhatsAppQueueSender
+        title="ابعت التقرير الشهري لأولياء الأمور على واتساب"
+        emptyText="مفيش طلاب نشطين تبعتلهم تقرير الشهر ده."
+        items={rows
+          .filter((row) => row.isActive)
+          .map((row) => {
+            const attended =
+              row.attendance.present + row.attendance.late + row.attendance.makeup_session;
+            return {
+              id: row.studentId,
+              studentName: row.name,
+              parentPhone: row.parentPhone,
+              message:
+                row.totalSessions > 0
+                  ? `تقرير ${row.name} لشهر ${formatMonthLabel(month)} على نظملي: حضر ${attended} من ${row.totalSessions} حصة، وغاب ${row.attendance.absent}.` +
+                    (row.paper ? ` آخر ورقة سلّمها: ${row.paper.title}.` : "")
+                  : `تقرير ${row.name} لشهر ${formatMonthLabel(month)} على نظملي: لسه مفيش حصص مسجلة الشهر ده.`,
+            };
+          })}
       />
     </div>
   );
