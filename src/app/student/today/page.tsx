@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays } from "lucide-react";
+
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatScore, subjectLabel, dueReviewSentence } from "@/lib/utils";
 import ReviewCard from "@/components/students/ReviewCard";
-import StudentSections from "@/components/student/StudentSections";
-import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { Sun } from "lucide-react";
+import { PageShell } from "@/components/student/StudentUI";
+import DemoIcon, { DemoExplorer } from "@/components/student/DemoIcon";
+import { personalizationFor } from "@/lib/student-personalization";
 
 export const metadata: Metadata = { title: "النهاردة" };
 export const dynamic = "force-dynamic";
@@ -69,6 +69,9 @@ export default async function StudentTodayPage() {
   const todayLessons = lessons.filter((lesson) => lesson.weekday === todayIndex);
   const nextLesson = lessons.find((lesson) => lesson.weekday !== todayIndex) ?? null;
 
+  const personalization = await personalizationFor(student.userId).catch(() => null);
+  const firstName = student.fullName.trim().split(/\s+/)[0] ?? student.fullName;
+  const subjects = personalization?.subjectNames ? [...personalization.subjectNames] : [];
   const due = dueResult.count ?? 0;
   const dueLabel = dueReviewSentence(due);
   const lastQuiz = lastQuizResult.data;
@@ -76,110 +79,401 @@ export default async function StudentTodayPage() {
 
   return (
     <PageShell>
-      <StudentSections variant="bar" className="mt-4" />
-      <PageHeader
-          icon={Sun}
-          tone="teal"
-          eyebrow={formatDateAr(new Date().toISOString())}
-          title={`أهلًا يا ${student.fullName.trim()}`}
-          description="خطتك وأخطاؤك ودروسك في يوم واحد."
-          className="mt-5"
-        />
+      {/* x-quick الديمو في «النهاردة» */}
+      <div className="x-quick" id="x-student-quick">
+        <Link href="/student" className="btn sm" style={{ textDecoration: "none" }}>
+          <DemoIcon name="map" /> جولة تعريفية — ابدأ من هنا
+        </Link>
+        <Link href="/student/billing" className="ghost-btn" style={{ textDecoration: "none" }}>
+          <DemoIcon name="crown" /> الأسعار
+        </Link>
+        <Link href="/student/settings" className="ghost-btn" style={{ textDecoration: "none" }}>
+          <DemoIcon name="download" /> تثبيت كتطبيق
+        </Link>
+      </div>
 
-
-      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start">
-        <div className="space-y-4">
-          <section className="panel p-5 sm:p-6">
-            <p className="text-sm font-bold text-ink-soft">أذاكر إيه النهاردة</p>
-            <p className="mt-2 text-xl font-extrabold leading-snug text-ink sm:text-2xl">
-              {hasDue ? dueLabel : lastQuiz ? "مفيش أخطاء مستحقة النهاردة" : "ابدأ بأول كويز ليك"}
-            </p>
-            <p className="mt-2 text-body leading-8 text-ink-soft">
-              {hasDue
-                ? "راجع اللي مستحق قبل أي درس جديد. الخطأ اللي بترجع له بيثبت، واللي بتسيبه بيرجع تاني."
-                : lastQuiz
-                  ? "اعمل كويز على درس جديد، وأي سؤال تغلط فيه هيرجع لك هنا في وقته."
-                  : "اختار مادة ودرس، والنظام يجهّز لك أسئلة قصيرة. أول ما تغلط في سؤال، هيتحفظ ويرجع لك للمراجعة."}
-            </p>
-
-            {hasDue ? null : (
-              <div className="mt-5 grid gap-2 sm:grid-cols-2">
-                <Link href="/student/quiz/new" className="btn-primary">
-                  ابدأ كويز جديد
-                </Link>
-                <Link href="/student/camp" className="btn-secondary">
-                  خطة لحد الامتحان
-                </Link>
-                <Link href="/student/material" className="btn-secondary">
-                  ارفع مذكرة
-                </Link>
-                <Link href="/student/payments" className="btn-secondary">
-                  المدفوعات
-                </Link>
-              </div>
-            )}
-          </section>
-
-          {hasDue ? (
-            <div id="review" className="scroll-mt-20">
-              <ReviewCard initialDue={due} />
-            </div>
-          ) : null}
-
-          <Link
-            href="/student/lessons"
-            className="card card-hover flex items-center justify-between gap-3 px-4 py-3.5"
-          >
-            <div className="min-w-0">
-              <p className="text-caption font-bold text-ink-muted">
-                دروس النهاردة
-              </p>
-              {todayLessons.length ? (
-                <p className="mt-1 text-sm font-bold text-ink">
-                  {todayLessons[0]!.subject} · {todayLessons[0]!.starts_at.slice(0, 5)}
-                  {todayLessons[0]!.place ? ` · ${todayLessons[0]!.place}` : ""}
-                  {todayLessons.length > 1 ? ` (+${todayLessons.length - 1})` : ""}
-                </p>
-              ) : (
-                <p className="mt-1 text-sm font-bold text-ink">
-                  {nextLesson ? `مفيش درس النهاردة · الجاي ${nextLesson.subject}` : "مفيش دروس مسجلة"}
-                </p>
-              )}
-            </div>
-            <span className="tile shrink-0">
-              <CalendarDays size={18} aria-hidden="true" />
-            </span>
+      {/* y-welcome: ترحيب مخصص ببيانات حقيقية، بلا سلسلة/تقدم وهمي */}
+      <section className="y-welcome" aria-label="رسالة ترحيب مخصصة">
+        <h2>
+          <DemoIcon name="flame" /> أهلًا يا {firstName}، جاهز تكسّر الدنيا النهاردة؟
+        </h2>
+        <p>
+          {personalization?.gradeName
+            ? `انت ${personalization.gradeName}${personalization.trackName ? ` — ${personalization.trackName}` : ""}. `
+            : ""}
+          هدف النهاردة بسيط وواضح: {hasDue ? dueLabel : "كويز سريع ومراجعة أخطاءك"}،
+          وخطوة صغيرة كل يوم هتوصّلك لبعيد. كل موادك مفتوحة وجاهزة.
+        </p>
+        <div className="y-w-meta">
+          <span>{hasDue ? dueLabel : "هدف النهاردة: كويز سريع"}</span>
+          {subjects.length ? <span>موادك المفتوحة: {subjects.join("، ")}</span> : null}
+          <span>{formatDateAr(new Date().toISOString())}</span>
+        </div>
+        <div className="y-w-actions">
+          <Link href={hasDue ? "/student/mistakes" : "/student/bank"} className="btn white" style={{ textDecoration: "none" }}>
+            أكمل رحلتك <DemoIcon name="arrow" />
           </Link>
         </div>
+      </section>
 
-        <aside className="space-y-4">
-          {lastQuiz ? (
-            <section className="card p-5">
-              <h2 className="text-sm font-bold text-ink-soft">
-                أنا واقف فين
-              </h2>
-              <p className="mt-3 text-sm font-semibold text-ink">{subjectLabel(lastQuiz.subject)}</p>
-              <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight text-ink">
-                {formatScore(lastQuiz.score)}
-                <span className="text-base font-bold text-ink-muted"> من {formatScore(lastQuiz.num_questions)}</span>
-              </p>
-              <p className="mt-2 text-xs text-ink-muted">{formatDateAr(lastQuiz.created_at)}</p>
-              <Link href="/student/quiz/new" className="link-quiet tap mt-3">
-                ابدأ كويز جديد
-                <ArrowLeft size={15} aria-hidden="true" />
+      {/* dash-hero الديمو حرفيًا */}
+      <section className="dash-hero">
+        <div>
+          <h1>
+            أهلًا بعودتك يا {firstName}،
+            <br />
+            <span className="hl">نكمّل</span> من حيث توقفنا
+          </h1>
+          <p>
+            رحلتك منظمة خطوة بخطوة، وكل موادك مفتوحة أمامك من أول يوم
+            {personalization?.gradeName
+              ? ` — ${personalization.gradeName}${personalization.trackName ? ` • ${personalization.trackName}` : ""}`
+              : ""}
+            .
+          </p>
+          <div className="hero-btns">
+            <Link href="/student/bank" className="btn" style={{ textDecoration: "none" }}>
+              أكمل الدرس الحالي <DemoIcon name="arrow" />
+            </Link>
+            <Link href="/student/study-plan" className="btn line" style={{ textDecoration: "none" }}>
+              <DemoIcon name="calendar" /> خطة هذا الأسبوع
+            </Link>
+          </div>
+        </div>
+        <div className="explorer-box">
+          <DemoExplorer width={420} />
+        </div>
+      </section>
+
+      <div className="dash-3">
+        {/* النهاردة */}
+        <section className="card">
+          <div className="card-head">
+            <span className="h-ic" style={{ background: "var(--d-blue-soft)", color: "var(--d-blue)" }}>
+              <DemoIcon name="calendar" />
+            </span>
+            <div>
+              <h3>النهاردة</h3>
+              <p className="card-sub">مهامك لليوم — بالترتيب</p>
+            </div>
+            <Link href="/student/study-plan" className="link" style={{ textDecoration: "none" }}>
+              عرض الكل <DemoIcon name="arrow" />
+            </Link>
+          </div>
+          <div className={`task-row${hasDue ? "" : " done"}`}>
+            <span className="ck">{hasDue ? null : <DemoIcon name="check" />}</span>
+            <div>
+              <b>{hasDue ? dueLabel : "مراجعة أخطاءك"}</b>
+              <span className="sub">{hasDue ? "راجع اللي مستحق قبل أي درس جديد" : "مفيش أخطاء مستحقة النهاردة"}</span>
+            </div>
+            <span className="end">
+              <Link href="/student/mistakes" className="mini-btn" style={{ textDecoration: "none" }}>
+                {hasDue ? "ابدأ" : "متابعة"} <DemoIcon name="arrow" />
               </Link>
-            </section>
-          ) : null}
+            </span>
+          </div>
+          <div className="task-row">
+            <span className="ck" />
+            <div>
+              <b>{todayLessons.length ? `درس ${todayLessons[0]!.subject}` : "كويز سريع"}</b>
+              <span className="sub">
+                {todayLessons.length
+                  ? `${todayLessons[0]!.starts_at.slice(0, 5)}${todayLessons[0]!.place ? ` • ${todayLessons[0]!.place}` : ""}`
+                  : nextLesson
+                    ? `مفيش درس النهاردة · الجاي ${nextLesson.subject}`
+                    : "اختار مادة وابدأ فورًا"}
+              </span>
+            </div>
+            <span className="end">
+              <Link href={todayLessons.length ? "/student/lessons" : "/student/quiz/new"} className="mini-btn" style={{ textDecoration: "none" }}>
+                ابدأ <DemoIcon name="arrow" />
+              </Link>
+            </span>
+          </div>
+          <div className="task-row">
+            <span className="ck" />
+            <div>
+              <b>اختبار قصير</b>
+              <span className="sub">من بنك الأسئلة • شرح فوري</span>
+            </div>
+            <span className="end">
+              <Link href="/student/bank" className="mini-btn" style={{ textDecoration: "none" }}>
+                ابدأ <DemoIcon name="arrow" />
+              </Link>
+            </span>
+          </div>
+          <div className="day-progress">
+            <div className="lbl2">
+              <span>{hasDue ? "ابدأ بمراجعة أخطاءك" : "خطوة صغيرة تصنع فرقًا كبيرًا"}</span>
+              <span>
+                <DemoIcon name="spark" /> كمّل النهاردة
+              </span>
+            </div>
+            <div className="bar">
+              <i style={{ width: hasDue ? "33%" : "67%", background: "var(--d-blue)" }} />
+            </div>
+          </div>
+        </section>
 
-          {hasDue ? (
-            <section className="card p-5">
-              <h2 className="text-sm font-bold text-ink-soft">مراجعة سريعة</h2>
-              <p className="mt-2 text-body leading-7 text-ink-soft">
-                المراجعة أقصر من درس جديد، وبتثبّت اللي فات. ابدأ باللي فوق.
-              </p>
-            </section>
+        {/* رحلة اليوم: مسار منقط حرفي من الديمو */}
+        <section className="card journey">
+          <div className="card-head">
+            <div>
+              <h3>رحلة اليوم</h3>
+              <p className="card-sub">مسار واضح حسب المواد، تقدّم بالترتيب اللي يناسبك</p>
+            </div>
+            <Link href="/student/study-plan" className="link" style={{ textDecoration: "none" }}>
+              عرض المسار الكامل <DemoIcon name="arrow" />
+            </Link>
+          </div>
+          <svg className="jpath" viewBox="0 0 560 300" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M500 40 C400 10 330 60 380 105 C430 150 330 175 250 150 C165 124 120 185 190 225 C255 262 380 240 470 272" fill="none" stroke="#b9cdf3" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 12" />
+            <path d="M500 40 C430 18 380 40 392 78" fill="none" stroke="#0bb39a" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 12" />
+          </svg>
+          <Link className="jnode" style={{ top: 78, insetInlineStart: "4%", textDecoration: "none" }} href="/student/bank">
+            <span className="jic" style={{ background: "var(--d-green-soft)", color: "var(--d-green)" }}>
+              <DemoIcon name="check" />
+            </span>
+            <span>
+              بنك الأسئلة<small>مواد ← فصول ← إعدادات</small>
+            </span>
+          </Link>
+          <div className="j-now" style={{ top: 142, insetInlineStart: "28%" }}>
+            <span className="fx">f(x)</span>
+            <span className="jcard">
+              <span className="here">أنت هنا الآن</span>
+              <b>{hasDue ? dueLabel : "كويز جديد"}</b>
+              <small>{lastQuiz ? `آخر نتيجة: ${subjectLabel(lastQuiz.subject)} ${formatScore(lastQuiz.score)} من ${formatScore(lastQuiz.num_questions)}` : "ابدأ أول كويز ليك"}</small>
+              <Link href={hasDue ? "/student/mistakes" : "/student/quiz/new"} className="mini-btn solid" style={{ textDecoration: "none" }}>
+                أكمل الآن <DemoIcon name="arrow" />
+              </Link>
+            </span>
+          </div>
+          <Link className="jnode" style={{ top: 272, insetInlineStart: "4%", textDecoration: "none" }} href="/student/lessons">
+            <span className="jic" style={{ background: "var(--d-teal-soft)", color: "var(--d-teal-d)" }}>
+              <DemoIcon name="flask" />
+            </span>
+            <span>
+              دروسي<small>{todayLessons.length ? `${todayLessons.length} درس النهاردة` : "جدول دروسك"}</small>
+            </span>
+          </Link>
+          <Link className="jnode j-quiz" style={{ bottom: 14, insetInlineStart: "4%", textDecoration: "none" }} href="/student/quiz/new">
+            <span className="jic" style={{ background: "var(--d-blue-soft)", color: "var(--d-blue)" }}>
+              <DemoIcon name="doc" />
+            </span>
+            <span>
+              اختبار قصير<small>مراجعة سريعة • 15 دقيقة</small>
+            </span>
+          </Link>
+          <Link className="jnode" style={{ bottom: 80, insetInlineEnd: "3%", textDecoration: "none" }} href="/student/ministry-practice">
+            <span className="jic" style={{ background: "var(--d-violet-soft)", color: "var(--d-violet-d)" }}>
+              <DemoIcon name="shield" />
+            </span>
+            <span>
+              تدريب على امتحانات الوزارة<small>أسئلة بنظام الامتحان الحديث</small>
+            </span>
+          </Link>
+          <Link className="jnode j-mistakes" style={{ bottom: 16, insetInlineEnd: "10%", textDecoration: "none" }} href="/student/mistakes">
+            <span className="jic" style={{ background: "#fdf3e0", color: "#92600d" }}>
+              <DemoIcon name="brain" />
+            </span>
+            <span>
+              مراجعة الأخطاء<small>من اختباراتك السابقة</small>
+            </span>
+          </Link>
+        </section>
+
+        {/* أخطائي */}
+        <section className="card">
+          <div className="card-head">
+            <span className="h-ic" style={{ background: "var(--d-violet)", color: "#fff" }}>
+              <DemoIcon name="target" />
+            </span>
+            <div>
+              <h3>أخطائي</h3>
+              <p className="card-sub">لخطتك لليوم — بالترتيب</p>
+            </div>
+            <span className="pill violet" style={{ marginInlineStart: "auto" }}>
+              <span className="num">{due}</span> أسئلة
+            </span>
+          </div>
+          <div style={{ border: "1px solid var(--d-line2)", borderRadius: 13, padding: ".9rem 1rem", color: "var(--d-muted)", fontSize: ".93rem" }}>
+            {hasDue
+              ? "أسئلة من اختباراتك السابقة تحتاج مراجعة سريعة."
+              : "كل أخطاءك متراجعة. أي سؤال تغلط فيه في كويز جاي هيتحفظ هنا ويرجع لك في ميعاد مراجعته."}
+          </div>
+          <Link href="/student/mistakes" className="btn line block" style={{ marginTop: ".85rem", textDecoration: "none" }}>
+            ابدأ المراجعة <DemoIcon name="arrow" />
+          </Link>
+          {lastQuiz ? (
+            <div className="rows" style={{ marginTop: ".6rem" }}>
+              <div className="row-item">
+                <span className="ric" style={{ background: "var(--d-amber-soft)", color: "#92600d" }}>
+                  <DemoIcon name="trophy" />
+                </span>
+                <div>
+                  <b>آخر نتيجة: {subjectLabel(lastQuiz.subject)}</b>
+                  <span className="sub">{formatDateAr(lastQuiz.created_at)}</span>
+                </div>
+                <span className="end">
+                  <b className="num">{formatScore(lastQuiz.score)}</b>
+                  <span className="sub" style={{ display: "block" }}>من {formatScore(lastQuiz.num_questions)}</span>
+                </span>
+              </div>
+            </div>
           ) : null}
-        </aside>
+        </section>
+      </div>
+
+      {hasDue ? (
+        <div id="review" className="mt" style={{ scrollMarginTop: "5rem" }}>
+          <ReviewCard initialDue={due} />
+        </div>
+      ) : null}
+
+      {/* موادي */}
+      <div className="sec-title">
+        <div>
+          <h2>موادي — كلها مفتوحة</h2>
+          <p className="small muted">جميع المواد متاحة لك الآن، بدون قفل</p>
+        </div>
+        <Link href="/student/material" className="link" style={{ textDecoration: "none" }}>
+          عرض كل المواد <DemoIcon name="arrow" />
+        </Link>
+      </div>
+      {subjects.length ? (
+        <div className="subjects-grid">
+          {subjects.map((subject) => (
+            <Link key={subject} href="/student/bank" className="subject" style={{ textDecoration: "none", display: "block" }}>
+              <div className="top">
+                <span className="sic" style={{ background: "var(--d-blue-soft)", color: "var(--d-blue)" }}>
+                  <DemoIcon name="book" />
+                </span>
+                <span>
+                  <b>{subject}</b>
+                </span>
+                <span className="open-tag">مفتوح</span>
+              </div>
+              <div className="meta">
+                <span>من بنك الأسئلة</span>
+                <b style={{ color: "var(--d-blue)" }}>ابدأ التدريب</b>
+              </div>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <section className="card">
+          <div className="empty">
+            <span className="eic" aria-hidden="true"><DemoIcon name="book" /></span>
+            موادك هتظهر هنا أول ما بيانات صفك تتأكد.
+          </div>
+        </section>
+      )}
+
+      {/* dash-bottom الديمو */}
+      <div className="dash-bottom mt">
+        <section className="card">
+          <div className="card-head">
+            <span className="h-ic" style={{ background: "var(--d-teal-soft)", color: "var(--d-teal-d)" }}>
+              <DemoIcon name="tent" />
+            </span>
+            <div>
+              <h3>المعسكر</h3>
+              <p className="card-sub">خطة مكثفة قصيرة المدى للمراجعة المركزة قبل الامتحانات.</p>
+            </div>
+          </div>
+          <Link href="/student/camp" className="btn teal block sm" style={{ textDecoration: "none" }}>
+            ادخل المعسكر <DemoIcon name="arrow" />
+          </Link>
+        </section>
+        <section className="card">
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+            <div>
+              <div className="card-head">
+                <span className="h-ic" style={{ background: "var(--d-blue)", color: "#fff" }}>
+                  <DemoIcon name="bolt" />
+                </span>
+                <div>
+                  <h3>كويز جديد</h3>
+                  <p className="card-sub">أنشئ كويزًا سريعًا من أي درس</p>
+                </div>
+              </div>
+              <Link href="/student/quiz/new" className="btn block sm" style={{ textDecoration: "none" }}>
+                إنشاء كويز
+              </Link>
+            </div>
+            <div>
+              <div className="card-head">
+                <span className="h-ic" style={{ background: "var(--d-violet)", color: "#fff" }}>
+                  <DemoIcon name="database" />
+                </span>
+                <div>
+                  <h3>بنك المذاكرة</h3>
+                  <p className="card-sub">أسئلة مصنفة بالدرس والمستوى، وشرح لكل فكرة.</p>
+                </div>
+              </div>
+              <Link href="/student/chat" className="btn line block sm" style={{ textDecoration: "none" }}>
+                <DemoIcon name="send" /> اكتب سؤالك هنا…
+              </Link>
+            </div>
+          </div>
+        </section>
+        <section className="card">
+          <div className="card-head">
+            <span className="h-ic" style={{ background: "var(--d-blue-soft)", color: "var(--d-blue)" }}>
+              <DemoIcon name="calendar" />
+            </span>
+            <div>
+              <h3>خطط المذاكرة وجدول المراجعة</h3>
+            </div>
+          </div>
+          <div className="task-row">
+            <span className="ck" style={{ border: 0, color: "var(--d-blue)" }}>
+              <DemoIcon name="calendar" />
+            </span>
+            <div>
+              <b>خطة هذا الأسبوع</b>
+              <span className="sub">توزيع متوازن حسب الأهداف</span>
+            </div>
+            <span className="end">
+              <Link href="/student/study-plan" className="mini-btn" style={{ textDecoration: "none" }}>
+                عرض الخطة <DemoIcon name="arrow" />
+              </Link>
+            </span>
+          </div>
+          <div className="task-row">
+            <span className="ck" style={{ border: 0, color: "var(--d-teal-d)" }}>
+              <DemoIcon name="clock" />
+            </span>
+            <div>
+              <b>جدول المراجعة</b>
+              <span className="sub">مواعيد ذكية حسب تقدمك</span>
+            </div>
+            <span className="end">
+              <Link href="/student/review-week" className="mini-btn" style={{ textDecoration: "none" }}>
+                عرض الجدول <DemoIcon name="arrow" />
+              </Link>
+            </span>
+          </div>
+        </section>
+        <section className="card" style={{ textAlign: "center" }}>
+          <span
+            className="h-ic"
+            style={{ background: "var(--d-navy)", color: "#fff", width: 64, height: 64, borderRadius: 18, display: "grid", placeItems: "center", margin: "0 auto .6rem" }}
+          >
+            <DemoIcon name="grad" />
+          </span>
+          <h3>تدريب على أسئلة الوزارة</h3>
+          <p className="card-sub" style={{ margin: ".35rem 0 .8rem" }}>
+            نماذج رسمية بنظام الامتحان الحديث، مع تصحيح وتفسير للإجابات.
+          </p>
+          <Link href="/student/ministry-practice" className="btn block sm" style={{ textDecoration: "none" }}>
+            ابدأ تدريبًا جديدًا <DemoIcon name="arrow" />
+          </Link>
+          <Link href="/student/exam-round" className="ghost-btn" style={{ marginTop: ".55rem", border: 0, textDecoration: "none" }}>
+            <DemoIcon name="clipboard" /> جولة امتحان: تجربة محاكاة كاملة
+          </Link>
+        </section>
       </div>
     </PageShell>
   );

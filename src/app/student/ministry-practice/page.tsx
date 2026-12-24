@@ -35,10 +35,10 @@ export default async function MinistryPracticePage() {
     <PageShell>
       <StudentSections variant="bar" />
       <PageHeader
-          icon={Landmark}
+          icon={Landmark} demoIcon="landmark"
           tone="blue"
           title="تدريب على أسئلة الوزارة"
-          description="أسئلة امتحانات الوزارة الرسمية، بمفاتيح الإجابة الرسمية."
+          description="أسئلة رسمية ومنصات الوزارة، مصنفة بالمادة والفصل."
           className="mt-5"
         />
         <p className="mt-2 text-caption leading-7 text-ink-muted">

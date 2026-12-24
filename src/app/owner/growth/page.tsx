@@ -83,8 +83,8 @@ export default async function OwnerGrowthPage() {
   return (
     <div className="space-y-6">
       <PageHead
-        title="النمو والمصادر والتحويل"
-        description="منين بييجي الطالب، وبيتحول لمدفوع بنسبة قد إيه، وعمولات المدرسين المستحقة."
+        title="النمو والبرومو والعمولات"
+        description="أكواد خصم الطالب 20٪ وعمولة المدرس 25٪ ومتابعة الإحالات."
       />
       {!growth.ready ? (
         <section className="card p-5">

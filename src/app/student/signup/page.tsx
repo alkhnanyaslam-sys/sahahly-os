@@ -3,49 +3,33 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import AuthShell from "@/components/AuthShell";
+import AuthShell, { DemoIcon } from "@/components/AuthShell";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
 import RegistrationClosedBanner from "@/components/RegistrationClosedBanner";
 import GoogleAuthButton from "@/components/student/GoogleAuthButton";
 
 /**
- * إنشاء حساب الطالب أولًا وتأكيد البريد بالكود، وبعدها التأهيل
- * (عمر/صف ← نظام/شعبة/ترم ← «ابدأ التعلم») في `/student/onboarding`.
- * مفيش خطوة اختيار مواد هنا ولا في التأهيل: كل مواد الصف بتفتح
- * تلقائيًا. العمر ولغة الدراسة بيتاخدوا مع الحساب لأن ملف الطالب
- * بيحتاجهم من أول لحظة، وبيتعرضوا قابلين للمراجعة في التأهيل.
+ * إنشاء حساب الطالب — شاشة الديمو حرفيًا (خطوة 1 من 5):
+ * بطاقتا دور، الاسم، البريد وكلمة السر جنبًا لجنب، كود برومو
+ * المدرس الاختياري (خصم 20٪، وبيتعبى من رابط الإحالة)، فاصل
+ * «أو» و«المتابعة بجوجل»، ثم «إنشاء الحساب ←».
+ * الحقول الحقيقية الزائدة (واتساب/دولة/عمر/لغة دراسة) مش هنا:
+ * بتتاخد في خطوة التأهيل اللاحقة من غير فقدان وظيفة.
+ * البرومو مربوط بمنطق الإحالة القائم (referral_code).
  */
-
-const LANGUAGES = [
-  { code: "ar", label: "العربية" },
-  { code: "en", label: "English" },
-  { code: "fr", label: "Français" },
-  { code: "de", label: "Deutsch" },
-] as const;
-
-const COUNTRIES = [
-  "مصر", "السعودية", "الإمارات", "الكويت", "قطر", "البحرين", "عُمان",
-  "الأردن", "لبنان", "العراق", "سوريا", "فلسطين", "ليبيا", "تونس",
-  "الجزائر", "المغرب", "السودان", "اليمن", "أخرى",
-];
-
 export default function StudentSignupPage() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [whatsapp, setWhatsapp] = useState("");
-  const [country, setCountry] = useState("مصر");
-  const [age, setAge] = useState("");
-  const [language, setLanguage] = useState("ar");
+  const [promo, setPromo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [verifyToken, setVerifyToken] = useState<string | null>(null);
   const [registrationClosed, setRegistrationClosed] = useState(false);
   const [attribution, setAttribution] = useState<{
-    ref?: string;
     source?: string;
     campaign?: string;
   }>({});
@@ -53,8 +37,9 @@ export default function StudentSignupPage() {
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
+      const ref = params.get("ref") ?? window.localStorage.getItem("nz_ref");
+      if (ref) setPromo(ref.toUpperCase());
       setAttribution({
-        ref: params.get("ref") ?? window.localStorage.getItem("nz_ref") ?? undefined,
         source:
           params.get("utm_source") ??
           window.localStorage.getItem("nz_source") ??
@@ -74,14 +59,10 @@ export default function StudentSignupPage() {
     if (submitting) return;
     setError(null);
 
-    if (fullName.trim().length < 2) return setError("اكتب اسمك.");
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("الإيميل مش مظبوط.");
+    if (fullName.trim().length < 2) return setError("اكتب اسمك الأول");
+    if (!/^\S+@\S+\.\S+$/.test(email.trim()))
+      return setError("اكتب بريد إلكتروني صحيح");
     if (password.length < 8) return setError("كلمة السر 8 حروف على الأقل.");
-    if (whatsapp.replace(/[^\d]/g, "").length < 8)
-      return setError("رقم الواتساب مش مظبوط.");
-    const ageNumber = Number(age);
-    if (!Number.isInteger(ageNumber) || ageNumber < 5 || ageNumber > 80)
-      return setError("اكتب عمرك بين 5 و80.");
 
     setSubmitting(true);
     try {
@@ -90,14 +71,10 @@ export default function StudentSignupPage() {
         signal: AbortSignal.timeout(20_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          age: ageNumber,
-          study_language: language,
           full_name: fullName.trim(),
           email: email.trim().toLowerCase(),
           password,
-          whatsapp: whatsapp.trim(),
-          country,
-          referral_code: attribution.ref || undefined,
+          referral_code: promo.trim().toUpperCase() || undefined,
           acquisition_source: attribution.source || undefined,
           utm_campaign: attribution.campaign || undefined,
         }),
@@ -143,161 +120,123 @@ export default function StudentSignupPage() {
       audience="student"
       switchMode="signup"
       step={verifyToken ? 1 : 0}
-      title={verifyToken ? "أكّد بريدك" : "اعمل حسابك في نظملي"}
-      subtitle="هنبعت كود تأكيد على بريدك الأول، وبعدها تختار صفك ونظامك وفصلك وكل موادك هتفتح تلقائيًا."
-      footer={
-        !verifyToken ? (
-          <>
-            لديك حساب؟{" "}
-            <Link href="/student/login" className="link-quiet tap">تسجيل الدخول</Link>
-            {" · "}
-            <Link href="/" className="link-quiet tap">تعرّف على المنصة</Link>
-            {" · "}
-            <Link href="/terms" className="link-quiet tap">الشروط</Link>
-            {" · "}
-            <Link href="/privacy" className="link-quiet tap">الخصوصية</Link>
-          </>
-        ) : null
+      previewName={fullName}
+      bubble={
+        verifyToken ? (
+          "خطوة صغيرة عشان نتأكد إن البريد بتاعك فعلًا."
+        ) : (
+          "أهلًا! أنا «نُظمي» صاحبك في رحلة المذاكرة. يلا نبدأ؟"
+        )
       }
     >
-        {verifyToken ? (
-          <VerifyEmailStep
-            email={email.trim().toLowerCase()}
-            token={verifyToken}
-            password={password}
-            next="/student/onboarding"
-            buttonClassName="btn-primary"
-          />
-        ) : (
-          <>
-            <div className="mt-6">
-              <GoogleAuthButton label="إنشاء حساب بـGoogle" />
-            </div>
-            <div className="my-5 flex items-center gap-3" aria-hidden="true">
-              <span className="h-px flex-1 bg-line" />
-              <span className="text-caption font-bold text-ink-muted">أو بالبريد</span>
-              <span className="h-px flex-1 bg-line" />
-            </div>
+      {verifyToken ? (
+        <VerifyEmailStep
+          email={email.trim().toLowerCase()}
+          token={verifyToken}
+          password={password}
+          next="/student/onboarding"
+        />
+      ) : (
+        <>
+          <h1>أهلًا بيك في نظملي</h1>
+          <p className="sub">اعمل حسابك في أقل من دقيقة.</p>
+          <div className="role-grid">
+            <button type="button" className="role-card on" aria-pressed="true">
+              <span className="tick">✓</span>
+              <span className="ic">
+                <DemoIcon name="grad" />
+              </span>
+              <b>أنا طالب</b>
+              <span>مذاكرة، بنك أسئلة، وامتحانات</span>
+            </button>
+            <Link
+              href="/signup"
+              className="role-card t"
+              style={{ textDecoration: "none", display: "block" }}
+            >
+              <span className="tick">✓</span>
+              <span className="ic">
+                <DemoIcon name="users" />
+              </span>
+              <b>أنا مدرس</b>
+              <span>مجموعات، حضور، وتصحيح ذكي</span>
+            </Link>
+          </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-              <RegistrationClosedBanner
-                closed={registrationClosed}
-                onClosedChange={setRegistrationClosed}
+          <form onSubmit={handleSubmit} noValidate>
+            <RegistrationClosedBanner
+              closed={registrationClosed}
+              onClosedChange={setRegistrationClosed}
+            />
+            <div className="field">
+              <label htmlFor="f-name">الاسم بالكامل</label>
+              <input
+                id="f-name"
+                autoComplete="name"
+                placeholder="مثال: أحمد محمود سامي"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                disabled={submitting}
               />
-              <div>
-                <label htmlFor="full-name" className="label">الاسم</label>
+            </div>
+            <div className="frow">
+              <div className="field">
+                <label htmlFor="f-email">البريد الإلكتروني</label>
                 <input
-                  id="full-name"
-                  className="input"
-                  autoComplete="name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  disabled={submitting}
-                />
-              </div>
-              <div>
-                <label htmlFor="student-email" className="label">الإيميل</label>
-                <input
-                  id="student-email"
+                  id="f-email"
                   type="email"
                   dir="ltr"
+                  style={{ textAlign: "left" }}
                   autoComplete="email"
-                  className="input text-left"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={submitting}
                 />
-                <p className="mt-1 text-xs text-ink-muted">
-                  كود التأكيد هيوصلك على البريد ده، وهو بريد دخولك بعد كده.
-                </p>
               </div>
-              <div>
-                <label htmlFor="student-password" className="label">كلمة السر</label>
+              <div className="field">
+                <label htmlFor="f-pass">كلمة السر</label>
                 <input
-                  id="student-password"
+                  id="f-pass"
                   type="password"
-                  dir="ltr"
                   autoComplete="new-password"
-                  className="input text-left"
+                  placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={submitting}
                 />
-                <p className="mt-1 text-xs text-ink-muted">8 حروف على الأقل.</p>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="student-whatsapp" className="label">رقم الواتساب</label>
-                  <input
-                    id="student-whatsapp"
-                    type="tel"
-                    dir="ltr"
-                    autoComplete="tel"
-                    className="input text-left"
-                    placeholder="01012345678"
-                    value={whatsapp}
-                    onChange={(e) => setWhatsapp(e.target.value)}
-                    disabled={submitting}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="student-country" className="label">الدولة</label>
-                  <select
-                    id="student-country"
-                    className="input"
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
-                    disabled={submitting}
-                  >
-                    {COUNTRIES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="student-age" className="label">عمرك</label>
-                  <input
-                    id="student-age"
-                    type="number"
-                    inputMode="numeric"
-                    min={5}
-                    max={80}
-                    dir="ltr"
-                    className="input text-center font-bold"
-                    placeholder="16"
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
-                    disabled={submitting}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="student-language" className="label">لغة الدراسة</label>
-                  <select
-                    id="student-language"
-                    className="input"
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
-                    disabled={submitting}
-                  >
-                    {LANGUAGES.map((l) => (
-                      <option key={l.code} value={l.code}>{l.label}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="f-promo">كود برومو المدرس (اختياري)</label>
+              <input
+                id="f-promo"
+                dir="ltr"
+                style={{ textAlign: "left" }}
+                placeholder="NAZEMLY-2026"
+                value={promo}
+                onChange={(e) => setPromo(e.target.value.toUpperCase())}
+                disabled={submitting}
+              />
+              <p className="small muted" style={{ marginTop: ".35rem" }}>
+                لو مدرسك بعتلك كود أو دخلت من رابط الإحالة بتاعه، الكود هيتعبى هنا
+                لوحده ويديك خصم 20٪ على اشتراكك. معندكش كود؟ سيبه فاضي وكمل عادي.
+              </p>
+            </div>
 
-              {error ? (
-                <p role="alert" className="alert-error">
-                  <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>{error}</span>
-                </p>
-              ) : null}
+            {error ? (
+              <p role="alert" className="warn-strip">
+                {error}
+              </p>
+            ) : null}
 
+            <div className="x-or">أو</div>
+            <GoogleAuthButton label="المتابعة بجوجل" />
+
+            <div className="ob-nav">
               <button
                 type="submit"
-                className="btn-primary min-h-12 w-full text-base"
+                className="btn block"
                 disabled={submitting || registrationClosed}
               >
                 {submitting ? (
@@ -306,15 +245,22 @@ export default function StudentSignupPage() {
                     بيعمل الحساب وبيبعت الكود…
                   </>
                 ) : (
-                  "إنشاء الحساب وإرسال كود التأكيد"
+                  "إنشاء الحساب ←"
                 )}
               </button>
-              <p className="text-center text-caption leading-5 text-ink-muted">
-                جلستك هتفضل محفوظة على جهازك، مش هتعيد إدخال بياناتك كل مرة.
-              </p>
-            </form>
-          </>
-        )}
+            </div>
+          </form>
+
+          <p className="small muted" style={{ textAlign: "center", marginTop: "1rem" }}>
+            عندك حساب بالفعل؟ <Link href="/student/login">سجّل دخولك</Link>
+          </p>
+          <p className="small muted" style={{ textAlign: "center", marginTop: ".5rem" }}>
+            <Link href="/terms">الشروط</Link>
+            {" · "}
+            <Link href="/privacy">الخصوصية</Link>
+          </p>
+        </>
+      )}
     </AuthShell>
   );
 }

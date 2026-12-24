@@ -575,20 +575,16 @@ export function IngestionClient() {
   const primaryButtonClass = "btn-primary";
 
   return (
-    <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
-      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <main className="space-y-4">
+      <section className="nz-page-head">
         <div>
-          <p className="inline-flex items-center gap-2 text-sm font-bold text-brand dark:text-blue-400">
-            <ScanSearch size={16} aria-hidden="true" />
-            بوابة المالك — مراقبة Google Drive
-          </p>
-          <h1 className="title mt-2" dir="ltr" lang="en">
-            AI Question Ingestion
+          <h1>
+            الاستيراد AI
+            <ScanSearch size={26} aria-hidden="true" />
           </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-muted">
-            استيراد الأسئلة بالذكاء الاصطناعي: فحص مجلد Drive يوميًا (04:00 UTC على خطة Hobby)، استخراج الأسئلة
-            وإجاباتها، كشف المكرر، وحجز أي مصدر تجاري غير موثّق الحقوق في NEEDS_REVIEW
-            بدل خدمته للطلاب.
+          <p>
+            استيراد وتوليد أسئلة أصلية بمراجعة جودة قبل النشر — آمن ومتسلسل. فحص مجلد Drive
+            يوميًا، استخراج الأسئلة وإجاباتها، كشف المكرر، وحجز أي مصدر تجاري غير موثّق الحقوق.
           </p>
         </div>
         <button

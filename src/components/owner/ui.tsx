@@ -20,7 +20,6 @@ const TONE_TILE: Record<OwnerTone, string> = {
 export function PageHead({
   title,
   description,
-  eyebrow = "مركز تحكم المالك",
   children,
 }: {
   title: string;
@@ -28,16 +27,15 @@ export function PageHead({
   eyebrow?: string;
   children?: React.ReactNode;
 }) {
+  // نقل حرفي من xOwnerHead في الديمو: عنوان 1.65rem وشرح وإجراءات .sp،
+  // بلا eyebrow. شريط «تحكم تجريبي» لا يُنسخ لأن هذه لوحة حقيقية.
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="nz-page-head">
       <div className="min-w-0">
-        <p className="text-xs font-extrabold tracking-wide text-brand dark:text-blue-400">{eyebrow}</p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink">{title}</h1>
-        {description ? (
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-muted">{description}</p>
-        ) : null}
+        <h1>{title}</h1>
+        {description ? <p>{description}</p> : null}
       </div>
-      {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
+      {children ? <div className="sp">{children}</div> : null}
     </div>
   );
 }
@@ -62,7 +60,7 @@ export function Stat({
   const body = (
     <>
       <span className="flex items-center justify-between gap-2">
-        <span className="text-sm font-bold text-ink-muted">{label}</span>
+        <span className="text-[0.84rem] font-semibold text-ink-muted">{label}</span>
         {Icon ? (
           <span
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-control ${TONE_TILE[tone]}`}
@@ -71,10 +69,10 @@ export function Stat({
           </span>
         ) : null}
       </span>
-      <span className="mt-2 block text-3xl font-extrabold tracking-tight text-ink tabular-nums">
+      <span className="block font-latin text-[1.65rem] font-extrabold leading-[1.25] text-ink tabular-nums">
         {typeof value === "number" ? formatNumber(value) : value}
       </span>
-      <span className="mt-1 block text-xs leading-5 text-ink-muted">
+      <span className="block text-[0.82rem] leading-5 text-ink-muted">
         {detail}
         {delta !== undefined && delta !== null ? (
           <span
@@ -93,7 +91,7 @@ export function Stat({
     </>
   );
   const className =
-    "card block p-5 transition-colors hover:border-blue-300 dark:hover:border-blue-800";
+    "card block p-4 transition-colors hover:border-blue-300 dark:hover:border-blue-800";
   return href ? (
     <Link href={href} className={className}>
       {body}

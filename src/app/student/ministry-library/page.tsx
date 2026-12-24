@@ -25,7 +25,7 @@ export default async function StudentMinistryLibraryPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" className="mt-4" />
-      <PageHeader icon={BookMarked} tone="teal" title="مكتبة الوزارة"
+      <PageHeader icon={BookMarked} demoIcon="landmark" tone="teal" title="مكتبة الوزارة"
         description={`كتب الطالب الرسمية${own ? ` لمرحلتك (${own.stage})` : ""}، مرتبة صف ثم مادة. اضغط أي كتاب وهيتفتح الملف الرسمي نفسه.`}
         className="mt-5" />
       {tree.total === 0 ? (

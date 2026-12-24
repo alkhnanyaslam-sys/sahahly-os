@@ -47,8 +47,8 @@ export default async function StudentHomeworkPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" className="mt-4" />
-      <PageHeader icon={ClipboardCheck} tone="violet" title="واجبات المدرس"
-        description="التكليفات اللي مدرسك باعتها لمجموعتك، وحالة تسليم كل واحد." className="mt-5" />
+      <PageHeader icon={ClipboardCheck} demoIcon="clipboard" tone="violet" title="واجبات واختبارات المدرس"
+        description="اللي مدرسينك بعتوه ليك — سلّم قبل الموعد." className="mt-5" />
       <section className="card mt-5 overflow-hidden" aria-label="واجباتك">
         {items.length ? (
           <ul className="divide-y divide-line">

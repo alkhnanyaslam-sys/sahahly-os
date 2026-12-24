@@ -16,7 +16,7 @@ export default async function OwnerCurriculumPage() {
   ]);
   const rows = (curricula.data ?? []) as Array<Record<string,string>>;
   return (<div className="space-y-6"><SectionTabs active="/owner/curriculum" items={[{ href: "/owner/curriculum", label: "المناهج والأنظمة" }, { href: "/owner/subjects", label: "المواد والصفوف" }]} />
-    <PageHead title="المناهج والأنظمة" description="أولى وتانية وتالتة ثانوي — ثانوية عامة وبكالوريا مصرية. غير المؤكد رسميًا يبقى مسودة ولا يظهر للطالب." />
+    <PageHead title="المناهج والأنظمة" description="أولى وتانية وتالتة — عام وبكالوريا — من غير خلط مناهج، وغير المؤكد يفضل مسودة." />
     <section className="card p-5"><h2 className="font-bold">الأنظمة</h2>
       <ul className="mt-3 space-y-1 text-sm">{((systems.data??[]) as Array<Record<string,string>>).map(s=><li key={s.id}>{s.country} — {s.name}</li>)}</ul>
       <h2 className="mt-5 font-bold">الأعوام الدراسية</h2>

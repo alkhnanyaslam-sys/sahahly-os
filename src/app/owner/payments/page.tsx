@@ -45,7 +45,7 @@ export default async function OwnerPaymentsPage({
   ).toString();
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <SectionTabs active="/owner/payments" items={[{ href: "/owner/billing", label: "تفعيل واتساب" }, { href: "/owner/payments", label: "المدفوعات" }, { href: "/owner/accounts", label: "الحسابات والتفعيل" }]} />
       <PageHead
         title="المدفوعات"

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
-import { dueReviewSentence } from "@/lib/utils";
 import ReviewCard from "@/components/students/ReviewCard";
 import StudentSections from "@/components/student/StudentSections";
 import { EmptyState, PageHeader, PageShell } from "@/components/student/StudentUI";
@@ -25,11 +24,11 @@ export default async function StudentMistakesPage() {
   return (
     <PageShell width="focus">
       <StudentSections variant="bar" className="mt-4" />
-      <PageHeader icon={TriangleAlert} tone="violet" title="أخطائي"
-        description={due > 0 ? dueReviewSentence(due) : "مفيش أخطاء مستحقة للمراجعة دلوقتي."} className="mt-5" />
+      <PageHeader icon={TriangleAlert} demoIcon="target" tone="violet" title="أخطائي"
+        description="كل غلطة هنا فرصة — راجعها وحلّها تاني لحد ما تثبت." className="mt-5" />
       <div className="mt-5">
         {due > 0 ? <ReviewCard initialDue={due} /> : (
-          <EmptyState icon={TriangleAlert} tone="teal" title="كل أخطائك متراجعة"
+          <EmptyState icon={TriangleAlert} demoIcon="target" tone="teal" title="كل أخطائك متراجعة"
             description="أي سؤال تغلط فيه في كويز جاي هيتحفظ هنا ويرجع لك في ميعاد مراجعته."
             action={<Link href="/student/quiz/new" className="btn-primary mt-2 px-5">ابدأ كويز جديد</Link>} />
         )}

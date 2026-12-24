@@ -248,7 +248,7 @@ export default async function OwnerQualityPage() {
   return (
     <div className="space-y-5">
       <PageHead
-        title="مركز الجودة"
+        title="الجودة"
         description="تقارير حقيقية بعدّادات آمنة: دقيقة على الأعمدة المفهرسة، وتقديرية موسومة لغير المفهرسة، ومن الكاش حيث يوجد. لا تعديل بالتخمين — كل مشكلة تفتح قائمة مفلترة جاهزة للمراجعة اليدوية."
       />
 

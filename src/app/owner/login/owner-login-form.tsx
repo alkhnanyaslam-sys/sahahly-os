@@ -51,13 +51,13 @@ export function OwnerLoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <div>
         <label
           htmlFor="owner-email"
           className="label"
         >
-          الإيميل المعتمد
+          البريد الإلكتروني
         </label>
         <div className="relative">
           <input
@@ -68,6 +68,7 @@ export function OwnerLoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={loading}
+            placeholder="name@example.com"
             className="input pe-11 text-left"
           />
           <Mail
@@ -94,6 +95,7 @@ export function OwnerLoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             disabled={loading}
+            placeholder="••••••••"
             className="input pe-11 text-left"
           />
           <Lock
@@ -125,7 +127,10 @@ export function OwnerLoginForm() {
             بيتأكد...
           </>
         ) : (
-          "تسجيل الدخول"
+          <>
+            <Lock size={17} aria-hidden="true" />
+            دخول لوحة التحكم
+          </>
         )}
       </button>
     </form>

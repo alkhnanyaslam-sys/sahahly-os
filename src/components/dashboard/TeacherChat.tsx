@@ -8,12 +8,7 @@ interface ChatMessage {
   text: string;
 }
 
-const SUGGESTIONS = [
-  "كام طالب نشط عندي؟",
-  "مين غاب النهاردة؟",
-  "كام ورقة مستنية مراجعتي؟",
-  "حصّلت كام الشهر ده ومين عليه باقي؟",
-];
+const SUGGESTIONS = ["مين غاب كتير؟", "مين مستواه نزل؟", "أنهي مجموعة أقوى؟", "إيه التقييمات الجاية؟", "لخصلي النهاردة"];
 
 /**
  * شات عائم للمدرس داخل لوحته. الردود من بياناته الحقيقية عبر
@@ -25,7 +20,7 @@ export default function TeacherChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
-      text: "أهلًا بيك في نظملي. اسألني عن طلابك ومجموعاتك والحضور والغياب والتصحيح والمدفوعات، وأجاوبك من بياناتك الحقيقية.",
+      text: "أهلًا بيك! أنا مساعدك العائم في كل أقسام لوحة المدرس. عارف مجموعاتك وطلابك وحضورك وتقييماتك ومدفوعاتك — اسألني بالعربي عادي، زي «مين غاب كتير؟» أو «لخصلي النهاردة».",
     },
   ]);
   const [input, setInput] = useState("");
@@ -78,10 +73,10 @@ export default function TeacherChat() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="افتح مساعد المدرس"
-        className="no-print fixed bottom-20 left-4 z-50 flex min-h-12 items-center gap-2 rounded-pill bg-[var(--primary)] px-4 py-3 text-sm font-extrabold text-white shadow-[0_4px_0_#1e40af,var(--shadow-pop)] transition-transform hover:scale-[1.03] active:translate-y-1 active:shadow-[0_0_0_#1e40af,var(--shadow-pop)] lg:bottom-5 lg:left-5"
+        title="مساعد المدرس"
+        className="no-print fixed bottom-[5.4rem] end-[1.2rem] z-[110] grid size-[60px] place-items-center rounded-full border-[3px] border-white bg-[linear-gradient(140deg,#7b5cff,#1457e6_60%,#0bb39a)] text-white shadow-[0_14px_30px_-10px_rgba(20,87,230,.65)] lg:bottom-[1.2rem]"
       >
-        <MessageCircle size={18} aria-hidden="true" />
-        مساعدك
+        <MessageCircle size={28} aria-hidden="true" />
       </button>
     );
   }
@@ -89,18 +84,21 @@ export default function TeacherChat() {
   return (
     <section
       aria-label="مساعد المدرس"
-      className="no-print fixed bottom-[4.75rem] left-4 z-50 flex max-h-[min(34rem,calc(100dvh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-panel border border-line bg-surface shadow-pop lg:bottom-5 lg:max-h-[min(34rem,calc(100dvh-2.5rem))]"
+      className="no-print fixed bottom-[9.6rem] end-[1.2rem] z-[115] flex h-[min(620px,calc(100dvh-8rem))] w-[min(410px,calc(100vw-1.4rem))] flex-col overflow-hidden rounded-[22px] border border-line bg-surface shadow-raised lg:bottom-[5.6rem]"
     >
-      <header className="sidebar-navy flex items-center justify-between px-4 py-3 text-white">
-        <div>
-          <h2 className="text-sm font-extrabold">مساعدك في نظملي</h2>
-          <p className="text-xs text-white/60">بيجاوب من بياناتك الحقيقية بس</p>
+      <header className="flex items-start gap-[0.7rem] bg-[linear-gradient(120deg,#2a1a7a,#1457e6_60%,#0bb39a)] px-4 py-[0.85rem] text-white">
+        <span className="grid size-[42px] shrink-0 place-items-center rounded-full bg-white/20" aria-hidden="true">
+          <MessageCircle size={22} />
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-extrabold leading-[1.3]">مساعد المدرس — نظملي</h2>
+          <p className="text-[0.78rem] leading-[1.5] text-[#d7e6ff]">بيجاوب من بياناتك الحقيقية بس</p>
         </div>
         <button
           type="button"
           onClick={() => setOpen(false)}
           aria-label="اقفل المساعد"
-          className="flex size-11 items-center justify-center rounded-control text-white/80 hover:bg-white/10 hover:text-white"
+          className="ms-auto grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-white/[0.14] text-white"
         >
           <X size={18} aria-hidden="true" />
         </button>
@@ -157,7 +155,7 @@ export default function TeacherChat() {
             }}
             rows={2}
             maxLength={500}
-            placeholder="اسأل عن طلابك، الحضور، المدفوعات..."
+            placeholder="اسأل عن طلابك أو مجموعاتك…"
             className="input min-w-0 flex-1 resize-none"
           />
           <button

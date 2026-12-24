@@ -4,6 +4,7 @@ import { requireStudent } from "@/lib/student-auth";
 import { personalizationFor } from "@/lib/student-personalization";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import DemoIcon from "@/components/student/DemoIcon";
 import { UserRound } from "lucide-react";
 import StudentPasswordForm from "@/components/student/StudentPasswordForm";
 import StudentSignOut from "@/components/student/StudentSignOut";
@@ -47,14 +48,27 @@ export default async function StudentProfilePage() {
     <PageShell width="focus">
       <StudentSections variant="bar" />
       <PageHeader
-          icon={UserRound}
+          icon={UserRound} demoIcon="grad"
           tone="teal"
           title="ملفي الدراسي"
-          description={`أهلًا يا ${student.fullName.split(" ")[0]}، دي بيانات حسابك في نظملي.`}
+          description="بياناتك الدراسية المؤكدة عند إنشاء الحساب — للعرض فقط."
           actions={<StudentSignOut />}
           className="mt-5"
         />
 
+      <section className="card mb" style={{ marginTop: "1rem" }} aria-label="حسابي والأمان">
+        <h3>
+          <DemoIcon name="shield" /> حسابي والأمان
+        </h3>
+        <div className="x-acct" style={{ marginTop: ".7rem" }}>
+          <span className="pill green">✓ بريد موثق</span>
+          <span className="em" dir="ltr">{student.email ?? "—"}</span>
+          <span className="pill blue">الدخول: البريد وكلمة السر</span>
+        </div>
+        <p className="card-sub" style={{ margin: ".6rem 0" }}>
+          ده البريد اللي سجلت بيه، وبيوصلك عليه كود التحقق حتى لو دخلت بجوجل.
+        </p>
+      </section>
       <section className="card mt-5 overflow-hidden" aria-label="بيانات الحساب">
         <div className="border-b border-line px-4 py-3.5 sm:px-5">
           <h2 className="text-base font-bold text-ink">بيانات الحساب</h2>

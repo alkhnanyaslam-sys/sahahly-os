@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, LogOut } from "lucide-react";
+import DemoIcon from "@/components/student/DemoIcon";
 import { createClient } from "@/lib/supabase/client";
 
 /**
@@ -11,7 +12,7 @@ import { createClient } from "@/lib/supabase/client";
  * الضغط على «خروج» بيفتح مودال من تصميم المنصة (مش window.confirm، لأن
  * متصفحات التطبيقات بتقفل نافذة المتصفح دي)، ومحدش بيخرج من غير ما يقول «نعم».
  */
-export default function StudentSignOut({ label = "خروج" }: { label?: string }) {
+export default function StudentSignOut({ label = "خروج", variant = "button" }: { label?: string; variant?: "button" | "icon" }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState(false);
@@ -29,28 +30,41 @@ export default function StudentSignOut({ label = "خروج" }: { label?: string 
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setAsk(true)}
-        disabled={busy}
-        className="btn-secondary px-3"
-      >
-        {busy ? (
-          <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-        ) : (
-          <LogOut size={16} aria-hidden="true" />
-        )}
-        {label}
-      </button>
+      {variant === "icon" ? (
+        <button
+          type="button"
+          onClick={() => setAsk(true)}
+          disabled={busy}
+          className="icon-btn"
+          title="تسجيل الخروج"
+          aria-label="تسجيل الخروج"
+        >
+          <DemoIcon name="arrow" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setAsk(true)}
+          disabled={busy}
+          className="btn line sm"
+        >
+          {busy ? (
+            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+          ) : (
+            <LogOut size={16} aria-hidden="true" />
+          )}
+          {label}
+        </button>
+      )}
 
       {ask ? (
         <div
-          className="modal-backdrop"
+          className="overlay"
           role="dialog"
           aria-modal="true"
           aria-labelledby="signout-title"
         >
-          <div className="modal max-w-sm">
+          <div className="modal" style={{ width: "min(420px,100%)" }}>
             <h2 id="signout-title" className="text-lg font-extrabold text-ink">
               تخرج من الحساب؟
             </h2>
@@ -65,7 +79,7 @@ export default function StudentSignOut({ label = "خروج" }: { label?: string 
                   void handleSignOut();
                 }}
                 disabled={busy}
-                className="btn-danger w-full px-5"
+                className="btn block" style={{ background: "var(--d-rose)", boxShadow: "0 8px 18px -8px rgba(239,93,122,.6)" }}
               >
                 {busy ? (
                   <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -77,7 +91,7 @@ export default function StudentSignOut({ label = "خروج" }: { label?: string 
               <button
                 type="button"
                 onClick={() => setAsk(false)}
-                className="btn-secondary w-full px-5"
+                className="btn line block"
               >
                 لا، رجّعني
               </button>

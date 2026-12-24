@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, MailCheck } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { DemoIcon } from "@/components/AuthShell";
+import CodeBoxes from "@/components/CodeBoxes";
 import { createClient } from "@/lib/supabase/client";
 
 interface Props {
@@ -10,20 +12,23 @@ interface Props {
   token: string;
   password: string;
   next: string;
-  /** زر الصفحة: btn-primary للمدرس و btn-student للطالب. */
   buttonClassName?: string;
+  /** بعد التأكيد والدخول: خطوة لاحقة داخل نفس الصفحة بدل التوجيه. */
+  onVerified?: () => void;
 }
 
 /**
- * خطوة كود الـ6 أرقام بعد التسجيل: الحساب مش بيشتغل قبلها.
- * بتتحقق من الكود، وبعدها بتسجّل الدخول وتودّيه على صفحته.
+ * خطوة تأكيد البريد بشكل الديمو الحرفي (mail-ic + خانات كود +
+ * «تأكيد وكمّل ←») مربوطة بكود الـ6 أرقام الحقيقي: الحساب مش
+ * بيشتغل قبلها، وبعدها تسجيل دخول وتوجيه لصفحته. الديمو 4 خانات
+ * تجريبية والحقيقي 6 — الشكل نفسه والعدد حسب الكود الفعلي.
  */
 export default function VerifyEmailStep({
   email,
   token,
   password,
   next,
-  buttonClassName = "btn-primary",
+  onVerified,
 }: Props) {
   const router = useRouter();
   const [code, setCode] = useState("");
@@ -36,11 +41,6 @@ export default function VerifyEmailStep({
   const [fixedEmail, setFixedEmail] = useState("");
   const [fixing, setFixing] = useState(false);
   const [shownEmail, setShownEmail] = useState(email);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -88,6 +88,10 @@ export default function VerifyEmailStep({
         return;
       }
 
+      if (onVerified) {
+        onVerified();
+        return;
+      }
       router.replace(next);
       router.refresh();
     } catch {
@@ -157,112 +161,96 @@ export default function VerifyEmailStep({
   }
 
   return (
-    <div className="mt-7">
-      <div className="flex items-start gap-3 rounded-lg border border-primary-soft bg-primary-soft px-4 py-3">
-        <MailCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-primary-deep" />
-        <div className="text-sm leading-7 text-ink-soft">
-          <p className="font-semibold text-ink">بعتنا كود 6 أرقام على بريدك</p>
-          <p dir="ltr" className="font-latin text-xs font-semibold text-primary-deep">
-            {shownEmail}
-          </p>
-          <p>الحساب مش هيفتح غير لما تدخل الكود.</p>
-        </div>
+    <div>
+      <div className="mail-ic">
+        <DemoIcon name="mail" />
       </div>
+      <h1 style={{ textAlign: "center" }}>
+        تأكيد البريد الإلكتروني <DemoIcon name="mail" />
+      </h1>
+      <p className="sub">
+        بعتنا رمز تأكيد من 6 أرقام إلى <b dir="ltr">{shownEmail}</b>
+      </p>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-        <div>
-          <label htmlFor="verify-code" className="label">
-            كود التأكيد
-          </label>
-          <input
-            id="verify-code"
-            ref={inputRef}
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="\d{6}"
-            maxLength={6}
-            className="input text-center text-2xl font-bold tracking-[0.6em]"
-            placeholder="••••••"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            disabled={loading}
-            required
-          />
-        </div>
+      <form onSubmit={handleSubmit} noValidate>
+        <CodeBoxes code={code} onChange={setCode} disabled={loading} autoFocus />
 
         {/* الكود بيوصل من جيميل، وساعات جيميل بيحطه في السبام. بنقولها صريحة عشان محدش يقف. */}
-        <p className="rounded-lg border border-line bg-surface-muted px-3 py-2 text-xs leading-6 text-ink-soft">
+        <p className="small muted" style={{ textAlign: "center" }}>
           مالقيتش الرسالة؟ بص في مجلد الرسائل غير المرغوب فيها (Spam أو Junk).
         </p>
 
         {error ? (
-          <p className="text-sm font-medium text-danger-600" role="alert">
+          <p role="alert" className="warn-strip">
             {error}
           </p>
         ) : null}
         {info ? (
-          <p className="text-sm font-medium text-success-700" role="status">
+          <p role="status" className="warn-strip" style={{ background: "var(--teal-soft)", borderColor: "#8fd8c8", color: "var(--teal-d)" }}>
             {info}
           </p>
         ) : null}
 
-        <button type="submit" className={`${buttonClassName} w-full py-3`} disabled={loading}>
-          {loading ? (
-            <>
-              <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-              بنتأكد…
-            </>
-          ) : (
-            "أكّد الحساب"
-          )}
-        </button>
-
+        <div className="ob-nav">
+          <button type="submit" className="btn teal" disabled={loading}>
+            {loading ? (
+              <>
+                <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                بنتأكد…
+              </>
+            ) : (
+              "تأكيد وكمّل ←"
+            )}
+          </button>
+        </div>
       </form>
 
-      <div className="mt-4 space-y-4">
+      <p className="small muted" style={{ textAlign: "center", marginTop: "1rem" }}>
+        ما وصلكش الرمز؟{" "}
         <button
           type="button"
           onClick={resend}
-          className="link-quiet mx-auto block text-sm"
           disabled={resending || cooldown > 0}
+          style={{ color: "var(--blue)", fontWeight: 700, minHeight: 0 }}
         >
-          {cooldown > 0 ? `ابعت كود جديد بعد ${cooldown} ثانية` : resending ? "بنبعت…" : "ابعت كود جديد"}
+          {cooldown > 0 ? `ابعت تاني بعد ${cooldown} ثانية` : resending ? "بنبعت…" : "ابعت تاني"}
         </button>
+      </p>
 
-        {/*
-          الإيميل الغلط بيسيب الحساب عالق للأبد: الكود بيروح لعنوان مش موجود.
-          فالطريق ده بيسمح بتصحيح العنوان على نفس الحساب بدل ما يتقاله بص في بريدك.
-        */}
-        {showFix ? (
-          <form onSubmit={fixEmail} className="space-y-2 rounded-lg border border-line bg-surface-muted p-3">
-            <label htmlFor="fixed-email" className="text-xs font-semibold text-ink-soft">
-              اكتب الإيميل الصح
-            </label>
+      {/*
+        الإيميل الغلط بيسيب الحساب عالق للأبد: الكود بيروح لعنوان مش موجود.
+        فالطريق ده بيسمح بتصحيح العنوان على نفس الحساب بدل ما يتقاله بص في بريدك.
+      */}
+      {showFix ? (
+        <form onSubmit={fixEmail} style={{ marginTop: "1rem" }}>
+          <div className="field">
+            <label htmlFor="fixed-email">اكتب الإيميل الصح</label>
             <input
               id="fixed-email"
               type="email"
               dir="ltr"
-              className="input text-left"
+              style={{ textAlign: "left" }}
               value={fixedEmail}
               onChange={(e) => setFixedEmail(e.target.value)}
               disabled={fixing}
               autoComplete="email"
             />
-            <button type="submit" className="btn-secondary w-full py-2" disabled={fixing}>
-              {fixing ? "بنغيّر…" : "غيّر الإيميل وابعت كود جديد"}
-            </button>
-          </form>
-        ) : (
+          </div>
+          <button type="submit" className="btn line block" disabled={fixing}>
+            {fixing ? "بنغيّر…" : "غيّر الإيميل وابعت كود جديد"}
+          </button>
+        </form>
+      ) : (
+        <p className="small muted" style={{ textAlign: "center", marginTop: ".5rem" }}>
           <button
             type="button"
             onClick={() => setShowFix(true)}
-            className="link-quiet mx-auto block text-xs"
+            style={{ color: "var(--blue)", fontWeight: 700, minHeight: 0 }}
           >
             الإيميل غلط؟ صحّحه
           </button>
-        )}
-      </div>
+        </p>
+      )}
     </div>
   );
 }

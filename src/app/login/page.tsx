@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import SignOutNotice from "./sign-out-notice";
-import ThemeToggle from "@/components/ThemeToggle";
 import AuthShell from "@/components/AuthShell";
 import LoginForm from "./login-form";
 
@@ -30,17 +28,13 @@ export default async function LoginPage() {
       audience="teacher"
       switchMode="login"
       showSteps={false}
-      title="تسجيل الدخول"
-      subtitle="ادخل بحساب المدرس عشان توصل للوحة التحكم."
-      headerSlot={<ThemeToggle className="w-11 justify-center px-0" hideLabel />}
-      footer={
-        <>
-          معندكش حساب؟{" "}
-          <Link href="/signup" className="inline-flex min-h-11 items-center font-semibold text-primary-deep underline-offset-4 hover:underline">
-            اعمل حساب مدرس
-          </Link>
-        </>
+      heroTitle={
+        <h1>
+          أهلًا بعودتك يا <span className="hl">أستاذنا</span>
+        </h1>
       }
+      heroText="ادخل بحساب المدرس عشان توصل للوحة التحكم — جلستك محفوظة على جهازك."
+      bubble="أهلًا يا أستاذنا! مجموعاتك وحضور اليوم مستنيينك."
     >
       {otherSessionEmail ? <SignOutNotice email={otherSessionEmail} /> : null}
       <LoginForm />

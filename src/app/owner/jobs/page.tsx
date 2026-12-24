@@ -151,10 +151,10 @@ export default async function OwnerJobsPage() {
   const ministry = cacheInfo(ministryCache);
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <PageHead
-        title="مركز المهام"
-        description="حالة الاستيراد ومزوّدي الذكاء الاصطناعي والكاشات والمهام المجدولة من مصادرها الحقيقية. الإجراءات (مسح/إيقاف مؤقت/إعادة) في صفحة الاستيراد نفسها."
+        title="المهام والعمليات"
+        description="تشغيل وإعادة محاولة المهام المجدولة ومتابعة حالتها من مصادرها الحقيقية."
       >
         <Link className="btn btn-primary" href="/owner/ingestion">صفحة الاستيراد والإجراءات</Link>
       </PageHead>

@@ -1,27 +1,22 @@
-/**
- * هيكل تحميل قسم الطالب (تدقيق 22 ديسمبر 2026).
- *
- * قبل الملف ده، صفحات الطالب كانت بتفضل فاضية تمامًا لحد ما البيانات توصل —
- * الطالب مش عارف الصفحة بتحمّل ولا وقعت. نفس نمط `dashboard/loading.tsx`
- * وكلاس `skeleton` الموجود في globals.css، من غير أي مكوّن جديد.
- */
+/** حالة تحميل الطالب بشكل الديمو: بطاقة empty بنبض، بلا هيكل غريب عن الهوية. */
 export default function StudentLoading() {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12" aria-busy="true" aria-live="polite">
-      <div className="space-y-2 border-b border-line pb-4">
-        <div className="skeleton h-7 w-48 max-w-full" />
-        <div className="skeleton h-4 w-72 max-w-full" />
+    <div aria-busy="true" aria-live="polite">
+      <div className="page-head">
+        <div>
+          <div className="skeleton" style={{ height: 28, width: 192, maxWidth: "100%" }} />
+          <div className="skeleton" style={{ height: 16, width: 288, maxWidth: "100%", marginTop: ".5rem" }} />
+        </div>
       </div>
-      <div className="skeleton h-64 w-full sm:h-72" />
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-          <div key={i} className="skeleton h-[5.5rem] w-full" />
-        ))}
-      </div>
-      <div className="card space-y-3 p-4 sm:p-5">
-        <div className="skeleton h-5 w-40 max-w-full" />
+      <section className="card">
+        <div className="empty">
+          <span className="eic" aria-hidden="true">⏳</span>
+          بيحمّل الصفحة…
+        </div>
+      </section>
+      <div className="grid g3 mt">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="skeleton h-11 w-full" />
+          <div key={i} className="skeleton" style={{ height: 140 }} />
         ))}
       </div>
       <span className="sr-only">بيحمّل الصفحة…</span>

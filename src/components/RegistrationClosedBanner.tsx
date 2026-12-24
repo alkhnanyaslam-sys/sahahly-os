@@ -31,7 +31,7 @@ export default function RegistrationClosedBanner({
 
   if (!closed) return null;
   return (
-    <div className="alert alert-warning" role="alert">
+    <div className="warn-strip" style={{ marginBottom: ".95rem" }} role="alert">
       التسجيل مقفول مؤقتًا دلوقتي. لو عندك حساب ادخل بيه عادي، ولو محتاج
       تفعيل أو مساعدة كلّمنا على واتساب.
     </div>

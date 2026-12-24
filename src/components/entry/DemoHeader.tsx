@@ -1,31 +1,25 @@
 import Link from "next/link";
-import { FastForward } from "lucide-react";
-import BrandMark from "@/components/BrandMark";
-import BrandLockup from "@/components/BrandLockup";
+import { DemoIcon, DemoLogoLock } from "@/components/entry/DemoArt";
 import ThemeToggle from "@/components/ThemeToggle";
 
 /**
- * هيدر الديمو المعتمد حرفيًا: شعار + «تخطي الشرح» + الوضع الليلي.
- * لا نافبار تسويقي ولا روابط أقسام قديمة. «تخطي الشرح» بيعدّي
- * الشرح الصوتي ويودّي لبطاقتي البدء (طالب/مدرس).
+ * هيدر اللاندنج حرفيًا من الديمو v10 (.intro-head في renderIntro
+ * + زر ليلي من xFinalEnhance): شعار logoLock(dark) كبير،
+ * «تخطي الشرح ←» ghost، و«ليلي/نهاري» ghost بأيقونة ساعة.
+ * شارة «نسخة تجريبية للعرض» ما اتنقلتش لأن دي المنصة الحقيقية.
+ * «تخطي الشرح» بيعدّي الشرح ويودّي لبطاقتي البدء (#choose).
  */
 export default function DemoHeader({ skipHref = "#choose" }: { skipHref?: string }) {
   return (
-    <header className="no-print sticky top-0 z-40 w-full border-b border-line bg-[var(--background)]/95 backdrop-blur">
-      <div className="shell flex h-16 items-center justify-between gap-3">
-        <Link href="/" className="flex min-h-11 items-center gap-2.5" aria-label="نظملي — الصفحة الرئيسية">
-          <span className="brand-chip">
-            <BrandMark className="h-[22px] w-[22px]" />
-          </span>
-          <BrandLockup />
-        </Link>
-        <div className="flex items-center gap-2">
-          <a href={skipHref} className="btn-secondary px-3 sm:px-4">
-            <FastForward size={16} aria-hidden="true" />
-            تخطي الشرح
-          </a>
-          <ThemeToggle className="w-11 justify-center px-0" hideLabel />
-        </div>
+    <header className="nz-intro-head">
+      <Link href="/" aria-label="نظملي — الصفحة الرئيسية">
+        <DemoLogoLock dark />
+      </Link>
+      <div className="nz-sp">
+        <a href={skipHref} className="nz-ghost-btn">
+          تخطي الشرح <DemoIcon name="arrow" />
+        </a>
+        <ThemeToggle variant="demo" />
       </div>
     </header>
   );

@@ -38,9 +38,9 @@ export default async function OwnerBackupPage() {
     .sort((a, b) => (a.name < b.name ? 1 : -1));
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <PageHead
-        title="النسخ الاحتياطي والتصدير"
+        title="النسخ الاحتياطي"
         description="نسخة مجزأة شاملة من كل جداول قاعدة البيانات الحية بما فيها بنك الأسئلة، بتتحفظ مضغوطة بأجزاء وبصمات سلامة في مخزن خاص، وتصدير CSV آمن للكيانات الأساسية. الاستعادة مش من هنا."
       />
 

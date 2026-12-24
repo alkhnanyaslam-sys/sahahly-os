@@ -40,10 +40,10 @@ export default async function SummariesPage() {
     <PageShell>
       <StudentSections variant="bar" />
       <PageHeader
-          icon={BookOpenCheck}
+          icon={BookOpenCheck} demoIcon="doc"
           tone="violet"
           title="ملخصاتي"
-          description="ملخص لأي مادة، بالشكل اللي تحتاجه — من ملف رفعته أو ملخص عام، وكل ملخص بيقول مصدره."
+          description="ملخصاتك المحفوظة، واعمل ملخص جديد من أي درس."
           className="mt-5"
         />
 

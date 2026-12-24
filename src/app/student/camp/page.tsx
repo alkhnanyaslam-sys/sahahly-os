@@ -87,10 +87,10 @@ export default async function CampPage() {
     <PageShell>
       <StudentSections variant="bar" />
       <PageHeader
-          icon={TentTree}
+          icon={TentTree} demoIcon="tent"
           tone="teal"
-          title="المعسكر — خطتك لحد الامتحان"
-          description="خطة يوم بيوم مبنية على أخطائك الحقيقية ومواعيد امتحاناتك."
+          title="المعسكر"
+          description="مراجعة نهائية مركزة قبل الامتحان، يوم بيوم."
           className="mt-5"
         />
 

@@ -5,11 +5,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BadgeCheck,
+  ChevronLeft,
   Bell,
   BookOpen,
-  ChevronLeft,
   ClipboardList,
   Cog,
+  Crown,
   DatabaseBackup,
   FileQuestion,
   FileUp,
@@ -17,11 +18,7 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
-  Menu,
   Network,
-  PanelRightClose,
-  PanelRightOpen,
-  Plus,
   ReceiptText,
   ScrollText,
   Search,
@@ -31,7 +28,6 @@ import {
   Megaphone,
   Repeat,
   Eye,
-  ChevronDown,
   UserCheck,
   X,
   type LucideIcon,
@@ -47,7 +43,6 @@ import { formatNumber } from "@/lib/utils";
  */
 
 type NavItem = { href: string; label: string; icon: LucideIcon; scope: string };
-type NavGroup = { title: string; items: NavItem[] };
 
 /**
  * أقسام المالك الـ19 بترتيب وأسماء الديمو المعتمد حرفيًا.
@@ -76,21 +71,15 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/owner/audit", label: "سجل النشاط والأمان", icon: ScrollText, scope: "audit.view" },
 ];
 
-const NAV_GROUPS: NavGroup[] = [{ title: "أقسام المالك", items: NAV_ITEMS }];
 
-const ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
-
-function isActive(pathname: string, href: string): boolean {
-  const path = href.split("?")[0];
-  return path === "/owner" ? pathname === "/owner" : pathname === path || pathname.startsWith(`${path}/`);
+function isActive(pathname: string, href: string, view?: string | null): boolean {
+  const [path, query] = href.split("?");
+  if (path === "/owner") return pathname === "/owner";
+  if (!(pathname === path || pathname.startsWith(`${path}/`))) return false;
+  if (query) return view === new URLSearchParams(query).get("view");
+  return true;
 }
 
-function currentItem(pathname: string): NavItem | undefined {
-  // أطول مسار مطابق عشان /owner/questions/new تفضل تحت «بنك الأسئلة».
-  return [...ALL_ITEMS]
-    .sort((a, b) => b.href.length - a.href.length)
-    .find((item) => isActive(pathname, item.href));
-}
 
 /* ------------------------------------------------------------------ */
 /* البحث الشامل Ctrl+K                                                  */
@@ -262,7 +251,7 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
 }
 
 /* ------------------------------------------------------------------ */
-/* الشل                                                                 */
+/* الشل — نقل حرفي من renderOwner في الديمو v10                        */
 /* ------------------------------------------------------------------ */
 
 export function OwnerShell({
@@ -271,32 +260,20 @@ export function OwnerShell({
   roleLabel,
 }: {
   children: React.ReactNode;
-  /** نطاقات الدور الحالي — لإخفاء ما لا يخصه من التنقّل بس؛ الفرض خادمي. */
   scopes?: string[];
   roleLabel?: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const [pendingCount, setPendingCount] = useState<number | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const isLoginPage = pathname === "/owner/login";
-  const active = currentItem(pathname);
-
+  const [view, setView] = useState<string | null>(null);
   useEffect(() => {
-    try {
-      setCollapsed(window.localStorage.getItem("owner-sidebar-collapsed") === "1");
-    } catch {
-      // التخزين المحلي اختياري.
-    }
-  }, []);
-
-  useEffect(() => {
-    setMobileOpen(false);
+    setView(new URLSearchParams(window.location.search).get("view"));
   }, [pathname]);
 
   useEffect(() => {
@@ -311,8 +288,6 @@ export function OwnerShell({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isLoginPage]);
 
-  // عدّاد حقيقي لما ينتظر المالك (تذاكر مفتوحة + إعلانات منشورة سارية).
-  // لو فشل الطلب مفيش رقم بيظهر — مفيش أرقام شكلية.
   useEffect(() => {
     if (isLoginPage) return;
     let cancelled = false;
@@ -328,17 +303,6 @@ export function OwnerShell({
     };
   }, [isLoginPage]);
 
-  function toggleCollapsed() {
-    setCollapsed((value) => {
-      try {
-        window.localStorage.setItem("owner-sidebar-collapsed", value ? "0" : "1");
-      } catch {
-        // تجاهل.
-      }
-      return !value;
-    });
-  }
-
   async function signOut() {
     setIsSigningOut(true);
     setSignOutError("");
@@ -348,7 +312,7 @@ export function OwnerShell({
         headers: { "Content-Type": "application/json" },
       });
       if (!response.ok) throw new Error("Sign out failed");
-      router.replace("/"); // خروج المالك المنفصل يرجع للاندنج كما في الديمو
+      router.replace("/"); // خروج المالك يرجع للاندنج كما في الديمو
       router.refresh();
     } catch {
       setSignOutError("مقدرناش ننهي الجلسة. جرّب تاني.");
@@ -358,267 +322,124 @@ export function OwnerShell({
 
   if (isLoginPage) {
     return (
-      <div dir="rtl" className="min-h-screen text-ink">
-        <header className="border-b border-line bg-surface">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-            <span className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-navy">
-                <BrandMark className="h-6 w-6" />
-              </span>
-              <span>
-                <span className="block text-base font-extrabold tracking-tight">نظملي</span>
-                <span className="block text-xs font-semibold text-ink-muted">مركز تحكم المالك</span>
-              </span>
-            </span>
-            <span className="badge badge-quiet">وصول خاص ومؤمّن</span>
-          </div>
-        </header>
+      <div dir="rtl" className="nz-owner min-h-screen text-ink">
         {children}
       </div>
     );
   }
 
+  const items = NAV_ITEMS.filter((item) => scopes.includes(item.scope));
   const sidebar = (
-    <nav aria-label="التنقل في مركز تحكم المالك" className="flex h-full flex-col">
-      <div className={`flex items-center gap-3 px-4 py-4 ${collapsed ? "lg:justify-center lg:px-2" : ""}`}>
-        <Link href="/owner" className="flex min-w-0 items-center gap-3" aria-label="مركز تحكم المالك">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-white/10 ring-1 ring-white/20">
-            <BrandMark className="h-6 w-6" />
-          </span>
-          <span className={collapsed ? "lg:hidden" : ""}>
-            <span className="block text-base font-extrabold tracking-tight text-white">نظملي</span>
-            <span className="block text-xs font-semibold text-blue-200/70">مركز تحكم المالك</span>
-          </span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(false)}
-          className="btn btn-ghost ms-auto px-2 text-blue-100 hover:bg-white/10 lg:hidden"
-          aria-label="إغلاق القائمة"
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
+    <aside className="nz-oside w-full shrink-0 lg:w-[262px]">
+      <Link href="/owner" className="nz-logo-lock" aria-label="مركز تحكم المالك">
+        <BrandMark className="h-[38px] w-[38px] shrink-0" />
+        <span className="lt">
+          <b>نظملي</b>
+          <span dir="ltr" lang="en">NAZEMLY</span>
+        </span>
+      </Link>
+      <span className="nz-role-tag">
+        <Crown size={14} aria-hidden="true" /> لوحة تحكم المالك — Owner
+      </span>
+      <nav className="nz-onav" aria-label="أقسام المالك">
+        {items.map(({ href, label, icon: Icon }) => {
+          const active = isActive(pathname, href, view);
+          return (
+            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? "on" : undefined}>
+              <span className="nic">
+                <Icon size={19} aria-hidden="true" />
+              </span>
+              {label}
+              {href.startsWith("/owner/notifications?view=notifications") && pendingCount !== null && pendingCount > 0 ? (
+                <span className="badge ms-auto grid h-5 min-w-5 place-items-center rounded-full bg-[#ef5d7a] px-1 text-[11px] font-bold text-white">
+                  {formatNumber(pendingCount)}
+                </span>
+              ) : null}
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="nz-side-user">
+        <span className="avatar" aria-hidden="true">إ</span>
+        <div className="min-w-0">
+          <b className="truncate">{roleLabel ?? "حساب المالك"}</b>
+          <span dir="ltr">Owner</span>
+        </div>
       </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {NAV_GROUPS.map((group) => ({
-          ...group,
-          items: group.items.filter((item) => scopes.includes(item.scope)),
-        }))
-          .filter((group) => group.items.length > 0)
-          .map((group) => (
-          <section key={group.title} className="mt-4 first:mt-1">
-            <h2
-              className={`px-3 pb-1.5 text-[11px] font-extrabold tracking-wide text-blue-200/50 ${
-                collapsed ? "lg:sr-only" : ""
-              }`}
-            >
-              {group.title}
-            </h2>
-            <ul className="space-y-0.5">
-              {group.items.map(({ href, label, icon: Icon }) => {
-                const itemActive = isActive(pathname, href);
-                return (
-                  <li key={href}>
-                    <Link
-                      href={href}
-                      aria-current={itemActive ? "page" : undefined}
-                      title={collapsed ? label : undefined}
-                      className={`sidebar-navy-link ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
-                    >
-                      <Icon size={17} className="shrink-0" aria-hidden="true" />
-                      <span className={collapsed ? "lg:hidden" : ""}>{label}</span>
-                      {href === "/owner/notifications" && pendingCount !== null && pendingCount > 0 ? (
-                        <span className={`badge badge-danger ms-auto ${collapsed ? "lg:hidden" : ""}`}>
-                          {formatNumber(pendingCount)}
-                        </span>
-                      ) : null}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-      </div>
-
-      <div className="border-t border-white/10 p-3">
-        <Link
-          href="/owner/questions/new"
-          className={`btn btn-primary w-full ${collapsed ? "lg:px-0" : ""}`}
-          title="إضافة سؤال جديد"
-        >
-          <Plus size={16} aria-hidden="true" />
-          <span className={collapsed ? "lg:hidden" : ""}>سؤال جديد</span>
-        </Link>
-        <button
-          type="button"
-          onClick={toggleCollapsed}
-          className="btn btn-ghost mt-2 hidden w-full text-blue-100/80 hover:bg-white/10 hover:text-white lg:inline-flex"
-          aria-pressed={collapsed}
-          aria-label={collapsed ? "توسيع القائمة الجانبية" : "طي القائمة الجانبية"}
-        >
-          {collapsed ? (
-            <PanelRightOpen size={16} aria-hidden="true" />
-          ) : (
-            <>
-              <PanelRightClose size={16} aria-hidden="true" />
-              <span>طي القائمة</span>
-            </>
-          )}
-        </button>
-      </div>
-    </nav>
+      <button type="button" onClick={signOut} disabled={isSigningOut} className="nz-nav-item mt-4 disabled:opacity-60">
+        <span className="nic">
+          <LogOut size={19} aria-hidden="true" />
+        </span>
+        {isSigningOut ? "بيخرج…" : "تسجيل خروج المالك"}
+      </button>
+      {signOutError ? (
+        <p role="alert" className="mt-2 rounded-[10px] bg-[#ef5d7a]/15 px-3 py-2 text-xs font-bold text-[#ffd7de]">
+          {signOutError}
+        </p>
+      ) : null}
+    </aside>
   );
 
   return (
-    <div dir="rtl" className="min-h-screen text-ink">
-      {/* درج الموبايل */}
-      {mobileOpen ? (
-        <button
-          type="button"
-          aria-label="إغلاق القائمة"
-          onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-40 bg-navy/60 lg:hidden"
-        />
-      ) : null}
-      <aside
-        className={`sidebar-navy fixed inset-y-0 right-0 z-50 h-full w-72 shadow-raised transition-transform duration-200 lg:hidden ${
-          mobileOpen ? "visible translate-x-0" : "invisible translate-x-full"
-        }`}
-        aria-hidden={!mobileOpen}
-      >
+    <div dir="rtl" className="nz-owner min-h-screen text-ink">
+      <div className="flex min-h-screen flex-col lg:flex-row">
         {sidebar}
-      </aside>
-
-      <div className="flex min-h-screen">
-        <aside
-          className={`sidebar-navy sticky top-0 hidden h-screen shrink-0 transition-[width] duration-200 lg:block ${
-            collapsed ? "w-20" : "w-72"
-          }`}
-        >
-          {sidebar}
-        </aside>
-
-        <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 border-b border-line bg-surface">
-            <div className="flex items-center gap-2 px-4 py-3 sm:px-6 lg:px-8">
+        <main className="nz-omain min-w-0 flex-1">
+          <div className="nz-app-top no-print">
+            <span className="nz-top-chip">
+              <Crown size={22} aria-hidden="true" />
+              <span>
+                <b dir="ltr" lang="en">Owner Control Center</b>
+                <span>تحكم كامل في المنصة</span>
+              </span>
+            </span>
+            <button type="button" onClick={() => setSearchOpen(true)} className="nz-top-search" aria-label="فتح البحث الشامل">
+              <Search size={18} aria-hidden="true" className="shrink-0" />
+              ابحث عن قسم أو طالب أو مدرس…
+              <kbd dir="ltr">Ctrl + K</kbd>
+            </button>
+            <Link href="/owner/notifications?view=notifications" className="btn btn-teal min-h-0 px-4 py-2 text-[0.9rem]">
+              <Bell size={16} aria-hidden="true" />
+              إشعار للطلاب والمدرسين
+            </Link>
+            <Link
+              href="/owner/notifications?view=announcements"
+              className="btn min-h-0 bg-[#f2a93b] px-4 py-2 text-[0.9rem] text-[#5c3d05] shadow-[0_8px_18px_-8px_rgba(242,169,59,.65)]"
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              إعلان
+            </Link>
+            <ThemeToggle hideLabel className="nz-icon-btn border-transparent bg-transparent px-0" />
+            <div className="relative shrink-0">
               <button
                 type="button"
-                onClick={() => setMobileOpen(true)}
-                className="btn btn-ghost px-2 lg:hidden"
-                aria-label="فتح القائمة"
-                aria-expanded={mobileOpen}
+                onClick={() => setAccountOpen((v) => !v)}
+                aria-expanded={accountOpen}
+                aria-haspopup="menu"
+                aria-label="المعاينة وتبديل الحساب"
+                className="nz-icon-btn"
               >
-                <Menu size={20} aria-hidden="true" />
+                <Eye size={20} aria-hidden="true" />
               </button>
-
-              <nav aria-label="مسار الصفحة" className="min-w-0 text-sm">
-                <ol className="flex items-center gap-1.5">
-                  <li>
-                    <Link href="/owner" className="font-bold text-ink-muted hover:text-ink">
-                      مركز التحكم
-                    </Link>
-                  </li>
-                  {active && active.href !== "/owner" ? (
-                    <>
-                      <li aria-hidden="true" className="text-ink-muted">/</li>
-                      <li aria-current="page" className="truncate font-extrabold text-ink">
-                        {active.label}
-                      </li>
-                    </>
-                  ) : (
-                    <>
-                      <li aria-hidden="true" className="text-ink-muted">/</li>
-                      <li aria-current="page" className="font-extrabold text-ink">نظرة عامة</li>
-                    </>
-                  )}
-                </ol>
-              </nav>
-
-              <div className="ms-auto flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen(true)}
-                  className="search btn btn-secondary min-w-0 justify-start gap-2 text-ink-muted sm:min-w-52"
-                  aria-label="فتح البحث الشامل"
-                >
-                  <Search size={16} aria-hidden="true" />
-                  <span className="hidden sm:inline">بحث شامل…</span>
-                  <kbd className="badge badge-quiet ms-auto hidden md:inline-flex" dir="ltr">
-                    Ctrl K
-                  </kbd>
-                </button>
-
-                <Link
-                  href="/owner/notifications"
-                  className="btn btn-ghost relative px-2.5"
-                  aria-label={
-                    pendingCount !== null && pendingCount > 0
-                      ? `الإشعارات، ${formatNumber(pendingCount)} عنصر ينتظر`
-                      : "الإشعارات"
-                  }
-                >
-                  <Bell size={19} aria-hidden="true" />
-                  {pendingCount !== null && pendingCount > 0 ? (
-                    <span className="absolute -top-1 start-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-600 px-1 text-[11px] font-extrabold text-white">
-                      {formatNumber(pendingCount)}
-                    </span>
-                  ) : null}
-                </Link>
-
-                <ThemeToggle hideLabel />
-
-                <div className="relative shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setAccountOpen((v) => !v)}
-                    aria-expanded={accountOpen}
-                    aria-haspopup="menu"
-                    className="btn btn-secondary gap-1.5"
-                  >
-                    <ShieldCheck size={16} className="text-brand-teal" aria-hidden="true" />
-                    <span className="hidden sm:inline">{roleLabel ?? "حساب المالك"}</span>
-                    <ChevronDown size={14} aria-hidden="true" />
-                  </button>
-                  {accountOpen ? (
-                    <div role="menu" className="dropdown end-0 top-full mt-2" onMouseLeave={() => setAccountOpen(false)}>
-                      <p className="px-3 py-2 text-xs font-extrabold text-ink-muted">المعاينة وتبديل الحساب</p>
-                      <Link role="menuitem" href="/student" className="dropdown-item" onClick={() => { try { window.localStorage.setItem("nz_owner_preview", "1"); } catch {} }}>
-                        <Eye size={16} aria-hidden="true" /> معاينة كطالب
-                      </Link>
-                      <Link role="menuitem" href="/dashboard" className="dropdown-item" onClick={() => { try { window.localStorage.setItem("nz_owner_preview", "1"); } catch {} }}>
-                        <Eye size={16} aria-hidden="true" /> معاينة كمدرس
-                      </Link>
-                      <Link role="menuitem" href="/login" className="dropdown-item">
-                        <Repeat size={16} aria-hidden="true" /> تبديل الحساب
-                      </Link>
-                      <button
-                        role="menuitem"
-                        type="button"
-                        onClick={signOut}
-                        disabled={isSigningOut}
-                        className="dropdown-item w-full text-danger-700 dark:text-danger-100"
-                      >
-                        <LogOut size={16} aria-hidden="true" />
-                        {isSigningOut ? "بيخرج…" : "تسجيل خروج المالك"}
-                      </button>
-                    </div>
-                  ) : null}
+              {accountOpen ? (
+                <div role="menu" className="dropdown end-0 top-full z-50 mt-2" onMouseLeave={() => setAccountOpen(false)}>
+                  <p className="px-3 py-2 text-xs font-extrabold text-ink-muted">المعاينة وتبديل الحساب</p>
+                  <Link role="menuitem" href="/student" className="dropdown-item" onClick={() => { try { window.localStorage.setItem("nz_owner_preview", "1"); } catch {} }}>
+                    <Eye size={16} aria-hidden="true" /> معاينة كطالب
+                  </Link>
+                  <Link role="menuitem" href="/dashboard" className="dropdown-item" onClick={() => { try { window.localStorage.setItem("nz_owner_preview", "1"); } catch {} }}>
+                    <Eye size={16} aria-hidden="true" /> معاينة كمدرس
+                  </Link>
+                  <Link role="menuitem" href="/login" className="dropdown-item">
+                    <Repeat size={16} aria-hidden="true" /> تبديل الحساب
+                  </Link>
                 </div>
-              </div>
+              ) : null}
             </div>
-            {signOutError ? (
-              <p role="alert" className="alert alert-error mx-4 mb-3 sm:mx-6 lg:mx-8">
-                {signOutError}
-              </p>
-            ) : null}
-          </header>
-
+          </div>
           {children}
-        </div>
+        </main>
       </div>
-
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );

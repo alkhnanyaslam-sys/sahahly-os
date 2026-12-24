@@ -45,7 +45,7 @@ export default async function TeacherSummariesPage() {
         icon={NotebookPen}
         tone="violet"
         title="مولد الملخصات"
-        subtitle="ملخص متقدم ودقيق مبني على مادتك: من ملف عندك على المنصة، أو نص تلصقه، أو ملف ترفعه. ومعه خطة شرح ونقط تصحيح."
+        subtitle="اعمل ملخص درس جاهز تبعته لطلابك."
       />
 
       <TeacherSummaryGenerator

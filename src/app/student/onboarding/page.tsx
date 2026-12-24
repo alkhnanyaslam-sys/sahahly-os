@@ -2,26 +2,35 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, ArrowRight, Loader2, TriangleAlert } from "lucide-react";
-import AuthShell from "@/components/AuthShell";
+import { Loader2 } from "lucide-react";
+import AuthShell, { DemoIcon, subjectDef } from "@/components/AuthShell";
+import { createClient } from "@/lib/supabase/client";
 
 /**
- * تأهيل الطالب بعد إنشاء الحساب وتأكيد البريد (أو دخول Google وكوده):
- * عمرك وصفك ← النظام والشعبة والترم ← تأكيد «ابدأ التعلم».
- * مفيش خطوة اختيار مواد نهائيًا: كل مواد الصف والشعبة بتفتح تلقائيًا.
- * قبل التأكيد تحذير حازم وإقرار، وبعده البيانات مقفولة من حسابه
- * (الفرض خادمي في /api/student/profile و/api/student/track).
+ * تأهيل الطالب — خطوات الديمو 3/4/5 حرفيًا:
+ * الصف الدراسي (بطاقات + تحذير قفل) ← النظام والفصل (بطاقتا
+ * نظام + شيبس شعبة + ترم) ← الجاهزية (ملخص + مواد مفتوحة +
+ * تحذير وإقرار + «ابدأ التعلم»). بلا خطوة اختيار مواد.
+ * الحقول الحقيقية الزائدة عن خطوة إنشاء الحساب (واتساب/دولة/
+ * عمر/لغة دراسة) بتتاخد هنا في خطوة الصف بلغة الديمو نفسها،
+ * والملف بيتنشأ/يستكمل خادميًا في /api/student/profile.
+ * نظام البكالوريا لو لسه مش موجود في البيانات (هجرة 055) بيظهر
+ * ببطاقته نفسها معطّلًا بحالة صادقة، مش محذوف.
  */
 
 interface System { id: string; country: string; name: string }
 interface Stage { id: string; system_id: string; name: string }
 interface Grade { id: string; stage_id: string; name: string; has_tracks: boolean }
 interface Track { id: string; grade_id: string; name: string }
+interface Subject { id: string; name: string; language: string }
+interface SubjectGrade { subject_id: string; grade_id: string; track_id: string | null }
 interface Options {
   systems: System[];
   stages: Stage[];
   grades: Grade[];
   tracks: Track[];
+  subjects?: Subject[];
+  subject_grades?: SubjectGrade[];
 }
 interface ProfileState {
   email: string | null;
@@ -44,36 +53,52 @@ const LANGUAGES = [
   { code: "de", label: "Deutsch" },
 ] as const;
 
-const TERMS = [
-  { code: "term1", label: "الفصل الدراسي الأول" },
-  { code: "term2", label: "الفصل الدراسي الثاني" },
-  { code: "full_year", label: "العام كاملًا" },
+const COUNTRIES = [
+  "مصر", "السعودية", "الإمارات", "الكويت", "قطر", "البحرين", "عُمان",
+  "الأردن", "لبنان", "العراق", "سوريا", "فلسطين", "ليبيا", "تونس",
+  "الجزائر", "المغرب", "السودان", "اليمن", "أخرى",
+];
+
+const GRADE_CARDS = [
+  { level: 1, icon: "book", title: "أولى ثانوي", sub: "بداية الرحلة", color: "#f59e0b" },
+  { level: 2, icon: "flask", title: "تانية ثانوي", sub: "بناء الأساس", color: "#7b5cff" },
+  { level: 3, icon: "grad", title: "تالتة ثانوي", sub: "سنة الحسم", color: "#1457e6" },
 ] as const;
 
-const STEP_TITLES = ["الصف الدراسي", "النظام والفصل", "الجاهزية"];
+const GRADE_WORDS: Record<number, string[]> = {
+  1: ["الأول", "أولى"],
+  2: ["الثاني", "تانية"],
+  3: ["الثالث", "تالتة"],
+};
+
+function gradeLevel(name: string): number | null {
+  for (const [level, words] of Object.entries(GRADE_WORDS)) {
+    if (words.some((w) => name.includes(w))) return Number(level);
+  }
+  return null;
+}
 
 export default function StudentOnboardingPage() {
   const router = useRouter();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(0); // 0 صف، 1 نظام، 2 جاهزية
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [options, setOptions] = useState<Options | null>(null);
   const [profileState, setProfileState] = useState<ProfileState | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
-  const [age, setAge] = useState("");
   const [fullName, setFullName] = useState("");
+  const [age, setAge] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [country, setCountry] = useState("مصر");
   const [language, setLanguage] = useState("ar");
-  const [systemId, setSystemId] = useState("");
-  const [stageId, setStageId] = useState("");
-  const [gradeId, setGradeId] = useState("");
+  const [level, setLevel] = useState<number>(3);
+  const [systemKind, setSystemKind] = useState<"general" | "bacc">("general");
   const [trackId, setTrackId] = useState("");
-  const [term, setTerm] = useState("full_year");
+  const [term, setTerm] = useState("term1");
   const [acknowledged, setAcknowledged] = useState(false);
-
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -100,12 +125,31 @@ export default function StudentOnboardingPage() {
         setOptions(optionsData);
         setProfileState(profileData);
         if (profileData.profile) {
+          setFullName(profileData.profile.full_name);
           setAge(String(profileData.profile.age));
           setLanguage(profileData.profile.study_language || "ar");
+          setWhatsapp(profileData.profile.whatsapp);
+          setCountry(profileData.profile.country || "مصر");
+        } else {
+          const supabase = createClient();
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
+          const metaName =
+            typeof user?.user_metadata?.name === "string"
+              ? user.user_metadata.name
+              : typeof user?.user_metadata?.full_name === "string"
+                ? user.user_metadata.full_name
+                : "";
+          if (alive && metaName) setFullName(metaName);
         }
-        setTerm(profileData.current_term || "full_year");
-        const egypt = optionsData.systems.filter((s) => s.country === "مصر");
-        if (egypt[0]) setSystemId(egypt[0].id);
+        setTerm(
+          profileData.current_term === "term2"
+            ? "term2"
+            : profileData.current_term === "full_year"
+              ? "full_year"
+              : "term1"
+        );
       } catch {
         if (alive) setLoadError("مقدرناش نحمّل خيارات الصفوف. الخادم مشغول دلوقتي.");
       } finally {
@@ -121,42 +165,68 @@ export default function StudentOnboardingPage() {
     () => (options?.systems ?? []).filter((s) => s.country === "مصر"),
     [options]
   );
-  const stages = useMemo(
-    () => (options?.stages ?? []).filter((s) => s.system_id === systemId),
-    [options, systemId]
-  );
-  const grades = useMemo(
-    () => (options?.grades ?? []).filter((g) => g.stage_id === stageId),
-    [options, stageId]
-  );
-  const selectedGrade = grades.find((g) => g.id === gradeId) ?? null;
+  const generalSystem =
+    egyptSystems.find((s) => !s.name.includes("بكالوريا")) ?? egyptSystems[0] ?? null;
+  const baccSystem = egyptSystems.find((s) => s.name.includes("بكالوريا")) ?? null;
+  const system = systemKind === "bacc" ? baccSystem : generalSystem;
+
+  const secondaryStage = useMemo(() => {
+    if (!options || !system) return null;
+    const stages = options.stages.filter((s) => s.system_id === system.id);
+    return stages.find((s) => s.name.includes("ثانوي")) ?? stages[stages.length - 1] ?? null;
+  }, [options, system]);
+
+  const grade = useMemo(() => {
+    if (!options || !secondaryStage) return null;
+    return (
+      options.grades.find(
+        (g) => g.stage_id === secondaryStage.id && gradeLevel(g.name) === level
+      ) ?? null
+    );
+  }, [options, secondaryStage, level]);
+
   const tracks = useMemo(
-    () => (options?.tracks ?? []).filter((t) => t.grade_id === gradeId),
-    [options, gradeId]
+    () => (options?.tracks ?? []).filter((t) => t.grade_id === grade?.id),
+    [options, grade]
   );
-  const gradeHasTracks = Boolean(selectedGrade?.has_tracks || tracks.length > 0);
+  const gradeHasTracks = Boolean(grade?.has_tracks || tracks.length > 0);
+  const selectedTrack = tracks.find((t) => t.id === trackId) ?? null;
   const needsProfileFields = profileState !== null && !profileState.exists;
 
-  const systemName = egyptSystems.find((s) => s.id === systemId)?.name ?? "";
-  const stageName = stages.find((s) => s.id === stageId)?.name ?? "";
-  const trackName = tracks.find((t) => t.id === trackId)?.name ?? "";
-  const termLabel = TERMS.find((t) => t.code === term)?.label ?? "";
+  const openSubjects = useMemo(() => {
+    if (!options?.subjects || !options.subject_grades || !grade) return [];
+    const alwaysAllowed = new Set(["اللغة العربية", "اللغة الإنجليزية", "English"]);
+    const ids = new Set(
+      options.subject_grades
+        .filter(
+          (row) =>
+            row.grade_id === grade.id &&
+            (row.track_id === null || row.track_id === (selectedTrack?.id ?? null))
+        )
+        .map((row) => row.subject_id)
+    );
+    return options.subjects
+      .filter(
+        (s) => ids.has(s.id) && (s.language === language || alwaysAllowed.has(s.name))
+      )
+      .map((s) => s.name);
+  }, [options, grade, selectedTrack, language]);
 
   function validateStep(): string | null {
     if (step === 0) {
-      const n = Number(age);
-      if (!Number.isInteger(n) || n < 5 || n > 80) return "اكتب عمرك بين 5 و80.";
-      if (!stageId) return "اختار المرحلة الدراسية.";
-      if (!gradeId) return "اختار الصف الدراسي.";
+      if (!grade && !loading) return "اختار الصف الدراسي.";
       if (needsProfileFields) {
         if (fullName.trim().length < 2) return "اكتب اسمك.";
-        if (whatsapp.replace(/[^\d]/g, "").length < 8) return "رقم الواتساب مش مظبوط.";
+        if (whatsapp.replace(/[^\d]/g, "").length < 8)
+          return "رقم الواتساب مش مظبوط.";
+        const n = Number(age);
+        if (!Number.isInteger(n) || n < 5 || n > 80) return "اكتب عمرك بين 5 و80.";
       }
     }
     if (step === 1) {
-      if (!systemId) return "اختار النظام التعليمي.";
-      if (!stageId || !gradeId) return "اختار مرحلتك وصفك على النظام ده.";
-      if (gradeHasTracks && !trackId) return "اختار الشعبة.";
+      if (!system) return "اختار النظام التعليمي.";
+      if (!grade) return "اختار صفك على النظام ده.";
+      if (gradeHasTracks && !selectedTrack) return "اختار الشعبة.";
     }
     return null;
   }
@@ -173,7 +243,7 @@ export default function StudentOnboardingPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || !grade) return;
     if (!acknowledged) {
       setError("لازم تقرّ إن بيانات صفك صحيحة قبل ما تبدأ.");
       return;
@@ -187,14 +257,18 @@ export default function StudentOnboardingPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           acknowledged: true,
-          age: Number(age),
+          age: Number(age) || undefined,
           study_language: language,
           ...(needsProfileFields
-            ? { full_name: fullName.trim(), whatsapp: whatsapp.trim(), country: "مصر" }
+            ? {
+                full_name: fullName.trim(),
+                whatsapp: whatsapp.trim(),
+                country,
+              }
             : {}),
-          system_id: systemId || null,
-          stage_id: stageId || null,
-          grade_id: gradeId,
+          system_id: system?.id ?? null,
+          stage_id: secondaryStage?.id ?? null,
+          grade_id: grade.id,
           track_id: gradeHasTracks ? trackId : null,
           current_term: term,
         }),
@@ -213,94 +287,122 @@ export default function StudentOnboardingPage() {
     }
   }
 
+  const gradeTitle = GRADE_CARDS.find((c) => c.level === level)?.title ?? "";
+  const firstName = fullName.trim().split(/\s+/)[0] || "بطل";
+  const bubbles = [
+    "اختر صفك، وكل موادك هتتفتح لوحدها جوه المنصة — من غير ما تختار مادة مادة.",
+    "كده قربنا نخلص! حدد نظامك وشعبتك وهنجهز لك كل حاجة على مقاسك.",
+    "دي لحظة الانطلاق! اضغط «ابدأ التعلم» وخلينا نبدأ أول خطوة في الرحلة",
+  ];
+
   return (
     <AuthShell
       audience="student"
       step={step + 2}
-      title="كمّل تأهيلك في نظملي"
-      subtitle="صفك ونظامك وفصلك بيفتحوا كل موادك تلقائيًا — مفيش اختيار مواد."
+      previewName={fullName}
+      previewSubjects={openSubjects.length ? openSubjects : undefined}
+      bubble={bubbles[step]}
     >
-      <div className="mt-6">
-        {loading ? (
-          <div className="space-y-4 py-6" aria-busy="true" aria-live="polite">
-            <div className="skeleton h-7 w-1/2" />
-            <div className="skeleton h-11 w-full" />
-            <div className="skeleton h-11 w-full" />
-            <span className="sr-only">بيتحمّل خيارات الصفوف…</span>
-          </div>
-        ) : loadError ? (
-          <div className="empty-state">
-            <p role="alert" className="text-sm font-semibold text-danger-700">
-              {loadError}
-            </p>
-            <button
-              type="button"
-              onClick={() => setAttempt((v) => v + 1)}
-              className="btn-primary mt-2 px-6"
-            >
+      {loading ? (
+        <div aria-busy="true" aria-live="polite" style={{ padding: "2rem 0", textAlign: "center" }}>
+          <Loader2 size={28} className="animate-spin" aria-hidden="true" />
+          <p className="small muted" style={{ marginTop: ".7rem" }}>
+            بيتحمّل خيارات الصفوف…
+          </p>
+        </div>
+      ) : loadError ? (
+        <div style={{ textAlign: "center", padding: "1rem 0" }}>
+          <p role="alert" className="warn-strip">
+            {loadError}
+          </p>
+          <div className="ob-nav">
+            <button type="button" className="btn" onClick={() => setAttempt((v) => v + 1)}>
               إعادة المحاولة
             </button>
           </div>
-        ) : (
-          <>
-            <div className="mb-5">
-              <div className="mb-2 flex items-center justify-between text-xs font-semibold text-ink-muted">
-                <span>الخطوة {step + 3} من 5</span>
-                <span>{STEP_TITLES[step]}</span>
-              </div>
-              <div
-                className="progress-track"
-                role="progressbar"
-                aria-valuenow={step + 3}
-                aria-valuemin={1}
-                aria-valuemax={5}
-                aria-label="خطوات التأهيل"
+        </div>
+      ) : step === 0 ? (
+        <>
+          <h1>
+            الصف الدراسي <DemoIcon name="book" />
+          </h1>
+          <p className="sub">هنظبط المنصة كلها على صفك — المواد والأسئلة والخطة.</p>
+          <p className="warn-strip profile-warn" role="alert">
+            <DemoIcon name="lock" /> <b>تنبيه مهم:</b> ادخل معلومات صفك صحيحة من
+            الأول، لأنها هي اللي بتحدد موادك ومنهجك وأسئلتك. بعد ما تأكدها في الخطوة
+            الأخيرة <b>ممنوع تغيّرها من حسابك</b>.
+          </p>
+          <div className="choice-grid c3" style={{ marginTop: "1rem" }}>
+            {GRADE_CARDS.map((c) => (
+              <button
+                key={c.level}
+                type="button"
+                className={`choice${level === c.level ? " on" : ""}`}
+                aria-pressed={level === c.level}
+                onClick={() => {
+                  setLevel(c.level);
+                  setTrackId("");
+                }}
               >
-                <div
-                  className="progress-fill"
-                  style={{ width: `${((step + 3) / 5) * 100}%` }}
+                <span className="ic" style={{ background: c.color }}>
+                  <DemoIcon name={c.icon} />
+                </span>
+                <span>
+                  <b>{c.title}</b>
+                  <span>{c.sub}</span>
+                </span>
+                <span className="radio">
+                  {level === c.level ? <DemoIcon name="check" /> : null}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {needsProfileFields ? (
+            <>
+              <span className="lbl">بياناتك الأساسية</span>
+              <div className="field">
+                <label htmlFor="ob-name">الاسم بالكامل</label>
+                <input
+                  id="ob-name"
+                  autoComplete="name"
+                  placeholder="مثال: أحمد محمود سامي"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
                 />
               </div>
-            </div>
-
-            {step === 0 ? (
-              <div className="space-y-4">
-                <div>
-                  <h2 className="text-2xl font-bold text-ink">الصف الدراسي</h2>
-                  <p className="mt-1 text-sm leading-7 text-ink-muted">
-                    على أساس صفك هنفتح لك كل موادك تلقائيًا جوه نظملي، من غير ما تختار
-                    مواد بنفسك.
-                  </p>
+              <div className="frow">
+                <div className="field">
+                  <label htmlFor="ob-whatsapp">رقم الواتساب</label>
+                  <input
+                    id="ob-whatsapp"
+                    type="tel"
+                    dir="ltr"
+                    style={{ textAlign: "left" }}
+                    autoComplete="tel"
+                    placeholder="01012345678"
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                  />
                 </div>
-                {needsProfileFields ? (
-                  <>
-                    <div>
-                      <label htmlFor="ob-name" className="label">الاسم</label>
-                      <input
-                        id="ob-name"
-                        className="input"
-                        autoComplete="name"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="ob-whatsapp" className="label">رقم الواتساب</label>
-                      <input
-                        id="ob-whatsapp"
-                        type="tel"
-                        dir="ltr"
-                        autoComplete="tel"
-                        className="input text-left"
-                        placeholder="01012345678"
-                        value={whatsapp}
-                        onChange={(e) => setWhatsapp(e.target.value)}
-                      />
-                    </div>
-                  </>
-                ) : null}
-                <div>
-                  <label htmlFor="ob-age" className="label">عمرك</label>
+                <div className="field">
+                  <label htmlFor="ob-country">الدولة</label>
+                  <select
+                    id="ob-country"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                  >
+                    {COUNTRIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="frow">
+                <div className="field">
+                  <label htmlFor="ob-age">عمرك</label>
                   <input
                     id="ob-age"
                     type="number"
@@ -308,277 +410,292 @@ export default function StudentOnboardingPage() {
                     min={5}
                     max={80}
                     dir="ltr"
-                    className="input text-center font-bold"
+                    style={{ textAlign: "center", fontWeight: 700 }}
                     placeholder="16"
                     value={age}
                     onChange={(e) => setAge(e.target.value)}
                   />
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="ob-stage" className="label">المرحلة</label>
-                    <select
-                      id="ob-stage"
-                      className="input"
-                      value={stageId}
-                      onChange={(e) => {
-                        setStageId(e.target.value);
-                        setGradeId("");
-                        setTrackId("");
-                      }}
-                      disabled={!systemId}
-                    >
-                      <option value="">اختر</option>
-                      {stages.map((s) => (
-                        <option key={s.id} value={s.id}>{s.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="ob-grade" className="label">الصف</label>
-                    <select
-                      id="ob-grade"
-                      className="input"
-                      value={gradeId}
-                      onChange={(e) => {
-                        setGradeId(e.target.value);
-                        setTrackId("");
-                      }}
-                      disabled={!stageId}
-                    >
-                      <option value="">اختر</option>
-                      {grades.map((g) => (
-                        <option key={g.id} value={g.id}>{g.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {step === 1 ? (
-              <div className="space-y-4">
-                <div>
-                  <h2 className="text-2xl font-bold text-ink">النظام والفصل</h2>
-                  <p className="mt-1 text-sm leading-7 text-ink-muted">
-                    {selectedGrade
-                      ? `${systemName} · ${stageName} · ${selectedGrade.name}`
-                      : "كمّل بيانات مسارك الدراسي."}
-                  </p>
-                </div>
-                <div>
-                  <label htmlFor="ob-system" className="label">النظام التعليمي</label>
+                <div className="field">
+                  <label htmlFor="ob-language">لغة الدراسة</label>
                   <select
-                    id="ob-system"
-                    className="input"
-                    value={systemId}
-                    onChange={(e) => {
-                      if (e.target.value === systemId) return;
-                      setSystemId(e.target.value);
-                      setStageId("");
-                      setGradeId("");
-                      setTrackId("");
-                    }}
+                    id="ob-language"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
                   >
-                    <option value="">اختر</option>
-                    {egyptSystems.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
+                    {LANGUAGES.map((l) => (
+                      <option key={l.code} value={l.code}>
+                        {l.label}
+                      </option>
                     ))}
                   </select>
-                  <p className="field-hint">لو غيّرت النظام، اختار مرحلتك وصفك على النظام الجديد تحت.</p>
-                </div>
-                {!gradeId ? (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="ob-stage-2" className="label">المرحلة</label>
-                      <select
-                        id="ob-stage-2"
-                        className="input"
-                        value={stageId}
-                        onChange={(e) => {
-                          setStageId(e.target.value);
-                          setGradeId("");
-                          setTrackId("");
-                        }}
-                        disabled={!systemId}
-                      >
-                        <option value="">اختر</option>
-                        {stages.map((s) => (
-                          <option key={s.id} value={s.id}>{s.name}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="ob-grade-2" className="label">الصف</label>
-                      <select
-                        id="ob-grade-2"
-                        className="input"
-                        value={gradeId}
-                        onChange={(e) => {
-                          setGradeId(e.target.value);
-                          setTrackId("");
-                        }}
-                        disabled={!stageId}
-                      >
-                        <option value="">اختر</option>
-                        {grades.map((g) => (
-                          <option key={g.id} value={g.id}>{g.name}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                ) : null}
-                {gradeHasTracks ? (
-                  <div>
-                    <label htmlFor="ob-track" className="label">الشعبة</label>
-                    <select
-                      id="ob-track"
-                      className="input"
-                      value={trackId}
-                      onChange={(e) => setTrackId(e.target.value)}
-                    >
-                      <option value="">اختر شعبتك</option>
-                      {tracks.map((t) => (
-                        <option key={t.id} value={t.id}>{t.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                ) : (
-                  <p className="alert-info">صفك مالوش شعب، فكل مواد الصف هتفتح لك على طول.</p>
-                )}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="ob-term" className="label">الترم الحالي</label>
-                    <select
-                      id="ob-term"
-                      className="input"
-                      value={term}
-                      onChange={(e) => setTerm(e.target.value)}
-                    >
-                      {TERMS.map((t) => (
-                        <option key={t.code} value={t.code}>{t.label}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="ob-language" className="label">لغة الدراسة</label>
-                    <select
-                      id="ob-language"
-                      className="input"
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
-                    >
-                      {LANGUAGES.map((l) => (
-                        <option key={l.code} value={l.code}>{l.label}</option>
-                      ))}
-                    </select>
-                  </div>
                 </div>
               </div>
-            ) : null}
+            </>
+          ) : null}
 
-            {step === 2 ? (
-              <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-                <div>
-                  <h2 className="text-2xl font-bold text-ink">الجاهزية — راجع بياناتك وابدأ</h2>
-                  <p className="mt-1 text-sm leading-7 text-ink-muted">
-                    كل مواد صفك هتفتح تلقائيًا جوه المنصة بعد التأكيد.
-                  </p>
-                </div>
-                <dl className="card divide-y divide-line">
-                  {[
-                    ["العمر", age],
-                    ["النظام", systemName],
-                    ["المرحلة", stageName],
-                    ["الصف", selectedGrade?.name ?? ""],
-                    ...(gradeHasTracks ? [["الشعبة", trackName]] : []),
-                    ["الترم", termLabel],
-                    ...(profileState?.email ? [["البريد المسجل", profileState.email]] : []),
-                  ].map(([label, value]) => (
-                    <div key={label} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                      <dt className="text-sm font-semibold text-ink-muted">{label}</dt>
-                      <dd className="text-sm font-extrabold text-ink">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
+          {error ? (
+            <p role="alert" className="warn-strip">
+              {error}
+            </p>
+          ) : null}
+          <div className="ob-nav">
+            <button type="button" className="btn" onClick={next}>
+              التالي ←
+            </button>
+          </div>
+        </>
+      ) : step === 1 ? (
+        <>
+          <h1>
+            النظام والفصل <DemoIcon name="map" />
+          </h1>
+          <p className="sub">عشان نعرض لك منهجك بالظبط، من غير أي خلط بين المناهج.</p>
+          <p className="warn-strip profile-warn" role="alert">
+            <DemoIcon name="lock" /> <b>راجع كويس قبل ما تكمّل:</b> النظام والشعبة
+            والسنة والترم بيحددوا منهجك وموادك، وبعد التأكيد النهائي{" "}
+            <b>مش هتقدر تغيّرهم من حساب الطالب</b>.
+          </p>
+          <span className="lbl">نظام الدراسة</span>
+          <div className="choice-grid c2">
+            <button
+              type="button"
+              className={`choice${systemKind === "general" ? " on" : ""}`}
+              aria-pressed={systemKind === "general"}
+              onClick={() => {
+                setSystemKind("general");
+                setTrackId("");
+              }}
+            >
+              <span className="ic">
+                <DemoIcon name="landmark" />
+              </span>
+              <b>ثانوية عامة</b>
+              <span>النظام العام</span>
+            </button>
+            <button
+              type="button"
+              className={`choice${systemKind === "bacc" ? " on" : ""}`}
+              aria-pressed={systemKind === "bacc"}
+              disabled={!baccSystem}
+              title={!baccSystem ? "نظام البكالوريا لسه بيجهز على المنصة" : undefined}
+              onClick={() => {
+                setSystemKind("bacc");
+                setTrackId("");
+              }}
+            >
+              <span className="ic">
+                <DemoIcon name="grad" />
+              </span>
+              <b>بكالوريا مصرية</b>
+              <span>{baccSystem ? "النظام الجديد" : "النظام الجديد — بيجهز قريبًا"}</span>
+            </button>
+          </div>
 
-                <div className="alert-warning items-start">
-                  <TriangleAlert size={20} aria-hidden="true" className="mt-0.5 shrink-0" />
-                  <p className="text-sm font-bold leading-7">
-                    تنبيه مهم: ادخل بيانات صفك صحيحة. بعد ما تضغط «ابدأ التعلم» مش هتقدر
-                    تغيّر الصف أو النظام أو الشعبة أو الترم من حسابك، وموادك واختباراتك
-                    هتتبني على البيانات دي. لو اكتشفت غلطة بعدين، هتحتاج تتواصل مع دعم
-                    نظملي.
-                  </p>
-                </div>
+          {gradeHasTracks ? (
+            <>
+              <span className="lbl">الشعبة / المسار</span>
+              <div className="chips">
+                {tracks.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`chip${trackId === t.id ? " on" : ""}`}
+                    aria-pressed={trackId === t.id}
+                    onClick={() => setTrackId(t.id)}
+                  >
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="warn-strip" style={{ background: "var(--teal-soft)", borderColor: "#8fd8c8", color: "var(--teal-d)" }}>
+              صفك مالوش شعب، فكل مواد الصف هتفتح لك على طول.
+            </p>
+          )}
 
-                <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-control border border-line bg-surface-muted px-4 py-3">
-                  <input
-                    type="checkbox"
-                    checked={acknowledged}
-                    onChange={(e) => setAcknowledged(e.target.checked)}
-                    className="mt-1 h-5 w-5 shrink-0"
-                  />
-                  <span className="text-sm font-bold leading-7 text-ink">
-                    أقرّ إن بيانات الصف والنظام والشعبة والترم اللي فوق صحيحة، وفاهم إنها
-                    مش هتتغيّر من حسابي بعد التأكيد.
-                  </span>
-                </label>
-
-                {error ? (
-                  <p role="alert" className="alert-error">
-                    <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                    <span>{error}</span>
-                  </p>
-                ) : null}
-
-                <button
-                  type="submit"
-                  className="btn-primary min-h-12 w-full text-base"
-                  disabled={submitting || !acknowledged}
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                      بيجهّز موادك…
-                    </>
-                  ) : (
-                    "ابدأ التعلم"
-                  )}
-                </button>
-              </form>
-            ) : null}
-
-            {step < 2 && error ? (
-              <p role="alert" className="alert-error mt-4">
-                <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                <span>{error}</span>
-              </p>
-            ) : null}
-
-            <div className="mt-6 flex items-center justify-between">
+          <span className="lbl">السنة الدراسية والترم</span>
+          <div className="chips" style={{ alignItems: "center" }}>
+            {[
+              { code: "term1", label: "الترم الأول" },
+              { code: "term2", label: "الترم الثاني" },
+              { code: "full_year", label: "العام كاملًا" },
+            ].map((t) => (
               <button
+                key={t.code}
                 type="button"
-                onClick={() => {
-                  setError(null);
-                  setStep((s) => Math.max(s - 1, 0));
-                }}
-                disabled={step === 0 || submitting}
-                className="btn-secondary px-4 disabled:invisible"
+                className={`chip teal${term === t.code ? " on" : ""}`}
+                aria-pressed={term === t.code}
+                onClick={() => setTerm(t.code)}
               >
-                <ArrowRight size={16} aria-hidden="true" />
-                السابق
+                {t.label}
               </button>
-              {step < 2 ? (
-                <button type="button" onClick={next} className="btn-primary px-6">
-                  التالي
-                  <ArrowLeft size={16} aria-hidden="true" />
-                </button>
-              ) : null}
+            ))}
+          </div>
+
+          {error ? (
+            <p role="alert" className="warn-strip">
+              {error}
+            </p>
+          ) : null}
+          <div className="ob-nav">
+            <button
+              type="button"
+              className="back-btn"
+              onClick={() => {
+                setError(null);
+                setStep(0);
+              }}
+            >
+              → رجوع
+            </button>
+            <button type="button" className="btn" onClick={next}>
+              التالي ←
+            </button>
+          </div>
+        </>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate>
+          <div className="success-ic">
+            <DemoIcon name="check" />
+          </div>
+          <h1 style={{ textAlign: "center" }}>كل شيء جاهز يا {firstName}</h1>
+          <p className="sub">
+            راجع بياناتك، واضغط ابدأ — المنصة هتفتح على طول.
+          </p>
+          <div className="summary">
+            <div className="row">
+              <span className="muted">الاسم</span>
+              <b>{fullName.trim() || "—"}</b>
             </div>
-          </>
-        )}
-      </div>
+            <div className="row">
+              <span className="muted">نوع الحساب</span>
+              <b>طالب</b>
+            </div>
+            <div className="row">
+              <span className="muted">الصف</span>
+              <b>{gradeTitle}</b>
+            </div>
+            <div className="row">
+              <span className="muted">النظام والشعبة</span>
+              <b>
+                {systemKind === "general" ? "ثانوية عامة" : "بكالوريا مصرية"}
+                {selectedTrack ? ` — ${selectedTrack.name}` : ""}
+              </b>
+            </div>
+            <div className="row">
+              <span className="muted">الترم</span>
+              <b>
+                {term === "term1"
+                  ? "الترم الأول"
+                  : term === "term2"
+                    ? "الترم الثاني"
+                    : "العام كاملًا"}
+              </b>
+            </div>
+            {profileState?.email ? (
+              <div className="row">
+                <span className="muted">البريد المسجل</span>
+                <b dir="ltr">{profileState.email}</b>
+              </div>
+            ) : null}
+            <div className="row">
+              <span className="muted">التحقق وكلمة السر</span>
+              <b>بريد موثق ✓ • كلمة سر معيّنة ✓</b>
+            </div>
+          </div>
+
+          {openSubjects.length ? (
+            <>
+              <span className="lbl">موادك — كلها مفتوحة تلقائيًا ✓</span>
+              <div className="open-subjects">
+                {openSubjects.map((s) => (
+                  <span key={s}>
+                    {subjectDef(s).ic} {s}
+                  </span>
+                ))}
+              </div>
+            </>
+          ) : null}
+          <p className="small muted" style={{ marginTop: ".8rem" }}>
+            مش محتاج تختار مواد؛ كل مواد صفك ونظامك وشعبتك وترمك جاهزة جوه.
+          </p>
+          {systemKind === "bacc" ? (
+            <p className="warn-strip">
+              تنبيه: مواد البكالوريا المعروضة مسودة تجريبية لحين التأكيد الرسمي، ومش
+              مخلوطة بمواد الثانوية العامة.
+            </p>
+          ) : null}
+
+          <div className="profile-lock-warn" role="alert">
+            <b>
+              <DemoIcon name="lock" /> قبل ما تضغط «ابدأ التعلم» — راجع بياناتك للمرة
+              الأخيرة
+            </b>
+            <p>
+              الصف والنظام والشعبة والسنة والترم اللي فوق هم اللي هيحددوا موادك
+              ومنهجك. لو أي معلومة غلط ارجع وصححها دلوقتي، لأن{" "}
+              <b>بعد التأكيد ممنوع تغييرها من حساب الطالب</b>.
+            </p>
+            <button
+              type="button"
+              className={`profile-ack${acknowledged ? " on" : ""}`}
+              aria-pressed={acknowledged}
+              onClick={() => setAcknowledged((v) => !v)}
+            >
+              <span className="ack-box">
+                {acknowledged ? <DemoIcon name="check" /> : null}
+              </span>
+              <span>
+                أقرّ إن معلومات صفي ونظامي وشعبتي وسنتي وترمي صحيحة، وفاهم إني مش هقدر
+                أغيّرها بعد التأكيد.
+              </span>
+            </button>
+          </div>
+
+          {error ? (
+            <p role="alert" className="warn-strip">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="ob-nav">
+            <button
+              type="button"
+              className="back-btn"
+              onClick={() => {
+                setError(null);
+                setStep(1);
+              }}
+            >
+              → رجوع
+            </button>
+            <button
+              type="submit"
+              className="btn teal"
+              style={{ fontSize: "1.12rem" }}
+              disabled={submitting || !acknowledged}
+              aria-disabled={submitting || !acknowledged}
+              title={!acknowledged ? "أكّد إقرار صحة معلومات الصف الأول" : undefined}
+            >
+              {submitting ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  بيجهّز موادك…
+                </>
+              ) : (
+                "ابدأ التعلم"
+              )}
+            </button>
+          </div>
+          {!acknowledged ? (
+            <p className="small muted" style={{ textAlign: "center", marginTop: ".7rem" }}>
+              زر «ابدأ التعلم» هيتفعّل بعد ما تأكد الإقرار اللي فوق.
+            </p>
+          ) : null}
+        </form>
+      )}
     </AuthShell>
   );
 }

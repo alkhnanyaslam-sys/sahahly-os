@@ -39,8 +39,8 @@ export default async function TeacherGrowthPage() {
       <PageHeader
         icon={TrendingUp}
         tone="teal"
-        title="النمو"
-        subtitle="برومّوك اللي تملكه وتشاركه: كود ورابط وQR لطلابك بخصم 20%، وعمولتك 25% على كل اشتراك مدفوع فعليًا ييجي منك."
+        title="الاشتراك والنمو"
+        subtitle="خطتك، رابط الإحالة، وعمولاتك."
       />
       {code ? (
         <TeacherGrowthClient

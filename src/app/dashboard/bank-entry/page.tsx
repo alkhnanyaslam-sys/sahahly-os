@@ -22,7 +22,7 @@ export default async function BankEntryPage() {
         icon={PenLine}
         tone="violet"
         title="إدخال أسئلة يدوي"
-        subtitle="اكتب سؤالك بإجابته ومصدرها وهيتحفظ في البنك، وبعدها اعمل منه ورقة أسئلة. وتحت نموذج الإدخال تقدر تتصفح أسئلة البنك بإجاباتها ومصدرها وتضيّق بالدرس ونوع السؤال."
+        subtitle="ضيف سؤالك بنفسك — هيظهر في البنك وورقة الأسئلة فورًا."
         actions={
           <Link href="/dashboard/bank-paper" className="btn-primary px-4">
             <FileText size={16} aria-hidden="true" />

@@ -101,7 +101,7 @@ export default async function GroupsPage() {
         icon={UsersRound}
         tone="blue"
         title="المجموعات"
-        subtitle="مجموعاتك بمواعيدها وعدد طلابها، وكل مجموعة لها رابط وQR وكود انضمام — ومحدش بيدخل من غير موافقتك."
+        subtitle="نظّم طلابك في مجموعات حسب الصف والمادة — كل مجموعة برابط وQR انضمام، ومحدش بيدخل من غير موافقتك."
         actions={
           <Link href="/dashboard/join-requests" className="btn-primary px-4">
             <UserPlus size={16} aria-hidden="true" />

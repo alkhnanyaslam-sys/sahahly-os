@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import {
-  ArrowLeft,
   Bell,
   BookMarked,
   BookOpenCheck,
@@ -31,8 +30,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import StudentBack from "@/components/student/StudentBack";
-import StudentSignOut from "@/components/student/StudentSignOut";
-import { ToneTile, type Tone } from "@/components/student/StudentUI";
+import type { Tone } from "@/components/student/StudentUI";
+import DemoIcon, { type DemoIconName } from "@/components/student/DemoIcon";
 
 /**
  * أقسام الطالب الـ22 المعتمدة بترتيبها المعتمد، كل قسم بأيقونة خطية
@@ -45,33 +44,35 @@ export interface StudentSection {
   label: string;
   hint: string;
   icon: LucideIcon;
+  /** أيقونة الديمو الحرفية من STUDENT_NAV. */
+  demoIcon: DemoIconName;
   tone: Tone;
   group: "رحلتك" | "التدريب" | "حسابك";
 }
 
 export const STUDENT_SECTIONS: readonly StudentSection[] = [
-  { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك", icon: Sun, tone: "teal", group: "رحلتك" },
-  { href: "/student/lessons", label: "دروسي", hint: "مواعيد دروسك", icon: NotebookPen, tone: "blue", group: "رحلتك" },
-  { href: "/student/material", label: "موادي", hint: "موادك وملفاتك", icon: FolderOpen, tone: "violet", group: "رحلتك" },
-  { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال", icon: LibraryBig, tone: "teal", group: "التدريب" },
-  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق", icon: Sparkles, tone: "blue", group: "التدريب" },
-  { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك", icon: Timer, tone: "violet", group: "التدريب" },
-  { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", hint: "إجابة مكتوبة", icon: Landmark, tone: "blue", group: "التدريب" },
-  { href: "/student/ministry-library", label: "مكتبة الوزارة", hint: "الكتب الرسمية", icon: BookMarked, tone: "teal", group: "التدريب" },
-  { href: "/student/mistakes", label: "أخطائي", hint: "راجع غلطاتك", icon: TriangleAlert, tone: "violet", group: "رحلتك" },
-  { href: "/student/results", label: "سجل النتائج", hint: "نتائجك اللي فاتت", icon: History, tone: "blue", group: "رحلتك" },
-  { href: "/student/summaries", label: "ملخصاتي", hint: "ملخصاتك المحفوظة", icon: BookOpenCheck, tone: "teal", group: "رحلتك" },
-  { href: "/student/homework", label: "واجبات المدرس", hint: "تكليفات مدرسك", icon: ClipboardCheck, tone: "violet", group: "رحلتك" },
-  { href: "/student/join-teacher", label: "الانضمام لمدرس", hint: "برابط أو كود الدعوة", icon: UserPlus, tone: "blue", group: "حسابك" },
-  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة", icon: MessagesSquare, tone: "violet", group: "التدريب" },
-  { href: "/student/study-plan", label: "خطط المذاكرة", hint: "لحد الامتحان", icon: Route, tone: "teal", group: "رحلتك" },
-  { href: "/student/review-week", label: "جدول المراجعة", hint: "أسبوعك مقسّم", icon: CalendarRange, tone: "blue", group: "رحلتك" },
-  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان", icon: TentTree, tone: "violet", group: "رحلتك" },
-  { href: "/student/notifications", label: "الإشعارات", hint: "آخر التنبيهات", icon: Bell, tone: "blue", group: "حسابك" },
-  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر", icon: CreditCard, tone: "teal", group: "حسابك" },
-  { href: "/student/billing", label: "اشتراكي والتفعيل", hint: "الباقة والتفعيل", icon: ClipboardList, tone: "violet", group: "حسابك" },
-  { href: "/student/profile", label: "ملفي الدراسي", hint: "بياناتك وصفك", icon: UserRound, tone: "blue", group: "حسابك" },
-  { href: "/student/settings", label: "الإعدادات", hint: "المظهر والإتاحة والحساب", icon: Settings, tone: "teal", group: "حسابك" },
+  { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك", icon: Sun, demoIcon: "home", tone: "teal", group: "رحلتك" },
+  { href: "/student/lessons", label: "دروسي", hint: "مواعيد دروسك", icon: NotebookPen, demoIcon: "play", tone: "blue", group: "رحلتك" },
+  { href: "/student/material", label: "موادي", hint: "موادك وملفاتك", icon: FolderOpen, demoIcon: "book", tone: "violet", group: "رحلتك" },
+  { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال", icon: LibraryBig, demoIcon: "database", tone: "teal", group: "التدريب" },
+  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق", icon: Sparkles, demoIcon: "bolt", tone: "blue", group: "التدريب" },
+  { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك", icon: Timer, demoIcon: "clipboard", tone: "violet", group: "التدريب" },
+  { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", hint: "إجابة مكتوبة", icon: Landmark, demoIcon: "grad", tone: "blue", group: "التدريب" },
+  { href: "/student/ministry-library", label: "مكتبة الوزارة", hint: "الكتب الرسمية", icon: BookMarked, demoIcon: "landmark", tone: "teal", group: "التدريب" },
+  { href: "/student/mistakes", label: "أخطائي", hint: "راجع غلطاتك", icon: TriangleAlert, demoIcon: "target", tone: "violet", group: "رحلتك" },
+  { href: "/student/results", label: "سجل النتائج", hint: "نتائجك اللي فاتت", icon: History, demoIcon: "bars", tone: "blue", group: "رحلتك" },
+  { href: "/student/summaries", label: "ملخصاتي", hint: "ملخصاتك المحفوظة", icon: BookOpenCheck, demoIcon: "doc", tone: "teal", group: "رحلتك" },
+  { href: "/student/homework", label: "واجبات المدرس", hint: "تكليفات مدرسك", icon: ClipboardCheck, demoIcon: "pen", tone: "violet", group: "رحلتك" },
+  { href: "/student/join-teacher", label: "الانضمام لمدرس", hint: "برابط أو كود الدعوة", icon: UserPlus, demoIcon: "users", tone: "blue", group: "حسابك" },
+  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة", icon: MessagesSquare, demoIcon: "spark", tone: "violet", group: "التدريب" },
+  { href: "/student/study-plan", label: "خطط المذاكرة", hint: "لحد الامتحان", icon: Route, demoIcon: "calendar", tone: "teal", group: "رحلتك" },
+  { href: "/student/review-week", label: "جدول المراجعة", hint: "أسبوعك مقسّم", icon: CalendarRange, demoIcon: "clock", tone: "blue", group: "رحلتك" },
+  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان", icon: TentTree, demoIcon: "flag", tone: "violet", group: "رحلتك" },
+  { href: "/student/notifications", label: "الإشعارات", hint: "آخر التنبيهات", icon: Bell, demoIcon: "bell", tone: "blue", group: "حسابك" },
+  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر", icon: CreditCard, demoIcon: "wallet", tone: "teal", group: "حسابك" },
+  { href: "/student/billing", label: "اشتراكي والتفعيل", hint: "الباقة والتفعيل", icon: ClipboardList, demoIcon: "crown", tone: "violet", group: "حسابك" },
+  { href: "/student/profile", label: "ملفي الدراسي", hint: "بياناتك وصفك", icon: UserRound, demoIcon: "grad", tone: "blue", group: "حسابك" },
+  { href: "/student/settings", label: "الإعدادات", hint: "المظهر والإتاحة والحساب", icon: Settings, demoIcon: "gear", tone: "teal", group: "حسابك" },
 ] as const;
 
 export const SECTION_GROUPS = ["رحلتك", "التدريب", "حسابك"] as const;
@@ -113,64 +114,78 @@ export default function StudentSections({
   }, [pathname]);
 
   if (variant === "bar") {
-    // شريط الصفحة: رجوع + اسم القسم الحالي بأيقونته + خروج.
-    const current = STUDENT_SECTIONS.find((section) => isSectionActive(pathname, section.href));
+    // head() الديمو: «رجوع للرئيسية» في كل قسم ما عدا النهاردة وبنك الأسئلة.
+    if (pathname === "/student/today" || pathname === "/student/bank") return null;
     return (
-      <nav aria-label="القسم" className={className}>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-3">
-            <StudentBack />
-            {current ? (
-              <div className="flex min-w-0 items-center gap-2.5">
-                <ToneTile icon={current.icon} tone={current.tone} size="sm" />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-extrabold leading-5 text-ink">{current.label}</p>
-                  <p className="truncate text-caption leading-5 text-ink-muted">{current.hint}</p>
-                </div>
-              </div>
-            ) : null}
-          </div>
-          <StudentSignOut />
-        </div>
-      </nav>
+      <div className={cn("back-bar", className)}>
+        <StudentBack />
+      </div>
     );
   }
 
+  // شبكة الأقسام بشكل qa الديمو (إجراءات سريعة) بأيقونات الديمو الحرفية.
   return (
     <nav aria-label="أقسامك" className={className}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-extrabold text-ink">أقسامك</h2>
-        <p className="text-caption text-ink-muted">كل قسم صفحة لوحده، والرجوع خطوة لورا دايمًا.</p>
+      <div className="sec-title">
+        <div>
+          <h2>أقسامك</h2>
+          <p className="small muted">كل قسم صفحة لوحده، والرجوع خطوة لورا دايمًا.</p>
+        </div>
       </div>
-      <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+      <div className="qa">
         {STUDENT_SECTIONS.map((section) => {
           const active = isSectionActive(pathname, section.href);
           return (
-            <li key={section.href}>
-              <Link
-                href={section.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "card card-hover group flex h-full min-h-[5.5rem] items-start gap-3 px-3.5 py-3.5",
-                  active && "border-line-strong"
-                )}
-                style={active ? { backgroundColor: "var(--primary-soft)" } : undefined}
+            <Link
+              key={section.href}
+              href={section.href}
+              aria-current={active ? "page" : undefined}
+              style={{
+                background: "var(--d-surface)",
+                border: `1px solid ${active ? "var(--d-blue)" : "var(--d-line)"}`,
+                borderRadius: 16,
+                padding: "1rem .7rem",
+                fontWeight: 700,
+                fontSize: ".92rem",
+                boxShadow: "var(--d-shadow)",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: ".45rem",
+                textAlign: "center",
+                color: "var(--d-ink)",
+              }}
+            >
+              <span
+                className="qic"
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: 14,
+                  display: "grid",
+                  placeItems: "center",
+                  background:
+                    section.tone === "teal"
+                      ? "var(--d-teal-soft)"
+                      : section.tone === "violet"
+                        ? "var(--d-violet-soft)"
+                        : "var(--d-blue-soft)",
+                  color:
+                    section.tone === "teal"
+                      ? "var(--d-teal-d)"
+                      : section.tone === "violet"
+                        ? "var(--d-violet-d)"
+                        : "var(--d-blue)",
+                }}
               >
-                <ToneTile icon={section.icon} tone={section.tone} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-extrabold leading-6 text-ink">{section.label}</span>
-                  <span className="block text-caption leading-5 text-ink-muted">{section.hint}</span>
-                </span>
-                <ArrowLeft
-                  size={15}
-                  aria-hidden="true"
-                  className="mt-1 shrink-0 text-ink-muted transition-transform group-hover:-translate-x-0.5"
-                />
-              </Link>
-            </li>
+                <DemoIcon name={section.demoIcon} />
+              </span>
+              {section.label}
+              <span className="small muted" style={{ fontWeight: 600 }}>{section.hint}</span>
+            </Link>
           );
         })}
-      </ul>
+      </div>
     </nav>
   );
 }

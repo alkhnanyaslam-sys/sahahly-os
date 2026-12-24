@@ -106,7 +106,7 @@ export default async function OwnerQuestionsPage({
     <div className="space-y-5">
       <PageHead
         title="بنك الأسئلة"
-        description="بحث وفلترة وإجراءات جماعية على البنك كله بترقيم خادمي. الحجز يخرج السؤال من الخدمة بلا حذف، وإلغاء الحجز للمكتمل من مصدر موثّق فقط."
+        description="إظهار وحجز الأسئلة ومراجعة الشرح والصور — المحجوب لا يصل للطالب."
       >
         <Link href="/owner/questions/new" className="btn btn-primary">
           <Plus size={16} /> سؤال جديد

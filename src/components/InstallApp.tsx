@@ -19,19 +19,21 @@ const STEPS = [
     label: "أندرويد",
     icon: Smartphone,
     steps: [
-      "افتح نظملي في متصفح Chrome.",
-      "دوس على ⋮ فوق، واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
-      "أكّد التثبيت، وهتلاقي أيقونة نظملي على شاشتك.",
+      "افتح نظملي في متصفح كروم على موبايلك.",
+      "اضغط قائمة النقاط الثلاث ⋮ فوق الشاشة.",
+      "اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
+      "أكّد «تثبيت» وهتلاقي أيقونة نظملي على شاشتك الرئيسية.",
     ],
   },
   {
     id: "iphone",
-    label: "آيفون",
+    label: "آيفون / آيباد",
     icon: Share,
     steps: [
-      "افتح نظملي في متصفح Safari.",
-      "دوس زر المشاركة، واختار «إضافة إلى الشاشة الرئيسية».",
-      "دوس «إضافة»، وهتلاقي أيقونة نظملي على شاشتك.",
+      "افتح نظملي في متصفح سفاري على آيفون أو آيباد.",
+      "اضغط زر المشاركة أسفل الشاشة.",
+      "اختر «إضافة إلى الشاشة الرئيسية».",
+      "اضغط «إضافة» وهتظهر أيقونة نظملي زي أي تطبيق.",
     ],
   },
   {
@@ -39,17 +41,31 @@ const STEPS = [
     label: "كمبيوتر",
     icon: Laptop,
     steps: [
-      "افتح نظملي في Chrome أو Edge.",
-      "دوس أيقونة التثبيت في شريط العنوان، أو ⋮ ثم «تثبيت نظملي».",
-      "أكّد، وهيفتح نظملي في نافذة لوحده زي أي برنامج.",
+      "افتح نظملي في كروم أو إيدج على الكمبيوتر.",
+      "اضغط أيقونة التثبيت في شريط العنوان، أو قائمة المتصفح.",
+      "اختر «تثبيت نظملي».",
+      "هتفتح في نافذة مستقلة وتتثبت على جهازك.",
     ],
   },
 ] as const;
 
-export default function InstallApp({ variant = "card" }: { variant?: "card" | "strip" }) {
+export default function InstallApp({
+  variant = "card",
+  label = "تثبيت كتطبيق",
+  className = "",
+  listenShortcut = false,
+}: {
+  variant?: "card" | "strip" | "ghost";
+  /** يستقبل اختصار Alt+I من اللاندنج (نسخة واحدة بس). */
+  listenShortcut?: boolean;
+  /** نص زر الديمو (ghost): «تثبيت كتطبيق» أو «ثبّت نظملي على الشاشة الرئيسية». */
+  label?: string;
+  className?: string;
+}) {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [showSteps, setShowSteps] = useState(variant === "card");
+  const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<(typeof STEPS)[number]["id"]>("android");
   const [message, setMessage] = useState<string | null>(null);
 
@@ -75,6 +91,13 @@ export default function InstallApp({ variant = "card" }: { variant?: "card" | "s
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
+
+  useEffect(() => {
+    if (!listenShortcut) return;
+    const onOpen = () => setOpen(true);
+    window.addEventListener("nazemly:open-install", onOpen);
+    return () => window.removeEventListener("nazemly:open-install", onOpen);
+  }, [listenShortcut]);
 
   async function install() {
     if (!deferred) {
@@ -155,6 +178,112 @@ export default function InstallApp({ variant = "card" }: { variant?: "card" | "s
       ) : null}
     </>
   );
+
+
+  if (variant === "ghost") {
+    // زر الديمو الشبحي + نافذة yInstallModal بنصوصها وخطواتها حرفيًا،
+    // وزر تثبيت تلقائي حقيقي لما المتصفح يوفر beforeinstallprompt.
+    return (
+      <>
+        <button
+          type="button"
+          className={`nz-ghost-btn ${className}`}
+          onClick={() => {
+            if (deferred && !installed) void install();
+            else setOpen(true);
+          }}
+        >
+          <Download size={17} aria-hidden="true" /> {label}
+        </button>
+        {open ? (
+          <div
+            className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-black/50 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="ثبّت نظملي على الشاشة الرئيسية"
+            onClick={() => setOpen(false)}
+          >
+            <div
+              className="w-full max-w-[760px] rounded-[20px] bg-surface p-6 text-ink shadow-raised"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <h3 className="flex items-center gap-2 text-lg font-extrabold">
+                <Download size={20} aria-hidden="true" /> ثبّت نظملي على الشاشة الرئيسية
+              </h3>
+              <p className="mt-2 leading-[1.85] text-ink-muted">
+                افتح نظملي بضغطة واحدة زي أي تطبيق، وجلستك المحفوظة هتدخّلك مباشرة للوحتك.
+              </p>
+              {installed ? (
+                <p className="mt-4 rounded-[13px] border border-emerald-300 bg-emerald-50 px-4 py-3 font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                  <CheckCircle2 size={16} aria-hidden="true" className="inline" />{" "}
+                  <b>نظملي مثبّتة بالفعل</b> على الجهاز ده أو شغالة كتطبيق مستقل.
+                </p>
+              ) : null}
+              {deferred && !installed ? (
+                <button
+                  type="button"
+                  className="nz-btn nz-teal nz-block"
+                  style={{ marginTop: "1rem" }}
+                  onClick={() => void install()}
+                >
+                  <Download size={17} aria-hidden="true" /> ثبّت دلوقتي من المتصفح
+                </button>
+              ) : null}
+              {message ? (
+                <p role="status" className="mt-3 text-sm font-semibold">
+                  {message}
+                </p>
+              ) : null}
+              <div className="nz-install-grid">
+                <div className="nz-phone" aria-hidden="true">
+                  <div className="nz-notch" />
+                  <div className="nz-app-ic">ن</div>
+                  <small>نظملي</small>
+                  <p className="mt-2 text-xs text-ink-muted">
+                    أيقونة على
+                    <br />
+                    الشاشة الرئيسية
+                  </p>
+                </div>
+                <div>
+                  <div className="nz-seg" role="tablist" aria-label="نوع الجهاز">
+                    {STEPS.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === item.id}
+                        className={tab === item.id ? "nz-on" : undefined}
+                        onClick={() => setTab(item.id)}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                  <ol className="nz-steps-num">
+                    {active.steps.map((step) => (
+                      <li key={step}>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </div>
+              <p className="mt-4 text-sm leading-[1.8] text-ink-muted">
+                بصراحة: ظهور زر التثبيت التلقائي بيعتمد على متصفحك. لو الزر ما ظهرش،
+                الخطوات اللي فوق هي الطريقة المضمونة على جهازك.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" className="nz-btn" onClick={() => setOpen(false)}>
+                  تمام، فهمت
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </>
+    );
+  }
 
   if (variant === "strip") {
     return <div className="card-dense">{body}</div>;

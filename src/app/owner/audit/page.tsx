@@ -57,11 +57,11 @@ export default async function OwnerAuditPage({ searchParams }: { searchParams: P
   if (!params.from && !params.to && params.period) exportParams.set("period", params.period);
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <SectionTabs active="/owner/audit" items={[{ href: "/owner/audit", label: "سجل النشاط" }, { href: "/owner/security", label: "الأمان" }]} />
       <PageHead
-        title="سجل النشاط"
-        description="كل إجراء إداري متسجل في admin_audit_log: مين عمل إيه وإمتى ونتيجته. سجل دخول المالك نفسه موجود في صفحة الأمان."
+        title="سجل النشاط والأمان"
+        description="كل إجراء في لوحة المالك بيتسجل هنا — مين عمل إيه وإمتى ونتيجته."
       >
         <Link className="btn btn-secondary" href="/owner/security">الأمان وسجل الدخول</Link>
         <ExportButton url={`/api/owner/audit?${exportParams.toString()}`} fallbackName="owner-audit.csv" />

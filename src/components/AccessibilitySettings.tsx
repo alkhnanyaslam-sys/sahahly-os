@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Accessibility, Contrast, PersonStanding, Type, X } from "lucide-react";
+import { Accessibility, Contrast, Eye, PersonStanding, Type, X } from "lucide-react";
 
 /**
  * إعدادات إتاحة محفوظة محليًا وتُطبق فعليًا على <html>:
@@ -15,9 +15,18 @@ type A11ySettings = {
   fontSize: "normal" | "large" | "xlarge";
   contrast: "normal" | "high";
   motion: "auto" | "reduce";
+  /** تفضيلا الديمو الإضافيان (yA11yModal): تركيز واضح + تسطير الروابط. */
+  focus?: boolean;
+  links?: boolean;
 };
 
-const DEFAULTS: A11ySettings = { fontSize: "normal", contrast: "normal", motion: "auto" };
+const DEFAULTS: A11ySettings = {
+  fontSize: "normal",
+  contrast: "normal",
+  motion: "auto",
+  focus: false,
+  links: false,
+};
 
 function apply(settings: A11ySettings) {
   const root = document.documentElement;
@@ -27,6 +36,10 @@ function apply(settings: A11ySettings) {
   else root.dataset.contrast = settings.contrast;
   if (settings.motion === "auto") delete root.dataset.motion;
   else root.dataset.motion = settings.motion;
+  if (settings.focus) root.dataset.focus = "clear";
+  else delete root.dataset.focus;
+  if (settings.links) root.dataset.links = "underline";
+  else delete root.dataset.links;
 }
 
 function read(): A11ySettings {
@@ -42,10 +55,16 @@ function read(): A11ySettings {
 export default function AccessibilitySettings({
   className = "",
   hideLabel = true,
+  variant = "default",
+  listenShortcut = false,
 }: {
   className?: string;
   hideLabel?: boolean;
+  listenShortcut?: boolean;
+  /** demo: زر «إمكانية الوصول» الشبحي + نافذة yA11yModal بنصوص الديمو. */
+  variant?: "default" | "demo";
 }) {
+  const [isDark, setIsDark] = useState(false);
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState<A11ySettings>(DEFAULTS);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -54,7 +73,15 @@ export default function AccessibilitySettings({
     const current = read();
     setSettings(current);
     apply(current);
+    setIsDark(document.documentElement.classList.contains("dark"));
   }, []);
+
+  useEffect(() => {
+    if (!listenShortcut) return;
+    const onOpen = () => setOpen(true);
+    window.addEventListener("nazemly:open-a11y", onOpen);
+    return () => window.removeEventListener("nazemly:open-a11y", onOpen);
+  }, [listenShortcut]);
 
   useEffect(() => {
     if (!open) return;
@@ -88,6 +115,164 @@ export default function AccessibilitySettings({
         ? "border-brand bg-brand-soft text-brand-deep dark:bg-navy-800 dark:text-blue-200"
         : "border-line bg-surface text-ink-soft hover:bg-surface-muted hover:text-ink"
     }`;
+
+
+  if (variant === "demo") {
+    const toggleDark = () => {
+      const next = !document.documentElement.classList.contains("dark");
+      document.documentElement.classList.toggle("dark", next);
+      document.cookie = `nazemly-theme=${next ? "dark" : "light"}; Path=/; Max-Age=31536000; SameSite=Lax`;
+      window.dispatchEvent(new Event("nazemly:theme-change"));
+      setIsDark(next);
+    };
+    const switchRow = (
+      label: string,
+      desc: string,
+      on: boolean,
+      onToggle: () => void
+    ) => (
+      <div className="nz-pref-row">
+        <div>
+          <b>{label}</b>
+          <span>{desc}</span>
+        </div>
+        <button
+          type="button"
+          className={`nz-switch${on ? " nz-on" : ""}`}
+          role="switch"
+          aria-checked={on}
+          aria-label={label}
+          onClick={onToggle}
+        />
+      </div>
+    );
+    return (
+      <>
+        <button
+          type="button"
+          className={`nz-ghost-btn ${className}`}
+          aria-label="إمكانية الوصول"
+          aria-haspopup="dialog"
+          onClick={() => {
+            setIsDark(document.documentElement.classList.contains("dark"));
+            setOpen(true);
+          }}
+        >
+          <Eye size={17} aria-hidden="true" /> إمكانية الوصول
+        </button>
+        {open ? (
+          <div
+            className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-black/50 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="إمكانية الوصول"
+            onClick={() => setOpen(false)}
+          >
+            <div
+              className="w-full max-w-[720px] rounded-[20px] bg-surface p-6 text-ink shadow-raised"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <h3 className="flex items-center gap-2 text-lg font-extrabold">
+                <Eye size={20} aria-hidden="true" /> إمكانية الوصول
+              </h3>
+              <p className="mt-2 leading-[1.85] text-ink-muted">
+                ظبط العرض على راحتك. التفضيلات بتتحفظ على نفس الجهاز والمتصفح،
+                وبتفضل شغالة لما ترجع.
+              </p>
+              <div className="mt-2">
+                <div className="nz-pref-row">
+                  <div>
+                    <b>حجم الخط</b>
+                    <span>كبّر النص في المنصة كلها.</span>
+                  </div>
+                  <div className="nz-seg" role="group" aria-label="حجم الخط">
+                    {(
+                      [
+                        ["normal", "عادي"],
+                        ["large", "كبير"],
+                        ["xlarge", "أكبر"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={settings.fontSize === value ? "nz-on" : undefined}
+                        aria-pressed={settings.fontSize === value}
+                        onClick={() => update({ ...settings, fontSize: value })}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {switchRow(
+                  "تباين عالٍ",
+                  "نص وحدود أوضح في الوضعين النهاري والليلي.",
+                  settings.contrast === "high",
+                  () =>
+                    update({
+                      ...settings,
+                      contrast: settings.contrast === "high" ? "normal" : "high",
+                    })
+                )}
+                {switchRow(
+                  "تقليل الحركة",
+                  "إيقاف الحركات والانتقالات غير الضرورية.",
+                  settings.motion === "reduce",
+                  () =>
+                    update({
+                      ...settings,
+                      motion: settings.motion === "reduce" ? "auto" : "reduce",
+                    })
+                )}
+                {switchRow(
+                  "تركيز واضح بلوحة المفاتيح",
+                  "إطار ذهبي كبير حوالين العنصر المحدد بـ Tab.",
+                  settings.focus === true,
+                  () => update({ ...settings, focus: !settings.focus })
+                )}
+                {switchRow(
+                  "تسطير الروابط",
+                  "إظهار خط تحت الروابط عشان تتميز عن النص.",
+                  settings.links === true,
+                  () => update({ ...settings, links: !settings.links })
+                )}
+                {switchRow(
+                  "الوضع الليلي",
+                  "مريح للمذاكرة بالليل، وبيتحفظ مع جلستك.",
+                  isDark,
+                  toggleDark
+                )}
+              </div>
+              <h3 className="mt-4 text-base font-extrabold">اختصارات أساسية</h3>
+              <div className="nz-shortcuts">
+                <div><kbd>Ctrl + K</kbd> بحث سريع</div>
+                <div><kbd>Alt + A</kbd> إمكانية الوصول</div>
+                <div><kbd>Alt + S</kbd> حالة الخدمة والدعم</div>
+                <div><kbd>Alt + V</kbd> شرح المنصة</div>
+                <div><kbd>Alt + I</kbd> تثبيت التطبيق</div>
+                <div><kbd>Esc</kbd> إغلاق النافذة</div>
+                <div><kbd>Tab</kbd> التنقل بين الأزرار</div>
+                <div><kbd>Space</kbd> تشغيل / إيقاف الشرح</div>
+              </div>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button type="button" className="nz-btn" onClick={() => setOpen(false)}>
+                  تمام، طبّق وكمّل
+                </button>
+                <button
+                  type="button"
+                  className="nz-ghost-btn"
+                  onClick={() => update({ ...DEFAULTS })}
+                >
+                  إعادة التفضيلات للافتراضي
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <div ref={panelRef} className="relative">

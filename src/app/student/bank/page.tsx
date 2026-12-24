@@ -56,7 +56,7 @@ export default async function StudentBankPage() {
     <PageShell>
       <StudentSections variant="bar" className="mb-5" />
       <PageHeader
-          icon={LibraryBig}
+          icon={LibraryBig} demoIcon="database"
           tone="teal"
           title="بنك الأسئلة"
           description="اختار المادة والفصول والإعدادات، والأسئلة ما بتظهرش غير لما تدوس «ابدأ الاختبار»."

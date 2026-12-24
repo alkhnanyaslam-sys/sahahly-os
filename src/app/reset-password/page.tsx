@@ -6,9 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { firstZodError, newPasswordSchema } from "@/lib/validation";
-import BrandMark from "@/components/BrandMark";
-import { siteConfig } from "@/config/site";
-import ThemeToggle from "@/components/ThemeToggle";
+import AuthShell, { DemoIcon } from "@/components/AuthShell";
 
 type Stage = "checking" | "ready" | "no-session";
 
@@ -21,6 +19,8 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   // لينك قديم أو منتهي: نقولها بصراحة بدل «مفيش جلسة» الغامضة.
   const [linkExpired, setLinkExpired] = useState(false);
+  const [showPass, setShowPass] = useState(false);
+  const [email, setEmail] = useState("");
 
   useEffect(() => {
     const supabase = createClient();
@@ -71,6 +71,7 @@ export default function ResetPasswordPage() {
         const { data } = await supabase.auth.getUser();
         if (cancelled) return;
         if (data.user) {
+          setEmail(data.user.email ?? "");
           setStage("ready");
           return;
         }
@@ -134,108 +135,124 @@ export default function ResetPasswordPage() {
     }
   }
 
+  const strength =
+    password.length < 8
+      ? "قصيرة — كمّلها 8 على الأقل"
+      : /[A-Z]/.test(password) && /\d/.test(password)
+        ? "قوية ✓"
+        : "مقبولة — زوّد رقم وحرف كبير تبقى أقوى";
+
   return (
-    <main className="entry-hero flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-12">
-      <div className="card w-full max-w-md p-6 sm:p-8">
-        <div className="flex items-center justify-between gap-2">
-          <Link href="/" className="flex min-h-11 items-center gap-2 text-primary-deep">
-            <span className="brand-chip-lg">
-              <BrandMark className="h-[22px] w-[22px]" />
-            </span>
-            <span className="flex flex-col leading-none">
-              <span className="text-lg font-extrabold text-ink">{siteConfig.nameAr}</span>
-              <span dir="ltr" lang="en" className="mt-1 font-latin text-[10px] font-semibold uppercase tracking-[0.24em] text-ink-muted">
-                {siteConfig.name}
-              </span>
-            </span>
-          </Link>
-          <ThemeToggle className="min-h-11 px-3" />
-        </div>
+    <AuthShell
+      audience="student"
+      switchMode="login"
+      showSteps={false}
+      heroTitle={
+        <h1>
+          كلمة سر جديدة، وكمّل <span className="hl">رحلتك</span>
+        </h1>
+      }
+      heroText="عيّن كلمة سر جديدة لحسابك وارجع ادخل بيها على طول."
+      bubble="خطوة صغيرة عشان نتأكد إن البريد بتاعك فعلًا."
+    >
+      <h1>
+        <DemoIcon name="lock" /> تغيير كلمة السر
+      </h1>
+      {email ? (
+        <p className="muted small" style={{ marginBottom: ".4rem" }}>
+          البريد المسجل: <b dir="ltr">{email}</b>{" "}
+          <span className="pill green">✓ موثق</span>
+        </p>
+      ) : null}
+      <p className="muted small" style={{ marginBottom: "1rem" }}>
+        عيّن كلمة سر جديدة عشان تقدر تدخل بالبريد على طول.
+      </p>
 
-        <h1 className="mt-6 text-center text-2xl font-bold text-ink">كلمة سر جديدة</h1>
+      {stage === "checking" ? (
+        <p
+          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: ".5rem", padding: "1.5rem 0" }}
+          className="muted small"
+          role="status"
+        >
+          <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+          بيتأكد من الرابط...
+        </p>
+      ) : null}
 
-        {stage === "checking" ? (
-          <p className="mt-6 flex items-center justify-center gap-2 text-sm text-ink-muted" role="status">
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            بيتأكد من الرابط...
+      {stage === "no-session" ? (
+        <div>
+          <p role="alert" className="warn-strip">
+            {linkExpired
+              ? "اللينك ده انتهت مدته أو اتستخدم قبل كده. اطلب لينك جديد."
+              : "مفيش جلسة مفتوحة من اللينك ده. اطلب لينك جديد وافتحه من نفس المتصفح."}
           </p>
-        ) : null}
-
-        {stage === "no-session" ? (
-          <div className="mt-6 space-y-4">
-            <p
-              role="alert"
-              className="alert-error"
-            >
-              {linkExpired
-                ? "اللينك ده انتهت مدته أو اتستخدم قبل كده. اطلب لينك جديد."
-                : "مفيش جلسة مفتوحة من اللينك ده. اطلب لينك جديد وافتحه من نفس المتصفح."}
-            </p>
-            <Link href="/forgot-password" className="btn-primary w-full py-3">
+          <div className="ob-nav">
+            <Link href="/forgot-password" className="btn block">
               اطلب رابطًا جديدًا
             </Link>
           </div>
-        ) : null}
+        </div>
+      ) : null}
 
-        {stage === "ready" ? (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-            <div>
-              <label htmlFor="password" className="label">
-                كلمة السر الجديدة
-              </label>
-              <input
-                id="password"
-                type="password"
-                dir="ltr"
-                autoComplete="new-password"
-                className="input text-left"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                disabled={loading}
-                required
-              />
-              <p className="field-hint">8 حروف على الأقل.</p>
-            </div>
+      {stage === "ready" ? (
+        <form onSubmit={handleSubmit} noValidate>
+          <div className="field">
+            <label htmlFor="password">كلمة السر الجديدة (8 حروف على الأقل)</label>
+            <input
+              id="password"
+              type={showPass ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              disabled={loading}
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="confirm-password">تأكيد كلمة السر</label>
+            <input
+              id="confirm-password"
+              type={showPass ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="••••••••"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              disabled={loading}
+              required
+            />
+          </div>
+          <p className="small muted">قوة كلمة السر: {password ? strength : "—"}</p>
 
-            <div>
-              <label htmlFor="confirm-password" className="label">
-                تأكيد كلمة السر
-              </label>
-              <input
-                id="confirm-password"
-                type="password"
-                dir="ltr"
-                autoComplete="new-password"
-                className="input text-left"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                disabled={loading}
-                required
-              />
-            </div>
+          {error ? (
+            <p role="alert" className="warn-strip">
+              {error}
+            </p>
+          ) : null}
 
-            {error ? (
-              <p
-                role="alert"
-                className="alert-error"
-              >
-                {error}
-              </p>
-            ) : null}
-
-            <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
+          <div style={{ display: "flex", gap: ".55rem", flexWrap: "wrap", marginTop: "1rem" }}>
+            <button type="submit" className="btn" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 size={16} className="animate-spin" aria-hidden="true" />
                   بيتحفظ...
                 </>
               ) : (
-                "احفظ كلمة السر الجديدة"
+                <>
+                  <DemoIcon name="check" /> حفظ كلمة السر
+                </>
               )}
             </button>
-          </form>
-        ) : null}
-      </div>
-    </main>
+            <button
+              type="button"
+              className="ghost-btn"
+              onClick={() => setShowPass((v) => !v)}
+            >
+              إظهار / إخفاء
+            </button>
+          </div>
+        </form>
+      ) : null}
+    </AuthShell>
   );
 }

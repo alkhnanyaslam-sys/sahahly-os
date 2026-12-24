@@ -182,7 +182,7 @@ export default function NewQuizPage() {
         transition={{ duration: 0.3 }}
         className="panel mt-4 p-5 sm:p-7"
       >
-        <PageHeader icon={Sparkles} tone="blue" title="كويز جديد" description="حدّد اللي عايزه، وإحنا نجهّز الأسئلة بالذكاء الاصطناعي." />
+        <PageHeader icon={Sparkles} demoIcon="bolt" tone="blue" title="كويز جديد" description="اختبار سريع دلوقتي — اختر مادة وابدأ فورًا." />
 
         {generating ? (
           <div className="py-8" role="status" aria-live="polite" aria-busy="true">

@@ -209,11 +209,11 @@ export default async function OwnerNotificationsPage({
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="flex flex-col gap-4">
       <div className="order-1 space-y-4">
         <PageHead
           title={view === "announcements" ? "إعلانات المنصة" : "إشعارات الطلاب والمدرسين"}
-          description="إعلانات المالك للمستخدمين، وإشعارات المدرسين لطلبتهم، وتذاكر الدعم — من جداولها الحقيقية."
+          description={view === "announcements" ? "استهدف المدرسين وحدهم، أو الطلاب وحدهم، أو الكل، أو صف/نظام/شعبة — مع معاينة حية وتفعيل/إيقاف وسجل." : "ابعت إشعارًا فوريًا للمدرسين وحدهم، أو الطلاب وحدهم، أو الكل، أو صف/نظام/شعبة معينة — مع معاينة وسجل كامل."}
         />
         <SectionTabs
           active={`/owner/notifications?view=${view}`}

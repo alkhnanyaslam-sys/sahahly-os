@@ -80,7 +80,7 @@ export default async function OwnerBooksPage({
     <div className="space-y-5">
       <PageHead
         title="الكتب والمصادر"
-        description="مصادر بنك الأسئلة وتراخيصها، ومكتبة الكتب الرسمية، والكتب الخارجية المرجعية لأسلوب التوليد."
+        description="لا يُنشر مصدر تجاري إلا بترخيص مكتوب يسمي الكتاب والناشر وحق النشر الرقمي."
       />
       <nav className="tabs flex flex-wrap gap-2" aria-label="أقسام الكتب والمصادر">
         {TABS.map((item) => (

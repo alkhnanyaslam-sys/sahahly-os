@@ -584,10 +584,10 @@ export default async function OwnerQuizzesPage({
   ]);
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <SectionTabs active="/owner/quizzes" items={[{ href: "/owner/quizzes", label: "الاختبارات" }, { href: "/owner/results", label: "النتائج" }]} />
       <PageHead
-        title="الاختبارات"
+        title="الاختبارات والنتائج"
         description="كويزات الطلاب وتقييمات المدرسين وجولات الامتحان، ومنشئ اختبار باسم المالك من بنك الأسئلة (حفظ مسودة ونشر داخلي وأرشفة منطقية). مفيش حذف نتائج من هنا."
       />
       <section className="grid gap-4 sm:grid-cols-3" aria-label="أعداد الاختبارات">
