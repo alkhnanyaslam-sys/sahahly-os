@@ -2369,3 +2369,18 @@ html.dark .nz-owner-login-card .sub{color:#b7c5dd}
 @media(max-width:699px){.nz-owner-login-card{padding:1.25rem}}
 .nz-teacher .sidebar-navy{background:linear-gradient(180deg,#06163d 0%,#0a2154 55%,#0b2a63 100%)}
 .nz-owner .sidebar-navy{background:linear-gradient(180deg,#04102e,#0a2154 55%,#123a7a)}
+
+/* ترتيب أزرار اللاندنج وفوتر أربع خانات (اختيار إسلام 2026-12-24):
+   المهم فوق بس، والباقي تحت في الفوتر، بلا تكرار. */
+.nz-intro-ctas { display: grid; gap: .75rem; justify-items: stretch; max-width: 560px; }
+.nz-intro-ctas-row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.nz-intro-ctas-row .nz-btn { justify-content: center; text-align: center; }
+.nz-intro-ctas > .nz-btn { width: 100%; justify-content: center; text-align: center; }
+.nz-intro-ctas .nz-intro-skip { justify-self: start; }
+.nz-foot-grid { grid-template-columns: 1.4fr 1fr .8fr 1.1fr; }
+.nz-foot-links { display: grid; gap: .55rem; justify-items: start; }
+@media (max-width: 1024px) { .nz-foot-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) {
+  .nz-foot-grid { grid-template-columns: 1fr; }
+  .nz-intro-ctas-row { grid-template-columns: 1fr; }
+}
