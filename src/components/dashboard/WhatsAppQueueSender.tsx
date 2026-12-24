@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Check, MessageCircle, SkipForward } from "lucide-react";
 import { whatsappUrl } from "@/lib/whatsapp-link";
 import { toArabicDigits } from "@/lib/utils";
+import { AvatarInitials, EmptyState, ProgressBar, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 
 export interface WhatsAppQueueItem {
   id: string;
@@ -58,32 +59,43 @@ export default function WhatsAppQueueSender({
 
   if (total === 0) {
     return (
-      <section className="card px-5 py-5" aria-label={title}>
-        <h2 className="text-base font-bold text-ink">{title}</h2>
-        <p className="mt-2 text-sm text-ink-muted">{emptyText}</p>
-      </section>
+      <SectionCard title={title} icon={MessageCircle} tone="teal" ariaLabel={title}>
+        <EmptyState icon={MessageCircle} tone="teal" title={emptyText} />
+      </SectionCard>
     );
   }
 
   return (
-    <section className="card px-5 py-5" aria-label={title}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-bold text-ink">{title}</h2>
-        {started && !done ? (
-          <span className="badge badge-sky tabular-nums" aria-live="polite">
-            {toArabicDigits(index + 1)} من {toArabicDigits(total)}
+    <SectionCard
+      title={title}
+      subtitle="واحدًا تلو الآخر من واتسابك إنت — المنصة ما بتبعتش حاجة لوحدها أبدًا"
+      icon={MessageCircle}
+      tone="teal"
+      ariaLabel={title}
+      action={
+        started && !done ? (
+          <span aria-live="polite">
+            <StatusPill tone="blue" dot={false}>
+              {toArabicDigits(index + 1)} من {toArabicDigits(total)}
+            </StatusPill>
           </span>
-        ) : null}
-      </div>
-      <p className="mt-2 text-sm leading-7 text-ink-soft">
-        الرسائل بتتفتح واحدة واحدة في واتسابك إنت على محادثة ولي الأمر، وإنت اللي بتضغط
-        إرسال. المنصة ما بتبعتش حاجة لوحدها.
+        ) : (
+          <StatusPill tone="quiet" dot={false}>
+            {toArabicDigits(total)} في القائمة
+          </StatusPill>
+        )
+      }
+      bodyClassName="p-4 sm:p-5"
+    >
+      <p className="text-sm leading-7 text-ink-soft">
+        الرسائل بتتفتح واحدة واحدة في واتسابك على محادثة ولي الأمر، وإنت اللي بتضغط إرسال،
+        وتقدر تتخطى أي حد وتكمل.
       </p>
 
       {!started ? (
         <button
           type="button"
-          className="btn-primary mt-4 min-h-11 px-4"
+          className="btn-teal mt-4 min-h-11 px-4"
           onClick={() => setStarted(true)}
         >
           <MessageCircle size={16} aria-hidden="true" />
@@ -101,23 +113,15 @@ export default function WhatsAppQueueSender({
         </div>
       ) : current ? (
         <div className="mt-4 space-y-3">
-          <div
-            className="h-2 overflow-hidden rounded-full bg-surface-muted"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={index}
-            aria-label="تقدم الإرسال"
-          >
-            <div
-              className="h-full bg-success-600 transition-all"
-              style={{ width: `${Math.round((index / total) * 100)}%` }}
-            />
-          </div>
-          <p className="text-sm text-ink">
-            اللي جاي: <strong>{current.studentName}</strong>
+          <ProgressBar value={(index / total) * 100} tone="teal" label="تقدم الإرسال" />
+          <p className="flex items-center gap-2.5 text-sm text-ink">
+            <AvatarInitials name={current.studentName} tone="teal" />
+            <span>
+              اللي جاي: <strong className="font-extrabold">{current.studentName}</strong>
+              <span className="block text-xs text-ink-muted">الرسالة هتروح لولي أمره على واتسابك</span>
+            </span>
           </p>
-          <pre className="whitespace-pre-wrap rounded-lg bg-surface-muted p-4 text-sm leading-7 text-ink-soft">
+          <pre className="whitespace-pre-wrap rounded-card border border-line bg-surface-raised p-4 text-sm leading-7 text-ink-soft">
             {current.message}
           </pre>
           <div className="flex flex-wrap items-center gap-2">
@@ -127,7 +131,7 @@ export default function WhatsAppQueueSender({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => advance("sent")}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-success-100 bg-success-50 px-4 py-2 text-sm font-semibold text-success-700 hover:bg-success-100"
+                className="btn-teal min-h-11 px-4"
               >
                 <MessageCircle size={16} aria-hidden="true" />
                 افتح واتساب ولي أمر {current.studentName}
@@ -152,6 +156,6 @@ export default function WhatsAppQueueSender({
           </div>
         </div>
       ) : null}
-    </section>
+    </SectionCard>
   );
 }

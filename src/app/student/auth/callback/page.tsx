@@ -7,6 +7,7 @@ import { AlertCircle, Loader2, MailCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import BrandMark from "@/components/BrandMark";
 import BrandLockup from "@/components/BrandLockup";
+import { AuthSteps, ExplorerMark } from "@/components/ExplorerPath";
 
 /**
  * ردّ دخول Google: تبادل كود OAuth بجلسة Supabase، ثم خطوة كود البريد
@@ -142,15 +143,19 @@ function CallbackInner() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-lg flex-col justify-center px-4 py-10">
+    <main className="entry-hero"><div className="shell-narrow flex min-h-[calc(100vh-10rem)] flex-col justify-center py-10">
       <Link href="/" className="mb-6 flex min-h-11 items-center justify-center gap-2.5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-[0.625rem] bg-[#0B1F3A] text-white">
+        <span className="brand-chip">
           <BrandMark className="h-[20px] w-[20px]" />
         </span>
         <BrandLockup />
       </Link>
 
       <div className="card p-5 sm:p-7">
+        <div className="mb-5 flex items-center gap-3">
+          <ExplorerMark className="anim-float h-16 w-16 shrink-0" />
+          <AuthSteps steps={["الحساب", "تأكيد البريد", "صفك وشعبتك"]} current={1} className="min-w-0 flex-1" />
+        </div>
         {phase === "loading" ? (
           <div className="py-8 text-center" role="status" aria-live="polite">
             <Loader2 size={28} className="mx-auto animate-spin text-ink-muted" aria-hidden="true" />
@@ -237,6 +242,7 @@ function CallbackInner() {
             </form>
           </>
         )}
+      </div>
       </div>
     </main>
   );

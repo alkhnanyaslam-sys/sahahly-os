@@ -17,13 +17,13 @@ export default function OwnerLoginPage() {
             <ShieldCheck size={26} aria-hidden="true" />
           </div>
           <div className="relative z-10 max-w-sm">
-            <p className="mb-4 text-sm font-bold text-sky-200">مساحة الإدارة المركزية</p>
+            <p className="mb-4 text-sm font-bold text-blue-200">مساحة الإدارة المركزية</p>
             <h1 className="text-3xl font-extrabold leading-[1.45]">إدارة المنصة، بوضوح وتحكّم.</h1>
-            <p className="mt-4 text-sm leading-7 text-sky-100">
+            <p className="mt-4 text-sm leading-7 text-blue-100">
               راقب النشاط، أدر حسابات المدرسين، وراجع سجل الأمان من مكان واحد.
             </p>
           </div>
-          <div className="relative z-10 flex items-center gap-2 text-xs font-semibold text-sky-200">
+          <div className="relative z-10 flex items-center gap-2 text-xs font-semibold text-blue-200">
             <Fingerprint size={16} aria-hidden="true" />
             <span>جلسة مشفّرة ومخصّصة للمالك</span>
           </div>
@@ -35,7 +35,7 @@ export default function OwnerLoginPage() {
               <ShieldCheck size={25} aria-hidden="true" />
             </span>
           </div>
-          <p className="text-sm font-bold text-sky-600">مرحبًا بعودتك</p>
+          <p className="text-sm font-bold text-brand dark:text-blue-400">مرحبًا بعودتك</p>
           <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">تسجيل دخول المالك</h2>
           <p className="mt-2 text-sm leading-6 text-ink-muted">
             أدخل بريد المالك المعتمد وكلمة السر لإكمال تسجيل الدخول.

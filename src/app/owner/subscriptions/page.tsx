@@ -115,7 +115,7 @@ export default async function OwnerSubscriptionsPage({
         </div>
         <p className="text-sm text-ink-muted">
           حالة التشغيل بتتقرا من platform_settings.packages وبتتغير من{" "}
-          <Link href="/owner/accounts" className="font-bold text-sky-700 hover:underline">صفحة الحسابات والتفعيل</Link>.
+          <Link href="/owner/accounts" className="font-bold text-brand-deep dark:text-blue-300 hover:underline">صفحة الحسابات والتفعيل</Link>.
           الأسعار والحدود مصدرها الكود، فأي تعديل عليها بيتم في pricing.ts وplan-limits.ts مش من هنا.
         </p>
       </section>
@@ -170,7 +170,7 @@ export default async function OwnerSubscriptionsPage({
                         </Tone>
                       </td>
                       <td className="tabular-nums">{row.ends_at ? formatDateAr(row.ends_at) : "بدون نهاية"}</td>
-                      <td>{row.full_access ? <Tone tone="sky">نعم</Tone> : "لا"}</td>
+                      <td>{row.full_access ? <Tone tone="brand">نعم</Tone> : "لا"}</td>
                       <td className="tabular-nums">{formatDateAr(row.updated_at)}</td>
                       <td>
                         <EntitlementActions
@@ -197,7 +197,7 @@ export default async function OwnerSubscriptionsPage({
         <p className="text-sm leading-6 text-ink-muted">
           قرار المنصة النهائي: مفيش بوابة دفع. كل التفعيلات عن طريق واتساب — الطلب بيتسجل في
           النظام، والدفع اليدوي بيتسجل بس لما تأكد استلامه وتعتمد من{" "}
-          <Link href="/owner/billing" className="font-bold text-sky-700 hover:underline">صفحة الفوترة</Link>
+          <Link href="/owner/billing" className="font-bold text-brand-deep dark:text-blue-300 hover:underline">صفحة الفوترة</Link>
           ، وساعتها الباقة بتتفعّل فعليًا (billing_plans / billing_subscriptions / billing_invoices).
           جدولا plans وsubscriptions القديمين فيهما{" "}
           <strong className="text-ink tabular-nums">{plansDb}</strong> و

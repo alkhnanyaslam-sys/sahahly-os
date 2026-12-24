@@ -76,7 +76,7 @@ export default function MaterialSummaryActions({
           type="button"
           onClick={() => void generate()}
           disabled={busy}
-          className="btn-student px-5 py-2.5"
+          className="btn-primary px-5 py-2.5"
         >
           {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
           {hasSummary ? "اعمل ملخص جديد" : "اعمل الملخص"}

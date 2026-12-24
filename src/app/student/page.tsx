@@ -1,23 +1,22 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ClipboardList, History, Medal, Play, Sparkles, Target, Trophy } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
-import StudentSignOut from "@/components/student/StudentSignOut";
 import StudentSections from "@/components/student/StudentSections";
 import { trialSentence, trialState } from "@/lib/student-trial";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { formatDateTimeAr, formatPercentAr, toArabicDigits } from "@/lib/utils";
-import BrandMark from "@/components/BrandMark";
 import { subjectLabel } from "@/lib/utils";
-import StudentBell from "@/components/student/StudentBell";
 import LearningPath from "@/components/student/LearningPath";
+import { EmptyState, PageShell, SectionTitle, StatCard } from "@/components/student/StudentUI";
+import { studentTrackFor } from "@/lib/student-track";
 
 export const dynamic = "force-dynamic";
 
 const STATUS_LABELS: Record<string, { label: string; className: string }> = {
   generating: { label: "بيتجهز", className: "badge-warning" },
-  ready: { label: "جاهز", className: "badge-sky" },
-  in_progress: { label: "بتحل", className: "badge-sky" },
+  ready: { label: "جاهز", className: "badge-teal" },
+  in_progress: { label: "بتحل", className: "badge-teal" },
   submitted: { label: "اتسلّم", className: "badge-success" },
   expired: { label: "الوقت خلص", className: "badge-danger" },
   failed: { label: "ما نفعش", className: "badge-danger" },
@@ -70,6 +69,8 @@ export default async function StudentHomePage() {
   const displayName = student.fullName.trim();
   const settings = await getPlatformSettings();
   const trial = trialState(student.createdAt, new Date(), settings.trialDays);
+  // مواد الطالب الحقيقية لخريطة الرحلة — من تخصيص صفه وشعبته، بلا أرقام وهمية.
+  const track = await studentTrackFor(student.userId, student.email).catch(() => null);
 
   // اختبارات المدرس لمجموعة الطالب: الأسئلة على الشاشة، والتصحيح مطابقة.
   let openAssessments: {
@@ -132,28 +133,25 @@ export default async function StudentHomePage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-control bg-sky-600 text-white">
-            <BrandMark className="h-[22px] w-[22px]" />
-          </span>
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-ink">أهلًا يا {displayName}</h1>
-            <p className="text-caption text-ink-muted">جاهز لكويز جديد اليوم؟</p>
-          </div>
+    <PageShell>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow">لوحة الطالب</p>
+          <h1 className="mt-1 text-3xl font-extrabold leading-tight tracking-tight text-ink">
+            أهلًا يا {displayName}
+          </h1>
+          <p className="mt-1 text-sm leading-7 text-ink-soft">
+            دي خريطة رحلتك: موادك وأقسامك وخطوتك الجاية في مكان واحد.
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Link href="/student/profile" className="btn-secondary min-h-11 px-3 text-sm">
-            ملفي الدراسي
-          </Link>
-          <StudentBell userId={student.userId} />
-          <StudentSignOut />
-        </div>
+        <Link href="/student/quiz/new" className="btn-primary px-5">
+          <Play size={17} aria-hidden="true" />
+          ابدأ كويز
+        </Link>
       </header>
 
       {!student.gradeId ? (
-        <div className="alert-warning mt-4 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="alert-warning mt-5 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-bold">
             لسه ما كمّلتش بيانات صفك، فموادك مش هتظهر كلها. كمّل التأهيل مرة واحدة وكل
             مواد صفك هتفتح تلقائيًا.
@@ -181,43 +179,57 @@ export default async function StudentHomePage() {
         </Link>
       </div>
 
-      <LearningPath finishedQuizzes={finished.length} />
+      <div className="mt-5">
+        <LearningPath
+          finishedQuizzes={finished.length}
+          subjects={(track?.subjects ?? []).map((s) => ({ name: s.name, printable: s.printable }))}
+          subjectsKnown={Boolean(student.gradeId)}
+        />
+      </div>
 
-      <StudentSections className="mt-5" />
+      <StudentSections className="mt-7" />
 
-      <section className="card mt-4 grid grid-cols-3" aria-label="إحصائياتك">
-        <div className="px-3 py-4 text-center sm:px-4">
-          <p className="stat-label">كويزات منتهية</p>
-          <p className="stat-value mt-1.5 text-2xl sm:text-3xl">
-            {finished.length > 0 ? toArabicDigits(finished.length) : "—"}
-          </p>
-        </div>
-        <div className="border-s border-line px-3 py-4 text-center sm:px-4">
-          <p className="stat-label">المتوسط</p>
-          <p className="stat-value mt-1.5 text-2xl sm:text-3xl">{formatPercentAr(avg)}</p>
-        </div>
-        <div className="border-s border-line px-3 py-4 text-center sm:px-4">
-          <p className="stat-label">الأفضل</p>
-          <p className="stat-value mt-1.5 text-2xl sm:text-3xl">{formatPercentAr(best)}</p>
-        </div>
+      <section className="mt-5 grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-3" aria-label="إحصائياتك">
+        <StatCard
+          icon={ClipboardList}
+          tone="blue"
+          label="كويزات منتهية"
+          value={finished.length > 0 ? toArabicDigits(finished.length) : "—"}
+          hint={finished.length > 0 ? undefined : "لسه ما بدأتش"}
+        />
+        <StatCard icon={Target} tone="teal" label="المتوسط" value={formatPercentAr(avg)} />
+        <StatCard icon={Trophy} tone="violet" label="الأفضل" value={formatPercentAr(best)} />
       </section>
 
-      <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-line py-5">
-        <div className="min-w-0">
-          <h2 className="text-lg font-bold text-ink">ابدأ كويز جديد</h2>
-          <p className="mt-1 text-body text-ink-soft">
-            اختار المادة والموضوع والوقت، ونجهّز الأسئلة على طول.
-          </p>
+      <section
+        className="surface-navy mt-5 flex flex-wrap items-center justify-between gap-4 rounded-panel px-5 py-5"
+        aria-label="ابدأ كويز جديد"
+      >
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span
+            aria-hidden="true"
+            className="flex size-12 shrink-0 items-center justify-center rounded-card text-white"
+            style={{ backgroundColor: "var(--primary)", boxShadow: "0 3px 0 #1e40af" }}
+          >
+            <Sparkles size={24} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-extrabold text-white">ابدأ كويز جديد</h2>
+            <p className="mt-0.5 text-sm leading-6 text-white/70">
+              اختار المادة والموضوع والوقت، ونجهّز الأسئلة على طول.
+            </p>
+          </div>
         </div>
-        <Link href="/student/quiz/new" className="btn-primary px-6">
+        <Link href="/student/quiz/new" className="btn-teal shrink-0 px-6">
           ابدأ الآن
+          <ArrowLeft size={16} aria-hidden="true" />
         </Link>
       </section>
 
       {openAssessments.length > 0 ? (
-        <section className="card mt-4 overflow-hidden" aria-label="اختبارات من مدرسك">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3.5 sm:px-5">
-            <h2 className="text-base font-bold text-ink">اختبارات من مدرسك</h2>
+        <section className="card mt-5 overflow-hidden" aria-label="اختبارات من مدرسك">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3 sm:px-5">
+            <SectionTitle icon={Medal} tone="violet" title="اختبارات من مدرسك" />
             <span className="text-caption text-ink-muted">
               {toArabicDigits(openAssessments.length)} اختبار
             </span>
@@ -245,7 +257,7 @@ export default async function StudentHomePage() {
                         {toArabicDigits(item.attempt.score)} / {toArabicDigits(item.attempt.max_score)}
                       </span>
                     ) : null}
-                    <span className={item.attempt ? "badge-success" : "badge-sky"}>
+                    <span className={item.attempt ? "badge-success" : "badge-teal"}>
                       {item.attempt
                         ? item.attempt.status === "approved"
                           ? "معتمد"
@@ -260,7 +272,7 @@ export default async function StudentHomePage() {
         </section>
       ) : null}
 
-      <section className="card mt-6 overflow-hidden" aria-label="آخر الكويزات">
+      <section className="card mt-5 overflow-hidden" aria-label="آخر الكويزات">
         <div className="flex items-center justify-between border-b border-line px-4 py-3.5 sm:px-5">
           <h2 className="text-base font-bold text-ink">آخر كويزاتك</h2>
           <span className="text-caption text-ink-muted">
@@ -302,15 +314,20 @@ export default async function StudentHomePage() {
             })}
           </ul>
         ) : (
-          <div className="empty-state m-4">
-            <p className="text-sm font-semibold text-ink">لسه مفيش كويزات</p>
-            <p className="text-sm leading-7">ابدأ أول كويز، وأول ما تغلط في سؤال هيرجع لك هنا.</p>
-            <Link href="/student/quiz/new" className="btn-primary mt-2 px-5">
-              ابدأ أول كويز
-            </Link>
-          </div>
+          <EmptyState
+            icon={Sparkles}
+            tone="teal"
+            className="m-4"
+            title="لسه مفيش كويزات"
+            description="ابدأ أول كويز، وأول ما تغلط في سؤال هيرجع لك هنا."
+            action={
+              <Link href="/student/quiz/new" className="btn-primary mt-2 px-5">
+                ابدأ أول كويز
+              </Link>
+            }
+          />
         )}
       </section>
-    </main>
+    </PageShell>
   );
 }

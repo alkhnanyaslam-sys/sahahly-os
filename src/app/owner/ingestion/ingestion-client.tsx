@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   Cloud,
   CloudOff,
@@ -16,6 +17,7 @@ import {
   RotateCcw,
   ScanSearch,
   ShieldAlert,
+  X,
 } from "lucide-react";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 
@@ -377,7 +379,7 @@ function statusBadgeClass(status: string): string {
   if (["needs_review", "held", "paused"].includes(status))
     return "badge-warning";
   if (["processing", "running", "in_progress", "extracting", "solving", "validating"].includes(status))
-    return "badge-sky";
+    return "badge border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200";
   return "badge-quiet";
 }
 
@@ -576,7 +578,7 @@ export function IngestionClient() {
     <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="inline-flex items-center gap-2 text-sm font-bold text-sky-600">
+          <p className="inline-flex items-center gap-2 text-sm font-bold text-brand dark:text-blue-400">
             <ScanSearch size={16} aria-hidden="true" />
             بوابة المالك — مراقبة Google Drive
           </p>
@@ -659,7 +661,7 @@ export function IngestionClient() {
           <ul className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
             {configReport.items.map((item) => (
               <li key={item.name} className="flex items-start gap-2">
-                <span aria-hidden="true">{item.present ? "✓" : "✗"}</span>
+                <span aria-hidden="true" className={item.present ? "mt-0.5 shrink-0 text-brand-teal" : "mt-0.5 shrink-0 text-danger-600"}>{item.present ? <Check size={15} /> : <X size={15} />}</span>
                 <span>
                   <code dir="ltr" className="font-bold">{item.name}</code>
                   <span className="text-ink-muted">
@@ -950,7 +952,7 @@ export function IngestionClient() {
                     type="button"
                     aria-pressed={viewFilter === value}
                     onClick={() => setViewFilter(value)}
-                    className={viewFilter === value ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
+                    className={viewFilter === value ? "tab border-brand font-bold text-brand-deep dark:text-blue-300" : "tab"}
                   >
                     {label}
                   </button>
@@ -1086,7 +1088,7 @@ export function IngestionClient() {
                   type="button"
                   aria-pressed={!errorsOnly}
                   onClick={() => setErrorsOnly(false)}
-                  className={!errorsOnly ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
+                  className={!errorsOnly ? "tab border-brand font-bold text-brand-deep dark:text-blue-300" : "tab"}
                 >
                   الكل
                 </button>
@@ -1094,7 +1096,7 @@ export function IngestionClient() {
                   type="button"
                   aria-pressed={errorsOnly}
                   onClick={() => setErrorsOnly(true)}
-                  className={errorsOnly ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
+                  className={errorsOnly ? "tab border-brand font-bold text-brand-deep dark:text-blue-300" : "tab"}
                 >
                   الأخطاء والتحذيرات بس
                 </button>

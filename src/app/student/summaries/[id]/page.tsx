@@ -50,7 +50,7 @@ export default async function StudentSummaryPage({ params }: { params: Promise<{
       : null;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 print:max-w-none print:px-0">
+    <main className="mx-auto w-full max-w-3xl px-4 pb-28 pt-5 sm:px-6 lg:pb-12 print:max-w-none print:px-0 print:pb-0">
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
         <Link href="/student/summaries" className="btn-secondary px-3 text-sm">
           <ArrowRight size={15} aria-hidden="true" />

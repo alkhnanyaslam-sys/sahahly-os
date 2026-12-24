@@ -19,9 +19,9 @@ export default function SubscriptionBanner({
   const href = activationHref({ kind, name, state, priceSentence: sentence });
 
   return (
-    <div className="no-print border-b border-warning-100 bg-warning-50">
-      <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <p className="text-sm font-semibold text-warning-700">
+    <div className="no-print border-b border-line bg-[var(--warning-soft)]">
+      <div className="mx-auto flex w-full max-w-[88rem] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+        <p className="text-sm font-extrabold text-[var(--warning)]">
           {state}. حسابك شغال للقراءة بس، والمولّدات والرفع اتقفلوا لحد ما تجدّد.
           <span className="mt-0.5 block text-xs font-normal text-ink-soft">{sentence}</span>
         </p>
@@ -29,7 +29,7 @@ export default function SubscriptionBanner({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-whatsapp px-4 py-2 text-sm font-bold text-white hover:bg-whatsapp-hover"
+          className="btn-teal min-h-11 rounded-pill px-4 py-2"
         >
           <MessageCircle size={16} aria-hidden="true" />
           اشترك — كلّمنا على واتساب

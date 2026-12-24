@@ -2,8 +2,9 @@ import { requireStudent } from "@/lib/student-auth";
 import { notificationsForStudent, teacherContactFor } from "@/lib/notifications";
 import NotificationList from "@/components/student/NotificationList";
 import StudentSections from "@/components/student/StudentSections";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { Bell } from "lucide-react";
 import StudentSignOut from "@/components/student/StudentSignOut";
-import StudentBell from "@/components/student/StudentBell";
 
 export const dynamic = "force-dynamic";
 
@@ -15,22 +16,20 @@ export default async function StudentNotificationsPage() {
   ]);
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
+    <PageShell width="focus">
       <StudentSections variant="bar" />
-      <header className="mt-5 flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold text-ink-muted">من مدرسك</p>
-          <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">الإشعارات</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <StudentBell userId={student.userId} />
-                  </div>
-      </header>
+      <PageHeader
+          icon={Bell}
+          tone="blue"
+          title="الإشعارات"
+          description="رسائل مدرسك وتنبيهاتك في مكان واحد."
+          className="mt-5"
+        />
 
 
       <div className="mt-5">
         <NotificationList items={items} teacher={teacher} />
       </div>
-    </main>
+    </PageShell>
   );
 }

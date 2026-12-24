@@ -85,7 +85,7 @@ export default function AccessibilitySettings({
   const optionClass = (active: boolean) =>
     `inline-flex min-h-11 flex-1 items-center justify-center rounded-control border px-2 text-sm font-semibold transition-colors duration-200 ${
       active
-        ? "border-sky-600 bg-sky-50 text-sky-800"
+        ? "border-brand bg-brand-soft text-brand-deep dark:bg-navy-800 dark:text-blue-200"
         : "border-line bg-surface text-ink-soft hover:bg-surface-muted hover:text-ink"
     }`;
 

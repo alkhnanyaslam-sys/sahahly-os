@@ -7,11 +7,11 @@ export const metadata = {
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-12rem)] w-full max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
-      <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
+    <main className="entry-hero mx-auto flex min-h-[calc(100vh-12rem)] w-full max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
+      <span className="icon-tile !size-16 !rounded-panel">
         <SearchX size={30} aria-hidden="true" />
       </span>
-      <p dir="ltr" lang="en" className="font-latin mt-6 text-sm font-bold tracking-[0.3em] text-sky-600">
+      <p dir="ltr" lang="en" className="font-latin mt-6 text-sm font-bold tracking-[0.3em] text-primary">
         404
       </p>
       <h1 className="mt-2 text-2xl font-bold text-ink sm:text-3xl">

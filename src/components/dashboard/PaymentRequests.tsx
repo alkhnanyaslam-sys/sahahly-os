@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileText, Link2, Send, Wallet, X } from "lucide-react";
+import { FileText, Link2, ReceiptText, Send, Wallet, X } from "lucide-react";
+import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
 import { countPhrase, STUDENTS } from "@/lib/arabic-count";
 import { paymentDraft } from "@/lib/whatsapp-link";
@@ -49,10 +50,10 @@ function stateOf(row: PaymentRequestRow): State {
   return "awaiting";
 }
 
-const STATE_LABELS: Record<State, { label: string; className: string }> = {
-  awaiting: { label: "مستني إثبات", className: "badge-warning" },
-  review: { label: "إثبات مستني مراجعة", className: "badge-sky" },
-  settled: { label: "الفلوس وصلت", className: "badge-success" },
+const STATE_LABELS: Record<State, { label: string; tone: "amber" | "blue" | "success" }> = {
+  awaiting: { label: "مستني إثبات", tone: "amber" },
+  review: { label: "إثبات مستني مراجعة", tone: "blue" },
+  settled: { label: "الفلوس وصلت", tone: "success" },
 };
 
 async function readError(response: Response, fallback: string): Promise<string> {
@@ -215,49 +216,35 @@ export default function PaymentRequests({
 
   return (
     <>
-      <section className="card overflow-hidden" aria-label="حالة السداد">
-        <div className="border-b border-line px-5 py-4">
-          <h2 className="text-lg font-bold text-ink">
-            حالة السداد — {formatMonthLabel(summary.month)}
-          </h2>
-          <p className="mt-1 max-w-2xl text-xs leading-6 text-ink-muted">
-            أرقام الشهر ده، نفس اللي في الرئيسية.
-          </p>
-        </div>
-        <dl className="grid grid-cols-2 gap-3 px-5 py-4 sm:grid-cols-4">
-          <div className="rounded-card bg-surface-muted px-3 py-2">
+      <SectionCard title={`حالة السداد — ${formatMonthLabel(summary.month)}`} subtitle="أرقام الشهر ده، نفس اللي في الرئيسية" icon={Wallet} tone="violet" ariaLabel="حالة السداد">
+        <dl className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4 sm:p-5">
+          <div className="rounded-card border border-line bg-surface-raised px-3.5 py-3">
             <dt className="text-xs font-semibold text-ink-soft">مدفوع بالكامل</dt>
             <dd className="mt-0.5 text-base font-bold tabular-nums text-ink">
               {countPhrase(summary.paid, STUDENTS)}
             </dd>
           </div>
-          <div className="rounded-card bg-surface-muted px-3 py-2">
+          <div className="rounded-card border border-line bg-surface-raised px-3.5 py-3">
             <dt className="text-xs font-semibold text-ink-soft">دفع جزء</dt>
             <dd className="mt-0.5 text-base font-bold tabular-nums text-ink">
               {countPhrase(summary.partial, STUDENTS)}
             </dd>
           </div>
-          <div className="rounded-card bg-surface-muted px-3 py-2">
+          <div className="rounded-card border border-line bg-surface-raised px-3.5 py-3">
             <dt className="text-xs font-semibold text-ink-soft">لسه ما دفعش</dt>
             <dd className="mt-0.5 text-base font-bold tabular-nums text-ink">
               {countPhrase(summary.unpaid, STUDENTS)}
             </dd>
           </div>
-          <div className="rounded-card bg-surface-muted px-3 py-2">
+          <div className="rounded-card border border-line bg-surface-raised px-3.5 py-3">
             <dt className="text-xs font-semibold text-ink-soft">المحصّل الشهر ده</dt>
             <dd className="mt-0.5 text-base font-bold tabular-nums text-ink">{formatEGP(summary.total)}</dd>
           </div>
         </dl>
-      </section>
+      </SectionCard>
 
-      <section className="card overflow-hidden">
-        <div className="border-b border-line px-5 py-4">
-          <h2 className="text-lg font-bold text-ink">طلب دفع جديد</h2>
-          <p className="mt-1 max-w-2xl text-xs leading-6 text-ink-muted">
-            اختار الطالب والشهر والمبلغ، وابعت الطلب.
-          </p>
-        </div>
-        <form onSubmit={sendRequest} className="grid gap-3 px-5 py-4 md:grid-cols-4">
+      <SectionCard title="طلب دفع جديد" subtitle="اختار الطالب والشهر والمبلغ، وابعت الطلب" icon={Send} tone="blue">
+        <form onSubmit={sendRequest} className="grid gap-3 p-4 sm:p-5 md:grid-cols-4">
           <label htmlFor="request-student" className="text-xs font-semibold text-ink-soft">
             الطالب
             <select
@@ -321,7 +308,7 @@ export default function PaymentRequests({
             </button>
           </div>
         </form>
-      </section>
+      </SectionCard>
 
       {error ? (
         <p role="alert" className="alert-error">{error}</p>
@@ -330,18 +317,22 @@ export default function PaymentRequests({
         <p role="status" className="alert-success">{feedback}</p>
       ) : null}
 
-      <section className="card overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
-          <h2 className="text-lg font-bold text-ink">الطلبات</h2>
+      <SectionCard
+        title="الطلبات"
+        subtitle="إثباتات التحويل ومراجعتها وتأكيد الاستلام"
+        icon={ReceiptText}
+        tone="teal"
+        action={
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-ink-muted">
+            <span className="text-xs font-bold tabular-nums text-ink-muted">
               {formatNumber(counts.total)} طلب
             </span>
-            <span className="badge-warning">{formatNumber(counts.awaiting)} مستني إثبات</span>
-            <span className="badge-sky">{formatNumber(counts.review)} مستني مراجعة</span>
-            <span className="badge-success">{formatNumber(counts.settled)} تم استلامها</span>
+            <StatusPill tone="amber">{formatNumber(counts.awaiting)} مستني إثبات</StatusPill>
+            <StatusPill tone="blue">{formatNumber(counts.review)} مستني مراجعة</StatusPill>
+            <StatusPill tone="success">{formatNumber(counts.settled)} تم استلامها</StatusPill>
           </div>
-        </div>
+        }
+      >
 
         {rows.length ? (
           <div className="table-wrap rounded-none border-0">
@@ -363,7 +354,7 @@ export default function PaymentRequests({
                   return (
                     <tr key={row.id}>
                       <td>
-                        <span className="block font-semibold text-ink">{row.studentName}</span>
+                        <span className="flex items-center gap-2.5 font-extrabold text-ink"><AvatarInitials name={row.studentName} tone="violet" className="size-8" />{row.studentName}</span>
                         <span dir="ltr" className="font-latin block text-right text-xs tracking-wider text-ink-muted">
                           {row.studentCode}
                         </span>
@@ -371,7 +362,7 @@ export default function PaymentRequests({
                           <span className="mt-1 block text-xs text-ink-muted">{row.note}</span>
                         ) : null}
                         <details className="mt-1">
-                          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-sky-700">
+                          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-[var(--primary-hover)]">
                             {row.linkedName ? `بوابة الطالب: ${row.linkedName}` : "مش مربوط بحساب بوابة — اربط"}
                           </summary>
                           <div className="mt-1.5 space-y-1.5">
@@ -414,7 +405,7 @@ export default function PaymentRequests({
                       <td className="text-sm">{formatMonthLabel(row.month)}</td>
                       <td className="font-semibold text-ink">{formatEGP(row.amount)}</td>
                       <td>
-                        <span className={badge.className}>{badge.label}</span>
+                        <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
                         {row.requestedAt ? (
                           <span className="mt-1 block text-xs text-ink-muted">
                             اتبعت {formatDateAr(row.requestedAt)}
@@ -550,12 +541,14 @@ export default function PaymentRequests({
             </table>
           </div>
         ) : (
-          <div className="empty-state m-4">
-            <p className="text-sm font-semibold">مفيش طلبات دفع لسه.</p>
-            <p className="max-w-md text-sm leading-7">ابعت أول طلب من النموذج اللي فوق: الطالب هيشوفه في حسابه على البوابة ويرفع صورة التحويل من عنده، والطلب بيفضل مستني لحد ما تراجع الصورة وتأكّد إن الفلوس وصلت.</p>
-          </div>
+          <EmptyState
+            icon={ReceiptText}
+            tone="teal"
+            title="مفيش طلبات دفع لسه"
+            body="ابعت أول طلب من النموذج اللي فوق: الطالب هيشوفه في حسابه ويرفع صورة التحويل، والطلب بيفضل مستني لحد ما تراجع الصورة وتأكّد إن الفلوس وصلت."
+          />
         )}
-      </section>
+      </SectionCard>
     </>
   );
 }

@@ -55,7 +55,12 @@ export default function RetryGradingButton({
   }
 
   if (!retryAvailable) {
-    return <span className="text-xs text-ink-muted">بيتصحح...</span>;
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-pill bg-[var(--warning-soft)] px-2.5 py-1 text-xs font-bold text-[var(--warning)]" role="status">
+        <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+        بيتصحح...
+      </span>
+    );
   }
 
   return (

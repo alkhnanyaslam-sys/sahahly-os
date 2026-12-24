@@ -23,7 +23,7 @@ type Admin = ReturnType<typeof createAdminClient>;
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "sources", label: "مصادر البنك" },
-  { key: "library", label: "مكتبة الوزارة" },
+  { key: "library", label: "مكتبة الكتب الرسمية" },
   { key: "external", label: "الكتب الخارجية" },
 ];
 
@@ -80,7 +80,7 @@ export default async function OwnerBooksPage({
     <div className="space-y-5">
       <PageHead
         title="الكتب والمصادر"
-        description="مصادر بنك الأسئلة وتراخيصها، ومكتبة كتب الوزارة، والكتب الخارجية المرجعية لأسلوب التوليد."
+        description="مصادر بنك الأسئلة وتراخيصها، ومكتبة الكتب الرسمية، والكتب الخارجية المرجعية لأسلوب التوليد."
       />
       <nav className="tabs flex flex-wrap gap-2" aria-label="أقسام الكتب والمصادر">
         {TABS.map((item) => (
@@ -172,7 +172,7 @@ async function LibraryTab({
         </Field>
       </FilterForm>
       {error ? (
-        <p role="alert" className="alert-error">تعذّرت قراءة مكتبة الوزارة. أعد التحميل.</p>
+        <p role="alert" className="alert-error">تعذّرت قراءة مكتبة الكتب الرسمية. أعد التحميل.</p>
       ) : rows.length === 0 ? (
         <EmptyState title="لا كتب مطابقة" description="غيّر فلاتر البحث." />
       ) : (

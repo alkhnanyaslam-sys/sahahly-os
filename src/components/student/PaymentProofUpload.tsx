@@ -86,7 +86,7 @@ export default function PaymentProofUpload({
         type="button"
         onClick={upload}
         disabled={busy || !file}
-        className="btn-primary mt-3 w-full"
+        className="btn-teal mt-3 w-full"
       >
         <Upload size={15} aria-hidden="true" />
         {busy ? "بيترفع…" : "ابعت الإثبات"}

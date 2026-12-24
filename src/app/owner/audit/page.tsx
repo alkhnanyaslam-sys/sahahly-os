@@ -132,7 +132,7 @@ export default async function OwnerAuditPage({ searchParams }: { searchParams: P
                   <td className="max-w-md">
                     {row.details && Object.keys(row.details as Record<string, unknown>).length > 0 ? (
                       <details>
-                        <summary className="cursor-pointer text-xs font-bold text-sky-700">عرض التفاصيل</summary>
+                        <summary className="cursor-pointer text-xs font-bold text-brand-deep dark:text-blue-300">عرض التفاصيل</summary>
                         <pre dir="ltr" className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-surface-muted p-2 text-left font-mono text-[11px] text-ink-soft">
                           {JSON.stringify(row.details, null, 2)}
                         </pre>

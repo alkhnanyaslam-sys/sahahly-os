@@ -51,7 +51,7 @@ export default function LandingFaq() {
           <div className="divide-y divide-line border-y border-line">
             {ITEMS.map((item) => (
               <details key={item.q} className="group">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[0.95rem] font-bold text-ink transition-colors duration-200 ease-smooth hover:text-sky-700">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[0.95rem] font-bold text-ink transition-colors duration-200 ease-smooth hover-text-primary-deep">
                   <span className="min-w-0">{item.q}</span>
                   <ChevronDown
                     size={18}

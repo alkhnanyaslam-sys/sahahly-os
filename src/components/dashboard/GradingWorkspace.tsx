@@ -6,7 +6,13 @@ import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import { gradeDraft } from "@/lib/whatsapp-link";
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
+  ClipboardCheck,
+  FileText,
+  Minus,
+  NotebookPen,
+  X,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -14,6 +20,7 @@ import {
   Send,
 } from "lucide-react";
 import { cn, formatNumber, formatScore } from "@/lib/utils";
+import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import type { BoundingBox, SubmissionStatus } from "@/types/database";
 
 export interface WorkspaceGrade {
@@ -259,10 +266,12 @@ export default function GradingWorkspace({
 
   return (
     <div className="space-y-4">
-      <header className="card flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-        <div>
-          <h1 className="text-xl font-bold text-ink">{studentName}</h1>
-          <p className="mt-0.5 text-sm text-ink-muted">
+      <header className="sidebar-navy flex flex-wrap items-center justify-between gap-4 rounded-panel px-5 py-4 text-white">
+        <div className="flex items-center gap-3">
+          <AvatarInitials name={studentName} tone="teal" className="size-12 text-sm" />
+          <div>
+          <h1 className="text-xl font-extrabold">{studentName}</h1>
+          <p className="mt-0.5 text-sm text-white/65">
             {assessmentTitle}
             {studentCode ? (
               <>
@@ -271,14 +280,15 @@ export default function GradingWorkspace({
               </>
             ) : null}
           </p>
+          </div>
         </div>
         <div className="flex items-center gap-4">
-          <span className="badge-sky">{STATUS_LABELS[status]}</span>
+          <StatusPill tone="amber">{STATUS_LABELS[status]}</StatusPill>
           <div className="text-center">
-            <p className="text-xs font-semibold text-ink-muted">الدرجة</p>
-            <p className="text-2xl font-bold tabular-nums text-sky-700" dir="ltr">
+            <p className="text-xs font-bold text-white/55">الدرجة</p>
+            <p className="text-3xl font-extrabold tabular-nums" dir="ltr">
               {formatScore(displayTotal)}
-              <span className="text-base font-semibold text-ink-muted"> / {formatNumber(totalMarks)}</span>
+              <span className="text-base font-semibold text-white/55"> / {formatNumber(totalMarks)}</span>
             </p>
           </div>
         </div>
@@ -287,24 +297,31 @@ export default function GradingWorkspace({
       {/* السؤال المقالي: الطالب كتبه على الكيبورد، والمدرس بيقراه ويصححه بنفسه.
           مفيش تصحيح آلي هنا، ومفيش درجة مقترحة للمقالي. */}
       {essayAnswer ? (
-        <section className="card px-5 py-4" aria-label="إجابة السؤال المقالي">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-ink">إجابة السؤال المقالي</h2>
-            <span className="badge-warning">تصحيح يدوي</span>
-          </div>
-          <p className="mt-2 whitespace-pre-wrap text-sm leading-8 text-ink-soft">{essayAnswer}</p>
+        <SectionCard
+          title="إجابة السؤال المقالي"
+          icon={NotebookPen}
+          tone="amber"
+          ariaLabel="إجابة السؤال المقالي"
+          action={<StatusPill tone="amber">تصحيح يدوي</StatusPill>}
+          bodyClassName="p-4 sm:p-5"
+        >
+          <p className="whitespace-pre-wrap rounded-card border border-line bg-surface-raised p-4 text-sm leading-8 text-ink-soft">{essayAnswer}</p>
           <p className="mt-2 text-caption leading-6 text-ink-muted">
             الإجابة دي مكتوبة على الكيبورد، والتصحيح الآلي مابيلمسهاش. الدرجة بتتحدد منك إنت.
           </p>
-        </section>
+        </SectionCard>
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* الجزء الأيمن: ورقة الطالب */}
-        <section className="card overflow-hidden" aria-label="ورقة الطالب">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <h2 className="text-base font-bold text-ink">ورقة الطالب</h2>
-            {pages.length > 1 ? (
+        <SectionCard
+          title="ورقة الطالب"
+          subtitle="خط يد الطالب كما سلّمه — اضغط أي سؤال مظلّل لمراجعته"
+          icon={FileText}
+          tone="blue"
+          ariaLabel="ورقة الطالب"
+          action={
+            pages.length > 1 ? (
               <div className="pagination">
                 <button
                   type="button"
@@ -328,12 +345,12 @@ export default function GradingWorkspace({
                   <ChevronLeft size={16} aria-hidden="true" />
                 </button>
               </div>
-            ) : null}
-          </div>
-
+            ) : null
+          }
+        >
           <div className="max-h-[75vh] overflow-auto bg-surface-muted p-3">
             {!currentPage ? (
-              <div className="empty-state"><p className="text-sm font-semibold">مفيش صور تتعرض.</p></div>
+              <EmptyState icon={FileText} tone="blue" title="مفيش صور تتعرض" body="الورقة دي مفيهاش صفحات مرفوعة قابلة للعرض." />
             ) : currentPage.kind === "pdf" ? (
               <iframe
                 src={currentPage.url}
@@ -363,9 +380,9 @@ export default function GradingWorkspace({
                       onClick={() => setActiveQuestion(grade.question_number)}
                       aria-label={`السؤال ${formatNumber(grade.question_number)}`}
                       className={cn(
-                        "absolute rounded-md border-2 transition-shadow",
+                        "absolute rounded-control border-2 transition-shadow",
                         color.box,
-                        isActive ? "ring-2 ring-sky-400" : ""
+                        isActive ? "ring-2 ring-[var(--primary)]" : ""
                       )}
                       style={{
                         top: `${ymin / 10}%`,
@@ -376,12 +393,14 @@ export default function GradingWorkspace({
                     >
                       <span
                         className={cn(
-                          "absolute -top-3 left-1 rounded-md px-1.5 py-0.5 text-xs font-bold",
+                          "absolute -top-3 left-1 rounded-control px-1.5 py-0.5 text-xs font-bold",
                           color.chip
                         )}
                       >
-                        {awarded >= grade.max_mark ? "✓" : awarded <= 0 ? "✗" : "~"}{" "}
-                        {formatScore(awarded)}/{formatNumber(grade.max_mark)}
+                        <span className="inline-flex items-center gap-0.5">
+                          {awarded >= grade.max_mark ? <Check size={12} aria-hidden="true" /> : awarded <= 0 ? <X size={12} aria-hidden="true" /> : <Minus size={12} aria-hidden="true" />}
+                          {formatScore(awarded)}/{formatNumber(grade.max_mark)}
+                        </span>
                       </span>
                     </button>
                   );
@@ -389,21 +408,21 @@ export default function GradingWorkspace({
               </div>
             )}
           </div>
-        </section>
+        </SectionCard>
 
         {/* الجزء الأيسر: الأسئلة والدرجات */}
-        <section className="card flex flex-col" aria-label="درجات الأسئلة">
-          <div className="border-b border-line px-4 py-3">
-            <h2 className="text-base font-bold text-ink">
-              {readOnly ? "درجات الأسئلة" : "راجع الدرجات وعدّلها"}
-            </h2>
-          </div>
+        <SectionCard
+          title={readOnly ? "درجات الأسئلة" : "راجع الدرجات وعدّلها"}
+          subtitle="درجة كل سؤال وتعليقه — اعتمادك قبل ما توصل لولي الأمر"
+          icon={ClipboardCheck}
+          tone="amber"
+          ariaLabel="درجات الأسئلة"
+          className="flex flex-col"
+        >
 
           <div className="max-h-[60vh] flex-1 space-y-3 overflow-y-auto p-4">
             {grades.length === 0 ? (
-              <div className="empty-state py-10">
-                <p className="text-sm font-semibold">مفيش أسئلة مستخرجة من الورقة دي.</p>
-              </div>
+              <EmptyState icon={ClipboardCheck} tone="amber" title="مفيش أسئلة مستخرجة من الورقة دي" />
             ) : (
               grades.map((grade) => (
                 <QuestionGradeCard
@@ -486,7 +505,7 @@ export default function GradingWorkspace({
                   type="button"
                   onClick={handleApprove}
                   disabled={submitting || grades.length === 0 || hasInvalid}
-                  className="btn-primary w-full py-3"
+                  className="btn-teal w-full py-3"
                 >
                   {submitting ? (
                     <>
@@ -513,7 +532,7 @@ export default function GradingWorkspace({
               </a>
             ) : null}
           </div>
-        </section>
+        </SectionCard>
       </div>
     </div>
   );
@@ -548,7 +567,7 @@ const QuestionGradeCard = memo(function QuestionGradeCard({
       onClick={() => onActivate(grade.question_number, grade.page_index)}
       className={cn(
         "rounded-card border p-3 transition-colors",
-        isActive ? "border-sky-400 bg-sky-50" : "border-line bg-surface"
+        isActive ? "border-[var(--primary)] bg-[var(--primary-soft)]" : "border-line bg-surface"
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -557,7 +576,7 @@ const QuestionGradeCard = memo(function QuestionGradeCard({
             type="button"
             onClick={() => onActivate(grade.question_number, grade.page_index)}
             aria-pressed={isActive}
-            className="flex min-h-11 items-center rounded-control text-start font-bold text-ink hover:text-sky-700"
+            className="flex min-h-11 items-center rounded-control text-start font-bold text-ink hover:text-[var(--primary-hover)]"
           >
             السؤال {grade.question_number}
           </button>

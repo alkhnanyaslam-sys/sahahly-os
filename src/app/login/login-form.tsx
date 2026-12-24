@@ -212,7 +212,7 @@ function LoginForm() {
       <div className="flex justify-start">
         <Link
           href="/forgot-password"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-sky-700 underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-deep underline-offset-4 hover:underline"
         >
           نسيت كلمة السر؟
         </Link>
@@ -228,6 +228,9 @@ function LoginForm() {
           "تسجيل الدخول"
         )}
       </button>
+      <p className="text-center text-caption leading-5 text-ink-muted">
+        جلستك محفوظة على جهازك بأمان، فمش هتعيد إدخال بياناتك كل مرة إلا لو سجّلت خروج.
+      </p>
     </form>
   );
 }

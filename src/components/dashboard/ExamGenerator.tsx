@@ -5,6 +5,8 @@ import { PRINT_TOKENS } from "@/config/palette";
 import { formatExamCheckLine, statsFromQuestions } from "@/lib/exam-check-line";
 import {
   AlertCircle,
+  BookOpen,
+  FileStack,
   FileText,
   ImagePlus,
   Loader2,
@@ -13,6 +15,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { createClient } from "@/lib/supabase/client";
 import { cn, formatNumber } from "@/lib/utils";
 import { friendlyClientError } from "@/lib/ai-errors";
@@ -593,14 +596,9 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
     : [];
 
   return (
-    <div className="space-y-6">
-      <section className="card p-5" aria-label="مصدر الامتحان">
-        <h2 className="text-lg font-bold text-ink">الامتحان الأصلي</h2>
-        <p className="mt-1 text-sm text-ink-muted">
-          اكتب نص الامتحان، أو ارفع صورة/ملف PDF له، أو استخدم الاثنين معًا.
-        </p>
-
-        <div className="mt-4 space-y-4">
+    <div className="space-y-5">
+      <SectionCard title="الامتحان الأصلي" subtitle="اكتب نص الامتحان، أو ارفع صورة/ملف PDF له، أو استخدم الاثنين معًا" icon={BookOpen} tone="amber" ariaLabel="مصدر الامتحان" bodyClassName="p-4 sm:p-5">
+        <div className="space-y-4">
           <div>
             <label htmlFor="exam-source-text" className="label">
               نص الامتحان
@@ -634,7 +632,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
             />
             {file ? (
               <div className="flex items-center gap-3 rounded-control border border-line bg-surface px-3 py-2">
-                <FileText size={18} className="shrink-0 text-sky-600" aria-hidden="true" />
+                <FileText size={18} className="shrink-0 text-[var(--primary)]" aria-hidden="true" />
                 <span dir="ltr" className="min-w-0 flex-1 truncate text-left text-sm text-ink">
                   {file.name}
                 </span>
@@ -653,7 +651,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={loading}
-                className="flex w-full flex-col items-center justify-center gap-2 rounded-control border border-dashed border-line-strong bg-surface-raised px-4 py-6 text-ink-soft transition-colors hover:border-sky-300 hover:text-sky-700"
+                className="flex w-full flex-col items-center justify-center gap-2 rounded-control border border-dashed border-line-strong bg-surface-raised px-4 py-6 text-ink-soft transition-colors hover:border-[var(--primary)] hover:text-[var(--primary-hover)]"
               >
                 <ImagePlus size={26} aria-hidden="true" />
                 <span className="text-sm font-semibold">دوس ترفع صورة أو PDF</span>
@@ -709,17 +707,16 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
             )}
           </button>
         </div>
-      </section>
+      </SectionCard>
 
       {exams && activeModel ? (
-        <section className="card" aria-label="النماذج الناتجة">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-            <div>
-              <h2 className="text-lg font-bold text-ink">{exams.title || "النماذج الموازية"}</h2>
-              <p className="text-sm text-ink-muted">
-                راجع الأسئلة والإجابات جيدًا قبل الطباعة، فالنماذج مولَّدة آليًا.
-              </p>
-            </div>
+        <SectionCard
+          title={exams.title || "النماذج الموازية"}
+          subtitle="راجع الأسئلة والإجابات جيدًا قبل الطباعة، فالنماذج مولَّدة آليًا"
+          icon={FileStack}
+          tone="blue"
+          ariaLabel="النماذج الناتجة"
+          action={
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" className="btn-secondary px-3 py-2" onClick={() => handlePrint("exams")}>
                 <Printer size={16} aria-hidden="true" />
@@ -734,7 +731,8 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 طباعة الكل
               </button>
             </div>
-          </div>
+          }
+        >
 
           {exams.coverage_note?.trim() ? (
             <p
@@ -766,7 +764,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 type="checkbox"
                 checked={showAnswers}
                 onChange={(e) => setShowAnswers(e.target.checked)}
-                className="h-4 w-4 accent-sky-600"
+                className="h-4 w-4 accent-[var(--primary)]"
               />
               إظهار الإجابات
             </label>
@@ -833,31 +831,23 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 )}
               >
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-bold text-sky-700">
+                  <h3 className="font-bold text-[var(--primary-hover)]">
                     السؤال {formatNumber(question.number)}
                   </h3>
                   <span className="flex items-center gap-2">
                     {question.check_status === "needs_review" ? (
-                      <span className="badge-danger">
-                        محتاج مراجعة — مش هيتطبع
-                      </span>
+                      <StatusPill tone="danger">محتاج مراجعة — مش هيتطبع</StatusPill>
                     ) : null}
                     {question.check_status === "verified" ? (
-                      <span className="badge-success">
-                        متحقق — حلّه فاحص تاني وطابق
-                      </span>
+                      <StatusPill tone="success">متحقق — حلّه فاحص تاني وطابق</StatusPill>
                     ) : null}
                     {question.check_status === "conceptual" ? (
-                      <span className="badge-warning">
-                        متحققش — مفيش فحص على السؤال ده
-                      </span>
+                      <StatusPill tone="amber">متحققش — مفيش فحص على السؤال ده</StatusPill>
                     ) : null}
                     {question.check_status === "unchecked" ? (
-                      <span className="badge-warning">
-                        مش متحقق حسابيًا — راجعه قبل الطباعة
-                      </span>
+                      <StatusPill tone="amber">مش متحقق حسابيًا — راجعه قبل الطباعة</StatusPill>
                     ) : null}
-                    <span className="badge-sky">{formatNumber(question.marks)} درجة</span>
+                    <StatusPill tone="blue" dot={false}>{formatNumber(question.marks)} درجة</StatusPill>
                   </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-ink [unicode-bidi:plaintext]">{superscript(question.text)}</p>
@@ -902,7 +892,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               </article>
             ))}
           </div>
-        </section>
+        </SectionCard>
       ) : null}
     </div>
   );

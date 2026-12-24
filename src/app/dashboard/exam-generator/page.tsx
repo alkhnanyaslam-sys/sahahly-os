@@ -1,3 +1,5 @@
+import { ArrowLeft, BookOpen, Wrench } from "lucide-react";
+import { IconTile, StatusPill } from "@/components/dashboard/TeacherUI";
 import Link from "next/link";
 import { requireFullAccess, requirePermission } from "@/lib/auth";
 import PageHeader from "@/components/dashboard/PageHeader";
@@ -17,17 +19,20 @@ export default async function ExamGeneratorPage() {
   await requirePermission("exam_generator.use");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
+        icon={BookOpen}
+        tone="amber"
         title="مولّد الامتحانات الموازية"
         subtitle="المولّد ده متوقف حاليًا. البديل الشغال هو «اعمل ورقة أسئلة»."
       />
 
       {AI_EXAM_GENERATOR.enabled ? null : (
-        <section className="card max-w-3xl p-6">
-          <p className="badge badge-warning">
-            تحت الصيانة
-          </p>
+        <section className="card max-w-3xl p-5 sm:p-6">
+          <div className="flex items-center gap-3">
+            <IconTile icon={Wrench} tone="amber" size="lg" />
+            <StatusPill tone="amber">تحت الصيانة — حالة حقيقية</StatusPill>
+          </div>
 
           <h2 className="mt-3 text-lg font-extrabold leading-8 text-ink">
             توليد نماذج موازية من نص امتحان متوقف مؤقتًا
@@ -47,6 +52,7 @@ export default async function ExamGeneratorPage() {
 
           <Link href="/dashboard/bank-paper" className="btn-primary mt-5">
             اعمل ورقة أسئلة
+            <ArrowLeft size={16} aria-hidden="true" />
           </Link>
         </section>
       )}

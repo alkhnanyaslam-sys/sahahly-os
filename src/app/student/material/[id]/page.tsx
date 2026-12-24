@@ -50,7 +50,7 @@ export default async function MaterialSummaryPage({
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6 print:max-w-none print:px-0">
+    <main className="mx-auto w-full max-w-3xl px-4 pb-28 pt-5 sm:px-6 lg:pb-12 print:max-w-none print:px-0 print:pb-0">
       <p className="no-print">
         <Link href="/student/material" className="btn-secondary px-3 text-sm">
           <ArrowRight size={15} aria-hidden="true" />
@@ -58,7 +58,7 @@ export default async function MaterialSummaryPage({
         </Link>
       </p>
 
-      <article className="card mt-4 p-4 sm:p-6 print:border-0 print:p-0">
+      <article className="panel mt-4 p-4 sm:p-6 print:border-0 print:p-0 print:shadow-none">
         <header className="flex items-center justify-between gap-3 border-b border-line pb-4">
           <div className="flex items-center gap-2 text-ink">
             <BrandMark className="h-8 w-8" />
@@ -115,7 +115,7 @@ export default async function MaterialSummaryPage({
                       dir={bidi(point).dir}
                       className={`flex gap-2 text-sm leading-7 text-ink-soft ${bidi(point).align}`}
                     >
-                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-sky-600" aria-hidden="true" />
+                      <span className="mt-2 size-1.5 shrink-0 rounded-full" style={{ backgroundColor: "var(--primary)" }} aria-hidden="true" />
                       <span>{point}</span>
                     </li>
                   ))}

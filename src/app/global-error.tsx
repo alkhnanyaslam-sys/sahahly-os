@@ -17,20 +17,20 @@ export default function GlobalError({
           alignItems: "center",
           justifyContent: "center",
           padding: "24px",
-          background: "#f4f7fb",
-          color: "#0f172a",
+          background: "#fffdf8",
+          color: "#0b1f3a",
           fontFamily: "Cairo, Tajawal, Arial, sans-serif",
           textAlign: "center",
         }}
       >
         <div style={{ maxWidth: "520px" }}>
-          <p style={{ margin: 0, fontSize: "13px", fontWeight: 700, letterSpacing: "0.3em", color: "#0284c7" }}>
+          <p style={{ margin: 0, fontSize: "13px", fontWeight: 700, letterSpacing: "0.3em", color: "#2563eb" }}>
             500
           </p>
           <h1 style={{ margin: "12px 0 0", fontSize: "24px", fontWeight: 700 }}>
             حدث خطأ غير متوقع
           </h1>
-          <p style={{ margin: "12px 0 0", fontSize: "15px", lineHeight: 1.9, color: "#52647c" }}>
+          <p style={{ margin: "12px 0 0", fontSize: "15px", lineHeight: 1.9, color: "#334155" }}>
             تعذّر عرض هذه الصفحة. جرّب إعادة المحاولة، وإذا تكرر الخطأ أعد تحميل الصفحة أو
             تواصل مع الدعم.
           </p>
@@ -45,9 +45,9 @@ export default function GlobalError({
             style={{
               marginTop: "22px",
               padding: "11px 22px",
-              borderRadius: "10px",
+              borderRadius: "12px",
               border: "none",
-              background: "#0284c7",
+              background: "#2563eb",
               color: "#ffffff",
               fontSize: "15px",
               fontWeight: 600,

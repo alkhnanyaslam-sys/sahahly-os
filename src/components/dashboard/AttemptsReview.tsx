@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Loader2, RefreshCw } from "lucide-react";
+import { Check, CheckCircle2, ClipboardCheck, Loader2, RefreshCw, X } from "lucide-react";
+import { AvatarInitials, EmptyState, StatusPill } from "@/components/dashboard/TeacherUI";
+import { toArabicDigits } from "@/lib/utils";
 
 interface DetailRow {
   question_id: string;
@@ -107,8 +109,8 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm tabular-nums text-ink-soft">{rows.length} تسليم</p>
-        <button type="button" onClick={() => void load()} className="btn-ghost px-3 py-1.5 text-xs">
+        <p className="text-sm font-bold tabular-nums text-ink-soft">{toArabicDigits(rows.length)} تسليم</p>
+        <button type="button" onClick={() => void load()} className="btn-secondary px-3 py-1.5 text-xs">
           <RefreshCw size={14} /> حدّث
         </button>
       </div>
@@ -118,7 +120,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
       ) : null}
 
       {rows.length === 0 ? (
-        <div className="empty-state"><p className="text-sm font-semibold">لسه محدش سلّم.</p></div>
+        <section className="card"><EmptyState icon={ClipboardCheck} tone="teal" title="لسه محدش سلّم" body="أول تسليم يوصل هيظهر هنا بدرجته وتفاصيل إجاباته." /></section>
       ) : null}
 
       {rows.map((attempt) => {
@@ -129,15 +131,23 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
         return (
           <section key={attempt.id} className="card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-sm font-bold text-ink">{attempt.student_name}</p>
+              <div className="flex items-center gap-3">
+                <AvatarInitials name={attempt.student_name} tone="teal" />
+                <div>
+                <p className="text-sm font-extrabold text-ink">{attempt.student_name}</p>
                 <p className="mt-1 text-xs text-ink-muted">
                   {new Date(attempt.submitted_at).toLocaleString("ar-EG")} ·{" "}
                   {attempt.status === "approved" ? "الدرجة معتمدة" : "مستني المراجعة"}
                 </p>
+                </div>
               </div>
-              <span className="badge-sky text-xs">
-                {attempt.score} / {attempt.max_score}
+              <span className="flex items-center gap-2">
+                <StatusPill tone={attempt.status === "approved" ? "success" : "amber"}>
+                  {attempt.status === "approved" ? "معتمدة" : "مستني المراجعة"}
+                </StatusPill>
+                <StatusPill tone="blue" dot={false}>
+                  {attempt.score} / {attempt.max_score}
+                </StatusPill>
               </span>
             </div>
 
@@ -152,15 +162,16 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
 
             <ol className="mt-3 space-y-2">
               {attempt.detail.map((row) => (
-                <li key={row.question_id} className="rounded-control border border-line p-3 text-sm">
+                <li key={row.question_id} className={`rounded-card border p-3.5 text-sm ${row.correct ? "border-line bg-surface" : "border-[var(--error)]/40 bg-[var(--error-soft)]/50"}`}>
                   <p className="font-semibold text-ink">
                     {row.position}. {row.prompt}
                   </p>
                   <p className="mt-1 text-ink-soft">
                     اختار: {row.chosen === null ? "ماسابش إجابة" : row.options[row.chosen] ?? "—"}
                   </p>
-                  <p className={row.correct ? "text-success-700" : "text-danger-700"}>
-                    الصح: {row.options[row.correct_index] ?? "—"} {row.correct ? "✓" : "✗"}
+                  <p className={`mt-1 flex items-center gap-1.5 font-bold ${row.correct ? "text-[var(--success)]" : "text-[var(--error)]"}`}>
+                    {row.correct ? <Check size={15} aria-hidden="true" /> : <X size={15} aria-hidden="true" />}
+                    الصح: {row.options[row.correct_index] ?? "—"}
                   </p>
                 </li>
               ))}
@@ -207,7 +218,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
                 type="button"
                 onClick={() => void save(attempt, true)}
                 disabled={busyId === attempt.id}
-                className="btn-success px-4 py-2 text-sm"
+                className="btn-teal px-4 py-2 text-sm"
               >
                 {busyId === attempt.id ? (
                   <Loader2 size={15} className="animate-spin" />

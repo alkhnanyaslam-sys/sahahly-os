@@ -1,3 +1,5 @@
+import { Banknote, MessageCircle, Settings, UserRound } from "lucide-react";
+import { AvatarInitials, SectionCard } from "@/components/dashboard/TeacherUI";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import PageHeader from "@/components/dashboard/PageHeader";
@@ -21,15 +23,23 @@ export default async function SettingsPage() {
     .maybeSingle<{ name: string | null; subject: string | null; phone: string | null }>();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
+        icon={Settings}
+        tone="navy"
         title="الإعدادات"
-        subtitle="بيانات حسابك، وطريقة تحصيل الاشتراك."
+        subtitle="بيانات حسابك، واتسابك الخاص برقمه المنفصل، وطريقة تحصيل الاشتراك."
       />
 
-      <section className="card px-5 py-5">
-        <h2 className="text-lg font-bold text-ink">بيانات الحساب</h2>
-        <dl className="mt-4 space-y-3 text-sm">
+      <SectionCard title="بيانات الحساب" subtitle="البيانات اللي طلابك بيشوفوها عنك" icon={UserRound} tone="blue" bodyClassName="p-4 sm:p-5">
+        <div className="mb-4 flex items-center gap-3">
+          <AvatarInitials name={teacher?.name ?? auth.name} className="size-12 text-sm" />
+          <div className="min-w-0">
+            <p className="truncate text-base font-extrabold text-ink">{teacher?.name ?? auth.name}</p>
+            <p className="truncate text-sm text-ink-muted">{teacher?.subject ?? "مدرس على نظملي"}</p>
+          </div>
+        </div>
+        <dl className="space-y-3 border-t border-line pt-4 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <dt className="text-ink-muted">الاسم</dt>
             <dd className="font-semibold text-ink">{teacher?.name ?? "—"}</dd>
@@ -45,26 +55,24 @@ export default async function SettingsPage() {
             </dd>
           </div>
         </dl>
-      </section>
+      </SectionCard>
 
       {auth.role === "owner" ? (
         <TeacherWhatsAppSettings teacherName={teacher?.name ?? auth.name} />
       ) : (
-        <section className="card px-5 py-5">
-          <h2 className="text-lg font-bold text-ink">واتساب المدرس — رقمي الخاص</h2>
-          <p className="mt-2 text-sm leading-7 text-ink-soft">
-            رقم واتساب المدرس بيتربط ويتغيّر من حساب المدرس نفسه بس.
+        <SectionCard title="واتساب المدرس — رقمي الخاص" icon={MessageCircle} tone="teal" bodyClassName="p-4 sm:p-5">
+          <p className="text-sm leading-7 text-ink-soft">
+            رقم واتساب المدرس بيتربط ويتغيّر من حساب المدرس نفسه بس — حسابك الحالي مساعد، فالإعداد ده مقفول عليك.
           </p>
-        </section>
+        </SectionCard>
       )}
 
-      <section className="card px-5 py-5">
-        <h2 className="text-lg font-bold text-ink">تحصيل الاشتراك</h2>
-        <p className="mt-2 text-sm leading-7 text-ink-soft">
+      <SectionCard title="تحصيل الاشتراك" subtitle="كاش في الإيد، والتسجيل من المنصة" icon={Banknote} tone="violet" bodyClassName="p-4 sm:p-5">
+        <p className="text-sm leading-7 text-ink-soft">
           الاشتراك بيتحصّل كاش في الإيد. بعد ما تستلم الفلوس من الطالب، سجّلها من صفحة الطلاب أو من
           صفحة المدفوعات، والسجل بيظهر في تقارير الشهر. مفيش رقم تحويل ولا رفع إثبات على المنصة.
         </p>
-      </section>
+      </SectionCard>
     </div>
   );
 }

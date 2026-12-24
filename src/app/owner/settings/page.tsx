@@ -22,9 +22,12 @@ const TABS = [
 ] as const;
 
 const SWATCHES = [
-  { label: "الأساسي (سماوي)", className: "bg-sky-500" },
-  { label: "أساسي غامق", className: "bg-sky-700" },
-  { label: "أساسي فاتح", className: "bg-sky-100" },
+  { label: "أزرق كهربائي", className: "bg-brand" },
+  { label: "كحلي", className: "bg-navy" },
+  { label: "أخضر مزرق", className: "bg-brand-teal" },
+  { label: "بنفسجي ناعم", className: "bg-brand-violet" },
+  { label: "أزرق ملكي غامق", className: "bg-brand-deep" },
+  { label: "أزرق فاتح", className: "bg-brand-soft dark:bg-blue-900" },
   { label: "نجاح", className: "bg-success-600" },
   { label: "تحذير", className: "bg-warning-600" },
   { label: "خطر", className: "bg-danger-600" },
@@ -135,7 +138,7 @@ export default async function OwnerSettingsPage({
             <div className="flex flex-wrap gap-2" aria-label="معاينة عناصر">
               <span className="btn btn-primary">زر أساسي</span>
               <span className="btn btn-secondary">زر ثانوي</span>
-              <span className="badge badge-sky">شارة</span>
+              <span className="badge border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">شارة</span>
               <span className="badge badge-success">نجاح</span>
               <span className="badge badge-warning">تحذير</span>
               <span className="badge badge-danger">خطر</span>

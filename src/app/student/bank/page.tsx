@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import StudentSections from "@/components/student/StudentSections";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { LibraryBig } from "lucide-react";
 import { personalizationFor, subjectInPersonalization } from "@/lib/student-personalization";
 import BankBrowserClient from "@/components/student/BankBrowserClient";
 import { requireStudent } from "@/lib/student-auth";
@@ -51,15 +53,16 @@ export default async function StudentBankPage() {
   }
 
   return (
-    <div className="mx-auto max-w-page px-4 py-6 sm:px-6">
+    <PageShell>
       <StudentSections variant="bar" className="mb-5" />
-      <header className="mb-4">
-        <h1 className="text-xl font-extrabold text-ink">بنك الأسئلة</h1>
-        <p className="mt-1 text-sm leading-7 text-ink-soft">
-          اختار المادة، وحلّ سؤال ورا سؤال. الإجابة بتظهر بعد ما تختار — مش قبلها.
-        </p>
-      </header>
+      <PageHeader
+          icon={LibraryBig}
+          tone="teal"
+          title="بنك الأسئلة"
+          description="اختار المادة والفصول والإعدادات، والأسئلة ما بتظهرش غير لما تدوس «ابدأ الاختبار»."
+          className="mt-5"
+        />
       <BankBrowserClient subjects={subjects} />
-    </div>
+    </PageShell>
   );
 }

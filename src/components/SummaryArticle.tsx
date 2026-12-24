@@ -160,11 +160,11 @@ function List({ items, ordered = false }: { items: string[]; ordered?: boolean }
       {items.map((item, index) => (
         <li key={index} className="flex gap-2 text-sm leading-7 text-ink-soft">
           {ordered ? (
-            <span className="shrink-0 text-xs font-bold text-sky-800">
+            <span className="shrink-0 text-xs font-bold text-brand-deep dark:text-blue-200">
               {toArabicDigits(index + 1)}.
             </span>
           ) : (
-            <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-sky-600" aria-hidden="true" />
+            <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
           )}
           <Text value={item} />
         </li>
@@ -205,7 +205,7 @@ export default function SummaryArticle({
     <article className="rounded-card border border-line bg-white p-6 print:border-0 print:p-0">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-sky-800">
+          <p className="text-xs font-semibold text-brand-deep dark:text-blue-200">
             ملخص {kindLabel(kind)} · {isTeacher ? "للمدرس" : "للطالب"}
           </p>
           <h1 className="mt-1 text-2xl font-bold leading-snug text-ink">
@@ -281,7 +281,7 @@ export default function SummaryArticle({
                 <Text value={section.body} />
               </p>
               {section.quote && section.quote_verified ? (
-                <blockquote className="mt-2 flex gap-2 rounded-lg border-r-4 border-sky-300 bg-sky-50/70 px-3 py-2 text-xs leading-6 text-sky-900">
+                <blockquote className="mt-2 flex gap-2 rounded-lg border-r-4 border-blue-300 bg-brand-soft dark:border-navy-700 dark:bg-navy-800 px-3 py-2 text-xs leading-6 text-navy dark:text-blue-100">
                   <Quote size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
                   <span>
                     {sourceKind === "text" ? "من النص اللي لصقته: «" : "من الملف: «"}
@@ -346,7 +346,7 @@ export default function SummaryArticle({
                 <ol className="mt-1 space-y-1.5">
                   {example.steps.map((step, stepIndex) => (
                     <li key={stepIndex} className="flex gap-2 text-sm leading-7 text-ink-soft">
-                      <span className="shrink-0 text-xs font-bold text-sky-800" aria-hidden="true">
+                      <span className="shrink-0 text-xs font-bold text-brand-deep dark:text-blue-200" aria-hidden="true">
                         {toArabicDigits(stepIndex + 1)}.
                       </span>
                       <Text value={step} />

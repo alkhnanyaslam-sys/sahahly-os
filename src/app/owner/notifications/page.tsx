@@ -349,7 +349,7 @@ export default async function OwnerNotificationsPage() {
                 <li key={row.id} className="py-2.5">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-ink">{row.title}</span>
-                    <Tone tone="sky">{row.audience === "all" ? "كل طلبته" : "مجموعة"}</Tone>
+                    <Tone tone="brand">{row.audience === "all" ? "كل طلبته" : "مجموعة"}</Tone>
                     <span className="ms-auto text-xs text-ink-muted">{formatDateTimeAr(row.created_at)}</span>
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-ink-muted">

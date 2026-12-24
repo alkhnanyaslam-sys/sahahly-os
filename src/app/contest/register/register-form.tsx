@@ -145,7 +145,7 @@ export default function RegisterForm({
           >
             افتح واتساب وابعت الكود
           </a>
-          <p className="mt-2 text-xs text-sky-800">
+          <p className="mt-2 text-xs text-blue-800 dark:text-blue-200">
             الكود صالح {Math.round(whatsappLink.expires_in_seconds / 60)} دقايق. لو خلص، اضغط «احفظ» تاني
             وهنجيب واحد جديد.
           </p>
@@ -215,7 +215,7 @@ export default function RegisterForm({
               onClick={() => update("academic_track", track.value)}
               className={`inline-flex min-h-11 items-center rounded-control border px-4 py-2 text-sm font-semibold transition-colors ${
                 form.academic_track === track.value
-                  ? "border-sky-600 bg-sky-50 text-sky-800"
+                  ? "border-brand bg-brand-soft dark:bg-blue-950 text-blue-800 dark:text-blue-200"
                   : "border-line bg-surface text-ink-soft hover:border-line-strong hover:bg-surface-muted hover:text-ink"
               }`}
               aria-pressed={form.academic_track === track.value}
@@ -236,7 +236,7 @@ export default function RegisterForm({
               onClick={() => update("educational_system", system.value)}
               className={`inline-flex min-h-11 items-center rounded-control border px-4 py-2 text-sm font-semibold transition-colors ${
                 form.educational_system === system.value
-                  ? "border-sky-600 bg-sky-50 text-sky-800"
+                  ? "border-brand bg-brand-soft dark:bg-blue-950 text-blue-800 dark:text-blue-200"
                   : "border-line bg-surface text-ink-soft hover:border-line-strong hover:bg-surface-muted hover:text-ink"
               }`}
               aria-pressed={form.educational_system === system.value}
@@ -258,7 +258,7 @@ export default function RegisterForm({
                 onChange={(event) =>
                   setConsents((prev) => ({ ...prev, [consent.type]: event.target.checked }))
                 }
-                className="mt-1.5 h-5 w-5 shrink-0 accent-sky-600"
+                className="mt-1.5 h-5 w-5 shrink-0 accent-brand"
               />
               <span>
                 <span className="block text-sm font-bold">

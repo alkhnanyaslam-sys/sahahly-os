@@ -6,7 +6,8 @@ import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatScore, subjectLabel, dueReviewSentence } from "@/lib/utils";
 import ReviewCard from "@/components/students/ReviewCard";
 import StudentSections from "@/components/student/StudentSections";
-import StudentBell from "@/components/student/StudentBell";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { Sun } from "lucide-react";
 
 export const metadata: Metadata = { title: "النهاردة" };
 export const dynamic = "force-dynamic";
@@ -74,26 +75,21 @@ export default async function StudentTodayPage() {
   const hasDue = due > 0;
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-4xl lg:px-8">
+    <PageShell>
       <StudentSections variant="bar" className="mt-4" />
-      <header className="mt-5 flex items-start justify-between gap-3">
-        <div>
-          <p className="text-caption font-semibold text-ink-muted">
-            {formatDateAr(new Date().toISOString())}
-          </p>
-          <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink">
-            أهلًا يا {student.fullName.trim()}
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <StudentBell userId={student.userId} />
-                  </div>
-      </header>
+      <PageHeader
+          icon={Sun}
+          tone="teal"
+          eyebrow={formatDateAr(new Date().toISOString())}
+          title={`أهلًا يا ${student.fullName.trim()}`}
+          description="خطتك وأخطاؤك ودروسك في يوم واحد."
+          className="mt-5"
+        />
 
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start">
         <div className="space-y-4">
-          <section className="card p-5 sm:p-6">
+          <section className="panel p-5 sm:p-6">
             <p className="text-sm font-bold text-ink-soft">أذاكر إيه النهاردة</p>
             <p className="mt-2 text-xl font-extrabold leading-snug text-ink sm:text-2xl">
               {hasDue ? dueLabel : lastQuiz ? "مفيش أخطاء مستحقة النهاردة" : "ابدأ بأول كويز ليك"}
@@ -185,6 +181,6 @@ export default async function StudentTodayPage() {
           ) : null}
         </aside>
       </div>
-    </main>
+    </PageShell>
   );
 }

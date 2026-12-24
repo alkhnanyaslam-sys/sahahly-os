@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Save } from "lucide-react";
+import { Landmark, Save } from "lucide-react";
+import { SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 
 async function readError(response: Response, fallback: string): Promise<string> {
   try {
@@ -52,15 +53,13 @@ export default function PaymentDetailsForm({
   }
 
   return (
-    <section className="card overflow-hidden">
-      <div className="border-b border-line px-5 py-4">
-        <h2 className="text-lg font-bold text-ink">بيانات التحويل</h2>
-        <p className="mt-1 max-w-2xl text-xs leading-6 text-ink-muted">
-          الرقم ده بيظهر للطالب في صفحة مدفوعاته بس، ومعاه اسم المحفظة، عشان يحوّل عليه ويبعت إثبات التحويل.
-          لو سبت الرقم فاضي، الصفحة بتقول للطالب يكلّمك.
-        </p>
-      </div>
-      <form onSubmit={save} className="grid gap-3 px-5 py-4 md:grid-cols-2">
+    <SectionCard
+      title="بيانات التحويل"
+      subtitle="الرقم بيظهر للطالب في صفحة مدفوعاته بس مع اسم المحفظة عشان يحوّل ويبعت إثبات التحويل — ولو فاضي، الصفحة بتقوله يكلّمك"
+      icon={Landmark}
+      tone="violet"
+    >
+      <form onSubmit={save} className="grid gap-3 p-4 sm:p-5 md:grid-cols-2">
         <label htmlFor="payment-number" className="label text-xs">
           رقم التحويل
           <input
@@ -90,10 +89,10 @@ export default function PaymentDetailsForm({
             <Save size={16} aria-hidden="true" />
             احفظ
           </button>
-          {saved ? <span role="status" className="badge-success">اتحفظ</span> : null}
+          {saved ? <span role="status"><StatusPill tone="success">اتحفظ</StatusPill></span> : null}
         </div>
       </form>
       {error ? <p role="alert" className="alert-error mx-5 mb-4">{error}</p> : null}
-    </section>
+    </SectionCard>
   );
 }

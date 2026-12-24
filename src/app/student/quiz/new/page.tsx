@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { AlertCircle, ArrowRight } from "lucide-react";
+import { AlertCircle, ArrowRight, Play, Sparkles } from "lucide-react";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
 
 interface Subject {
   id: string;
@@ -166,7 +167,7 @@ export default function NewQuizPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8">
+    <PageShell width="focus">
       <Link
         href="/student"
         className="btn-secondary px-3 text-sm"
@@ -179,10 +180,9 @@ export default function NewQuizPage() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="card mt-4 p-5 sm:p-7"
+        className="panel mt-4 p-5 sm:p-7"
       >
-        <h1 className="text-2xl font-bold text-ink">كويز جديد</h1>
-        <p className="mt-1 text-sm text-ink-muted">حدّد اللي عايزه، وإحنا نجهّز الأسئلة بالذكاء الاصطناعي.</p>
+        <PageHeader icon={Sparkles} tone="blue" title="كويز جديد" description="حدّد اللي عايزه، وإحنا نجهّز الأسئلة بالذكاء الاصطناعي." />
 
         {generating ? (
           <div className="py-8" role="status" aria-live="polite" aria-busy="true">
@@ -326,12 +326,12 @@ export default function NewQuizPage() {
               </p>
             ) : null}
 
-            <button type="submit" disabled={available.length === 0} className="btn-primary w-full">
-              جهّز الكويز
+            <button type="submit" disabled={available.length === 0} className="btn-teal min-h-14 w-full text-base font-extrabold">
+              <Play size={19} aria-hidden="true" /> جهّز الكويز
             </button>
           </form>
         )}
       </motion.div>
-    </main>
+    </PageShell>
   );
                 }

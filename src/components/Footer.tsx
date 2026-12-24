@@ -73,7 +73,7 @@ export default function Footer({ platformName: _platformName = "NAZEMLY OS" }: {
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <div className="max-w-sm">
             <Link href="/" className="flex items-center gap-2.5" aria-label="نظملي — الصفحة الرئيسية">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
+              <span className="brand-chip">
                 <BrandMark className="h-[20px] w-[20px]" />
               </span>
               <span className="text-[19px] font-extrabold leading-none tracking-tight text-ink">
@@ -127,9 +127,13 @@ export default function Footer({ platformName: _platformName = "NAZEMLY OS" }: {
             </span>
             <div className="min-w-0">
               <p className="text-sm font-extrabold text-ink">الدعم والشكاوي</p>
+              <p className="text-caption leading-6 text-ink-muted">
+                كلّمنا بريد أو واتساب وبنرد في أقرب وقت. لو في صيانة مجدولة هتظهر لك
+                صفحة صيانة واضحة وبياناتك محفوظة زي ما هي.
+              </p>
               <a
                 href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("الدعم والشكاوى")}`}
-                className="inline-flex min-h-11 items-center font-bold text-sky-700 underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center font-bold text-primary-deep underline-offset-4 hover:underline"
                 dir="ltr"
               >
                 {SUPPORT_EMAIL}
@@ -146,7 +150,7 @@ export default function Footer({ platformName: _platformName = "NAZEMLY OS" }: {
               href="https://wa.me/201016295024"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center font-semibold text-primary-deep underline-offset-4 hover:underline"
             >
               Eslam
             </a>
@@ -177,7 +181,7 @@ export default function Footer({ platformName: _platformName = "NAZEMLY OS" }: {
         <ul className="mt-8 grid gap-3 border-t border-line pt-6 text-caption font-semibold text-ink-soft sm:grid-cols-2 lg:grid-cols-3">
           {FOOTER_FEATURES.map((item) => (
             <li key={item} className="flex items-start gap-2">
-              <Check size={15} aria-hidden="true" className="mt-1 shrink-0 text-sky-600" />
+              <Check size={15} aria-hidden="true" className="mt-1 shrink-0 text-primary" />
               <span className="leading-7">{item}</span>
             </li>
           ))}

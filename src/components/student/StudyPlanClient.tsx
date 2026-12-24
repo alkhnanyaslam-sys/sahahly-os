@@ -61,8 +61,8 @@ export default function StudyPlanClient({
         </p>
       ) : null}
 
-      <section className="card p-5">
-        <h2 className="text-base font-bold text-ink">خطة جديدة</h2>
+      <section className="panel p-5">
+        <h2 className="text-base font-extrabold text-ink">خطة جديدة</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="plan-subject" className="label">المادة</label>

@@ -6,7 +6,8 @@ import { requireStudent } from "@/lib/student-auth";
 import { countSentence, formatDateTimeAr } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import StudentSections from "@/components/student/StudentSections";
-import StudentBell from "@/components/student/StudentBell";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { BookOpenCheck } from "lucide-react";
 import { SUMMARY_KINDS, STUDENT_SUMMARY_KINDS, kindLabel } from "@/lib/summary-kinds";
 
 export const metadata: Metadata = { title: "ملخصاتي" };
@@ -36,20 +37,15 @@ export default async function SummariesPage() {
   const rows = (data ?? []) as unknown as Row[];
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
+    <PageShell>
       <StudentSections variant="bar" />
-      <header className="mt-5 flex items-start justify-between gap-3">
-        <div>
-          <p className="text-caption font-semibold text-ink-muted">ملخصاتي</p>
-          <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">ملخص لأي مادة، بالشكل اللي تحتاجه</h1>
-          <p className="mt-1 text-sm leading-6 text-ink-soft">
-            من ملف رفعته، أو ملخص عام من غير ملف. وكل ملخص بيقول لك مصدره.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <StudentBell userId={student.userId} />
-                  </div>
-      </header>
+      <PageHeader
+          icon={BookOpenCheck}
+          tone="violet"
+          title="ملخصاتي"
+          description="ملخص لأي مادة، بالشكل اللي تحتاجه — من ملف رفعته أو ملخص عام، وكل ملخص بيقول مصدره."
+          className="mt-5"
+        />
 
 
       <section className="mt-5 card p-5">
@@ -120,6 +116,6 @@ export default async function SummariesPage() {
           رجوع لموادي
         </Link>
       </p>
-    </main>
+    </PageShell>
   );
 }

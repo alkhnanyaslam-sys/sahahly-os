@@ -345,7 +345,7 @@ export function QuestionForm({
           </label>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Tone tone="sky">{form.subject || "بلا مادة"}</Tone>
+          <Tone tone="brand">{form.subject || "بلا مادة"}</Tone>
           <Tone tone="quiet">{form.topic || "غير مصنّف"}</Tone>
           <Tone tone={publishable ? "success" : "warning"}>
             {ANSWER_STATUS_LABELS[form.answerStatus] ?? form.answerStatus}
@@ -391,8 +391,8 @@ export function QuestionForm({
           </div>
         ) : null}
         {showAnswer && form.explanation.trim() ? (
-          <div className="rounded-lg border border-sky-200 bg-sky-50 p-3">
-            <p className="text-sm font-extrabold text-sky-800">الشرح</p>
+          <div className="rounded-lg border border-blue-200 dark:border-blue-900 bg-brand-soft dark:bg-blue-950 p-3">
+            <p className="text-sm font-extrabold text-blue-800 dark:text-blue-200">الشرح</p>
             <div dir="auto" className="mt-1 leading-7 text-ink-soft">
               <MathText text={form.explanation} />
             </div>

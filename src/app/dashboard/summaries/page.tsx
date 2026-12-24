@@ -1,3 +1,4 @@
+import { NotebookPen } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireFullAccess, requirePermission } from "@/lib/auth";
@@ -6,6 +7,7 @@ import { formatDateTimeAr } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import { kindLabel } from "@/lib/summary-kinds";
 import PageHeader from "@/components/dashboard/PageHeader";
+import { EmptyState, IconTile, SectionCard } from "@/components/dashboard/TeacherUI";
 import TeacherSummaryGenerator from "@/components/dashboard/TeacherSummaryGenerator";
 
 export const metadata: Metadata = { title: "مولّد الملخصات" };
@@ -38,8 +40,10 @@ export default async function TeacherSummariesPage() {
   const rows = (listResult.data ?? []) as unknown as Row[];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
+        icon={NotebookPen}
+        tone="violet"
         title="مولّد الملخصات"
         subtitle="ملخص متقدم ودقيق مبني على مادتك: من ملف عندك على المنصة، أو نص تلصقه، أو ملف ترفعه. ومعه خطة شرح ونقط تصحيح."
       />
@@ -49,18 +53,18 @@ export default async function TeacherSummariesPage() {
         teacherSubject={String(teacherResult.data?.subject ?? "")}
       />
 
-      <section className="card">
-        <h2 className="border-b border-line px-5 py-4 text-base font-bold text-ink">ملخصاتك</h2>
+      <SectionCard title="ملخصاتك" subtitle="كل ملخص اتولّد من مادتك واتحفظ على حسابك" icon={NotebookPen} tone="violet">
         {rows.length === 0 ? (
-          <div className="empty-state m-4 py-10"><p className="text-sm font-semibold">لسه مفيش ملخصات. ابدأ بواحد من فوق.</p></div>
+          <EmptyState icon={NotebookPen} tone="violet" title="لسه مفيش ملخصات" body="ابدأ بواحد من المولّد فوق، وهيتحفظ هنا." />
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((row) => {
               const dir = bidi(row.topic);
               return (
-                <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                  <div className="min-w-0">
-                    <p className={`font-semibold text-ink ${dir.align}`} dir={dir.dir}>
+                <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-muted sm:px-5">
+                  <IconTile icon={NotebookPen} tone="violet" size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className={`font-extrabold text-ink ${dir.align}`} dir={dir.dir}>
                       {row.topic}
                     </p>
                     <p className="mt-1 text-xs text-ink-muted">
@@ -77,7 +81,7 @@ export default async function TeacherSummariesPage() {
             })}
           </ul>
         )}
-      </section>
+      </SectionCard>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import type { PaymentStatus } from "@/types/database";
 import KpiCard from "@/components/dashboard/KpiCard";
 import FilterBar from "@/components/dashboard/FilterBar";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
+import { AvatarInitials, EmptyState, IconTile, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { generalDraft } from "@/lib/whatsapp-link";
 
 export interface ManagerGroup {
@@ -94,10 +95,10 @@ const EMPTY_STUDENT: StudentForm = {
   is_active: true,
 };
 
-const PAYMENT_LABELS: Record<PaymentStatus, { label: string; className: string }> = {
-  paid: { label: "مدفوع", className: "badge-success" },
-  partial: { label: "مدفوع جزئيًا", className: "badge-warning" },
-  unpaid: { label: "غير مدفوع", className: "badge-danger" },
+const PAYMENT_LABELS: Record<PaymentStatus, { label: string; tone: "success" | "amber" | "danger" }> = {
+  paid: { label: "مدفوع", tone: "success" },
+  partial: { label: "مدفوع جزئيًا", tone: "amber" },
+  unpaid: { label: "غير مدفوع", tone: "danger" },
 };
 
 /** أسماء الأعمدة المقبولة (عربي/إنجليزي) لكل حقل في ملف الاستيراد. */
@@ -233,7 +234,7 @@ function Modal({
       <button type="button" aria-label="إغلاق" className="absolute inset-0 bg-ink/40" onClick={onClose} />
       <div className="modal relative max-h-[90vh] overflow-y-auto p-0">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-lg font-bold text-ink">{title}</h2>
+          <h2 className="text-lg font-extrabold text-ink">{title}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -713,15 +714,17 @@ export default function StudentsManager({
         </p>
       ) : null}
 
-      <section aria-label="ملخص" className="grid gap-4 sm:grid-cols-3">
+      <section aria-label="ملخص" className="grid gap-3 sm:grid-cols-3">
         <KpiCard
           icon={Users}
+          tone="blue"
           label="الطلاب النشطون"
           value={toArabicDigits(summary.active)}
           caption={`من ${countPhrase(students.length, STUDENTS)} مسجّل`}
         />
         <KpiCard
           icon={Wallet}
+          tone="violet"
           label={`مسدّدو اشتراك ${formatMonthLabel(month)}`}
           value={toArabicDigits(summary.paid)}
           caption="دفعوا الشهر بالكامل"
@@ -732,6 +735,7 @@ export default function StudentsManager({
         />
         <KpiCard
           icon={AlertCircle}
+          tone="amber"
           label="عليهم باقي"
           value={toArabicDigits(summary.unpaid)}
           caption={`في ${formatMonthLabel(month)}`}
@@ -740,12 +744,16 @@ export default function StudentsManager({
         />
       </section>
 
-      <section className="card" aria-label="المجموعات">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <h2 className="text-lg font-bold text-ink">المجموعات</h2>
+      <SectionCard
+        title="المجموعات"
+        subtitle="مجموعاتك بمواعيدها وعدد طلابها وبطاقات QR"
+        icon={Users}
+        tone="blue"
+        ariaLabel="المجموعات"
+        action={
           <button
             type="button"
-            className="btn-primary px-3 py-2"
+            className="btn-primary px-3.5 py-2"
             onClick={() => {
               setModalError(null);
               setGroupForm({ ...EMPTY_GROUP });
@@ -754,19 +762,25 @@ export default function StudentsManager({
             <Plus size={16} aria-hidden="true" />
             مجموعة جديدة
           </button>
-        </div>
+        }
+      >
 
         {groups.length > 0 ? (
           <ul className="divide-y divide-line">
             {groups.map((group) => (
-              <li key={group.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                <div className="min-w-0">
-                  <p className="font-bold text-ink">{group.name}</p>
-                  <p className="text-xs text-ink-muted">
-                    {group.grade_level}
-                    {group.schedule_info ? ` · ${group.schedule_info}` : ""}
-                    {` · ${countPhrase(countsByGroup.get(group.id) ?? 0, STUDENTS)}`}
-                  </p>
+              <li key={group.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-muted sm:px-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <IconTile icon={Users} tone="blue" size="sm" />
+                  <div className="min-w-0">
+                    <p className="truncate font-extrabold text-ink">{group.name}</p>
+                    <p className="text-xs leading-5 text-ink-muted">
+                      {group.grade_level}
+                      {group.schedule_info ? ` · ${group.schedule_info}` : ""}
+                    </p>
+                  </div>
+                  <StatusPill tone="blue" dot={false}>
+                    {countPhrase(countsByGroup.get(group.id) ?? 0, STUDENTS)}
+                  </StatusPill>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -815,15 +829,17 @@ export default function StudentsManager({
             ))}
           </ul>
         ) : (
-          <div className="empty-state m-4 py-10">
-            <p className="text-sm font-semibold">لم تضف أي مجموعة بعد. ابدأ بإنشاء مجموعتك الأولى.</p>
-          </div>
+          <EmptyState icon={Users} tone="blue" title="لم تضف أي مجموعة بعد" body="ابدأ بإنشاء مجموعتك الأولى، وبعدها ضيف طلابها أو شارك رابط انضمامها." />
         )}
-      </section>
+      </SectionCard>
 
-      <section className="card" aria-label="الطلاب">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <h2 className="text-lg font-bold text-ink">الطلاب</h2>
+      <SectionCard
+        title="الطلاب"
+        subtitle="إضافة يدوية أو استيراد Excel/CSV، وحضور واشتراك كل طالب"
+        icon={Users}
+        tone="teal"
+        ariaLabel="الطلاب"
+        action={
           <div className="flex flex-wrap items-center gap-2">
             <input
               ref={importInputRef}
@@ -853,8 +869,8 @@ export default function StudentsManager({
               طالب جديد
             </button>
           </div>
-        </div>
-
+        }
+      >
         <FilterBar>
           <div className="search md:col-span-2">
             <label htmlFor="student-search" className="sr-only">
@@ -910,7 +926,7 @@ export default function StudentsManager({
               type="checkbox"
               checked={showInactive}
               onChange={(e) => setShowInactive(e.target.checked)}
-              className="h-4 w-4 accent-sky-600"
+              className="h-4 w-4 accent-[var(--primary)]"
             />
             إظهار الطلاب الموقوفين
           </label>
@@ -936,21 +952,16 @@ export default function StudentsManager({
                     <tr key={student.id} className={student.is_active ? "" : "opacity-60"}>
                       <td>
                         <div className="flex items-center gap-2.5">
-                          <span
-                            aria-hidden="true"
-                            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sm font-bold text-sky-700 ring-1 ring-inset ring-sky-100"
-                          >
-                            {student.name.trim().charAt(0)}
-                          </span>
+                          <AvatarInitials name={student.name} />
                           <div className="min-w-0">
-                            <span className="block font-semibold text-ink">{student.name}</span>
+                            <span className="block font-extrabold text-ink">{student.name}</span>
                             <span dir="ltr" className="font-latin text-xs tracking-wider text-ink-muted">
                               {student.student_code}
                             </span>
                           </div>
                         </div>
                         {!student.is_active ? (
-                          <span className="badge-warning mt-1">موقوف</span>
+                          <span className="mt-1 inline-block"><StatusPill tone="amber">موقوف</StatusPill></span>
                         ) : null}
                       </td>
                       <td>
@@ -958,22 +969,27 @@ export default function StudentsManager({
                       </td>
                       <td>
                         {student.attendance_today === "present" ? (
-                          <span className="badge-success">حضر</span>
+                          <StatusPill tone="success">حضر</StatusPill>
                         ) : student.attendance_today === "absent" ? (
-                          <span className="badge-danger">غاب</span>
+                          <StatusPill tone="danger">غاب</StatusPill>
                         ) : student.attendance_today === "late" ? (
-                          <span className="badge-warning">متأخر</span>
+                          <StatusPill tone="amber">متأخر</StatusPill>
                         ) : (
                           <span className="text-xs text-ink-muted">لسه</span>
                         )}
                       </td>
                       <td>
-                        <span className={payment.className}>{payment.label}</span>
+                        <StatusPill tone={payment.tone}>{payment.label}</StatusPill>
                         {student.payment_amount > 0 ? (
                           <span className="mt-1 block text-xs text-ink-muted">
                             {formatEGP(student.payment_amount)}
                           </span>
                         ) : null}
+                      </td>
+                      <td>
+                        <span dir="ltr" className="font-latin text-[0.8125rem] tabular-nums text-ink-soft">
+                          {student.parent_phone || "—"}
+                        </span>
                       </td>
                       <td>
                         <div className="flex items-center justify-end gap-1.5">
@@ -1039,15 +1055,14 @@ export default function StudentsManager({
             </table>
           </div>
         ) : (
-          <div className="empty-state m-4">
-            <p className="max-w-md text-sm font-semibold leading-7">
-              {students.length === 0
-                ? "لسه مفيش طلاب. ضيف طالب أو استورد قائمتك من Excel."
-                : "مفيش نتائج مطابقة للبحث."}
-            </p>
-          </div>
+          <EmptyState
+            icon={Users}
+            tone="teal"
+            title={students.length === 0 ? "لسه مفيش طلاب" : "مفيش نتائج مطابقة للبحث"}
+            body={students.length === 0 ? "ضيف طالب يدويًا أو استورد قائمتك من Excel/CSV، وهيظهروا هنا بحضورهم واشتراكهم." : "جرّب اسم أو كود أو رقم تاني، أو غيّر الفلاتر."}
+          />
         )}
-      </section>
+      </SectionCard>
 
       {groupForm ? (
         <Modal title={groupForm.id ? "تعديل المجموعة" : "مجموعة جديدة"} onClose={closeModals}>
@@ -1234,7 +1249,7 @@ export default function StudentsManager({
                   checked={studentForm.is_active}
                   onChange={(e) => setStudentForm({ ...studentForm, is_active: e.target.checked })}
                   disabled={busy}
-                  className="h-4 w-4 accent-sky-600"
+                  className="h-4 w-4 accent-[var(--primary)]"
                 />
                 الطالب نشط
               </label>

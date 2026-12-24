@@ -197,7 +197,7 @@ export default async function OwnerSubjectsPage({
                             ).filter((track) => track.grade_id === grade.id);
                             return (
                               <li key={grade.id}>
-                                <Tone tone="sky">
+                                <Tone tone="brand">
                                   {grade.name}
                                   {gradeTracks.length > 0
                                     ? `: ${gradeTracks.map((track) => track.name).join(" / ")}`

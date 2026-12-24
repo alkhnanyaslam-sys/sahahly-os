@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ListChecks } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import PageHeader from "@/components/dashboard/PageHeader";
@@ -40,10 +40,12 @@ export default async function AssessmentQuestionsPage({
   return (
     <div className="space-y-5">
       <PageHeader
+        icon={ListChecks}
+        tone="blue"
         title="أسئلة الاختبار"
         subtitle={assessment.title as string}
         actions={
-          <Link href="/dashboard/assessments" className="btn-ghost px-4 py-2 text-sm">
+          <Link href="/dashboard/assessments" className="btn-secondary px-4 py-2 text-sm">
             <ArrowRight size={15} /> رجوع للواجبات
           </Link>
         }

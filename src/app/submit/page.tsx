@@ -354,8 +354,8 @@ export default function SubmitPage() {
   return (
     <main className="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-xl flex-col px-4 py-8 sm:py-12">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/" className="flex min-h-11 items-center gap-2 text-sky-700">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
+        <Link href="/" className="flex min-h-11 items-center gap-2 text-brand-deep dark:text-blue-300">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-navy text-white">
             <BrandMark className="h-[22px] w-[22px]" />
           </span>
           <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
@@ -415,7 +415,7 @@ export default function SubmitPage() {
           <div className="space-y-5">
             <div className="alert-info flex-col gap-0">
               <p className="text-sm text-ink-muted">أهلًا بيك</p>
-              <p className="text-lg font-bold text-sky-800">
+              <p className="text-lg font-bold text-blue-800 dark:text-blue-200">
                 {student.group_name ?? "كودك اتقبل — كمّل الرفع"}
               </p>
               {student.group_name ? (
@@ -474,7 +474,7 @@ export default function SubmitPage() {
                             ? "cursor-not-allowed border-line bg-surface-muted opacity-60"
                             : "cursor-pointer",
                           !closed && selectedId === assessment.id
-                            ? "border-sky-500 bg-sky-50"
+                            ? "border-brand bg-brand-soft dark:bg-blue-950"
                             : !closed && "border-line bg-surface hover:border-line-strong hover:bg-surface-muted"
                         )}
                       >
@@ -485,12 +485,12 @@ export default function SubmitPage() {
                           checked={selectedId === assessment.id}
                           onChange={() => setSelectedId(assessment.id)}
                           disabled={uploading || closed}
-                          className="mt-1.5 h-4 w-4 accent-sky-600"
+                          className="mt-1.5 h-4 w-4 accent-brand"
                         />
                         <span className="flex-1">
                           <span className="block font-semibold text-ink">{assessment.title}</span>
                           <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                            <span className="badge-sky">{TYPE_LABELS[assessment.type]}</span>
+                            <span className="badge border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">{TYPE_LABELS[assessment.type]}</span>
                             {assessment.answer_mode === "mcq_essay" ? (
                               <span className="badge-warning">فيه سؤال مقالي</span>
                             ) : null}
@@ -542,7 +542,7 @@ export default function SubmitPage() {
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="flex min-h-11 w-full flex-col items-center justify-center gap-2 rounded-panel border border-dashed border-line-strong bg-surface px-4 py-8 text-sky-700 transition-colors hover:border-sky-300 hover:bg-sky-50"
+                    className="flex min-h-11 w-full flex-col items-center justify-center gap-2 rounded-panel border border-dashed border-line-strong bg-surface px-4 py-8 text-brand-deep dark:text-blue-300 transition-colors hover:border-blue-300 dark:border-blue-800 hover:bg-brand-soft dark:hover:bg-blue-950"
                   >
                     <ImagePlus size={28} aria-hidden="true" />
                     <span className="text-sm font-semibold">دوس تصوّر أو تختار ملفات</span>
@@ -558,7 +558,7 @@ export default function SubmitPage() {
                           key={`${file.name}-${index}`}
                           className="flex min-h-11 items-center gap-3 rounded-control border border-line bg-surface px-3 py-2"
                         >
-                          <FileText size={18} className="shrink-0 text-sky-600" aria-hidden="true" />
+                          <FileText size={18} className="shrink-0 text-brand dark:text-blue-400" aria-hidden="true" />
                           <span className="min-w-0 flex-1">
                             <span dir="ltr" className="block truncate text-left text-sm text-ink">
                               {file.name}
@@ -624,7 +624,7 @@ export default function SubmitPage() {
               type="button"
               onClick={resetAll}
               disabled={uploading}
-              className="min-h-11 w-full text-center text-sm font-semibold text-ink-muted transition-colors hover:text-sky-700"
+              className="min-h-11 w-full text-center text-sm font-semibold text-ink-muted transition-colors hover:text-brand-deep dark:hover:text-blue-300"
             >
               تغيير الكود
             </button>

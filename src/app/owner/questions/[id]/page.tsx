@@ -114,7 +114,7 @@ export default async function OwnerQuestionDetailPage({
         <Tone tone={row.row_state && row.row_state !== "ready" ? "danger" : "success"}>
           حالة الصف: {row.row_state ?? "ready (افتراضي)"}
         </Tone>
-        {row.check_status ? <Tone tone="sky">الفحص: {row.check_status}</Tone> : null}
+        {row.check_status ? <Tone tone="brand">الفحص: {row.check_status}</Tone> : null}
         {row.source ? <Tone tone="quiet">المصدر الداخلي: {row.source}</Tone> : null}
         {row.lesson_key ? <Tone tone="quiet">الدرس: {row.lesson_key}</Tone> : null}
         {row.year ? <Tone tone="quiet">السنة: {row.year}</Tone> : null}

@@ -7,6 +7,8 @@ import { formatDateAr } from "@/lib/utils";
 import { attendanceDraft } from "@/lib/whatsapp-link";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import WhatsAppQueueSender from "@/components/dashboard/WhatsAppQueueSender";
+import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
+import { toArabicDigits } from "@/lib/utils";
 
 export interface AbsenceRow {
   attendanceId: string;
@@ -64,14 +66,13 @@ export default function TodayAbsences({
 
   return (
     <div className="space-y-4">
-    <section className="card overflow-hidden" aria-label="غياب النهاردة">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-5 py-4">
-        <div>
-          <h2 className="text-base font-bold text-ink">غياب النهاردة</h2>
-          <p className="mt-1 text-xs leading-6 text-ink-muted">
-            سجّل الغياب، وبعدها ابعت لولي الأمر رسالة واتساب من عندك بسؤال عن السبب.
-          </p>
-        </div>
+    <SectionCard
+      title="غياب النهاردة"
+      subtitle="سجّل الغياب، وبعدها ابعت لولي الأمر رسالة واتساب من عندك بسؤال عن السبب"
+      icon={UserX}
+      tone="danger"
+      ariaLabel="غياب النهاردة"
+      action={
         <div className="flex flex-wrap items-end gap-2">
           <label htmlFor="absent-student" className="text-xs font-semibold text-ink-soft">
             الطالب
@@ -94,19 +95,28 @@ export default function TodayAbsences({
             سجّل غياب
           </button>
         </div>
-      </div>
+      }
+    >
+      {rows.length ? (
+        <p className="px-4 pt-3 sm:px-5">
+          <StatusPill tone="danger">{toArabicDigits(rows.length)} غايب النهاردة</StatusPill>
+        </p>
+      ) : null}
 
       {error ? <p role="alert" className="alert-error m-4 mb-0">{error}</p> : null}
 
       {rows.length ? (
         <ul className="divide-y divide-line">
           {rows.map((row) => (
-            <li key={row.attendanceId} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
-              <div className="min-w-0">
-                <span className="block text-sm font-semibold text-ink">{row.studentName}</span>
-                <span dir="ltr" className="font-latin block text-right text-xs tracking-wider text-ink-muted">
-                  {row.studentCode}
-                </span>
+            <li key={row.attendanceId} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <AvatarInitials name={row.studentName} tone="danger" />
+                <div className="min-w-0">
+                  <span className="block text-sm font-extrabold text-ink">{row.studentName}</span>
+                  <span dir="ltr" className="font-latin block text-right text-xs tracking-wider text-ink-muted">
+                    {row.studentCode}
+                  </span>
+                </div>
               </div>
               <WhatsAppAction
                 phone={row.parentPhone}
@@ -117,11 +127,9 @@ export default function TodayAbsences({
           ))}
         </ul>
       ) : (
-        <div className="empty-state m-4 py-10">
-          <p className="text-sm font-semibold">مفيش غياب مسجل النهاردة ({dateLabel}).</p>
-        </div>
+        <EmptyState icon={UserX} tone="teal" title={`مفيش غياب مسجل النهاردة (${dateLabel})`} body="أول ما تسجّل غياب، الطالب يظهر هنا مع زر واتساب ولي أمره." />
       )}
-    </section>
+    </SectionCard>
     {rows.length > 1 ? (
       <WhatsAppQueueSender
         title="ابعت تنبيه الغياب لأولياء الأمور واحدًا تلو الآخر"

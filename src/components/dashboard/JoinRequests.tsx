@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, Loader2, UserPlus, X } from "lucide-react";
+import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
+import { toArabicDigits } from "@/lib/utils";
 import { formatDateTimeAr } from "@/lib/utils";
 
 export interface JoinRequestRow {
@@ -55,17 +57,29 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
     }
   }
 
+  const pendingCount = initialRequests.filter((row) => row.status === "pending").length;
+
   if (!initialRequests.length) {
     return (
-      <section className="empty-state">
-        <p className="text-sm font-semibold">مفيش طلبات تقديم لسه.</p>
-        <p className="max-w-md text-sm leading-7">ابعت لينك المجموعة للطلاب وهتلاقي طلباتهم هنا.</p>
+      <section className="card">
+        <EmptyState
+          icon={UserPlus}
+          tone="teal"
+          title="مفيش طلبات تقديم لسه"
+          body="ابعت رابط أو QR أو كود المجموعة للطلاب، وطلباتهم هتوصل هنا لقرارك بالقبول أو الرفض بسبب."
+        />
       </section>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <SectionCard
+      title="طلبات التقديم"
+      subtitle={pendingCount > 0 ? `${toArabicDigits(pendingCount)} طلب مستني قرارك` : "كل الطلبات اتحسمت"}
+      icon={UserPlus}
+      tone="teal"
+      bodyClassName="space-y-3 p-4 sm:p-5"
+    >
       {error ? (
         <p role="alert" className="alert-error">
           {error}
@@ -73,10 +87,12 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
       ) : null}
 
       {initialRequests.map((row) => (
-        <article key={row.id} className="card px-4 py-4">
+        <article key={row.id} className="rounded-card border border-line bg-surface-raised px-4 py-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-bold text-ink">{row.full_name}</h2>
+            <div className="flex items-start gap-3">
+              <AvatarInitials name={row.full_name} tone="teal" />
+              <div className="min-w-0">
+              <h2 className="text-sm font-extrabold text-ink">{row.full_name}</h2>
               <p className="mt-1 text-xs leading-6 text-ink-muted">
                 ولي الأمر: <span dir="ltr" className="font-latin">{row.parent_phone}</span>
                 {row.student_phone ? (
@@ -88,18 +104,11 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
               </p>
               <p className="mt-0.5 text-xs text-ink-muted">وصل {formatDateTimeAr(row.created_at)}</p>
               {row.note ? <p className="mt-1.5 text-xs leading-6 text-ink-soft">{row.note}</p> : null}
+              </div>
             </div>
-            <span
-              className={
-                row.status === "approved"
-                  ? "badge-success"
-                  : row.status === "rejected"
-                    ? "badge-danger"
-                    : "badge-warning"
-              }
-            >
+            <StatusPill tone={row.status === "approved" ? "success" : row.status === "rejected" ? "danger" : "amber"}>
               {STATUS_LABEL[row.status] ?? row.status}
-            </span>
+            </StatusPill>
           </div>
 
           {row.status === "pending" ? (
@@ -107,7 +116,7 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="btn-teal"
                   disabled={busy === row.id}
                   onClick={() => decide(row.id, "approve")}
                 >
@@ -163,6 +172,6 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
           ) : null}
         </article>
       ))}
-    </div>
+    </SectionCard>
   );
 }

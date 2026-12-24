@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, ArchiveRestore, Copy, Eye, Loader2, Plus, Save, Search, Send, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Copy, Eye, Loader2, Plus, Save, Search, Send, Trash2 } from "lucide-react";
 import { formatNumber } from "@/lib/utils";
 
 export function CopyAssessmentButton({ id, title }: { id: string; title: string }) {
@@ -427,7 +427,7 @@ export function QuizBuilder() {
                     {question.options.map((option, index) => (
                       <li key={index} className={index === question.correct_index ? "font-bold text-success-700" : ""}>
                         {formatNumber(index + 1)}. {option}
-                        {index === question.correct_index ? " ✓" : ""}
+                        {index === question.correct_index ? <Check size={14} className="ms-1 inline text-brand-teal" aria-label="الإجابة الصحيحة" /> : null}
                       </li>
                     ))}
                   </ul>
@@ -517,7 +517,7 @@ export function QuizBuilder() {
                       {question.options.map((option, index) => (
                         <li key={index} className={index === question.correct_index ? "font-bold text-success-700" : ""}>
                           {formatNumber(index + 1)}. {option}
-                          {index === question.correct_index ? " ✓" : ""}
+                          {index === question.correct_index ? <Check size={14} className="ms-1 inline text-brand-teal" aria-label="الإجابة الصحيحة" /> : null}
                         </li>
                       ))}
                     </ul>

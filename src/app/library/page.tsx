@@ -12,7 +12,7 @@ import {
   stageForGrade,
 } from "@/lib/library";
 
-export const metadata: Metadata = { title: "مكتبة الوزارة" };
+export const metadata: Metadata = { title: "مكتبة الكتب الرسمية" };
 export const dynamic = "force-dynamic";
 
 function gradeName(stage: string, grade: string): string {
@@ -51,9 +51,10 @@ export default async function LibraryPage({
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       <header>
-        <h1 className="title">مكتبة الوزارة</h1>
+        <p className="text-xs font-extrabold tracking-wide text-brand dark:text-blue-400">نظملي</p>
+        <h1 className="title mt-1">مكتبة الكتب الرسمية</h1>
         <p className="mt-1 text-sm leading-7 text-ink-soft">
-          كتب الطالب الرسمية لكل المراحل، مرتبة مرحلة ثم صف ثم مادة. اضغط أي كتاب وهيتفتح ملف الوزارة نفسه.
+          كتب الطالب الرسمية لكل المراحل، مرتبة مرحلة ثم صف ثم مادة. اضغط أي كتاب وهيتفتح الملف الرسمي نفسه.
         </p>
         <p className="mt-2 text-xs font-semibold text-ink-muted">
           {toArabicDigits(tree.total)} كتاب · الظاهر دلوقتي {toArabicDigits(shownCount)}
@@ -65,7 +66,7 @@ export default async function LibraryPage({
         <Link
           href="/library?stage=all"
           className={`flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold ${
-            activeStage ? "border-line bg-surface text-ink-soft hover:text-ink" : "border-sky-300 bg-sky-50 text-sky-900"
+            activeStage ? "border-line bg-surface text-ink-soft hover:text-ink" : "border-blue-300 dark:border-blue-800 bg-brand-soft dark:bg-blue-950 text-navy dark:text-blue-100"
           }`}
         >
           كل المراحل
@@ -78,7 +79,7 @@ export default async function LibraryPage({
               href={`/library?stage=${encodeURIComponent(stage.label)}`}
               aria-current={active ? "page" : undefined}
               className={`flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${
-                active ? "border-sky-300 bg-sky-50 text-sky-900" : "border-line bg-surface text-ink-soft hover:text-ink"
+                active ? "border-blue-300 dark:border-blue-800 bg-brand-soft dark:bg-blue-950 text-navy dark:text-blue-100" : "border-line bg-surface text-ink-soft hover:text-ink"
               }`}
             >
               {stage.label}
@@ -89,7 +90,7 @@ export default async function LibraryPage({
       </nav>
 
       {tree.total === 0 ? (
-        <p role="alert" className="rounded-card border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+        <p role="alert" className="rounded-card border border-warning-100 dark:border-warning-700/40 bg-warning-50 dark:bg-warning-700/10 p-4 text-sm font-semibold text-warning-700 dark:text-warning-100">
           مقدرناش نقرا قايمة الكتب دلوقتي. حدّث الصفحة وجرّب تاني.
         </p>
       ) : visibleStages.length === 0 ? (
@@ -122,7 +123,7 @@ export default async function LibraryPage({
               >
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-sm font-bold text-ink">
-                    <BookOpen size={16} className="text-sky-700" aria-hidden="true" />
+                    <BookOpen size={16} className="text-brand-deep dark:text-blue-300" aria-hidden="true" />
                     {gradeName(stage.label, grade.label)}
                   </span>
                   <span className="text-xs font-semibold text-ink-muted">
@@ -170,7 +171,7 @@ export default async function LibraryPage({
             موجود: الفصل الدراسي الأول لكل صفوف الابتدائية والإعدادية والثانوية —{" "}
             {toArabicDigits(tree.total)} كتاب.
           </li>
-          <li>مش موجود: الفصل الدراسي الثاني، ورياض الأطفال، والبكالوريا المصرية — الوزارة ما نشرتهمش في الفهرس اللي بنقرا منه.</li>
+          <li>مش موجود: الفصل الدراسي الثاني، ورياض الأطفال، والبكالوريا المصرية — لسه ما اتنشروش في الفهرس الرسمي اللي بنقرا منه.</li>
         </ul>
         <p className="mt-2 text-xs leading-6 text-ink-muted">{LIBRARY_SOURCE_NOTE}</p>
       </section>

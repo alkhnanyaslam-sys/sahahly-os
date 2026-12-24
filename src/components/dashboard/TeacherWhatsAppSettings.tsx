@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Copy, Download, Link2, Loader2, Share2, Unlink } from "lucide-react";
+import { Copy, Download, Link2, Loader2, MessageCircle, Share2, Unlink } from "lucide-react";
+import { SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { formatDateAr } from "@/lib/utils";
 
 interface SettingsState {
@@ -181,13 +182,32 @@ export default function TeacherWhatsAppSettings({ teacherName }: { teacherName: 
   }
 
   return (
-    <section className="card px-5 py-5" aria-label="واتساب المدرس — رقمي الخاص">
-      <h2 className="text-lg font-bold text-ink">واتساب المدرس — رقمي الخاص</h2>
-      <p className="mt-2 text-sm leading-7 text-ink-soft">
-        ده رقمك إنت، مربوط بحسابك إنت بس، ومحدش تاني من المدرسين يقدر يشوفه أو يستخدمه.
-        المنصة ما بتبعتش من رقمك أبدًا: النتائج والتقارير والغياب والاشتراك بتتفتح رسالة
-        جاهزة في واتسابك إنت على محادثة ولي الأمر، وإنت اللي بتضغط إرسال. رقم دعم وتفعيل
-        المنصة منفصل تمامًا ومش بيُستخدم لنتائجك.
+    <SectionCard
+      title="واتساب المدرس — رقمي الخاص"
+      subtitle="الطريقة 1: رقمك المنفصل مربوط بحسابك إنت بس، والإرسال من واتسابك بإيدك"
+      icon={MessageCircle}
+      tone="teal"
+      ariaLabel="واتساب المدرس — رقمي الخاص"
+      bodyClassName="p-4 sm:p-5"
+    >
+      <ol className="grid gap-2.5 sm:grid-cols-3">
+        {[
+          "اكتب رقم واتسابك واربطه بحسابك",
+          "المنصة تجهّز الرسالة وتفتحها في واتسابك",
+          "إنت تضغط إرسال — واحدًا تلو الآخر",
+        ].map((step, index) => (
+          <li key={step} className="flex items-center gap-2.5 rounded-card border border-line bg-surface-raised px-3.5 py-3 text-[0.8125rem] font-bold leading-6 text-ink-soft">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-xs font-extrabold text-white" aria-hidden="true">
+              {index + 1}
+            </span>
+            {step}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-sm leading-7 text-ink-soft">
+        ده رقمك إنت، ومحدش تاني من المدرسين يقدر يشوفه أو يستخدمه. المنصة ما بتبعتش من
+        رقمك أبدًا ولا تلقائيًا: النتائج والتقارير والغياب والاشتراك بتتفتح رسالة جاهزة في
+        واتسابك على محادثة ولي الأمر. رقم دعم وتفعيل المنصة منفصل تمامًا ومش بيُستخدم لنتائجك.
       </p>
 
       {loadError ? (
@@ -207,9 +227,9 @@ export default function TeacherWhatsAppSettings({ teacherName }: { teacherName: 
       ) : (
         <div className="mt-4 space-y-6">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className={state.whatsappNumber ? "badge badge-success" : "badge badge-quiet"}>
-              {state.whatsappNumber ? "مربوط" : "مش مربوط"}
-            </span>
+            <StatusPill tone={state.whatsappNumber ? "success" : "quiet"}>
+              {state.whatsappNumber ? "رقمك مربوط بحسابك" : "لسه مش مربوط"}
+            </StatusPill>
             {state.whatsappNumber && state.linkedAt ? (
               <span className="text-ink-muted">اتربط يوم {formatDateAr(state.linkedAt)}</span>
             ) : null}
@@ -255,14 +275,14 @@ export default function TeacherWhatsAppSettings({ teacherName }: { teacherName: 
           {waLink ? (
             <div className="flex flex-wrap items-start gap-5">
               {qr ? (
-                <figure className="space-y-2 text-center">
+                <figure className="space-y-2 rounded-card border border-line bg-surface-raised p-3 text-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={qr}
                     alt={`QR واتساب ${teacherName}`}
                     width={180}
                     height={180}
-                    className="rounded-lg border border-line bg-white p-2"
+                    className="rounded-control border border-line bg-white p-2"
                   />
                   <figcaption className="text-xs text-ink-muted">
                     أي حد يمسحه يفتح محادثة واتساب معاك
@@ -273,7 +293,7 @@ export default function TeacherWhatsAppSettings({ teacherName }: { teacherName: 
                 </figure>
               ) : null}
               <div className="min-w-64 flex-1 space-y-3">
-                <code dir="ltr" className="block truncate rounded-lg bg-surface-muted px-4 py-2 text-sm text-ink-soft">
+                <code dir="ltr" className="block truncate rounded-control bg-surface-muted px-4 py-2 text-sm text-ink-soft">
                   {waLink}
                 </code>
                 <div className="flex flex-wrap gap-2">
@@ -292,7 +312,7 @@ export default function TeacherWhatsAppSettings({ teacherName }: { teacherName: 
           ) : null}
 
           <div className="space-y-2 border-t border-line pt-5">
-            <label htmlFor="teacher-welcome" className="text-sm font-bold text-ink">
+            <label htmlFor="teacher-welcome" className="text-[0.9375rem] font-extrabold text-ink">
               رسالة الترحيب بتاعتك
             </label>
             <p className="text-xs leading-6 text-ink-muted">
@@ -320,14 +340,15 @@ export default function TeacherWhatsAppSettings({ teacherName }: { teacherName: 
 
           <div className="space-y-4 border-t border-line pt-5">
             <div>
-              <h3 className="text-sm font-bold text-ink">قوالب رسائل الواتساب</h3>
+              <h3 className="text-[0.9375rem] font-extrabold text-ink">قوالب رسائل الواتساب</h3>
               <p className="mt-1 text-xs leading-6 text-ink-muted">
                 اكتب قالبك لكل نوع رسالة، والمتغيرات بتتستبدل ببيانات الطالب قبل ما الرسالة
                 تتفتح في واتسابك. القالب الفاضي معناه النص الافتراضي بتاع المنصة.
               </p>
             </div>
+            <div className="grid gap-3 lg:grid-cols-2">
             {TEMPLATE_FIELDS.map((field) => (
-              <label key={field.key} className="block space-y-1.5">
+              <label key={field.key} className="block space-y-1.5 rounded-card border border-line bg-surface-raised p-3.5">
                 <span className="text-sm font-semibold text-ink">{field.label}</span>
                 <span className="block text-xs text-ink-muted">{field.hint}</span>
                 <textarea
@@ -342,9 +363,10 @@ export default function TeacherWhatsAppSettings({ teacherName }: { teacherName: 
                 />
               </label>
             ))}
+            </div>
             <button
               type="button"
-              className="btn btn-secondary min-h-11 px-4"
+              className="btn-primary min-h-11 px-4"
               disabled={busy !== null}
               onClick={() =>
                 save("templates", { message_templates: templates }, "قوالب الرسائل اتحفظت.")
@@ -364,6 +386,6 @@ export default function TeacherWhatsAppSettings({ teacherName }: { teacherName: 
           {feedback.text}
         </p>
       ) : null}
-    </section>
+    </SectionCard>
   );
 }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BadgeCheck,
   BarChart3,
   Bell,
   BookOpen,
@@ -15,19 +16,23 @@ import {
   FileQuestion,
   FileUp,
   GraduationCap,
+  KeyRound,
   LayoutDashboard,
   Library,
   ListChecks,
   LogOut,
   Menu,
+  Network,
   PanelRightClose,
   PanelRightOpen,
   Plus,
+  ReceiptText,
   ScrollText,
   Search,
   Settings,
   ShieldCheck,
   ShieldEllipsis,
+  Sparkles,
   Trophy,
   UserCheck,
   Users,
@@ -70,7 +75,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/owner/quality", label: "الجودة", icon: ListChecks, scope: "content.review" },
       { href: "/owner/books", label: "الكتب والمصادر", icon: BookOpen, scope: "books.view" },
       { href: "/owner/subjects", label: "المواد والصفوف", icon: Library, scope: "subjects.manage" },
-      { href: "/owner/curriculum", label: "المناهج والأنظمة", icon: Library, scope: "subjects.manage" },
+      { href: "/owner/curriculum", label: "المناهج والأنظمة", icon: Network, scope: "subjects.manage" },
       { href: "/owner/quizzes", label: "الاختبارات", icon: ClipboardList, scope: "quizzes.view" },
       { href: "/owner/results", label: "النتائج", icon: Trophy, scope: "results.view" },
     ],
@@ -78,11 +83,11 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "الأعمال",
     items: [
-      { href: "/owner/billing", label: "الفوترة وتفعيل واتساب", icon: CreditCard, scope: "payments.manage" },
-      { href: "/owner/growth", label: "النمو والمصادر والتحويل", icon: BarChart3, scope: "payments.view" },
-      { href: "/owner/subscriptions", label: "الاشتراكات والخطط", icon: CreditCard, scope: "subscriptions.manage" },
+      { href: "/owner/billing", label: "الفوترة وتفعيل واتساب", icon: ReceiptText, scope: "payments.manage" },
+      { href: "/owner/growth", label: "النمو والمصادر والتحويل", icon: Sparkles, scope: "payments.view" },
+      { href: "/owner/subscriptions", label: "الاشتراكات والخطط", icon: BadgeCheck, scope: "subscriptions.manage" },
       { href: "/owner/payments", label: "المدفوعات", icon: Wallet, scope: "payments.view" },
-      { href: "/owner/accounts", label: "الحسابات والتفعيل", icon: UserCheck, scope: "users.manage" },
+      { href: "/owner/accounts", label: "الحسابات والتفعيل", icon: KeyRound, scope: "users.manage" },
     ],
   },
   {
@@ -187,7 +192,7 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-[10vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-navy/60 p-4 pt-[10vh]"
       role="dialog"
       aria-modal="true"
       aria-label="البحث الشامل"
@@ -255,7 +260,7 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
                           onMouseEnter={() => setHighlight(index)}
                           onClick={() => go(item)}
                           className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-start text-sm transition-colors ${
-                            index === highlight ? "bg-surface-muted text-ink" : "text-ink-soft"
+                            index === highlight ? "bg-brand-soft text-ink dark:bg-blue-950" : "text-ink-soft"
                           }`}
                         >
                           <span className="min-w-0">
@@ -382,7 +387,7 @@ export function OwnerShell({
         <header className="border-b border-line bg-surface">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
             <span className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-[#0B1F3A] text-white">
+              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-navy text-white">
                 <ShieldCheck size={22} aria-hidden="true" />
               </span>
               <span>
@@ -407,13 +412,13 @@ export function OwnerShell({
           </span>
           <span className={collapsed ? "lg:hidden" : ""}>
             <span className="block text-base font-extrabold tracking-tight text-white">نظملي</span>
-            <span className="block text-xs font-semibold text-sky-200/80">مركز تحكم المالك</span>
+            <span className="block text-xs font-semibold text-blue-200/70">مركز تحكم المالك</span>
           </span>
         </Link>
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
-          className="btn btn-ghost ms-auto px-2 text-sky-100 hover:bg-white/10 lg:hidden"
+          className="btn btn-ghost ms-auto px-2 text-blue-100 hover:bg-white/10 lg:hidden"
           aria-label="إغلاق القائمة"
         >
           <X size={18} aria-hidden="true" />
@@ -429,7 +434,7 @@ export function OwnerShell({
           .map((group) => (
           <section key={group.title} className="mt-4 first:mt-1">
             <h2
-              className={`px-2 pb-1.5 text-xs font-extrabold text-sky-200/60 ${
+              className={`px-3 pb-1.5 text-[11px] font-extrabold tracking-wide text-blue-200/50 ${
                 collapsed ? "lg:sr-only" : ""
               }`}
             >
@@ -444,13 +449,7 @@ export function OwnerShell({
                       href={href}
                       aria-current={itemActive ? "page" : undefined}
                       title={collapsed ? label : undefined}
-                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-bold transition-colors ${
-                        collapsed ? "lg:justify-center lg:px-0" : ""
-                      } ${
-                        itemActive
-                          ? "bg-white/15 text-white shadow-[inset_3px_0_0_0_var(--color-sky-400,#38bdf8)]"
-                          : "text-sky-100/75 hover:bg-white/10 hover:text-white"
-                      }`}
+                      className={`sidebar-navy-link ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
                     >
                       <Icon size={17} className="shrink-0" aria-hidden="true" />
                       <span className={collapsed ? "lg:hidden" : ""}>{label}</span>
@@ -480,7 +479,7 @@ export function OwnerShell({
         <button
           type="button"
           onClick={toggleCollapsed}
-          className="btn btn-ghost mt-2 hidden w-full text-sky-100/80 hover:bg-white/10 hover:text-white lg:inline-flex"
+          className="btn btn-ghost mt-2 hidden w-full text-blue-100/80 hover:bg-white/10 hover:text-white lg:inline-flex"
           aria-pressed={collapsed}
           aria-label={collapsed ? "توسيع القائمة الجانبية" : "طي القائمة الجانبية"}
         >
@@ -505,11 +504,11 @@ export function OwnerShell({
           type="button"
           aria-label="إغلاق القائمة"
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-navy/60 lg:hidden"
         />
       ) : null}
       <aside
-        className={`fixed inset-y-0 right-0 z-50 h-full w-72 bg-[#0B1F3A] text-white shadow-raised transition-transform duration-200 lg:hidden ${
+        className={`sidebar-navy fixed inset-y-0 right-0 z-50 h-full w-72 shadow-raised transition-transform duration-200 lg:hidden ${
           mobileOpen ? "visible translate-x-0" : "invisible translate-x-full"
         }`}
         aria-hidden={!mobileOpen}
@@ -519,7 +518,7 @@ export function OwnerShell({
 
       <div className="flex min-h-screen">
         <aside
-          className={`sticky top-0 hidden h-screen shrink-0 bg-[#0B1F3A] text-white transition-[width] duration-200 lg:block ${
+          className={`sidebar-navy sticky top-0 hidden h-screen shrink-0 transition-[width] duration-200 lg:block ${
             collapsed ? "w-20" : "w-72"
           }`}
         >
@@ -527,7 +526,7 @@ export function OwnerShell({
         </aside>
 
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+          <header className="sticky top-0 z-30 border-b border-line bg-surface">
             <div className="flex items-center gap-2 px-4 py-3 sm:px-6 lg:px-8">
               <button
                 type="button"
@@ -596,7 +595,7 @@ export function OwnerShell({
                 <ThemeToggle hideLabel />
 
                 <span className="hidden items-center gap-2 rounded-full border border-line bg-surface-muted px-3 py-1.5 text-xs font-extrabold text-ink-soft md:inline-flex">
-                  <ShieldCheck size={14} className="text-sky-600" aria-hidden="true" />
+                  <ShieldCheck size={14} className="text-brand-teal" aria-hidden="true" />
                   {roleLabel ?? "حساب المالك"}
                 </span>
 

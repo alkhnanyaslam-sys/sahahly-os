@@ -29,11 +29,11 @@ export interface QuestionListRow {
   created_at: string | null;
 }
 
-function statusTone(status: string | null): "success" | "warning" | "danger" | "quiet" | "sky" {
+function statusTone(status: string | null): "success" | "warning" | "danger" | "quiet" | "brand" {
   if (status === "held") return "warning";
   if (status === "missing") return "danger";
   if (status === "official") return "success";
-  if (status === "derived") return "sky";
+  if (status === "derived") return "brand";
   return "quiet";
 }
 
@@ -201,7 +201,7 @@ export function QuestionsTable({ rows }: { rows: QuestionListRow[] }) {
                 <td className="max-w-md">
                   <Link
                     href={`/owner/questions/${row.id}`}
-                    className="font-semibold text-ink hover:text-sky-700"
+                    className="font-semibold text-ink hover:text-brand-deep dark:hover:text-blue-300"
                   >
                     {(row.question ?? "—").slice(0, 160)}
                     {(row.question ?? "").length > 160 ? "…" : ""}

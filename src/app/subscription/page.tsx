@@ -21,7 +21,7 @@ export default async function SubscriptionPage() {
   const href = activationHref({ kind: "teacher", name, state, priceSentence: sentence });
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-surface-muted px-4 py-8">
+    <main className="flex min-h-screen items-center justify-center entry-hero px-4 py-8">
       <section className="card w-full max-w-xl px-6 py-10 text-center">
         <TimerOff size={30} className="mx-auto text-warning-600" aria-hidden="true" />
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">اشتراكك محتاج تجديد</h1>
@@ -64,11 +64,11 @@ export default async function SubscriptionPage() {
           اشترك — كلّمنا على واتساب
         </a>
         <p className="mt-5 text-xs text-ink-muted">
-          <Link href="/dashboard/settings" className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
+          <Link href="/dashboard/settings" className="inline-flex min-h-11 items-center font-semibold text-primary-deep underline-offset-4 hover:underline">
             إعدادات الحساب
           </Link>
           {" · "}
-          <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
+          <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-primary-deep underline-offset-4 hover:underline">
             الصفحة الرئيسية
           </Link>
         </p>

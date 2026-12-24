@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, ArrowRight, Loader2, TriangleAlert } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
 import BrandLockup from "@/components/BrandLockup";
+import { AuthSteps, ExplorerMark } from "@/components/ExplorerPath";
 
 /**
  * تأهيل الطالب بعد إنشاء الحساب وتأكيد البريد (أو دخول Google وكوده):
@@ -213,9 +214,9 @@ export default function StudentOnboardingPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-lg flex-col justify-center px-4 py-10">
+    <main className="entry-hero"><div className="shell-narrow flex min-h-[calc(100vh-10rem)] flex-col justify-center py-10">
       <Link href="/" className="mb-6 flex min-h-11 items-center justify-center gap-2.5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-[0.625rem] bg-[#0B1F3A] text-white">
+        <span className="brand-chip">
           <BrandMark className="h-[20px] w-[20px]" />
         </span>
         <BrandLockup />
@@ -245,6 +246,10 @@ export default function StudentOnboardingPage() {
         ) : (
           <>
             <div className="mb-5">
+              <div className="mb-4 flex items-center gap-3">
+                <ExplorerMark className="anim-float h-16 w-16 shrink-0" />
+                <AuthSteps steps={STEP_TITLES} current={step} className="min-w-0 flex-1" />
+              </div>
               <div className="mb-2 flex items-center justify-between text-xs font-semibold text-ink-muted">
                 <span>
                   الخطوة {step + 1} من {STEP_TITLES.length}
@@ -540,6 +545,7 @@ export default function StudentOnboardingPage() {
             </div>
           </>
         )}
+      </div>
       </div>
     </main>
   );

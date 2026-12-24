@@ -99,11 +99,12 @@ export default function SignupPage() {
       audience="teacher"
       title="اعمل حساب مدرس"
       subtitle="ابدأ تجربتك المجانية وأضف مجموعتك الأولى خلال دقائق."
+      step={verifyToken ? 1 : 0}
       headerSlot={<ThemeToggle className="w-11 justify-center px-0" hideLabel />}
       footer={
         <>
           لديك حساب بالفعل؟{" "}
-          <Link href="/login" className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
+          <Link href="/login" className="inline-flex min-h-11 items-center font-semibold text-primary-deep underline-offset-4 hover:underline">
             تسجيل الدخول
           </Link>
         </>

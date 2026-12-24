@@ -13,7 +13,7 @@ export default async function StudentBell({ userId }: { userId: string }) {
     >
       <Bell size={18} aria-hidden="true" />
       {unread > 0 ? (
-        <span className="absolute -top-1 -left-1 flex min-w-5 items-center justify-center rounded-full bg-sky-600 px-1 text-[11px] font-bold text-white">
+        <span className="absolute -top-1 -left-1 flex min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white" style={{ backgroundColor: "#0d9488" }}>
           {unread}
         </span>
       ) : null}

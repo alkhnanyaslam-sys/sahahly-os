@@ -3,6 +3,8 @@ import Link from "next/link";
 import { requireStudent } from "@/lib/student-auth";
 import { personalizationFor } from "@/lib/student-personalization";
 import StudentSections from "@/components/student/StudentSections";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { UserRound } from "lucide-react";
 import StudentPasswordForm from "@/components/student/StudentPasswordForm";
 import StudentSignOut from "@/components/student/StudentSignOut";
 
@@ -42,17 +44,16 @@ export default async function StudentProfilePage() {
   ];
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 pb-16 pt-6 sm:px-6">
+    <PageShell width="focus">
       <StudentSections variant="bar" />
-      <header className="mt-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-ink">ملفي الدراسي</h1>
-          <p className="mt-1 text-sm leading-7 text-ink-soft">
-            أهلًا يا {student.fullName.split(" ")[0]}، دي بيانات حسابك في نظملي.
-          </p>
-        </div>
-        <StudentSignOut />
-      </header>
+      <PageHeader
+          icon={UserRound}
+          tone="teal"
+          title="ملفي الدراسي"
+          description={`أهلًا يا ${student.fullName.split(" ")[0]}، دي بيانات حسابك في نظملي.`}
+          actions={<StudentSignOut />}
+          className="mt-5"
+        />
 
       <section className="card mt-5 overflow-hidden" aria-label="بيانات الحساب">
         <div className="border-b border-line px-4 py-3.5 sm:px-5">
@@ -104,6 +105,18 @@ export default async function StudentProfilePage() {
           <StudentPasswordForm email={student.email} />
         </div>
       </section>
-    </main>
+
+      <section className="card mt-4 p-4 sm:p-5" aria-label="جلستك وحسابك">
+        <h2 className="text-base font-extrabold text-ink">جلستك وحسابك</h2>
+        <p className="mt-1 text-sm leading-7 text-ink-soft">
+          جلستك دائمة على جهازك، فمش هتعيد إدخال بياناتك كل مرة. لو عايز تدخل
+          بحساب تاني، بدّل الحساب وهترجع لصفحة الدخول.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <StudentSignOut label="تبديل حساب" />
+          <StudentSignOut />
+        </div>
+      </section>
+    </PageShell>
   );
 }

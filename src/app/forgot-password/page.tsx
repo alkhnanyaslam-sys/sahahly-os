@@ -71,7 +71,7 @@ function ForgotPasswordForm() {
           <button
             type="button"
             onClick={() => setSent(false)}
-            className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center font-semibold text-primary-deep underline-offset-4 hover:underline"
           >
             جرّب بريدًا آخر
           </button>
@@ -141,7 +141,7 @@ function BackToLogin() {
   return (
     <p className="mt-6 text-center text-sm text-ink-muted">
       افتكرت كلمة السر؟{" "}
-      <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
+      <Link href={href} className="inline-flex min-h-11 items-center font-semibold text-primary-deep underline-offset-4 hover:underline">
         رجوع لتسجيل الدخول
       </Link>
     </p>
@@ -150,11 +150,11 @@ function BackToLogin() {
 
 export default function ForgotPasswordPage() {
   return (
-    <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-12">
+    <main className="entry-hero flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-12">
       <div className="card w-full max-w-md p-6 sm:p-8">
         <div className="flex items-center justify-between gap-2">
-          <Link href="/" className="flex min-h-11 items-center gap-2 text-sky-700">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
+          <Link href="/" className="flex min-h-11 items-center gap-2 text-primary-deep">
+            <span className="brand-chip-lg">
               <BrandMark className="h-[22px] w-[22px]" />
             </span>
             <span dir="ltr" lang="en" className="font-latin text-xl font-bold">

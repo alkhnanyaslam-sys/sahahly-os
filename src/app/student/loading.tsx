@@ -7,14 +7,15 @@
  */
 export default function StudentLoading() {
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5 px-4 py-6 sm:px-6" aria-busy="true" aria-live="polite">
+    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12" aria-busy="true" aria-live="polite">
       <div className="space-y-2 border-b border-line pb-4">
         <div className="skeleton h-7 w-48 max-w-full" />
         <div className="skeleton h-4 w-72 max-w-full" />
       </div>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="skeleton h-16 w-full" />
+      <div className="skeleton h-64 w-full sm:h-72" />
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+          <div key={i} className="skeleton h-[5.5rem] w-full" />
         ))}
       </div>
       <div className="card space-y-3 p-4 sm:p-5">

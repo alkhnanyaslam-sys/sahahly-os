@@ -1,3 +1,4 @@
+import { CreditCard } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthContext } from "@/lib/auth";
@@ -43,8 +44,10 @@ export default async function TeacherBillingPage() {
   const currentLabel = TEACHER_LABELS[normalizePlan(teacher?.plan)] ?? "البداية";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
+        icon={CreditCard}
+        tone="violet"
         title="اشتراكي والتفعيل"
         subtitle="باقتك الحالية، وطلب التفعيل أو التجديد عن طريق واتساب المنصة."
       />

@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Search } from "lucide-react";
+import { LibraryBig, Loader2, Search, SlidersHorizontal } from "lucide-react";
+import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
+import { toArabicDigits } from "@/lib/utils";
 import { answerProvenance } from "@/lib/answer-provenance";
 import { bidiText } from "@/lib/bidi";
 import { SUBJECTS } from "@/config/subjects";
@@ -108,7 +110,7 @@ export default function BankBrowser() {
 
   return (
     <div className="space-y-5">
-      <section className="card space-y-4 p-5">
+      <SectionCard title="تصفية بنك الأسئلة" subtitle="المادة والدرس ونوع السؤال ومصدر الإجابة" icon={SlidersHorizontal} tone="violet" bodyClassName="space-y-4 p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block text-sm">
             <span className="label">المادة</span>
@@ -138,7 +140,7 @@ export default function BankBrowser() {
           <label className="flex min-h-11 items-center gap-2 text-sm text-ink-soft lg:pt-6">
             <input
               type="checkbox"
-              className="size-4 accent-sky-600"
+              className="size-4 accent-[var(--primary)]"
               checked={officialOnly}
               onChange={(e) => { setOfficialOnly(e.target.checked); setPage(0); }}
             />
@@ -146,7 +148,7 @@ export default function BankBrowser() {
           </label>
         </div>
         <label className="block text-sm">
-          <span className="mb-1 block text-slate-600">بحث في نص السؤال (اختياري)</span>
+          <span className="mb-1 block text-ink-soft">بحث في نص السؤال (اختياري)</span>
           <input
             className="input w-full"
             value={search}
@@ -162,12 +164,13 @@ export default function BankBrowser() {
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             <span className="mr-2">اعرض الأسئلة</span>
           </button>
-          <span className="text-sm tabular-nums text-ink-muted">{total} سؤال في البنك بالفلتر ده</span>
+          <StatusPill tone="violet" dot={false}>{toArabicDigits(total)} سؤال بالفلتر ده</StatusPill>
         </div>
         {error && <p role="alert" className="alert-error">{error}</p>}
-      </section>
+      </SectionCard>
 
-      <section className="card divide-y divide-line">
+      <SectionCard title="الأسئلة" subtitle="كل سؤال بمصدر إجابته وحالته" icon={LibraryBig} tone="violet">
+        <div className="divide-y divide-line">
         {rows.length === 0 && loading && (
           <div className="space-y-3 p-5" aria-busy="true">
             <div className="skeleton h-11 w-full" />
@@ -177,9 +180,7 @@ export default function BankBrowser() {
           </div>
         )}
         {rows.length === 0 && !loading && (
-          <div className="empty-state m-4">
-            <p className="max-w-md text-sm font-semibold leading-7">مفيش أسئلة بالفلتر ده. جرّب مادة تانية أو شيل فلتر الدرس.</p>
-          </div>
+          <EmptyState icon={LibraryBig} tone="violet" title="مفيش أسئلة بالفلتر ده" body="جرّب مادة تانية أو شيل فلتر الدرس أو وسّع البحث." />
         )}
         {rows.map((row) => {
           const provenance = answerProvenance({
@@ -189,79 +190,68 @@ export default function BankBrowser() {
             checkStatus: row.check_status,
           });
           return (
-            <article key={row.id} className="space-y-1 p-4">
+            <article key={row.id} className="space-y-1.5 px-4 py-3.5 transition-colors hover:bg-surface-muted sm:px-5">
               <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                <span
-                  className={
+                <StatusPill
+                  tone={
                     provenance.tone === "official"
-                      ? "badge-success"
+                      ? "success"
                       : provenance.tone === "published"
-                        ? "badge-sky"
+                        ? "blue"
                         : provenance.tone === "question_official"
-                          ? "badge-warning"
-                          : "badge-danger"
+                          ? "amber"
+                          : "danger"
                   }
                 >
                   {provenance.badge}
-                </span>
+                </StatusPill>
                 <span>{row.format === "mcq" ? "اختيار من متعدد" : "إجابة قصيرة"}</span>
                 <span>{row.marks ?? 1} درجة</span>
                 {row.options_count > 0 && <span>{row.options_count} اختيارات</span>}
                 {row.language === "en" && (
-                  <span className="badge-quiet">إنجليزي</span>
+                  <StatusPill tone="quiet" dot={false}>إنجليزي</StatusPill>
                 )}
                 {row.cross_confirmed && (
-                  <span className="badge-success">
-                    متأكد من نسختين (عربي وإنجليزي)
-                  </span>
+                  <StatusPill tone="success">متأكد من نسختين (عربي وإنجليزي)</StatusPill>
                 )}
                 {row.check_status === "verified_key_defective" && (
-                  <span className="badge-warning">
-                    خلية المفتاح الرسمي كانت معطوبة — الإجابة متحققة من المادة
-                  </span>
+                  <StatusPill tone="amber">خلية المفتاح الرسمي كانت معطوبة — الإجابة متحققة من المادة</StatusPill>
                 )}
                 {row.check_status === "verified_magnitude" && (
-                  <span className="badge-warning">
-                    المفتاح الرسمي بالمقدار بس
-                  </span>
+                  <StatusPill tone="amber">المفتاح الرسمي بالمقدار بس</StatusPill>
                 )}
                 {row.figures_count > 0 && (
-                  <span className="badge-sky">
-                    فيه شكل مقصوص ({row.figures_count})
-                  </span>
+                  <StatusPill tone="blue" dot={false}>فيه شكل مقصوص ({toArabicDigits(row.figures_count)})</StatusPill>
                 )}
                 {row.language && row.language !== "ar" && (
-                  <span className="badge-sky">
+                  <StatusPill tone="blue" dot={false}>
                     {row.language === "fr" ? "السؤال بالفرنساوي" : row.language === "en" ? "السؤال بالإنجليزي" : `لغة السؤال: ${row.language}`}
-                  </span>
+                  </StatusPill>
                 )}
                 {row.needs_figure && (
-                  <span className="badge-warning">
-                    مستني شكل — مش بيدخل ورقة
-                  </span>
+                  <StatusPill tone="amber">مستني شكل — مش بيدخل ورقة</StatusPill>
                 )}
                 {row.has_figure && row.figures_count === 0 && (
-                  <span className="badge-danger">
-                    محتاج شكل ومفيش شكل مرفوع
-                  </span>
+                  <StatusPill tone="danger">محتاج شكل ومفيش شكل مرفوع</StatusPill>
                 )}
                 {row.lesson_key && <span>{lessonLabel(row.lesson_key)}</span>}
               </div>
-              <p className="leading-7">{bidiText(row.question)}</p>
+              <p className="font-semibold leading-8 text-ink">{bidiText(row.question)}</p>
               {/* ملاحظة الوزارة داخلية: بتفضل في قاعدة البيانات وبتتخفي عن المدرس، زي قرار المالك 08:50. */}
                             <p className="text-xs text-ink-muted">{provenance.note}</p>
             </article>
           );
         })}
-      </section>
+        </div>
+      </SectionCard>
 
       {total > PAGE_SIZE ? (
         <nav className="flex items-center justify-between gap-3" aria-label="صفحات البنك">
           <button type="button" className="btn-secondary px-4 py-2" disabled={loading || page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>
             السابق
           </button>
-          <span className="text-sm text-slate-500">
-            صفحة {page + 1} من {Math.max(1, Math.ceil(total / PAGE_SIZE))}
+          <span className="text-sm text-ink-muted">
+            صفحة {toArabicDigits(page + 1)} من {toArabicDigits(Math.max(1, Math.ceil(total / PAGE_SIZE)))}
           </span>
           <button type="button" className="btn-secondary px-4 py-2" disabled={loading || (page + 1) * PAGE_SIZE >= total} onClick={() => setPage((value) => value + 1)}>
             التالي

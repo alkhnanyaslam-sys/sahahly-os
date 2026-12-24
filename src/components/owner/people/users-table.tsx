@@ -77,7 +77,7 @@ export default function UsersTable({
                   />
                 </td>
                 <td className="font-bold text-ink">{row.name}</td>
-                <td><Tone tone="sky">{PERSON_TYPE_LABELS[row.type]}</Tone></td>
+                <td><Tone tone="brand">{PERSON_TYPE_LABELS[row.type]}</Tone></td>
                 <td dir="ltr" className="text-left tabular-nums">{row.phone ?? "—"}</td>
                 <td className="text-ink-muted">{row.detail ?? "—"}</td>
                 <td><Tone tone={row.statusTone}>{row.statusLabel}</Tone></td>

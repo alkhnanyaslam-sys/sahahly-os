@@ -1,6 +1,7 @@
 import { countPhrase, STUDENTS } from "@/lib/arabic-count";
 import Link from "next/link";
-import { BellRing, ClipboardCheck, GraduationCap, UserPlus, UserX, Users, Wallet } from "lucide-react";
+import { ArrowLeft, BellRing, ClipboardCheck, FileStack, GraduationCap, UserPlus, UserX, Users, Wallet } from "lucide-react";
+import { AvatarInitials, EmptyState, IconTile, ProgressBar, SectionCard, StatusPill, type TeacherTone } from "@/components/dashboard/TeacherUI";
 import KpiCard from "@/components/dashboard/KpiCard";
 import CollectionRing from "@/components/dashboard/CollectionRing";
 import AttendanceTrend, { type TrendPoint } from "@/components/dashboard/AttendanceTrend";
@@ -184,6 +185,7 @@ export default async function DashboardPage() {
       ? [{
           href: "/dashboard/attendance",
           icon: UserX,
+          tone: "danger" as TeacherTone,
           text: `${toArabicDigits(absencesToday)} طالب غايب النهاردة — ابعت تنبيه الغياب لأولياء الأمور من واتسابك.`,
         }]
       : []),
@@ -191,6 +193,7 @@ export default async function DashboardPage() {
       ? [{
           href: "/dashboard/join-requests",
           icon: UserPlus,
+          tone: "teal" as TeacherTone,
           text: `${toArabicDigits(pendingJoinRequests)} طلب انضمام مستني قرارك بالموافقة أو الرفض.`,
         }]
       : []),
@@ -198,6 +201,7 @@ export default async function DashboardPage() {
       ? [{
           href: "/dashboard/grading",
           icon: ClipboardCheck,
+          tone: "amber" as TeacherTone,
           text: `${toArabicDigits(pendingCount)} ورقة مصححة مستنية اعتمادك قبل ما توصل لأولياء الأمور.`,
         }]
       : []),
@@ -205,6 +209,7 @@ export default async function DashboardPage() {
       ? [{
           href: "/dashboard/payments",
           icon: Wallet,
+          tone: "violet" as TeacherTone,
           text: `${toArabicDigits(owingStudents)} طالب عليهم باقي اشتراك ${formatMonthLabel(month)}.`,
         }]
       : []),
@@ -212,39 +217,69 @@ export default async function DashboardPage() {
       ? [{
           href: "/dashboard/analytics",
           icon: BellRing,
+          tone: "blue" as TeacherTone,
           text: `متوسط «${latestAssessment.title}» أقل من النص — بص على تحليل نقاط الضعف ومقارنة المجموعات.`,
         }]
       : []),
   ];
 
+  const quotaPercent = quota.limit === null || quota.limit === 0 ? 0 : (quota.used / quota.limit) * 100;
+  const todayPoint = trendPoints[trendPoints.length - 1];
+
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
-        <div>
-          <p className="eyebrow">
-            {formatMonthLabel(month)}
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="eyebrow">{formatMonthLabel(month)}</p>
+          <h1 className="mt-1 text-[1.625rem] font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">
+            أهلًا، {auth.name}
+          </h1>
+          <p className="mt-1 text-sm leading-7 text-ink-muted">
+            {alerts.length > 0
+              ? `عندك ${toArabicDigits(alerts.length)} ${alerts.length === 1 ? "تنبيه محتاج" : "تنبيهات محتاجة"} قرارك النهاردة.`
+              : "يومك ماشي تمام — مفيش حاجة مستنية قرارك دلوقتي."}
           </p>
-          <h1 className="title mt-1">أهلًا، {auth.name}</h1>
-          <p className="mt-1.5 text-body text-ink-muted">نظرة سريعة على يومك.</p>
-          <p className="mt-1 text-caption text-ink-soft">
-            ورق الشهر ده: {toArabicDigits(quota.used)}
-            {quota.limit === null ? " · باقتك مفتوحة" : ` من ${toArabicDigits(quota.limit)} على باقة ${quota.planLabel}`}
-          </p>
+        </div>
+        <div className="card w-full px-4 py-3 sm:w-72">
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-[0.8125rem] font-bold text-ink-soft">
+              <FileStack size={16} aria-hidden="true" className="text-[var(--primary-hover)]" />
+              ورق تصحيح الشهر
+            </p>
+            <p className="text-sm font-extrabold tabular-nums text-ink">
+              {toArabicDigits(quota.used)}
+              {quota.limit === null ? "" : ` / ${toArabicDigits(quota.limit)}`}
+            </p>
+          </div>
+          {quota.limit === null ? (
+            <p className="mt-1.5 text-xs text-ink-muted">باقتك مفتوحة — مفيش حد لعدد الأوراق.</p>
+          ) : (
+            <>
+              <ProgressBar value={quotaPercent} tone={quotaPercent >= 90 ? "danger" : quotaPercent >= 70 ? "amber" : "blue"} label="استهلاك ورق التصحيح الشهري" className="mt-2.5" />
+              <p className="mt-1.5 text-xs text-ink-muted">على باقة {quota.planLabel}</p>
+            </>
+          )}
         </div>
       </header>
 
-      <section aria-label="مؤشرات الأداء" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="مؤشرات الأداء" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {canSeeStudents ? (
           <KpiCard
             icon={Users}
+            tone="blue"
             label="الطلاب النشطون"
             value={formatNumber(studentsCount)}
-            caption="حساب شغّال على المنصة"
+            caption={
+              todayPoint && todayPoint.total > 0
+                ? `حضر منهم النهاردة ${toArabicDigits(todayPoint.present)} من ${toArabicDigits(todayPoint.total)} مسجّلين`
+                : "حساب شغّال على المنصة"
+            }
           />
         ) : null}
         {canReview ? (
           <KpiCard
             icon={ClipboardCheck}
+            tone="amber"
             label="أوراق بانتظار المراجعة"
             value={toArabicDigits(pendingCount)}
             caption="مصححة بالذكاء الاصطناعي وتنتظر اعتمادك"
@@ -255,6 +290,7 @@ export default async function DashboardPage() {
         {canSeeAnalytics ? (
           <KpiCard
             icon={GraduationCap}
+            tone="teal"
             label="متوسط درجات آخر امتحان"
             value={
               averageScore === null
@@ -264,48 +300,42 @@ export default async function DashboardPage() {
             caption={
               averageScore === null
                 ? "لسه مفيش امتحان معتمد، فأول ما تعتمد امتحان يظهر متوسطه هنا."
-                : `متوسط درجات الطلاب في «${latestAssessment?.title ?? "آخر امتحان"}» من ${formatNumber(latestAssessment?.total_marks ?? 0)}`
+                : `متوسط درجات الطلاب في «${latestAssessment?.title ?? "آخر امتحان"}»`
             }
           />
         ) : null}
         {canSeePayments ? (
           <KpiCard
             icon={Wallet}
+            tone="violet"
             label="طلاب عليهم باقي"
             value={formatNumber(owingStudents)}
             caption={`من ${countPhrase(studentsCount, STUDENTS)} في ${formatMonthLabel(month)}`}
             state={owingStudents > 0 ? "wait" : "ok"}
-            stateLabel={
-              owingStudents > 0
-                ? "لسه ما سدّدوش الشهر كله"
-                : "الكل سدّد الشهر بالكامل"
-            }
+            stateLabel={owingStudents > 0 ? "لسه ما سدّدوش الشهر كله" : "الكل سدّد الشهر بالكامل"}
           />
         ) : null}
       </section>
 
+      <QuickActions />
+
       {alerts.length > 0 ? (
-        <section aria-label="تنبيهات محتاجة قرارك" className="card">
-          <div className="border-b border-line px-5 py-4">
-            <h2 className="text-base font-bold text-ink">تنبيهات محتاجة قرارك</h2>
-          </div>
+        <SectionCard title="تنبيهات محتاجة قرارك" subtitle="كل تنبيه بيوديك لصفحته على طول" icon={BellRing} tone="amber">
           <ul className="divide-y divide-line">
-            {alerts.map((alert) => {
-              const Icon = alert.icon;
-              return (
-                <li key={alert.href + alert.text}>
-                  <Link
-                    href={alert.href}
-                    className="flex min-h-11 items-center gap-3 px-5 py-3 text-sm text-ink-soft transition-colors hover:bg-surface-muted hover:text-ink"
-                  >
-                    <Icon size={17} aria-hidden="true" className="shrink-0 text-warning-600" />
-                    <span>{alert.text}</span>
-                  </Link>
-                </li>
-              );
-            })}
+            {alerts.map((alert) => (
+              <li key={alert.href + alert.text}>
+                <Link
+                  href={alert.href}
+                  className="group flex min-h-11 items-center gap-3 px-4 py-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-surface-muted hover:text-ink sm:px-5"
+                >
+                  <IconTile icon={alert.icon} tone={alert.tone} size="sm" />
+                  <span className="min-w-0 flex-1 leading-7">{alert.text}</span>
+                  <ArrowLeft size={16} aria-hidden="true" className="shrink-0 text-ink-muted transition-transform group-hover:-translate-x-0.5" />
+                </Link>
+              </li>
+            ))}
           </ul>
-        </section>
+        </SectionCard>
       ) : null}
 
       <section className="grid items-start gap-4 lg:grid-cols-2">
@@ -322,17 +352,18 @@ export default async function DashboardPage() {
       </section>
 
       {canReview ? (
-        <section aria-label="أوراق بانتظار المراجعة" className="card">
-          <div className="flex items-center justify-between border-b border-line px-5 py-4">
-            <h2 className="text-base font-bold text-ink">بانتظار مراجعتك</h2>
-            <Link
-              href="/dashboard/grading"
-              className="link-quiet min-h-11"
-            >
+        <SectionCard
+          title="بانتظار مراجعتك"
+          subtitle="أقدم أوراق مصححة بالذكاء الاصطناعي ومستنية اعتمادك"
+          icon={ClipboardCheck}
+          tone="amber"
+          action={
+            <Link href="/dashboard/grading" className="link-quiet min-h-11">
               عرض الكل
+              <ArrowLeft size={15} aria-hidden="true" />
             </Link>
-          </div>
-
+          }
+        >
           {queueRows && queueRows.length > 0 ? (
             <div className="table-wrap rounded-none border-0">
               <table className="table-clean tabular-nums">
@@ -348,17 +379,19 @@ export default async function DashboardPage() {
                 <tbody>
                   {queueRows.map((item) => (
                     <tr key={item.id}>
-                      <td className="font-semibold text-ink">
-                        {studentNames.get(item.student_id) ?? "—"}
+                      <td>
+                        <span className="flex items-center gap-2.5 font-extrabold text-ink">
+                          <AvatarInitials name={studentNames.get(item.student_id) ?? "طالب"} />
+                          {studentNames.get(item.student_id) ?? "—"}
+                        </span>
                       </td>
                       <td>{assessmentTitles.get(item.assessment_id) ?? "—"}</td>
-                      <td>{formatScore(item.ai_score)}</td>
+                      <td>
+                        <StatusPill tone="blue" dot={false}>{formatScore(item.ai_score)}</StatusPill>
+                      </td>
                       <td>{formatDateTimeAr(item.submitted_at)}</td>
                       <td className="text-left">
-                        <Link
-                          href={`/dashboard/grading/${item.id}`}
-                          className="btn-primary px-3 py-1.5"
-                        >
+                        <Link href={`/dashboard/grading/${item.id}`} className="btn-primary min-h-10 px-3.5 py-1.5 text-[0.8125rem]">
                           مراجعة
                         </Link>
                       </td>
@@ -368,14 +401,15 @@ export default async function DashboardPage() {
               </table>
             </div>
           ) : (
-            <div className="empty-state m-4 py-10">
-              <p className="text-sm font-semibold">مفيش أوراق بانتظار المراجعة دلوقتي.</p>
-            </div>
+            <EmptyState
+              icon={ClipboardCheck}
+              tone="teal"
+              title="مفيش أوراق بانتظار المراجعة دلوقتي"
+              body="أول ما طالب يسلّم ورقة وتتصحح، هتظهر هنا لاعتمادك قبل ما توصل لولي الأمر."
+            />
           )}
-        </section>
+        </SectionCard>
       ) : null}
-
-      <QuickActions />
     </div>
   );
 }

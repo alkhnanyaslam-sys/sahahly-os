@@ -108,7 +108,7 @@ export default function UploadClient({ verified }: { verified: boolean }) {
       <label
         className={`block rounded-panel border border-dashed p-8 text-center transition-colors ${
           verified
-            ? "cursor-pointer border-line-strong bg-surface hover:border-sky-300 hover:bg-sky-50"
+            ? "cursor-pointer border-line-strong bg-surface hover:border-blue-300 dark:border-blue-800 hover:bg-brand-soft dark:hover:bg-blue-950"
             : "cursor-not-allowed border-line bg-surface-muted opacity-70"
         }`}
       >

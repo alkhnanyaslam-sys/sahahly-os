@@ -21,7 +21,7 @@ export default async function ContestLoginPage() {
       <ContestLoginForm />
       <p className="text-center text-xs text-ink-muted">
         حساب جديد؟{" "}
-        <Link href="/student/signup" className="inline-flex min-h-11 items-center font-bold text-sky-700 underline-offset-4 hover:underline">
+        <Link href="/student/signup" className="inline-flex min-h-11 items-center font-bold text-brand-deep dark:text-blue-300 underline-offset-4 hover:underline">
           سجّل من بوابة الطالب
         </Link>
       </p>

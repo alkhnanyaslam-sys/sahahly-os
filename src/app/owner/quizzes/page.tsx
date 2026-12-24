@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import {
@@ -188,7 +189,7 @@ async function SessionsTab({ params }: { params: Params }) {
                     {options.length > 0 ? (
                       <ul className="mt-1 grid gap-1 text-ink-soft sm:grid-cols-2">
                         {options.map((option, optionIndex) => (
-                          <li key={optionIndex} className={chosen === optionIndex ? "font-bold text-sky-700" : ""}>
+                          <li key={optionIndex} className={chosen === optionIndex ? "font-bold text-brand-deep dark:text-blue-300" : ""}>
                             {formatNumber(optionIndex + 1)}. {option}
                             {chosen === optionIndex ? " ← اختيار الطالب" : ""}
                           </li>
@@ -433,7 +434,7 @@ async function AssessmentsTab({ params }: { params: Params }) {
                           {options.map((option, index) => (
                             <li key={index} className={index === Number(question.correct_index) ? "font-bold text-success-700" : ""}>
                               {formatNumber(index + 1)}. {option}
-                              {index === Number(question.correct_index) ? " ✓" : ""}
+                              {index === Number(question.correct_index) ? <Check size={14} className="ms-1 inline text-brand-teal" aria-label="الإجابة الصحيحة" /> : null}
                             </li>
                           ))}
                         </ul>

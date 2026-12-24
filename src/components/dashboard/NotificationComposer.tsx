@@ -4,7 +4,8 @@ import { countPhrase, STUDENTS } from "@/lib/arabic-count";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { BellPlus, Check, Copy, ExternalLink, Loader2, MessageCircle } from "lucide-react";
+import { Bell, BellPlus, Check, Copy, ExternalLink, History, Loader2, MessageCircle } from "lucide-react";
+import { EmptyState, IconTile, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { whatsappUrl } from "@/lib/whatsapp-link";
 
 interface GroupOption {
@@ -123,14 +124,9 @@ export default function NotificationComposer({
   }
 
   return (
-    <div className="space-y-6">
-      <section className="card p-5">
-        <h2 className="text-lg font-bold text-ink">إشعار جديد</h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          يوصل داخل المنصة فقط. مفيش رسالة بتتبعت لوحدها على واتساب.
-        </p>
-
-        <div className="mt-4 space-y-3">
+    <div className="space-y-5">
+      <SectionCard title="إشعار جديد" subtitle="يوصل داخل المنصة فقط — مفيش رسالة بتتبعت لوحدها على واتساب" icon={BellPlus} tone="amber" bodyClassName="p-4 sm:p-5">
+        <div className="space-y-3">
           <label className="label" htmlFor="notification-title">
             العنوان
             <input
@@ -162,9 +158,7 @@ export default function NotificationComposer({
                 className="option items-center justify-between"
               >
                 <span className="text-sm font-bold">كل الطلبة</span>
-                <span className="badge-sky tabular-nums">
-                  {countPhrase(studentCount, STUDENTS)}
-                </span>
+                <StatusPill tone="blue" dot={false}>{countPhrase(studentCount, STUDENTS)}</StatusPill>
               </button>
               <button
                 type="button"
@@ -175,9 +169,7 @@ export default function NotificationComposer({
                 className="option items-center justify-between disabled:opacity-50"
               >
                 <span className="text-sm font-bold">مجموعة واحدة</span>
-                <span className="badge-sky tabular-nums">
-                  {groupsPhrase(groups.length)}
-                </span>
+                <StatusPill tone="violet" dot={false}>{groupsPhrase(groups.length)}</StatusPill>
               </button>
             </div>
             {audience === "group" ? (
@@ -212,18 +204,17 @@ export default function NotificationComposer({
           {error ? <p role="alert" className="alert-error">{error}</p> : null}
           {ok ? <p role="status" className="alert-success">{ok}</p> : null}
         </div>
-      </section>
+      </SectionCard>
 
-      <section className="card p-5">
-        <h2 className="text-lg font-bold text-ink">اللي بعتّه</h2>
+      <SectionCard title="اللي بعتّه" subtitle="إشعاراتك السابقة ومين قراها، ونسخها لواتساب عند الحاجة" icon={History} tone="blue">
         {sent.length === 0 ? (
-          <div className="empty-state mt-3 py-10"><p className="text-sm font-semibold">لسه مفيش إشعارات.</p></div>
+          <EmptyState icon={Bell} tone="amber" title="لسه مفيش إشعارات" body="أول إشعار تبعته هيظهر هنا بعدد اللي قراه." />
         ) : (
-          <ul className="mt-3 divide-y divide-line">
+          <ul className="divide-y divide-line px-4 sm:px-5">
             {sent.map((item) => (
               <li key={item.id} className="py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold text-ink">{item.title}</p>
+                  <p className="flex items-center gap-2.5 font-extrabold text-ink"><IconTile icon={Bell} tone="amber" size="sm" />{item.title}</p>
                   <p className="text-xs text-ink-muted">
                     {item.audience === "all" ? "كل الطلبة" : item.groupName ?? "مجموعة"} · {item.createdAtLabel} · اتقرأ {item.readCount}
                   </p>
@@ -259,7 +250,7 @@ export default function NotificationComposer({
                           }
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex min-h-11 items-center rounded-pill bg-success-600 px-3 text-xs font-bold text-white hover:bg-success-700"
+                          className="btn-teal min-h-11 rounded-pill px-3.5 text-xs"
                         >
                           افتح واتساب أول طالب
                         </a>
@@ -267,13 +258,13 @@ export default function NotificationComposer({
                         <span
                           aria-disabled="true"
                           title="اختار طالبًا واحدًا على الأقل"
-                          className="inline-flex min-h-11 cursor-not-allowed items-center rounded-pill bg-success-600/40 px-3 text-xs font-bold text-white"
+                          className="inline-flex min-h-11 cursor-not-allowed items-center rounded-pill bg-[var(--secondary)]/40 px-3 text-xs font-bold text-white"
                         >
                           افتح واتساب أول طالب
                         </span>
                       )}
                       {copied === item.id ? (
-                        <span className="text-xs font-semibold text-success-700">النص اتنسخ</span>
+                        <span className="text-xs font-extrabold text-[var(--success)]">النص اتنسخ</span>
                       ) : null}
                     </div>
                     <p className="mt-1.5 text-xs leading-5 text-ink-muted">
@@ -288,8 +279,8 @@ export default function NotificationComposer({
                             key={`${item.id}-${student.phone}`}
                             className={`flex min-h-11 items-center gap-1 rounded-pill border ps-3 pe-1 text-xs font-semibold ${
                               isSelected
-                                ? "border-success-100 bg-success-100 text-success-700"
-                                : "border-success-100 bg-success-50 text-success-700"
+                                ? "border-[var(--secondary)] bg-[var(--secondary-soft)] text-[var(--secondary)]"
+                                : "border-line bg-surface text-ink-soft"
                             }`}
                           >
                             <button
@@ -298,7 +289,7 @@ export default function NotificationComposer({
                               aria-pressed={isSelected}
                               className="flex min-h-11 items-center gap-1"
                             >
-                              {isSelected ? <Check size={13} aria-hidden="true" /> : <span className="inline-block size-3 rounded-sm border border-success-100" aria-hidden="true" />}
+                              {isSelected ? <Check size={13} aria-hidden="true" /> : <span className="inline-block size-3 rounded-[0.25rem] border border-line-strong" aria-hidden="true" />}
                               {student.name}
                             </button>
                             <a
@@ -307,7 +298,7 @@ export default function NotificationComposer({
                               rel="noreferrer"
                               title={`افتح محادثة واتساب مع ${student.name}`}
                               aria-label={`افتح محادثة واتساب مع ${student.name}`}
-                              className="flex size-11 items-center justify-center rounded-full text-success-700 hover:bg-success-100"
+                              className="flex size-11 items-center justify-center rounded-full text-[var(--secondary)] hover:bg-[var(--secondary-soft)]"
                             >
                               <MessageCircle size={16} aria-hidden="true" />
                             </a>
@@ -321,7 +312,7 @@ export default function NotificationComposer({
             ))}
           </ul>
         )}
-      </section>
+      </SectionCard>
     </div>
   );
 }

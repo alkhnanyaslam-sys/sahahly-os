@@ -1,3 +1,6 @@
+import { BadgePercent, CircleDollarSign, Clock3, HandCoins, Percent, ReceiptText, TrendingUp, UserPlus, Users } from "lucide-react";
+import KpiCard from "@/components/dashboard/KpiCard";
+import { EmptyState, SectionCard, type TeacherTone } from "@/components/dashboard/TeacherUI";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthContext } from "@/lib/auth";
@@ -21,19 +24,21 @@ export default async function TeacherGrowthPage() {
   ]);
 
   const cards = [
-    { label: "طالب سجل من رابطك", value: String(stats.attributed) },
-    { label: "طلب اشتراك بكودك", value: String(stats.requests) },
-    { label: "اشتراك مدفوع ومعتمد", value: String(stats.paid) },
-    { label: "تحويل مسجل ← مدفوع", value: `${conversionPercent(stats.paid, stats.attributed)}%` },
-    { label: "إيراد طلابك المدفوع", value: formatEGP(stats.revenue) },
-    { label: "عمولة بانتظار الاعتماد", value: formatEGP(stats.commissionPending) },
-    { label: "عمولة معتمدة", value: formatEGP(stats.commissionApproved) },
-    { label: "عمولة اتصرفت", value: formatEGP(stats.commissionPaid) },
+    { label: "طالب سجل من رابطك", value: String(stats.attributed), icon: Users, tone: "blue" as TeacherTone },
+    { label: "طلب اشتراك بكودك", value: String(stats.requests), icon: UserPlus, tone: "teal" as TeacherTone },
+    { label: "اشتراك مدفوع ومعتمد", value: String(stats.paid), icon: BadgePercent, tone: "violet" as TeacherTone },
+    { label: "تحويل مسجل ← مدفوع", icon: Percent, tone: "amber" as TeacherTone, value: `${conversionPercent(stats.paid, stats.attributed)}%` },
+    { label: "إيراد طلابك المدفوع", value: formatEGP(stats.revenue), icon: CircleDollarSign, tone: "blue" as TeacherTone },
+    { label: "عمولة بانتظار الاعتماد", value: formatEGP(stats.commissionPending), icon: Clock3, tone: "amber" as TeacherTone },
+    { label: "عمولة معتمدة", value: formatEGP(stats.commissionApproved), icon: ReceiptText, tone: "teal" as TeacherTone },
+    { label: "عمولة اتصرفت", value: formatEGP(stats.commissionPaid), icon: HandCoins, tone: "violet" as TeacherTone },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
+        icon={TrendingUp}
+        tone="teal"
         title="نمو طلابي والعمولات"
         subtitle="كود خصم ورابط وQR لطلابك، وعمولتك على كل اشتراك مدفوع ييجي منك."
       />
@@ -45,18 +50,18 @@ export default async function TeacherGrowthPage() {
           teacherName={auth.name}
         />
       ) : (
-        <section className="card p-5">
-          <p className="text-sm text-ink-soft">
-            كود النمو بيجهز — حدّث الصفحة بعد شوية، ولو فضل مش ظاهر كلّمنا على واتساب.
-          </p>
-        </section>
+        <SectionCard title="كودك ورابط طلابك" icon={TrendingUp} tone="teal">
+          <EmptyState
+            icon={Clock3}
+            tone="amber"
+            title="كود النمو لسه بيجهز"
+            body="دي حالة حقيقية مش خطأ في الصفحة: الكود ما اتولّدش لحسابك بعد. حدّث الصفحة بعد شوية، ولو فضل مش ظاهر كلّم دعم المنصة على واتساب."
+          />
+        </SectionCard>
       )}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="مؤشرات النمو والعمولات" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
-          <article key={card.label} className="card space-y-1 p-5">
-            <p className="text-sm text-ink-muted">{card.label}</p>
-            <p className="text-2xl font-extrabold tabular-nums text-ink">{card.value}</p>
-          </article>
+          <KpiCard key={card.label} icon={card.icon} tone={card.tone} label={card.label} value={card.value} />
         ))}
       </section>
       <p className="text-sm leading-7 text-ink-muted">

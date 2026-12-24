@@ -78,7 +78,7 @@ export default function TeacherChat() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="افتح مساعد المدرس"
-        className="no-print fixed bottom-5 left-5 z-50 flex min-h-12 items-center gap-2 rounded-full bg-[#0B1F3A] px-4 py-3 text-sm font-bold text-white shadow-pop transition-transform hover:scale-[1.03]"
+        className="no-print fixed bottom-20 left-4 z-50 flex min-h-12 items-center gap-2 rounded-pill bg-[var(--primary)] px-4 py-3 text-sm font-extrabold text-white shadow-[0_3px_0_#1e40af,var(--shadow-pop)] transition-transform hover:scale-[1.03] lg:bottom-5 lg:left-5"
       >
         <MessageCircle size={18} aria-hidden="true" />
         مساعدك
@@ -89,9 +89,9 @@ export default function TeacherChat() {
   return (
     <section
       aria-label="مساعد المدرس"
-      className="no-print fixed bottom-4 left-4 z-50 flex max-h-[min(34rem,calc(100dvh-2rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-pop"
+      className="no-print fixed bottom-[4.75rem] left-4 z-50 flex max-h-[min(34rem,calc(100dvh-6rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-panel border border-line bg-surface shadow-pop lg:bottom-5 lg:max-h-[min(34rem,calc(100dvh-2.5rem))]"
     >
-      <header className="flex items-center justify-between bg-[#0B1F3A] px-4 py-3 text-white">
+      <header className="sidebar-navy flex items-center justify-between px-4 py-3 text-white">
         <div>
           <h2 className="text-sm font-extrabold">مساعدك في نظملي</h2>
           <p className="text-xs text-white/60">بيجاوب من بياناتك الحقيقية بس</p>
@@ -112,8 +112,8 @@ export default function TeacherChat() {
             key={index}
             className={
               message.role === "teacher"
-                ? "mr-auto w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-[#0B1F3A] px-3.5 py-2.5 text-sm leading-7 text-white"
-                : "ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-surface-muted px-3.5 py-2.5 text-sm leading-7 text-ink"
+                ? "mr-auto w-fit max-w-[85%] rounded-panel rounded-bl-control bg-[var(--primary)] px-3.5 py-2.5 text-sm font-semibold leading-7 text-white"
+                : "ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-panel rounded-br-control bg-surface-muted px-3.5 py-2.5 text-sm leading-7 text-ink"
             }
           >
             {message.text}
@@ -135,7 +135,7 @@ export default function TeacherChat() {
               type="button"
               disabled={busy}
               onClick={() => ask(suggestion)}
-              className="rounded-full border border-line px-2.5 py-1.5 text-xs font-semibold text-ink-soft hover:bg-surface-muted disabled:opacity-50"
+              className="min-h-9 rounded-pill border border-line px-3 py-1.5 text-xs font-bold text-ink-soft transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-hover)] disabled:opacity-50"
             >
               {suggestion}
             </button>

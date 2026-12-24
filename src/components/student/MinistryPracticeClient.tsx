@@ -108,7 +108,7 @@ export default function MinistryPracticeClient({
 
   return (
     <div className="space-y-4">
-      <div className="card p-4 sm:p-5">
+      <div className="panel p-4 sm:p-5">
         <label className="block text-sm font-bold text-ink" htmlFor="practice-subject">
           المادة
         </label>
@@ -129,7 +129,7 @@ export default function MinistryPracticeClient({
             type="button"
             onClick={load}
             disabled={busy || !subject}
-            className="btn-primary px-4"
+            className="btn-teal px-5"
           >
             {busy ? <Loader2 size={16} className="animate-spin" /> : <PenLine size={16} />}
             ابدأ التدريب
@@ -149,7 +149,7 @@ export default function MinistryPracticeClient({
       ) : null}
 
       {current ? (
-        <div className="card p-4 sm:p-6">
+        <div className="panel p-4 sm:p-6">
           <div className="flex items-center justify-between text-caption text-ink-muted">
             <span>
               سؤال {toArabicDigits(index + 1)} من {toArabicDigits(questions?.length ?? 0)}

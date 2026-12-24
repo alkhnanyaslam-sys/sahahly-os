@@ -1,25 +1,20 @@
 import type { LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { IconTile, StatusPill, type TeacherTone } from "@/components/dashboard/TeacherUI";
 
-const DOTS = {
-  ok: "bg-success-600",
-  wait: "bg-warning-600",
-  quiet: "bg-line-strong",
-} as const;
-
-export type KpiState = keyof typeof DOTS;
+export type KpiState = "ok" | "wait" | "quiet";
 
 /**
- * بطاقة مؤشر: الرقم هو البطل، والأيقونة هادية في المربّع.
- * اللون هنا للحالة بس (محتاج قرار / تمام)، مش زينة لكل كارت.
+ * بطاقة مؤشر الديمو: بلاطة أيقونة ملوّنة (أزرق/أخضر مزرق/بنفسجي/كهرماني)،
+ * الرقم هو البطل بخط عريض وأرقام جدولية، وحبة حالة تحت خط فاصل.
  */
 export default function KpiCard({
-  icon: Icon,
+  icon,
   label,
   value,
   caption,
   state,
   stateLabel,
+  tone = "blue",
 }: {
   icon: LucideIcon;
   label: string;
@@ -27,22 +22,20 @@ export default function KpiCard({
   caption?: string;
   state?: KpiState;
   stateLabel?: string;
+  tone?: TeacherTone;
 }) {
   return (
-    <article className="card p-5">
+    <article className="card card-hover p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <p className="stat-label">{label}</p>
-        <span className="tile">
-          <Icon size={17} aria-hidden="true" />
-        </span>
+        <p className="pt-1 text-[0.8125rem] font-bold leading-5 text-ink-muted">{label}</p>
+        <IconTile icon={icon} tone={tone} />
       </div>
-      <p className="stat-value mt-3 text-2xl sm:text-3xl">{value}</p>
+      <p className="mt-2 text-[1.75rem] font-extrabold leading-none tracking-tight tabular-nums text-ink">{value}</p>
       {caption ? <p className="mt-2 text-caption leading-6 text-ink-muted">{caption}</p> : null}
       {state && stateLabel ? (
-        <p className="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-xs font-semibold text-ink-soft">
-          <span className={cn("size-1.5 rounded-full", DOTS[state])} aria-hidden="true" />
-          {stateLabel}
-        </p>
+        <div className="mt-3 border-t border-line pt-3">
+          <StatusPill tone={state === "ok" ? "success" : state === "wait" ? "amber" : "quiet"}>{stateLabel}</StatusPill>
+        </div>
       ) : null}
     </article>
   );

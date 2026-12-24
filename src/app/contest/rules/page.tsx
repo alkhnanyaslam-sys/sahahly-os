@@ -51,7 +51,7 @@ export default function RulesPage() {
         {RULES.map((rule, index) => (
           <section key={rule.title} className="border-t border-line py-4">
             <h2 className="flex items-center gap-2 text-sm font-extrabold">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-sky-100 text-xs text-sky-700">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900 text-xs text-brand-deep dark:text-blue-300">
                 {index + 1}
               </span>
               {rule.title}

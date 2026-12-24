@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import StudentSections from "@/components/student/StudentSections";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { MessagesSquare } from "lucide-react";
 import StudentChatClient from "@/components/student/StudentChatClient";
 import { personalizationFor } from "@/lib/student-personalization";
 import { requireStudent } from "@/lib/student-auth";
@@ -17,15 +19,15 @@ export default async function StudentChatPage() {
   if (!personalization.complete) redirect("/student/track");
 
   return (
-    <div className="mx-auto max-w-page px-4 py-6 sm:px-6">
+    <PageShell>
       <StudentSections variant="bar" className="mb-5" />
-      <header className="mb-4">
-        <h1 className="text-xl font-extrabold text-ink">مساعد المذاكرة</h1>
-        <p className="mt-1 text-sm leading-7 text-ink-soft">
-          اسأل عن درس أو سؤال من موادك، والإجابة تيجي من بنك الأسئلة المتحقق بشرحها
-          المخزّن. لو مفيش إجابة موثوقة، المساعد هيقولك كده صراحة.
-        </p>
-      </header>
+      <PageHeader
+          icon={MessagesSquare}
+          tone="violet"
+          title="مساعد المذاكرة"
+          description="اسأل عن درس أو سؤال من موادك، والإجابة تيجي من بنك الأسئلة المتحقق بشرحها المخزّن. لو مفيش إجابة موثوقة، المساعد هيقولك كده صراحة."
+          className="mt-5"
+        />
       <StudentChatClient
         subjects={personalization.subjects.map((s) => s.name)}
         contextLabel={
@@ -34,6 +36,6 @@ export default async function StudentChatPage() {
             : null
         }
       />
-    </div>
+    </PageShell>
   );
 }

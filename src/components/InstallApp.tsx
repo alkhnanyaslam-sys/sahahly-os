@@ -99,7 +99,7 @@ export default function InstallApp({ variant = "card" }: { variant?: "card" | "s
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="flex items-center gap-2 text-base font-extrabold text-ink">
-            <Download size={18} aria-hidden="true" className="text-sky-600" />
+            <Download size={18} aria-hidden="true" className="text-primary" />
             ثبّت نظملي على الشاشة الرئيسية
           </h3>
           <p className="mt-1 text-caption leading-7 text-ink-soft">
@@ -107,7 +107,7 @@ export default function InstallApp({ variant = "card" }: { variant?: "card" | "s
           </p>
         </div>
         {installed ? (
-          <span className="badge-teal min-h-11 px-3">
+          <span className="badge-accent min-h-11 px-3">
             <CheckCircle2 size={15} aria-hidden="true" /> مثبت على جهازك
           </span>
         ) : (

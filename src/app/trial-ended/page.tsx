@@ -14,7 +14,7 @@ const WHATSAPP = `https://wa.me/201016295024?text=${encodeURIComponent(
 
 export default function TrialEndedPage() {
   return (
-    <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-16">
+    <main className="entry-hero flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-16">
       <div className="card w-full max-w-xl p-6 sm:p-8">
         <span className="tile-accent">
           <CalendarClock size={24} aria-hidden="true" />

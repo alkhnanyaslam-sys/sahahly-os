@@ -15,8 +15,8 @@
     --foreground: #0b1f3a;
 
     --surface: 255 255 255;
-    --surface-2: 248 250 252;
-    --surface-muted: 241 245 249;
+    --surface-2: 255 251 243;
+    --surface-muted: 248 246 240;
 
     --line: 226 232 240;
     --line-strong: 203 213 225;
@@ -34,8 +34,8 @@
     --violet-soft: #f5f3ff;
     --navy: #0b1f3a;
     --accent: #0d9488;
-    --brand-grad: linear-gradient(135deg, #2563eb, #1d4ed8);
-    --brand-grad-hover: linear-gradient(135deg, #1d4ed8, #1e40af);
+    --primary-line: #bfdbfe;
+    --warm: #fff7e8;
 
     --card-hi: rgba(255, 255, 255, 0.9);
     --shadow-card: 0 1px 2px rgba(11, 31, 58, 0.05), 0 8px 24px -18px rgba(11, 31, 58, 0.18);
@@ -43,11 +43,7 @@
     --shadow-pop: 0 12px 32px -12px rgba(11, 31, 58, 0.28);
     --shadow-accent: 0 3px 0 #1e40af, 0 10px 20px -12px rgba(37, 99, 235, 0.55);
 
-    --halo:
-      radial-gradient(42rem 22rem at 85% -6rem, rgba(37, 99, 235, 0.13), transparent 65%),
-      radial-gradient(34rem 20rem at 8% -4rem, rgba(13, 148, 136, 0.11), transparent 65%),
-      radial-gradient(28rem 18rem at 55% 0, rgba(139, 92, 246, 0.08), transparent 65%);
-    --grid-line: rgba(11, 31, 58, 0.04);
+    --dot: rgba(37, 99, 235, 0.14);
 
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-1: 120ms;
@@ -94,8 +90,8 @@
     --violet-soft: #241a45;
     --navy: #0b1f3a;
     --accent: #2dd4bf;
-    --brand-grad: linear-gradient(135deg, #2563eb, #1d4ed8);
-    --brand-grad-hover: linear-gradient(135deg, #3b82f6, #2563eb);
+    --primary-line: #1e3a5f;
+    --warm: #1c2438;
 
     --card-hi: rgba(255, 255, 255, 0.06);
     --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.35), 0 16px 34px -26px rgba(0, 0, 0, 0.9);
@@ -103,11 +99,7 @@
     --shadow-pop: 0 12px 32px -14px rgba(0, 0, 0, 0.75);
     --shadow-accent: 0 3px 0 #172554, 0 14px 28px -14px rgba(59, 130, 246, 0.65);
 
-    --halo:
-      radial-gradient(42rem 22rem at 85% -6rem, rgba(59, 130, 246, 0.2), transparent 65%),
-      radial-gradient(34rem 20rem at 8% -4rem, rgba(45, 212, 191, 0.12), transparent 65%),
-      radial-gradient(28rem 18rem at 55% 0, rgba(167, 139, 250, 0.12), transparent 65%);
-    --grid-line: rgba(255, 255, 255, 0.05);
+    --dot: rgba(147, 197, 253, 0.16);
 
     --ring: #93c5fd;
     --ring-halo: 0 0 0 3px rgba(147, 197, 253, 0.28);
@@ -187,7 +179,7 @@
   html[data-contrast="high"]:not(.dark) {
     --background: #ffffff;
     --surface-2: 255 255 255;
-    --surface-muted: 241 245 249;
+    --surface-muted: 248 246 240;
     --line: 148 163 184;
     --line-strong: 100 116 139;
     --ink: 2 12 27;
@@ -379,12 +371,12 @@
 
   .btn-primary {
     @apply btn text-white;
-    background-image: var(--brand-grad);
+    background-color: var(--primary);
     box-shadow: var(--shadow-accent);
   }
 
   .btn-primary:hover:not(:disabled) {
-    background-image: var(--brand-grad-hover);
+    background-color: var(--primary-hover);
   }
 
   .btn-primary:active:not(:disabled) {
@@ -407,13 +399,13 @@
   }
 
   .btn-student-quiet {
-    @apply btn border text-sky-800;
+    @apply btn border; color: var(--primary-hover);
     background-color: rgb(var(--surface));
     border-color: rgb(var(--line-strong));
   }
 
   .btn-student-quiet:hover:not(:disabled) {
-    @apply text-sky-900;
+    color: var(--primary-hover);
     background-color: rgb(var(--surface-muted));
   }
 
@@ -472,8 +464,10 @@
     border-color: transparent;
   }
 
-  .badge-sky {
-    @apply badge border-sky-200 text-sky-800;
+  .badge-sky, .badge-primary {
+    @apply badge;
+    border-color: var(--primary-line);
+    color: var(--primary-hover);
     background-color: var(--primary-soft);
   }
 
@@ -501,7 +495,7 @@
   }
 
   .tile-accent {
-    @apply flex size-10 shrink-0 items-center justify-center rounded-control border border-sky-200 text-sky-700;
+    @apply flex size-10 shrink-0 items-center justify-center rounded-control border; border-color: var(--primary-line); color: var(--primary);
     background-color: var(--primary-soft);
   }
 
@@ -515,7 +509,7 @@
   }
 
   .link-quiet {
-    @apply inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 underline-offset-4;
+    @apply inline-flex items-center gap-1.5 text-sm font-semibold underline-offset-4; color: var(--primary-hover);
   }
 
   .link-quiet:hover {
@@ -527,34 +521,15 @@
     background-color: rgb(var(--line) / 0.6);
   }
 
-  /* ---------- خلفية الهيرو: هالة واحدة، وشبكة خفيفة بتختفي ---------- */
-  .aurora {
+  /* ---------- خلفية المدخل: أبيض دافئ بنقاط مسار خفيفة، بلا توهج ولا زجاجي ---------- */
+  .aurora, .entry-hero {
     position: relative;
     isolation: isolate;
+    background-color: var(--background);
+    background-image: radial-gradient(var(--dot) 1.4px, transparent 1.5px);
+    background-size: 26px 26px;
   }
-
-  .aurora::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image: var(--halo);
-  }
-
-  .grid-lines::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image:
-      linear-gradient(to left, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: 64px 64px;
-    -webkit-mask-image: radial-gradient(70% 60% at 50% 0%, #000 0%, transparent 78%);
-    mask-image: radial-gradient(70% 60% at 50% 0%, #000 0%, transparent 78%);
-  }
+  .grid-lines::after { content: none; }
 
   /* ---------- جداول ---------- */
   .table-clean {
@@ -585,7 +560,7 @@
   .alert-error { @apply alert border-danger-100 bg-danger-50 text-danger-700; }
   .alert-success { @apply alert border-success-100 bg-success-50 text-success-700; }
   .alert-warning { @apply alert border-warning-100 bg-warning-50 text-warning-700; }
-  .alert-info { @apply alert border-sky-200 text-sky-800; background-color: var(--primary-soft); }
+  .alert-info { @apply alert; border-color: var(--primary-line); color: var(--primary-hover); background-color: var(--primary-soft); }
 
   .empty-state {
     @apply flex flex-col items-center gap-2 rounded-panel border border-dashed border-line-strong px-6 py-12 text-center;
@@ -692,7 +667,7 @@
      card-dense: بطاقة كثيفة. btn-teal / badge-teal / badge-violet: لمسات.
      ============================================================ */
   .sidebar-navy {
-    background: linear-gradient(180deg, #0b1f3a, #081831);
+    background-color: var(--navy);
     color: #e2e8f0;
     border-inline-end: 1px solid rgba(255, 255, 255, 0.08);
   }
@@ -742,12 +717,12 @@
     background-color: rgb(var(--surface));
     box-shadow: var(--shadow-card);
   }
-  .btn-teal {
+  .btn-accent, .btn-teal {
     @apply btn text-white;
     background-color: #0d9488;
     box-shadow: 0 3px 0 #0f766e, 0 10px 20px -12px rgba(13, 148, 136, 0.55);
   }
-  .btn-teal:hover:not(:disabled) { background-color: #0f766e; }
+  .btn-accent:hover:not(:disabled), .btn-teal:hover:not(:disabled) { background-color: #0f766e; }
   .btn-violet-soft {
     @apply btn border;
     border-color: transparent;
@@ -755,21 +730,11 @@
     color: var(--violet);
   }
   html.dark .btn-violet-soft { color: #c4b5fd; }
-  .badge-teal { @apply badge; background-color: var(--secondary-soft); color: var(--secondary); }
-  html.dark .badge-teal { color: #5eead4; }
+  .badge-accent, .badge-teal { @apply badge; background-color: var(--secondary-soft); color: var(--secondary); }
+  html.dark .badge-accent, html.dark .badge-teal { color: #5eead4; }
   .badge-violet { @apply badge; background-color: var(--violet-soft); color: var(--violet); }
   html.dark .badge-violet { color: #c4b5fd; }
-  .text-gradient-brand {
-    background: linear-gradient(90deg, #2563eb, #0d9488 60%, #8b5cf6);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  html.dark .text-gradient-brand {
-    background: linear-gradient(90deg, #93c5fd, #5eead4 60%, #c4b5fd);
-    -webkit-background-clip: text;
-    background-clip: text;
-  }
+  .text-gradient-brand { color: var(--primary); }
 
   /* حالات موحدة: تحميل/فراغ/خطأ/نجاح */
   .state-box {
@@ -787,6 +752,104 @@
   .anim-float { animation: nazemly-float 3s ease-in-out infinite; }
   .anim-pop { animation: nazemly-pop 480ms var(--ease) both; }
   .anim-dash { stroke-dasharray: 6 6; animation: nazemly-dash 1.2s linear infinite; }
+
+
+  /* ============================================================
+     نظام المدخل/التسجيل الموحد (الديمو المعتمد): shell وبطاقات اختيار
+     ومسار تقدم مرقم ولوحة مسار تعلم وروابط/أيقونات دلالية.
+     تستعمله كل الصفحات بدل ألوان Tailwind المباشرة القديمة.
+     ============================================================ */
+  .shell { @apply mx-auto w-full max-w-page px-4 sm:px-6; }
+  .shell-narrow { @apply mx-auto w-full max-w-lg px-4; }
+  .surface-warm { background-color: var(--warm); }
+  .bg-primary-soft { background-color: var(--primary-soft); }
+  .bg-accent-soft { background-color: var(--secondary-soft); }
+  .bg-violet-soft { background-color: var(--violet-soft); }
+  .border-primary-soft { border-color: var(--primary-line); }
+  .text-primary { color: var(--primary); }
+  .text-primary-deep { color: var(--primary-hover); }
+  .text-accent { color: var(--secondary); }
+  .text-violet-brand { color: var(--violet); }
+  .hover-text-primary-deep:hover { color: var(--primary-hover); }
+  .link-primary {
+    @apply inline-flex min-h-11 items-center font-semibold underline-offset-4;
+    color: var(--primary-hover);
+  }
+  .link-primary:hover { @apply underline; }
+  .brand-chip {
+    @apply flex size-9 shrink-0 items-center justify-center rounded-control text-white;
+    background-color: var(--primary);
+  }
+  .brand-chip-lg { @apply brand-chip size-10; }
+  .icon-tile {
+    @apply flex size-11 shrink-0 items-center justify-center rounded-control border;
+    border-color: var(--primary-line); background-color: var(--primary-soft); color: var(--primary);
+  }
+  .icon-tile-accent { border-color: transparent; background-color: var(--secondary-soft); color: var(--secondary); }
+  .icon-tile-violet { border-color: transparent; background-color: var(--violet-soft); color: var(--violet); }
+  .choice-card {
+    @apply card-dense p-5 text-start;
+    transition: border-color var(--dur-2) var(--ease), transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
+  }
+  .choice-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-raised); }
+  .choice-card-student { border-color: var(--primary-line); background-color: var(--primary-soft); }
+  .choice-card-teacher { border-color: transparent; background-color: var(--violet-soft); }
+  .learning-panel {
+    @apply relative min-w-0 overflow-hidden rounded-panel border p-5 sm:p-6;
+    border-color: var(--primary-line);
+    background-color: rgb(var(--surface));
+    background-image: radial-gradient(var(--dot) 1.4px, transparent 1.5px);
+    background-size: 24px 24px;
+    box-shadow: var(--shadow-card);
+  }
+  .path-node {
+    @apply flex size-10 items-center justify-center rounded-full border-2 border-dashed text-sm font-extrabold;
+    border-color: rgb(var(--line-strong));
+    background-color: rgb(var(--surface));
+    color: rgb(var(--ink-muted));
+  }
+  .path-node-done {
+    border-style: solid; border-color: var(--secondary);
+    background-color: var(--secondary); color: #fff;
+    box-shadow: 0 0 0 4px var(--secondary-soft);
+  }
+  .path-node-label {
+    @apply whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-bold text-ink;
+    border-color: rgb(var(--line)); background-color: rgb(var(--surface));
+  }
+  .auth-panel-light {
+    @apply relative overflow-hidden rounded-panel border p-8;
+    border-color: var(--primary-line);
+    background-color: var(--primary-soft);
+    background-image: radial-gradient(var(--dot) 1.4px, transparent 1.5px);
+    background-size: 24px 24px;
+  }
+  .auth-steps { @apply flex items-start gap-0; }
+  .auth-step { @apply relative flex flex-1 flex-col items-center gap-1.5 text-center; }
+  .auth-step::before {
+    content: ""; position: absolute; top: 1.375rem; inset-inline-start: calc(-50% + 1.5rem);
+    width: calc(100% - 3rem); border-top: 3px dotted rgb(var(--line-strong));
+  }
+  .auth-step:first-child::before { content: none; }
+  .auth-step-node {
+    @apply relative z-10 flex size-11 items-center justify-center rounded-full border-2 text-sm font-extrabold;
+    border-color: rgb(var(--line-strong)); background-color: rgb(var(--surface)); color: rgb(var(--ink-muted));
+  }
+  .auth-step[data-state="current"] .auth-step-node {
+    border-color: var(--primary); background-color: var(--primary); color: #fff;
+    box-shadow: var(--ring-halo);
+  }
+  .auth-step[data-state="done"] .auth-step-node {
+    border-color: var(--secondary); background-color: var(--secondary); color: #fff;
+  }
+  .auth-step-label { @apply text-xs font-bold text-ink-muted; }
+  .auth-step[data-state="current"] .auth-step-label { color: var(--primary-hover); }
+  .divider-or { @apply my-5 flex items-center gap-3 text-caption font-bold text-ink-muted; }
+  .divider-or::before, .divider-or::after { content: ""; @apply h-px flex-1; background-color: rgb(var(--line)); }
+  .state-card { @apply card w-full px-6 py-10 text-center; }
+  .legal-shell { @apply shell py-12 sm:py-16; }
+  .faq-item summary { @apply flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 font-bold text-ink; }
+  .faq-item summary:hover { color: var(--primary-hover); }
 
   /* على الموبايل: أي زر أو حقل لازم يكون مريح للإصبع، وأي حقل 16px عشان المتصفح ما يزوّمش الصفحة. */
   @media (max-width: 640px) {

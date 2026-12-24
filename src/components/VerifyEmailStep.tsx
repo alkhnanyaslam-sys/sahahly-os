@@ -158,11 +158,11 @@ export default function VerifyEmailStep({
 
   return (
     <div className="mt-7">
-      <div className="flex items-start gap-3 rounded-lg border border-sky-100 bg-sky-50 px-4 py-3">
-        <MailCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-sky-700" />
+      <div className="flex items-start gap-3 rounded-lg border border-primary-soft bg-primary-soft px-4 py-3">
+        <MailCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-primary-deep" />
         <div className="text-sm leading-7 text-ink-soft">
           <p className="font-semibold text-ink">بعتنا كود 6 أرقام على بريدك</p>
-          <p dir="ltr" className="font-latin text-xs font-semibold text-sky-800">
+          <p dir="ltr" className="font-latin text-xs font-semibold text-primary-deep">
             {shownEmail}
           </p>
           <p>الحساب مش هيفتح غير لما تدخل الكود.</p>
