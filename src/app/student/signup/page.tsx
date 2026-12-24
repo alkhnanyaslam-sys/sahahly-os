@@ -254,11 +254,6 @@ export default function StudentSignupPage() {
           <p className="small muted" style={{ textAlign: "center", marginTop: "1rem" }}>
             عندك حساب بالفعل؟ <Link href="/student/login">سجّل دخولك</Link>
           </p>
-          <p className="small muted" style={{ textAlign: "center", marginTop: ".5rem" }}>
-            <Link href="/terms">الشروط</Link>
-            {" · "}
-            <Link href="/privacy">الخصوصية</Link>
-          </p>
         </>
       )}
     </AuthShell>
