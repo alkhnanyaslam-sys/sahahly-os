@@ -11,17 +11,12 @@ import { DemoExplorer, DemoLogoLock } from "@/components/entry/DemoArt";
  * مسار منقط بنقطة برتقالية متحركة (splash-path)، شريط تقدم متدرج
  * splash-bar بلا نسبة مئوية، وزر شفاف بإطار
  * «تخطي الشرح والدخول على طول ←». مدة 5 ثوانٍ مع تخطي.
- * للزائر على الرئيسية فقط؛ مسجل الدخول ما بيشوفهاش.
+ * بتظهر مع كل فتح كامل للمنصة (رئيسية/دخول/لوحات) زي الديمو،
+ * سواء فيه جلسة مسجلة أو لا، ومن أول رسم للصفحة مش بعد الترطيب.
  * تقليل الحركة: 60ms (في المرجع .splash مخفية مع reduced-motion).
  */
 const SPLASH_MS = 5000;
 const REDUCED_MS = 60;
-
-function hasSessionCookie() {
-  return document.cookie
-    .split("; ")
-    .some((cookie) => cookie.startsWith("sb-") && cookie.includes("auth-token"));
-}
 
 function prefersReducedMotion() {
   return (
@@ -30,23 +25,35 @@ function prefersReducedMotion() {
   );
 }
 
+function isEntryPath(pathname: string | null) {
+  if (!pathname) return true;
+  return (
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname.startsWith("/student") ||
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/owner")
+  );
+}
+
 export default function SplashIntro() {
   const pathname = usePathname();
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(() => isEntryPath(pathname));
   const skipRef = useRef<HTMLButtonElement | null>(null);
   const startedRef = useRef(false);
 
   useEffect(() => {
-    if (startedRef.current) return;
+    if (startedRef.current || !pathname) return;
     startedRef.current = true;
-    if (pathname !== "/" || hasSessionCookie()) return;
+    if (!isEntryPath(pathname)) {
+      setVisible(false);
+      return;
+    }
     const duration = prefersReducedMotion() ? REDUCED_MS : SPLASH_MS;
-    setVisible(true);
     const timer = window.setTimeout(() => setVisible(false), duration);
     return () => window.clearTimeout(timer);
-    // مرة واحدة عند أول تحميل للرئيسية.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (!visible) return;

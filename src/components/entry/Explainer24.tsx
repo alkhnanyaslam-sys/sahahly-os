@@ -5,13 +5,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DemoIcon, DemoLogoMark } from "@/components/entry/DemoArt";
 
 /**
- * مشغل شرح الديمو v10 حرفيًا (y-player + Y_SCENES في index.html):
- * «شوف نظملي في 24 ثانية»، 4 مشاهد × 6 ثوانٍ بنفس النصوص
- * والموكابات والتحكمات (تشغيل/إيقاف مؤقت، السابق/التالي، شريط
- * تقدم، وقت، تعليق صوتي عربي اختياري، من الأول، فصول المشاهد،
- * وزرا ابدأ كطالب/كمدرس). الفرق الوحيد: نص التعريف ما بيقولش
- * «شاشات الديمو/محاكاة» لأن دي المنصة الحقيقية، وزرا البدء
- * بيروحوا لمسارات إنشاء الحساب الحقيقية.
+ * مشغل شرح المنصة بصوت عربي (نسخة الديمو الأحدث، y-player):
+ * مشهدان فقط — أهم مميزات الطالب ثم أهم مميزات المدرس — نحو
+ * 31 ثانية، بلا مشهد مالك. التعليق الصوتي ملفا الديمو نفسهما
+ * (nazemly-student-features.mp3 / nazemly-teacher-features.mp3)
+ * ويُقدَّمان من /api/explainer-audio بنفس البايتات، ونطق اسم
+ * المنصة «نَظمْلِي» كما في التسجيل الأصلي. النص المصاحب مكتوب
+ * تحت المشغل، والتحكمات: تشغيل/إيقاف، السابق/التالي، تقدم،
+ * كتم/تشغيل الصوت، من الأول، تخطي، وفصول المشهدين.
  */
 type Scene = {
   tag: string;
@@ -20,68 +21,61 @@ type Scene = {
   body: string;
   points: string[];
   say: string;
-  mock: "student" | "teacher" | "owner" | "start";
+  audio: string;
+  dur: number;
+  mock: "student" | "teacher";
 };
 
 const SCENES: Scene[] = [
   {
-    tag: "رحلة الطالب",
+    tag: "أهم مميزات الطالب",
     ic: "grad",
-    title: "كل موادك مفتوحة، وطريقك مرسوم خطوة بخطوة",
-    body: "الطالب بيحدد صفه ونظامه وشعبته مرة واحدة، فتفتح كل مواده تلقائيًا من غير اختيار مادة مادة.",
+    title: "موادك مفتوحة، ومذاكرتك ماشية بخطة",
+    body: "أهم اللي هتستخدمه كل يوم كطالب، من غير لف ودوران.",
     points: [
-      "بنك أسئلة مصنف بالدرس والمستوى",
-      "شرح بعد كل إجابة ومراجعة أخطاء",
-      "مساعد مصري متظبط على صفك ومنهجك",
+      "كل موادك مفتوحة حسب صفك ونظامك وشعبتك",
+      "بنك أسئلة واختبارات مصنفة",
+      "مراجعة أخطاء وخطة مذاكرة واضحة",
+      "مساعد مذاكرة مصري على قد منهجك",
     ],
-    say: "أهلًا بيك في نظملي. الطالب بيحدد صفه ونظامه وشعبته مرة واحدة، فتفتح كل مواده تلقائيًا، ويذاكر من بنك أسئلة مصنف مع شرح ومراجعة أخطاء ومساعد مصري.",
+    say: "للطالب: نظملي بيفتح كل موادك تلقائيًا حسب صفك ونظامك وشعبتك. هتذاكر من بنك أسئلة وتعمل اختبارات، وتراجع أخطاءك بخطة مذاكرة واضحة، ومساعد مصري يشرح لك على قد منهجك.",
+    audio: "/api/explainer-audio/student",
+    dur: 16.44,
     mock: "student",
   },
   {
-    tag: "رحلة المدرس",
+    tag: "أهم مميزات المدرس",
     ic: "users",
-    title: "فصلك كله تحت سيطرتك من لوحة واحدة",
-    body: "المجموعات والحضور والتقييمات والتصحيح والتقارير في مكان واحد، ورابط انضمام لكل مجموعة.",
+    title: "فصلك كله تحت سيطرتك من مكان واحد",
+    body: "أهم أدوات المدرس اليومية، من المجموعة لحد التقرير والعمولة.",
     points: [
-      "رابط وQR انضمام لكل مجموعة",
-      "حضور ومتابعة غياب وتقارير جاهزة",
-      "كود برومو خاص بيك تشاركه مع طلابك",
+      "مجموعات ورابط انضمام لكل مجموعة",
+      "حضور QR ومتابعة غياب",
+      "تقييمات وتصحيح كتابة اليد",
+      "تقارير واتساب جاهزة",
+      "برومو خاص بيك وعمولة على طلابك",
     ],
-    say: "المدرس بيدير مجموعاته وحضوره وتقييماته وتصحيحه من لوحة واحدة، وبيبعت رابط انضمام كل مجموعة للطلاب، وكود البرومو الخاص بيه بيشاركه هو مع طلابه.",
+    say: "وللمدرس: هتدير مجموعاتك وتبعت رابط انضمام لكل مجموعة، وتسجل الحضور بالكيو آر، وتعمل تقييمات وتصحح كتابة اليد، وتبعت تقارير واتساب، وتشارك البرومو بتاعك وتكسب عمولة.",
+    audio: "/api/explainer-audio/teacher",
+    dur: 14.32,
     mock: "teacher",
-  },
-  {
-    tag: "رحلة المالك",
-    ic: "crown",
-    title: "تحكم كامل في المنصة من مكان واحد",
-    body: "إشعارات وإعلانات للطلاب أو المدرسين أو الكل، وإدارة حسابات وباقات وأسئلة وجودة.",
-    points: [
-      "إعلان في المنصة في أي وقت بمعاينة حية",
-      "اعتماد تفعيل الاشتراكات عبر واتساب",
-      "قياس زيارات الديمو ومعدلات التحويل",
-    ],
-    say: "المالك بيتحكم في المنصة كلها: إشعارات وإعلانات للطلاب أو المدرسين أو الكل، واعتماد الاشتراكات، ومتابعة الجودة وقياس زيارات الديمو.",
-    mock: "owner",
-  },
-  {
-    tag: "ابدأ دلوقتي",
-    ic: "bolt",
-    title: "جرّب بنفسك — طالب أو مدرس في دقائق",
-    body: "إنشاء حساب، كود تحقق، تعيين كلمة سر، وبعدها منصتك جاهزة. وجلستك بتتحفظ على جهازك.",
-    points: [
-      "دخول بجوجل مع كود تحقق برضه",
-      "تثبيت على الشاشة الرئيسية كتطبيق",
-      "دعم واتساب وبريد في مواعيد واضحة",
-    ],
-    say: "جرّب بنفسك دلوقتي كطالب أو كمدرس. إنشاء الحساب سريع، والدخول بجوجل مع كود تحقق، وتقدر تثبت نظملي على شاشتك الرئيسية.",
-    mock: "start",
   },
 ];
 
-const SCENE_SEC = 6;
-const TOTAL_SEC = SCENES.length * SCENE_SEC;
+const TOTAL_SEC = SCENES.reduce((a, x) => a + x.dur, 0);
 export const PLAY_EXPLAINER_EVENT = "nazemly:play-explainer";
 
+function sceneStart(i: number) {
+  return SCENES.slice(0, i).reduce((a, x) => a + x.dur, 0);
+}
+function sceneAt(sec: number) {
+  let t = 0;
+  for (let k = 0; k < SCENES.length; k++) {
+    if (sec < t + SCENES[k].dur) return k;
+    t += SCENES[k].dur;
+  }
+  return SCENES.length - 1;
+}
 function fmt(sec: number) {
   const s = Math.max(0, Math.min(TOTAL_SEC, Math.round(sec)));
   return `0:${s < 10 ? "0" : ""}${s}`;
@@ -161,61 +155,10 @@ function Mock({ kind }: { kind: Scene["mock"] }) {
       </div>
     );
   }
-  if (kind === "owner") {
-    const rows: Array<[string, string, string]> = [
-      ["إشعار للطلاب والمدرسين", "bell", "#0aa88f"],
-      ["إعلان في المنصة", "spark", "#f2a93b"],
-      ["اعتماد تفعيل واتساب", "wallet", "#2563eb"],
-      ["قياس زيارات الديمو", "bars", "#7c6ce8"],
-    ];
-    return (
-      <div className="nz-mock" aria-hidden="true">
-        <div className="nz-ym-head">
-          <DemoLogoMark size={30} /> لوحة المالك{" "}
-          <span className="nz-pill nz-blue" style={{ marginInlineStart: "auto" }}>
-            تحكم كامل
-          </span>
-        </div>
-        {rows.map(([name, ic, color]) => (
-          <div className="nz-ym-row" key={name}>
-            <span className="nz-ym-ic" style={{ background: "#eef4ff", color }}>
-              <DemoIcon name={ic} />
-            </span>
-            <b>{name}</b>
-            <span className="nz-ym-end" style={{ color: "#22a35c" }}>
-              ✓
-            </span>
-          </div>
-        ))}
-      </div>
-    );
-  }
-  const rows: Array<[string, string]> = [
-    ["إنشاء حساب وكود تحقق", "mail"],
-    ["تعيين كلمة سر", "lock"],
-    ["كل موادك أو مجموعاتك جاهزة", "check"],
-    ["تثبيت على الشاشة الرئيسية", "download"],
-  ];
-  return (
-    <div className="nz-mock" aria-hidden="true">
-      <div className="nz-ym-head">
-        <DemoLogoMark size={30} /> ابدأ في دقائق
-      </div>
-      {rows.map(([name, ic], i) => (
-        <div className="nz-ym-row" key={name}>
-          <span className="nz-ym-ic" style={{ background: "#e3f6f1", color: "#07856f" }}>
-            <DemoIcon name={ic} />
-          </span>
-          <b>
-            {i + 1}. {name}
-          </b>
-        </div>
-      ))}
-    </div>
-  );
+  return null;
 }
 
-/** زر «شاهد الشرح 24 ثانية» الأخضر المصمت في هيرو الديمو (y-intro-extra). */
+/** زر «شاهد أهم المميزات بصوت عربي» الأخضر المصمت في هيرو الديمو. */
 export function WatchExplainerButton() {
   return (
     <button
@@ -228,7 +171,7 @@ export function WatchExplainerButton() {
         window.dispatchEvent(new Event(PLAY_EXPLAINER_EVENT));
       }}
     >
-      <DemoIcon name="play" /> شاهد الشرح 24 ثانية
+      <DemoIcon name="play" /> شاهد أهم المميزات بصوت عربي
     </button>
   );
 }
@@ -236,53 +179,50 @@ export function WatchExplainerButton() {
 export default function Explainer24() {
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(false);
   const [started, setStarted] = useState(false);
   const [done, setDone] = useState(false);
-  const scene = Math.min(SCENES.length - 1, Math.floor(elapsed / SCENE_SEC));
-  const prevSceneRef = useRef(scene);
-  const stateRef = useRef({ playing, muted, scene });
-  stateRef.current = { playing, muted, scene };
-
-  const stopSpeech = useCallback(() => {
-    try {
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    } catch {
-      // الصوت اختياري.
-    }
-  }, []);
-
-  const speak = useCallback((index: number) => {
-    const { playing: isPlaying, muted: isMuted } = stateRef.current;
-    if (isMuted || !isPlaying || !("speechSynthesis" in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(SCENES[index].say);
-      u.lang = "ar-EG";
-      u.rate = 1.02;
-      const ar = (window.speechSynthesis.getVoices() || []).filter((v) =>
-        /^ar/i.test(v.lang)
-      )[0];
-      if (ar) u.voice = ar;
-      window.speechSynthesis.speak(u);
-    } catch {
-      // الصوت اختياري.
-    }
-  }, []);
+  const [seekNonce, setSeekNonce] = useState(0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const scene = sceneAt(elapsed);
+  const s = SCENES[scene];
 
   const setPlayingState = useCallback(
     (on: boolean) => {
       if (on && done) {
         setElapsed(0);
         setDone(false);
-        prevSceneRef.current = 0;
+        setSeekNonce((n) => n + 1);
       }
       if (on) setStarted(true);
       setPlaying(on);
-      if (!on) stopSpeech();
     },
-    [done, stopSpeech]
+    [done]
   );
+
+  // مزامنة الصوت العربي الحقيقي مع المشهد والموضع والكتم.
+  useEffect(() => {
+    const a = audioRef.current;
+    if (!a) return;
+    a.muted = muted;
+    const offset = Math.max(
+      0,
+      Math.min(s.dur - 0.05, elapsed - sceneStart(scene))
+    );
+    try {
+      if (Math.abs((a.currentTime || 0) - offset) > 0.4) a.currentTime = offset;
+    } catch {
+      // الصوت يكمل من موضعه لو المتصفح رفض القفز.
+    }
+    if (playing) {
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch(() => {});
+    } else {
+      a.pause();
+    }
+    // elapsed مقصود بره الاعتماديات: المزامنة عند المشهد/التشغيل/الكتم/القفز بس.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, scene, muted, seekNonce]);
 
   useEffect(() => {
     if (!playing) return;
@@ -293,53 +233,38 @@ export default function Explainer24() {
           window.clearInterval(timer);
           setPlaying(false);
           setDone(true);
-          stopSpeech();
           return TOTAL_SEC;
         }
         return next;
       });
     }, 250);
     return () => window.clearInterval(timer);
-  }, [playing, stopSpeech]);
-
-  useEffect(() => {
-    if (scene !== prevSceneRef.current) {
-      prevSceneRef.current = scene;
-      speak(scene);
-    }
-  }, [scene, speak]);
+  }, [playing]);
 
   useEffect(() => {
     const onPlay = () => setPlayingState(true);
     window.addEventListener(PLAY_EXPLAINER_EVENT, onPlay);
-    return () => {
-      window.removeEventListener(PLAY_EXPLAINER_EVENT, onPlay);
-      stopSpeech();
-    };
-  }, [setPlayingState, stopSpeech]);
+    return () => window.removeEventListener(PLAY_EXPLAINER_EVENT, onPlay);
+  }, [setPlayingState]);
 
   const go = (sec: number) => {
     const clamped = Math.max(0, Math.min(TOTAL_SEC - 0.01, sec));
     setElapsed(clamped);
     setDone(false);
-    prevSceneRef.current = Math.min(
-      SCENES.length - 1,
-      Math.floor(clamped / SCENE_SEC)
-    );
+    setSeekNonce((n) => n + 1);
   };
 
-  const s = SCENES[scene];
-
   return (
-    <section className="nz-player" id="y-player" aria-label="شرح تفاعلي قصير للمنصة">
+    <section className="nz-player" id="y-player" aria-label="شرح توضيحي بصوت عربي لأهم مميزات الطالب والمدرس">
       <div className="nz-player-head">
         <div style={{ flex: 1, minWidth: 220 }}>
           <h2>
-            <DemoIcon name="play" /> شوف نظملي في 24 ثانية
+            <DemoIcon name="play" /> أهم مميزات نظملي للطالب والمدرس
           </h2>
           <p>
-            عرض شرح تفاعلي قصير من شاشات المنصة نفسها — دي محاكاة متحركة
-            واضحة، مش فيديو مصوّر. تقدر تتخطاه وتدخل على طول في أي وقت.
+            شرح توضيحي قصير بصوت عربي، عن أهم المميزات بس للطالب والمدرس.
+            النص مكتوب تحت المشغل لو مشغل من غير صوت، وتقدر تتخطاه وتدخل
+            على طول.
           </p>
         </div>
         <a className="nz-ghost-btn" href="#choose">
@@ -350,7 +275,7 @@ export default function Explainer24() {
         className="nz-stage"
         tabIndex={0}
         role="region"
-        aria-label="مشغل الشرح التفاعلي. مسافة للتشغيل أو الإيقاف"
+        aria-label="مشغل الشرح التوضيحي. مسافة للتشغيل أو الإيقاف"
         onKeyDown={(event) => {
           if (event.code === "Space" && event.target === event.currentTarget) {
             event.preventDefault();
@@ -392,12 +317,13 @@ export default function Explainer24() {
                   ? "خلص الشرح — شوفه تاني أو ابدأ دلوقتي"
                   : started
                     ? "كمّل الشرح"
-                    : "شغّل الشرح — 24 ثانية"}
+                    : `شغّل الشرح بصوت عربي — ${Math.round(TOTAL_SEC)} ثانية`}
               </b>
             </span>
           </button>
         ) : null}
       </div>
+      <audio ref={audioRef} preload="metadata" src={s.audio} />
       <p className="nz-caption" aria-live="polite">
         {s.say}
       </p>
@@ -415,7 +341,7 @@ export default function Explainer24() {
           type="button"
           className="nz-ghost-btn"
           aria-label="المشهد السابق"
-          onClick={() => go(Math.max(0, (scene - 1) * SCENE_SEC))}
+          onClick={() => go(sceneStart(Math.max(0, scene - 1)))}
         >
           السابق
         </button>
@@ -423,7 +349,7 @@ export default function Explainer24() {
           type="button"
           className="nz-ghost-btn"
           aria-label="المشهد التالي"
-          onClick={() => go(Math.min(TOTAL_SEC - 0.01, (scene + 1) * SCENE_SEC))}
+          onClick={() => go(sceneStart(Math.min(SCENES.length - 1, scene + 1)))}
         >
           التالي
         </button>
@@ -444,15 +370,9 @@ export default function Explainer24() {
           type="button"
           className="nz-ghost-btn"
           aria-pressed={!muted}
-          onClick={() => {
-            const next = !muted;
-            setMuted(next);
-            stateRef.current.muted = next;
-            if (next) stopSpeech();
-            else speak(scene);
-          }}
+          onClick={() => setMuted(!muted)}
         >
-          <DemoIcon name="bell" /> {muted ? "تشغيل التعليق الصوتي" : "كتم الصوت"}
+          <DemoIcon name="bell" /> {muted ? "تشغيل الصوت العربي" : "كتم الصوت"}
         </button>
         <button
           type="button"
@@ -473,7 +393,7 @@ export default function Explainer24() {
             type="button"
             className={i === scene ? "nz-on" : undefined}
             aria-pressed={i === scene}
-            onClick={() => go(i * SCENE_SEC)}
+            onClick={() => go(sceneStart(i))}
           >
             {item.tag}
           </button>
