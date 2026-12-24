@@ -16,9 +16,7 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
   // داخل لوحة المدرس لا معنى لدعوة اشتراك: المدرس هو من يُدفع له.
   const onDashboard =
     (pathname?.startsWith("/dashboard") ?? false) || (pathname?.startsWith("/owner") ?? false);
-  // اللاندنج زي الديمو بالظبط: مفيش زر واتساب عائم عليها
-  // (الدعم موجود في الفوتر وبانر/أزرار الصفحة).
-  const onLanding = pathname === "/";
+  // اللاندنج زي الديمو: زر واتساب عائم أسفل اليمين.
   const [visible, setVisible] = useState(false);
   // بيختفي لما الفوتر يبان، فمش بيقف فوق أي محتوى في آخر الصفحة.
   const [overFooter, setOverFooter] = useState(false);
@@ -42,7 +40,7 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
 
   const href = whatsappHref(resolved);
 
-  if (onDashboard || onLanding) return null;
+  if (onDashboard) return null;
 
   return (
     <a
