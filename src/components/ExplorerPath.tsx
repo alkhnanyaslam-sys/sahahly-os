@@ -7,29 +7,29 @@ export function ExplorerMark({ className = "h-20 w-20" }: { className?: string }
   return (
     <svg viewBox="0 0 120 120" fill="none" aria-hidden="true" className={className}>
       {/* حقيبة الظهر الزرقاء */}
-      <rect x="76" y="52" width="22" height="34" rx="9" fill="#2563EB" />
+      <rect x="76" y="52" width="22" height="34" rx="9" fill="#2563eb" />
       <rect x="82" y="62" width="10" height="12" rx="4" fill="#EFF6FF" />
       {/* الجسم الأبيض */}
-      <rect x="34" y="50" width="46" height="42" rx="16" fill="#FFFFFF" stroke="#0B1F3A" strokeWidth="3" />
+      <rect x="34" y="50" width="46" height="42" rx="16" fill="#FFFFFF" stroke="#0c1a36" strokeWidth="3" />
       {/* الرأس */}
-      <circle cx="57" cy="34" r="19" fill="#FFFFFF" stroke="#0B1F3A" strokeWidth="3" />
+      <circle cx="57" cy="34" r="19" fill="#FFFFFF" stroke="#0c1a36" strokeWidth="3" />
       {/* قبعة المستكشف الزرقاء */}
-      <path d="M36 30 Q57 12 78 30 L84 36 Q57 27 30 36 Z" fill="#2563EB" stroke="#0B1F3A" strokeWidth="3" strokeLinejoin="round" />
-      <circle cx="50" cy="36" r="2.6" fill="#0B1F3A" />
-      <circle cx="64" cy="36" r="2.6" fill="#0B1F3A" />
-      <path d="M51 44 Q57 48 63 44" stroke="#0B1F3A" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M36 30 Q57 12 78 30 L84 36 Q57 27 30 36 Z" fill="#2563eb" stroke="#0c1a36" strokeWidth="3" strokeLinejoin="round" />
+      <circle cx="50" cy="36" r="2.6" fill="#0c1a36" />
+      <circle cx="64" cy="36" r="2.6" fill="#0c1a36" />
+      <path d="M51 44 Q57 48 63 44" stroke="#0c1a36" strokeWidth="2.6" strokeLinecap="round" />
       <circle cx="43" cy="42" r="3.4" fill="#BFDBFE" />
       <circle cx="71" cy="42" r="3.4" fill="#BFDBFE" />
       {/* الخريطة في اليد */}
-      <path d="M14 66 L34 60 L48 66 L48 88 L34 82 L14 88 Z" fill="#FFF7E8" stroke="#0B1F3A" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M20 80 C26 72 32 78 38 70" stroke="#0D9488" strokeWidth="3" strokeLinecap="round" strokeDasharray="0.1 5" />
-      <circle cx="40" cy="68" r="3" fill="#2563EB" />
+      <path d="M14 66 L34 60 L48 66 L48 88 L34 82 L14 88 Z" fill="#FFF7E8" stroke="#0c1a36" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M20 80 C26 72 32 78 38 70" stroke="#0aa88f" strokeWidth="3" strokeLinecap="round" strokeDasharray="0.1 5" />
+      <circle cx="40" cy="68" r="3.2" fill="#f2a93b" stroke="#0c1a36" strokeWidth="1.6" />
       {/* بوصلة على الصدر */}
-      <circle cx="64" cy="70" r="8" fill="#EFF6FF" stroke="#0B1F3A" strokeWidth="2.6" />
-      <path d="M64 64 L67 70 L64 76 L61 70 Z" fill="#2563EB" />
+      <circle cx="64" cy="70" r="8" fill="#EFF6FF" stroke="#0c1a36" strokeWidth="2.6" />
+      <path d="M64 64 L67 70 L64 76 L61 70 Z" fill="#2563eb" />
       {/* الرجلان */}
-      <path d="M46 92 L43 106 M68 92 L72 106" stroke="#0B1F3A" strokeWidth="5" strokeLinecap="round" />
-      <path d="M36 108 H50 M65 108 H79" stroke="#2563EB" strokeWidth="5" strokeLinecap="round" />
+      <path d="M46 92 L43 106 M68 92 L72 106" stroke="#0c1a36" strokeWidth="5" strokeLinecap="round" />
+      <path d="M36 108 H50 M65 108 H79" stroke="#2563eb" strokeWidth="5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -60,7 +60,10 @@ export function LearningPathPanel({
     <div className={`learning-panel ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <p className="font-extrabold text-ink">{title}</p>
-        <span className="badge-primary">خطوة بخطوة</span>
+        <span className="flex flex-wrap gap-1.5">
+          <span className="badge-primary">خطوة بخطوة</span>
+          <span className="badge-accent">الطريق مرسوم لك</span>
+        </span>
       </div>
       <div className="relative mt-2 h-64 sm:h-72" aria-hidden="true">
         <svg viewBox="0 0 100 90" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">

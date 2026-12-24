@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cairo, Inter } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Rubik } from "next/font/google";
 import "./globals.css";
 import ChromeGate from "@/components/ChromeGate";
 import { siteConfig } from "@/config/site";
@@ -8,17 +8,18 @@ import CopyGuard from "@/components/CopyGuard";
 import SplashIntro from "@/components/SplashIntro";
 import WhatsAppCta from "@/components/WhatsAppCta";
 
-const cairo = Cairo({
+const plexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
-  variable: "--font-cairo",
+  variable: "--font-plex-arabic",
 });
 
-const inter = Inter({
+const rubik = Rubik({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
-  variable: "--font-inter",
+  variable: "--font-rubik",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -76,7 +77,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#2563EB" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B1F3A" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c1a36" },
   ],
 };
 
@@ -89,7 +90,7 @@ export default async function RootLayout({
       lang="ar"
       dir="rtl"
       suppressHydrationWarning
-      className={`${cairo.variable} ${inter.variable}`}
+      className={`${plexArabic.variable} ${rubik.variable}`}
     >
       <head>
         <script

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import DemoHeader from "@/components/entry/DemoHeader";
 
 export const metadata: Metadata = {
   title: "سياسة الخصوصية",
@@ -119,7 +118,7 @@ const SECTIONS: Section[] = [
 export default function PrivacyPage() {
   return (
     <>
-      <Navbar />
+      <DemoHeader skipHref="/#choose" />
       <main className="entry-hero"><div className="legal-shell">
         <Link href="/" className="link-quiet min-h-11">
           <ArrowLeft size={15} aria-hidden="true" className="rotate-180" />
@@ -185,7 +184,6 @@ export default function PrivacyPage() {
         </div>
       </div>
     </main>
-      <Footer />
     </>
   );
 }

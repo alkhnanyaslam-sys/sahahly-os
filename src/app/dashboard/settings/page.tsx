@@ -1,9 +1,10 @@
-import { Banknote, MessageCircle, Settings, UserRound } from "lucide-react";
+import { Banknote, KeyRound, MessageCircle, Settings, UserRound } from "lucide-react";
 import { AvatarInitials, SectionCard } from "@/components/dashboard/TeacherUI";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import PageHeader from "@/components/dashboard/PageHeader";
 import TeacherWhatsAppSettings from "@/components/dashboard/TeacherWhatsAppSettings";
+import AccountPasswordForm from "@/components/AccountPasswordForm";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,10 @@ export default async function SettingsPage() {
         </div>
         <dl className="space-y-3 border-t border-line pt-4 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
+            <dt className="text-ink-muted">البريد المسجل</dt>
+            <dd className="font-semibold text-ink" dir="ltr">{auth.email ?? "—"}</dd>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <dt className="text-ink-muted">الاسم</dt>
             <dd className="font-semibold text-ink">{teacher?.name ?? "—"}</dd>
           </div>
@@ -55,6 +60,14 @@ export default async function SettingsPage() {
             </dd>
           </div>
         </dl>
+      </SectionCard>
+
+      <SectionCard title="كلمة السر وجلستك" subtitle="عيّن كلمة سر أو غيّرها، وجلستك دائمة على جهازك" icon={KeyRound} tone="violet" bodyClassName="p-4 sm:p-5">
+        <p className="mb-4 text-sm leading-7 text-ink-soft">
+          ادخل ببريدك المسجل وكلمة السر، أو بحساب Google مع كود البريد. الخروج وتبديل
+          الحساب من الشريط الجانبي، وجلستك الحالية هتفضل شغالة على جهازك لحد ما تخرج.
+        </p>
+        <AccountPasswordForm email={auth.email} />
       </SectionCard>
 
       {auth.role === "owner" ? (

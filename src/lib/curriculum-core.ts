@@ -24,10 +24,10 @@ export function curriculumVisibleToStudent(c:CurriculumRef,s:StudentRef):boolean
 export function questionVisibleViaCurriculum(link:LinkStatus,c:CurriculumRef,s:StudentRef):boolean{
   return link==="confirmed" && curriculumVisibleToStudent(c,s);
 }
-/** بوابة الزائر: أول فتح للموقع = تسجيل، مع بقاء التعريفي/القانوني متاحًا. */
-export function visitorGate(pathname:string,hasSession:boolean,explore=false):string|null{
-  if(hasSession||explore) return null;
-  if(pathname==="/") return "/student/signup";
+/** بوابة الزائر (الديمو المعتمد): الرئيسية لاندنج للزائر بلا تحويل
+ * تسجيل وبلا شرط explore، ومسجل الدخول بيروح للوحته من page.tsx. */
+export function visitorGate(_pathname:string,_hasSession:boolean,_explore=false):string|null{
+  void _pathname; void _hasSession; void _explore;
   return null;
 }
 export const PUBLIC_INFO_PATHS=["/faq","/terms","/privacy","/pricing","/library","/login","/signup","/student/login","/student/signup"] as const;

@@ -84,6 +84,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [askSignOut, setAskSignOut] = useState<"logout" | "switch" | null>(null);
 
   const items = SIDEBAR_ITEMS.filter((item) => permissions.includes(item.permission));
   const sections = Array.from(new Set(items.map((item) => item.section)));
@@ -130,7 +131,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
         className="flex items-center gap-3 px-5 pb-4 pt-5"
         aria-label="نظملي — الرئيسية"
       >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-[var(--primary)] text-white shadow-[0_3px_0_#1e40af]">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-[var(--navy)] text-white ring-1 ring-white/20">
           <BrandMark className="h-[22px] w-[22px]" />
         </span>
         <span className="flex flex-col items-start justify-center leading-none">
@@ -193,12 +194,20 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
           <ThemeToggle className="min-h-11 flex-1 justify-center border-transparent bg-transparent text-white/80 hover:bg-white/[0.07] hover:text-white" />
           <button
             type="button"
-            onClick={handleSignOut}
+            onClick={() => setAskSignOut("logout")}
             disabled={signingOut}
             className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control px-3 py-2 text-sm font-semibold text-white/75 transition-colors hover:bg-white/[0.07] hover:text-white disabled:opacity-60"
           >
             <LogOut size={17} aria-hidden="true" />
             {signingOut ? "بيخرج..." : "تسجيل الخروج"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setAskSignOut("switch")}
+            disabled={signingOut}
+            className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control px-3 py-2 text-sm font-semibold text-white/75 transition-colors hover:bg-white/[0.07] hover:text-white disabled:opacity-60"
+          >
+            تبديل حساب
           </button>
         </div>
       </div>
@@ -207,6 +216,36 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
 
   return (
     <>
+      {askSignOut ? (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="teacher-signout-title">
+          <div className="modal max-w-sm">
+            <h2 id="teacher-signout-title" className="text-lg font-extrabold text-ink">
+              {askSignOut === "switch" ? "تبدّل الحساب؟" : "تخرج من الحساب؟"}
+            </h2>
+            <p className="mt-2 text-sm leading-7 text-ink-soft">
+              هترجع لصفحة دخول المدرس، وجلستك على الجهاز ده هتتقفل. بياناتك وفصلك محفوظين زي ما هما.
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setAskSignOut(null);
+                  void handleSignOut();
+                }}
+                disabled={signingOut}
+                className="btn-danger w-full px-5"
+              >
+                <LogOut size={16} aria-hidden="true" />
+                {askSignOut === "switch" ? "نعم، بدّل الحساب" : "نعم، اخرج"}
+              </button>
+              <button type="button" onClick={() => setAskSignOut(null)} className="btn-secondary w-full px-5">
+                لا، رجّعني
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {/* شريط علوي كحلي على الموبايل */}
       <div className="no-print sticky top-0 z-40 flex h-14 items-center justify-between bg-[var(--navy)] px-4 text-white lg:hidden">
         <Link href="/dashboard" className="flex items-center gap-2.5 text-white" aria-label="نظملي — الرئيسية">

@@ -188,14 +188,14 @@ export default function ExplainerVideo() {
     <div className="overflow-hidden rounded-panel border border-line bg-surface shadow-raised">
       <div
         className="relative aspect-video w-full overflow-hidden text-white"
-        style={{ backgroundColor: isStudent ? "#0B1F3A" : "#3B2A6B" }}
+        style={{ backgroundColor: isStudent ? "#0c1a36" : "#7c6ce8" }}
         aria-hidden="true"
       >
         <div key={segment.scene} className="anim-pop flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
           {isStudent ? (
             <ExplorerMark className="anim-float h-24 w-24 sm:h-28 sm:w-28" />
           ) : (
-            <span className="anim-float flex size-16 items-center justify-center rounded-panel bg-white text-[#3B2A6B] sm:size-20">
+            <span className="anim-float flex size-16 items-center justify-center rounded-panel bg-white text-[#7c6ce8] sm:size-20">
               <Users size={38} />
             </span>
           )}
@@ -213,7 +213,7 @@ export default function ExplainerVideo() {
                     className={`relative z-10 flex size-11 items-center justify-center rounded-full border-2 transition-colors duration-300 ${
                       active
                         ? "border-brand-teal bg-brand-teal text-white"
-                        : "border-white/30 bg-[#0B1F3A] text-white/60"
+                        : "border-white/30 bg-[#0c1a36] text-white/60"
                     }`}
                   >
                     <Icon size={19} />
