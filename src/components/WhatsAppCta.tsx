@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { MessageCircle } from "lucide-react";
 import { whatsappHref, type WhatsAppVariant } from "@/lib/wa-link";
 
 
@@ -52,11 +51,18 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
       rel="noopener noreferrer"
       aria-label="دعم نظملي على واتساب"
       title="دعم نظملي على واتساب"
-      className={`no-print fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-40 inline-flex h-12 w-12 items-center justify-center rounded-pill bg-whatsapp text-white transition-colors duration-200 hover:bg-whatsapp-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-whatsapp-deep sm:bottom-4 sm:left-4 sm:h-12 sm:w-12 ${
+      className={`no-print fixed bottom-[calc(1.2rem+env(safe-area-inset-bottom))] right-[1.2rem] z-[109] inline-flex h-14 w-14 items-center justify-center rounded-full border-[3px] border-white bg-[#1faa55] text-white shadow-[0_14px_30px_-10px_rgba(31,170,85,.65)] transition-colors duration-200 hover:bg-[#178a44] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-whatsapp-deep ${
         visible && !overFooter ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
       }`}
     >
-      <MessageCircle size={20} aria-hidden="true" />
+      {/* أيقونة واتساب نفسها من الديمو حرفيًا (xBrandIcon whatsapp) */}
+      <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="10" fill="#25D366" />
+        <path
+          fill="#fff"
+          d="M12 5.2a6.7 6.7 0 0 0-5.7 10.1L5.2 19l3.8-1A6.7 6.7 0 1 0 12 5.2Zm3.5 9.4c-.15.42-.87.8-1.2.83-.31.03-.7.14-2.35-.5-1.98-.78-3.24-2.8-3.34-2.93-.1-.13-.8-1.07-.8-2.04s.5-1.45.68-1.65c.18-.2.4-.25.53-.25h.38c.12 0 .28-.05.44.34l.63 1.54c.05.13.09.28.02.45l-.29.42-.3.34c-.1.1-.2.21-.09.41.12.2.53.87 1.14 1.41.78.7 1.44.92 1.65 1.02.2.1.32.09.44-.05l.62-.73c.13-.17.26-.14.44-.09l1.53.72c.18.09.3.13.35.21.04.07.04.42-.11.84Z"
+        />
+      </svg>
     </a>
   );
 }
