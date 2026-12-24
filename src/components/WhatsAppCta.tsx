@@ -16,25 +16,13 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
   // داخل لوحة المدرس لا معنى لدعوة اشتراك: المدرس هو من يُدفع له.
   const onDashboard =
     (pathname?.startsWith("/dashboard") ?? false) || (pathname?.startsWith("/owner") ?? false);
-  // اللاندنج زي الديمو: زر واتساب عائم أسفل اليمين.
+  // اللاندنج زي الديمو: زر واتساب عائم أسفل اليمين، ظاهر دايمًا حتى فوق الفوتر.
   const [visible, setVisible] = useState(false);
-  // بيختفي لما الفوتر يبان، فمش بيقف فوق أي محتوى في آخر الصفحة.
-  const [overFooter, setOverFooter] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setVisible(true), 600);
-    const footer = document.querySelector("footer");
-    let observer: IntersectionObserver | null = null;
-    if (footer && "IntersectionObserver" in window) {
-      observer = new IntersectionObserver(
-        (entries) => setOverFooter(entries.some((entry) => entry.isIntersecting)),
-        { rootMargin: "0px 0px -40px 0px" }
-      );
-      observer.observe(footer);
-    }
     return () => {
       clearTimeout(timer);
-      observer?.disconnect();
     };
   }, []);
 
@@ -50,7 +38,7 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
       aria-label="دعم نظملي على واتساب"
       title="دعم نظملي على واتساب"
       className={`no-print fixed bottom-[calc(1.2rem+env(safe-area-inset-bottom))] right-[1.2rem] z-[109] inline-flex h-14 w-14 items-center justify-center rounded-full border-[3px] border-white bg-[#1faa55] text-white shadow-[0_14px_30px_-10px_rgba(31,170,85,.65)] transition-colors duration-200 hover:bg-[#178a44] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-whatsapp-deep ${
-        visible && !overFooter ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
+        visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
       }`}
     >
       {/* أيقونة واتساب نفسها من الديمو حرفيًا (xBrandIcon whatsapp) */}
