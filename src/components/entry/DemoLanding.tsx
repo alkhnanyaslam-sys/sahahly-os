@@ -93,9 +93,8 @@ export default function DemoLanding() {
               <Link href="/pricing" className="nz-ghost-btn">
                 <DemoIcon name="crown" /> الأسعار والأسئلة الشائعة
               </Link>
-              <InstallApp variant="ghost" label="تثبيت كتطبيق" listenShortcut />
               <WatchExplainerButton />
-              <InstallApp variant="ghost" label="ثبّت نظملي على الشاشة الرئيسية" />
+              <InstallApp variant="ghost" label="ثبّت نظملي على الشاشة الرئيسية" listenShortcut />
               <ServiceStatus variant="ghost" label="حالة الخدمة والدعم" listenShortcut />
               <AccessibilitySettings variant="demo" listenShortcut />
             </div>
