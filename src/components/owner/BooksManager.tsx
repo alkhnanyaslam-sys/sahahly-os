@@ -296,7 +296,7 @@ export default function BooksManager({
         </p>
 
         <label className="mt-4 flex min-h-11 items-center gap-2 text-xs font-bold text-ink-soft">
-          <input type="checkbox" className="size-4 accent-sky-600" checked={manual} onChange={(e) => setManual(e.target.checked)} />
+          <input type="checkbox" className="size-4 accent-brand" checked={manual} onChange={(e) => setManual(e.target.checked)} />
           هحدد التصنيف بنفسي بدل التعرّف التلقائي
         </label>
 

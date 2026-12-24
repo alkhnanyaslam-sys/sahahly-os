@@ -1,3 +1,4 @@
+import { Users } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hasPermission, requirePermission } from "@/lib/auth";
 import { currentMonthKey } from "@/lib/utils";
@@ -83,8 +84,10 @@ export default async function StudentsPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
+        icon={Users}
+        tone="blue"
         title="الطلاب والمجموعات"
         subtitle="أضف المجموعات والطلاب، استورد القوائم من Excel، واطبع بطاقات الـ QR وتابع اشتراكات الشهر."
       />

@@ -134,7 +134,7 @@ export default function TermsPage() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto max-w-page px-4 py-12 sm:px-6 sm:py-16">
+      <main className="entry-hero"><div className="legal-shell">
         <Link href="/" className="link-quiet min-h-11">
           <ArrowLeft size={15} aria-hidden="true" className="rotate-180" />
           رجوع للصفحة الرئيسية
@@ -180,7 +180,7 @@ export default function TermsPage() {
                   <ul className="mt-3 space-y-2">
                     {section.list.map((item) => (
                       <li key={item.slice(0, 40)} className="flex items-start gap-2 text-body leading-8 text-ink-soft">
-                        <span className="mt-3 size-1.5 shrink-0 rounded-full bg-sky-600" aria-hidden="true" />
+                        <span className="mt-3 size-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -191,14 +191,15 @@ export default function TermsPage() {
 
             <p className="border-t border-line pt-4 text-caption leading-7 text-ink-muted">
               تفاصيل البيانات اللي بتتخزن موجودة في{" "}
-              <Link href="/privacy" className="inline-flex min-h-11 items-center font-semibold text-ink-soft underline underline-offset-4 hover:text-sky-800">
+              <Link href="/privacy" className="inline-flex min-h-11 items-center font-semibold text-ink-soft underline underline-offset-4 hover-text-primary-deep">
                 سياسة الخصوصية
               </Link>
               .
             </p>
           </article>
         </div>
-      </main>
+      </div>
+    </main>
       <Footer />
     </>
   );

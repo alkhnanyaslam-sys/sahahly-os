@@ -36,9 +36,9 @@ export default async function LeaderboardPage() {
         </div>
         {mine ? (
           <div className="alert-info">
-            <span className="font-bold text-sky-900">مرتبتك: {mine.rank ?? "—"}</span>
-            <span className="mx-2 text-sky-300">|</span>
-            <span className="font-bold text-sky-900">{mine.points} نقطة</span>
+            <span className="font-bold text-navy dark:text-blue-100">مرتبتك: {mine.rank ?? "—"}</span>
+            <span className="mx-2 text-blue-300">|</span>
+            <span className="font-bold text-navy dark:text-blue-100">{mine.points} نقطة</span>
           </div>
         ) : null}
       </header>
@@ -66,7 +66,7 @@ export default async function LeaderboardPage() {
                   <td className="font-bold">{row.display_name}</td>
                   <td className="text-ink-soft">{row.center_name ?? "—"}</td>
                   <td className="text-ink-soft">{row.approved_uploads}</td>
-                  <td className="font-extrabold text-sky-700">{row.points}</td>
+                  <td className="font-extrabold text-brand-deep dark:text-blue-300">{row.points}</td>
                 </tr>
               ))}
             </tbody>

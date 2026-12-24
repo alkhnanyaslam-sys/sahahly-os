@@ -6,7 +6,8 @@ import { latexFaithful } from "@/lib/question-bank-paper";
 import { MathText } from "@/lib/latex";
 import { lessonLabel } from "@/lib/lesson-label";
 import { SUBJECTS as CANONICAL_SUBJECTS } from "@/config/subjects";
-import { AlertCircle, FileText, Loader2, Printer } from "lucide-react";
+import { AlertCircle, FileText, GraduationCap, Loader2, Printer, SlidersHorizontal } from "lucide-react";
+import { EmptyState, SectionCard } from "@/components/dashboard/TeacherUI";
 import { PRINT_TOKENS } from "@/config/palette";
 import {
   ANSWER_SHEET_PROVENANCE_LINE,
@@ -274,8 +275,7 @@ export default function BankPaper() {
   );
 
   const stageSelector = (
-    <section className="card no-print space-y-3 p-5">
-      <span className="label">المرحلة</span>
+    <SectionCard title="المرحلة" icon={GraduationCap} tone="blue" className="no-print" bodyClassName="space-y-3 p-4 sm:p-5">
       <div className="tabs" role="group" aria-label="المرحلة">
         {STAGES.map((item) => {
           const active = stage === item.key;
@@ -285,37 +285,38 @@ export default function BankPaper() {
               type="button"
               aria-pressed={active}
               onClick={() => setStage(item.key)}
-              className={active ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
+              className={active ? "tab border-[var(--primary)] font-bold text-[var(--primary-hover)]" : "tab"}
             >
               {item.label}
             </button>
           );
         })}
       </div>
-    </section>
+    </SectionCard>
   );
 
   // ابتدائي وإعدادي لسه مش في المنصة: بنقولها بالنص بدل ما نسيب اختيار فاضي
   // يبان كأنه بايظ. الحالة دي مقصودة، مش نتيجة فاضية.
   if (stage !== "secondary") {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         {stageSelector}
-        <section className="empty-state">
-          <p className="text-lg font-semibold text-ink">جاري الإضافة في المنصة</p>
-          <p className="max-w-md text-sm leading-7">
-            أسئلة {stage === "primary" ? "المرحلة الابتدائية" : "المرحلة الإعدادية"} لسه بتتضاف.
-            الورقة دلوقتي بتتجمّع من أسئلة المرحلة الثانوية بس.
-          </p>
+        <section className="card">
+          <EmptyState
+            icon={GraduationCap}
+            tone="amber"
+            title="جاري الإضافة في المنصة"
+            body={`أسئلة ${stage === "primary" ? "المرحلة الابتدائية" : "المرحلة الإعدادية"} لسه بتتضاف. الورقة دلوقتي بتتجمّع من أسئلة المرحلة الثانوية بس.`}
+          />
         </section>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {stageSelector}
-      <section className="card no-print space-y-4 p-5">
+      <SectionCard title="إعدادات الورقة" subtitle="المادة والدرس ونوع الأسئلة والعدد والدرجة — والمنصة تجمّع من البنك" icon={SlidersHorizontal} tone="blue" className="no-print" bodyClassName="space-y-4 p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block text-sm">
             <span className="label">المادة</span>
@@ -456,7 +457,7 @@ export default function BankPaper() {
           <label className="flex min-h-11 items-center gap-2 text-sm text-ink-soft">
             <input
               type="checkbox"
-              className="size-4 accent-sky-600"
+              className="size-4 accent-[var(--primary)]"
               checked={officialOnly}
               onChange={(event) => setOfficialOnly(event.target.checked)}
             />
@@ -466,7 +467,7 @@ export default function BankPaper() {
           <label className="flex min-h-11 items-center gap-2 text-sm text-ink-soft">
             <input
               type="checkbox"
-              className="size-4 accent-sky-600"
+              className="size-4 accent-[var(--primary)]"
               checked={allowFigures}
               onChange={(event) => setAllowFigures(event.target.checked)}
             />
@@ -508,7 +509,7 @@ export default function BankPaper() {
             {error}
           </p>
         )}
-      </section>
+      </SectionCard>
 
       {skippedGroups.length > 0 && (
         <section className="alert-warning no-print flex-col p-4">
@@ -575,7 +576,7 @@ export default function BankPaper() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
                       {showPassage && question.passage && (
-                        <div className="whitespace-pre-line rounded-md border border-line bg-surface-raised p-3 text-sm leading-8">
+                        <div className="whitespace-pre-line rounded-control border border-line bg-surface-raised p-3 text-sm leading-8">
                           {bidiText(question.passage)}
                         </div>
                       )}
@@ -671,7 +672,7 @@ export default function BankPaper() {
               return (
               <li key={question.id} className="space-y-1">
                 {showPassage && question.passage && (
-                  <div className="whitespace-pre-line rounded-md border border-line bg-surface-raised p-3 text-sm leading-8">
+                  <div className="whitespace-pre-line rounded-control border border-line bg-surface-raised p-3 text-sm leading-8">
                     {bidiText(question.passage)}
                   </div>
                 )}

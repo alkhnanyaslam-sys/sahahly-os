@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, NotebookPen } from "lucide-react";
+import { EmptyState, IconTile, StatusPill } from "@/components/dashboard/TeacherUI";
 import { requirePermission } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr } from "@/lib/utils";
@@ -49,9 +50,18 @@ export default async function TeacherSummaryPage({ params }: { params: Promise<{
           <ArrowRight size={15} aria-hidden="true" />
           رجوع لمولّد الملخصات
         </Link>
-        <p className="mt-2 text-xs text-ink-muted">
-          {row.subject} · {row.topic} · {formatDateTimeAr(row.created_at ?? new Date())}
-        </p>
+        <div className="card mt-2 flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-5">
+          <IconTile icon={NotebookPen} tone="violet" size="lg" />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-lg font-extrabold text-ink">{row.topic}</h1>
+            <p className="text-xs leading-5 text-ink-muted">
+              {row.subject} · {formatDateTimeAr(row.created_at ?? new Date())}
+            </p>
+          </div>
+          <StatusPill tone="violet" dot={false}>
+            {row.source_kind === "file" ? "من ملف" : "من نص"}
+          </StatusPill>
+        </div>
       </div>
 
       <div className="mt-4">
@@ -67,14 +77,19 @@ export default async function TeacherSummaryPage({ params }: { params: Promise<{
             shortSource={row.source_short}
           />
         ) : (
-          <div className="card p-6">
-            <p className="text-sm leading-7 text-ink-soft">
-              الملخص ده محفوظ بشكل مش مفهوم. جرّب تعمل ملخص جديد.
-            </p>
-            <Link href="/dashboard/summaries" className="btn-primary mt-4">
-              ملخص جديد
-            </Link>
-          </div>
+          <section className="card">
+            <EmptyState
+              icon={NotebookPen}
+              tone="danger"
+              title="الملخص ده محفوظ بشكل مش مفهوم"
+              body="مش هنعرض محتوى مش متأكدين منه. جرّب تعمل ملخص جديد من نفس المصدر."
+              action={
+                <Link href="/dashboard/summaries" className="btn-primary">
+                  ملخص جديد
+                </Link>
+              }
+            />
+          </section>
         )}
       </div>
     </div>

@@ -253,7 +253,7 @@ export default async function OwnerJobsPage() {
               )}
               <p className="mt-2 text-xs text-ink-muted">
                 مفيش زر إيقاف مهمة شغالة هنا لأن النظام مش بيدعم إيقاف مهمة فردية بأمان؛ الإيقاف المؤقت العام وإعادة المحاولة من{" "}
-                <Link className="font-bold text-sky-700 underline" href="/owner/ingestion">صفحة الاستيراد</Link>.
+                <Link className="font-bold text-brand-deep dark:text-blue-300 underline" href="/owner/ingestion">صفحة الاستيراد</Link>.
               </p>
             </div>
           </>

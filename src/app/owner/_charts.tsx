@@ -20,13 +20,14 @@ import type { SeriesPoint } from "./_data";
 
 export type ChartSeries = { key: string; label: string; color: string };
 
-const SKY = "#0284c7";
-const TEAL = "#0d9488";
-const AMBER = "#d97706";
-const VIOLET = "#7c3aed";
-const ROSE = "#e11d48";
+// لوحة الهوية المعتمدة: أزرق كهربائي، أخضر مزرق، بنفسجي ناعم، كحلي، ودرجاتها.
+const BRAND = "#2563EB";
+const TEAL = "#0D9488";
+const VIOLET = "#8B5CF6";
+const NAVY = "#0B1F3A";
+const BLUE_SOFT = "#60A5FA";
 
-export const CHART_COLORS = [SKY, TEAL, AMBER, VIOLET, ROSE, "#0369a1", "#0f766e", "#b45309"];
+export const CHART_COLORS = [BRAND, TEAL, VIOLET, NAVY, BLUE_SOFT, "#1D4ED8", "#14B8A6", "#A78BFA"];
 
 function tooltipStyle() {
   return {

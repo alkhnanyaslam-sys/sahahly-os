@@ -22,7 +22,7 @@ export default function Navbar() {
   );
 
   return (
-    <header className="no-print sticky top-0 z-40 w-full border-b border-line bg-surface/90 backdrop-blur">
+    <header className="no-print sticky top-0 z-40 w-full border-b border-line bg-surface">
       <nav
         className="mx-auto grid h-16 max-w-page grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:px-6"
         aria-label="التنقل الرئيسي"
@@ -32,7 +32,7 @@ export default function Navbar() {
           className="flex min-h-11 items-center gap-2.5"
           onClick={() => setOpen(false)}
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
+          <span className="brand-chip">
             <BrandMark className="h-[20px] w-[20px]" />
           </span>
           <BrandLockup />
@@ -57,10 +57,11 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event(OPEN_INTRO_EVENT))}
-            className="btn-ghost px-3"
+            className="btn-ghost w-11 justify-center px-0"
+            aria-label="شرح نظملي"
+            title="شرح نظملي"
           >
-            <PlayCircle size={17} aria-hidden="true" />
-            شرح نظملي
+            <PlayCircle size={19} aria-hidden="true" />
           </button>
           <AccessibilitySettings className="w-11 justify-center px-0" />
           <ThemeToggle className="w-11 justify-center px-0" hideLabel />

@@ -16,7 +16,8 @@ import { whatsappHref } from "@/lib/wa-link";
 import { teacherPlans, studentPlans, teacherPlanNote, STUDENT_PLAN_NOTE } from "@/lib/plans";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 const ExplainerVideo = dynamic(() => import("@/components/ExplainerVideo"), { ssr: false });
-import { ArrowLeft, BookOpenCheck, GraduationCap, QrCode, Sparkles, Target, Users } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, GraduationCap, QrCode, Target, Users } from "lucide-react";
+import { LearningPathPanel } from "@/components/ExplorerPath";
 
 const TRUST = [
   "أسبوع تجريبي كامل بكل المميزات",
@@ -148,7 +149,7 @@ export default function HomeLanding({
   return (
     <main className="pb-20 lg:pb-0">
       {/* ============ مدخل الديمو المعتمد: شرح وبدء طالب/مدرس ومسار تعلم ============ */}
-      <section className="aurora grid-lines border-b border-line/70">
+      <section className="entry-hero border-b border-line">
         <div className="mx-auto grid max-w-page items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-12">
           <motion.div
             initial={initial}
@@ -161,7 +162,7 @@ export default function HomeLanding({
             </motion.p>
             <motion.h1 variants={reveal} className="display mt-4 text-ink">
               مذاكرتك رحلة منظمة…
-              <span className="mt-1.5 block text-sky-700">وفصلك كله تحت سيطرتك</span>
+              <span className="text-primary mt-1.5 block">وفصلك كله تحت سيطرتك</span>
             </motion.h1>
             <motion.p variants={reveal} className="lead mt-4 max-w-xl">
               الطالب يعرف يذاكر إيه ويراجع غلطاته في وقتها، والمدرس يصحح ويتابع
@@ -169,30 +170,30 @@ export default function HomeLanding({
             </motion.p>
 
             <motion.div variants={reveal} className="mt-7 grid gap-4 sm:grid-cols-2">
-              <article className="card-dense border-sky-200 bg-sky-50 p-5">
+              <article className="choice-card choice-card-student">
                 <p className="flex items-center gap-2 font-extrabold text-ink">
-                  <GraduationCap size={20} aria-hidden="true" className="text-sky-600" />
+                  <GraduationCap size={20} aria-hidden="true" className="text-primary" />
                   أنا طالب
                 </p>
                 <ul className="mt-2 space-y-1.5 text-caption leading-7 text-ink-soft">
-                  <li className="flex gap-1.5"><Target size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-teal-600" />موادك كلها مفتوحة حسب صفك ونظامك وشعبتك.</li>
-                  <li className="flex gap-1.5"><BookOpenCheck size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-teal-600" />بنك أسئلة وكويزات ومراجعة أخطاء ومساعد مذاكرة.</li>
+                  <li className="flex gap-1.5"><Target size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />موادك كلها مفتوحة حسب صفك ونظامك وشعبتك.</li>
+                  <li className="flex gap-1.5"><BookOpenCheck size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />بنك أسئلة وكويزات ومراجعة أخطاء ومساعد مذاكرة.</li>
                 </ul>
                 <Link href="/student/signup" className="btn-primary mt-4 w-full justify-center px-5 py-3">
                   ابدأ كطالب
                   <ArrowLeft size={16} aria-hidden="true" />
                 </Link>
               </article>
-              <article className="card-dense p-5" style={{ borderColor: "var(--violet-soft)", backgroundColor: "var(--violet-soft)" }}>
+              <article className="choice-card choice-card-teacher">
                 <p className="flex items-center gap-2 font-extrabold text-ink">
-                  <Users size={20} aria-hidden="true" style={{ color: "var(--violet)" }} />
+                  <Users size={20} aria-hidden="true" className="text-violet-brand" />
                   أنا مدرس أو سنتر
                 </p>
                 <ul className="mt-2 space-y-1.5 text-caption leading-7 text-ink-soft">
-                  <li className="flex gap-1.5"><BookOpenCheck size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-teal-600" />مجموعات وحضور QR وتصحيح خط يد باعتمادك.</li>
-                  <li className="flex gap-1.5"><QrCode size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-teal-600" />نتائج أولياء الأمور من رقم الواتساب بتاعك أنت.</li>
+                  <li className="flex gap-1.5"><BookOpenCheck size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />مجموعات وحضور QR وتصحيح خط يد باعتمادك.</li>
+                  <li className="flex gap-1.5"><QrCode size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />نتائج أولياء الأمور من رقم الواتساب بتاعك أنت.</li>
                 </ul>
-                <Link href="/signup" className="btn-teal mt-4 w-full justify-center px-5 py-3">
+                <Link href="/signup" className="btn-accent mt-4 w-full justify-center px-5 py-3">
                   ابدأ كمدرس
                   <ArrowLeft size={16} aria-hidden="true" />
                 </Link>
@@ -215,91 +216,52 @@ export default function HomeLanding({
             </motion.ul>
           </motion.div>
 
-          {/* مسار التعلم بالمستكشف — نفس لغة الديمو المعتمد، بلا رسم فصل قديم */}
-          <motion.figure
+          {/* مسار التعلم بالمستكشف — لوحة مضيئة بنفس لغة الديمو، بلا رسم فصل قديم */}
+          <motion.div
             initial={initial}
             animate="visible"
             variants={{
               hidden: { opacity: 0, y: 24 },
               visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.1 } },
             }}
-            className="relative min-w-0 overflow-hidden rounded-card p-5 text-white sm:p-6"
-            style={{
-              background:
-                "radial-gradient(26rem 16rem at 85% -4rem, rgba(37,99,235,.45), transparent 65%), radial-gradient(20rem 14rem at 8% 112%, rgba(13,148,136,.4), transparent 65%), #0B1F3A",
-            }}
-            aria-label="مسار تعلم نظملي: موادي، بنك الأسئلة، أخطائي، مساعد المذاكرة، جولة امتحان"
+            className="min-w-0"
           >
-            <div className="flex items-center justify-between gap-3">
-              <p className="font-extrabold">رحلة الطالب في نظملي</p>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold ring-1 ring-inset ring-white/20">
-                <Sparkles size={13} aria-hidden="true" />
-                خطوة بخطوة
-              </span>
-            </div>
-            <div className="relative mt-4 h-64 sm:h-72" aria-hidden="true">
-              <svg viewBox="0 0 100 90" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-                <path
-                  d="M86 80 C 72 72, 58 68, 66 56 C 74 45, 90 42, 82 31 C 74 21, 52 22, 58 12 C 62 5, 44 4, 34 8"
-                  fill="none"
-                  stroke="rgba(255,255,255,.45)"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeDasharray="0.1 4.5"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-              <svg viewBox="0 0 48 48" className="anim-float absolute h-16 w-16 -translate-x-1/2 -translate-y-full" style={{ left: "66%", top: "56%" }}>
-                <circle cx="24" cy="17" r="8" fill="#F2C49B" />
-                <path d="M12 15 Q24 4 36 15 L38 18 Q24 13 10 18 Z" fill="#12325E" />
-                <rect x="15" y="24" width="18" height="14" rx="5" fill="#0E7C86" />
-                <rect x="30" y="25" width="7" height="11" rx="3" fill="#7C6BD9" />
-                <circle cx="21" cy="30" r="3.4" fill="#FFF7E8" stroke="#0B1F3A" strokeWidth="1.4" />
-                <path d="M21 27.6 L22.4 30 L21 32.4 L19.6 30 Z" fill="#E4572E" />
-                <path d="M19 38 L17 45 M29 38 L31 45" stroke="#FFFFFF" strokeWidth="3.4" strokeLinecap="round" />
-              </svg>
-              {[
-                { label: "موادي", x: 86, y: 80, lit: true },
-                { label: "بنك الأسئلة", x: 66, y: 56, lit: true },
-                { label: "أخطائي", x: 82, y: 31, lit: false },
-                { label: "مساعد المذاكرة", x: 58, y: 12, lit: false },
-                { label: "جولة امتحان", x: 34, y: 8, lit: false },
-              ].map((node, index) => (
-                <span
-                  key={node.label}
-                  className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
-                  style={{ left: `${node.x}%`, top: `${node.y}%` }}
-                >
-                  <span
-                    className={
-                      node.lit
-                        ? "flex h-10 w-10 items-center justify-center rounded-full bg-teal-500 text-sm font-extrabold text-white ring-4 ring-teal-400/25"
-                        : "flex h-10 w-10 items-center justify-center rounded-full border-2 border-dashed border-white/40 bg-[#0B1F3A] text-sm font-extrabold text-white/70"
-                    }
-                  >
-                    {index + 1}
-                  </span>
-                  <span className="whitespace-nowrap rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold text-white ring-1 ring-inset ring-white/15">
-                    {node.label}
-                  </span>
-                </span>
-              ))}
-            </div>
-            <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+            <LearningPathPanel />
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               {[
                 { value: questionCount ? `+${toArabicDigits(questionCount)}` : "بنك أسئلة", label: "سؤال بشرح" },
                 { value: "QR", label: "حضور المجموعات" },
                 { value: "واتسابك", label: "نتائج أولياء الأمور" },
               ].map((stat) => (
-                <div key={stat.label} className="rounded-control bg-white/10 px-2 py-3 ring-1 ring-inset ring-white/15">
-                  <p className="truncate text-sm font-extrabold sm:text-base">{stat.value}</p>
-                  <p className="mt-0.5 text-[11px] font-semibold text-white/65">{stat.label}</p>
+                <div key={stat.label} className="card-dense px-2 py-3">
+                  <p className="truncate text-sm font-extrabold text-ink sm:text-base">{stat.value}</p>
+                  <p className="mt-0.5 text-[11px] font-semibold text-ink-muted">{stat.label}</p>
                 </div>
               ))}
             </div>
-          </motion.figure>
+          </motion.div>
         </div>
       </section>
+
+      {/* جولة إرشادية سريعة: خطوات مرقمة بروابط حقيقية لأقسام الصفحة */}
+      <nav aria-label="جولة إرشادية في نظملي" className="border-b border-line bg-surface">
+        <div className="shell flex flex-wrap items-center gap-x-2 gap-y-1 py-3">
+          <span className="text-caption font-extrabold text-ink">جولة سريعة:</span>
+          {[
+            ["١", "بنك الأسئلة", "#bank"],
+            ["٢", "شرح ٣١ ثانية", "#explainer"],
+            ["٣", "للمدرس والسنتر", "#features"],
+            ["٤", "قسم الطالب", "#students"],
+            ["٥", "الأسعار", "#pricing"],
+            ["٦", "أسئلة شائعة", "#faq"],
+          ].map(([num, label, href]) => (
+            <a key={href} href={href} className="nav-link gap-1.5">
+              <span className="path-node !size-6 border-solid text-[11px]" style={{ borderColor: "var(--primary-line)", color: "var(--primary-hover)" }}>{num}</span>
+              {label}
+            </a>
+          ))}
+        </div>
+      </nav>
 
       {/* ============ الفيديو التوضيحي: أول حاجة الزائر يشوفها بعد المقدمة ============ */}
       <section id="bank" className="scroll-mt-24 border-b border-line/70 bg-surface">
@@ -315,7 +277,7 @@ export default function HomeLanding({
               جنبها مصدرها.
             </p>
             {questionCount ? (
-              <p className="mt-6 border-s-2 border-sky-600 ps-4">
+              <p className="mt-6 border-s-2 ps-4" style={{ borderColor: "var(--primary)" }}>
                 <span className="stat-value block">
                   أكتر من {toArabicDigits(questionCount)} سؤال
                 </span>
@@ -403,8 +365,8 @@ export default function HomeLanding({
 
           <div className="mt-8 grid gap-8 sm:grid-cols-2">
             <figure className="min-w-0">
-              <div className="flex aspect-[2/1] w-full items-center justify-center rounded-card border border-line bg-sky-50" aria-hidden="true">
-                <BookOpenCheck size={56} className="text-sky-600" />
+              <div className="learning-panel flex aspect-[2/1] w-full items-center justify-center" aria-hidden="true">
+                <span className="icon-tile !size-20 !rounded-panel"><BookOpenCheck size={40} /></span>
               </div>
               <figcaption className="pt-3">
                 <h3 className="text-[0.95rem] font-bold text-ink">تصحيح سؤال بسؤال، واعتمادك هو النهائي</h3>
@@ -412,8 +374,8 @@ export default function HomeLanding({
               </figcaption>
             </figure>
             <figure className="min-w-0">
-              <div className="flex aspect-[2/1] w-full items-center justify-center rounded-card border border-line bg-sky-50" aria-hidden="true">
-                <QrCode size={56} className="text-sky-600" />
+              <div className="learning-panel flex aspect-[2/1] w-full items-center justify-center" aria-hidden="true">
+                <span className="icon-tile icon-tile-accent !size-20 !rounded-panel"><QrCode size={40} /></span>
               </div>
               <figcaption className="pt-3">
                 <h3 className="text-[0.95rem] font-bold text-ink">حضور بالكود واشتراك الشهر في نفس اللحظة</h3>
@@ -461,7 +423,7 @@ export default function HomeLanding({
             variants={stagger(reduceMotion ? 0 : 0.07)}
           >
             {STUDENT_FEATURES.map((item) => (
-              <motion.article key={item.title} variants={reveal} className="border-t-2 border-sky-600 pt-4">
+              <motion.article key={item.title} variants={reveal} className="border-t-2 pt-4" style={{ borderColor: "var(--primary)" }}>
                 <h3 className="text-[0.95rem] font-bold text-ink">{item.title}</h3>
                 <p className="mt-1 text-caption leading-7 text-ink-soft">{item.body}</p>
               </motion.article>
@@ -551,7 +513,7 @@ export default function HomeLanding({
               href={teacherWa}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center font-semibold text-ink-soft underline underline-offset-4 hover:text-sky-800"
+              className="inline-flex min-h-11 items-center font-semibold text-ink-soft underline underline-offset-4 hover-text-primary-deep"
             >
               واتساب
             </a>

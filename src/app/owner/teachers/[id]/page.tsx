@@ -111,7 +111,7 @@ export default async function OwnerTeacherDetailPage({
       </Link>
       <PageHead title={teacher.name} description={`${teacher.subject ?? "بدون مادة"} · سجّل ${formatDateAr(teacher.created_at)}`}>
         {teacher.is_suspended ? <Tone tone="danger">الحساب موقوف</Tone> : null}
-        <Tone tone="sky">باقة {TEACHER_PLAN_LABELS[teacher.plan] ?? teacher.plan}</Tone>
+        <Tone tone="brand">باقة {TEACHER_PLAN_LABELS[teacher.plan] ?? teacher.plan}</Tone>
         <Tone tone={teacher.subscription_status === "active" ? "success" : teacher.subscription_status === "trial" ? "warning" : "quiet"}>
           اشتراك {SUBSCRIPTION_LABELS[teacher.subscription_status] ?? teacher.subscription_status}
         </Tone>
@@ -149,7 +149,7 @@ export default async function OwnerTeacherDetailPage({
           <p className="text-sm text-ink-muted">
             الحالة: <strong className="text-ink">{state.label}</strong>
             {entitlement?.ends_at ? <> · ينتهي {formatDateAr(entitlement.ends_at)}</> : null}
-            {entitlement?.full_access ? <> · <Tone tone="sky">وصول كامل</Tone></> : null}
+            {entitlement?.full_access ? <> · <Tone tone="brand">وصول كامل</Tone></> : null}
           </p>
           <EntitlementActions
             kind="teacher"

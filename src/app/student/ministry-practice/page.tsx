@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import StudentSections from "@/components/student/StudentSections";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { Landmark } from "lucide-react";
 import { ministryCounts } from "@/lib/ministry-counts";
 import { withTimeout } from "@/lib/perf-cache";
 import MinistryPracticeClient from "@/components/student/MinistryPracticeClient";
@@ -30,17 +32,18 @@ export default async function MinistryPracticePage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+    <PageShell>
       <StudentSections variant="bar" />
-      <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">تدريب على أسئلة الوزارة</h1>
-        <p className="mt-1 text-sm leading-7 text-ink-soft">
-          أسئلة امتحانات الوزارة الرسمية، بمفاتيح الإجابة الرسمية.
-        </p>
-        <p className="mt-1 text-caption leading-7 text-ink-muted">
+      <PageHeader
+          icon={Landmark}
+          tone="blue"
+          title="تدريب على أسئلة الوزارة"
+          description="أسئلة امتحانات الوزارة الرسمية، بمفاتيح الإجابة الرسمية."
+          className="mt-5"
+        />
+        <p className="mt-2 text-caption leading-7 text-ink-muted">
           الأسئلة من أوراق الوزارة المنشورة، والإجابة اللي بتتصحح بيها هي إجابة نموذج الوزارة نفسه.
         </p>
-      </header>
       {subjects.length === 0 ? (
         <p className="empty-state text-sm leading-7">
           جاري الإضافة.
@@ -48,6 +51,6 @@ export default async function MinistryPracticePage() {
       ) : (
         <MinistryPracticeClient subjects={subjects} />
       )}
-    </main>
+    </PageShell>
   );
 }

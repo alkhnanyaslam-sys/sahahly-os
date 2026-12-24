@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import StudentSections from "@/components/student/StudentSections";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { CalendarRange } from "lucide-react";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
@@ -35,19 +37,19 @@ export default async function ReviewWeekPage() {
   ]);
 
   return (
-    <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+    <PageShell>
       <StudentSections variant="bar" />
-      <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">جدول المراجعة الأسبوعي</h1>
-        <p className="mt-1 text-sm leading-7 text-ink-soft">
-          أسبوعك من مادتك إنت، موزّع على الأيام. علّم الجزء اللي خلصته وهيفضل محفوظ.
-        </p>
+      <PageHeader
+          icon={CalendarRange}
+          tone="blue"
+          title="جدول المراجعة الأسبوعي"
+          description="أسبوعك من مادتك إنت، موزّع على الأيام. علّم الجزء اللي خلصته وهيفضل محفوظ."
+          className="mt-5"
+        />
         <p className="mt-2 text-xs font-semibold text-ink-muted">
           باقتك: {plan.label} · الأقسام الظاهرة: {toArabicDigits(week.visibleSections)}
           {week.cap === null ? " · بلا حد" : ` من ${toArabicDigits(week.cap)} كحد أقصى`}
-
         </p>
-      </header>
 
       {week.totalSections === 0 ? (
         <section className="empty-state">
@@ -88,6 +90,6 @@ export default async function ReviewWeekPage() {
           ) : null}
         </section>
       ) : null}
-    </main>
+    </PageShell>
   );
 }

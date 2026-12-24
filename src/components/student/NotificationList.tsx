@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { MessageCircle } from "lucide-react";
+import { Bell, BellRing, MessageCircle } from "lucide-react";
+import { EmptyState, ToneTile } from "@/components/student/StudentUI";
 import { formatDateTimeAr } from "@/lib/utils";
 import { whatsappUrl } from "@/lib/whatsapp-link";
 import type { StudentNotification } from "@/lib/notifications";
@@ -22,10 +23,7 @@ export default function NotificationList({
 
   if (items.length === 0) {
     return (
-      <div className="empty-state">
-        <p className="text-sm font-semibold text-ink">مفيش إشعارات لحد دلوقتي</p>
-        <p className="text-sm leading-7">أي رسالة من مدرسك هتظهر هنا.</p>
-      </div>
+      <EmptyState icon={Bell} tone="blue" title="مفيش إشعارات لحد دلوقتي" description="أي رسالة من مدرسك هتظهر هنا." />
     );
   }
 
@@ -34,12 +32,15 @@ export default function NotificationList({
       {items.map((item) => (
         <li
           key={item.id}
-          className={`card p-4 ${item.readAt ? "" : "border-line-strong"}`}
+          className={`card-dense flex gap-3 p-4 ${item.readAt ? "" : "border-line-strong"}`}
+          style={item.readAt ? undefined : { backgroundColor: "var(--primary-soft)" }}
         >
+          <ToneTile icon={item.readAt ? Bell : BellRing} tone={item.readAt ? "blue" : "teal"} />
+          <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-base font-bold text-ink">{item.title}</h2>
+            <h2 className="text-base font-extrabold text-ink">{item.title}</h2>
             {!item.readAt ? (
-              <span className="badge-sky shrink-0">
+              <span className="badge-teal shrink-0">
                 جديد
               </span>
             ) : null}
@@ -58,6 +59,7 @@ export default function NotificationList({
                 كلّم المدرس على واتساب
               </a>
             ) : null}
+          </div>
           </div>
         </li>
       ))}

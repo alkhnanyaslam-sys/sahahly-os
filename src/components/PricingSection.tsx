@@ -68,12 +68,12 @@ export default function PricingSection({
               variants={reveal}
               className={
                 plan.popular
-                  ? "panel relative flex flex-col border-sky-600 p-6 ring-1 ring-sky-600 sm:p-8"
+                  ? "panel relative flex flex-col border-brand p-6 ring-1 ring-brand sm:p-8"
                   : "card relative flex flex-col p-6 sm:p-8"
               }
             >
               {plan.popular ? (
-                <span className="badge-sky absolute -top-3 right-6 px-3 py-1 text-[11px] font-bold">
+                <span className="badge-primary absolute -top-3 right-6 px-3 py-1 text-[11px] font-bold">
                   الأكثر طلباً
                 </span>
               ) : null}
@@ -93,7 +93,7 @@ export default function PricingSection({
                 <p className="mt-1.5 text-caption text-ink-muted">{plan.yearly}</p>
               ) : null}
               {plan.limits ? (
-                <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-control bg-sky-50 px-2.5 py-1 text-caption font-semibold text-sky-800">
+                <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-control bg-primary-soft px-2.5 py-1 text-caption font-semibold text-primary-deep">
                   {plan.limits}
                 </p>
               ) : null}
@@ -105,7 +105,7 @@ export default function PricingSection({
               <ul className="mt-4 flex-1 space-y-2.5">
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2 text-caption leading-7 text-ink-soft">
-                    <Check size={15} aria-hidden="true" className="mt-1 shrink-0 text-sky-600" />
+                    <Check size={15} aria-hidden="true" className="mt-1 shrink-0 text-primary" />
                     <span>{feature}</span>
                   </li>
                 ))}
@@ -142,7 +142,7 @@ export default function PricingSection({
               href={footerLink.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center text-sm font-semibold text-ink-soft underline underline-offset-4 hover:text-sky-800"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-ink-soft underline underline-offset-4 hover-text-primary-deep"
             >
               {footerLink.label}
             </a>

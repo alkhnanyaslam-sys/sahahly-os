@@ -15,7 +15,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, BarChart3, Target } from "lucide-react";
+import { EmptyState, ProgressBar, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { formatNumber, formatPercentValue } from "@/lib/utils";
 
 export interface AssessmentAveragePoint {
@@ -49,10 +50,19 @@ interface AnalyticsChartsProps {
   weakTopics: WeakTopic[];
 }
 
-const SKY_600 = "#14665a";
-const SKY_300 = "#8ab5a6";
-const GRID = "#e4e1d8";
-const AXIS = "#69716a";
+// ألوان الهوية المعتمدة من متغيّرات globals — تشتغل في الليلي تلقائيًا.
+const PRIMARY = "var(--primary)";
+const VIOLET = "var(--violet)";
+const TEAL = "var(--secondary)";
+const GRID = "rgb(var(--line))";
+const AXIS = "rgb(var(--ink-muted))";
+const TOOLTIP_STYLE = {
+  borderRadius: 12,
+  border: `1px solid ${GRID}`,
+  backgroundColor: "rgb(var(--surface))",
+  color: "rgb(var(--ink))",
+  fontWeight: 700,
+} as const;
 
 /**
  * تقسيم الاسم على سطرين بدل قصّه بـ«…»: عنوان الواجب واسم الدرس
@@ -157,15 +167,18 @@ export default function AnalyticsCharts({
   }));
 
   return (
-    <div className="space-y-6">
-      <section className="card p-5" aria-label="متوسط الدرجات">
-        <h2 className="text-lg font-bold text-ink">متوسط الدرجات في الواجبات</h2>
-        <p className="mt-1 text-sm text-ink-muted">
-          متوسط درجات الأوراق اللي اعتمدتها، كنسبة من الدرجة الكلية لكل واجب أو امتحان.
-        </p>
+    <div className="space-y-5">
+      <SectionCard
+        title="متوسط الدرجات في الواجبات"
+        subtitle="متوسط درجات الأوراق اللي اعتمدتها، كنسبة من الدرجة الكلية لكل واجب أو امتحان."
+        icon={BarChart3}
+        tone="blue"
+        ariaLabel="متوسط الدرجات"
+        bodyClassName="p-4 sm:p-5"
+      >
 
         {lineData.length > 0 ? (
-          <div dir="ltr" className="mt-4 h-72 w-full">
+          <div dir="ltr" className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={lineData} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
                 <CartesianGrid stroke={GRID} strokeDasharray="3 3" />
@@ -190,34 +203,32 @@ export default function AnalyticsCharts({
                   labelFormatter={(_label, payload) =>
                     payload?.[0]?.payload?.fullTitle ?? ""
                   }
-                  contentStyle={{ borderRadius: 8, border: `1px solid ${GRID}` }}
+                  contentStyle={TOOLTIP_STYLE}
                 />
                 <Line
                   type="monotone"
                   dataKey="average"
-                  stroke={SKY_600}
+                  stroke={PRIMARY}
                   strokeWidth={2.5}
-                  dot={{ r: 4, fill: SKY_600 }}
+                  dot={{ r: 4, fill: PRIMARY, strokeWidth: 0 }}
                   activeDot={{ r: 6 }}
                 />
               </LineChart>
             </ResponsiveContainer>
           </div>
         ) : (
-          <div className="empty-state mt-4">
-            <p className="max-w-md text-sm font-semibold leading-7">لسه مفيش أوراق معتمدة، فأول ما تعتمد ورقة يظهر المتوسط هنا.</p>
-          </div>
+          <EmptyState icon={BarChart3} tone="blue" title="لسه مفيش أوراق معتمدة" body="أول ما تعتمد ورقة، متوسط الدرجات يظهر هنا." />
         )}
-      </section>
+      </SectionCard>
 
-      <section className="card p-5" aria-label="نقاط الضعف">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-ink">نقاط الضعف في: {selectedTitle}</h2>
-            <p className="mt-1 text-sm text-ink-muted">
-              محسوبة على {countPhrase(approvedCount, PAPERS)} اعتمدتها.
-            </p>
-          </div>
+      <SectionCard
+        title={`نقاط الضعف في: ${selectedTitle}`}
+        subtitle={`محسوبة على ${countPhrase(approvedCount, PAPERS)} اعتمدتها.`}
+        icon={Target}
+        tone="violet"
+        ariaLabel="نقاط الضعف"
+        bodyClassName="p-4 sm:p-5"
+        action={
           <div>
             <label htmlFor="analytics-assessment" className="sr-only">
               اختار الواجب
@@ -237,16 +248,14 @@ export default function AnalyticsCharts({
               ))}
             </select>
           </div>
-        </div>
-
+        }
+      >
         {approvedCount === 0 ? (
-          <div className="empty-state mt-4">
-            <p className="text-sm font-semibold">لسه مفيش أوراق معتمدة للواجب ده.</p>
-          </div>
+          <EmptyState icon={Target} tone="violet" title="لسه مفيش أوراق معتمدة للواجب ده" body="اعتمد أول ورقة والتحليل يتحسب عليها على طول." />
         ) : (
-          <div className="mt-5 grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2">
             <div>
-              <h3 className="mb-3 text-base font-bold text-ink">أضعف الدروس (نسبة الغلط)</h3>
+              <h3 className="mb-3 text-[0.9375rem] font-extrabold text-ink">أضعف الدروس (نسبة الغلط)</h3>
               {topicData.length > 0 ? (
                 <div dir="ltr" className="h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%">
@@ -275,13 +284,13 @@ export default function AnalyticsCharts({
                         labelFormatter={(_label, payload) =>
                           payload?.[0]?.payload?.fullName ?? ""
                         }
-                        contentStyle={{ borderRadius: 8, border: `1px solid ${GRID}` }}
+                        contentStyle={TOOLTIP_STYLE}
                       />
                       <Bar dataKey="wrong" radius={[0, 4, 4, 0]}>
                         {topicData.map((entry) => (
                           <Cell
                             key={entry.fullName}
-                            fill={entry.wrong >= 75 ? SKY_600 : SKY_300}
+                            fill={entry.wrong >= 75 ? VIOLET : TEAL}
                           />
                         ))}
                       </Bar>
@@ -289,24 +298,22 @@ export default function AnalyticsCharts({
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <div className="empty-state py-10"><p className="text-sm font-semibold">
-                  مفيش دروس عدّت نسبة الغلط {formatPercentValue(50)}.
-                </p></div>
+                <EmptyState icon={Target} tone="teal" title={`مفيش دروس عدّت نسبة الغلط ${formatPercentValue(50)}`} />
               )}
             </div>
 
             <div>
-              <h3 className="mb-3 text-base font-bold text-ink">أسئلة غلط فيها أكتر من {formatPercentValue(50)}</h3>
+              <h3 className="mb-3 text-[0.9375rem] font-extrabold text-ink">أسئلة غلط فيها أكتر من {formatPercentValue(50)}</h3>
               {weakQuestions.length > 0 ? (
                 <ul className="space-y-2">
                   {weakQuestions.map((question) => (
                     <li
                       key={question.question_number}
-                      className="flex items-start gap-3 rounded-card border border-warning-100 bg-warning-50 px-3 py-2.5"
+                      className="flex items-start gap-3 rounded-card border border-line bg-surface px-3.5 py-3"
                     >
                       <AlertTriangle
                         size={18}
-                        className="mt-0.5 shrink-0 text-warning-600"
+                        className="mt-0.5 shrink-0 text-[var(--warning)]"
                         aria-hidden="true"
                       />
                       <div className="min-w-0 flex-1">
@@ -316,25 +323,28 @@ export default function AnalyticsCharts({
                             <span className="font-semibold text-ink-soft"> · {question.topic}</span>
                           ) : null}
                         </p>
-                        <p className="text-sm text-ink-soft">
-                          {question.total === 1
-                            ? "غلط فيه الطالب الوحيد"
-                            : `غلط فيه ${formatNumber(question.wrong)} من ${countPhrase(question.total, STUDENTS)}`}{" "}
-                          ({formatPercentValue(question.wrong_percent)})
+                        <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+                          <span>
+                            {question.total === 1
+                              ? "غلط فيه الطالب الوحيد"
+                              : `غلط فيه ${formatNumber(question.wrong)} من ${countPhrase(question.total, STUDENTS)}`}
+                          </span>
+                          <StatusPill tone={question.wrong_percent >= 75 ? "danger" : "amber"} dot={false}>
+                            {formatPercentValue(question.wrong_percent)} غلط
+                          </StatusPill>
                         </p>
+                        <ProgressBar value={question.wrong_percent} tone={question.wrong_percent >= 75 ? "danger" : "amber"} label={`نسبة الغلط في السؤال ${question.question_number}`} className="mt-2 h-1.5" />
                       </div>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <div className="empty-state py-10"><p className="text-sm font-semibold">
-                  مفيش أسئلة عدّت نسبة الغلط {formatPercentValue(50)}.
-                </p></div>
+                <EmptyState icon={Target} tone="teal" title={`مفيش أسئلة عدّت نسبة الغلط ${formatPercentValue(50)}`} />
               )}
             </div>
           </div>
         )}
-      </section>
+      </SectionCard>
     </div>
   );
                          }

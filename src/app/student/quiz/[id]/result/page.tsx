@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2, Medal, Sparkles, XCircle } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatPercentAr, toArabicDigits } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import QuizCoach from "@/components/student/QuizCoach";
+import ShareAchievement from "@/components/student/ShareAchievement";
+import { PageShell, SectionTitle } from "@/components/student/StudentUI";
 import StudentSections from "@/components/student/StudentSections";
 import { isolateNotation } from "@/lib/text-dir";
 import { subjectLabel } from "@/lib/utils";
@@ -122,32 +124,53 @@ export default async function QuizResultPage({
   const score = session.score ?? 0;
   const percent = Math.min(100, Math.round((score / Math.max(1, total)) * 100));
 
+  const shareText = `أنا ${student.fullName.split(" ")[0]}، جبت ${formatPercentAr(percent)} في كويز ${subjectLabel(session.subject)} على نظملي (${toArabicDigits(score)} من ${toArabicDigits(total)}). كمّل رحلتك إنت كمان!`;
+
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <StudentSections variant="bar" className="mt-0" />
-      <div className="card p-5 text-center sm:p-6">
-        <p className="text-sm font-semibold text-ink-muted">
+    <PageShell width="focus">
+      <StudentSections variant="bar" />
+      {/* شاشة الإنجاز: بطاقة كحلية بنتيجتك الحقيقية وزر مشاركة */}
+      <section className="surface-navy anim-pop mt-4 rounded-panel px-5 py-6 text-center sm:px-8" aria-label="إنجازك">
+        <span
+          aria-hidden="true"
+          className="mx-auto flex size-14 items-center justify-center rounded-full text-white"
+          style={{ backgroundColor: "#0d9488", boxShadow: "0 3px 0 #0f766e" }}
+        >
+          <Medal size={28} />
+        </span>
+        <p className="mt-3 text-sm font-bold text-white/70">
           نتيجتك في {subjectLabel(session.subject)}
           {session.topic ? ` · ${session.topic}` : ""}
           {session.status === "expired" ? " (الوقت خلص)" : ""}
         </p>
-        <p className="stat-value mt-3 text-5xl">{formatPercentAr(percent)}</p>
-        <p className="mt-1 text-ink-soft">
+        <p className="mt-1 text-6xl font-extrabold leading-tight text-white" style={{ fontVariantNumeric: "tabular-nums" }}>
+          {formatPercentAr(percent)}
+        </p>
+        <p className="text-white/75">
           {toArabicDigits(score)} من {toArabicDigits(total)} درجة اختيار من متعدد
           {writtenCount > 0 ? ` · وفيه ${toArabicDigits(writtenCount)} سؤال مكتوب تقيّمه بنفسك` : ""}
         </p>
-        <div className="progress-track mx-auto mt-4 max-w-sm" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="نسبتك">
-          <div className="progress-fill" style={{ width: `${percent}%` }} />
+        <div className="mx-auto mt-4 h-2.5 max-w-sm overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="نسبتك">
+          <div className="h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: "#2dd4bf" }} />
         </div>
+        <p className="mt-3 text-sm font-semibold text-white/85">
+          {percent >= 85
+            ? "إنجاز يستاهل يتشاف — شاركه وخلي المستكشف يكمل."
+            : percent >= 60
+              ? "خطوة ثابتة في الرحلة. راجع غلطاتك تحت وكمل."
+              : "كل غلطة هنا هترجع لك في المراجعة لحد ما تثبت."}
+        </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <ShareAchievement text={shareText} />
           <Link href="/student/quiz/new" className="btn-primary px-5">
+            <Sparkles size={16} aria-hidden="true" />
             كويز جديد
           </Link>
-          <Link href="/student" className="btn-secondary px-5">
+          <Link href="/student" className="flex min-h-11 items-center rounded-control border border-white/25 px-5 text-sm font-bold text-white hover:bg-white/10">
             اللوحة
           </Link>
         </div>
-      </div>
+      </section>
 
       {/* المدرّس بيقعد هنا: التحليل بييجي لوحده، وكل سؤال في المراجعة ليه زرار
           يفتح سؤاله عنده، عشان الطالب يسأل عن غلطة وهو واقف عليها. */}
@@ -161,7 +184,7 @@ export default async function QuizResultPage({
         />
       </div>
 
-      <h2 className="mb-3 mt-6 text-lg font-bold text-ink">مراجعة الإجابات</h2>
+      <SectionTitle icon={CheckCircle2} tone="teal" title="مراجعة الإجابات" hint="الصح والغلط والشرح، سؤال سؤال" className="mb-3 mt-7" />
       <ul className="space-y-3">
         {questions.map((q, i) => {
           const k = key.find((x) => x.id === q.id);
@@ -232,8 +255,8 @@ export default async function QuizResultPage({
                     {typeof chosen === "string" && chosen.trim() ? chosen : "ما كتبتش إجابة."}
                   </p>
                   {k?.model_answer ? (
-                    <p className="whitespace-pre-wrap rounded-lg bg-sky-50 px-3 py-2 text-ink-soft">
-                      <strong className="text-sky-700">الإجابة المرجّحة: </strong>
+                    <p className="whitespace-pre-wrap rounded-card px-3 py-2 text-ink-soft" style={{ backgroundColor: "var(--primary-soft)" }}>
+                      <strong style={{ color: "var(--primary-hover)" }}>الإجابة المرجّحة: </strong>
                       {k.model_answer}
                     </p>
                   ) : null}
@@ -289,6 +312,6 @@ export default async function QuizResultPage({
           );
         })}
       </ul>
-    </main>
+    </PageShell>
   );
     }

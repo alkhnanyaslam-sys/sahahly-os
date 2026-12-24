@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Copy, Download, Link2, Loader2, MessageCircle, RefreshCw } from "lucide-react";
+import { Copy, Download, Link2, Loader2, MessageCircle, QrCode, RefreshCw } from "lucide-react";
+import { EmptyState, IconTile, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 
 interface GroupInvite {
   id: string;
@@ -110,30 +111,30 @@ export default function GroupInviteLinks() {
   }
 
   return (
-    <section className="card px-5 py-5" aria-label="روابط انضمام المجموعات">
-      <h2 className="text-lg font-bold text-ink">روابط انضمام المجموعات</h2>
-      <p className="mt-2 text-sm leading-7 text-ink-soft">
-        كل مجموعة لها رابط وQR وكود انضمام. الطالب يبعت طلب تقديم من الرابط، وإنت توافق أو
-        ترفض من صفحة طلبات التقديم — محدش بيدخل مجموعتك من غير موافقتك.
-      </p>
+    <SectionCard
+      title="روابط انضمام المجموعات"
+      subtitle="كل مجموعة لها رابط وQR وكود — محدش بيدخل من غير موافقتك من طلبات التقديم"
+      icon={QrCode}
+      tone="violet"
+      ariaLabel="روابط انضمام المجموعات"
+      bodyClassName="p-4 sm:p-5"
+    >
 
       {loadError ? (
-        <p className="alert-error mt-4 px-3 py-2 text-sm" role="alert">{loadError}</p>
+        <p className="alert-error px-3 py-2 text-sm" role="alert">{loadError}</p>
       ) : groups === null ? (
-        <p className="mt-4 inline-flex items-center gap-2 text-sm text-ink-muted" role="status">
+        <p className="inline-flex items-center gap-2 text-sm text-ink-muted" role="status">
           <Loader2 size={16} className="animate-spin" aria-hidden="true" />
           بنقرأ روابط الانضمام...
         </p>
       ) : !available ? (
-        <p className="alert-warning mt-4 px-3 py-2 text-sm" role="status">
+        <p className="alert-warning px-3 py-2 text-sm" role="status">
           يتفعل بعد تحديث قاعدة البيانات. باقي صفحة الطلاب شغالة عادي.
         </p>
       ) : groups.length === 0 ? (
-        <p className="mt-4 text-sm text-ink-muted">
-          لسه مفيش مجموعات. اعمل مجموعة الأول وبعدها اعملها رابط انضمام من هنا.
-        </p>
+        <EmptyState icon={QrCode} tone="violet" title="لسه مفيش مجموعات" body="اعمل مجموعة الأول وبعدها اعملها رابط وQR وكود انضمام من هنا." />
       ) : (
-        <ul className="mt-4 space-y-4">
+        <ul className="space-y-3">
           {groups.map((group) => {
             const link = group.invite
               ? `${typeof window !== "undefined" ? window.location.origin : ""}/join/${group.invite.token}`
@@ -142,32 +143,35 @@ export default function GroupInviteLinks() {
               ? `سجّل في مجموعة ${group.name} على نظملي من الرابط ده: ${link} (كود الانضمام: ${group.invite!.token})`
               : "";
             return (
-              <li key={group.id} className="rounded-xl border border-line p-4">
+              <li key={group.id} className="rounded-card border border-line bg-surface-raised p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-bold text-ink">
-                    {group.name}
-                    <span className="block text-xs font-normal text-ink-muted">{group.gradeLevel}</span>
+                  <p className="flex items-center gap-2.5 font-extrabold text-ink">
+                    <IconTile icon={QrCode} tone="violet" size="sm" />
+                    <span>
+                      {group.name}
+                      <span className="block text-xs font-normal text-ink-muted">{group.gradeLevel}</span>
+                    </span>
                   </p>
                   {group.invite ? (
-                    <span className={group.invite.isOpen ? "badge badge-success" : "badge badge-quiet"}>
+                    <StatusPill tone={group.invite.isOpen ? "success" : "quiet"}>
                       {group.invite.isOpen ? "التقديم مفتوح" : "التقديم مقفول"}
-                    </span>
+                    </StatusPill>
                   ) : (
-                    <span className="badge badge-quiet">لسه مفيش رابط</span>
+                    <StatusPill tone="quiet">لسه مفيش رابط</StatusPill>
                   )}
                 </div>
 
                 {group.invite && link ? (
                   <div className="mt-3 flex flex-wrap items-start gap-4">
                     {qrs[group.id] ? (
-                      <figure className="space-y-2 text-center">
+                      <figure className="space-y-2 rounded-card border border-line bg-surface p-2.5 text-center">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={qrs[group.id]}
                           alt={`QR انضمام مجموعة ${group.name}`}
                           width={140}
                           height={140}
-                          className="rounded-lg border border-line bg-white p-2"
+                          className="rounded-control border border-line bg-white p-2"
                         />
                         <a
                           href={qrs[group.id]}
@@ -179,7 +183,7 @@ export default function GroupInviteLinks() {
                       </figure>
                     ) : null}
                     <div className="min-w-64 flex-1 space-y-2.5">
-                      <code dir="ltr" className="block truncate rounded-lg bg-surface-muted px-3 py-2 text-sm text-ink-soft">
+                      <code dir="ltr" className="block truncate rounded-control bg-surface-muted px-3 py-2 text-sm text-ink-soft">
                         {link}
                       </code>
                       <p className="text-sm text-ink-soft">
@@ -199,7 +203,7 @@ export default function GroupInviteLinks() {
                           href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-success-100 bg-success-50 px-3 py-2 text-sm font-semibold text-success-700 hover:bg-success-100"
+                          className="btn-teal min-h-11 px-3.5"
                         >
                           <MessageCircle size={15} aria-hidden="true" /> شارك على واتساب
                         </a>
@@ -280,6 +284,6 @@ export default function GroupInviteLinks() {
           {feedback.text}
         </p>
       ) : null}
-    </section>
+    </SectionCard>
   );
 }

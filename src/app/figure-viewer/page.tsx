@@ -124,8 +124,8 @@ export default async function FigureViewerPage({
 
   return (
     <main dir="rtl" className="min-h-screen bg-surface">
-      <div className="sticky top-0 z-10 border-b border-line bg-surface/95 px-3 py-2 backdrop-blur">
-        <p className="text-xs font-bold text-ink-muted">
+      <div className="sticky top-0 z-10 bg-navy px-4 py-3">
+        <p className="text-xs font-bold text-blue-100">
           شكل السؤال بالحجم الكامل — اسحبه أفقيًا لو أوسع من الشاشة.
         </p>
       </div>
@@ -139,7 +139,7 @@ export default async function FigureViewerPage({
           />
         </div>
       ) : (
-        <p className="m-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        <p className="m-4 rounded-card border border-warning-100 dark:border-warning-700/40 bg-warning-50 dark:bg-warning-700/10 p-3 text-sm text-warning-700 dark:text-warning-100">
           شكل السؤال مش متاح دلوقتي. بلّغ المدرس عن السؤال ده.
         </p>
       )}

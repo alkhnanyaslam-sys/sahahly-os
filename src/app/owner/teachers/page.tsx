@@ -94,7 +94,7 @@ export default async function OwnerTeachersPage({
                     <td className="font-bold text-ink">{row.name}</td>
                     <td>{row.subject ?? "—"}</td>
                     <td dir="ltr" className="text-left tabular-nums">{row.phone ?? "—"}</td>
-                    <td><Tone tone="sky">{TEACHER_PLAN_LABELS[row.plan] ?? row.plan}</Tone></td>
+                    <td><Tone tone="brand">{TEACHER_PLAN_LABELS[row.plan] ?? row.plan}</Tone></td>
                     <td>
                       {row.is_suspended ? (
                         <Tone tone="danger">موقوف</Tone>

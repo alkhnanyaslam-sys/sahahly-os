@@ -115,7 +115,7 @@ export default function FaqPage() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+      <main className="entry-hero"><div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
         <header>
           <p className="eyebrow">أسئلة شائعة</p>
           <h1 className="title mt-3">
@@ -145,7 +145,7 @@ export default function FaqPage() {
               <div className="mt-4 divide-y divide-line border-y border-line">
                 {group.items.map((item) => (
                   <details key={item.q} className="group [&_summary::-webkit-details-marker]:hidden">
-                    <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-3 text-sm font-bold text-ink transition-colors hover:text-sky-700">
+                    <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-3 text-sm font-bold text-ink transition-colors hover-text-primary-deep">
                       <span>{item.q}</span>
                       <span
                         aria-hidden="true"
@@ -167,7 +167,7 @@ export default function FaqPage() {
             اسأل على واتساب وهنرد عليك بنفس الصراحة. ولو عندك شكوى أو مشكلة في حسابك، ابعتلنا على{" "}
             <a
               href="mailto:nazmleyy.os@gmail.com?subject=%D8%A7%D9%84%D8%AF%D8%B9%D9%85%20%D9%88%D8%A7%D9%84%D8%B4%D9%83%D8%A7%D9%88%D9%8A"
-              className="inline-flex min-h-11 items-center font-bold text-sky-700 underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center font-bold text-primary-deep underline-offset-4 hover:underline"
               dir="ltr"
             >
               nazmleyy.os@gmail.com
@@ -202,7 +202,8 @@ export default function FaqPage() {
             رجوع للصفحة الرئيسية
           </Link>
         </p>
-      </main>
+      </div>
+    </main>
     </>
   );
 }

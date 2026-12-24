@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Lock } from "lucide-react";
 import { requireStudent } from "@/lib/student-auth";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { signupOptions } from "@/lib/signup-options";
 import { WHATSAPP_NUMBER } from "@/lib/wa-link";
 import StudentSections from "@/components/student/StudentSections";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { Lock } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -81,14 +82,15 @@ export default async function TrackPage() {
   ];
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6">
+    <PageShell width="focus">
       <StudentSections variant="bar" />
-      <header className="mt-5">
-        <h1 className="text-2xl font-extrabold text-ink">صفك وشعبتك</h1>
-        <p className="mt-1 text-sm leading-7 text-ink-soft">
-          دي البيانات اللي أكّدتها في التأهيل، وموادك في نظملي مبنية عليها.
-        </p>
-      </header>
+      <PageHeader
+          icon={Lock}
+          tone="violet"
+          title="صفك وشعبتك"
+          description="دي البيانات اللي أكّدتها في التأهيل، وموادك في نظملي مبنية عليها."
+          className="mt-5"
+        />
 
       <dl className="card mt-5 divide-y divide-line overflow-hidden">
         {rows.map(([label, value]) => (
@@ -121,6 +123,6 @@ export default async function TrackPage() {
           ملفي الدراسي
         </Link>
       </div>
-    </main>
+    </PageShell>
   );
 }

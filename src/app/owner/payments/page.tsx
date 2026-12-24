@@ -107,7 +107,7 @@ export default async function OwnerPaymentsPage({
                   <tr key={row.id}>
                     <td className="tabular-nums font-bold text-ink">{row.month}</td>
                     <td>
-                      <Link href={`/owner/teachers/${row.teacher_id}`} className="font-bold text-sky-700 hover:underline">
+                      <Link href={`/owner/teachers/${row.teacher_id}`} className="font-bold text-brand-deep dark:text-blue-300 hover:underline">
                         {teacherNames.get(row.teacher_id) ?? "مدرس"}
                       </Link>
                     </td>

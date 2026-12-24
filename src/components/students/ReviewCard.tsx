@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RotateCcw, Target, XCircle } from "lucide-react";
+import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { formatScore } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import { isolateNotation } from "@/lib/text-dir";
@@ -125,13 +126,14 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
   const options = Array.isArray(question?.options) ? (question.options as string[]) : [];
 
   return (
-    <section className="card p-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-ink">مراجعة أخطائك</h2>
-        <span className="badge-sky tabular-nums">
-          {formatScore(due)} للمراجعة
-        </span>
-      </div>
+    <SectionCard
+      title="مراجعة أخطائك"
+      subtitle="أسئلة غلطت فيها وراجعة لك في وقتها"
+      icon={Target}
+      tone="violet"
+      action={<StatusPill tone="violet" dot={false}>{formatScore(due)} للمراجعة</StatusPill>}
+      bodyClassName="p-4 sm:p-5"
+    >
 
       {error ? (
         <p role="alert" className="alert-error mt-3">
@@ -148,15 +150,18 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
       ) : null}
 
       {done ? (
-        <div className="empty-state mt-3 border-0 bg-transparent py-6">
-          <p className="max-w-md text-sm font-semibold leading-7">
-            خلصت أخطاء النهاردة. أي سؤال تغلط فيه بعد كده هيرجع لك هنا في وقته.
-          </p>
-          <Link href="/student/quiz/new" className="btn-student mt-3 w-full py-2.5">
-            <RotateCcw size={15} aria-hidden="true" />
-            كويز جديد على درس تاني
-          </Link>
-        </div>
+        <EmptyState
+          icon={CheckCircle2}
+          tone="teal"
+          title="خلصت أخطاء النهاردة"
+          body="أي سؤال تغلط فيه بعد كده هيرجع لك هنا في وقته."
+          action={
+            <Link href="/student/quiz/new" className="btn-primary py-2.5">
+              <RotateCcw size={15} aria-hidden="true" />
+              كويز جديد على درس تاني
+            </Link>
+          }
+        />
       ) : loading && !question ? (
         <div className="mt-3 space-y-2" aria-busy="true">
           <div className="skeleton h-5 w-2/3" />
@@ -200,7 +205,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                   {/* الوسم هنا مش ثنائي: «الإجابة المرجّحة» كانت بتتقال على
                       إجابة من كتاب تجاري وعلى إجابة مولّدة بالحساب، فالاتنين
                       كانوا بيبانوا بنفس السلطة. الوسم بيفرّقهم. */}
-                  <p className="text-xs font-bold text-sky-800">
+                  <p className="text-xs font-bold text-[var(--primary-hover)]">
                     {provenance.official ? "نموذج الإجابة" : "الإجابة المرجّحة"}
                   </p>
                   {provenance.badge ? (
@@ -210,7 +215,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                     </p>
                   ) : null}
                   <p
-                    className={`mt-1 whitespace-pre-wrap rounded-control bg-sky-50 px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(question?.model_answer).align}`}
+                    className={`mt-1 whitespace-pre-wrap rounded-control bg-[var(--primary-soft)] px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(question?.model_answer).align}`}
                     dir={bidi(question?.model_answer).dir}
                   >
                     {question?.model_answer}
@@ -247,7 +252,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                     })}
                   </ul>
                   {!result ? (
-                    <button type="button" onClick={() => void selfMark()} disabled={loading} className="btn-student mt-3 w-full py-2.5">
+                    <button type="button" onClick={() => void selfMark()} disabled={loading} className="btn-primary mt-3 w-full py-2.5">
                       احفظ تقييمي
                     </button>
                   ) : null}
@@ -263,7 +268,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                       ? "غطيت كل نقاط الإجابة"
                       : `فاتك ${(result.missed_points ?? []).length} نقطة، والسؤال رجع لقائمة المراجعة`}
                   </p>
-                  <button type="button" onClick={() => void loadNext()} className="btn-student mt-3 w-full py-2.5">
+                  <button type="button" onClick={() => void loadNext()} className="btn-primary mt-3 w-full py-2.5">
                     <RotateCcw size={15} aria-hidden="true" />
                     السؤال التالي
                   </button>
@@ -308,7 +313,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
               <button
                 type="button"
                 onClick={() => void loadNext()}
-                className="btn-student mt-3 w-full py-2.5"
+                className="btn-primary mt-3 w-full py-2.5"
               >
                 <RotateCcw size={15} aria-hidden="true" />
                 السؤال التالي
@@ -317,6 +322,6 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
           ) : null}
         </div>
       ) : null}
-    </section>
+    </SectionCard>
   );
 }

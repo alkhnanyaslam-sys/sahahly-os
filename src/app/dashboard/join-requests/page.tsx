@@ -1,3 +1,4 @@
+import { UserPlus } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import PageHeader from "@/components/dashboard/PageHeader";
@@ -20,8 +21,10 @@ export default async function JoinRequestsPage() {
   const rows = (data ?? []) as JoinRequestRow[];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
+        icon={UserPlus}
+        tone="teal"
         title="طلبات التقديم"
         subtitle="الطلاب اللي بعتوا من لينك المجموعة. القبول بيعمل صف طالب بكود، والرفض محتاج سبب."
       />

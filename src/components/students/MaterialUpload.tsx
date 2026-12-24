@@ -69,7 +69,7 @@ export default function MaterialUpload({ pageCap = PDF_PAGE_CAP, planLabel }: { 
 
   return (
     <div>
-      <label className="btn-student w-full cursor-pointer py-3">
+      <label className="btn-primary w-full cursor-pointer py-3">
         {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Upload size={16} aria-hidden="true" />}
         {busy ? "بيتقرا..." : "اختار ملف PDF أو صورة من الكتاب"}
         <input

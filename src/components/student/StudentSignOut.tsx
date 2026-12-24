@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/client";
  * الضغط على «خروج» بيفتح مودال من تصميم المنصة (مش window.confirm، لأن
  * متصفحات التطبيقات بتقفل نافذة المتصفح دي)، ومحدش بيخرج من غير ما يقول «نعم».
  */
-export default function StudentSignOut() {
+export default function StudentSignOut({ label = "خروج" }: { label?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState(false);
@@ -40,7 +40,7 @@ export default function StudentSignOut() {
         ) : (
           <LogOut size={16} aria-hidden="true" />
         )}
-        خروج
+        {label}
       </button>
 
       {ask ? (

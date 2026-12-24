@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
+import { ExplorerMark } from "@/components/ExplorerPath";
 
 /**
  * أول دخول للزائر بس: لودينج متحرك ٥ ثوانٍ بزر تخطي واضح وشريط تقدم،
@@ -140,25 +141,19 @@ export default function SplashIntro() {
       role="dialog"
       aria-modal="true"
       aria-label={step === "splash" ? "نظملي بيجهز" : "شرح سريع لنظملي"}
-      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-4"
-      style={{
-        background:
-          "radial-gradient(40rem 24rem at 85% -6rem, rgba(37,99,235,.35), transparent 65%), radial-gradient(32rem 20rem at 10% 110%, rgba(13,148,136,.3), transparent 65%), #0B1F3A",
-      }}
+      className="entry-hero fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-4"
     >
       {step === "splash" ? (
-        <div className="w-full max-w-md text-center text-white">
-          <div className="anim-float mx-auto flex size-20 items-center justify-center rounded-[1.4rem] bg-white/10 ring-1 ring-inset ring-white/20">
-            <BrandMark className="h-11 w-11" />
-          </div>
-          <p className="mt-5 text-3xl font-extrabold tracking-tight">نظملي</p>
-          <p dir="ltr" lang="en" className="mt-1 font-latin text-[11px] font-semibold uppercase tracking-[0.28em] text-white/60">
+        <div className="card w-full max-w-md p-6 text-center sm:p-8">
+          <ExplorerMark className="anim-float mx-auto h-28 w-28" />
+          <p className="mt-3 text-3xl font-extrabold tracking-tight text-ink">نظملي</p>
+          <p dir="ltr" lang="en" className="mt-1 font-latin text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">
             NAZEMLY OS
           </p>
 
           {/* مسار تعلم منقط بيتملى مع التقدم */}
           <div className="relative mx-auto mt-9 flex max-w-xs items-center justify-between" aria-hidden="true">
-            <span className="absolute inset-x-5 top-1/2 -translate-y-1/2 border-t-[3px] border-dotted border-white/25" />
+            <span className="absolute inset-x-5 top-1/2 -translate-y-1/2 border-t-[3px] border-dotted border-line-strong" />
             {[BookOpenCheck, Target, Sparkles].map((Icon, index) => {
               const active = progress >= (index + 1) * 30;
               return (
@@ -166,8 +161,8 @@ export default function SplashIntro() {
                   key={index}
                   className={`relative z-10 flex size-11 items-center justify-center rounded-full border-2 transition-colors duration-300 ${
                     active
-                      ? "anim-pop border-teal-300 bg-teal-500 text-white"
-                      : "border-white/30 bg-[#0B1F3A] text-white/60"
+                      ? "anim-pop border-brand-teal bg-brand-teal text-white"
+                      : "border-line-strong bg-surface text-ink-muted"
                   }`}
                 >
                   <Icon size={19} />
@@ -176,7 +171,7 @@ export default function SplashIntro() {
             })}
           </div>
 
-          <p aria-live="polite" className="mt-7 min-h-7 text-sm font-semibold text-white/85">
+          <p aria-live="polite" className="mt-7 min-h-7 text-sm font-semibold text-ink-soft">
             {phrase}
           </p>
           <div
@@ -185,14 +180,14 @@ export default function SplashIntro() {
             aria-valuemax={100}
             aria-valuenow={progress}
             aria-label="تقدم تجهيز نظملي"
-            className="mx-auto mt-3 h-2.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15"
+            className="progress-track mx-auto mt-3 !h-2.5 w-full max-w-xs"
           >
             <div
-              className="h-full rounded-full bg-gradient-to-l from-sky-400 via-teal-400 to-violet-400 transition-[width] duration-100 ease-linear"
+              className="progress-fill"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="mt-2 text-xs font-bold text-white/60">
+          <p className="mt-2 text-xs font-bold text-ink-muted">
             <span dir="ltr" className="font-latin">{progress}%</span>
           </p>
 
@@ -200,7 +195,7 @@ export default function SplashIntro() {
             ref={skipRef}
             type="button"
             onClick={() => setStep("intro")}
-            className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-control bg-white px-6 py-2.5 text-sm font-extrabold text-[#0B1F3A] transition-colors hover:bg-sky-100"
+            className="btn-secondary mt-7 px-6"
           >
             تخطي
             <ArrowLeft size={16} aria-hidden="true" />
@@ -210,7 +205,7 @@ export default function SplashIntro() {
         <div className="card w-full max-w-2xl p-6 sm:p-8">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-sky-600 text-white">
+              <span className="brand-chip-lg">
                 <BrandMark className="h-[22px] w-[22px]" />
               </span>
               <span className="text-lg font-extrabold text-ink">أهلًا بيك في نظملي</span>
@@ -226,23 +221,26 @@ export default function SplashIntro() {
             </button>
           </div>
 
-          <h2 className="mt-5 text-2xl font-extrabold leading-snug text-ink">
-            مذاكرتك رحلة منظمة… وفصلك كله تحت سيطرتك
-          </h2>
+          <div className="mt-5 flex items-center gap-4">
+            <ExplorerMark className="anim-float h-20 w-20 shrink-0" />
+            <h2 className="text-2xl font-extrabold leading-snug text-ink">
+              مذاكرتك رحلة منظمة… وفصلك كله تحت سيطرتك
+            </h2>
+          </div>
           <p className="mt-2 text-body leading-8 text-ink-soft">
             نظملي بيجمع الطالب والمدرس في مكان واحد: الطالب يعرف يذاكر إيه ويراجع غلطاته،
             والمدرس يصحح ويتابع الحضور والاشتراكات من شاشة واحدة.
           </p>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <article className="card-dense border-sky-200 bg-sky-50 p-4">
+            <article className="choice-card choice-card-student !p-4">
               <p className="flex items-center gap-2 font-extrabold text-ink">
-                <GraduationCap size={19} aria-hidden="true" className="text-sky-600" />
-                للطالب
+                <GraduationCap size={19} aria-hidden="true" className="text-primary" />
+                أهلًا بيك يا بطل — للطالب
               </p>
               <ul className="mt-2 space-y-1.5 text-caption leading-7 text-ink-soft">
-                <li className="flex gap-1.5"><Target size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-teal-600" />خطة مذاكرة ومراجعة لأخطائك في وقتها.</li>
-                <li className="flex gap-1.5"><BookOpenCheck size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-teal-600" />كويزات من بنك أسئلة بإجابات وشرح فوري.</li>
+                <li className="flex gap-1.5"><Target size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />خطة مذاكرة ومراجعة لأخطائك في وقتها.</li>
+                <li className="flex gap-1.5"><BookOpenCheck size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />كويزات من بنك أسئلة بإجابات وشرح فوري.</li>
               </ul>
               <Link href="/student/signup" onClick={finish} className="btn-primary mt-4 w-full justify-center px-5 py-3">
                 ابدأ كطالب
@@ -250,16 +248,16 @@ export default function SplashIntro() {
               </Link>
             </article>
 
-            <article className="card-dense p-4" style={{ borderColor: "var(--violet-soft)", backgroundColor: "var(--violet-soft)" }}>
+            <article className="choice-card choice-card-teacher !p-4">
               <p className="flex items-center gap-2 font-extrabold text-ink">
                 <Users size={19} aria-hidden="true" style={{ color: "var(--violet)" }} />
-                للمدرس والسنتر
+                أهلًا بيك يا أستاذنا — للمدرس والسنتر
               </p>
               <ul className="mt-2 space-y-1.5 text-caption leading-7 text-ink-soft">
-                <li className="flex gap-1.5"><BookOpenCheck size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-teal-600" />تصحيح ورق طلابك سؤال بسؤال واعتمادك النهائي.</li>
-                <li className="flex gap-1.5"><QrCode size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-teal-600" />حضور بالكود واشتراك الشهر على شاشة واحدة.</li>
+                <li className="flex gap-1.5"><BookOpenCheck size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />تصحيح ورق طلابك سؤال بسؤال واعتمادك النهائي.</li>
+                <li className="flex gap-1.5"><QrCode size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />حضور بالكود واشتراك الشهر على شاشة واحدة.</li>
               </ul>
-              <Link href="/signup" onClick={finish} className="btn-teal mt-4 w-full justify-center px-5 py-3">
+              <Link href="/signup" onClick={finish} className="btn-accent mt-4 w-full justify-center px-5 py-3">
                 ابدأ كمدرس
                 <ArrowLeft size={16} aria-hidden="true" />
               </Link>

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, FileUp, Link2, Loader2, Sparkles, TextCursorInput } from "lucide-react";
+import { AlertCircle, FileUp, Link2, Loader2, NotebookPen, Sparkles, TextCursorInput } from "lucide-react";
+import { SectionCard } from "@/components/dashboard/TeacherUI";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyClientError } from "@/lib/ai-errors";
 
@@ -147,14 +148,15 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
   }
 
   return (
-    <div className="card p-5 sm:p-6">
-      <h2 className="text-base font-bold text-ink">ملخص متقدم</h2>
-      <p className="mt-1 text-xs leading-6 text-ink-muted">
-        دقيق ومبني على المادة نفسها: تعريفات بصيغتها، قوانين بشروطها، أمثلة محلولة، وأخطاء الطلاب وسببها.
-        ولازم مصدر — ملف من ملفاتك على المنصة، أو نص تلصقه، أو ملف ترفعه.
-      </p>
+    <SectionCard
+      title="ملخص متقدم"
+      subtitle="دقيق ومبني على المادة نفسها: تعريفات بصيغتها، قوانين بشروطها، أمثلة محلولة، وأخطاء الطلاب وسببها — ولازم مصدر"
+      icon={NotebookPen}
+      tone="violet"
+      bodyClassName="p-4 sm:p-5"
+    >
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor="summary-topic" className="label">
             الموضوع
@@ -199,7 +201,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
                 type="button"
                 aria-pressed={mode === option.id}
                 onClick={() => setMode(option.id)}
-                className={mode === option.id ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
+                className={mode === option.id ? "tab border-[var(--primary)] font-bold text-[var(--primary-hover)]" : "tab"}
               >
                 <Icon size={15} aria-hidden="true" />
                 {option.label}
@@ -293,6 +295,6 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
         {loading ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Sparkles size={18} aria-hidden="true" />}
         {stage === "upload" ? "بيرفع الملف..." : stage === "generate" ? "بنجهّز الملخص (ممكن ياخد دقيقة)..." : "جهّز الملخص"}
       </button>
-    </div>
+    </SectionCard>
   );
 }

@@ -6,8 +6,9 @@ import { formatDateAr, formatScore } from "@/lib/utils";
 import { buildCampPlan, type CampTopic } from "@/lib/camp";
 import ExamDateForm from "@/components/students/ExamDateForm";
 import StudentSections from "@/components/student/StudentSections";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { TentTree } from "lucide-react";
 import { subjectLabel } from "@/lib/utils";
-import StudentBell from "@/components/student/StudentBell";
 
 export const metadata: Metadata = { title: "المعسكر" };
 export const dynamic = "force-dynamic";
@@ -83,21 +84,18 @@ export default async function CampPage() {
   const past = plans.filter((p) => p.state === "exam-passed");
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-4xl lg:px-8">
+    <PageShell>
       <StudentSections variant="bar" />
-      <header className="mt-5 flex items-start justify-between gap-3">
-        <div>
-          <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">
-            خطتك لحد الامتحان
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <StudentBell userId={student.userId} />
-                  </div>
-      </header>
+      <PageHeader
+          icon={TentTree}
+          tone="teal"
+          title="المعسكر — خطتك لحد الامتحان"
+          description="خطة يوم بيوم مبنية على أخطائك الحقيقية ومواعيد امتحاناتك."
+          className="mt-5"
+        />
 
 
-      <section className="mt-5 card p-5">
+      <section className="panel mt-5 p-5">
         <h2 className="text-base font-bold text-ink">مواعيد امتحاناتك</h2>
         <p className="mt-1 text-xs leading-6 text-ink-soft">
           حط تاريخ امتحان كل مادة، والمعسكر يوزّع اللي محتاج تراجعه على الأيام الباقية.
@@ -193,6 +191,6 @@ export default async function CampPage() {
           </section>
         ) : null}
       </div>
-    </main>
+    </PageShell>
   );
 }

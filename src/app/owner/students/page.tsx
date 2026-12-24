@@ -128,7 +128,7 @@ async function PlatformTab({
                     <td className="font-bold text-ink">{row.full_name}</td>
                     <td dir="ltr" className="text-left tabular-nums">{row.whatsapp ?? "—"}</td>
                     <td>
-                      <Tone tone={normalizeStudentPlan(row.plan) === "free" ? "quiet" : "sky"}>
+                      <Tone tone={normalizeStudentPlan(row.plan) === "free" ? "quiet" : "brand"}>
                         {STUDENT_PLAN_LABELS[normalizeStudentPlan(row.plan)]}
                       </Tone>
                     </td>
@@ -194,7 +194,7 @@ async function CenterTab({
                     <td className="tabular-nums">{row.student_code ?? "—"}</td>
                     <td dir="ltr" className="text-left tabular-nums">{row.student_phone ?? row.parent_phone ?? "—"}</td>
                     <td>
-                      <Link href={`/owner/teachers/${row.teacher_id}`} className="font-bold text-sky-700 hover:underline">
+                      <Link href={`/owner/teachers/${row.teacher_id}`} className="font-bold text-brand-deep dark:text-blue-300 hover:underline">
                         {teachers.get(row.teacher_id) ?? "مدرس"}
                       </Link>
                     </td>

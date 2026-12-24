@@ -1,3 +1,4 @@
+import { ClipboardCheck } from "lucide-react";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
@@ -5,6 +6,7 @@ import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 import RetryGradingButton from "@/components/dashboard/RetryGradingButton";
 import type { SubmissionStatus } from "@/types/database";
 import PageHeader from "@/components/dashboard/PageHeader";
+import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { sweepStaleSubmissions } from "@/lib/maintenance";
 
 export const dynamic = "force-dynamic";
@@ -18,11 +20,11 @@ const FILTERS: { key: FilterKey; label: string }[] = [
   { key: "all", label: "الكل" },
 ];
 
-const STATUS_BADGES: Record<SubmissionStatus, { label: string; className: string }> = {
-  pending_ai: { label: "بيتصحح آليًا", className: "badge-warning" },
-  needs_review: { label: "بانتظار المراجعة", className: "badge-sky" },
-  approved: { label: "معتمد", className: "badge-success" },
-  sent_to_parent: { label: "أُرسل لولي الأمر", className: "badge-success" },
+const STATUS_BADGES: Record<SubmissionStatus, { label: string; tone: "amber" | "blue" | "success" }> = {
+  pending_ai: { label: "بيتصحح آليًا", tone: "amber" },
+  needs_review: { label: "بانتظار المراجعة", tone: "blue" },
+  approved: { label: "معتمد", tone: "success" },
+  sent_to_parent: { label: "أُرسل لولي الأمر", tone: "success" },
 };
 
 function parseFilter(value: string | undefined): FilterKey {
@@ -104,8 +106,10 @@ export default async function GradingQueuePage({
   const studentMap = new Map((students ?? []).map((s) => [s.id, s]));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
+        icon={ClipboardCheck}
+        tone="amber"
         title="مراجعة التصحيح"
         subtitle="راجع الأوراق اللي صححها الذكاء الاصطناعي، وعدّل الدرجات قبل ما تعتمدها."
       />
@@ -118,7 +122,7 @@ export default async function GradingQueuePage({
               key={item.key}
               href={`/dashboard/grading?status=${item.key}`}
               aria-current={active ? "page" : undefined}
-              className={active ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
+              className={active ? "tab border-[var(--primary)] font-bold text-[var(--primary-hover)]" : "tab"}
             >
               {item.label}
             </Link>
@@ -126,7 +130,7 @@ export default async function GradingQueuePage({
         })}
       </nav>
 
-      <section className="card">
+      <SectionCard title="الأوراق" subtitle="تصحيح خط اليد بالذكاء الاصطناعي — اعتمادك قبل الإرسال لولي الأمر" icon={ClipboardCheck} tone="amber">
         {submissions.length > 0 ? (
           <div className="table-wrap rounded-none border-0">
             <table className="table-clean tabular-nums">
@@ -151,23 +155,28 @@ export default async function GradingQueuePage({
                   return (
                     <tr key={item.id}>
                       <td>
-                        <span className="block font-semibold text-ink">
-                          {student?.name ?? "—"}
-                        </span>
-                        {student ? (
-                          <span dir="ltr" className="block text-right text-xs text-ink-muted">
-                            {student.student_code}
+                        <span className="flex items-center gap-2.5">
+                          <AvatarInitials name={student?.name ?? "طالب"} tone="amber" />
+                          <span>
+                            <span className="block font-extrabold text-ink">{student?.name ?? "—"}</span>
+                            {student ? (
+                              <span dir="ltr" className="block text-right text-xs text-ink-muted">
+                                {student.student_code}
+                              </span>
+                            ) : null}
                           </span>
-                        ) : null}
+                        </span>
                       </td>
                       <td>{assessment?.title ?? "—"}</td>
                       <td>
-                        {score !== null && assessment
-                          ? `${score} / ${assessment.total_marks}`
-                          : "—"}
+                        {score !== null && assessment ? (
+                          <StatusPill tone="blue" dot={false}>{`${score} / ${assessment.total_marks}`}</StatusPill>
+                        ) : (
+                          "—"
+                        )}
                       </td>
                       <td>
-                        <span className={badge.className}>{badge.label}</span>
+                        <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
                       </td>
                       <td>{formatDateTimeAr(item.submitted_at)}</td>
                       <td className="text-left">
@@ -197,27 +206,22 @@ export default async function GradingQueuePage({
           </div>
         ) : (
           otherCounts && otherCounts.all > 0 ? (
-            <div className="empty-state m-4">
-              <p className="text-sm font-semibold text-ink">
-                مفيش أوراق في «{FILTERS.find((item) => item.key === filter)?.label}» دلوقتي.
-              </p>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-ink-muted">
-                عندك {formatNumber(otherCounts.all)} ورقة في «الكل»: {formatNumber(otherCounts.needs_review)} بانتظار
-                المراجعة، و{formatNumber(otherCounts.pending_ai)} بيتصححوا آليًا، و{formatNumber(otherCounts.approved)}{" "}
-                معتمدة.
-              </p>
-              <Link href="/dashboard/grading?status=all" className="btn-secondary mt-4 inline-flex">
-                افتح «الكل»
-              </Link>
-            </div>
+            <EmptyState
+              icon={ClipboardCheck}
+              tone="amber"
+              title={`مفيش أوراق في «${FILTERS.find((item) => item.key === filter)?.label}» دلوقتي`}
+              body={`عندك ${formatNumber(otherCounts.all)} ورقة في «الكل»: ${formatNumber(otherCounts.needs_review)} بانتظار المراجعة، و${formatNumber(otherCounts.pending_ai)} بيتصححوا آليًا، و${formatNumber(otherCounts.approved)} معتمدة.`}
+              action={
+                <Link href="/dashboard/grading?status=all" className="btn-secondary inline-flex">
+                  افتح «الكل»
+                </Link>
+              }
+            />
           ) : (
-            <div className="empty-state m-4">
-              <p className="text-sm font-semibold">مفيش أوراق مصحّحة لسه.</p>
-              <p className="max-w-md text-sm leading-7">أول ورقة الطالب يسلّمها وتتصحح هتظهر هنا.</p>
-            </div>
+            <EmptyState icon={ClipboardCheck} tone="teal" title="مفيش أوراق مصحّحة لسه" body="أول ورقة الطالب يسلّمها وتتصحح هتظهر هنا لاعتمادك." />
           )
         )}
-      </section>
+      </SectionCard>
     </div>
   );
                       }

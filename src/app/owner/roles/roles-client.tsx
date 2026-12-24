@@ -110,7 +110,7 @@ export function StaffRowActions({ row }: { row: StaffRow }) {
   const [error, setError] = useState<string | null>(null);
 
   if (row.isOwner) {
-    return <span className="badge badge-sky">المالك — لا يُعدَّل</span>;
+    return <span className="badge border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">المالك — لا يُعدَّل</span>;
   }
 
   async function patch(body: Record<string, unknown>) {

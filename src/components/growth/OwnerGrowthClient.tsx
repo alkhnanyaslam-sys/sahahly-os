@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { HandCoins } from "lucide-react";
+import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
+import { formatEGP } from "@/lib/utils";
 
 export interface CommissionRow {
   id: string;
@@ -45,24 +48,33 @@ export default function OwnerGrowthClient({ commissions }: { commissions: Commis
   }
 
   if (!commissions.length) {
-    return <p className="text-sm text-ink-muted">لسه مفيش عمولات — أول عمولة هتظهر بعد اعتماد دفع طالب جاي بكود مدرس.</p>;
+    return (
+      <SectionCard title="عمولات المدرسين" icon={HandCoins} tone="teal">
+        <EmptyState icon={HandCoins} tone="teal" title="لسه مفيش عمولات" body="أول عمولة هتظهر بعد اعتماد دفع طالب جاي بكود مدرس." />
+      </SectionCard>
+    );
   }
 
   return (
-    <div className="space-y-3">
+    <SectionCard title="عمولات المدرسين" subtitle="اعتماد وصرف عمولات أكواد المدرسين" icon={HandCoins} tone="teal" bodyClassName="space-y-3 p-4 sm:p-5">
       {error ? <p role="alert" className="alert-warning px-3 py-2 text-sm font-semibold">{error}</p> : null}
       <ul className="divide-y divide-line">
         {commissions.map((row) => (
           <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-            <div>
-              <p className="font-bold text-ink">
+            <div className="flex items-center gap-3">
+              <AvatarInitials name={row.teacherName} tone="teal" />
+              <div>
+              <p className="font-extrabold text-ink">
                 {row.teacherName}
                 {row.referralCode ? <span dir="ltr" className="ms-2 text-ink-muted">{row.referralCode}</span> : null}
               </p>
-              <p className="text-ink-muted">
-                دفع الطالب {row.paidAmount.toLocaleString("en-US")} جنيه · عمولة{" "}
-                {row.commissionAmount.toLocaleString("en-US")} جنيه · {STATUS_LABELS[row.status] ?? row.status}
+              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-ink-muted">
+                <span>دفع الطالب {formatEGP(row.paidAmount)} · عمولة {formatEGP(row.commissionAmount)}</span>
+                <StatusPill tone={row.status === "paid" ? "success" : row.status === "approved" ? "blue" : row.status === "cancelled" ? "danger" : "amber"}>
+                  {STATUS_LABELS[row.status] ?? row.status}
+                </StatusPill>
               </p>
+              </div>
             </div>
             <div className="flex gap-2">
               {row.status === "pending" ? (
@@ -84,6 +96,6 @@ export default function OwnerGrowthClient({ commissions }: { commissions: Commis
           </li>
         ))}
       </ul>
-    </div>
+    </SectionCard>
   );
 }

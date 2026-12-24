@@ -70,7 +70,7 @@ export default function QuizCoach({ quizId, items = [] }: { quizId: string; item
   };
 
   return (
-    <section className="card p-4 sm:p-5">
+    <section className="panel p-4 sm:p-5">
       <h2 className="mb-3 text-base font-extrabold text-ink">مدرّس الكويز</h2>
 
       {messages.length === 0 && busy && (

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ClipboardCheck } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import PageHeader from "@/components/dashboard/PageHeader";
@@ -29,10 +29,12 @@ export default async function AssessmentAttemptsPage({
   return (
     <div className="space-y-5">
       <PageHeader
+        icon={ClipboardCheck}
+        tone="teal"
         title="مراجعة التسليمات"
         subtitle={assessment.title as string}
         actions={
-          <Link href={`/dashboard/assessments/${id}/questions`} className="btn-ghost px-4 py-2 text-sm">
+          <Link href={`/dashboard/assessments/${id}/questions`} className="btn-secondary px-4 py-2 text-sm">
             <ArrowRight size={15} /> رجوع للأسئلة
           </Link>
         }

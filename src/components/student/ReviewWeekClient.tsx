@@ -81,8 +81,11 @@ export default function ReviewWeekClient({ days }: { days: { day: number; label:
         </p>
       ) : null}
       {state.map((day, dayIndex) => (
-        <section key={day.day} className="card p-4">
-          <h2 className="text-sm font-bold text-ink">{day.label}</h2>
+        <section key={day.day} className="card-dense p-4">
+          <h2 className="flex items-center gap-2.5 text-sm font-extrabold text-ink">
+            <span aria-hidden="true" className="learning-path-node !size-8 text-xs" data-state={day.sections.length > 0 && day.sections.every((s) => s.done) ? "done" : "current"}>{toArabicDigits(dayIndex + 1)}</span>
+            {day.label}
+          </h2>
           {day.sections.length === 0 ? (
             <p className="mt-1 text-xs text-ink-muted">يوم راحة — مفيش أقسام عليه في خطتك.</p>
           ) : (

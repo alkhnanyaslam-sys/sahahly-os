@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, CheckCircle2, Loader2, Save, Eye } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, Eye, ListChecks, Loader2, Save } from "lucide-react";
+import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
+import { toArabicDigits } from "@/lib/utils";
 
 interface ParsedQuestion {
   prompt: string;
@@ -104,13 +106,13 @@ export default function QuestionsEditor({
 
   return (
     <div className="space-y-5">
-      <section className="card p-5">
+      <SectionCard title="إدخال الأسئلة" subtitle="لصق مباشر أو ملف CSV، ومعاينة قبل الحفظ" icon={ListChecks} tone="blue" bodyClassName="p-4 sm:p-5">
         <div className="tabs" role="group" aria-label="طريقة إدخال الأسئلة">
           <button
             type="button"
             aria-pressed={format === "paste"}
             onClick={() => setFormat("paste")}
-            className={format === "paste" ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
+            className={format === "paste" ? "tab border-[var(--primary)] font-bold text-[var(--primary-hover)]" : "tab"}
           >
             لصق الأسئلة
           </button>
@@ -118,7 +120,7 @@ export default function QuestionsEditor({
             type="button"
             aria-pressed={format === "csv"}
             onClick={() => setFormat("csv")}
-            className={format === "csv" ? "tab border-sky-600 font-bold text-sky-700" : "tab"}
+            className={format === "csv" ? "tab border-[var(--primary)] font-bold text-[var(--primary-hover)]" : "tab"}
           >
             ملف CSV
           </button>
@@ -182,7 +184,7 @@ export default function QuestionsEditor({
             <CheckCircle2 size={16} /> {message}
           </p>
         ) : null}
-      </section>
+      </SectionCard>
 
       {errors.length > 0 ? (
         <section role="alert" className="alert-error flex-col p-4">
@@ -198,11 +200,8 @@ export default function QuestionsEditor({
       ) : null}
 
       {preview && preview.length > 0 ? (
-        <section className="card p-5">
-          <h2 className="text-sm font-bold text-ink-soft">
-            معاينة: {preview.length} سؤال (لسه ماتحفظوش)
-          </h2>
-          <ol className="mt-3 space-y-3">
+        <SectionCard title={`معاينة: ${toArabicDigits(preview.length)} سؤال`} subtitle="لسه ما اتحفظوش — راجعهم وبعدين احفظ" icon={Eye} tone="amber" bodyClassName="p-4 sm:p-5">
+          <ol className="space-y-3">
             {preview.map((question, index) => (
               <li key={index} className="rounded-control border border-line p-3">
                 <p className="text-sm font-semibold text-ink">
@@ -212,42 +211,42 @@ export default function QuestionsEditor({
                   {question.options.map((option, optionIndex) => (
                     <li
                       key={optionIndex}
-                      className={
+                      className={`flex items-center gap-1.5 rounded-control px-2.5 py-1.5 ${
                         optionIndex === question.correct_index
-                          ? "font-semibold text-success-700"
+                          ? "bg-[var(--success-soft)] font-extrabold text-[var(--success)]"
                           : "text-ink-soft"
-                      }
+                      }`}
                     >
+                      {optionIndex === question.correct_index ? <Check size={14} aria-hidden="true" /> : null}
                       {option}
-                      {optionIndex === question.correct_index ? " ✓" : ""}
                     </li>
                   ))}
                 </ul>
               </li>
             ))}
           </ol>
-        </section>
+        </SectionCard>
       ) : null}
 
-      <section className="card p-5">
-        <h2 className="text-sm font-bold text-ink-soft">الأسئلة المحفوظة ({saved.length})</h2>
+      <SectionCard title={`الأسئلة المحفوظة (${toArabicDigits(saved.length)})`} icon={ListChecks} tone="teal">
         {saved.length === 0 ? (
-          <div className="empty-state mt-3 py-10"><p className="text-sm font-semibold">لسه مفيش أسئلة. الصق الأسئلة فوق واحفظها.</p></div>
+          <EmptyState icon={ListChecks} tone="teal" title="لسه مفيش أسئلة" body="الصق الأسئلة فوق، عاينها، وبعدين احفظها." />
         ) : (
-          <ol className="mt-3 space-y-2">
+          <ol className="space-y-2 p-4 sm:p-5">
             {saved.map((question) => (
               <li key={question.id} className="rounded-control border border-line p-3 text-sm">
                 <p className="font-semibold text-ink">
                   {question.position}. {question.prompt}
                 </p>
-                <p className="mt-1 text-ink-soft">
+                <p className="mt-1.5 flex items-center gap-1.5 font-bold text-[var(--success)]">
+                  <Check size={14} aria-hidden="true" />
                   الصح: {question.options[question.correct_index] ?? "—"}
                 </p>
               </li>
             ))}
           </ol>
         )}
-      </section>
+      </SectionCard>
     </div>
   );
 }

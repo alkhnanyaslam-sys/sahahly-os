@@ -145,7 +145,7 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
                           <option key={value} value={value}>{label}</option>
                         ))}
                       </select>
-                      {isPending ? <LoaderCircle size={14} className="animate-spin text-sky-600" aria-label="بيحدّث الاشتراك" /> : null}
+                      {isPending ? <LoaderCircle size={14} className="animate-spin text-brand dark:text-blue-400" aria-label="بيحدّث الاشتراك" /> : null}
                     </div>
                   </td>
                   <td className="px-4 py-4">

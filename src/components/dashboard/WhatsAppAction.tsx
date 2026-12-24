@@ -43,8 +43,8 @@ export default function WhatsAppAction({
       onClick={onClick}
       className={
         compact
-          ? "inline-flex min-h-11 items-center gap-1.5 rounded-control border border-success-100 bg-success-50 px-2.5 py-1.5 text-xs font-semibold text-success-700 hover:bg-success-100"
-          : "inline-flex min-h-11 items-center gap-1.5 rounded-control border border-success-100 bg-success-50 px-3 py-2 text-sm font-semibold text-success-700 hover:bg-success-100"
+          ? "inline-flex min-h-11 items-center gap-1.5 rounded-control bg-[var(--secondary-soft)] px-2.5 py-1.5 text-xs font-extrabold text-[var(--secondary)] transition-colors hover:bg-[var(--secondary)] hover:text-white"
+          : "btn-teal min-h-11 px-3.5 py-2 text-sm"
       }
     >
       <MessageCircle size={compact ? 14 : 16} aria-hidden="true" />

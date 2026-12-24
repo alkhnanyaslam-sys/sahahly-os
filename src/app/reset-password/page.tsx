@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { GraduationCap, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { firstZodError, newPasswordSchema } from "@/lib/validation";
+import BrandMark from "@/components/BrandMark";
 import { siteConfig } from "@/config/site";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -134,12 +135,12 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-12">
+    <main className="entry-hero flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-12">
       <div className="card w-full max-w-md p-6 sm:p-8">
         <div className="flex items-center justify-between gap-2">
-          <Link href="/" className="flex min-h-11 items-center gap-2 text-sky-700">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
-              <GraduationCap size={22} aria-hidden="true" />
+          <Link href="/" className="flex min-h-11 items-center gap-2 text-primary-deep">
+            <span className="brand-chip-lg">
+              <BrandMark className="h-[22px] w-[22px]" />
             </span>
             <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
               {siteConfig.name}

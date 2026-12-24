@@ -1,3 +1,4 @@
+import { QrCode } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import { todayKey } from "@/lib/utils";
@@ -79,8 +80,10 @@ export default async function AttendancePage() {
   }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
+        icon={QrCode}
+        tone="teal"
         title="الحضور والغياب"
         subtitle="امسح كود الطالب بالكاميرا أو بقارئ الباركود، أو اكتبه يدويًا."
       />

@@ -1,3 +1,4 @@
+import { ClipboardList } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import AssessmentsManager, {
@@ -82,8 +83,10 @@ export default async function AssessmentsPage() {
   }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
+        icon={ClipboardList}
+        tone="blue"
         title="الواجبات والامتحانات"
         subtitle="أنشئ واجبًا أو اختبارًا، وارفع نموذج الإجابة ليعتمد عليه التصحيح الآلي، ثم شارك الطلاب بوابة التسليم."
       />

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import StudentSections from "@/components/student/StudentSections";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { Route } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { studentPlanFor } from "@/lib/student-plan";
@@ -41,24 +43,25 @@ export default async function StudyPlanPage() {
       : Math.max(0, plan.limits.studyPlansPerMonth - (count ?? 0));
 
   return (
-    <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+    <PageShell>
       <StudentSections variant="bar" />
-      <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">خطط المذاكرة</h1>
-        <p className="mt-1 text-sm leading-7 text-ink-soft">
-          حدّد يوم الامتحان، وهنجهزلك خطة يوم بيوم من مادتك لحد الامتحان.
-        </p>
+      <PageHeader
+          icon={Route}
+          tone="violet"
+          title="خطط المذاكرة"
+          description="حدّد يوم الامتحان، وهنجهزلك خطة يوم بيوم من مادتك لحد الامتحان."
+          className="mt-5"
+        />
         {remaining !== null ? (
-          <p className="mt-1 text-xs text-ink-muted">
+          <p className="mt-2 text-xs font-semibold text-ink-muted">
             عندك {toArabicDigits(remaining)} خطة متبقية على {plan.label}.
           </p>
         ) : null}
-      </header>
       <StudyPlanClient
         materials={(materials ?? []) as { id: string; file_name: string }[]}
         planLabel={plan.label}
         remaining={remaining}
       />
-    </main>
+    </PageShell>
   );
 }

@@ -89,15 +89,15 @@ export default function ExamRoundClient({
       ) : null}
 
       {result ? (
-        <div className="card p-5">
-          <p className="text-sm font-bold text-ink">
+        <div className="surface-navy rounded-panel p-5">
+          <p className="text-base font-extrabold text-white">
             {result.total > 0
               ? `نتيجتك: ${toArabicDigits(result.score)} من ${toArabicDigits(result.total)}`
               : "الأسئلة دي كلها مكتوبة، ومستنية تصحيح."}
           </p>
-          <p className="mt-1 text-xs leading-6 text-ink-soft">
+          <p className="mt-1 text-sm leading-7 text-white/75">
             {result.written > 0 ? (
-              <span className="mt-2 block text-xs font-semibold text-owner-body">
+              <span className="mt-2 block text-xs font-semibold text-white/70">
                 و{toArabicDigits(result.written)} سؤال مكتوب مستني تصحيح، مش محسوب في الدرجة.
               </span>
             ) : null}
@@ -109,7 +109,7 @@ export default function ExamRoundClient({
       ) : null}
 
       {!round ? (
-        <div className="card p-5">
+        <div className="panel p-5">
           <label htmlFor="round-subject" className="label">
             اختار المادة
           </label>
@@ -140,7 +140,7 @@ export default function ExamRoundClient({
                 type="button"
                 onClick={start}
                 disabled={busy}
-                className="btn-primary mt-4 w-full"
+                className="btn-teal mt-4 min-h-14 w-full text-base font-extrabold"
               >
                 {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
                 ابدأ جولة
@@ -200,7 +200,7 @@ export default function ExamRoundClient({
               </div>
             </fieldset>
           ))}
-          <button type="button" onClick={submit} disabled={busy} className="btn-primary w-full">
+          <button type="button" onClick={submit} disabled={busy} className="btn-teal min-h-14 w-full text-base font-extrabold">
             {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
             سلّم الجولة
           </button>

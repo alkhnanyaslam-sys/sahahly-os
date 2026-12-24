@@ -24,7 +24,7 @@ export default function ShotFrame({
   sizes,
   className = "",
   priority = false,
-  fade = false,
+  fade: _fade = false,
 }: {
   shot: Shot;
   title: string;
@@ -34,6 +34,7 @@ export default function ShotFrame({
   priority?: boolean;
   fade?: boolean;
 }) {
+  void _fade; // التدرج القديم اتشال: اللقطة كاملة بلا تلاشي.
   const reduceMotion = useReducedMotion();
 
   return (
@@ -61,12 +62,6 @@ export default function ShotFrame({
             priority={priority}
             className="h-auto w-full"
           />
-          {fade ? (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-surface via-surface/85 to-transparent"
-            />
-          ) : null}
         </div>
       </div>
       <figcaption className="mt-4">

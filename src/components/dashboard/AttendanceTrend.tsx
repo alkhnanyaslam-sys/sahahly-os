@@ -1,4 +1,7 @@
-import { toArabicDigits } from "@/lib/utils";
+import Link from "next/link";
+import { ArrowLeft, CalendarCheck2 } from "lucide-react";
+import { formatPercentAr, toArabicDigits } from "@/lib/utils";
+import { EmptyState, SectionCard } from "@/components/dashboard/TeacherUI";
 
 export interface TrendPoint {
   label: string;
@@ -7,50 +10,68 @@ export interface TrendPoint {
 }
 
 /**
- * شكل الحضور في آخر 7 أيام كخط صغير مرسوم بـ SVG.
- * لو مفيش بيانات كفاية، الصفحة تقول كده بدل ما ترسم خطًا فاضيًا.
+ * حضور آخر 7 أيام كأعمدة Stripe دقيقة: عمود لكل يوم بنسبة الحاضرين،
+ * واليوم الحالي مميّز بالأزرق الكهربائي وباقي الأيام بالأخضر المزرق.
+ * لو مفيش بيانات كفاية، البطاقة تقول كده بدل ما ترسم أعمدة فاضية.
  */
 export default function AttendanceTrend({ points }: { points: TrendPoint[] }) {
   const daysWithData = points.filter((p) => p.total > 0);
-  if (daysWithData.length < 2) {
-    return (
-      <section className="card p-5">
-        <h2 className="stat-label">حضور آخر 7 أيام</h2>
-        <p className="mt-3 text-sm leading-7 text-ink-soft">
-          لسه مفيش حضور مسجّل كفاية لرسم شكل. أول ما تسجّل حضور يومين، الخط يظهر هنا.
-        </p>
-      </section>
-    );
-  }
-
-  const w = 260;
-  const h = 64;
-  const max = Math.max(...points.map((p) => (p.total > 0 ? p.present / p.total : 0)), 0.1);
-  const step = points.length > 1 ? w / (points.length - 1) : w;
-  const coords = points.map((p, i) => {
-    const value = p.total > 0 ? p.present / p.total : 0;
-    return [i * step, h - (value / max) * (h - 8) - 4] as const;
-  });
-  const line = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
-  const area = `${line} L${w} ${h} L0 ${h} Z`;
+  const today = points[points.length - 1];
 
   return (
-    <section className="card p-5">
-      <div className="flex items-baseline justify-between">
-        <h2 className="stat-label">حضور آخر 7 أيام</h2>
-        <p className="text-xs text-ink-muted">
-          {toArabicDigits(daysWithData.length)} يوم فيه تسجيل
-        </p>
-      </div>
-      <svg viewBox={`0 0 ${w} ${h}`} className="mt-3 h-16 w-full" role="img" aria-label="شكل الحضور في آخر سبعة أيام">
-        <path d={area} className="fill-sky-600/10" />
-        <path d={line} fill="none" className="stroke-sky-600" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-      </svg>
-      <div className="mt-2 flex justify-between text-[10px] text-ink-muted">
-        {points.map((p) => (
-          <span key={p.label}>{p.label}</span>
-        ))}
-      </div>
-    </section>
+    <SectionCard
+      title="حضور آخر 7 أيام"
+      subtitle={
+        today && today.total > 0
+          ? `النهاردة حضر ${toArabicDigits(today.present)} من ${toArabicDigits(today.total)} مسجّلين`
+          : "نسبة الحاضرين من المسجّلين كل يوم"
+      }
+      icon={CalendarCheck2}
+      tone="teal"
+      action={
+        <Link href="/dashboard/attendance" className="link-quiet min-h-11">
+          الحضور
+          <ArrowLeft size={15} aria-hidden="true" />
+        </Link>
+      }
+    >
+      {daysWithData.length < 2 ? (
+        <EmptyState
+          icon={CalendarCheck2}
+          tone="teal"
+          title="لسه مفيش حضور مسجّل كفاية"
+          body="أول ما تسجّل حضور يومين، أعمدة الحضور تظهر هنا."
+        />
+      ) : (
+        <div className="p-4 sm:p-5">
+          <div
+            className="flex h-32 items-end gap-2 sm:gap-3"
+            role="img"
+            aria-label={`حضور آخر سبعة أيام، ${toArabicDigits(daysWithData.length)} يوم فيه تسجيل`}
+          >
+            {points.map((point, index) => {
+              const pct = point.total > 0 ? Math.round((point.present / point.total) * 100) : 0;
+              const isToday = index === points.length - 1;
+              return (
+                <div key={`${point.label}-${index}`} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                  <span className="text-[0.6875rem] font-bold tabular-nums text-ink-muted">
+                    {point.total > 0 ? formatPercentAr(pct) : "—"}
+                  </span>
+                  <div className="flex w-full max-w-9 flex-1 items-end overflow-hidden rounded-t-[0.375rem] bg-surface-muted">
+                    <div
+                      className={`w-full rounded-t-[0.375rem] ${isToday ? "bg-[var(--primary)]" : "bg-[var(--secondary)]"}`}
+                      style={{ height: `${point.total > 0 ? Math.max(pct, 6) : 0}%` }}
+                    />
+                  </div>
+                  <span className={`text-[0.6875rem] ${isToday ? "font-extrabold text-ink" : "text-ink-muted"}`}>
+                    {point.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </SectionCard>
   );
 }

@@ -16,7 +16,7 @@ export default function FilterBar({
   return (
     <div
       className={cn(
-        "grid gap-3 border-b border-line px-5 py-4",
+        "grid gap-3 border-b border-line bg-surface-raised px-4 py-3.5 sm:px-5",
         columns === 4 ? "md:grid-cols-4" : "md:grid-cols-3",
         className
       )}

@@ -20,9 +20,13 @@ export default function StudentError({
   reset: () => void;
 }) {
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-12rem)] w-full max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
-      <span className="tile">
-        <AlertTriangle size={20} aria-hidden="true" />
+    <main className="mx-auto flex min-h-[calc(100vh-12rem)] w-full max-w-3xl flex-col items-center justify-center px-4 pb-28 pt-10 text-center sm:px-6 lg:pb-12">
+      <span
+        aria-hidden="true"
+        className="flex size-14 items-center justify-center rounded-full"
+        style={{ backgroundColor: "var(--error-soft)", color: "var(--error)" }}
+      >
+        <AlertTriangle size={26} />
       </span>
       <h1 className="mt-5 text-2xl font-bold text-ink">حصلت مشكلة وإحنا بنحمّل الصفحة</h1>
       <p className="mt-3 max-w-md text-sm leading-7 text-ink-soft">

@@ -4,8 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BookOpenCheck,
   CheckCircle2,
-  GraduationCap,
-  Pause,
+    Pause,
   Play,
   QrCode,
   RotateCcw,
@@ -15,6 +14,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { ExplorerMark } from "@/components/ExplorerPath";
 
 /**
  * شرح توضيحي متحرك ~٣١ ثانية: مشهد طالب ومشهد مدرس (لا مالك).
@@ -188,17 +188,17 @@ export default function ExplainerVideo() {
     <div className="overflow-hidden rounded-panel border border-line bg-surface shadow-raised">
       <div
         className="relative aspect-video w-full overflow-hidden text-white"
-        style={{
-          background: isStudent
-            ? "radial-gradient(34rem 18rem at 85% -4rem, rgba(37,99,235,.55), transparent 65%), radial-gradient(26rem 16rem at 8% 115%, rgba(13,148,136,.45), transparent 65%), #0B1F3A"
-            : "radial-gradient(34rem 18rem at 85% -4rem, rgba(139,92,246,.5), transparent 65%), radial-gradient(26rem 16rem at 8% 115%, rgba(37,99,235,.45), transparent 65%), #0B1F3A",
-        }}
+        style={{ backgroundColor: isStudent ? "#0B1F3A" : "#3B2A6B" }}
         aria-hidden="true"
       >
         <div key={segment.scene} className="anim-pop flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-          <span className="anim-float flex size-16 items-center justify-center rounded-[1.2rem] bg-white/10 ring-1 ring-inset ring-white/20 sm:size-20">
-            {isStudent ? <GraduationCap size={38} /> : <Users size={38} />}
-          </span>
+          {isStudent ? (
+            <ExplorerMark className="anim-float h-24 w-24 sm:h-28 sm:w-28" />
+          ) : (
+            <span className="anim-float flex size-16 items-center justify-center rounded-panel bg-white text-[#3B2A6B] sm:size-20">
+              <Users size={38} />
+            </span>
+          )}
           <p className="text-xl font-extrabold sm:text-2xl">
             {isStudent ? "مذاكرتك رحلة منظمة" : "فصلك كله تحت سيطرتك"}
           </p>
@@ -212,7 +212,7 @@ export default function ExplainerVideo() {
                     key={index}
                     className={`relative z-10 flex size-11 items-center justify-center rounded-full border-2 transition-colors duration-300 ${
                       active
-                        ? "border-teal-300 bg-teal-500 text-white"
+                        ? "border-brand-teal bg-brand-teal text-white"
                         : "border-white/30 bg-[#0B1F3A] text-white/60"
                     }`}
                   >

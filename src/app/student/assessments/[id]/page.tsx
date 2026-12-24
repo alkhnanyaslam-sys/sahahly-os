@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ClipboardList, Medal } from "lucide-react";
+import { EmptyState, PageHeader, PageShell } from "@/components/student/StudentUI";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import QuizRunner from "@/components/student/QuizRunner";
@@ -24,14 +25,10 @@ export default async function StudentAssessmentPage({
 
   if (!row) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-6"><div className="empty-state text-sm leading-7">
-        حسابك مش مربوط بصف عند مدرس، فالاختبارات مش متاحة. كلّم مدرسك يضيفك.
-        <div className="mt-3">
-          <Link href="/student" className="btn-secondary px-4 text-sm">
-            <ArrowRight size={15} /> رجوع
-          </Link>
-        </div>
-      </div></div>
+      <PageShell width="focus">
+        <EmptyState icon={ClipboardList} tone="violet" title="الاختبارات مش متاحة لحسابك" description="حسابك مش مربوط بصف عند مدرس. كلّم مدرسك يضيفك."
+          action={<Link href="/student" className="btn-secondary mt-2 px-4"><ArrowRight size={15} aria-hidden="true" /> رجوع للوحة</Link>} />
+      </PageShell>
     );
   }
 
@@ -60,14 +57,10 @@ export default async function StudentAssessmentPage({
 
   if (!questions || questions.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-6"><div className="empty-state text-sm leading-7">
-        الاختبار ده لسه مفيش فيه أسئلة.
-        <div className="mt-3">
-          <Link href="/student" className="btn-secondary px-4 text-sm">
-            <ArrowRight size={15} /> رجوع
-          </Link>
-        </div>
-      </div></div>
+      <PageShell width="focus">
+        <EmptyState icon={ClipboardList} tone="blue" title="الاختبار ده لسه مفيش فيه أسئلة" description="ارجع بعدين أو كلّم مدرسك."
+          action={<Link href="/student" className="btn-secondary mt-2 px-4"><ArrowRight size={15} aria-hidden="true" /> رجوع للوحة</Link>} />
+      </PageShell>
     );
   }
 
@@ -84,22 +77,15 @@ export default async function StudentAssessmentPage({
     : null;
 
   return (
-    <div className="content-print-guard mx-auto w-full max-w-3xl space-y-4 px-4 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-bold text-ink">{assessment.title as string}</h1>
-          <p className="mt-1 text-xs text-ink-muted">
-            {questions.length} سؤال ·{" "}
-            {assessment.answer_mode === "mcq_essay" ? "اختيار من متعدد + تعليل" : "اختيار من متعدد"}
-            {assessment.deadline
-              ? ` · آخر ميعاد ${new Date(assessment.deadline as string).toLocaleString("ar-EG")}`
-              : ""}
-          </p>
-        </div>
-        <Link href="/student" className="btn-secondary px-4 text-sm">
-          <ArrowRight size={15} /> رجوع
-        </Link>
-      </div>
+    <div className="content-print-guard"><PageShell width="focus" className="space-y-4">
+      <PageHeader
+        icon={Medal}
+        tone="violet"
+        eyebrow="اختبار من مدرسك"
+        title={assessment.title as string}
+        description={`${questions.length} سؤال · ${assessment.answer_mode === "mcq_essay" ? "اختيار من متعدد + تعليل" : "اختيار من متعدد"}${assessment.deadline ? ` · آخر ميعاد ${new Date(assessment.deadline as string).toLocaleString("ar-EG")}` : ""}`}
+        actions={<Link href="/student" className="btn-secondary px-4"><ArrowRight size={15} aria-hidden="true" /> رجوع</Link>}
+      />
 
       <QuizRunner
         assessmentId={id}
@@ -114,6 +100,7 @@ export default async function StudentAssessmentPage({
         }[]}
         attempt={past}
       />
+      </PageShell>
     </div>
   );
 }

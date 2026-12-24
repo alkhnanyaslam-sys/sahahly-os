@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import StudentSections from "@/components/student/StudentSections";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { Timer } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { studentPlanFor } from "@/lib/student-plan";
@@ -40,15 +42,16 @@ export default async function ExamRoundPage() {
       : Math.max(0, plan.limits.examRoundsPerDay - (usedToday ?? 0));
 
   return (
-    <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+    <PageShell>
       <StudentSections variant="bar" />
-      <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">جولات أسئلة الامتحان</h1>
-        <p className="mt-1 text-sm leading-7 text-ink-soft">
-          جولة أسئلة على وقتك، وكل غلطة بتروح لجدول المراجعة على طول.
-        </p>
-      </header>
+      <PageHeader
+          icon={Timer}
+          tone="violet"
+          title="جولات أسئلة الامتحان"
+          description="جولة أسئلة على وقتك، وكل غلطة بتروح لجدول المراجعة على طول."
+          className="mt-5"
+        />
       <ExamRoundClient subjects={subjects} remaining={remaining} planLabel={plan.label} />
-    </main>
+    </PageShell>
   );
 }

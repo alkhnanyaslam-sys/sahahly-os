@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BookOpenCheck } from "lucide-react";
+import { EmptyState, PageHeader, PageShell } from "@/components/student/StudentUI";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import StudentSections from "@/components/student/StudentSections";
@@ -40,7 +41,7 @@ export default async function NewSummaryPage() {
   const defaultSubject = (own ?? subjects[0])?.name ?? "";
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-6 lg:max-w-3xl">
+    <PageShell width="focus">
         <StudentSections variant="bar" />
       <p>
         <Link
@@ -52,21 +53,13 @@ export default async function NewSummaryPage() {
         </Link>
       </p>
 
-      <div className="mt-4">
-      </div>
-
-      <h1 className="mt-5 text-2xl font-bold text-ink">ملخص جديد</h1>
-      <p className="mt-1 text-sm leading-6 text-ink-muted">
-        اختار المادة، ومن إيه الملخص، وتحبه إزاي. لو عندك ملف للمادة، الملخص منه بيبقى أدق من ملخص عام.
-      </p>
+      <PageHeader icon={BookOpenCheck} tone="violet" title="ملخص جديد" description="اختار المادة، ومن إيه الملخص، وتحبه إزاي. لو عندك ملف للمادة، الملخص منه بيبقى أدق من ملخص عام." className="mt-5" />
 
       {subjects.length === 0 ? (
-        <p className="empty-state mt-4 text-sm leading-7">
-          مفيش مواد متاحة دلوقتي. جرّب تاني بعد شوية أو كلّم المدرس.
-        </p>
+        <EmptyState icon={BookOpenCheck} tone="violet" className="mt-4" title="مفيش مواد متاحة دلوقتي" description="جرّب تاني بعد شوية أو كلّم المدرس." />
       ) : (
         <SummaryGeneratorForm subjects={subjects} defaultSubject={defaultSubject} materials={materials} />
       )}
-    </main>
+    </PageShell>
   );
 }

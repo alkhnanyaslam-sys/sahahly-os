@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ReceiptText } from "lucide-react";
+import { StatusPill } from "@/components/dashboard/TeacherUI";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import { formatDateAr, formatEGP, formatMonthLabel } from "@/lib/utils";
@@ -65,19 +66,29 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         <PrintButton label="اطبع الإيصال" />
       </div>
 
-      <article className="rounded-card border border-line bg-white p-6 print:rounded-none print:border-0 print:p-0">
-        <header className="border-b-2 border-sky-600 pb-3">
-          <h1 className="text-xl font-extrabold text-sky-800">إيصال استلام مبلغ</h1>
-          <p className="mt-1 text-sm font-semibold text-ink">
-            {teacher?.name ?? "—"}
-            {teacher?.subject ? ` · ${teacher.subject}` : ""}
-          </p>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            إيصال رقم <span dir="ltr" className="font-latin">{receiptNo}</span>
-          </p>
+      <article className="overflow-hidden rounded-panel border border-line bg-surface shadow-card print:rounded-none print:border-0 print:bg-white print:shadow-none">
+        <header className="sidebar-navy flex flex-wrap items-center justify-between gap-3 px-6 py-5 text-white print:bg-white print:px-0 print:text-ink">
+          <div>
+            <h1 className="flex items-center gap-2 text-xl font-extrabold">
+              <ReceiptText size={20} aria-hidden="true" />
+              إيصال استلام مبلغ
+            </h1>
+            <p className="mt-1 text-sm font-semibold text-white/80 print:text-ink-soft">
+              {teacher?.name ?? "—"}
+              {teacher?.subject ? ` · ${teacher.subject}` : ""}
+            </p>
+            <p className="mt-0.5 text-xs text-white/55 print:text-ink-muted">
+              إيصال رقم <span dir="ltr" className="font-latin">{receiptNo}</span> · نظملي
+            </p>
+          </div>
+          <span className="no-print">
+            <StatusPill tone={payment.status === "paid" ? "success" : "amber"}>
+              {payment.status === "paid" ? "مدفوع بالكامل" : payment.status === "partial" ? "مدفوع جزئيًا" : payment.status}
+            </StatusPill>
+          </span>
         </header>
 
-        <dl className="mt-5 space-y-3 text-sm">
+        <dl className="space-y-3 px-6 py-5 text-sm print:px-0">
           <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
             <dt className="font-semibold text-ink-soft">الطالب</dt>
             <dd className="font-bold text-ink">{student?.name ?? "—"}</dd>
@@ -100,7 +111,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           </div>
         </dl>
 
-        <p className="mt-6 text-xs leading-6 text-ink-muted">
+        <p className="px-6 pb-6 text-xs leading-6 text-ink-muted print:px-0">
           المبلغ ده اتسلّم للمدرس خارج الموقع (تحويل أو كاش)، والإيصال ده بيثبت استلامه بعد
           مراجعة إثبات التحويل. الموقع مش بيخصم أي مبلغ ومش بوابة دفع.
         </p>

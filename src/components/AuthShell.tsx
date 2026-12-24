@@ -4,10 +4,12 @@ import { Check } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
 import BrandLockup from "@/components/BrandLockup";
 import AccessibilitySettings from "@/components/AccessibilitySettings";
+import { AuthSteps, ExplorerMark } from "@/components/ExplorerPath";
 
 /**
- * هيكل واحد لكل شاشات الدخول والتسجيل: نموذج على اليمين، ولوحة علامة على الشمال.
- * اللوحة بتختفي على الموبايل، والشعار بيتحوّل لسطر واحد فوق النموذج.
+ * هيكل واحد خفيف مضيء لكل شاشات الدخول والتسجيل (الديمو المعتمد):
+ * نموذج في بطاقة بيضاء، ولوحة مسار تعلم بالمستكشف ومسار تقدم مرقم.
+ * اللوحة بتختفي على الموبايل، ويبقى الشعار ومسار التقدم فوق النموذج.
  */
 const COPY = {
   teacher: {
@@ -16,8 +18,10 @@ const COPY = {
     lines: [
       "ورق الطلبة يتصحح سؤالًا بسؤال، وأنت تعتمد الدرجة.",
       "الحضور بالكود، واشتراك الشهر في نفس الشاشة.",
-      "تقارير جاهزة للطباعة لكل طالب، في آخر الشهر.",
+      "نتائج أولياء الأمور من رقم الواتساب بتاعك أنت.",
     ],
+    steps: ["الحساب", "تأكيد البريد", "ابدأ شغلك"],
+    nodes: ["مجموعاتي", "الحضور", "التصحيح", "التقارير"],
   },
   student: {
     eyebrow: "للطالب",
@@ -27,6 +31,8 @@ const COPY = {
       "كل سؤال تغلط فيه يرجع لك في وقته.",
       "كويز على أي درس، والنتيجة والشرح على طول.",
     ],
+    steps: ["الحساب", "تأكيد البريد", "صفك وشعبتك"],
+    nodes: ["موادي", "بنك الأسئلة", "أخطائي", "جولة امتحان"],
   },
 } as const;
 
@@ -37,6 +43,7 @@ export default function AuthShell({
   children,
   footer,
   headerSlot,
+  step = 0,
 }: {
   audience: keyof typeof COPY;
   title: string;
@@ -44,52 +51,46 @@ export default function AuthShell({
   children: ReactNode;
   footer?: ReactNode;
   headerSlot?: ReactNode;
+  /** الخطوة الحالية في مسار التقدم المرقم (٠ = الحساب). */
+  step?: number;
 }) {
   const copy = COPY[audience];
 
   return (
-    <main className="mx-auto w-full max-w-page px-4 py-8 sm:px-6 sm:py-12">
-      <div className="grid items-stretch gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-12">
-        {/* لوحة العلامة: تظهر من lg وطالع، وفي الموبايل يبقى الشعار فوق النموذج */}
-        <aside className="auth-panel hidden rounded-panel p-8 lg:flex lg:flex-col lg:justify-between">
-          <div className="">
-            <Link href="/" className="inline-flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-white/10 text-white ring-1 ring-inset ring-white/15">
-                <BrandMark className="h-[22px] w-[22px]" />
-              </span>
-              <span className="flex flex-col leading-none text-white">
-                <span className="text-base font-extrabold tracking-tight">نظملي</span>
-                <span
-                  dir="ltr"
-                  lang="en"
-                  className="mt-1 font-latin text-[10px] font-semibold uppercase tracking-[0.22em] text-white/55"
-                >
-                  NAZEMLY OS
-                </span>
-              </span>
-            </Link>
-          </div>
+    <main className="entry-hero">
+      <div className="shell grid items-stretch gap-8 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-12">
+        {/* لوحة مسار التعلم المضيئة بالمستكشف: من lg وطالع */}
+        <aside className="auth-panel-light hidden lg:flex lg:flex-col lg:justify-between">
+          <Link href="/" className="inline-flex min-h-11 items-center gap-2.5" aria-label="نظملي — الصفحة الرئيسية">
+            <span className="brand-chip-lg">
+              <BrandMark className="h-[22px] w-[22px]" />
+            </span>
+            <BrandLockup />
+          </Link>
 
-          <div className="">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-300">{copy.eyebrow}</p>
-            <p className="mt-4 max-w-sm text-2xl font-extrabold leading-snug text-white">
+          <div className="mt-8">
+            <p className="eyebrow">{copy.eyebrow}</p>
+            <p className="mt-3 max-w-sm text-2xl font-extrabold leading-snug text-ink">
               {copy.headline}
             </p>
-            <ul className="mt-6 space-y-3">
+            <ul className="mt-5 space-y-2.5">
               {copy.lines.map((line) => (
-                <li key={line} className="flex items-start gap-2.5 text-sm leading-7 text-white/70">
-                  <Check size={16} aria-hidden="true" className="mt-1.5 shrink-0 text-sky-300" />
+                <li key={line} className="flex items-start gap-2.5 text-sm leading-7 text-ink-soft">
+                  <Check size={16} aria-hidden="true" className="text-accent mt-1.5 shrink-0" />
                   <span>{line}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* مسار منقط بنفس لغة الديمو المعتمد بدل رسم الفصل القديم */}
-          <div className="relative mt-8 h-36" aria-hidden="true">
+          {/* مسار منقط متعرج بعقد مرقمة والمستكشف واقف على عقدته */}
+          <div className="relative mt-8 h-44" aria-hidden="true">
             <svg viewBox="0 0 100 60" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-              <path d="M88 50 C 72 42, 60 44, 66 32 C 72 20, 88 20, 82 10 C 76 2, 56 4, 46 8" fill="none" stroke="rgba(255,255,255,.45)" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="0.1 4.5" vectorEffect="non-scaling-stroke" />
+              <path d="M88 50 C 72 42, 60 44, 66 32 C 72 20, 88 20, 82 10 C 76 2, 56 4, 46 8" fill="none" stroke="var(--primary)" strokeOpacity="0.45" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="0.1 5" vectorEffect="non-scaling-stroke" />
             </svg>
+            <span className="absolute -translate-x-1/2 -translate-y-full" style={{ left: "66%", top: "54%" }}>
+              <ExplorerMark className="anim-float h-24 w-24" />
+            </span>
             {[
               { x: 88, y: 83, lit: true },
               { x: 66, y: 53, lit: true },
@@ -97,26 +98,25 @@ export default function AuthShell({
               { x: 46, y: 13, lit: false },
             ].map((node, index) => (
               <span
-                key={index}
-                className={
-                  node.lit
-                    ? "absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-teal-500 text-xs font-extrabold text-white ring-4 ring-teal-400/25"
-                    : "absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-white/40 text-xs font-extrabold text-white/70"
-                }
+                key={copy.nodes[index]}
+                className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
                 style={{ left: `${node.x}%`, top: `${node.y}%` }}
               >
-                {index + 1}
+                <span className={node.lit ? "path-node path-node-done !size-9 text-xs" : "path-node !size-9 text-xs"}>
+                  {index + 1}
+                </span>
+                <span className="path-node-label">{copy.nodes[index]}</span>
               </span>
             ))}
           </div>
 
-          <p className="mt-6 text-xs font-semibold text-white/50">نظّم واطمن</p>
+          <p className="mt-6 text-xs font-semibold text-ink-muted">نظّم واطمن</p>
         </aside>
 
         <div className="min-w-0">
-          <div className="mb-6 flex items-center justify-between gap-3 lg:hidden">
-            <Link href="/" className="flex min-h-11 items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-sky-600 text-white">
+          <div className="mb-5 flex items-center justify-between gap-3 lg:hidden">
+            <Link href="/" className="flex min-h-11 items-center gap-2.5" aria-label="نظملي — الصفحة الرئيسية">
+              <span className="brand-chip">
                 <BrandMark className="h-[20px] w-[20px]" />
               </span>
               <BrandLockup />
@@ -132,7 +132,8 @@ export default function AuthShell({
               <AccessibilitySettings className="w-11 justify-center px-0" />
               {headerSlot}
             </div>
-            <h1 className="title mt-1 lg:mt-0">{title}</h1>
+            <AuthSteps steps={[...copy.steps]} current={step} className="mb-6" />
+            <h1 className="title">{title}</h1>
             {subtitle ? <p className="mt-2 text-sm leading-7 text-ink-muted">{subtitle}</p> : null}
             {children}
           </div>

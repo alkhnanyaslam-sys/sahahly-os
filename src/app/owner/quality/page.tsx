@@ -332,7 +332,7 @@ export default async function OwnerQualityPage() {
               <li key={reason} className="flex items-center justify-between gap-3 py-2">
                 <Link
                   href={`/owner/questions?answer_status=held&hold_reason=${encodeURIComponent(reason)}`}
-                  className="font-semibold text-ink hover:text-sky-700"
+                  className="font-semibold text-ink hover:text-brand-deep dark:hover:text-blue-300"
                 >
                   {reason}
                 </Link>

@@ -66,7 +66,7 @@ export default async function ContestLandingPage() {
     <div className="space-y-6">
       <section className="border-b border-line pb-8">
         <div>
-          <span className="badge-sky">
+          <span className="badge border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
             {contest.status === "active" ? "المسابقة شغالة" : "المسابقة قربت تقفل"}
           </span>
           <h1 className="display mt-4 text-ink">{contest.title}</h1>
@@ -121,7 +121,7 @@ export default async function ContestLandingPage() {
         <ol className="mt-4 grid gap-4 sm:grid-cols-2">
           {STEPS.map((step, index) => (
             <li key={step.title} className="flex gap-3">
-              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sm font-extrabold text-sky-700">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900 text-sm font-extrabold text-brand-deep dark:text-blue-300">
                 {index + 1}
               </span>
               <div>
@@ -162,7 +162,7 @@ export default async function ContestLandingPage() {
                   </span>
                   <span className="font-bold">{row.display_name}</span>
                   {row.center_name ? <span className="text-xs text-ink-muted">{row.center_name}</span> : null}
-                  <span className="ms-auto font-extrabold text-sky-700">{row.points}</span>
+                  <span className="ms-auto font-extrabold text-brand-deep dark:text-blue-300">{row.points}</span>
                 </li>
               ))}
             </ol>

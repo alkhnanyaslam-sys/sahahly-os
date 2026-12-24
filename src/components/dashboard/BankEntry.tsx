@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, PlusCircle } from "lucide-react";
+import { SectionCard } from "@/components/dashboard/TeacherUI";
 
 interface Saved {
   inserted?: number;
@@ -80,7 +81,7 @@ export default function BankEntry({
   const ready = question.trim().length >= 10 && answer.trim().length > 0 && level.trim().length >= 2;
 
   return (
-    <div className="space-y-4">
+    <SectionCard title="ضيف سؤال للبنك" subtitle="سؤال بإجابته ومصدرها — الوسم على الورقة بيتبني على اختيارك" icon={PlusCircle} tone="violet" bodyClassName="space-y-4 p-4 sm:p-5">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="block text-sm">
           <span className="label">المادة</span>
@@ -131,8 +132,8 @@ export default function BankEntry({
 
       <fieldset className="space-y-2 text-sm">
         <legend className="label">الإجابة دي إيه؟</legend>
-        <label className="flex min-h-11 items-start gap-2 py-1">
-          <input type="radio" className="mt-1 size-4 accent-sky-600" checked={status === "official"} onChange={() => setStatus("official")} />
+        <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-card border border-line bg-surface-raised px-3.5 py-3">
+          <input type="radio" className="mt-1 size-4 accent-[var(--primary)]" checked={status === "official"} onChange={() => setStatus("official")} />
           <span>
             إجابة رسمية من الوزارة
             <span className="block text-xs text-ink-muted">
@@ -140,8 +141,8 @@ export default function BankEntry({
             </span>
           </span>
         </label>
-        <label className="flex min-h-11 items-start gap-2 py-1">
-          <input type="radio" className="mt-1 size-4 accent-sky-600" checked={status === "derived"} onChange={() => setStatus("derived")} />
+        <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-card border border-line bg-surface-raised px-3.5 py-3">
+          <input type="radio" className="mt-1 size-4 accent-[var(--primary)]" checked={status === "derived"} onChange={() => setStatus("derived")} />
           <span>
             إجابة مستخرجة أو محسوبة
             <span className="block text-xs text-ink-muted">
@@ -181,6 +182,6 @@ export default function BankEntry({
           {(saved.duplicates ?? 0) > 0 ? " (وفيه نسخة مكررة اتشالت)" : ""}.
         </p>
       )}
-    </div>
+    </SectionCard>
   );
 }

@@ -138,7 +138,7 @@ export default async function OwnerStudentDetailPage({
         <ArrowRight className="h-4 w-4" aria-hidden /> رجوع للطلاب
       </Link>
       <PageHead title={profile.full_name} description={`طالب منصة · سجّل ${formatDateAr(profile.created_at)}`}>
-        <Tone tone={plan === "free" ? "quiet" : "sky"}>{STUDENT_PLAN_LABELS[plan]}</Tone>
+        <Tone tone={plan === "free" ? "quiet" : "brand"}>{STUDENT_PLAN_LABELS[plan]}</Tone>
       </PageHead>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -133,7 +133,7 @@ export default function ExamDateForm({
             })}
           </select>
         </fieldset>
-        <button type="button" onClick={() => void save()} disabled={saving} className="btn-student px-5 py-2.5">
+        <button type="button" onClick={() => void save()} disabled={saving} className="btn-primary px-5 py-2.5">
           {saving ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <CalendarPlus size={16} aria-hidden="true" />}
           احفظ الموعد
         </button>
@@ -150,14 +150,14 @@ export default function ExamDateForm({
           {exams.map((row) => (
             <li
               key={`${subjectLabel(row.subject)}-${row.exam_on}`}
-              className="badge-sky min-h-11 gap-1 pe-1 ps-3 tabular-nums"
+              className="badge bg-[var(--primary-soft)] text-[var(--primary-hover)] min-h-11 gap-1 pe-1 ps-3 tabular-nums"
             >
               {subjectLabel(row.subject)} · {row.exam_on}
               <button
                 type="button"
                 onClick={() => void remove(row)}
                 aria-label={`حذف موعد ${subjectLabel(row.subject)}`}
-                className="flex size-11 items-center justify-center rounded-full text-sky-700 hover:text-danger-700"
+                className="flex size-11 items-center justify-center rounded-full text-[var(--primary-hover)] hover:text-danger-700"
               >
                 <Trash2 size={15} aria-hidden="true" />
               </button>

@@ -3,6 +3,7 @@ import { getStudentContext } from "@/lib/student-auth";
 import { createClient } from "@/lib/supabase/server";
 import SessionWatermark from "@/components/student/SessionWatermark";
 import StudentChrome from "@/components/student/StudentChrome";
+import StudentBell from "@/components/student/StudentBell";
 
 /**
  * تخطيط قسم الطالب: علامة مائية خفيفة بكود الجلسة فوق المحتوى التعليمي،
@@ -40,6 +41,7 @@ export default async function StudentLayout({ children }: { children: ReactNode 
         fullName={student.fullName}
         email={student.email}
         googlePending={googlePending}
+        bell={<StudentBell userId={student.userId} />}
       >
         {children}
       </StudentChrome>

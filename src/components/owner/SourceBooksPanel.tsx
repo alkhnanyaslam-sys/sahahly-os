@@ -79,7 +79,7 @@ function SourceBookRow({ book }: { book: SourceBookPanelRow }) {
       <td className="max-w-56">
         <Link
           href={`/owner/questions?source_book=${encodeURIComponent(book.name)}`}
-          className="font-bold text-ink hover:text-sky-700"
+          className="font-bold text-ink hover:text-brand-deep dark:hover:text-blue-300"
         >
           {book.name}
         </Link>

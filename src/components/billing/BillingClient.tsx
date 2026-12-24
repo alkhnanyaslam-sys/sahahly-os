@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MessageCircle } from "lucide-react";
+import { Check, CreditCard, Landmark, MessageCircle, ReceiptText, TicketPercent } from "lucide-react";
+import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import {
   INVOICE_STATUS_LABELS,
   METHOD_LABELS,
@@ -128,24 +129,27 @@ export default function BillingClient(props: Props) {
 
   return (
     <div className="space-y-5">
-      <section className="card space-y-2 p-5">
-        <h2 className="text-lg font-extrabold text-ink">اشتراكك الحالي</h2>
-        <p className="text-sm text-ink-soft">
-          الباقة الحالية: <strong className="text-ink">{props.currentPlanLabel}</strong>
-          {subStatus !== "none" ? (
-            <>
-              {" "}· حالة الاشتراك:{" "}
-              <strong className="text-ink">{SUBSCRIPTION_STATUS_LABELS[subStatus]}</strong>
-            </>
-          ) : null}
+      <section className="sidebar-navy overflow-hidden rounded-panel text-white" aria-label="اشتراكك الحالي">
+        <div className="space-y-3 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-lg font-extrabold">
+              <CreditCard size={20} aria-hidden="true" />
+              اشتراكك الحالي
+            </h2>
+            {subStatus !== "none" ? (
+              <StatusPill tone={subStatus === "active" ? "success" : "amber"}>
+                {SUBSCRIPTION_STATUS_LABELS[subStatus]}
+              </StatusPill>
+            ) : null}
+          </div>
+          <p className="text-2xl font-extrabold tracking-tight">{props.currentPlanLabel}</p>
           {props.subscription?.ends_at ? (
-            <>
-              {" "}· ينتهي في {formatDateAr(props.subscription.ends_at)}
-              {remaining !== null && remaining > 0 ? ` (باقي ${remaining} يوم)` : null}
-            </>
+            <p className="text-sm text-white/70">
+              ينتهي في {formatDateAr(props.subscription.ends_at)}
+              {remaining !== null && remaining > 0 ? ` — باقي ${remaining} يوم` : null}
+            </p>
           ) : null}
-        </p>
-        <p className="text-sm leading-7 text-ink-muted">
+        <p className="text-sm leading-7 text-white/70">
           التفعيل كله عن طريق واتساب المنصة: اختار الباقة، الطلب هيتسجل عندنا برقم، وهيفتح واتساب
           برسالة جاهزة فيها بيانات حسابك والباقة ورقم الطلب. بعد الاتفاق والدفع بره الموقع، الإدارة
           بتعتمد الطلب وبتتفعّل باقتك على طول. مفيش دفع على الموقع ومفيش بيانات كارت.
@@ -163,11 +167,12 @@ export default function BillingClient(props: Props) {
             لو ما فتحش لوحده.
           </p>
         ) : null}
+        </div>
       </section>
 
       {props.audience === "student" ? (
-        <section className="card space-y-2 p-5">
-          <label htmlFor="promo-code" className="text-sm font-extrabold text-ink">
+        <SectionCard title="كود خصم المدرس" subtitle="اختياري — لو جاي من مدرسك" icon={TicketPercent} tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
+          <label htmlFor="promo-code" className="sr-only">
             كود خصم المدرس (اختياري)
           </label>
           <input
@@ -182,21 +187,27 @@ export default function BillingClient(props: Props) {
           <p className="text-sm text-ink-muted">
             لو جاي من مدرسك، اكتب الكود هنا قبل ما تطلب التفعيل عشان الخصم يتحسب على طلبك.
           </p>
-        </section>
+        </SectionCard>
       ) : null}
 
-      <section className="grid gap-4 md:grid-cols-3">
+      <section aria-label="الباقات والأسعار" className="grid items-stretch gap-3 md:grid-cols-3">
         {props.plans.map((plan) => (
-          <article key={`${plan.code}-${plan.duration_days}`} className="card flex flex-col space-y-3 p-5">
+          <article key={`${plan.code}-${plan.duration_days}`} className={`card card-hover flex flex-col space-y-3 p-5 ${plan.name === props.currentPlanLabel ? "border-[var(--primary)] ring-2 ring-[var(--primary-soft)]" : ""}`}>
             <div>
-              <h3 className="font-extrabold text-ink">{plan.name}</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-base font-extrabold text-ink">{plan.name}</h3>
+                {plan.name === props.currentPlanLabel ? <StatusPill tone="blue">باقتك الحالية</StatusPill> : null}
+              </div>
               {plan.description ? <p className="mt-1 text-sm text-ink-muted">{plan.description}</p> : null}
             </div>
-            <p className="text-xl font-extrabold text-ink">{planPriceLabel(plan)}</p>
+            <p className="text-[1.625rem] font-extrabold leading-none tracking-tight tabular-nums text-ink">{planPriceLabel(plan)}</p>
             {plan.features.length ? (
-              <ul className="list-inside list-disc space-y-1 text-sm text-ink-muted">
+              <ul className="space-y-1.5 text-sm text-ink-soft">
                 {plan.features.map((feature) => (
-                  <li key={feature}>{feature}</li>
+                  <li key={feature} className="flex items-start gap-2">
+                    <Check size={16} aria-hidden="true" className="mt-1 shrink-0 text-[var(--secondary)]" />
+                    <span className="leading-6">{feature}</span>
+                  </li>
                 ))}
               </ul>
             ) : null}
@@ -206,7 +217,7 @@ export default function BillingClient(props: Props) {
                   type="button"
                   disabled={busyPlan === plan.id}
                   onClick={() => requestActivation(plan)}
-                  className="btn w-full bg-whatsapp px-4 font-bold text-white hover:bg-whatsapp-hover disabled:opacity-60"
+                  className="btn-teal w-full px-4 disabled:opacity-60"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden />
                   {busyPlan === plan.id ? "بيتسجل الطلب…" : "اطلب التفعيل على واتساب"}
@@ -230,25 +241,23 @@ export default function BillingClient(props: Props) {
       </section>
 
       {showDetails ? (
-        <section className="card space-y-2 p-5">
-          <h2 className="text-lg font-extrabold text-ink">بيانات التحويل اليدوي</h2>
-          <p className="text-sm text-ink-muted">
+        <SectionCard title="بيانات التحويل اليدوي" icon={Landmark} tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
+          <p className="text-sm leading-7 text-ink-muted">
             لو اتفقت معانا على واتساب تحوّل بنفسك، دي بيانات الاستلام. ابعت إثبات التحويل على واتساب
             أو ارفعه على طلبك تحت، والإدارة هتأكد وتفعّل.
           </p>
           <dl className="space-y-1 text-sm">
             {PAYMENT_DETAIL_FIELDS.filter((field) => props.paymentDetails[field.key]?.trim()).map((field) => (
-              <div key={field.key} className="flex flex-wrap gap-x-2">
+              <div key={field.key} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-surface-raised px-3.5 py-2.5">
                 <dt className="font-bold text-ink">{field.label}:</dt>
                 <dd className="text-ink-soft" dir="auto">{props.paymentDetails[field.key]}</dd>
               </div>
             ))}
           </dl>
-        </section>
+        </SectionCard>
       ) : null}
 
-      <section className="card space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-ink">طلبات التفعيل والفواتير</h2>
+      <SectionCard title="طلبات التفعيل والفواتير" subtitle="كل طلب برقمه وحالته وإثباته" icon={ReceiptText} tone="blue" bodyClassName="p-4 sm:p-5">
         {props.invoices.length ? (
           <ul className="divide-y divide-line">
             {props.invoices.map((invoice) => (
@@ -257,7 +266,7 @@ export default function BillingClient(props: Props) {
                   <span className="font-bold text-ink">
                     {invoice.plan_name} · <span className="tabular-nums">{invoice.invoice_number}</span>
                   </span>
-                  <span className="badge badge-quiet">{INVOICE_STATUS_LABELS[invoice.status]}</span>
+                  <StatusPill tone={invoice.status === "paid" ? "success" : invoice.status === "pending" ? "amber" : invoice.status === "rejected" || invoice.status === "cancelled" ? "danger" : "quiet"}>{INVOICE_STATUS_LABELS[invoice.status]}</StatusPill>
                 </div>
                 <p className="text-ink-muted">
                   {invoice.amount > 0 ? formatEGP(invoice.amount) : "منح من الإدارة"} ·{" "}
@@ -298,9 +307,9 @@ export default function BillingClient(props: Props) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-muted">لسه مفيش طلبات تفعيل على حسابك.</p>
+          <EmptyState icon={ReceiptText} tone="blue" title="لسه مفيش طلبات تفعيل على حسابك" body="أول ما تطلب تفعيل باقة، الطلب والفاتورة يظهروا هنا برقمهم وحالتهم." />
         )}
-      </section>
+      </SectionCard>
     </div>
   );
 }

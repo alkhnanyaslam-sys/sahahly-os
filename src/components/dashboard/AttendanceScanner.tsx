@@ -6,9 +6,12 @@ import {
   Camera,
   CameraOff,
   CheckCircle2,
+  CalendarCheck2,
   Loader2,
+  QrCode,
   Wallet,
 } from "lucide-react";
+import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { cn, currentMonthKey, formatNumber } from "@/lib/utils";
 
 export interface AttendanceGroupOption {
@@ -291,8 +294,8 @@ export default function AttendanceScanner({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <section className="card p-5" aria-label="مسح كود الطالب">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <SectionCard title="مسح كود الطالب" subtitle="كاميرا الهاتف أو قارئ باركود أو كود يدوي" icon={QrCode} tone="teal" ariaLabel="مسح كود الطالب" bodyClassName="p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="session-group" className="label">
@@ -317,7 +320,7 @@ export default function AttendanceScanner({
               type="checkbox"
               checked={isMakeup}
               onChange={(e) => setIsMakeup(e.target.checked)}
-              className="h-4 w-4 accent-sky-600"
+              className="h-4 w-4 accent-[var(--primary)]"
             />
             حصة تعويضية
           </label>
@@ -381,7 +384,7 @@ export default function AttendanceScanner({
             </p>
           ) : null}
         </div>
-      </section>
+      </SectionCard>
 
       <section className="space-y-4" aria-label="نتيجة المسح">
         <div
@@ -390,23 +393,21 @@ export default function AttendanceScanner({
           aria-live="polite"
           className={cn(
             "card p-5",
-            outcome?.kind === "paid" && "border-success-600 bg-success-50",
-            outcome?.kind === "unpaid" && "border-danger-600 bg-danger-50",
-            outcome?.kind === "error" && "border-warning-600 bg-warning-50"
+            outcome?.kind === "paid" && "border-[var(--success)] bg-[var(--success-soft)]",
+            outcome?.kind === "unpaid" && "border-[var(--error)] bg-[var(--error-soft)]",
+            outcome?.kind === "error" && "border-[var(--warning)] bg-[var(--warning-soft)]"
           )}
         >
           {!outcome ? (
-            <div className="empty-state border-0 bg-transparent py-8">
-              <p className="text-sm font-semibold">ستظهر نتيجة آخر مسح هنا.</p>
-            </div>
+            <EmptyState icon={QrCode} tone="teal" title="ستظهر نتيجة آخر مسح هنا" body="امسح كود طالب وهيبان اسمه وحالة اشتراكه على طول." className="py-6" />
           ) : (
             <div className="flex items-start gap-3">
               <span
                 className={cn(
                   "flex h-12 w-12 shrink-0 items-center justify-center rounded-full",
-                  outcome.kind === "paid" && "bg-success-600 text-white",
-                  outcome.kind === "unpaid" && "bg-danger-600 text-white",
-                  outcome.kind === "error" && "bg-warning-600 text-white"
+                  outcome.kind === "paid" && "bg-[var(--secondary)] text-white",
+                  outcome.kind === "unpaid" && "bg-[var(--error)] text-white",
+                  outcome.kind === "error" && "bg-[var(--warning)] text-white"
                 )}
               >
                 {outcome.kind === "paid" ? (
@@ -422,9 +423,9 @@ export default function AttendanceScanner({
                 <p
                   className={cn(
                     "text-base font-semibold",
-                    outcome.kind === "paid" && "text-success-700",
-                    outcome.kind === "unpaid" && "text-danger-700",
-                    outcome.kind === "error" && "text-warning-700"
+                    outcome.kind === "paid" && "text-[var(--success)]",
+                    outcome.kind === "unpaid" && "text-[var(--error)]",
+                    outcome.kind === "error" && "text-[var(--warning)]"
                   )}
                 >
                   {outcome.message}
@@ -452,33 +453,33 @@ export default function AttendanceScanner({
           )}
         </div>
 
-        <div className="card">
-          <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <h2 className="text-base font-bold text-ink">آخر من سُجّل حضورهم</h2>
-            <span className="badge-sky">اليوم: {formatNumber(todayCount)}</span>
-          </div>
+        <SectionCard
+          title="آخر من سُجّل حضورهم"
+          icon={CalendarCheck2}
+          tone="blue"
+          action={<StatusPill tone="blue" dot={false}>اليوم: {formatNumber(todayCount)}</StatusPill>}
+        >
           {recent.length > 0 ? (
             <ul className="divide-y divide-line">
               {recent.map((item) => (
-                <li key={item.key} className="flex items-center justify-between gap-3 px-5 py-2.5">
-                  <span className="min-w-0 truncate text-sm font-semibold text-ink">
-                    {item.name}
+                <li key={item.key} className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
+                  <span className="flex min-w-0 items-center gap-2.5 text-sm font-extrabold text-ink">
+                    <AvatarInitials name={item.name} tone="teal" className="size-8" />
+                    <span className="truncate">{item.name}</span>
                   </span>
                   <span className="flex items-center gap-2">
-                    <span className={item.paid ? "badge-success" : "badge-danger"}>
+                    <StatusPill tone={item.paid ? "success" : "danger"}>
                       {item.paid ? "مدفوع" : "غير مدفوع"}
-                    </span>
+                    </StatusPill>
                     <span className="text-xs text-ink-muted">{item.time}</span>
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="empty-state m-4 py-10">
-              <p className="text-sm font-semibold">لسه ما اتسجّلش حضور في الجلسة دي.</p>
-            </div>
+            <EmptyState icon={CalendarCheck2} tone="blue" title="لسه ما اتسجّلش حضور في الجلسة دي" />
           )}
-        </div>
+        </SectionCard>
       </section>
     </div>
   );

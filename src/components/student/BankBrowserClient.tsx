@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Loader2, PlayCircle } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Clock3, Gauge, LibraryBig, ListChecks, Loader2, Play, SlidersHorizontal } from "lucide-react";
+import { ToneTile, type Tone } from "@/components/student/StudentUI";
 import { toArabicDigits } from "@/lib/utils";
 
 interface Chapter {
@@ -11,6 +12,8 @@ interface Chapter {
 }
 
 type Step = "subjects" | "chapters" | "settings";
+
+const SUBJECT_TONES: readonly Tone[] = ["blue", "teal", "violet"];
 
 /**
  * بنك الأسئلة كمسار اختبار، مش قائمة أسئلة مفتوحة:
@@ -149,41 +152,41 @@ export default function BankBrowserClient({
     { key: "subjects", label: "المادة" },
     { key: "chapters", label: "الفصول" },
     { key: "settings", label: "الإعدادات" },
+    { key: "settings", label: "ابدأ الاختبار" },
   ];
-  const stepIndex = steps.findIndex((s) => s.key === step);
+  const stepIndex = step === "subjects" ? 0 : step === "chapters" ? 1 : 2;
 
   return (
     <div className="content-print-guard space-y-4">
-      <div>
-        <ol className="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="خطوات إعداد الاختبار">
-          {steps.map((item, i) => (
-            <li
-              key={item.key}
-              aria-current={step === item.key ? "step" : undefined}
-              className={`flex min-h-11 items-center gap-1.5 text-sm ${
-                i === stepIndex
-                  ? "font-extrabold text-ink"
-                  : i < stepIndex
-                    ? "font-semibold text-ink-soft"
-                    : "font-medium text-ink-muted"
-              }`}
-            >
-              {i < stepIndex ? <Check size={14} aria-hidden="true" /> : null}
-              {item.label}
+      <ol className="card flex items-center gap-1 px-3 py-3 sm:gap-2 sm:px-4" aria-label="خطوات إعداد الاختبار">
+        {steps.map((item, i) => {
+          const done = i < stepIndex;
+          const current = i === stepIndex;
+          return (
+            <li key={item.label} className="flex min-w-0 flex-1 items-center gap-1 sm:gap-2" aria-current={current ? "step" : undefined}>
+              <span
+                aria-hidden="true"
+                className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-extrabold sm:size-10"
+                style={
+                  done
+                    ? { backgroundColor: "#0d9488", borderColor: "#0f766e", color: "#fff" }
+                    : current
+                      ? { backgroundColor: "var(--primary)", borderColor: "var(--primary-hover)", color: "#fff", boxShadow: "0 3px 0 #1e40af" }
+                      : { backgroundColor: "rgb(var(--surface))", borderColor: "rgb(var(--line-strong))", color: "rgb(var(--ink-muted))" }
+                }
+              >
+                {done ? <Check size={16} strokeWidth={3} /> : toArabicDigits(i + 1)}
+              </span>
+              <span className={`truncate text-xs sm:text-sm ${current ? "font-extrabold text-ink" : done ? "font-bold text-ink-soft" : "font-semibold text-ink-muted"}`}>
+                {item.label}
+              </span>
+              {i < steps.length - 1 ? (
+                <span aria-hidden="true" className="mx-0.5 hidden h-0 flex-1 border-t-[3px] border-dotted border-line-strong min-[420px]:block" />
+              ) : null}
             </li>
-          ))}
-        </ol>
-        <div
-          className="progress-track"
-          role="progressbar"
-          aria-valuenow={stepIndex + 1}
-          aria-valuemin={1}
-          aria-valuemax={steps.length}
-          aria-label="خطوة إعداد الاختبار"
-        >
-          <div className="progress-fill" style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }} />
-        </div>
-      </div>
+          );
+        })}
+      </ol>
 
       {error ? (
         <p role="alert" className="alert-warning">
@@ -200,20 +203,26 @@ export default function BankBrowserClient({
               <p className="text-sm leading-7">جرّب بعد شوية أو كلّم مدرسك.</p>
             </div>
           ) : (
-            <ul className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3">
-              {subjects.map((item) => (
+            <ul className="mt-3 grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 lg:grid-cols-3">
+              {subjects.map((item, index) => (
                 <li key={item.subject}>
                   <button
                     type="button"
                     onClick={() => void chooseSubject(item.subject)}
                     aria-pressed={subject === item.subject}
                     data-state={subject === item.subject ? "selected" : undefined}
-                    className="option h-full flex-col items-start gap-1 p-4"
+                    className="option h-full items-center gap-3 p-4"
                   >
-                    <span className="text-base font-extrabold text-ink">{item.subject}</span>
-                    <span className="text-caption text-ink-muted">
-                      {toArabicDigits(item.printable)} سؤال جاهز
+                    <ToneTile icon={BookOpen} tone={SUBJECT_TONES[index % SUBJECT_TONES.length]!} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-base font-extrabold text-ink">{item.subject}</span>
+                      <span className="block text-caption text-ink-muted">
+                        {item.printable > 0 ? `${toArabicDigits(item.printable)} سؤال جاهز` : "الأسئلة جاية قريبًا"}
+                      </span>
                     </span>
+                    {subject === item.subject ? (
+                      <span className="badge-teal shrink-0"><Check size={12} aria-hidden="true" /> مختارة</span>
+                    ) : null}
                   </button>
                 </li>
               ))}
@@ -272,9 +281,18 @@ export default function BankBrowserClient({
                           aria-pressed={active}
                           onClick={() => toggleChapter(chapter.topic)}
                           data-state={active ? "selected" : undefined}
-                          className="option h-full items-center justify-between"
+                          className="option h-full items-center gap-2.5"
                         >
-                          <span className="min-w-0 text-sm font-bold leading-6 text-ink">{chapter.topic}</span>
+                          <span
+                            aria-hidden="true"
+                            className="flex size-6 shrink-0 items-center justify-center rounded-md border-2"
+                            style={active
+                              ? { backgroundColor: "var(--primary)", borderColor: "var(--primary)", color: "#fff" }
+                              : { borderColor: "rgb(var(--line-strong))", color: "transparent" }}
+                          >
+                            <Check size={14} strokeWidth={3} />
+                          </span>
+                          <span className="min-w-0 flex-1 text-sm font-bold leading-6 text-ink">{chapter.topic}</span>
                           <span className="badge-quiet shrink-0">
                             {toArabicDigits(chapter.count)}
                           </span>
@@ -335,64 +353,101 @@ export default function BankBrowserClient({
               </button>
             </div>
           ) : (
-            <div className="card mt-4 grid gap-4 p-4 sm:grid-cols-3 sm:p-5">
-              <label className="text-sm font-bold text-ink">
-                عدد الأسئلة
-                <input
-                  type="number"
-                  min={3}
-                  max={Math.min(20, available)}
-                  value={count}
-                  onChange={(event) => setCount(Number(event.target.value) || 10)}
-                  className="input mt-1.5 font-semibold"
-                />
-                <span className="mt-1 block text-caption font-normal text-ink-muted">
-                  أقصى عدد: {toArabicDigits(Math.min(20, available))}
-                </span>
-              </label>
-              <label className="text-sm font-bold text-ink">
-                الوقت
-                <select
-                  value={minutes === null ? "none" : String(minutes)}
-                  onChange={(event) => setMinutes(event.target.value === "none" ? null : Number(event.target.value))}
-                  className="input mt-1.5 font-semibold"
+            <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="card p-4 sm:p-5">
+                <div className="flex items-center gap-2.5">
+                  <ToneTile icon={SlidersHorizontal} tone="blue" size="sm" />
+                  <h3 className="text-base font-extrabold text-ink">إعداداتك</h3>
+                </div>
+                <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                  <label className="text-sm font-bold text-ink">
+                    <span className="flex items-center gap-1.5"><ListChecks size={15} aria-hidden="true" /> عدد الأسئلة</span>
+                    <input
+                      type="number"
+                      min={3}
+                      max={Math.min(20, available)}
+                      value={count}
+                      onChange={(event) => setCount(Number(event.target.value) || 10)}
+                      className="input mt-1.5 font-semibold"
+                    />
+                    <span className="mt-1 block text-caption font-normal text-ink-muted">
+                      أقصى عدد: {toArabicDigits(Math.min(20, available))}
+                    </span>
+                  </label>
+                  <label className="text-sm font-bold text-ink">
+                    <span className="flex items-center gap-1.5"><Clock3 size={15} aria-hidden="true" /> الوقت</span>
+                    <select
+                      value={minutes === null ? "none" : String(minutes)}
+                      onChange={(event) => setMinutes(event.target.value === "none" ? null : Number(event.target.value))}
+                      className="input mt-1.5 font-semibold"
+                    >
+                      <option value="none">من غير وقت</option>
+                      <option value="5">٥ دقايق</option>
+                      <option value="10">١٠ دقايق</option>
+                      <option value="15">١٥ دقيقة</option>
+                      <option value="20">٢٠ دقيقة</option>
+                      <option value="30">٣٠ دقيقة</option>
+                    </select>
+                  </label>
+                  <label className="text-sm font-bold text-ink">
+                    <span className="flex items-center gap-1.5"><Gauge size={15} aria-hidden="true" /> المستوى</span>
+                    <select
+                      value={difficulty}
+                      onChange={(event) => setDifficulty(event.target.value as "easy" | "medium" | "hard")}
+                      className="input mt-1.5 font-semibold"
+                    >
+                      <option value="easy">سهل</option>
+                      <option value="medium">متوسط</option>
+                      <option value="hard">صعب</option>
+                    </select>
+                  </label>
+                </div>
+                <p className="mt-4 flex items-start gap-2 text-caption leading-6 text-ink-muted">
+                  <LibraryBig size={15} aria-hidden="true" className="mt-1 shrink-0" />
+                  الأسئلة ما بتظهرش ولا بتتحمّل قبل ما تدوس «ابدأ الاختبار»، وترتيبها بيختلف في كل محاولة.
+                </p>
+              </div>
+
+              <aside className="surface-navy rounded-panel p-5" aria-label="ملخص الاختبار والبدء">
+                <p className="text-caption font-bold text-white/60">اختبارك الجاي</p>
+                <h3 className="mt-1 text-xl font-extrabold text-white">{subject}</h3>
+                <dl className="mt-4 space-y-2.5 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-white/65">النطاق</dt>
+                    <dd className="font-bold text-white">{wholeSyllabus ? "المنهج بالكامل" : `${toArabicDigits(picked.size)} فصل`}</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-white/65">الأسئلة</dt>
+                    <dd className="font-bold text-white">{toArabicDigits(Math.max(3, Math.min(20, Math.min(count, available || count))))} سؤال</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-white/65">الوقت</dt>
+                    <dd className="font-bold text-white">{minutes === null ? "من غير وقت" : `${toArabicDigits(minutes)} دقيقة`}</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-white/65">المستوى</dt>
+                    <dd className="font-bold text-white">{difficulty === "easy" ? "سهل" : difficulty === "hard" ? "صعب" : "متوسط"}</dd>
+                  </div>
+                </dl>
+                <button
+                  type="button"
+                  onClick={() => void startExam()}
+                  disabled={starting || available < 3}
+                  className="btn-teal mt-5 min-h-14 w-full px-6 text-base font-extrabold"
                 >
-                  <option value="none">من غير وقت</option>
-                  <option value="5">٥ دقايق</option>
-                  <option value="10">١٠ دقايق</option>
-                  <option value="15">١٥ دقيقة</option>
-                  <option value="20">٢٠ دقيقة</option>
-                  <option value="30">٣٠ دقيقة</option>
-                </select>
-              </label>
-              <label className="text-sm font-bold text-ink">
-                المستوى
-                <select
-                  value={difficulty}
-                  onChange={(event) => setDifficulty(event.target.value as "easy" | "medium" | "hard")}
-                  className="input mt-1.5 font-semibold"
+                  {starting ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}
+                  {starting ? "بنجهّز الاختبار…" : "ابدأ الاختبار"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStep("chapters")}
+                  className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-control text-sm font-bold text-white/85 hover:bg-white/10 hover:text-white"
                 >
-                  <option value="easy">سهل</option>
-                  <option value="medium">متوسط</option>
-                  <option value="hard">صعب</option>
-                </select>
-              </label>
+                  <ArrowRight size={16} aria-hidden="true" /> رجوع للفصول
+                </button>
+              </aside>
             </div>
           )}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" onClick={() => setStep("chapters")} className="btn-secondary px-4">
-              <ArrowRight size={16} aria-hidden="true" /> رجوع للفصول
-            </button>
-            <button
-              type="button"
-              onClick={() => void startExam()}
-              disabled={starting || available < 3}
-              className="btn-primary px-6 text-base"
-            >
-              {starting ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <PlayCircle size={18} aria-hidden="true" />}
-              {starting ? "بنجهّز الاختبار…" : "ابدأ الاختبار"}
-            </button>
-          </div>
         </section>
       ) : null}
     </div>

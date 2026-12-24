@@ -24,7 +24,7 @@ export default function TelegramBanner() {
       <Send size={15} aria-hidden="true" className="shrink-0" />
       <span className="hidden whitespace-nowrap sm:inline">كل تحديثات المنصة على قناة التليجرام</span>
       <span className="whitespace-nowrap sm:hidden">قناة التليجرام</span>
-      <span className="shrink-0 whitespace-nowrap rounded-control bg-white/15 px-3 py-1.5 text-xs font-extrabold leading-none">
+      <span className="shrink-0 whitespace-nowrap rounded-control bg-brand px-3 py-1.5 text-xs font-extrabold leading-none">
         انضم
       </span>
     </a>

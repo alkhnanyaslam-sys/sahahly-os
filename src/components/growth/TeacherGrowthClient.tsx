@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, Download, MessageCircle } from "lucide-react";
+import { BadgePercent, Copy, Download, HandCoins, Link2, MessageCircle, TicketPercent } from "lucide-react";
+import { SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 
 interface Props {
   code: string;
@@ -47,67 +48,92 @@ export default function TeacherGrowthClient(props: Props) {
   ].join("\n");
 
   return (
-    <section className="card space-y-4 p-5">
-      <div>
-        <h2 className="text-lg font-extrabold text-ink">كودك ورابط طلابك</h2>
-        <p className="mt-1 text-sm leading-7 text-ink-soft">
-          الطالب اللي يسجل من رابطك ويطلب الاشتراك بكودك بياخد خصم {props.discountPercent}% على
-          أول اشتراك، وإنت بتاخد عمولة {props.commissionPercent}% من قيمة الدفع بعد اعتماد
-          الإدارة. العمولة بتظهر هنا وبتتصرف بالاتفاق على واتساب.
-        </p>
-      </div>
+    <SectionCard
+      title="كودك ورابط طلابك"
+      subtitle="الكود ده بتاعك إنت: تملكه وتشاركه مع طلابك، ومش بتدخله أبدًا في تسجيلك أو اشتراكك"
+      icon={TicketPercent}
+      tone="teal"
+      action={
+        <span className="flex flex-wrap gap-2">
+          <StatusPill tone="teal">
+            <BadgePercent size={14} aria-hidden="true" />
+            خصم الطالب {props.discountPercent}%
+          </StatusPill>
+          <StatusPill tone="violet">
+            <HandCoins size={14} aria-hidden="true" />
+            عمولتك {props.commissionPercent}%
+          </StatusPill>
+        </span>
+      }
+      bodyClassName="space-y-4 p-4 sm:p-5"
+    >
+      <p className="text-sm leading-7 text-ink-soft">
+        الطالب اللي يسجل من رابطك ويطلب الاشتراك بكودك بياخد خصم {props.discountPercent}% على
+        أول اشتراك، وإنت بتاخد عمولة {props.commissionPercent}% من قيمة الدفع بعد اعتماد
+        الإدارة. العمولة بتظهر هنا وبتتصرف بالاتفاق على واتساب.
+      </p>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <code dir="ltr" className="rounded-lg bg-surface-muted px-4 py-2 text-lg font-extrabold tracking-wide text-ink">
-          {props.code}
-        </code>
-        <button type="button" className="btn btn-secondary px-4" onClick={() => copy("code", props.code)}>
-          <Copy className="h-4 w-4" aria-hidden /> {copied === "code" ? "اتنسخ" : "انسخ الكود"}
+      <div className="sidebar-navy flex flex-wrap items-center gap-4 rounded-panel px-5 py-4 text-white">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold text-white/55">كود الخصم بتاع طلابك</p>
+          <code dir="ltr" className="mt-1 block truncate text-left font-latin text-3xl font-extrabold tracking-[0.14em] text-white">
+            {props.code}
+          </code>
+        </div>
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-2 rounded-control bg-[var(--primary)] px-4 py-2 text-sm font-extrabold text-white shadow-[0_3px_0_#1e40af] transition-colors hover:bg-[var(--primary-hover)]"
+          onClick={() => copy("code", props.code)}
+        >
+          <Copy size={16} aria-hidden="true" /> {copied === "code" ? "اتنسخ" : "انسخ الكود"}
         </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <code dir="ltr" className="min-w-0 flex-1 truncate rounded-lg bg-surface-muted px-4 py-2 text-sm text-ink-soft">
-          {link || "…"}
-        </code>
+        <span className="flex min-w-0 flex-1 items-center gap-2 rounded-control border border-line bg-surface-raised px-3.5 py-2.5">
+          <Link2 size={16} aria-hidden="true" className="shrink-0 text-[var(--primary-hover)]" />
+          <code dir="ltr" className="min-w-0 flex-1 truncate text-left text-sm text-ink-soft">
+            {link || "…"}
+          </code>
+        </span>
         <button type="button" className="btn btn-secondary px-4" onClick={() => copy("link", link)} disabled={!link}>
-          <Copy className="h-4 w-4" aria-hidden /> {copied === "link" ? "اتنسخ" : "انسخ الرابط"}
+          <Copy size={16} aria-hidden="true" /> {copied === "link" ? "اتنسخ" : "انسخ الرابط"}
         </button>
       </div>
 
       <div className="flex flex-wrap items-start gap-5">
         {qr ? (
-          <figure className="space-y-2 text-center">
+          <figure className="space-y-2 rounded-card border border-line bg-surface-raised p-3 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt={`QR رابط تسجيل طلاب ${props.teacherName}`} width={180} height={180} className="rounded-lg border border-line bg-white p-2" />
+            <img src={qr} alt={`QR رابط تسجيل طلاب ${props.teacherName}`} width={180} height={180} className="rounded-control border border-line bg-white p-2" />
             <figcaption className="text-xs text-ink-muted">اطبعه وحطه في السنتر أو المذكرة</figcaption>
             <a href={qr} download={`nazemly-${props.code}.png`} className="btn btn-secondary px-4">
-              <Download className="h-4 w-4" aria-hidden /> نزّل QR
+              <Download size={16} aria-hidden="true" /> نزّل QR
             </a>
           </figure>
         ) : null}
         <div className="min-w-64 flex-1 space-y-2">
-          <h3 className="text-sm font-extrabold text-ink">رسالة واتساب جاهزة لطلابك</h3>
-          <pre className="whitespace-pre-wrap rounded-lg bg-surface-muted p-4 text-sm leading-7 text-ink-soft">{message}</pre>
+          <h3 className="text-[0.9375rem] font-extrabold text-ink">رسالة واتساب جاهزة لطلابك</h3>
+          <pre className="whitespace-pre-wrap rounded-card border border-line bg-surface-raised p-4 text-sm leading-7 text-ink-soft">{message}</pre>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-secondary min-h-11 px-4" onClick={() => copy("message", message)}>
-              <Copy className="h-4 w-4" aria-hidden /> {copied === "message" ? "اتنسخت" : "انسخ الرسالة"}
+              <Copy size={16} aria-hidden="true" /> {copied === "message" ? "اتنسخت" : "انسخ الرسالة"}
             </button>
             <a
               href={`https://wa.me/?text=${encodeURIComponent(message)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-success-100 bg-success-50 px-4 py-2 text-sm font-semibold text-success-700 hover:bg-success-100"
+              className="btn-teal min-h-11 px-4"
             >
-              <MessageCircle className="h-4 w-4" aria-hidden /> شارك على واتساب
+              <MessageCircle size={16} aria-hidden="true" /> شارك على واتساب
             </a>
           </div>
-          <p className="text-xs text-ink-muted">
+          <p className="text-xs leading-6 text-ink-muted">
             المشاركة بتفتح واتسابك إنت وانت تختار تبعت لمين — مفيش إرسال آلي من المنصة.
             وإنت كمدرس ما بتدخلش كود برومو أبدًا في تسجيلك أو اشتراكك؛ الكود ده لطلابك بس.
           </p>
         </div>
       </div>
-    </section>
+    </SectionCard>
   );
 }

@@ -7,7 +7,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
+  ClipboardList,
+  Copy,
+  Link2,
   FileText,
   ListChecks,
   Loader2,
@@ -17,6 +21,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { EmptyState, IconTile, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { createClient } from "@/lib/supabase/client";
 import { cn, formatDateTimeAr, toArabicDigits } from "@/lib/utils";
 import type { AssessmentType } from "@/types/database";
@@ -166,7 +171,7 @@ function Modal({
       <button type="button" aria-label="إغلاق" className="absolute inset-0 bg-ink/40" onClick={onClose} />
       <div className="modal relative max-h-[90vh] overflow-y-auto p-0">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-lg font-bold text-ink">{title}</h2>
+          <h2 className="text-lg font-extrabold text-ink">{title}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -399,28 +404,41 @@ export default function AssessmentsManager({
         </p>
       ) : null}
 
-      <section className="card flex flex-wrap items-center justify-between gap-3 p-5" aria-label="رابط التسليم">
-        <div>
-          <h2 className="text-base font-bold text-ink">رابط بوابة تسليم الطلاب</h2>
-          <p className="mt-0.5 text-sm text-ink-muted">
-            الطالب بيدخل كوده من الرابط ده ويرفع حلّه، من غير ما يعمل حساب.
-          </p>
+      <section className="sidebar-navy flex flex-wrap items-center justify-between gap-3 rounded-panel px-5 py-4 text-white" aria-label="رابط التسليم">
+        <div className="flex items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-[var(--primary)] text-white shadow-[0_3px_0_#1e40af]" aria-hidden="true">
+            <Link2 size={20} />
+          </span>
+          <div>
+            <h2 className="text-base font-extrabold">رابط بوابة تسليم الطلاب</h2>
+            <p className="mt-0.5 text-sm text-white/65">
+              الطالب بيدخل كوده من الرابط ده ويرفع حلّه، من غير ما يعمل حساب.
+            </p>
+          </div>
         </div>
-        <button type="button" className="btn-secondary px-3 py-2" onClick={() => void copySubmitLink()}>
-          {copied ? "اتنسخ ✓" : "انسخ رابط التسليم"}
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-2 rounded-control bg-white px-4 py-2 text-sm font-extrabold text-[var(--navy)] transition-colors hover:bg-[var(--primary-soft)]"
+          onClick={() => void copySubmitLink()}
+        >
+          {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+          {copied ? "اتنسخ" : "انسخ رابط التسليم"}
         </button>
       </section>
 
-      <section className="card" aria-label="قائمة الواجبات">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <h2 className="text-lg font-bold text-ink">
-            الواجبات والامتحانات ({toArabicDigits(assessments.length)})
-          </h2>
-          <button type="button" className="btn-primary px-3 py-2" onClick={openCreate}>
+      <SectionCard
+        title={`الواجبات والامتحانات (${toArabicDigits(assessments.length)})`}
+        subtitle="نموذج الإجابة والتسليمات والمواعيد في جدول واحد"
+        icon={ClipboardList}
+        tone="blue"
+        ariaLabel="قائمة الواجبات"
+        action={
+          <button type="button" className="btn-primary px-3.5 py-2" onClick={openCreate}>
             <Plus size={16} aria-hidden="true" />
             واجب جديد
           </button>
-        </div>
+        }
+      >
 
         {assessments.length > 0 ? (
           <div className="table-wrap rounded-none border-0">
@@ -443,9 +461,9 @@ export default function AssessmentsManager({
                     assessment.deadline !== null && new Date(assessment.deadline).getTime() < now;
                   return (
                     <tr key={assessment.id}>
-                      <td className="font-semibold text-ink">{assessment.title}</td>
+                      <td><span className="flex items-center gap-2.5 font-extrabold text-ink"><IconTile icon={ClipboardList} tone="blue" size="sm" />{assessment.title}</span></td>
                       <td>
-                        <span className="badge-sky">{TYPE_LABELS[assessment.type]}</span>
+                        <StatusPill tone="blue" dot={false}>{TYPE_LABELS[assessment.type]}</StatusPill>
                       </td>
                       <td>
                         {assessment.group_id
@@ -469,12 +487,12 @@ export default function AssessmentsManager({
                           // في عمود ضيق، والقارئ محتاج يعرف حالة النموذج في نظرة.
                           <span className="inline-flex flex-wrap items-center gap-1.5 whitespace-nowrap">
                             <span className="inline-flex items-center gap-1 text-xs text-ink-soft">
-                              <FileText size={14} className="text-sky-600" aria-hidden="true" />
+                              <FileText size={14} className="text-[var(--primary)]" aria-hidden="true" />
                               مرفوع
                             </span>
-                            <span className={assessment.has_rubric ? "badge-success" : "badge-warning"}>
+                            <StatusPill tone={assessment.has_rubric ? "success" : "amber"}>
                               {assessment.has_rubric ? "اتحلّل" : "بيتحلّل"}
-                            </span>
+                            </StatusPill>
                           </span>
                         ) : (
                           <span className="text-xs text-ink-muted">غير مرفوع</span>
@@ -522,11 +540,9 @@ export default function AssessmentsManager({
             </table>
           </div>
         ) : (
-          <div className="empty-state m-4">
-            <p className="max-w-md text-sm font-semibold leading-7">لسه مفيش واجبات. اعمل أول واجب وارفع نموذج إجابته.</p>
-          </div>
+          <EmptyState icon={ClipboardList} tone="blue" title="لسه مفيش واجبات" body="اعمل أول واجب وارفع نموذج إجابته، وشارك رابط التسليم مع طلابك." />
         )}
-      </section>
+      </SectionCard>
 
       {form ? (
         <Modal title={form.id ? "تعديل الواجب" : "واجب جديد"} onClose={closeModal}>
@@ -658,7 +674,7 @@ export default function AssessmentsManager({
 
               {form.new_scheme_file ? (
                 <div className="flex items-center gap-3 rounded-control border border-line bg-surface px-3 py-2">
-                  <FileText size={18} className="shrink-0 text-sky-600" aria-hidden="true" />
+                  <FileText size={18} className="shrink-0 text-[var(--primary)]" aria-hidden="true" />
                   <span dir="ltr" className="min-w-0 flex-1 truncate text-left text-sm text-ink">
                     {form.new_scheme_file.name}
                   </span>
@@ -674,7 +690,7 @@ export default function AssessmentsManager({
                 </div>
               ) : form.existing_scheme && !form.remove_scheme ? (
                 <div className="flex flex-wrap items-center gap-2 rounded-control border border-line bg-surface px-3 py-2">
-                  <FileText size={18} className="shrink-0 text-sky-600" aria-hidden="true" />
+                  <FileText size={18} className="shrink-0 text-[var(--primary)]" aria-hidden="true" />
                   <span className="flex-1 text-sm text-ink-soft">يوجد نموذج إجابة مرفوع.</span>
                   <button
                     type="button"
@@ -698,7 +714,7 @@ export default function AssessmentsManager({
                   type="button"
                   onClick={() => schemeInputRef.current?.click()}
                   disabled={busy}
-                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-dashed border-line-strong bg-surface-raised px-4 py-4 text-sm font-semibold text-ink-soft hover:border-sky-300 hover:text-sky-700"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-dashed border-line-strong bg-surface-raised px-4 py-4 text-sm font-semibold text-ink-soft hover:border-[var(--primary)] hover:text-[var(--primary-hover)]"
                 >
                   <Paperclip size={16} aria-hidden="true" />
                   {form.remove_scheme ? "اختار نموذج جديد (أو احفظ عشان تشيله)" : "ارفع نموذج الإجابة"}

@@ -5,14 +5,15 @@ import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
 import MaterialUpload from "@/components/students/MaterialUpload";
 import StudentSections from "@/components/student/StudentSections";
-import StudentBell from "@/components/student/StudentBell";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { FolderOpen } from "lucide-react";
 import { studentPlanFor } from "@/lib/student-plan";
 
 export const metadata: Metadata = { title: "موادي" };
 export const dynamic = "force-dynamic";
 
 const STATE_LABELS: Record<string, { label: string; className: string }> = {
-  pending: { label: "بيتقرا", className: "badge-sky" },
+  pending: { label: "بيتقرا", className: "badge-teal" },
   ok: { label: "اتقرا", className: "badge-success" },
   scanned: { label: "صور من غير نص", className: "badge-danger" },
   failed: { label: "ما نفعش", className: "badge-danger" },
@@ -42,22 +43,18 @@ export default async function MaterialPage() {
   const materials = data ?? [];
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
+    <PageShell>
       <StudentSections variant="bar" />
-      <header className="mt-5 flex items-start justify-between gap-3">
-        <div>
-          <h1 className="mt-1 text-2xl font-bold leading-tight text-ink">ارفع مذكرتك وذاكر منها</h1>
-          <p className="mt-1 text-sm leading-6 text-ink-soft">
-            PDF من المدرس أو من نوتك. لو الملف صور ممسوحة مش واضحة، هنقولك بصراحة بدل ما نطلع ملخصًا غلط.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <StudentBell userId={student.userId} />
-                  </div>
-      </header>
+      <PageHeader
+          icon={FolderOpen}
+          tone="blue"
+          title="موادي — ارفع مذكرتك وذاكر منها"
+          description="PDF من المدرس أو من نوتك. لو الملف صور ممسوحة مش واضحة، هنقولك بصراحة بدل ما نطلع ملخصًا غلط."
+          className="mt-5"
+        />
 
 
-      <section className="mt-5 card p-5">
+      <section className="panel mt-5 p-5">
         <h2 className="text-base font-bold text-ink">ملخص جاهز</h2>
         <p className="mt-1 text-xs leading-6 text-ink-soft">
           سريع، بسيط، أو مفصل — من ملف من ملفاتك، أو ملخص عام لو لسه مرفعتش المادة.
@@ -72,7 +69,7 @@ export default async function MaterialPage() {
         </div>
       </section>
 
-      <section className="mt-5 card p-5">
+      <section className="panel mt-5 p-5">
         <h2 className="text-base font-bold text-ink">ملف جديد</h2>
         <p className="mt-1 text-xs leading-6 text-ink-soft">
           حد 15 ميجابايت للملف، وحتى {toArabicDigits(plan.limits.pdfPagesPerFile)} صفحة للملف الواحد على{" "}
@@ -122,6 +119,6 @@ export default async function MaterialPage() {
           </ul>
         )}
       </section>
-    </main>
+    </PageShell>
   );
 }

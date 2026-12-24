@@ -10,9 +10,10 @@ import { priceSentence } from "@/lib/pricing";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import { studentDraft } from "@/lib/whatsapp-link";
 import StudentSections from "@/components/student/StudentSections";
+import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import { CreditCard } from "lucide-react";
 import { subscriptionPriceSentence, trialSentence, trialState } from "@/lib/student-trial";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import StudentBell from "@/components/student/StudentBell";
 
 export const metadata: Metadata = { title: "المدفوعات" };
 
@@ -122,17 +123,15 @@ export default async function StudentPaymentsPage() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 pb-16 pt-6 lg:max-w-3xl lg:px-8">
+    <PageShell>
       <StudentSections variant="bar" />
-      <header className="mt-5 flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold text-ink-muted">حسابك</p>
-          <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink">المدفوعات</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <StudentBell userId={student.userId} />
-                  </div>
-      </header>
+      <PageHeader
+          icon={CreditCard}
+          tone="teal"
+          title="المدفوعات"
+          description="اشتراكك وتفعيله وإثبات الدفع."
+          className="mt-5"
+        />
 
 
       <div className={`${trial.expired ? "alert-warning" : "alert-info"} mt-4 flex-col items-stretch`}>
@@ -149,7 +148,7 @@ export default async function StudentPaymentsPage() {
 
       {/* الزر ده ثابت لكل طالب، مش جوه قايمة طلبات المدرس:
           الطالب اللي لسه معندوش طلب دفع كان ملوش أي طريقة يشترك من الصفحة دي. */}
-      <div className="card mt-3 px-4 py-3.5">
+      <div className="panel mt-3 px-4 py-4">
         <p className="text-sm font-bold text-ink">عايز تفعّل اشتراكك؟</p>
         <p className="mt-1 text-xs leading-6 text-ink-soft">
           ابعتلنا على واتساب برسالة جاهزة فيها اسمك وحالة حسابك، وهنفعّلك على طول.
@@ -193,7 +192,7 @@ export default async function StudentPaymentsPage() {
                       الفلوس وصلت
                     </span>
                   ) : proofSent ? (
-                    <span className="badge-sky">إثباتك وصل</span>
+                    <span className="badge-teal">إثباتك وصل</span>
                   ) : request.decision_note ? (
                     <span className="badge-danger">الطلب اترفض</span>
                   ) : (
@@ -264,6 +263,6 @@ export default async function StudentPaymentsPage() {
         <ArrowRight size={16} aria-hidden="true" />
         رجوع للنهاردة
       </Link>
-    </main>
+    </PageShell>
   );
 }

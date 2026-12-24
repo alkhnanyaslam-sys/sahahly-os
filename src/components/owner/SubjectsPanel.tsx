@@ -82,7 +82,7 @@ function SubjectRow({ subject }: { subject: SubjectPanelRow }) {
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <Link
             href={`/owner/questions?subject=${encodeURIComponent(subject.name)}`}
-            className="text-xs font-bold text-sky-700"
+            className="text-xs font-bold text-brand-deep dark:text-blue-300"
           >
             أسئلة المادة
           </Link>

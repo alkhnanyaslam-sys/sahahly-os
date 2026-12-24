@@ -1,3 +1,4 @@
+import { FileCheck2 } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import { currentMonthKey, formatMonthLabel } from "@/lib/utils";
@@ -173,8 +174,10 @@ export default async function StudentReportsPage({
   const paperCount = rows.filter((row) => row.paper).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
+        icon={FileCheck2}
+        tone="teal"
         title="التقارير الشهرية"
         subtitle="حضور كل طالب الشهر ده، ونسبة حضوره، وآخر ورقة سلّمها. تقدر تطبع الكشف وتديه لولي الأمر."
       />

@@ -233,7 +233,7 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
                 <li key={bucket.label} className="grid grid-cols-[110px_1fr_90px] items-center gap-3 text-sm">
                   <span className="font-bold text-ink">{bucket.label}</span>
                   <span className="h-3 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
-                    <span className="block h-full rounded-full bg-sky-500" style={{ width: `${share}%` }} />
+                    <span className="block h-full rounded-full bg-brand" style={{ width: `${share}%` }} />
                   </span>
                   <span className="tabular-nums text-ink-muted">{formatNumber(count)} ({formatPercentAr(share)})</span>
                 </li>

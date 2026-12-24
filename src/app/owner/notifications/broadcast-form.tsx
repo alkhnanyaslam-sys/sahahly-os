@@ -314,8 +314,10 @@ export function BroadcastForm({
 
       <div aria-label="معاينة الإعلان" className="space-y-2">
         <p className="text-sm font-extrabold text-ink-muted">معاينة حية</p>
-        <article className="card-quiet rounded-2xl border border-line bg-surface-muted p-5">
-          <p className="flex items-center gap-2 text-xs font-extrabold text-sky-700 dark:text-sky-300">
+        <article className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+          <div className="bg-navy px-5 py-2.5 text-xs font-extrabold text-blue-100">نظملي · إعلان رسمي</div>
+          <div className="p-5">
+          <p className="flex items-center gap-2 text-xs font-extrabold text-brand-deep dark:text-blue-300">
             <Megaphone size={15} aria-hidden="true" />
             إعلان من إدارة المنصة
           </p>
@@ -340,6 +342,7 @@ export function BroadcastForm({
               </dd>
             </div>
           </dl>
+          </div>
         </article>
       </div>
     </div>

@@ -72,14 +72,14 @@ export default async function MySubmissionsPage() {
                           : meta.tone === "warning"
                             ? "bg-warning-50 text-warning-700"
                             : meta.tone === "progress"
-                              ? "bg-sky-50 text-sky-800"
+                              ? "bg-brand-soft dark:bg-blue-950 text-blue-800 dark:text-blue-200"
                               : "bg-surface-muted text-ink-soft"
                     }`}
                   >
                     {meta.label}
                   </span>
                   {points > 0 ? (
-                    <span className="ms-auto text-sm font-extrabold text-sky-700">{points} نقطة</span>
+                    <span className="ms-auto text-sm font-extrabold text-brand-deep dark:text-blue-300">{points} نقطة</span>
                   ) : null}
                 </div>
 

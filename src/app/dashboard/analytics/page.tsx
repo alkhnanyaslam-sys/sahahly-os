@@ -1,3 +1,4 @@
+import { BarChart3 } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import { formatPercentValue, percent } from "@/lib/utils";
@@ -7,6 +8,8 @@ import AnalyticsCharts, {
   type WeakTopic,
 } from "@/components/dashboard/AnalyticsCharts";
 import PageHeader from "@/components/dashboard/PageHeader";
+import { EmptyState, ProgressBar, SectionCard } from "@/components/dashboard/TeacherUI";
+import { Users } from "lucide-react";
 import { currentMonthKey, formatMonthLabel, toArabicDigits } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -44,14 +47,16 @@ export default async function AnalyticsPage({
 
   if (assessmentIds.length === 0) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         <PageHeader
+        icon={BarChart3}
+        tone="violet"
           title="تحليل نقاط الضعف"
           subtitle="لسه مفيش واجبات أو امتحانات، فأول ما تصحح أول دفعة تظهر هنا."
         />
-        <div className="empty-state"><p className="max-w-md text-sm leading-7">
-          لسه مفيش واجبات ولا امتحانات. أول ما تصحح أول دفعة، التحليل يظهر هنا.
-        </p></div>
+        <section className="card">
+          <EmptyState icon={BarChart3} tone="violet" title="لسه مفيش واجبات ولا امتحانات" body="أول ما تصحح أول دفعة وتعتمدها، تحليل نقاط الضعف ومقارنة المجموعات يظهروا هنا." />
+        </section>
       </div>
     );
   }
@@ -207,8 +212,10 @@ export default async function AnalyticsPage({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
+        icon={BarChart3}
+        tone="violet"
         title="تحليل نقاط الضعف"
         subtitle={`التحليل بيحسب الأوراق المعتمدة بس. السؤال بيتعد ضعيف لو أكتر من ${formatPercentValue(WEAKNESS_THRESHOLD_PERCENT)} من الطلاب غلطوا فيه.`}
       />
@@ -223,18 +230,15 @@ export default async function AnalyticsPage({
         weakTopics={weakTopics}
       />
 
-      <section className="card overflow-hidden" aria-label="مقارنة المجموعات">
-        <div className="border-b border-line px-5 py-4">
-          <h2 className="text-base font-bold text-ink">مقارنة المجموعات</h2>
-          <p className="mt-1 text-xs leading-6 text-ink-muted">
-            متوسط الدرجات من الأوراق المعتمدة في آخر {toArabicDigits(ASSESSMENTS_LIMIT)} واجب/امتحان،
-            والحضور لشهر {formatMonthLabel(month)}.
-          </p>
-        </div>
+      <SectionCard
+        title="مقارنة المجموعات"
+        subtitle={`متوسط الدرجات من الأوراق المعتمدة في آخر ${toArabicDigits(ASSESSMENTS_LIMIT)} واجب/امتحان، والحضور لشهر ${formatMonthLabel(month)}.`}
+        icon={Users}
+        tone="blue"
+        ariaLabel="مقارنة المجموعات"
+      >
         {groupComparison.length === 0 ? (
-          <div className="empty-state m-4 py-10">
-            <p className="text-sm font-semibold">لسه مفيش مجموعات. اعمل مجموعة من صفحة الطلاب والمجموعات والمقارنة تظهر هنا.</p>
-          </div>
+          <EmptyState icon={Users} tone="blue" title="لسه مفيش مجموعات" body="اعمل مجموعة من صفحة الطلاب والمجموعات والمقارنة تظهر هنا." />
         ) : (
           <div className="table-wrap rounded-none border-0">
             <table className="table-clean tabular-nums">
@@ -256,15 +260,26 @@ export default async function AnalyticsPage({
                     </td>
                     <td>{toArabicDigits(group.students)}</td>
                     <td>
-                      {group.averagePercent === null
-                        ? "لسه مفيش بيانات"
-                        : formatPercentValue(group.averagePercent)}
+                      {group.averagePercent === null ? (
+                        "لسه مفيش بيانات"
+                      ) : (
+                        <span className="block min-w-28">
+                          <span className="font-extrabold text-ink">{formatPercentValue(group.averagePercent)}</span>
+                          <ProgressBar value={group.averagePercent} tone="blue" label={`متوسط درجات ${group.name}`} className="mt-1.5 h-1.5" />
+                        </span>
+                      )}
                     </td>
                     <td>{toArabicDigits(group.gradedPapers)}</td>
                     <td>
-                      {group.attendancePercent === null
-                        ? "لسه مفيش حصص"
-                        : `${formatPercentValue(group.attendancePercent)} (${toArabicDigits(group.sessions)} تسجيل)`}
+                      {group.attendancePercent === null ? (
+                        "لسه مفيش حصص"
+                      ) : (
+                        <span className="block min-w-28">
+                          <span className="font-extrabold text-ink">{formatPercentValue(group.attendancePercent)}</span>
+                          <span className="text-xs text-ink-muted"> ({toArabicDigits(group.sessions)} تسجيل)</span>
+                          <ProgressBar value={group.attendancePercent} tone="teal" label={`حضور ${group.name}`} className="mt-1.5 h-1.5" />
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -272,7 +287,7 @@ export default async function AnalyticsPage({
             </table>
           </div>
         )}
-      </section>
+      </SectionCard>
     </div>
   );
     }

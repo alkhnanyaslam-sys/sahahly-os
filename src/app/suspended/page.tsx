@@ -22,7 +22,7 @@ export default function SuspendedPage() {
   });
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-surface-muted px-4 py-8">
+    <main className="flex min-h-screen items-center justify-center entry-hero px-4 py-8">
       <section className="card w-full max-w-lg px-6 py-10 text-center">
         <ShieldAlert size={30} className="mx-auto text-danger-600" aria-hidden="true" />
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">الحساب موقوف</h1>
@@ -39,7 +39,7 @@ export default function SuspendedPage() {
           كلّمنا على واتساب
         </a>
         <p className="mt-4 text-xs text-ink-muted">
-          <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-sky-700 underline-offset-4 hover:underline">
+          <Link href="/" className="inline-flex min-h-11 items-center font-semibold text-primary-deep underline-offset-4 hover:underline">
             رجوع للصفحة الرئيسية
           </Link>
         </p>

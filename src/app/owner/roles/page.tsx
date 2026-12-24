@@ -152,7 +152,7 @@ export default async function OwnerRolesPage() {
                 {ALL_ADMIN_SCOPES.filter((scope) =>
                   ROLE_SCOPES[role].includes(scope)
                 ).map((scope) => (
-                  <li key={scope} className="badge badge-sky">
+                  <li key={scope} className="badge border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
                     {SCOPE_LABELS[scope]}
                   </li>
                 ))}

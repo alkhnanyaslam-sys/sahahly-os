@@ -16,6 +16,8 @@ import {
   type PaymentDetails,
 } from "@/lib/billing";
 import { formatDateAr, formatEGP } from "@/lib/utils";
+import { CreditCard, Gift, Landmark, Layers, MessageCircle, ReceiptText } from "lucide-react";
+import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 
 export interface OwnerInvoice extends BillingInvoice {
   subject_name: string;
@@ -86,19 +88,12 @@ export default function OwnerBillingClient(props: Props) {
   const grantAccounts = props.accounts.filter((account) => account.audience === grantAudience);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {message ? (
         <p role="status" className="alert-info px-3 py-2 text-sm font-semibold">{message}</p>
       ) : null}
 
-      <section className="card space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-ink">
-          طلبات تفعيل واتساب بانتظار الاعتماد ({props.pending.length})
-        </h2>
-        <p className="text-sm text-ink-muted">
-          الاعتماد معناه إنك أكدت استلام الدفع اليدوي بره الموقع، وساعتها بس الباقة بتتفعّل
-          والفاتورة بتتسجل مدفوعة. الرفض بيقفل الطلب من غير أي تفعيل.
-        </p>
+      <SectionCard title={`طلبات تفعيل واتساب بانتظار الاعتماد (${props.pending.length})`} subtitle="الاعتماد معناه تأكيد استلام الدفع اليدوي بره الموقع — وساعتها بس الباقة تتفعّل والفاتورة تتسجل مدفوعة" icon={MessageCircle} tone="teal" bodyClassName="space-y-3 p-4 sm:p-5">
         {props.pending.length ? (
           <ul className="divide-y divide-line">
             {props.pending.map((invoice) => (
@@ -167,15 +162,11 @@ export default function OwnerBillingClient(props: Props) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-muted">مفيش طلبات معلّقة دلوقتي.</p>
+          <EmptyState icon={MessageCircle} tone="teal" title="مفيش طلبات معلّقة دلوقتي" />
         )}
-      </section>
+      </SectionCard>
 
-      <section className="card space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-ink">منح أو تمديد إداري</h2>
-        <p className="text-sm text-ink-muted">
-          منح مباشر من غير دفع — بيتسجل فاتورة صفر «منح من الإدارة» ومش بيتحسب إيراد أبدًا.
-        </p>
+      <SectionCard title="منح أو تمديد إداري" subtitle="منح مباشر من غير دفع — فاتورة صفر «منح من الإدارة» ومش بيتحسب إيراد أبدًا" icon={Gift} tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-end gap-2">
           <label className="space-y-1 text-sm font-bold text-ink">
             النوع
@@ -234,10 +225,9 @@ export default function OwnerBillingClient(props: Props) {
             منح وتفعيل
           </button>
         </div>
-      </section>
+      </SectionCard>
 
-      <section className="card space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-ink">الاشتراكات</h2>
+      <SectionCard title="الاشتراكات" icon={CreditCard} tone="blue" bodyClassName="space-y-3 p-4 sm:p-5">
         {props.subscriptions.length ? (
           <div className="table-wrap">
             <table className="table-clean">
@@ -252,7 +242,7 @@ export default function OwnerBillingClient(props: Props) {
                       <td className="font-bold text-ink">{sub.subject_name}</td>
                       <td>{sub.audience === "teacher" ? "مدرس" : "طالب"}</td>
                       <td>{sub.plan_code}</td>
-                      <td>{status === "none" ? "—" : SUBSCRIPTION_STATUS_LABELS[status]}</td>
+                      <td>{status === "none" ? "—" : <StatusPill tone={status === "active" ? "success" : "amber"}>{SUBSCRIPTION_STATUS_LABELS[status]}</StatusPill>}</td>
                       <td className="tabular-nums">{sub.ends_at ? formatDateAr(sub.ends_at) : "بدون نهاية"}</td>
                       <td>{sub.source === "owner_grant" ? "منح إداري" : "دفع يدوي مؤكد"}</td>
                       <td>
@@ -278,13 +268,12 @@ export default function OwnerBillingClient(props: Props) {
             </table>
           </div>
         ) : (
-          <p className="text-sm text-ink-muted">لسه مفيش اشتراكات مسجلة في نظام الفوترة.</p>
+          <EmptyState icon={CreditCard} tone="blue" title="لسه مفيش اشتراكات مسجلة في نظام الفوترة" />
         )}
-      </section>
+      </SectionCard>
 
-      <section className="card space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-ink">الخطط القابلة للإدارة</h2>
-        <p className="text-sm text-ink-muted">
+      <SectionCard title="الخطط القابلة للإدارة" icon={Layers} tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
+        <p className="text-sm leading-7 text-ink-muted">
           السعر والمدة والمزايا والتفعيل من هنا. كود الباقة مربوط بحدود الفرض الحالي
           ({BILLING_CODES.teacher.join(" / ")} للمدرس، {BILLING_CODES.student.join(" / ")} للطالب)
           فالحدود ما بتتكسرش، وتقدر تعمل مدد مختلفة لنفس الكود.
@@ -386,13 +375,9 @@ export default function OwnerBillingClient(props: Props) {
             );
           })}
         </ul>
-      </section>
+      </SectionCard>
 
-      <section className="card space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-ink">بيانات استلام التحويل اليدوي</h2>
-        <p className="text-sm text-ink-muted">
-          بتتعرض للمستخدم المسجل بس في صفحة اشتراكه لو كتبتها. سيبها فاضية لو الاتفاق كله على واتساب.
-        </p>
+      <SectionCard title="بيانات استلام التحويل اليدوي" subtitle="بتتعرض للمستخدم المسجل بس في صفحة اشتراكه — سيبها فاضية لو الاتفاق كله على واتساب" icon={Landmark} tone="amber" bodyClassName="space-y-3 p-4 sm:p-5">
         <div className="grid gap-2 sm:grid-cols-2">
           {PAYMENT_DETAIL_FIELDS.map((field) => (
             <label key={field.key} className="space-y-1 text-sm font-bold text-ink">
@@ -415,10 +400,9 @@ export default function OwnerBillingClient(props: Props) {
         >
           حفظ بيانات الاستلام
         </button>
-      </section>
+      </SectionCard>
 
-      <section className="card space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-ink">أحدث الفواتير والطلبات</h2>
+      <SectionCard title="أحدث الفواتير والطلبات" icon={ReceiptText} tone="blue" bodyClassName="space-y-3 p-4 sm:p-5">
         {props.recentInvoices.length ? (
           <div className="table-wrap">
             <table className="table-clean">
@@ -432,7 +416,7 @@ export default function OwnerBillingClient(props: Props) {
                     <td>{invoice.subject_name}</td>
                     <td>{invoice.plan_name}</td>
                     <td className="tabular-nums">{invoice.amount > 0 ? formatEGP(invoice.amount) : "—"}</td>
-                    <td>{INVOICE_STATUS_LABELS[invoice.status]}</td>
+                    <td><StatusPill tone={invoice.status === "paid" ? "success" : invoice.status === "pending" ? "amber" : "danger"}>{INVOICE_STATUS_LABELS[invoice.status]}</StatusPill></td>
                     <td>{METHOD_LABELS[invoice.method] ?? invoice.method}</td>
                     <td className="tabular-nums">{formatDateAr(invoice.created_at)}</td>
                   </tr>
@@ -441,9 +425,9 @@ export default function OwnerBillingClient(props: Props) {
             </table>
           </div>
         ) : (
-          <p className="text-sm text-ink-muted">لسه مفيش فواتير مسجلة.</p>
+          <EmptyState icon={ReceiptText} tone="blue" title="لسه مفيش فواتير مسجلة" />
         )}
-      </section>
+      </SectionCard>
     </div>
   );
 }

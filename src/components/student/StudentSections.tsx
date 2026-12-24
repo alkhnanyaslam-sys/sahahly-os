@@ -3,50 +3,80 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import {
+  ArrowLeft,
+  BookOpenCheck,
+  CalendarRange,
+  ClipboardList,
+  CreditCard,
+  FolderOpen,
+  Landmark,
+  LibraryBig,
+  MessagesSquare,
+  NotebookPen,
+  Route,
+  Sparkles,
+  Sun,
+  TentTree,
+  Timer,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import StudentBack from "@/components/student/StudentBack";
 import StudentSignOut from "@/components/student/StudentSignOut";
+import { ToneTile, type Tone } from "@/components/student/StudentUI";
 
 /**
- * تنقّل الطالب بين أقسامه: لون واحد هادئ، بلا أيقونة جنب كل عنوان وبلا
- * لون مختلف لكل قسم. نسختان: قائمة أقسام في الرئيسية، وعنوان القسم الحالي
- * مع زر الرجوع في بقية الصفحات عشان الطالب يعرف هو فين.
+ * أقسام الطالب الـ13 المعتمدة بترتيبها المعتمد، كل قسم بأيقونة خطية
+ * ولون من الهوية (أزرق/أخضر مزرق/بنفسجي). نفس التعريف بيغذّي الشريط
+ * الجانبي الكحلي وشبكة اللوحة وتنقّل الموبايل، فمفيش نسختين بيختلفوا.
+ * التجميع (رحلتك/التدريب/حسابك) للعرض في الشريط بس، والترتيب ثابت.
  */
-/** الأقسام الرئيسية الـ13 المعتمدة، بترتيبها المعتمد. */
-export const STUDENT_SECTIONS = [
-  { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك" },
-  { href: "/student/today#review", label: "أخطائي", hint: "راجع غلطاتك" },
-  { href: "/student/material", label: "موادي", hint: "ملفاتك وملخصاتك" },
-  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر" },
-  { href: "/student/billing", label: "اشتراكي والتفعيل", hint: "الباقة والتفعيل" },
-  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان" },
-  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق" },
-  { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال" },
-  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة" },
-  { href: "/student/study-plan", label: "خطط المذاكرة", hint: "لحد الامتحان" },
-  { href: "/student/review-week", label: "جدول المراجعة", hint: "أسبوعك مقسّم" },
-  { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك" },
-  { href: "/student/ministry-practice", label: "تدريب أسئلة الوزارة", hint: "إجابة مكتوبة" },
+export interface StudentSection {
+  href: string;
+  label: string;
+  hint: string;
+  icon: LucideIcon;
+  tone: Tone;
+  group: "رحلتك" | "التدريب" | "حسابك";
+}
+
+export const STUDENT_SECTIONS: readonly StudentSection[] = [
+  { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك", icon: Sun, tone: "teal", group: "رحلتك" },
+  { href: "/student/today#review", label: "أخطائي", hint: "راجع غلطاتك", icon: TriangleAlert, tone: "violet", group: "رحلتك" },
+  { href: "/student/material", label: "موادي", hint: "ملفاتك وملخصاتك", icon: FolderOpen, tone: "blue", group: "رحلتك" },
+  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر", icon: CreditCard, tone: "teal", group: "حسابك" },
+  { href: "/student/billing", label: "اشتراكي والتفعيل", hint: "الباقة والتفعيل", icon: ClipboardList, tone: "blue", group: "حسابك" },
+  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان", icon: TentTree, tone: "teal", group: "رحلتك" },
+  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق", icon: Sparkles, tone: "blue", group: "التدريب" },
+  { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال", icon: LibraryBig, tone: "teal", group: "التدريب" },
+  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة", icon: MessagesSquare, tone: "violet", group: "التدريب" },
+  { href: "/student/study-plan", label: "خطط المذاكرة", hint: "لحد الامتحان", icon: Route, tone: "violet", group: "رحلتك" },
+  { href: "/student/review-week", label: "جدول المراجعة", hint: "أسبوعك مقسّم", icon: CalendarRange, tone: "blue", group: "رحلتك" },
+  { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك", icon: Timer, tone: "violet", group: "التدريب" },
+  { href: "/student/ministry-practice", label: "تدريب أسئلة الوزارة", hint: "إجابة مكتوبة", icon: Landmark, tone: "blue", group: "التدريب" },
 ] as const;
 
-/** الأقسام اللي بتظهر كصناديق في الشبكة (المكتبة شريط بس). */
-export const GRID_SECTIONS = STUDENT_SECTIONS.filter((section) => !("barOnly" in section && section.barOnly));
+export const SECTION_GROUPS = ["رحلتك", "التدريب", "حسابك"] as const;
+
+/** أيقونات صفحات بره الـ13 (دروس/ملخصات) لنفس لغة الشكل. */
+export const EXTRA_SECTION_ICONS = { lessons: NotebookPen, summaries: BookOpenCheck } as const;
 
 /**
- * مولّد الملخصات جوّه «موادي» مش صندوق سابع: الستة متوازنين في الشبكة،
- * فصفحات الملخصات بتضلّي «موادي» مضيئة عشان الطالب يعرف هو فين.
+ * مولّد الملخصات جوّه «موادي» مش صندوق لوحده، فصفحات الملخصات
+ * بتضلّي «موادي» عشان الطالب يعرف هو فين.
  */
 const SECTION_EXTRAS: Record<string, readonly string[]> = {
   "/student/material": ["/student/summaries"],
 };
 
-function isActive(pathname: string, href: string): boolean {
+export function isSectionActive(pathname: string, href: string): boolean {
   const base = href.split("#")[0]!;
   if (base === "/student/today") return pathname === "/student/today" && !href.includes("#");
   // الحل والنتيجة تحت «كويز جديد» في ذهن الطالب، حتى لو الرابط فيه معرّف الجلسة.
   if (base === "/student/quiz/new") return pathname.startsWith("/student/quiz/");
   if (pathname === base || pathname.startsWith(`${base}/`)) return true;
-  // مسارات متداخلة أو معاينات بتنتهي بنفس اسم القسم بتتحسب عليه.
   const slug = base.split("/").pop() ?? "";
   if (slug && pathname.split("/").pop() === slug) return true;
   return (SECTION_EXTRAS[base] ?? []).some(
@@ -69,19 +99,20 @@ export default function StudentSections({
   }, [pathname]);
 
   if (variant === "bar") {
-    // القسم مش صفحة من صفحات كتير: مفيش شريط بيعرض باقي الأقسام هنا.
-    // اللي بيظهر زر الرجوع واسم القسم الحالي بس، فالطالب يعرف هو فين
-    // ويرجع خطوة من غير ما الشريط يزحم الصفحة.
-    const current = STUDENT_SECTIONS.find((section) => isActive(pathname, section.href));
+    // شريط الصفحة: رجوع + اسم القسم الحالي بأيقونته + خروج.
+    const current = STUDENT_SECTIONS.find((section) => isSectionActive(pathname, section.href));
     return (
       <nav aria-label="القسم" className={className}>
-        <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-3">
             <StudentBack />
             {current ? (
-              <div className="min-w-0">
-                <p className="truncate text-base font-extrabold leading-6 text-ink">{current.label}</p>
-                <p className="truncate text-caption leading-5 text-ink-muted">{current.hint}</p>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <ToneTile icon={current.icon} tone={current.tone} size="sm" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-extrabold leading-5 text-ink">{current.label}</p>
+                  <p className="truncate text-caption leading-5 text-ink-muted">{current.hint}</p>
+                </div>
               </div>
             ) : null}
           </div>
@@ -93,22 +124,34 @@ export default function StudentSections({
 
   return (
     <nav aria-label="أقسامك" className={className}>
-      <h2 className="text-base font-extrabold text-ink">أقسامك</h2>
-      <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-extrabold text-ink">أقسامك</h2>
+        <p className="text-caption text-ink-muted">كل قسم صفحة لوحده، والرجوع خطوة لورا دايمًا.</p>
+      </div>
+      <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
         {STUDENT_SECTIONS.map((section) => {
-          const active = isActive(pathname, section.href);
+          const active = isSectionActive(pathname, section.href);
           return (
             <li key={section.href}>
               <Link
                 href={section.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-16 h-full flex-col justify-center gap-0.5 card px-3.5 py-3 transition-colors hover:border-line-strong hover:bg-surface-muted",
-                  active ? "border-transparent bg-surface-muted" : ""
+                  "card card-hover group flex h-full min-h-[5.5rem] items-start gap-3 px-3.5 py-3.5",
+                  active && "border-line-strong"
                 )}
+                style={active ? { backgroundColor: "var(--primary-soft)" } : undefined}
               >
-                <span className="text-sm font-bold leading-6 text-ink">{section.label}</span>
-                <span className="text-caption leading-5 text-ink-muted">{section.hint}</span>
+                <ToneTile icon={section.icon} tone={section.tone} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-extrabold leading-6 text-ink">{section.label}</span>
+                  <span className="block text-caption leading-5 text-ink-muted">{section.hint}</span>
+                </span>
+                <ArrowLeft
+                  size={15}
+                  aria-hidden="true"
+                  className="mt-1 shrink-0 text-ink-muted transition-transform group-hover:-translate-x-0.5"
+                />
               </Link>
             </li>
           );

@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MaintenancePage() {
   const settings = await getPlatformSettings();
   return (
-    <main className="mx-auto flex min-h-[70vh] w-full max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
+    <main className="entry-hero mx-auto flex min-h-[70vh] w-full max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
       <span className="tile-accent" aria-hidden="true">
         <Wrench size={26} />
       </span>
