@@ -17,3 +17,5 @@ import { TEACHER_6 } from "./explainer-audio-teacher-6";
 
 export const STUDENT_AUDIO_B64 = [...STUDENT_1, ...STUDENT_2, ...STUDENT_3, ...STUDENT_4, ...STUDENT_5, ...STUDENT_6, ...STUDENT_7].join("");
 export const TEACHER_AUDIO_B64 = [...TEACHER_1, ...TEACHER_2, ...TEACHER_3, ...TEACHER_4, ...TEACHER_5, ...TEACHER_6].join("");
+export const EXPLAINER_AUDIO_STUDENT_B64 = STUDENT_AUDIO_B64;
+export const EXPLAINER_AUDIO_TEACHER_B64 = TEACHER_AUDIO_B64;
