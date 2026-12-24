@@ -2426,3 +2426,7 @@ html.dark .nz-owner-login-card .sub{color:#b7c5dd}
 @media (max-width: 640px) {
   .nz-intro-ctas .nz-btn { min-height: 3.9rem; font-size: 1.2rem; border-radius: 16px; }
 }
+
+/* صف الأزرار الصغيرة تحت زر الشرح في الهيرو (اقتراح 1، طلب إسلام) */
+.nz-intro-smallrow { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.nz-intro-smallrow .nz-ghost-btn { font-size: .85rem; padding: .38rem .75rem; border-radius: 999px; }

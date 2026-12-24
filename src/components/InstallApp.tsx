@@ -70,6 +70,13 @@ export default function InstallApp({
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    // الحدث ممكن يكون اتلقط بدري في layout قبل تركيب الزر ده.
+    const captured = (window as Window & { __nazemlyInstallPrompt?: BeforeInstallPromptEvent })
+      .__nazemlyInstallPrompt;
+    if (captured) setDeferred(captured);
+    // آيفون/آيباد: افتح خطوات سفاري مباشرة لأن التثبيت المباشر غير متاح هناك.
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent)) setTab("iphone");
+    else if (!/android/i.test(navigator.userAgent)) setTab("desktop");
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -84,11 +91,20 @@ export default function InstallApp({
       setDeferred(null);
       setMessage("تمام، نظملي اتثبت على جهازك.");
     };
+    const onCaptured = () => {
+      const promptEvent = (window as Window & { __nazemlyInstallPrompt?: BeforeInstallPromptEvent })
+        .__nazemlyInstallPrompt;
+      if (promptEvent) setDeferred(promptEvent);
+    };
     window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("nazemly:install-prompt", onCaptured);
     window.addEventListener("appinstalled", onInstalled);
+    window.addEventListener("nazemly:app-installed", onInstalled);
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("nazemly:install-prompt", onCaptured);
       window.removeEventListener("appinstalled", onInstalled);
+      window.removeEventListener("nazemly:app-installed", onInstalled);
     };
   }, []);
 
@@ -107,6 +123,8 @@ export default function InstallApp({
     await deferred.prompt();
     const choice = await deferred.userChoice.catch(() => null);
     setDeferred(null);
+    (window as Window & { __nazemlyInstallPrompt?: BeforeInstallPromptEvent | null })
+      .__nazemlyInstallPrompt = null;
     if (choice?.outcome === "accepted") {
       setMessage("جاري التثبيت… هتلاقي نظملي على شاشتك الرئيسية.");
     } else {

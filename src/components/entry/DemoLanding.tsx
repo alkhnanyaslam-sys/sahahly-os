@@ -3,6 +3,9 @@ import DemoHeader from "@/components/entry/DemoHeader";
 import Explainer24, { WatchExplainerButton } from "@/components/entry/Explainer24";
 import EntryShortcuts from "@/components/entry/EntryShortcuts";
 import Footer from "@/components/Footer";
+import InstallApp from "@/components/InstallApp";
+import ServiceStatus from "@/components/entry/ServiceStatus";
+import AccessibilitySettings from "@/components/AccessibilitySettings";
 import { DemoExplorer, DemoIcon } from "@/components/entry/DemoArt";
 
 /**
@@ -77,8 +80,8 @@ export default function DemoLanding() {
               مواده مفتوحة، والمدرس يدير مجموعاته وحضوره وتقييماته من لوحة
               واحدة. جرّب بنفسك وشوف الفرق.
             </p>
-            {/* المهم فوق بس (اختيار إسلام): بدء طالب/مدرس + شرح صوتي عريض، و«تخطي الشرح» مرة واحدة في الهيدر.
-                الأسعار والتثبيت والحالة والإتاحة تحت في الفوتر فقط، بلا تكرار. */}
+            {/* المهم فوق: بدء طالب/مدرس + شرح صوتي عريض + صف أزرار صغيرة
+                (طلب إسلام الصريح)، و«تخطي الشرح» مرة واحدة في الهيدر. */}
             <div className="nz-intro-ctas">
               <div className="nz-intro-ctas-row">
                 <Link href="/student/signup" className="nz-btn">
@@ -89,6 +92,15 @@ export default function DemoLanding() {
                 </Link>
               </div>
               <WatchExplainerButton />
+              {/* صف الأزرار الصغيرة تحت الشرح (اقتراح 1، طلب إسلام) */}
+              <div className="nz-intro-smallrow">
+                <Link href="/pricing" className="nz-ghost-btn">
+                  <DemoIcon name="crown" /> الأسعار والأسئلة الشائعة
+                </Link>
+                <InstallApp variant="ghost" label="ثبّت نظملي على الشاشة الرئيسية" />
+                <ServiceStatus variant="ghost" label="حالة الخدمة والدعم" />
+                <AccessibilitySettings variant="demo" />
+              </div>
             </div>
             <p className="nz-intro-note">
               <DemoIcon name="check" /> مفيش اختيار مواد — كل موادك بتفتح
