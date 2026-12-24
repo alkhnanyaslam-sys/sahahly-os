@@ -43,7 +43,7 @@ export default function TeacherGrowthClient(props: Props) {
   const message = [
     `أهلًا بيكم، أنا ${props.teacherName}.`,
     `سجّلوا في نظملي من الرابط ده: ${link}`,
-    `واستخدموا كود الخصم ${props.code} عند طلب الاشتراك عشان تاخدوا خصم ${props.discountPercent}% على أول اشتراك.`,
+    `واستخدموا كود الخصم ${props.code} عند تفعيل الباقة عشان تاخدوا خصم ${props.discountPercent}%.`,
     "هتلاقوا بنك أسئلة مشروح ومراجعة لأخطائكم وخطة مذاكرة لشعبتكم.",
   ].join("\n");
 
@@ -68,9 +68,10 @@ export default function TeacherGrowthClient(props: Props) {
       bodyClassName="space-y-4 p-4 sm:p-5"
     >
       <p className="text-sm leading-7 text-ink-soft">
-        الطالب اللي يسجل من رابطك ويطلب الاشتراك بكودك بياخد خصم {props.discountPercent}% على
-        أول اشتراك، وإنت بتاخد عمولة {props.commissionPercent}% من قيمة الدفع بعد اعتماد
-        الإدارة. العمولة بتظهر هنا وبتتصرف بالاتفاق على واتساب.
+        الطالب اللي يفعّل باقته بكودك بياخد خصم {props.discountPercent}%، وإنت بتاخد
+        عمولة {props.commissionPercent}% مرة واحدة بس في العمر لكل طالب، وعلى أول دفعة
+        للطالب فقط لو كانت بكودك واعتمدتها الإدارة. مفيش عمولة على التجديدات أو أي
+        دفعة بعد كده. العمولة بتظهر هنا في إعداداتك الشخصية وبتتصرف بالاتفاق على واتساب.
       </p>
 
       <div className="sidebar-navy flex flex-wrap items-center gap-4 rounded-panel px-5 py-4 text-white">

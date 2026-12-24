@@ -110,7 +110,14 @@ export async function recordAttribution(input: {
   }
 }
 
-/** عمولة عند اعتماد دفع فعلي بس، مرة واحدة لكل فاتورة (unique). */
+/**
+ * عمولة المدرس 25%: مرة واحدة فقط في العمر لكل طالب، وفقط لو
+ * أول دفعة للطالب كانت ببرومو كود هذا المدرس. لا عمولة على
+ * تجديد أو دفعة لاحقة، ولا لو أول دفعة كانت من غير كود، ولا
+ * تكرار لو الكود اتستخدم تاني. المنع فحص خادمي قبل الإدراج:
+ * أي عمولة سابقة للطالب أو أي فاتورة مدفوعة سابقة له توقفها.
+ * قيد فريد على student_user_id في growth_commissions هيقفل سباق
+ * اعتمادين متزامنين، وده محتاج هجرة بموافقة منفصلة. */
 export async function recordCommission(invoice: {
   id: string;
   audience: string;
@@ -120,8 +127,25 @@ export async function recordCommission(invoice: {
   referral_teacher_id?: string | null;
 }): Promise<void> {
   if (invoice.audience !== "student" || !invoice.referral_teacher_id) return;
+  if (!invoice.promo_code?.trim()) return;
   if (!(invoice.amount > 0)) return;
   try {
+    const { data: priorCommission } = await table("growth_commissions")
+      .select("id")
+      .eq("student_user_id", invoice.subject_id)
+      .neq("status", "cancelled")
+      .limit(1)
+      .maybeSingle();
+    if (priorCommission) return;
+    const { data: priorPaid } = await table("billing_invoices")
+      .select("id")
+      .eq("audience", "student")
+      .eq("subject_id", invoice.subject_id)
+      .eq("status", "paid")
+      .neq("id", invoice.id)
+      .limit(1)
+      .maybeSingle();
+    if (priorPaid) return;
     const { data: codeRow } = await table("growth_referral_codes")
       .select(CODE_COLUMNS)
       .eq("teacher_id", invoice.referral_teacher_id)
