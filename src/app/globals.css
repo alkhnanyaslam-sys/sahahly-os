@@ -2430,3 +2430,21 @@ html.dark .nz-owner-login-card .sub{color:#b7c5dd}
 /* صف الأزرار الصغيرة تحت زر الشرح في الهيرو (اقتراح 1، طلب إسلام) */
 .nz-intro-smallrow { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .nz-intro-smallrow .nz-ghost-btn { font-size: .85rem; padding: .38rem .75rem; border-radius: 999px; }
+
+/* صف الأزرار الصغيرة في سطر واحد على سطح المكتب (طلب إسلام):
+   الأربعة جنب بعض من غير ما «إمكانية الوصول» تنزل سطر تاني،
+   وعلى الشاشات الأضيق شبكة 2×2 من غير كسر ولا تمرير أفقي. */
+.nz-intro-ctas { max-width: 760px; }
+.nz-intro-smallrow { flex-wrap: nowrap; width: 100%; gap: .45rem; }
+.nz-intro-smallrow .nz-ghost-btn {
+  flex: 1 1 auto; justify-content: center; white-space: nowrap;
+  font-size: clamp(.72rem, 1.02vw, .85rem); padding: .42rem .55rem; gap: .32rem;
+}
+.nz-intro-smallrow .nz-ghost-btn .nz-ic { width: 15px; height: 15px; flex: none; }
+@media (max-width: 1099px) {
+  .nz-intro-smallrow { display: grid; grid-template-columns: 1fr 1fr; }
+  .nz-intro-smallrow .nz-ghost-btn { width: 100%; font-size: .82rem; padding: .45rem .5rem; }
+}
+@media (max-width: 420px) {
+  .nz-intro-smallrow .nz-ghost-btn { font-size: .74rem; padding: .42rem .35rem; }
+}

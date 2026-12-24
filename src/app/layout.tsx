@@ -99,7 +99,7 @@ export default async function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__nazemlyInstallPrompt=e;window.dispatchEvent(new Event('nazemly:install-prompt'));});window.addEventListener('appinstalled',function(){window.__nazemlyInstallPrompt=null;window.dispatchEvent(new Event('nazemly:app-installed'));});if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}",
+              "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__nazemlyInstallPrompt=e;window.dispatchEvent(new Event('nazemly:install-prompt'));});window.addEventListener('appinstalled',function(){window.__nazemlyInstallPrompt=null;window.dispatchEvent(new Event('nazemly:app-installed'));});if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){});}",
           }}
         />
         <script
