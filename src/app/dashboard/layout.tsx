@@ -78,14 +78,14 @@ export default async function DashboardLayout({
   // غلاف المدرس (الديمو المعتمد): شريط جانبي كحلي كامل الارتفاع،
   // خلفية بيضاء دافئة، هيدر علوي نظيف، وتنقّل سفلي على الموبايل.
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--background)] lg:flex-row">
+    <div className="nz-teacher flex min-h-dvh flex-col lg:flex-row">
       <Sidebar
         userName={auth.name}
         roleLabel={ROLE_LABELS[auth.role]}
         permissions={permissions}
         badges={badges}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <main className="nz-main min-w-0 flex-1">
         <TeacherTopbar userName={auth.name} roleLabel={ROLE_LABELS[auth.role]} permissions={permissions} badges={badges} />
         {auth.readOnly ? (
           <SubscriptionBanner
@@ -94,10 +94,8 @@ export default async function DashboardLayout({
             state={auth.trialEnded ? "فترة التجربة خلصت" : "الاشتراك انتهى"}
           />
         ) : null}
-        <main className="min-w-0 flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-16 lg:pt-7">
-          <div className="mx-auto w-full max-w-[88rem]">{children}</div>
-        </main>
-      </div>
+        {children}
+      </main>
       <TeacherChat />
     </div>
   );

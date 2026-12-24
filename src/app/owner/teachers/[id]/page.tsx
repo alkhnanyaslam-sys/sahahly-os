@@ -105,7 +105,7 @@ export default async function OwnerTeacherDetailPage({
   const notes = (notesRes.data ?? []) as { id: string; action: string; details: { note?: string } | null; created_at: string }[];
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <Link href="/owner/teachers" className="btn btn-ghost">
         <ArrowRight className="h-4 w-4" aria-hidden /> رجوع للمدرسين
       </Link>

@@ -133,7 +133,7 @@ export default async function OwnerStudentDetailPage({
   const centerLink = centerLinkRes.data as { id: string; name: string; teacher_id: string; is_active: boolean } | null;
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <Link href="/owner/students" className="btn btn-ghost">
         <ArrowRight className="h-4 w-4" aria-hidden /> رجوع للطلاب
       </Link>

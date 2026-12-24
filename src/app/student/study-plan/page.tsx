@@ -46,10 +46,10 @@ export default async function StudyPlanPage() {
     <PageShell>
       <StudentSections variant="bar" />
       <PageHeader
-          icon={Route}
+          icon={Route} demoIcon="calendar"
           tone="violet"
           title="خطط المذاكرة"
-          description="حدّد يوم الامتحان، وهنجهزلك خطة يوم بيوم من مادتك لحد الامتحان."
+          description="خطة الأسبوع دي مبنية على تقدمك وموعد امتحانك."
           className="mt-5"
         />
         {remaining !== null ? (

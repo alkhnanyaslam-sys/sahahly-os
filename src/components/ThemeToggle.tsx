@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Clock, Moon, Sun } from "lucide-react";
 
 const THEME_CHANGE_EVENT = "nazemly:theme-change";
 
@@ -12,9 +12,12 @@ function readDarkMode() {
 export default function ThemeToggle({
   className = "",
   hideLabel = false,
+  variant = "default",
 }: {
   className?: string;
   hideLabel?: boolean;
+  /** demo: زر هيدر الديمو حرفيًا — أيقونة ساعة + «ليلي/نهاري». */
+  variant?: "default" | "demo";
 }) {
   const [isDark, setIsDark] = useState(false);
 
@@ -33,6 +36,20 @@ export default function ThemeToggle({
   }
 
   const label = isDark ? "الوضع النهاري" : "الوضع الليلي";
+
+  if (variant === "demo") {
+    return (
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label="تبديل الوضع الليلي"
+        aria-pressed={isDark}
+        className={`nz-ghost-btn ${className}`}
+      >
+        <Clock size={17} aria-hidden="true" /> {isDark ? "نهاري" : "ليلي"}
+      </button>
+    );
+  }
 
   return (
     <button

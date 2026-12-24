@@ -46,10 +46,10 @@ export default async function MaterialPage() {
     <PageShell>
       <StudentSections variant="bar" />
       <PageHeader
-          icon={FolderOpen}
+          icon={FolderOpen} demoIcon="book"
           tone="blue"
-          title="موادي — ارفع مذكرتك وذاكر منها"
-          description="PDF من المدرس أو من نوتك. لو الملف صور ممسوحة مش واضحة، هنقولك بصراحة بدل ما نطلع ملخصًا غلط."
+          title="موادي"
+          description="كل موادك مفتوحة تلقائيًا، من غير اختيار ولا تفعيل إضافي. اضغط أي مادة عشان تشوف دروسها."
           className="mt-5"
         />
 

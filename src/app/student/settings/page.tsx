@@ -8,6 +8,7 @@ import StudentPasswordForm from "@/components/student/StudentPasswordForm";
 import StudentSections from "@/components/student/StudentSections";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import DemoIcon from "@/components/student/DemoIcon";
 
 export const metadata: Metadata = { title: "الإعدادات" };
 export const dynamic = "force-dynamic";
@@ -18,9 +19,22 @@ export default async function StudentSettingsPage() {
   return (
     <PageShell width="focus">
       <StudentSections variant="bar" className="mt-4" />
-      <PageHeader icon={Settings} tone="teal" title="الإعدادات"
-        description="المظهر والإتاحة وحسابك، كلها في مكان واحد." className="mt-5" />
+      <PageHeader icon={Settings} demoIcon="gear" tone="teal" title="الإعدادات"
+        description="تحكم في حسابك وتنبيهاتك." className="mt-5" />
 
+      <section className="card mb" style={{ marginTop: "1rem" }} aria-label="حسابي والأمان">
+        <h3>
+          <DemoIcon name="shield" /> حسابي والأمان
+        </h3>
+        <div className="x-acct" style={{ marginTop: ".7rem" }}>
+          <span className="pill green">✓ بريد موثق</span>
+          <span className="em" dir="ltr">{student.email ?? "—"}</span>
+          <span className="pill blue">الدخول: البريد وكلمة السر</span>
+        </div>
+        <p className="card-sub" style={{ margin: ".6rem 0" }}>
+          ده البريد اللي سجلت بيه، وبيوصلك عليه كود التحقق حتى لو دخلت بجوجل.
+        </p>
+      </section>
       <section className="card mt-5 p-4 sm:p-5" aria-label="المظهر والإتاحة">
         <h2 className="text-base font-extrabold text-ink">المظهر والإتاحة</h2>
         <p className="mt-1 text-sm leading-7 text-ink-soft">

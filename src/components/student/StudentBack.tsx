@@ -1,21 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import DemoIcon from "@/components/student/DemoIcon";
 
 /**
- * رجوع من القسم لكروت الأقسام على الرئيسية.
- *
- * كل قسم لوحده، فمفيش رجوع لقسم تاني ولا history.back ممكن يودّي مكان غلط:
- * الزرار بيرجّع دايمًا لصفحة الطالب الرئيسية (كروت الأقسام).
+ * backBar('رجوع للرئيسية') الديمو حرفيًا: back-bar + back-link + أيقونة arrow.
+ * السلوك إنتاجي: رجوع خطوة حقيقية جوه المنصة، أو للرئيسية لو رابط مباشر.
  */
-export default function StudentBack({ fallback = "/student" }: { fallback?: string }) {
+export default function StudentBack({ fallback = "/student/today" }: { fallback?: string }) {
   const router = useRouter();
 
   function goBack() {
-    // رجوع للمستوى السابق فعلًا: من صفحة فرعية لصفحتها الأم، ومن قسم
-    // للرئيسية. لو مفيش تاريخ داخل المنصة (رابط مباشر) بنرجع للرئيسية
-    // بدل ما نطلع بره المنصة أو ندخل في حلقة.
     let sameApp = false;
     try {
       sameApp = sessionStorage.getItem("student-nav") === "1";
@@ -25,14 +20,8 @@ export default function StudentBack({ fallback = "/student" }: { fallback?: stri
   }
 
   return (
-    <button
-      type="button"
-      onClick={goBack}
-      className="btn-secondary shrink-0 px-3 text-sm"
-      aria-label="رجوع خطوة لورا"
-    >
-      <ChevronRight size={16} aria-hidden="true" />
-      رجوع
+    <button type="button" onClick={goBack} className="back-link">
+      <DemoIcon name="arrow" /> رجوع للرئيسية
     </button>
   );
 }

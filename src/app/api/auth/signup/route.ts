@@ -44,24 +44,30 @@ export async function POST(request: Request) {
 
   const { name, subject, phone, email, password } = parsed.data;
 
-  const normalizedPhone = normalizeEgyptPhone(phone);
-  if (!normalizedPhone) {
+  // المادة والهاتف اختياريين في خطوة إنشاء الحساب الأولى (الديمو)
+  // وبيتكملوا في خطوة الجاهزية. لو وصلوا كاملين (توافق قديم)
+  // سجل المدرس بيتنشأ فورًا زي قبل كده.
+  const profileComplete = Boolean(subject && phone);
+  const normalizedPhone = phone ? normalizeEgyptPhone(phone) : null;
+  if (phone && !normalizedPhone) {
     return Response.json({ error: "رقم الهاتف مش صح. اكتبه بالأرقام زي 01012345678." }, { status: 400 });
   }
 
   const admin = createAdminClient();
 
-  const { data: existingPhone } = await admin
-    .from("teachers")
-    .select("id")
-    .eq("phone", normalizedPhone)
-    .maybeSingle();
+  if (normalizedPhone) {
+    const { data: existingPhone } = await admin
+      .from("teachers")
+      .select("id")
+      .eq("phone", normalizedPhone)
+      .maybeSingle();
 
-  if (existingPhone) {
-    return Response.json(
-      { error: "رقم الهاتف مسجّل بحساب آخر." },
-      { status: 409 }
-    );
+    if (existingPhone) {
+      return Response.json(
+        { error: "رقم الهاتف مسجّل بحساب آخر." },
+        { status: 409 }
+      );
+    }
   }
 
   const needsVerification = verificationEnabled();
@@ -91,25 +97,30 @@ export async function POST(request: Request) {
   // نهاية التجربة تُحسب على السيرفر وتُحفظ، لا تُشتق من created_at عند القراءة.
   const trialEndsAt = new Date(Date.now() + settings.trialDays * 24 * 60 * 60 * 1000).toISOString();
 
-  const { error: insertError } = await admin.from("teachers").insert({
-    id: created.user.id,
-    name,
-    subject,
-    phone: normalizedPhone,
-    subscription_status: "trial",
-    trial_ends_at: trialEndsAt,
-  });
+  if (profileComplete) {
+    const { error: insertError } = await admin.from("teachers").insert({
+      id: created.user.id,
+      name,
+      subject: subject as string,
+      phone: normalizedPhone as string,
+      subscription_status: "trial",
+      trial_ends_at: trialEndsAt,
+    });
 
-  if (insertError) {
-    await admin.auth.admin.deleteUser(created.user.id);
-    return Response.json(
-      { error: "مقدرناش نعمل سجل المدرس. جرّب تاني." },
-      { status: 500 }
-    );
+    if (insertError) {
+      await admin.auth.admin.deleteUser(created.user.id);
+      return Response.json(
+        { error: "مقدرناش نعمل سجل المدرس. جرّب تاني." },
+        { status: 500 }
+      );
+    }
   }
 
   if (!needsVerification) {
-    return Response.json({ ok: true }, { status: 201 });
+    return Response.json(
+      { ok: true, needs_profile: !profileComplete },
+      { status: 201 }
+    );
   }
 
   const code = generateCode();
@@ -146,7 +157,13 @@ export async function POST(request: Request) {
   }
 
   return Response.json(
-    { ok: true, needs_verification: true, email, verify_token: signVerifyToken(created.user.id) },
+    {
+      ok: true,
+      needs_verification: true,
+      needs_profile: !profileComplete,
+      email,
+      verify_token: signVerifyToken(created.user.id),
+    },
     { status: 201 }
   );
 }

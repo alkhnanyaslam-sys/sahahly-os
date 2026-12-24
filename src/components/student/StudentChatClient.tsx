@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bot, Loader2, MessagesSquare, Send } from "lucide-react";
 import { bidi } from "@/lib/text-dir";
-import { cn } from "@/lib/utils";
 
 /**
  * واجهة مساعد المذاكرة: رسائل الطالب والردود الموثقة من بنك الأسئلة.
@@ -87,7 +86,7 @@ export default function StudentChatClient({
   }
 
   return (
-    <div className="panel flex min-h-[30rem] flex-col overflow-hidden">
+    <section className="card">
       <div className="surface-navy flex flex-wrap items-center gap-3 px-4 py-3.5">
         <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full text-white" style={{ backgroundColor: "#0aa88f", boxShadow: "0 4px 0 #077a66" }}>
           <Bot size={22} />
@@ -119,7 +118,7 @@ export default function StudentChatClient({
         </span>
       </div>
 
-      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
+      <div ref={listRef} className="chat" id="chat-box" aria-live="polite" style={{ maxHeight: "30rem" }}>
         {messages.length === 0 ? (
           <div className="mx-auto max-w-md py-8 text-center">
             <span aria-hidden="true" className="mx-auto flex size-14 items-center justify-center rounded-full" style={{ backgroundColor: "var(--violet-soft)", color: "var(--violet)" }}>
@@ -130,12 +129,12 @@ export default function StudentChatClient({
               اكتب اسم الدرس أو نص السؤال، وهرجع لك بالإجابة والشرح المخزّنين في بنك
               الأسئلة. لو مش لاقي إجابة موثوقة هقولك صراحة بدل ما أخترع.
             </p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <div className="suggest" style={{ justifyContent: "center" }}>
               {["اشرح لي: ", "ما الفرق بين ", "إيه أهم فكرة في درس "].map((starter) => (
                 <button
                   key={starter}
                   type="button"
-                  className="btn-violet-soft min-h-11 px-3 text-sm"
+                  className="chip"
                   onClick={() => {
                     setInput(starter);
                     inputRef.current?.focus();
@@ -150,18 +149,11 @@ export default function StudentChatClient({
           messages.map((message, index) => (
             <div
               key={index}
-              className={cn("flex", message.role === "student" ? "justify-start" : "justify-end")}
+              className={`msg ${message.role === "student" ? "me" : "bot"}`}
+              style={{ whiteSpace: "pre-wrap" }}
+              dir={bidi(message.text).dir}
             >
-              <div
-                className={cn(
-                  "max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-7 sm:max-w-[75%]",
-                  message.role === "student"
-                    ? "text-white"
-                    : "border border-line text-ink"
-                )}
-                dir={bidi(message.text).dir}
-                style={message.role === "student" ? { backgroundColor: "var(--primary)" } : { backgroundColor: "var(--violet-soft)" }}
-              >
+              <div>
                 {message.text}
                 {message.role === "assistant" && message.source ? (
                   <p className="mt-2 border-t border-line pt-2 text-caption leading-5 text-ink-muted">
@@ -182,11 +174,8 @@ export default function StudentChatClient({
           ))
         )}
         {busy ? (
-          <div className="flex justify-end" role="status" aria-label="المساعد بيبحث في بنك الأسئلة">
-            <div className="flex items-center gap-2 rounded-2xl border border-line px-4 py-3 text-sm text-ink-muted" style={{ backgroundColor: "var(--violet-soft)" }}>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ببحث في بنك الأسئلة…
-            </div>
+          <div className="msg bot" role="status" aria-label="المساعد بيبحث في بنك الأسئلة">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> ببحث في بنك الأسئلة…
           </div>
         ) : null}
       </div>
@@ -204,7 +193,7 @@ export default function StudentChatClient({
           void send(input);
         }}
       >
-        <div className="flex items-end gap-2">
+        <div className="chat-in">
           <textarea
             ref={inputRef}
             value={input}
@@ -224,7 +213,7 @@ export default function StudentChatClient({
           />
           <button
             type="submit"
-            className="btn-teal min-h-11 shrink-0 px-4"
+            className="btn teal sm"
             disabled={busy || input.trim().length < 3}
           >
             {busy ? (
@@ -240,6 +229,6 @@ export default function StudentChatClient({
           أسئلته.
         </p>
       </form>
-    </div>
+    </section>
   );
 }

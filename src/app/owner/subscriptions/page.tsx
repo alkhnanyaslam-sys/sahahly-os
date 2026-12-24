@@ -82,10 +82,10 @@ export default async function OwnerSubscriptionsPage({
   ).toString();
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <PageHead
         title="الاشتراكات والباقات"
-        description="الباقات كما هي معرفة في الكود (plans.ts / pricing.ts / plan-limits.ts)، وحالة تشغيلها، واستحقاقات الحسابات الفعلية."
+        description="إدارة الأسعار والخطط وتفعيل أو إيقاف أي باقة، واستحقاقات الحسابات الفعلية."
       >
         <a href={`/api/owner/subscriptions/export?${exportQuery}`} className="btn btn-secondary">
           <Download className="h-4 w-4" aria-hidden /> تصدير الاستحقاقات CSV

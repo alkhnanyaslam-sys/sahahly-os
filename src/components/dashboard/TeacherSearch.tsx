@@ -114,7 +114,7 @@ export default function TeacherSearch({
           onKeyDown={(event) => {
             if (event.key === "Enter" && results[0]) go(results[0].href);
           }}
-          placeholder="ابحث عن قسم أو طالب أو مجموعة أو تقييم..."
+          placeholder="ابحث عن طالب، مجموعة، تقييم…"
           className="input rounded-none border-0 py-3 shadow-none focus:shadow-none"
           autoComplete="off"
         />
@@ -168,19 +168,17 @@ export default function TeacherSearch({
   }
 
   return (
-    <div ref={boxRef} className="relative w-full max-w-md flex-1">
+    <div ref={boxRef} className="relative order-10 w-full flex-1 basis-full sm:order-none sm:basis-auto">
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label="ابحث في أقسامك وطلابك ومجموعاتك وتقييماتك"
         aria-expanded={open}
-        className="flex min-h-11 w-full items-center gap-2.5 rounded-control bg-white/[0.08] px-3.5 text-sm font-semibold text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] transition-colors hover:bg-white/[0.12] hover:text-white/85"
+        className="nz-top-search w-full"
       >
-        <Search size={17} aria-hidden="true" className="shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-start">ابحث عن قسم أو طالب أو مجموعة...</span>
-        <kbd dir="ltr" className="hidden shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 font-latin text-[10px] font-bold text-white/60 xl:block">
-          Ctrl K
-        </kbd>
+        <Search size={18} aria-hidden="true" className="shrink-0" />
+        ابحث عن طالب، مجموعة، تقييم…
+        <kbd dir="ltr">Ctrl + K</kbd>
       </button>
       {panel}
     </div>

@@ -147,11 +147,11 @@ export default async function OwnerBillingPage() {
   ).length;
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <SectionTabs active="/owner/billing" items={[{ href: "/owner/billing", label: "تفعيل واتساب" }, { href: "/owner/payments", label: "المدفوعات" }, { href: "/owner/accounts", label: "الحسابات والتفعيل" }]} />
       <PageHead
-        title="الفوترة وتفعيل واتساب"
-        description="كل التفعيلات عن طريق واتساب المنصة: الطلب بيتسجل هنا، والدفع اليدوي بيتسجل بس لما تأكد استلامه وتعتمد. مفيش بوابة دفع ومفيش إيراد وهمي."
+        title="المدفوعات وتفعيل واتساب"
+        description="اعتماد إثباتات الدفع وتفعيل الاشتراكات يدويًا عبر واتساب المنصة — من مكان واحد. مفيش بوابة دفع ومفيش إيراد وهمي."
       >
         <Link href="/owner/subscriptions" className="btn btn-secondary">الاشتراكات والخطط</Link>
         <Link href="/owner/payments" className="btn btn-ghost">تحصيلات المدرسين</Link>

@@ -89,7 +89,7 @@ export default async function AssessmentsPage() {
         icon={ClipboardList}
         tone="blue"
         title="التقييمات"
-        subtitle="أنشئ واجبًا أو اختبارًا، وارفع نموذج الإجابة ليعتمد عليه التصحيح اليدوي بالذكاء الاصطناعي، ثم شارك الطلاب بوابة التسليم."
+        subtitle="اختبارات وكويزات مجموعاتك، من بنك الأسئلة أو من عندك."
         actions={
           <>
             <Link href="/dashboard/bank-paper" className="btn-primary px-4">

@@ -53,7 +53,7 @@ export default async function SettingsPage() {
         icon={Settings}
         tone="navy"
         title="الإعدادات"
-        subtitle="بيانات حسابك، واتسابك الخاص برقمه المنفصل، المساعدون وصلاحياتهم، والمظهر والجلسة."
+        subtitle="تحكم في حسابك وتنبيهاتك."
       />
 
       <SectionCard title="بيانات الحساب" subtitle="البيانات اللي طلابك بيشوفوها عنك" icon={UserRound} tone="blue" bodyClassName="p-4 sm:p-5">

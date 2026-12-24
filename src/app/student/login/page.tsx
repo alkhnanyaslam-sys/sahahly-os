@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import AuthShell from "@/components/AuthShell";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
@@ -132,20 +132,22 @@ function StudentLoginForm() {
       }
 
       if (!profile) {
-        // ممكن يكون حساب مدرس دخل من بوابة الطالب بالغلط: نقوله صريحة
-        // بدل «حسابك ناقص» اللي بتخليه يفتكر إن بياناته ضاعت.
+        // ممكن يكون حساب مدرس دخل من بوابة الطالب بالغلط: نقوله صريحة.
+        // وحساب الطالب الجديد اللي لسه ما كمّلش التأهيل (الملف بيتنشأ
+        // هناك) بيروح يكمل من حيث وقف بدل ما يتقفل بره حسابه.
         const { data: teacherRow } = await supabase
           .from("teachers")
           .select("id")
           .eq("id", data.user.id)
           .maybeSingle();
-        await supabase.auth.signOut({ scope: "local" });
-        setError(
-          teacherRow
-            ? "ده حساب مدرس، مش طالب. ادخل من بوابة المدرسين تحت."
-            : "حسابك ناقص — مفيش ملف طالب مربوط بالإيميل ده. كمّل التسجيل من صفحة حساب جديد، أو كلّم مدرسك يبعتلك دعوة."
-        );
-        setLoading(false);
+        if (teacherRow) {
+          await supabase.auth.signOut({ scope: "local" });
+          setError("ده حساب مدرس، مش طالب. ادخل من بوابة المدرسين تحت.");
+          setLoading(false);
+          return;
+        }
+        router.replace("/student/onboarding");
+        router.refresh();
         return;
       }
 
@@ -159,7 +161,7 @@ function StudentLoginForm() {
 
   if (verifyToken) {
     return (
-      <div className="mt-7">
+      <div>
         <VerifyEmailStep
           email={email.trim().toLowerCase()}
           token={verifyToken}
@@ -169,98 +171,90 @@ function StudentLoginForm() {
               ? (searchParams.get("next") as string)
               : "/student"
           }
-          buttonClassName="btn-primary"
         />
         {verifyError ? (
-          <p role="alert" className="alert-error mt-3">{verifyError}</p>
+          <p role="alert" className="warn-strip">{verifyError}</p>
         ) : null}
       </div>
     );
   }
 
   return (
-    <div className="mt-7">
-      <GoogleAuthButton />
-      <div className="my-5 flex items-center gap-3" aria-hidden="true">
-        <span className="h-px flex-1 bg-line" />
-        <span className="text-caption font-bold text-ink-muted">أو بالبريد</span>
-        <span className="h-px flex-1 bg-line" />
-      </div>
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <div>
-        <label htmlFor="student-email" className="label">
-          الإيميل
-        </label>
-        <input
-          id="student-email"
-          type="email"
-          dir="ltr"
-          autoComplete="email"
-          className="input text-left"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          disabled={loading}
-        />
-      </div>
-
-      <div>
-        <label htmlFor="student-password" className="label">
-          كلمة السر
-        </label>
-        <input
-          id="student-password"
-          type="password"
-          dir="ltr"
-          autoComplete="current-password"
-          className="input text-left"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          disabled={loading}
-        />
-      </div>
-
-      {searchParams.get("reset") === "1" ? (
-        <p
-          role="status"
-          className="rounded-control border border-success-100 bg-success-50 px-3.5 py-2.5 text-sm text-success-700"
-        >
-          كلمة السر اتغيرت. سجّل دخول بكلمة السر الجديدة.
-        </p>
-      ) : null}
-
-      {error ? (
-        <p
-          role="alert"
-          className="alert-error"
-        >
-          <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
-        </p>
-      ) : null}
-
-      <button type="submit" className="btn-primary w-full text-base" disabled={loading}>
-        {loading ? (
-          <>
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            بيدخل...
-          </>
-        ) : (
-          "تسجيل الدخول"
-        )}
-      </button>
-
-      <div className="flex items-center justify-between gap-3 pt-1">
-        <Link href="/forgot-password?audience=student" className="link-quiet tap">
-          نسيت كلمة السر؟
-        </Link>
-        <Link href="/student/signup" className="link-quiet tap">
-          اعمل حساب طالب
-        </Link>
-      </div>
-      <p className="text-center text-caption leading-5 text-ink-muted">
-        جلستك محفوظة على جهازك بأمان، فمش هتعيد إدخال بياناتك كل مرة إلا لو سجّلت خروج.
+    <div>
+      <h1>تسجيل الدخول إلى نظملي</h1>
+      <p className="sub">
+        ادخل بجوجل أو بالبريد اللي سجلت بيه — وفي الحالتين هيوصلك كود تحقق.
       </p>
-    </form>
+      <GoogleAuthButton label="الدخول بجوجل" note={false} />
+      <div className="x-or">أو بالبريد وكلمة السر</div>
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="field">
+          <label htmlFor="student-email">البريد المسجل</label>
+          <input
+            id="student-email"
+            type="email"
+            dir="ltr"
+            style={{ textAlign: "left" }}
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={loading}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="student-password">كلمة السر</label>
+          <input
+            id="student-password"
+            type="password"
+            autoComplete="current-password"
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={loading}
+          />
+        </div>
+
+        {searchParams.get("reset") === "1" ? (
+          <p
+            role="status"
+            className="warn-strip"
+            style={{ background: "var(--teal-soft)", borderColor: "#8fd8c8", color: "var(--teal-d)" }}
+          >
+            كلمة السر اتغيرت. سجّل دخول بكلمة السر الجديدة.
+          </p>
+        ) : null}
+
+        {error ? (
+          <p role="alert" className="warn-strip">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="ob-nav">
+          <button type="submit" className="btn block" disabled={loading}>
+            {loading ? (
+              <>
+                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                بيدخل...
+              </>
+            ) : (
+              "تسجيل الدخول ←"
+            )}
+          </button>
+        </div>
+        <p className="small muted" style={{ textAlign: "center", marginTop: ".9rem" }}>
+          نسيت كلمة السر؟{" "}
+          <Link href="/forgot-password?audience=student">ابعت كود تحقق للبريد</Link>
+        </p>
+        <p className="small muted" style={{ textAlign: "center", marginTop: ".5rem" }}>
+          معندكش حساب؟ <Link href="/student/signup">اعمل حساب طالب</Link>
+        </p>
+        <p className="small muted" style={{ textAlign: "center", marginTop: ".5rem" }}>
+          جلستك محفوظة على جهازك بأمان، فمش هتعيد إدخال بياناتك كل مرة إلا لو سجّلت
+          خروج.
+        </p>
+      </form>
     </div>
   );
 }
@@ -271,24 +265,19 @@ export default function StudentLoginPage() {
       audience="student"
       switchMode="login"
       showSteps={false}
-      title="دخول الطالب"
-      subtitle="ادخل تكمّل مذاكرتك وتبدأ كويز جديد."
-      footer={
-        <>
-          مدرس أو سنتر؟{" "}
-          <Link href="/login" className="link-quiet tap">
-            بوابة المدرسين
-          </Link>
-        </>
+      heroTitle={
+        <h1>
+          أهلًا بعودتك، كمّل <span className="hl">رحلتك</span>
+        </h1>
       }
+      heroText="ادخل تكمّل مذاكرتك من حيث توقفت — جلستك محفوظة على جهازك."
+      bubble="أهلًا بعودتك يا بطل! يلا نكمل من حيث وقفنا؟"
     >
       {/* هيكل بسيط بدل فراغ كامل أثناء تحميل نموذج الدخول (تدقيق 22 ديسمبر). */}
       <Suspense
         fallback={
-          <div className="space-y-4" aria-busy="true" aria-live="polite">
-            <div className="skeleton h-11 w-full" />
-            <div className="skeleton h-11 w-full" />
-            <div className="skeleton h-11 w-full" />
+          <div aria-busy="true" aria-live="polite" style={{ textAlign: "center", padding: "2rem 0" }}>
+            <Loader2 size={28} className="animate-spin" aria-hidden="true" />
             <span className="sr-only">بيحمّل نموذج الدخول…</span>
           </div>
         }

@@ -45,10 +45,10 @@ export default async function ExamRoundPage() {
     <PageShell>
       <StudentSections variant="bar" />
       <PageHeader
-          icon={Timer}
+          icon={Timer} demoIcon="trophy"
           tone="violet"
-          title="جولات أسئلة الامتحان"
-          description="جولة أسئلة على وقتك، وكل غلطة بتروح لجدول المراجعة على طول."
+          title="جولة امتحان"
+          description="محاكاة كاملة للامتحان: زمن حقيقي، أسئلة مخلوطة، ونتيجة فورية."
           className="mt-5"
         />
       <ExamRoundClient subjects={subjects} remaining={remaining} planLabel={plan.label} />

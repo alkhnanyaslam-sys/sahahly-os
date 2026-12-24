@@ -1,17 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
+import DemoIcon from "@/components/student/DemoIcon";
 
-/**
- * حد خطأ قسم الطالب (تدقيق 22 ديسمبر 2026).
- *
- * أي خطأ أثناء عرض صفحة طالب — بما فيه فشل بوابة الكتب اللي بقى fail-closed
- * في `hiddenSourceBooks()` — بيظهر هنا بجملة عربية وزر إعادة محاولة (`reset`
- * بيعيد عرض الجزء اللي وقع من غير تحديث الصفحة كلها)، بدل شاشة خطأ خام.
- * التفاصيل التقنية مش بتتعرض للطالب؛ الـdigest بس لو موجود عشان الدعم يقدر
- * يطابقه مع اللوج.
- */
+/** حد خطأ الطالب بشكل الديمو: card + empty + أزرار btn/btn line. */
 export default function StudentError({
   error,
   reset,
@@ -20,32 +12,32 @@ export default function StudentError({
   reset: () => void;
 }) {
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-12rem)] w-full max-w-3xl flex-col items-center justify-center px-4 pb-28 pt-10 text-center sm:px-6 lg:pb-12">
-      <span
-        aria-hidden="true"
-        className="flex size-14 items-center justify-center rounded-full"
-        style={{ backgroundColor: "var(--error-soft)", color: "var(--error)" }}
-      >
-        <AlertTriangle size={26} />
-      </span>
-      <h1 className="mt-5 text-2xl font-bold text-ink">حصلت مشكلة وإحنا بنحمّل الصفحة</h1>
-      <p className="mt-3 max-w-md text-sm leading-7 text-ink-soft">
-        جرّب إعادة المحاولة، ولو المشكلة فضلت موجودة ارجع لصفحة الطالب الرئيسية أو كلّم
-        المدرس. مذاكرتك ونتايجك محفوظة زي ما هي.
-      </p>
-      {error.digest ? (
-        <p dir="ltr" className="font-latin mt-3 text-xs text-ink-muted">
-          {error.digest}
+    <section className="card" style={{ maxWidth: 560, margin: "2rem auto" }}>
+      <div className="empty">
+        <span className="eic" aria-hidden="true">
+          <DemoIcon name="target" />
+        </span>
+        <h1 style={{ fontSize: "1.35rem", fontWeight: 800, color: "var(--d-ink)" }}>
+          حصلت مشكلة وإحنا بنحمّل الصفحة
+        </h1>
+        <p className="small" style={{ marginTop: ".5rem" }}>
+          جرّب إعادة المحاولة، ولو المشكلة فضلت موجودة ارجع لصفحة الطالب الرئيسية أو كلّم
+          المدرس. مذاكرتك ونتايجك محفوظة زي ما هي.
         </p>
-      ) : null}
-      <div className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
-        <button type="button" onClick={() => reset()} className="btn-primary w-full px-6 sm:w-auto">
-          إعادة المحاولة
-        </button>
-        <Link href="/student" className="btn-secondary w-full px-6 sm:w-auto">
-          صفحة الطالب
-        </Link>
+        {error.digest ? (
+          <p dir="ltr" className="tiny muted" style={{ marginTop: ".5rem" }}>
+            {error.digest}
+          </p>
+        ) : null}
+        <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap", justifyContent: "center", marginTop: "1.1rem" }}>
+          <button type="button" onClick={() => reset()} className="btn">
+            إعادة المحاولة
+          </button>
+          <Link href="/student/today" className="btn line" style={{ textDecoration: "none" }}>
+            صفحة الطالب
+          </Link>
+        </div>
       </div>
-    </main>
+    </section>
   );
 }

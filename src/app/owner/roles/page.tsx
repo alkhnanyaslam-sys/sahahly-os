@@ -84,10 +84,10 @@ export default async function OwnerRolesPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <PageHead
-        title="الأدوار الإدارية"
-        description="طاقم إداري متدرج بصلاحيات مفروضة على السيرفر في كل صفحة وAPI. التعيين والتعديل والتعطيل للمالك بس، وكل إجراء بيتسجل في سجل النشاط."
+        title="الأدوار والصلاحيات"
+        description="صلاحيات كل دور مفروضة من الخادم في كل صفحة وAPI، وكل إجراء بيتسجل في سجل النشاط."
       />
 
       {migrationMissing ? (

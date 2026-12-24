@@ -42,9 +42,9 @@ export default async function OwnerStudentsPage({
   ]);
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <SectionTabs active="/owner/students" items={[{ href: "/owner/students", label: "الطلاب" }, { href: "/owner/teachers", label: "المدرسون" }, { href: "/owner/users", label: "كل المستخدمين" }]} />
-      <PageHead title="الطلاب" description="طلاب المنصة (حسابات ذاتية) وطلاب السناتر (تابعون لمدرسين).">
+      <PageHead title="الطلاب" description="تفعيل وإيقاف الحسابات وإعادة تعيين كلمة السر، وتعديل بيانات الصف من لوحة المالك فقط.">
         <a href={`/api/owner/students/export?${exportQuery}`} className="btn btn-secondary">
           <Download className="h-4 w-4" aria-hidden /> تصدير المفلتر CSV
         </a>

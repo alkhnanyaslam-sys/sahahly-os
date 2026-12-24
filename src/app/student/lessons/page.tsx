@@ -39,11 +39,11 @@ export default async function StudentLessonsPage() {
     <PageShell>
       <StudentSections variant="bar" />
       <PageHeader
-        icon={NotebookPen}
+        icon={NotebookPen} demoIcon="play"
         tone="teal"
         eyebrow="جدولك"
-        title="دروسي في الأسبوع"
-        description="سجّل دروسك وميعادها، وهيظهر لك تنبيه قبل الحصة بساعة وقبلها 10 دقايق."
+        title="دروسي"
+        description="كل دروس موادك مرتبة بالفصول — ابدأ من مكان ما وقفت."
         className="mt-5"
       />
       <LessonsManager initialLessons={(lessons as LessonRow[]).sort((a, b) => a.weekday - b.weekday)} />

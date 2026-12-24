@@ -39,9 +39,9 @@ export default async function OwnerTeachersPage({
   ).toString();
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <SectionTabs active="/owner/teachers" items={[{ href: "/owner/students", label: "الطلاب" }, { href: "/owner/teachers", label: "المدرسون" }, { href: "/owner/users", label: "كل المستخدمين" }]} />
-      <PageHead title="المدرسون" description="حسابات المدرسين وباقاتهم وحالة اشتراكهم.">
+      <PageHead title="المدرسون" description="اعتماد المدرسين وإيقاف الحسابات ومتابعة الخطط.">
         <a href={`/api/owner/teachers/export?${exportQuery}`} className="btn btn-secondary">
           <Download className="h-4 w-4" aria-hidden /> تصدير المفلتر CSV
         </a>

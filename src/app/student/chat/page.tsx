@@ -5,6 +5,7 @@ import { MessagesSquare } from "lucide-react";
 import StudentChatClient from "@/components/student/StudentChatClient";
 import { personalizationFor } from "@/lib/student-personalization";
 import { requireStudent } from "@/lib/student-auth";
+import DemoIcon from "@/components/student/DemoIcon";
 
 export const dynamic = "force-dynamic";
 
@@ -22,12 +23,23 @@ export default async function StudentChatPage() {
     <PageShell>
       <StudentSections variant="bar" className="mb-5" />
       <PageHeader
-          icon={MessagesSquare}
+          icon={MessagesSquare} demoIcon="bot"
           tone="violet"
           title="مساعد المذاكرة"
-          description="اسأل عن درس أو سؤال من موادك، والإجابة تيجي من بنك الأسئلة المتحقق بشرحها المخزّن. لو مفيش إجابة موثوقة، المساعد هيقولك كده صراحة."
+          description="بيجاوب من بنك الأسئلة الموثّق، ومش بيحل أسئلة امتحان شغال."
           className="mt-5"
         />
+      <section className="card mb">
+        <h3>
+          <DemoIcon name="bot" /> مدرسك المصري في نظملي
+        </h3>
+        <p className="card-sub">
+          {personalization.gradeName ?? "صفك"}
+          {personalization.trackName ? ` — ${personalization.trackName}` : ""} — موادك المفتوحة:{" "}
+          {personalization.subjects.map((s) => s.name).join("، ")}. بيشرح خطوة بخطوة بأمثلة
+          مصرية، ومش بيخلط مناهج ولا بيكشف إجابة اختبار شغال.
+        </p>
+      </section>
       <StudentChatClient
         subjects={personalization.subjects.map((s) => s.name)}
         contextLabel={

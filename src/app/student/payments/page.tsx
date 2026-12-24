@@ -14,6 +14,7 @@ import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import { CreditCard } from "lucide-react";
 import { subscriptionPriceSentence, trialSentence, trialState } from "@/lib/student-trial";
 import { getPlatformSettings } from "@/lib/platform-settings";
+import DemoIcon from "@/components/student/DemoIcon";
 
 export const metadata: Metadata = { title: "المدفوعات" };
 
@@ -126,14 +127,19 @@ export default async function StudentPaymentsPage() {
     <PageShell>
       <StudentSections variant="bar" />
       <PageHeader
-          icon={CreditCard}
+          icon={CreditCard} demoIcon="wallet"
           tone="teal"
           title="المدفوعات"
-          description="اشتراكك وتفعيله وإثبات الدفع."
+          description="سجل فواتيرك ومدفوعاتك."
           className="mt-5"
         />
 
 
+      <div className="x-quick" style={{ marginTop: "1rem" }}>
+        <Link href="/student/billing" className="btn sm" style={{ textDecoration: "none" }}>
+          <DemoIcon name="crown" /> كل الأسعار والاسترداد والأسئلة الشائعة
+        </Link>
+      </div>
       <div className={`${trial.expired ? "alert-warning" : "alert-info"} mt-4 flex-col items-stretch`}>
         <p className="font-semibold">{trialSentence(trial)}</p>
         <p className="mt-1 text-xs leading-6">{subscriptionPriceSentence(settings.currency)}</p>

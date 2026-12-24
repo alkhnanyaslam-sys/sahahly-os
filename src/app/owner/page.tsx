@@ -205,7 +205,7 @@ export default async function OwnerDashboardPage({
   ).filter((action) => adminHasScope(actor, action.scope));
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <SectionTabs active="/owner" items={[{ href: "/owner", label: "نظرة عامة" }, { href: "/owner/analytics", label: "التحليلات" }]} />
       {params.denied ? (
         <div className="alert alert-warning" role="alert">
@@ -213,7 +213,7 @@ export default async function OwnerDashboardPage({
         </div>
       ) : null}
       <PageHead
-        title="نظرة عامة"
+        title="نظرة عامة على المنصة"
         description={`مؤشرات المنصة الحقيقية — الإجمالي، وما أُضيف في الفترة (${range.label})، والمقارنة بالفترة السابقة.`}
       >
         <nav aria-label="فلترة الفترة" className="tabs flex flex-wrap gap-1">

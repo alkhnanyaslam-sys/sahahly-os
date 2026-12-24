@@ -210,8 +210,11 @@ export const loginSchema = z.object({
 
 export const signupSchema = z.object({
   name: z.string().trim().min(2, "الاسم قصير جدًا.").max(100),
-  subject: z.string().trim().min(2, "اكتب المادة.").max(100),
-  phone: egyptPhoneSchema,
+  // خطوة إنشاء حساب المدرس الأولى زي الديمو: اسم وبريد وكلمة سر
+  // بس. المادة والهاتف حقول حقيقية لازمة لسجل المدرس وبيتاخدوا
+  // في خطوة الجاهزية اللاحقة من غير تغيير schema قاعدة البيانات.
+  subject: z.string().trim().min(2, "اكتب المادة.").max(100).optional(),
+  phone: egyptPhoneSchema.optional(),
   email: z.string().trim().toLowerCase().email("الإيميل مش مظبوط."),
   password: z.string().min(8, "كلمة السر 8 حروف على الأقل."),
 });

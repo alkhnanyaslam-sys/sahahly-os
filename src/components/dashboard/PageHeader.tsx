@@ -1,19 +1,22 @@
+"use client";
+
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
-import { IconTile, type TeacherTone } from "@/components/dashboard/TeacherUI";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ArrowRight, type LucideIcon } from "lucide-react";
+import type { TeacherTone } from "@/components/dashboard/TeacherUI";
 
 /**
- * رأس موحّد لكل صفحات المدرس (الديمو المعتمد): بلاطة أيقونة ملوّنة،
- * عنوان كحلي عريض، سطر شرح واحد، وأزرار على الجهة التانية.
- * أي صفحة جديدة تبدأ من هنا بدل ما تخترع شكلها.
+ * رأس صفحة المدرس — نقل حرفي من head() في الديمو v10:
+ * شريط «رجوع للرئيسية» في كل قسم غير الرئيسية، عنوان 1.65rem وأيقونته
+ * بعده، سطر شرح، وإجراءات على الجهة التانية (.sp). لا بلاطة أيقونة
+ * ولا eyebrow كما كان في إعادة البناء.
  */
 export default function PageHeader({
   title,
   subtitle,
   actions,
-  eyebrow,
-  icon,
-  tone = "blue",
+  icon: Icon,
 }: {
   title: string;
   subtitle?: string;
@@ -22,17 +25,25 @@ export default function PageHeader({
   icon?: LucideIcon;
   tone?: TeacherTone;
 }) {
+  const pathname = usePathname();
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3.5">
-        {icon ? <IconTile icon={icon} tone={tone} size="lg" className="hidden sm:flex" /> : null}
+    <>
+      {pathname !== "/dashboard" ? (
+        <Link href="/dashboard" className="nz-back-bar">
+          <ArrowRight size={16} aria-hidden="true" />
+          رجوع للرئيسية
+        </Link>
+      ) : null}
+      <header className="nz-page-head">
         <div className="min-w-0">
-          {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-          <h1 className="text-[1.625rem] font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">{title}</h1>
-          {subtitle ? <p className="mt-1 max-w-2xl text-sm leading-7 text-ink-muted">{subtitle}</p> : null}
+          <h1>
+            {title}
+            {Icon ? <Icon size={26} strokeWidth={2} aria-hidden="true" /> : null}
+          </h1>
+          {subtitle ? <p>{subtitle}</p> : null}
         </div>
-      </div>
-      {actions ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div> : null}
-    </header>
+        {actions ? <div className="sp">{actions}</div> : null}
+      </header>
+    </>
   );
 }

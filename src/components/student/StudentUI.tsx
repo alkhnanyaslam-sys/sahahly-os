@@ -1,57 +1,61 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import DemoIcon, { type DemoIconName } from "@/components/student/DemoIcon";
 
 /**
- * نظام الشكل الموحد لقسم الطالب (هوية الديمو المعتمد):
- * أبيض دافئ، أزرق كهربائي/ملكي، أخضر مزرق، بنفسجي ناعم، كحلي.
- * كل صفحة طالب بتتبني من القطع دي: غلاف واحد، رأس صفحة واحد،
- * بطاقات كثيفة واحدة، حالات فارغة واحدة — مفيش صفحة بشكل لوحدها.
- * الألوان من متغيرات globals.css بس، فالوضع الليلي بيشتغل لوحده.
+ * قطع واجهة الطالب منقولة حرفيًا من ديمو v10:
+ * page-head / sec-title / card-head / empty / metric / h-ic.
+ * البيانات الحقيقية بتيجي من الصفحات زي ما هي؛ الشكل بس هو المنقول.
  */
 
 export type Tone = "blue" | "teal" | "violet" | "navy";
 
 export const TONE_STYLE: Record<Tone, CSSProperties> = {
-  blue: { backgroundColor: "var(--primary-soft)", color: "var(--primary-hover)" },
-  teal: { backgroundColor: "var(--secondary-soft)", color: "var(--secondary)" },
-  violet: { backgroundColor: "var(--violet-soft)", color: "var(--violet)" },
-  navy: { backgroundColor: "var(--navy)", color: "#fff" },
+  blue: { backgroundColor: "var(--d-blue-soft)", color: "var(--d-blue)" },
+  teal: { backgroundColor: "var(--d-teal-soft)", color: "var(--d-teal-d)" },
+  violet: { backgroundColor: "var(--d-violet-soft)", color: "var(--d-violet-d)" },
+  navy: { backgroundColor: "var(--d-navy)", color: "#fff" },
 };
 
 export const TONE_SOLID: Record<Tone, CSSProperties> = {
-  blue: { backgroundColor: "var(--primary)", color: "#fff" },
-  teal: { backgroundColor: "#0aa88f", color: "#fff" },
-  violet: { backgroundColor: "var(--violet)", color: "#fff" },
-  navy: { backgroundColor: "var(--navy)", color: "#fff" },
+  blue: { backgroundColor: "var(--d-blue)", color: "#fff" },
+  teal: { backgroundColor: "var(--d-teal)", color: "#fff" },
+  violet: { backgroundColor: "var(--d-violet)", color: "#fff" },
+  navy: { backgroundColor: "var(--d-navy)", color: "#fff" },
 };
 
-/** أيقونة خطية جوه مربع ملوّن ناعم — علامة كل قسم وبطاقة. */
+/** h-ic الديمو: 42px، radius 12px. */
 export function ToneTile({
   icon: Icon,
+  demoIcon,
   tone = "blue",
   size = "md",
   className,
 }: {
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  demoIcon?: DemoIconName;
   tone?: Tone;
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const box = size === "lg" ? "size-12 rounded-card" : size === "sm" ? "size-9 rounded-control" : "size-11 rounded-control";
-  const glyph = size === "lg" ? 24 : size === "sm" ? 17 : 20;
+  const px = size === "lg" ? 42 : size === "sm" ? 36 : 42;
   return (
     <span
       aria-hidden="true"
-      style={TONE_STYLE[tone]}
-      className={cn("flex shrink-0 items-center justify-center", box, className)}
+      style={{ ...TONE_STYLE[tone], width: px, height: px, borderRadius: 12 }}
+      className={cn("h-ic grid shrink-0 place-items-center", className)}
     >
-      <Icon size={glyph} strokeWidth={2.1} />
+      {demoIcon ? <DemoIcon name={demoIcon} /> : Icon ? <Icon size={22} strokeWidth={1.8} /> : null}
     </span>
   );
 }
 
-/** غلاف الصفحة الموحد: عرض واحد ومسافات واحدة، ومساحة لشريط الموبايل. */
+/**
+ * غلاف الصفحة: الديمو بيحط المحتوى مباشرة جوه .main بحشوها الحرفي،
+ * فمفيش max-width ولا padding إضافي هنا. width=focus بيضيّق العمود
+ * لصفحات الحساب بس (ملفي/الإعدادات) زي ما كانت.
+ */
 export function PageShell({
   children,
   width = "wide",
@@ -61,30 +65,24 @@ export function PageShell({
   width?: "wide" | "focus";
   className?: string;
 }) {
-  return (
-    <main
-      className={cn(
-        "mx-auto w-full px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7",
-        width === "wide" ? "max-w-6xl" : "max-w-3xl",
-        className
-      )}
-    >
-      {children}
-    </main>
-  );
+  if (width === "focus") {
+    return (
+      <div className={cn("mx-auto w-full max-w-3xl", className)}>{children}</div>
+    );
+  }
+  return <div className={className}>{children}</div>;
 }
 
-/** رأس الصفحة الموحد: أيقونة القسم + عنوان + وصف + أفعال اختيارية. */
+/** head() الديمو حرفيًا: page-head فيها h1 بالعنوان والأيقونة و p بالوصف. */
 export function PageHeader({
-  icon,
-  tone = "blue",
-  eyebrow,
+  demoIcon,
   title,
   description,
   actions,
   className,
 }: {
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  demoIcon?: DemoIconName;
   tone?: Tone;
   eyebrow?: string;
   title: string;
@@ -93,36 +91,27 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("flex flex-wrap items-start justify-between gap-3", className)}>
-      <div className="flex min-w-0 items-start gap-3.5">
-        <ToneTile icon={icon} tone={tone} size="lg" />
-        <div className="min-w-0">
-          {eyebrow ? (
-            <p className="text-caption font-bold" style={{ color: "var(--primary-hover)" }}>
-              {eyebrow}
-            </p>
-          ) : null}
-          <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-ink">{title}</h1>
-          {description ? (
-            <p className="mt-1 max-w-2xl text-sm leading-7 text-ink-soft">{description}</p>
-          ) : null}
-        </div>
+    <div className={cn("page-head", className)}>
+      <div>
+        <h1>
+          {title} {demoIcon ? <DemoIcon name={demoIcon} /> : null}
+        </h1>
+        {description ? <p>{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-    </header>
+      {actions ? <div className="sp">{actions}</div> : null}
+    </div>
   );
 }
 
-/** عنوان قسم داخل الصفحة مع أيقونة وعدّاد اختياري. */
+/** sec-title الديمو حرفيًا. */
 export function SectionTitle({
-  icon: Icon,
-  tone = "blue",
   title,
   hint,
   action,
   className,
 }: {
   icon?: LucideIcon;
+  demoIcon?: DemoIconName;
   tone?: Tone;
   title: string;
   hint?: string;
@@ -130,29 +119,27 @@ export function SectionTitle({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-center justify-between gap-2", className)}>
-      <div className="flex items-center gap-2.5">
-        {Icon ? <ToneTile icon={Icon} tone={tone} size="sm" /> : null}
-        <div>
-          <h2 className="text-base font-extrabold leading-6 text-ink">{title}</h2>
-          {hint ? <p className="text-caption leading-5 text-ink-muted">{hint}</p> : null}
-        </div>
+    <div className={cn("sec-title", className)}>
+      <div>
+        <h2>{title}</h2>
+        {hint ? <p className="small muted">{hint}</p> : null}
       </div>
-      {action}
+      {action ? <span style={{ marginInlineStart: "auto" }}>{action}</span> : null}
     </div>
   );
 }
 
-/** حالة فارغة صادقة موحدة: أيقونة + جملة + فعل اختياري. */
+/** empty الديمو حرفيًا جوه بطاقة. */
 export function EmptyState({
   icon: Icon,
-  tone = "blue",
+  demoIcon,
   title,
   description,
   action,
   className,
 }: {
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  demoIcon?: DemoIconName;
   tone?: Tone;
   title: string;
   description?: ReactNode;
@@ -160,39 +147,40 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("state-empty", className)}>
-      <ToneTile icon={Icon} tone={tone} size="lg" />
-      <p className="text-sm font-extrabold text-ink">{title}</p>
-      {description ? <p className="max-w-md text-sm leading-7">{description}</p> : null}
-      {action}
-    </div>
+    <section className={cn("card", className)}>
+      <div className="empty">
+        <span className="eic" aria-hidden="true">
+          {demoIcon ? <DemoIcon name={demoIcon} /> : Icon ? <Icon size={42} strokeWidth={1.8} /> : null}
+        </span>
+        <b style={{ color: "var(--d-ink)" }}>{title}</b>
+        {description ? <p className="small" style={{ marginTop: ".35rem" }}>{description}</p> : null}
+        {action ? <div style={{ marginTop: "1rem" }}>{action}</div> : null}
+      </div>
+    </section>
   );
 }
 
-/** بطاقة رقم حقيقي: أيقونة + قيمة + اسم — بلا أرقام وهمية. */
+/** metric الديمو حرفيًا: k + v + d. */
 export function StatCard({
-  icon,
-  tone = "blue",
+  demoIcon,
   label,
   value,
   hint,
 }: {
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  demoIcon?: DemoIconName;
   tone?: Tone;
   label: string;
   value: ReactNode;
   hint?: string;
 }) {
   return (
-    <div className="card-dense flex items-center gap-3 px-4 py-3.5">
-      <ToneTile icon={icon} tone={tone} />
-      <div className="min-w-0">
-        <p className="stat-label">{label}</p>
-        <p className="text-2xl font-extrabold leading-8 text-ink" style={{ fontVariantNumeric: "tabular-nums" }}>
-          {value}
-        </p>
-        {hint ? <p className="text-caption leading-5 text-ink-muted">{hint}</p> : null}
-      </div>
+    <div className="metric">
+      <span className="k">
+        {demoIcon ? <DemoIcon name={demoIcon} /> : null} {label}
+      </span>
+      <div className="v num">{value}</div>
+      {hint ? <span className="d muted">{hint}</span> : null}
     </div>
   );
 }

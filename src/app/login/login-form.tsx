@@ -1,14 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {Loader2} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { firstZodError, loginSchema } from "@/lib/validation";
-import { siteConfig } from "@/config/site";
-import ThemeToggle from "@/components/ThemeToggle";
-import BrandMark from "@/components/BrandMark";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 
@@ -134,6 +131,12 @@ function LoginForm() {
         setLoading(false);
         return;
       }
+      if (!teacherRow && signInData.user.user_metadata?.role === "teacher") {
+        // حساب مدرس اتعمل ولسه ما كمّلش المادة والهاتف في خطوة الجاهزية.
+        router.replace("/signup?complete=1");
+        router.refresh();
+        return;
+      }
 
       router.replace(target);
       router.refresh();
@@ -156,86 +159,82 @@ function LoginForm() {
   }
 
   return (
-    <div className="mt-6">
-      <GoogleAuthButton audience="teacher" />
-      <div className="divider-or" aria-hidden="true">أو بالبريد</div>
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <div>
-        <label htmlFor="email" className="label">
-          الإيميل
-        </label>
-        <input
-          id="email"
-          type="email"
-          dir="ltr"
-          autoComplete="email"
-          className="input text-left"
-          placeholder="name@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          disabled={loading}
-          required
-        />
-      </div>
-
-      <div>
-        <label htmlFor="password" className="label">
-          كلمة السر
-        </label>
-        <input
-          id="password"
-          type="password"
-          dir="ltr"
-          autoComplete="current-password"
-          className="input text-left"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          disabled={loading}
-          required
-        />
-      </div>
-
-      {passwordWasReset ? (
-        <p
-          role="status"
-          className="alert-success"
-        >
-          كلمة السر اتغيرت. سجّل دخول بكلمة السر الجديدة.
-        </p>
-      ) : null}
-
-      {error ? (
-        <p
-          role="alert"
-          className="alert-error"
-        >
-          {error}
-        </p>
-      ) : null}
-
-      <div className="flex justify-start">
-        <Link
-          href="/forgot-password"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-deep underline-offset-4 hover:underline"
-        >
-          نسيت كلمة السر؟
-        </Link>
-      </div>
-
-      <button type="submit" className="btn-primary w-full py-3 text-base" disabled={loading}>
-        {loading ? (
-          <>
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-            بيسجّل الدخول...
-          </>
-        ) : (
-          "تسجيل الدخول"
-        )}
-      </button>
-      <p className="text-center text-caption leading-5 text-ink-muted">
-        جلستك محفوظة على جهازك بأمان، فمش هتعيد إدخال بياناتك كل مرة إلا لو سجّلت خروج.
+    <div>
+      <h1>تسجيل الدخول إلى نظملي</h1>
+      <p className="sub">
+        ادخل بجوجل أو بالبريد اللي سجلت بيه — وفي الحالتين هيوصلك كود تحقق.
       </p>
-    </form>
+      <GoogleAuthButton audience="teacher" label="الدخول بجوجل" note={false} />
+      <div className="x-or">أو بالبريد وكلمة السر</div>
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="field">
+          <label htmlFor="email">البريد المسجل</label>
+          <input
+            id="email"
+            type="email"
+            dir="ltr"
+            style={{ textAlign: "left" }}
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={loading}
+            required
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="password">كلمة السر</label>
+          <input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={loading}
+            required
+          />
+        </div>
+
+        {passwordWasReset ? (
+          <p
+            role="status"
+            className="warn-strip"
+            style={{ background: "var(--teal-soft)", borderColor: "#8fd8c8", color: "var(--teal-d)" }}
+          >
+            كلمة السر اتغيرت. سجّل دخول بكلمة السر الجديدة.
+          </p>
+        ) : null}
+
+        {error ? (
+          <p role="alert" className="warn-strip">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="ob-nav">
+          <button type="submit" className="btn block violet" disabled={loading}>
+            {loading ? (
+              <>
+                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                بيسجّل الدخول...
+              </>
+            ) : (
+              "تسجيل الدخول ←"
+            )}
+          </button>
+        </div>
+        <p className="small muted" style={{ textAlign: "center", marginTop: ".9rem" }}>
+          نسيت كلمة السر؟ <Link href="/forgot-password">ابعت كود تحقق للبريد</Link>
+        </p>
+        <p className="small muted" style={{ textAlign: "center", marginTop: ".5rem" }}>
+          معندكش حساب؟ <Link href="/signup">اعمل حساب مدرس</Link>
+        </p>
+        <p className="small muted" style={{ textAlign: "center", marginTop: ".5rem" }}>
+          جلستك محفوظة على جهازك بأمان، فمش هتعيد إدخال بياناتك كل مرة إلا لو سجّلت
+          خروج.
+        </p>
+      </form>
     </div>
   );
 }

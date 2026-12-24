@@ -40,10 +40,10 @@ export default async function ReviewWeekPage() {
     <PageShell>
       <StudentSections variant="bar" />
       <PageHeader
-          icon={CalendarRange}
+          icon={CalendarRange} demoIcon="refresh"
           tone="blue"
-          title="جدول المراجعة الأسبوعي"
-          description="أسبوعك من مادتك إنت، موزّع على الأيام. علّم الجزء اللي خلصته وهيفضل محفوظ."
+          title="جدول المراجعة"
+          description="مراجعة متباعدة ذكية: بنفكرك بالدرس قبل ما تنساه."
           className="mt-5"
         />
         <p className="mt-2 text-xs font-semibold text-ink-muted">

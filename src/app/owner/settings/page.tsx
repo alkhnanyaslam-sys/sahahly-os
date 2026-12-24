@@ -61,10 +61,10 @@ export default async function OwnerSettingsPage({
   const platformSettings = await getPlatformSettings();
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <PageHead
-        title="الإعدادات"
-        description="كل إعداد هنا موصول بالكود وبيأثر فعليًا، بمعاينة قبل الحفظ. التغيير للمالك بس وبيتسجل في سجل النشاط."
+        title="إعدادات المنصة"
+        description="تحكم عام في التسجيل والدخول والإعلانات والصيانة — كل إعداد موصول بالكود وبمعاينة قبل الحفظ."
       />
       <nav aria-label="أقسام الإعدادات" className="flex flex-wrap gap-2">
         {TABS.map((item) => (

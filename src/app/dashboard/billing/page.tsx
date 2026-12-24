@@ -49,7 +49,7 @@ export default async function TeacherBillingPage() {
         icon={CreditCard}
         tone="violet"
         title="فواتير الاشتراك"
-        subtitle="باقتك الحالية وفواتيرها وطلبات التفعيل أو التجديد وإثباتات الدفع، عن طريق واتساب المنصة."
+        subtitle="فواتير خطتك على نظملي."
       />
       <BillingClient
         audience="teacher"

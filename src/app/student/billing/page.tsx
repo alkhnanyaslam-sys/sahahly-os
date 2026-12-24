@@ -26,7 +26,7 @@ export default async function StudentBillingPage() {
     <PageShell>
       <StudentSections variant="bar" />
       <PageHeader
-          icon={ClipboardList}
+          icon={ClipboardList} demoIcon="crown"
           tone="blue"
           title="اشتراكي والتفعيل"
           description="الأسعار المعتمدة: مجاني، أو 99 جنيه في الشهر، أو 449 جنيه للترم (180 يوم)، والمعسكر 149 جنيه. التفعيل يدوي على واتساب المنصة، ولو معاك كود برومو من مدرسك اكتبه تحت قبل طلب التفعيل عشان يتحسب لك خصم 20%."

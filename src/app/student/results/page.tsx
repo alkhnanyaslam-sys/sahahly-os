@@ -30,8 +30,8 @@ export default async function StudentResultsPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" className="mt-4" />
-      <PageHeader icon={History} tone="blue" title="سجل النتائج"
-        description="كل كويزاتك ونتائجها، الأحدث أولًا." className="mt-5" />
+      <PageHeader icon={History} demoIcon="bars" tone="blue" title="سجل النتائج"
+        description="كل الكويزات وجولات الامتحان اللي خلصتها." className="mt-5" />
       <section className="card mt-5 overflow-hidden" aria-label="نتائجك">
         {list.length ? (
           <ul className="divide-y divide-line">

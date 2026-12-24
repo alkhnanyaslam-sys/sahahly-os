@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import DemoLanding from "@/components/entry/DemoLanding";
-import { publishedQuestionCount } from "@/lib/question-count";
 import { siteConfig } from "@/config/site";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { getAuthContext } from "@/lib/auth";
@@ -81,10 +80,7 @@ export default async function HomePage() {
     // ومفيش تحويل أعمى بناءً على كوكي بس.
   }
 
-  const [questionCount, settings] = await Promise.all([
-    withTimeout(publishedQuestionCount(), 0, 5000),
-    getPlatformSettings(),
-  ]);
+  const settings = await getPlatformSettings();
 
   return (
     <>
@@ -92,7 +88,7 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildJsonLd(settings.platformName)) }}
       />
-      <DemoLanding questionCount={questionCount} />
+      <DemoLanding />
     </>
   );
 }

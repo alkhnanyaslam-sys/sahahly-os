@@ -20,16 +20,21 @@ export const runtime = "nodejs";
 const uuid = z.string().uuid();
 
 const signupSchema = z.object({
-  age: z.number().int().min(5).max(80),
-  study_language: z.enum(["ar", "en", "fr", "de"]),
+  // خطوة إنشاء الحساب الأولى زي الديمو بالظبط: اسم وبريد وكلمة سر
+  // وبرومو اختياري. العمر ولغة الدراسة والواتساب والدولة حقول
+  // حقيقية لازمة لملف الطالب، فبتتاخد في خطوة التأهيل اللاحقة
+  // (نفس مسار حساب Google) من غير تغيير schema قاعدة البيانات.
+  // لو وصلت هنا كاملة (توافق قديم) الملف بيتنشأ فورًا زي قبل كده.
+  age: z.number().int().min(5).max(80).optional(),
+  study_language: z.enum(["ar", "en", "fr", "de"]).optional(),
   // بلا خطوة اختيار مواد: المادة اختيارية لتوافق قديم، ومواد الصف
   // كلها بتفتح تلقائيًا بعد التأهيل.
   subject_id: uuid.nullable().optional(),
   full_name: z.string().trim().min(2, "الاسم قصير جدًا.").max(100),
   email: z.string().trim().toLowerCase().email("الإيميل مش مظبوط.").max(254),
   password: z.string().min(8, "كلمة السر 8 حروف على الأقل.").max(100),
-  whatsapp: z.string().trim().min(8, "رقم الواتساب مش مظبوط.").max(20),
-  country: z.string().trim().min(2, "اختار الدولة.").max(60),
+  whatsapp: z.string().trim().min(8, "رقم الواتساب مش مظبوط.").max(20).optional(),
+  country: z.string().trim().min(2, "اختار الدولة.").max(60).optional(),
   system_id: uuid.nullable().optional(),
   stage_id: uuid.nullable().optional(),
   grade_id: uuid.nullable().optional(),
@@ -78,12 +83,17 @@ export async function POST(request: Request) {
     return fail(REGISTRATION_CLOSED_MESSAGE, 403);
   }
 
-  // أرقام الواتساب: المصرية تُنظَّف، وغيرها تُقبل كأرقام دولية
-  const digits = d.whatsapp.replace(/[^\d]/g, "");
-  const whatsapp = normalizeEgyptPhone(d.whatsapp) ?? digits;
-  if (whatsapp.length < 8 || whatsapp.length > 15) {
+  // أرقام الواتساب: المصرية تُنظَّف، وغيرها تُقبل كأرقام دولية.
+  // الحقل اختياري في خطوة إنشاء الحساب وبيتكمل في التأهيل.
+  const whatsapp = d.whatsapp
+    ? normalizeEgyptPhone(d.whatsapp) ?? d.whatsapp.replace(/[^\d]/g, "")
+    : null;
+  if (whatsapp !== null && (whatsapp.length < 8 || whatsapp.length > 15)) {
     return fail("رقم الواتساب مش مظبوط.", 400);
   }
+  const profileComplete = Boolean(
+    d.age && d.study_language && whatsapp && d.country
+  );
 
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -106,7 +116,7 @@ export async function POST(request: Request) {
   if (
     d.subject_id &&
     (!subject ||
-      (subject.language !== d.study_language && !alwaysAllowed.has(subject.name)))
+      (subject.language !== (d.study_language ?? "ar") && !alwaysAllowed.has(subject.name)))
   ) {
     return fail("المادة المختارة غير متاحة.", 400);
   }
@@ -167,24 +177,29 @@ export async function POST(request: Request) {
     return fail("مقدرناش نعمل الحساب. جرّب تاني.", 500);
   }
 
-  const { error: profileError } = await admin.from("student_profiles").insert({
-    user_id: created.user.id,
-    full_name: d.full_name,
-    age: d.age,
-    study_language: d.study_language,
-    subject_id: d.subject_id ?? null,
-    whatsapp,
-    country: d.country,
-    system_id: d.system_id ?? null,
-    stage_id: d.stage_id ?? null,
-    grade_id: d.grade_id ?? null,
-    track_id: d.track_id ?? null,
-    // الأنواع المولّدة لسه بتطلب subject_id نصًا؛ العمود يقبل الفراغ.
-  } as never);
+  // أعمدة الملف NOT NULL، فمن غير الحقول الكاملة ما بنزرعش صف
+  // ناقص: الحساب بيتنشأ والملف بيتنشأ في التأهيل بعد تأكيد
+  // البريد (نفس مسار Google القائم في /api/student/profile).
+  if (profileComplete) {
+    const { error: profileError } = await admin.from("student_profiles").insert({
+      user_id: created.user.id,
+      full_name: d.full_name,
+      age: d.age,
+      study_language: d.study_language,
+      subject_id: d.subject_id ?? null,
+      whatsapp,
+      country: d.country,
+      system_id: d.system_id ?? null,
+      stage_id: d.stage_id ?? null,
+      grade_id: d.grade_id ?? null,
+      track_id: d.track_id ?? null,
+      // الأنواع المولّدة لسه بتطلب subject_id نصًا؛ العمود يقبل الفراغ.
+    } as never);
 
-  if (profileError) {
-    await admin.auth.admin.deleteUser(created.user.id);
-    return fail("مقدرناش نحفظ بيانات الطالب. جرّب تاني.", 500);
+    if (profileError) {
+      await admin.auth.admin.deleteUser(created.user.id);
+      return fail("مقدرناش نحفظ بيانات الطالب. جرّب تاني.", 500);
+    }
   }
 
   await recordAttribution({

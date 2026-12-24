@@ -26,7 +26,7 @@ export default async function JoinRequestsPage() {
         icon={UserPlus}
         tone="teal"
         title="طلبات الانضمام"
-        subtitle="الطلاب اللي بعتوا من لينك المجموعة. القبول بيعمل صف طالب بكود، والرفض محتاج سبب."
+        subtitle="طلاب طلبوا ينضموا لمجموعاتك — اقبل أو ارفض."
       />
       <JoinRequests initialRequests={rows} />
     </div>

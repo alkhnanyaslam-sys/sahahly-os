@@ -3,16 +3,18 @@
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, Loader2, MailCheck } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import AuthShell from "@/components/AuthShell";
+import AuthShell, { DemoIcon } from "@/components/AuthShell";
+import CodeBoxes from "@/components/CodeBoxes";
+import SetPasswordStep from "@/components/SetPasswordStep";
 
 /**
  * ردّ دخول Google للمدرس: تبادل كود OAuth بجلسة Supabase، إكمال
  * بيانات المدرس لو حساب جديد (اسم/مادة/هاتف)، ثم كود البريد
  * قبل فتح اللوحة — نفس آلية كود التسجيل الحالية.
  */
-type Phase = "loading" | "profile" | "code" | "error";
+type Phase = "loading" | "profile" | "code" | "password" | "error";
 
 function CallbackInner() {
   const router = useRouter();
@@ -131,6 +133,20 @@ function CallbackInner() {
     setError(null);
     try {
       await callApi({ action: "confirm", token, code: code.trim() });
+      // زي الديمو: تعيين كلمة سر بعد الكود لو الحساب لسه مالوش
+      // كلمة سر، عشان يقدر يدخل بالبريد كمان مش بجوجل بس.
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const hasPassword =
+        user?.user_metadata?.password_set === true ||
+        (user?.identities ?? []).some((i) => i.provider === "email");
+      if (!hasPassword) {
+        setPhase("password");
+        setBusy(false);
+        return;
+      }
       router.replace("/dashboard");
       router.refresh();
     } catch (err) {
@@ -155,108 +171,171 @@ function CallbackInner() {
   return (
     <AuthShell
       audience="teacher"
-      title="كمّل دخولك بـGoogle"
-      subtitle="خطوة أخيرة قبل ما لوحتك تفتح."
       step={phase === "profile" ? 0 : 1}
+      previewName={name}
+      bubble={
+        phase === "profile"
+          ? "أهلًا يا أستاذنا! أنا «نُظمي»… هوريك إزاي المنصة هتنظم شغلك كله."
+          : "خطوة صغيرة عشان نتأكد إن البريد بتاعك فعلًا."
+      }
     >
-      <div className="mt-6">
-        {phase === "loading" ? (
-          <div className="py-8 text-center" role="status" aria-live="polite">
-            <Loader2 size={28} className="mx-auto animate-spin text-ink-muted" aria-hidden="true" />
-            <p className="mt-3 text-sm font-semibold text-ink">
-              بنكمّل دخول Google وبنجهّز حساب المدرس…
-            </p>
+      {phase === "loading" ? (
+        <div style={{ padding: "2rem 0", textAlign: "center" }} role="status" aria-live="polite">
+          <Loader2 size={28} className="animate-spin" aria-hidden="true" />
+          <p className="small muted" style={{ marginTop: ".7rem" }}>
+            بنكمّل دخول Google وبنجهّز حساب المدرس…
+          </p>
+        </div>
+      ) : phase === "error" ? (
+        <div>
+          <p role="alert" className="warn-strip">
+            {error}
+          </p>
+          <div className="ob-nav">
+            <Link href="/login" className="btn violet">
+              الدخول بالبريد
+            </Link>
+            <Link href="/signup" className="btn line">
+              اعمل حساب مدرس
+            </Link>
           </div>
-        ) : phase === "error" ? (
-          <div className="py-4 text-center">
-            <p role="alert" className="alert-error text-start">
-              <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <span>{error}</span>
-            </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              <Link href="/login" className="btn-primary px-5">الدخول بالبريد</Link>
-              <Link href="/signup" className="btn-secondary px-5">اعمل حساب مدرس</Link>
+        </div>
+      ) : phase === "password" ? (
+        <SetPasswordStep
+          email={email}
+          onDone={() => {
+            router.replace("/dashboard");
+            router.refresh();
+          }}
+        />
+      ) : phase === "profile" ? (
+        <>
+          <h1>أهلًا بيك في نظملي</h1>
+          <p className="sub">
+            حساب Google جاهز{email ? <> على <b dir="ltr">{email}</b></> : null}. كمّل
+            بيانات المدرس وبعدها هنبعت كود تأكيد على بريدك.
+          </p>
+          <p
+            className="warn-strip"
+            style={{
+              background: "var(--violet-soft)",
+              borderColor: "#d9d2ff",
+              color: "var(--violet-d)",
+              marginBottom: "1rem",
+            }}
+          >
+            <DemoIcon name="spark" /> <b>مش محتاج تدخل أي برومو كود.</b> بعد إنشاء
+            حسابك المنصة هتديك <b>كودك الخاص</b> ورابط إحالة وQR تشاركهم مع طلابك:
+            الطالب ياخد خصم 20٪ وانت تكسب عمولة 25٪ من المدفوع فعليًا.
+          </p>
+          <form onSubmit={completeProfile} noValidate>
+            <div className="field">
+              <label htmlFor="gt-name">الاسم بالكامل</label>
+              <input
+                id="gt-name"
+                autoComplete="name"
+                placeholder="مثال: أستاذ محمد الشاذلي"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                disabled={busy}
+                required
+              />
             </div>
-          </div>
-        ) : phase === "profile" ? (
-          <form onSubmit={completeProfile} className="space-y-4" noValidate>
-            <p className="alert-info">
-              حساب Google جاهز{email ? <> على <span dir="ltr" className="font-latin">{email}</span></> : null}.
-              كمّل بيانات المدرس وبعدها هنبعت كود تأكيد على بريدك.
-            </p>
-            <div>
-              <label htmlFor="gt-name" className="label">الاسم</label>
-              <input id="gt-name" className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} disabled={busy} required />
-            </div>
-            <div>
-              <label htmlFor="gt-subject" className="label">المادة</label>
-              <input id="gt-subject" className="input" placeholder="مثال: الرياضيات" value={subject} onChange={(e) => setSubject(e.target.value)} disabled={busy} required />
-            </div>
-            <div>
-              <label htmlFor="gt-phone" className="label">رقم الهاتف</label>
-              <input id="gt-phone" type="tel" dir="ltr" autoComplete="tel" className="input text-left" placeholder="01012345678" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={busy} required />
-            </div>
-            {error ? (
-              <p role="alert" className="alert-error">
-                <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                <span>{error}</span>
-              </p>
-            ) : null}
-            <button type="submit" className="btn-accent w-full py-3 text-base" disabled={busy}>
-              {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
-              إنشاء حساب المدرس وإرسال الكود
-            </button>
-          </form>
-        ) : (
-          <>
-            <div className="flex items-start gap-3 rounded-card border border-primary-soft bg-primary-soft px-4 py-3">
-              <MailCheck size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-primary-deep" />
-              <div className="text-sm leading-7 text-ink-soft">
-                <p className="font-semibold text-ink">بعتنا كود 6 أرقام على بريدك</p>
-                {email ? (
-                  <p dir="ltr" className="text-left font-latin text-xs font-semibold text-primary-deep">{email}</p>
-                ) : null}
-                <p>دخول Google بيكمّل بعد ما تدخل الكود، عشان نتأكد إن البريد بتاعك.</p>
-              </div>
-            </div>
-            <form onSubmit={confirm} className="mt-6 space-y-4" noValidate>
-              <div>
-                <label htmlFor="gt-code" className="label">كود التأكيد</label>
+            <div className="frow">
+              <div className="field">
+                <label htmlFor="gt-subject">المادة</label>
                 <input
-                  id="gt-code"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="\d{6}"
-                  maxLength={6}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  className="input text-center text-2xl font-bold tracking-[0.6em]"
-                  placeholder="••••••"
+                  id="gt-subject"
+                  placeholder="مثال: الرياضيات"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
                   disabled={busy}
-                  autoFocus
+                  required
                 />
               </div>
-              <p className="rounded-card border border-line bg-surface-muted px-3 py-2 text-xs leading-6 text-ink-soft">
-                مالقيتش الرسالة؟ بص في مجلد الرسائل غير المرغوب فيها (Spam أو Junk).
+              <div className="field">
+                <label htmlFor="gt-phone">رقم الهاتف</label>
+                <input
+                  id="gt-phone"
+                  type="tel"
+                  dir="ltr"
+                  style={{ textAlign: "left" }}
+                  autoComplete="tel"
+                  placeholder="01012345678"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  disabled={busy}
+                  required
+                />
+              </div>
+            </div>
+            {error ? (
+              <p role="alert" className="warn-strip">
+                {error}
               </p>
-              {error ? (
-                <p role="alert" className="alert-error">
-                  <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>{error}</span>
-                </p>
-              ) : null}
-              <button type="submit" className="btn-accent w-full py-3" disabled={busy}>
-                {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
-                تأكيد والدخول للوحتي
+            ) : null}
+            <div className="ob-nav">
+              <button type="submit" className="btn block violet" disabled={busy}>
+                {busy ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                    بيعمل الحساب وبيبعت الكود…
+                  </>
+                ) : (
+                  "إنشاء الحساب ←"
+                )}
               </button>
-              <button type="button" onClick={() => void resend()} disabled={busy || resendIn > 0} className="btn-secondary w-full">
-                {resendIn > 0 ? `ابعت كود جديد بعد ${resendIn} ثانية` : "ابعت كود جديد"}
+            </div>
+          </form>
+        </>
+      ) : (
+        <div>
+          <div className="mail-ic">
+            <DemoIcon name="mail" />
+          </div>
+          <h1 style={{ textAlign: "center" }}>
+            كود التحقق وصل برضه <DemoIcon name="shield" />
+          </h1>
+          <p className="sub" style={{ textAlign: "center" }}>
+            حتى مع الدخول بجوجل، بعتنا كود تحقق من 6 أرقام إلى{" "}
+            <b dir="ltr">{email}</b>
+          </p>
+          <form onSubmit={confirm} noValidate>
+            <CodeBoxes code={code} onChange={setCode} disabled={busy} autoFocus />
+            <p className="small muted" style={{ textAlign: "center" }}>
+              مالقيتش الرسالة؟ بص في مجلد الرسائل غير المرغوب فيها (Spam أو Junk).
+            </p>
+            {error ? (
+              <p role="alert" className="warn-strip">
+                {error}
+              </p>
+            ) : null}
+            <div className="ob-nav">
+              <button type="submit" className="btn teal block" disabled={busy}>
+                {busy ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                    بيتأكد…
+                  </>
+                ) : (
+                  "تأكيد الكود وكمّل ←"
+                )}
               </button>
-            </form>
-          </>
-        )}
-      </div>
+            </div>
+          </form>
+          <p className="small muted" style={{ textAlign: "center", marginTop: ".9rem" }}>
+            ما وصلكش؟{" "}
+            <button
+              type="button"
+              onClick={() => void resend()}
+              disabled={busy || resendIn > 0}
+              style={{ color: "var(--blue)", fontWeight: 700, minHeight: 0 }}
+            >
+              {resendIn > 0 ? `ابعت كود جديد بعد ${resendIn} ثانية` : "ابعت كود جديد"}
+            </button>
+          </p>
+        </div>
+      )}
     </AuthShell>
   );
 }
@@ -265,9 +344,13 @@ export default function TeacherGoogleCallbackPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto w-full max-w-lg px-4 py-10" aria-busy="true">
-          <div className="skeleton h-40 w-full" />
-          <span className="sr-only">بيحمّل…</span>
+        <main className="nz-auth" aria-busy="true">
+          <div className="ob-bg">
+            <div className="ob-wrap" style={{ textAlign: "center", paddingTop: "4rem" }}>
+              <Loader2 size={28} className="animate-spin" aria-hidden="true" />
+              <span className="sr-only">بيحمّل…</span>
+            </div>
+          </div>
         </main>
       }
     >

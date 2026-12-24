@@ -231,22 +231,22 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-4">
-          <ExplorerMark className="anim-float hidden h-20 w-20 shrink-0 sm:block" />
-          <div className="min-w-0">
-          <p className="eyebrow">{formatMonthLabel(month)}</p>
-          <h1 className="mt-1 text-[1.625rem] font-extrabold leading-tight tracking-tight text-ink sm:text-3xl">
-            أهلًا، {auth.name}
+      <header className="grid items-center gap-4 pb-1 lg:grid-cols-[1.25fr_.75fr]">
+        <div className="min-w-0">
+          <h1 className="text-[2.15rem] font-extrabold leading-[1.35] tracking-[-0.01em] text-ink">
+            أهلًا، أستاذ {auth.name.replace(/^أستاذ\s*/, "").split(/\s+/)[0]}
           </h1>
-          <p className="mt-1 text-sm leading-7 text-ink-muted">
+          <p className="mt-1 max-w-[560px] text-[1.02rem] leading-7 text-ink-muted">
+            إليك ملخص فصلك هذا الأسبوع — كل شيء تحت السيطرة، خطوة بخطوة.{" "}
             {alerts.length > 0
               ? `عندك ${toArabicDigits(alerts.length)} ${alerts.length === 1 ? "تنبيه محتاج" : "تنبيهات محتاجة"} قرارك النهاردة.`
               : "يومك ماشي تمام — مفيش حاجة مستنية قرارك دلوقتي."}
           </p>
-          </div>
         </div>
-        <div className="card w-full px-4 py-3 sm:w-72">
+        <div className="hidden place-items-center lg:grid" aria-hidden="true">
+          <ExplorerMark className="anim-float h-auto w-[300px] max-w-full" />
+        </div>
+        <div className="card w-full px-4 py-3 lg:col-span-2">
           <div className="flex items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-[0.8125rem] font-bold text-ink-soft">
               <FileStack size={16} aria-hidden="true" className="text-[var(--primary-hover)]" />

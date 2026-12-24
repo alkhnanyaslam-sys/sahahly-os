@@ -174,7 +174,7 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
   }
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <main className="space-y-4">
       <SectionTabs active="/owner/results" items={[{ href: "/owner/quizzes", label: "الاختبارات" }, { href: "/owner/results", label: "النتائج" }]} />
       <PageHead
         title="النتائج"
