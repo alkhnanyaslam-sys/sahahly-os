@@ -129,6 +129,10 @@ export default function DemoLanding() {
             </div>
             <p className="nz-tag">كل اللي محتاجه عشان تتقدم بثبات، في مكان واحد منظم.</p>
             <FeatureList items={STUDENT_ITEMS} />
+            {/* زر البدء هنا كمان (طلب إسلام): اللي يتخطى الشرح وينزل للبطاقتين يلاقيه قدامه */}
+            <Link href="/student/signup" className="nz-btn">
+              <DemoIcon name="grad" /><span>{"ابدأ كطالب"}</span>
+            </Link>
           </article>
 
           <article className="nz-intro-card nz-teacher">
@@ -145,6 +149,9 @@ export default function DemoLanding() {
               إدارة يومك الدراسي من غير ورق ولا لخبطة، ومتابعة حقيقية لكل طالب.
             </p>
             <FeatureList items={TEACHER_ITEMS} />
+            <Link href="/signup" className="nz-btn nz-violet">
+              <DemoIcon name="users" /><span>{"ابدأ كمدرس"}</span>
+            </Link>
           </article>
         </section>
 

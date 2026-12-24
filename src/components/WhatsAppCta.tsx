@@ -1,13 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { whatsappHref, type WhatsAppVariant } from "@/lib/wa-link";
 
+const POS_KEY = "nz-wa-pos";
+const SIZE = 56;
+const MARGIN = 8;
+
+type Pos = { x: number; y: number };
+
+function clampPos(x: number, y: number): Pos {
+  return {
+    x: Math.min(Math.max(x, MARGIN), Math.max(MARGIN, window.innerWidth - SIZE - MARGIN)),
+    y: Math.min(Math.max(y, MARGIN), Math.max(MARGIN, window.innerHeight - SIZE - MARGIN)),
+  };
+}
 
 /**
  * الطريق الصادق للاشتراك اليوم: يفتح واتساب برسالة جاهزة تُعرّف المرسل.
  * لا يأخذ أي بيانات ولا يوعد بشيء نيابةً عن صاحب المنتج.
+ * الزر عائم قابل للسحب (طلب إسلام): المستخدم يسحبه لأي مكان
+ * بالماوس أو اللمس، وموضعه يتحفظ على جهازه ويبقى أثناء التنقل،
+ * والضغطة العادية بدون سحب تفتح واتساب كما هي.
  */
 export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) {
   const pathname = usePathname();
@@ -18,11 +33,29 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
     (pathname?.startsWith("/dashboard") ?? false) || (pathname?.startsWith("/owner") ?? false);
   // اللاندنج زي الديمو: زر واتساب عائم أسفل اليمين، ظاهر دايمًا حتى فوق الفوتر.
   const [visible, setVisible] = useState(false);
+  const [pos, setPos] = useState<Pos | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setVisible(true), 600);
+    try {
+      const saved = window.localStorage.getItem(POS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Pos;
+        if (typeof parsed.x === "number" && typeof parsed.y === "number") {
+          setPos(clampPos(parsed.x, parsed.y));
+        }
+      }
+    } catch {
+      /* موضع محفوظ تالف: نرجع للافتراضي أسفل اليمين */
+    }
+    const onResize = () => setPos((p) => (p ? clampPos(p.x, p.y) : p));
+    window.addEventListener("resize", onResize);
     return () => {
       clearTimeout(timer);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 
@@ -30,19 +63,80 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
 
   if (onDashboard) return null;
 
+  const onPointerDown = (event: React.PointerEvent<HTMLAnchorElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    dragRef.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      origX: rect.left,
+      origY: rect.top,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLAnchorElement>) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    drag.moved = true;
+    setDragging(true);
+    setPos(clampPos(drag.origX + dx, drag.origY + dy));
+  };
+
+  const endDrag = () => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    setDragging(false);
+    if (drag?.moved) {
+      // السحب انتهى: امنع فتح واتساب، واحفظ الموضع على الجهاز
+      suppressClickRef.current = true;
+      setPos((p) => {
+        if (p) {
+          try {
+            window.localStorage.setItem(POS_KEY, JSON.stringify(p));
+          } catch {
+            /* التخزين غير متاح: الموضع يبقى للجلسة الحالية فقط */
+          }
+        }
+        return p;
+      });
+    }
+  };
+
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="دعم نظملي على واتساب"
-      title="دعم نظملي على واتساب"
-      className={`no-print fixed bottom-[calc(1.2rem+env(safe-area-inset-bottom))] right-[1.2rem] z-[109] inline-flex h-14 w-14 items-center justify-center rounded-full border-[3px] border-white bg-[#1faa55] text-white shadow-[0_14px_30px_-10px_rgba(31,170,85,.65)] transition-colors duration-200 hover:bg-[#178a44] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-whatsapp-deep ${
+      title="دعم نظملي على واتساب — اسحبني لأي مكان"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onClick={(event) => {
+        if (suppressClickRef.current) {
+          event.preventDefault();
+          suppressClickRef.current = false;
+        }
+      }}
+      onDragStart={(event) => event.preventDefault()}
+      style={
+        pos
+          ? { left: pos.x, top: pos.y, right: "auto", bottom: "auto", touchAction: "none" }
+          : { touchAction: "none" }
+      }
+      className={`no-print fixed z-[109] inline-flex h-14 w-14 cursor-grab touch-none select-none items-center justify-center rounded-full border-[3px] border-white bg-[#1faa55] text-white shadow-[0_14px_30px_-10px_rgba(31,170,85,.65)] transition-colors duration-200 hover:bg-[#178a44] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-whatsapp-deep active:cursor-grabbing ${
+        pos ? "" : "bottom-[calc(1.2rem+env(safe-area-inset-bottom))] right-[1.2rem]"
+      } ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
-      }`}
+      } ${dragging ? "scale-110 shadow-[0_18px_36px_-8px_rgba(31,170,85,.8)]" : ""}`}
     >
       {/* أيقونة واتساب نفسها من الديمو حرفيًا (xBrandIcon whatsapp) */}
-      <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="pointer-events-none">
         <circle cx="12" cy="12" r="10" fill="#25D366" />
         <path
           fill="#fff"
