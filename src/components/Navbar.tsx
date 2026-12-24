@@ -15,6 +15,11 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
 
   const links = siteConfig.navLinks.filter((l) => l.href !== "/login");
+  // سطح المكتب: ٤ روابط أساسية بس عشان الشريط ميبقاش مزدحم؛
+  // باقي الروابط (مسابقة/أسئلة/تسليم) في قائمة الموبايل والفوتر.
+  const desktopLinks = links.filter((l) =>
+    ["/#bank", "/#features", "/#students", "/#pricing"].includes(l.href)
+  );
 
   return (
     <header className="no-print sticky top-0 z-40 w-full border-b border-line bg-surface/90 backdrop-blur">
@@ -36,7 +41,7 @@ export default function Navbar() {
         {/* روابط سطح المكتب من lg بس: عند 768 مجموع العلامة والروابط وأزرار
             الدخول أوسع من الشاشة، فكانت بتتقص بدل ما تتحول لقائمة. */}
         <ul className="hidden items-center justify-center gap-1 lg:flex">
-          {links.map((link) => (
+          {desktopLinks.map((link) => (
             <li key={link.href}>
               <Link
                 href={link.href}

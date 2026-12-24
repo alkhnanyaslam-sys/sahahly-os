@@ -18,7 +18,7 @@ import BrandMark from "@/components/BrandMark";
 /**
  * أول دخول للزائر بس: لودينج متحرك ٥ ثوانٍ بزر تخطي واضح وشريط تقدم،
  * بعده شرح قصير حماسي وزرا بدء طالب/مدرس.
- * - مبيظهرش لمن سجل دخوله (كوكي جلسة Supabase) ولا كل مرة (تخزين محلي).
+ * - مبيظهرش لمن سجل دخوله (كوكي جلسة Supabase)، ومرة واحدة في جلسة المتصفح.
  * - مع تقليل الحركة اللودينج بيختفي فورًا وبنروح للشرح على طول.
  * - زر «شرح نظملي» في النافبار بيرجع للشرح في أي وقت (حدث nazemly:open-intro).
  */
@@ -67,15 +67,12 @@ export default function SplashIntro() {
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
   const finish = useCallback(() => {
+    // مرة واحدة في جلسة المتصفح بس: الزائر يشوف اللودينج والشرح في أول
+    // فتح، وميتكررش مع كل تنقل، ويرجع في زيارة جديدة زي الديمو المعتمد.
     try {
-      window.localStorage.setItem(INTRO_SEEN_KEY, "1");
+      window.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
     } catch {
-      // من غير تخزين محلي: على الأقل متظهرش تاني في نفس الجلسة.
-      try {
-        window.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
-      } catch {
-        /* تجاهل */
-      }
+      /* تجاهل */
     }
     setStep("hidden");
   }, []);
@@ -86,9 +83,7 @@ export default function SplashIntro() {
     if (APP_AREAS.some((area) => path === area || path.startsWith(`${area}/`))) return;
     let seen = false;
     try {
-      seen =
-        window.localStorage.getItem(INTRO_SEEN_KEY) === "1" ||
-        window.sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
+      seen = window.sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
     } catch {
       seen = false;
     }
