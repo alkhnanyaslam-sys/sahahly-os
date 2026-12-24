@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { Check } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
 import BrandLockup from "@/components/BrandLockup";
@@ -86,16 +85,30 @@ export default function AuthShell({
             </ul>
           </div>
 
-          <Image
-            src={audience === "student" ? "/illustrations/student-study.svg" : "/illustrations/hero-classroom.svg"}
-            unoptimized
-            alt={audience === "student" ? "طالب بيذاكر من منصة نظملي" : "مدرّسة مع طلابها في سنتر تعليمي"}
-            width={1200}
-            height={audience === "student" ? 570 : 750}
-            loading="lazy"
-            sizes="520px"
-            className="mt-8 aspect-[2/1] w-full rounded-card border border-white/10 object-cover"
-          />
+          {/* مسار منقط بنفس لغة الديمو المعتمد بدل رسم الفصل القديم */}
+          <div className="relative mt-8 h-36" aria-hidden="true">
+            <svg viewBox="0 0 100 60" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+              <path d="M88 50 C 72 42, 60 44, 66 32 C 72 20, 88 20, 82 10 C 76 2, 56 4, 46 8" fill="none" stroke="rgba(255,255,255,.45)" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="0.1 4.5" vectorEffect="non-scaling-stroke" />
+            </svg>
+            {[
+              { x: 88, y: 83, lit: true },
+              { x: 66, y: 53, lit: true },
+              { x: 82, y: 17, lit: false },
+              { x: 46, y: 13, lit: false },
+            ].map((node, index) => (
+              <span
+                key={index}
+                className={
+                  node.lit
+                    ? "absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-teal-500 text-xs font-extrabold text-white ring-4 ring-teal-400/25"
+                    : "absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-white/40 text-xs font-extrabold text-white/70"
+                }
+                style={{ left: `${node.x}%`, top: `${node.y}%` }}
+              >
+                {index + 1}
+              </span>
+            ))}
+          </div>
 
           <p className="mt-6 text-xs font-semibold text-white/50">نظّم واطمن</p>
         </aside>
