@@ -1243,7 +1243,7 @@ img, table {
 .nz-splash-bar i {
   display: block; height: 100%; width: 0; border-radius: 99px;
   background: linear-gradient(90deg, #14c8ab, #2f7bff, #7b5cff);
-  animation: nzSplashFill 5s cubic-bezier(.4,.7,.4,1) forwards;
+  animation: nzSplashFill 4s cubic-bezier(.4,.7,.4,1) forwards;
 }
 @keyframes nzSplashFill { to { width: 100%; } }
 .nz-splash-skip {
@@ -2386,7 +2386,8 @@ html.dark .nz-owner-login-card .sub{color:#b7c5dd}
 }
 
 /* إصلاحات تحقق بصري بعد PR #69: مسافة تسميتي البدء + زر تشغيل الشرح بلا تداخل */
-.nz-intro-ctas-row .nz-btn { word-spacing: .22em; letter-spacing: 0; }
+.nz-intro-ctas-row .nz-btn, .nz-intro-card .nz-btn { word-spacing: .22em; letter-spacing: 0; }
+.nz-intro-card .nz-btn { justify-content: center; text-align: center; }
 .nz-stage-idle .nz-scene { padding-bottom: 9rem; }
 .nz-stage-idle .nz-play-overlay {
   align-items: end; justify-items: center; padding: 0 1rem 1.1rem;
