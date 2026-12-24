@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { DemoBrandIcon, DemoIcon, DemoLogoLock } from "@/components/entry/DemoArt";
-import InstallApp from "@/components/InstallApp";
 import AccessibilitySettings from "@/components/AccessibilitySettings";
 import ServiceStatus from "@/components/entry/ServiceStatus";
 
@@ -157,7 +156,6 @@ export default function Footer({
       <div className="nz-social" style={{ marginTop: "1rem" }}>
         <ServiceStatus variant="ghost" label="حالة الخدمة ومواعيد الدعم" />
         <AccessibilitySettings variant="demo" />
-        <InstallApp variant="ghost" label="ثبّت نظملي على الشاشة الرئيسية" />
       </div>
 
       <div className="nz-foot-bottom">
