@@ -14,6 +14,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "نظملي — NAZEMLY OS",
     short_name: "نظملي",
     description: siteConfig.description,
+    id: "/",
     start_url: "/",
     display: "standalone",
     background_color: "#0c1a36",

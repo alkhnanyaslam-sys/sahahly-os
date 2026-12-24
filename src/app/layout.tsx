@@ -34,6 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: siteConfig.description,
     applicationName: platformName,
+    appleWebApp: { capable: true, title: "نظملي", statusBarStyle: "black-translucent" },
     authors: [{ name: siteConfig.designer.name }],
     creator: siteConfig.designer.name,
     icons: {
@@ -93,6 +94,14 @@ export default async function RootLayout({
       className={`${plexArabic.variable} ${rubik.variable}`}
     >
       <head>
+        {/* التقاط حدث التثبيت من أول لحظة قبل ما أي زر يتركب، وتسجيل
+            service worker عشان المتصفح يعرض التثبيت المباشر فعلًا. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__nazemlyInstallPrompt=e;window.dispatchEvent(new Event('nazemly:install-prompt'));});window.addEventListener('appinstalled',function(){window.__nazemlyInstallPrompt=null;window.dispatchEvent(new Event('nazemly:app-installed'));});if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}",
+          }}
+        />
         <script
           dangerouslySetInnerHTML={{
             __html:
