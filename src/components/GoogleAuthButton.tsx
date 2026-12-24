@@ -5,19 +5,18 @@ import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * زر Google بشكل الديمو الحرفي (google-btn + حرف G المتدرج)،
- * مربوط بـ Supabase OAuth الحقيقي وبعده خطوة كود البريد.
+ * زر Google بسيط بشكل الديمو (google-btn + حرف G المتدرج):
+ * ضغطة واحدة تفتح اختيار حساب Google لصاحب الحساب فيختار
+ * حسابه وبس — بلا كود تحقق ولا تعيين كلمة سر بعد Google.
  * لو مزوّد Google مش مفعّل في Supabase Auth، الحالة الصادقة
- * بتظهر بنفس لغة الديمو وبتوجّه للبريد — مفيش نجاح وهمي.
+ * بتظهر وبتوجّه للبريد — مفيش نجاح وهمي.
  */
 export default function GoogleAuthButton({
   label = "المتابعة بجوجل",
   audience = "student",
-  note = true,
 }: {
   label?: string;
   audience?: "student" | "teacher";
-  note?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +33,7 @@ export default function GoogleAuthButton({
         provider: "google",
         options: {
           redirectTo: `${window.location.origin}${callback}`,
+          queryParams: { prompt: "select_account" },
         },
       });
       if (oauthError) {
@@ -61,11 +61,6 @@ export default function GoogleAuthButton({
         )}
         {busy ? "بيحوّلك لـGoogle…" : label}
       </button>
-      {note ? (
-        <p className="small muted" style={{ textAlign: "center", marginTop: ".55rem" }}>
-          حتى مع جوجل هيوصلك كود تحقق على بريدك، وبعدها تعيّن كلمة سر.
-        </p>
-      ) : null}
       {error ? (
         <p role="alert" className="warn-strip">
           {error}

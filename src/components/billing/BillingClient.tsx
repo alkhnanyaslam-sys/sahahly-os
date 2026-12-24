@@ -44,15 +44,54 @@ export default function BillingClient(props: Props) {
   const [created, setCreated] = useState<{ number: string; href: string } | null>(null);
   const [busyInvoice, setBusyInvoice] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; percent: number } | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
 
-  // كود مدرس وصل من رابط/QR الإحالة بيتملى لوحده، والطالب يقدر يعدّله.
+  async function applyPromo(raw: string) {
+    const code = raw.trim().toUpperCase();
+    if (!code) {
+      setPromoError("اكتب الكود الأول.");
+      return;
+    }
+    setPromoBusy(true);
+    setPromoError(null);
+    try {
+      const response = await fetch("/api/billing/promo/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ promo_code: code }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setAppliedPromo(null);
+        setPromoError(data.error ?? "الكود ده مش صحيح أو مش شغال. السعر زي ما هو.");
+        return;
+      }
+      setPromoCode(data.code);
+      setAppliedPromo({ code: data.code, percent: Number(data.discount_percent ?? 20) });
+    } catch {
+      setAppliedPromo(null);
+      setPromoError("الاتصال وقع. جرّب تاني، والسعر زي ما هو.");
+    } finally {
+      setPromoBusy(false);
+    }
+  }
+
+  // كود مدرس وصل من رابط الإحالة بيتملى ويتطبق لوحده وقت الدفع بس.
   useEffect(() => {
+    if (props.audience !== "student") return;
     try {
       const saved = window.localStorage.getItem("nz_ref");
-      if (saved) setPromoCode(saved);
+      if (saved) {
+        setPromoCode(saved.toUpperCase());
+        void applyPromo(saved);
+      }
     } catch {
       // تخزين محلي مقفول — الخانة اليدوية شغالة.
     }
+    // مرة واحدة عند فتح صفحة التفعيل.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const subStatus = effectiveSubscriptionStatus(props.subscription);
@@ -61,6 +100,14 @@ export default function BillingClient(props: Props) {
 
   async function requestActivation(plan: BillingPlan) {
     if (!plan.id) return;
+    if (
+      props.audience === "student" &&
+      promoCode.trim() &&
+      appliedPromo?.code !== promoCode.trim().toUpperCase()
+    ) {
+      setPromoError("دوس «تطبيق الكود» الأول عشان الخصم يتحسب ويظهر الرقم اللي هتدفعه.");
+      return;
+    }
     setBusyPlan(plan.id);
     setError(null);
     try {
@@ -71,7 +118,7 @@ export default function BillingClient(props: Props) {
           plan_id: plan.id,
           method: "whatsapp",
           idempotency_key: `${plan.id}-${Date.now()}`,
-          promo_code: props.audience === "student" && promoCode.trim() ? promoCode.trim() : undefined,
+          promo_code: props.audience === "student" && appliedPromo ? appliedPromo.code : undefined,
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -171,22 +218,46 @@ export default function BillingClient(props: Props) {
       </section>
 
       {props.audience === "student" ? (
-        <SectionCard title="كود خصم المدرس" subtitle="اختياري — لو جاي من مدرسك" icon={TicketPercent} tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
+        <SectionCard title="معاك برومو كود؟" subtitle="اختياري — لو مدرسك بعتلك كود خصم" icon={TicketPercent} tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
           <label htmlFor="promo-code" className="sr-only">
-            كود خصم المدرس (اختياري)
+            برومو كود المدرس (اختياري)
           </label>
-          <input
-            id="promo-code"
-            value={promoCode}
-            onChange={(event) => setPromoCode(event.target.value.toUpperCase())}
-            placeholder="NZM-XXXXXX"
-            dir="ltr"
-            className="input max-w-xs text-left"
-            autoComplete="off"
-          />
-          <p className="text-sm text-ink-muted">
-            لو جاي من مدرسك، اكتب الكود هنا قبل ما تطلب التفعيل عشان الخصم يتحسب على طلبك.
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id="promo-code"
+              value={promoCode}
+              onChange={(event) => {
+                setPromoCode(event.target.value.toUpperCase());
+                setAppliedPromo(null);
+                setPromoError(null);
+              }}
+              placeholder="NZM-XXXXXX"
+              dir="ltr"
+              className="input max-w-xs text-left"
+              autoComplete="off"
+            />
+            <button
+              type="button"
+              disabled={promoBusy || !promoCode.trim()}
+              onClick={() => void applyPromo(promoCode)}
+              className="btn-teal px-4 disabled:opacity-60"
+            >
+              {promoBusy ? "بيتحقق…" : "تطبيق الكود"}
+            </button>
+          </div>
+          {promoError ? (
+            <p role="alert" className="alert-warning px-3 py-2 text-sm font-semibold">{promoError}</p>
+          ) : appliedPromo ? (
+            <p role="status" className="alert-info px-3 py-2 text-sm font-semibold">
+              اتطبق كود {appliedPromo.code} — خصم {appliedPromo.percent}٪. شوف تحت كل باقة
+              الرقم اللي هتدفعه بعد الخصم.
+            </p>
+          ) : (
+            <p className="text-sm text-ink-muted">
+              لو معاك كود من مدرسك، اكتبه ودوس «تطبيق الكود» قبل ما تطلب التفعيل عشان
+              يظهر لك السعر قبل الخصم والرقم النهائي اللي هتدفعه.
+            </p>
+          )}
         </SectionCard>
       ) : null}
 
@@ -201,6 +272,26 @@ export default function BillingClient(props: Props) {
               {plan.description ? <p className="mt-1 text-sm text-ink-muted">{plan.description}</p> : null}
             </div>
             <p className="text-[1.625rem] font-extrabold leading-none tracking-tight tabular-nums text-ink">{planPriceLabel(plan)}</p>
+            {props.audience === "student" && appliedPromo && plan.price_amount > 0 ? (
+              <dl className="space-y-1 rounded-control border border-line bg-surface-raised px-3.5 py-2.5 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-ink-muted">السعر قبل الخصم</dt>
+                  <dd className="font-semibold tabular-nums text-ink">{formatEGP(plan.price_amount)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-ink-muted">خصم البرومو {appliedPromo.percent}٪</dt>
+                  <dd className="font-semibold tabular-nums text-ink">
+                    −{formatEGP(Math.round(plan.price_amount * appliedPromo.percent) / 100)}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-line pt-1.5">
+                  <dt className="font-extrabold text-ink">اللي هتدفعه بعد الخصم</dt>
+                  <dd className="text-base font-extrabold tabular-nums text-ink">
+                    {formatEGP(plan.price_amount - Math.round(plan.price_amount * appliedPromo.percent) / 100)}
+                  </dd>
+                </div>
+              </dl>
+            ) : null}
             {plan.features.length ? (
               <ul className="space-y-1.5 text-sm text-ink-soft">
                 {plan.features.map((feature) => (

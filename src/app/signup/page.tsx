@@ -14,9 +14,10 @@ import { subjectLabel } from "@/lib/utils";
 
 /**
  * إنشاء حساب المدرس — شاشة الديمو حرفيًا (خطوة 1 من 5):
- * بطاقتا دور، الاسم، البريد وكلمة السر جنبًا لجنب، وملحوظة
- * البرومو البنفسجية (المدرس لا يدخل برومو أبدًا؛ المنصة بتديه
- * كوده الخاص)، فاصل «أو» و«المتابعة بجوجل»، ثم «إنشاء الحساب ←»
+ * بطاقتا دور، الاسم، البريد وكلمة السر جنبًا لجنب، فاصل
+ * «أو» و«المتابعة بجوجل»، ثم «إنشاء الحساب ←».
+ * المدرس ما بيشوفش أي برومو كود وهو بيسجل؛ كوده الخاص بيظهر
+ * داخل المنصة في إعداداته الشخصية بس.
  * بالبنفسجي. المادة والهاتف الحقيقيان بيتاخدوا في خطوة الجاهزية
  * (شاشة تأكيد الديمو) من غير تشويه شاشة إنشاء الحساب.
  */
@@ -203,8 +204,7 @@ function TeacherSignupInner() {
           </div>
           <p className="small muted" style={{ marginTop: "1rem" }}>
             هتلاقي مجموعاتك وطلابك وحضور اليوم وتصحيح كتابة اليد مستنيينك في لوحة
-            المدرس. وكود البرومو الخاص بيك جاهز في قسم «الاشتراك والنمو» تشاركه مع
-            طلابك: الطالب ياخد خصم 20٪ وانت تكسب عمولة 25٪ من المدفوع فعليًا.
+            المدرس.
           </p>
           <form onSubmit={handleComplete} noValidate>
             <div className="frow" style={{ marginTop: "1rem" }}>
@@ -328,19 +328,101 @@ function TeacherSignupInner() {
                 />
               </div>
             </div>
-            <p
-              className="warn-strip"
-              style={{
-                background: "var(--violet-soft)",
-                borderColor: "#d9d2ff",
-                color: "var(--violet-d)",
-              }}
+            {error ? (
+              <p role="alert" className="warn-strip">
+                {error}
+              </p>
+            ) : null}
+            <div className="ob-nav">
+              <button
+                type="submit"
+                className="btn violet"
+                style={{ fontSize: "1.12rem" }}
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                    بيجهّز لوحتك…
+                  </>
+                ) : (
+                  "ابدأ التدريس"
+                )}
+              </button>
+            </div>
+          </form>
+        </>
+      ) : (
+        <>
+          <h1>أهلًا بيك في نظملي</h1>
+          <p className="sub">اعمل حسابك في أقل من دقيقة.</p>
+          <div className="role-grid">
+            <Link
+              href="/student/signup"
+              className="role-card"
+              style={{ textDecoration: "none", display: "block" }}
             >
-              <DemoIcon name="spark" /> <b>مش محتاج تدخل أي برومو كود.</b> بعد إنشاء
-              حسابك المنصة هتديك <b>كودك الخاص</b> ورابط إحالة وQR تشاركهم مع
-              طلابك: الطالب ياخد خصم 20٪ وانت تكسب عمولة 25٪ من المدفوع فعليًا.
-            </p>
+              <span className="tick">✓</span>
+              <span className="ic">
+                <DemoIcon name="grad" />
+              </span>
+              <b>أنا طالب</b>
+              <span>مذاكرة، بنك أسئلة، وامتحانات</span>
+            </Link>
+            <button type="button" className="role-card t on" aria-pressed="true">
+              <span className="tick">✓</span>
+              <span className="ic">
+                <DemoIcon name="users" />
+              </span>
+              <b>أنا مدرس</b>
+              <span>مجموعات، حضور، وتصحيح ذكي</span>
+            </button>
+          </div>
 
+          <form onSubmit={handleSubmit} noValidate>
+            <RegistrationClosedBanner
+              closed={registrationClosed}
+              onClosedChange={setRegistrationClosed}
+            />
+            <div className="field">
+              <label htmlFor="f-name">الاسم بالكامل</label>
+              <input
+                id="f-name"
+                autoComplete="name"
+                placeholder="مثال: أستاذ محمد الشاذلي"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                disabled={loading}
+              />
+            </div>
+            <div className="frow">
+              <div className="field">
+                <label htmlFor="f-email">البريد الإلكتروني</label>
+                <input
+                  id="f-email"
+                  type="email"
+                  dir="ltr"
+                  style={{ textAlign: "left" }}
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={loading}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="f-pass">كلمة السر</label>
+                <input
+                  id="f-pass"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={loading}
+                />
+              </div>
+            </div>
             {error ? (
               <p role="alert" className="warn-strip">
                 {error}

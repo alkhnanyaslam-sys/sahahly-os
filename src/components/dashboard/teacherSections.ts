@@ -10,7 +10,6 @@ import {
   QrCode,
   ReceiptText,
   Settings,
-  TrendingUp,
   UserPlus,
   Users,
   UsersRound,
@@ -29,7 +28,7 @@ export interface SidebarItem {
 }
 
 /**
- * أقسام المدرس الستة عشر بترتيب ومسميات الديمو المعتمد حرفيًا.
+ * أقسام المدرس بترتيب ومسميات الديمو المعتمد حرفيًا.
  * الإشعارات تُفتح من جرس الهيدر، ومولّد الامتحانات الموازية من التقييمات،
  * فلا قسم زائد ولا وظيفة ميتة. المساعد يرى ما تسمح به صلاحياته فقط.
  */
@@ -48,7 +47,6 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { href: "/dashboard/reports", label: "التقارير", icon: FileCheck2, permission: "analytics.view" },
   { href: "/dashboard/payments", label: "المدفوعات والإيصالات", icon: Wallet, permission: "payments.manage" },
   { href: "/dashboard/billing", label: "فواتير الاشتراك", icon: ReceiptText, permission: "billing.manage" },
-  { href: "/dashboard/growth", label: "النمو", icon: TrendingUp, permission: "billing.manage" },
   { href: "/dashboard/settings", label: "الإعدادات", icon: Settings, permission: "dashboard.view" },
 ];
 

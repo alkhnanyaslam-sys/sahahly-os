@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Banknote, KeyRound, MessageCircle, Moon, Settings, UserRound } from "lucide-react";
+import { ArrowLeft, BadgePercent, Banknote, CircleDollarSign, Clock3, HandCoins, KeyRound, MessageCircle, Moon, Percent, ReceiptText, Settings, TrendingUp, UserPlus, UserRound, Users } from "lucide-react";
 import { AvatarInitials, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
@@ -10,6 +10,12 @@ import TeacherSignOut from "@/components/dashboard/TeacherSignOut";
 import ThemeToggle from "@/components/ThemeToggle";
 import AccessibilitySettings from "@/components/AccessibilitySettings";
 import AccountPasswordForm from "@/components/AccountPasswordForm";
+import KpiCard from "@/components/dashboard/KpiCard";
+import type { TeacherTone } from "@/components/dashboard/TeacherUI";
+import { ensureTeacherCode, teacherGrowthStats } from "@/lib/growth-server";
+import { conversionPercent } from "@/lib/growth";
+import { formatEGP } from "@/lib/utils";
+import TeacherGrowthClient from "@/components/growth/TeacherGrowthClient";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "الإعدادات" };
@@ -46,6 +52,22 @@ export default async function SettingsPage() {
   ]);
   const assistants = (assistantsResult.data ?? []) as AssistantRow[];
   const displayName = teacher?.name ?? auth.name;
+  const [promoCode, growthStats] =
+    auth.role === "owner"
+      ? await Promise.all([ensureTeacherCode(auth.teacherId), teacherGrowthStats(auth.teacherId)])
+      : [null, null];
+  const growthCards = growthStats
+    ? [
+        { label: "طالب سجل من رابطك", value: String(growthStats.attributed), icon: Users, tone: "blue" as TeacherTone },
+        { label: "طلب اشتراك بكودك", value: String(growthStats.requests), icon: UserPlus, tone: "teal" as TeacherTone },
+        { label: "اشتراك مدفوع ومعتمد", value: String(growthStats.paid), icon: BadgePercent, tone: "violet" as TeacherTone },
+        { label: "تحويل مسجل ← مدفوع", icon: Percent, tone: "amber" as TeacherTone, value: `${conversionPercent(growthStats.paid, growthStats.attributed)}%` },
+        { label: "إيراد طلابك المدفوع", value: formatEGP(growthStats.revenue), icon: CircleDollarSign, tone: "blue" as TeacherTone },
+        { label: "عمولة بانتظار الاعتماد", value: formatEGP(growthStats.commissionPending), icon: Clock3, tone: "amber" as TeacherTone },
+        { label: "عمولة معتمدة", value: formatEGP(growthStats.commissionApproved), icon: ReceiptText, tone: "teal" as TeacherTone },
+        { label: "عمولة اتصرفت", value: formatEGP(growthStats.commissionPaid), icon: HandCoins, tone: "violet" as TeacherTone },
+      ]
+    : [];
 
   return (
     <div className="space-y-5">
@@ -134,6 +156,37 @@ export default async function SettingsPage() {
           كلّم دعم المنصة على واتساب
         </a>
       </SectionCard>
+
+      {auth.role === "owner" ? (
+        <section id="promo" aria-label="البرومو كود الخاص بيك وعمولاتك" className="space-y-4">
+          {promoCode ? (
+            <TeacherGrowthClient
+              code={promoCode.code}
+              discountPercent={promoCode.student_discount_percent}
+              commissionPercent={promoCode.teacher_commission_percent}
+              teacherName={displayName}
+            />
+          ) : (
+            <SectionCard title="كودك ورابط طلابك" icon={TrendingUp} tone="teal" bodyClassName="p-4 sm:p-5">
+              <p className="text-sm leading-7 text-ink-soft">
+                كودك الخاص لسه بيجهز لحسابك. حدّث الصفحة بعد شوية، ولو فضل مش ظاهر كلّم
+                دعم المنصة على واتساب.
+              </p>
+            </SectionCard>
+          )}
+          {growthCards.length ? (
+            <section aria-label="مؤشرات البرومو والعمولات" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {growthCards.map((card) => (
+                <KpiCard key={card.label} icon={card.icon} tone={card.tone} label={card.label} value={card.value} />
+              ))}
+            </section>
+          ) : null}
+          <p className="text-sm leading-7 text-ink-muted">
+            العمولة بتتسجل بس لما الإدارة تعتمد دفع الطالب فعليًا، مش عند مجرد طلب الاشتراك.
+            صرف العمولات بيتم بالاتفاق على واتساب، وحالتها بتتحدث هنا في إعداداتك الشخصية.
+          </p>
+        </section>
+      ) : null}
 
       {auth.role === "owner" ? <AssistantsManager assistants={assistants} /> : null}
 
