@@ -484,7 +484,7 @@ export default function AuthShell({
                 <div className={`ob-tab${idx % 2 ? " v" : ""}`}>
                   <span className="tnum">0{idx + 1}</span>
                   <span>
-                    خطوة {idx + 1} من 5 — {labels[idx]}
+                    {`خطوة ${idx + 1} من 5 — ${labels[idx]}`}
                   </span>
                 </div>
               ) : null}
@@ -545,7 +545,7 @@ export default function AuthShell({
                   <div className="mini-dash">
                     <div className="md-head">
                       <DemoLogoMark size={30} />
-                      <b>أهلًا يا {firstName}، أكمل من حيث توقفت</b>
+                      <b>{`أهلًا يا ${firstName}، أكمل من حيث توقفت`}</b>
                     </div>
                     <div className="bar" style={{ marginBottom: ".8rem" }}>
                       <i style={{ width: "32%" }} />
