@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(siteConfig.url),
     title: {
-      default: `${platformName} | نظام المدرس والسنتر والطالب`,
+      default: "نظملي — مذاكرتك رحلة منظمة وفصلك كله تحت سيطرتك",
       template: `%s | ${platformName}`,
     },
     description: siteConfig.description,
@@ -39,35 +39,35 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: {
       // مقاس 16 و32 مش نسخة مصغّرة من العلامة: الشكل المبسّط ده اللي بيقرأ في التاب.
       icon: [
-        { url: "/brand/favicon-16.png", sizes: "16x16", type: "image/png" },
-        { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
-        { url: "/brand/favicon-48.png", sizes: "48x48", type: "image/png" },
-        { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
-        { url: "/brand/icon-512.png", sizes: "512x512", type: "image/png" },
+        { url: "/api/icon/16.png", sizes: "16x16", type: "image/png" },
+        { url: "/api/icon/32.png", sizes: "32x32", type: "image/png" },
+        { url: "/api/icon/48.png", sizes: "48x48", type: "image/png" },
+        { url: "/api/icon/192.png", sizes: "192x192", type: "image/png" },
+        { url: "/api/icon/512.png", sizes: "512x512", type: "image/png" },
       ],
-      apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+      apple: [{ url: "/api/icon/180.png", sizes: "180x180", type: "image/png" }],
     },
     openGraph: {
       type: "website",
       locale: "ar_EG",
       siteName: platformName,
       url: siteConfig.url,
-      title: `${platformName} | نظام المدرس والسنتر والطالب`,
+      title: "نظملي — مذاكرتك رحلة منظمة وفصلك كله تحت سيطرتك",
       description: siteConfig.description,
       images: [
         {
-          url: "/brand/og-image.png",
+          url: "/api/og-image",
           width: 1200,
           height: 630,
-          alt: `${platformName} · منصة المدرس والسنتر والطالب`,
+          alt: "نظملي NAZEMLY OS",
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${platformName} | نظام المدرس والسنتر والطالب`,
+      title: "نظملي — مذاكرتك رحلة منظمة وفصلك كله تحت سيطرتك",
       description: siteConfig.description,
-      images: ["/brand/og-image.png"],
+      images: ["/api/og-image"],
     },
   };
 }

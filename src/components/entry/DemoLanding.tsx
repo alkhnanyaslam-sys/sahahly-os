@@ -2,10 +2,7 @@ import Link from "next/link";
 import DemoHeader from "@/components/entry/DemoHeader";
 import Explainer24, { WatchExplainerButton } from "@/components/entry/Explainer24";
 import EntryShortcuts from "@/components/entry/EntryShortcuts";
-import ServiceStatus from "@/components/entry/ServiceStatus";
 import Footer from "@/components/Footer";
-import InstallApp from "@/components/InstallApp";
-import AccessibilitySettings from "@/components/AccessibilitySettings";
 import { DemoExplorer, DemoIcon } from "@/components/entry/DemoArt";
 
 /**
@@ -80,23 +77,18 @@ export default function DemoLanding() {
               مواده مفتوحة، والمدرس يدير مجموعاته وحضوره وتقييماته من لوحة
               واحدة. جرّب بنفسك وشوف الفرق.
             </p>
+            {/* المهم فوق بس (اختيار إسلام): بدء طالب/مدرس + شرح صوتي عريض، و«تخطي الشرح» مرة واحدة في الهيدر.
+                الأسعار والتثبيت والحالة والإتاحة تحت في الفوتر فقط، بلا تكرار. */}
             <div className="nz-intro-ctas">
-              <Link href="/student/signup" className="nz-btn">
-                <DemoIcon name="grad" /> ابدأ كطالب
-              </Link>
-              <Link href="/signup" className="nz-btn nz-violet">
-                <DemoIcon name="users" /> ابدأ كمدرس
-              </Link>
-              <a href="#choose" className="nz-intro-skip">
-                تخطي الشرح
-              </a>
-              <Link href="/pricing" className="nz-ghost-btn">
-                <DemoIcon name="crown" /> الأسعار والأسئلة الشائعة
-              </Link>
+              <div className="nz-intro-ctas-row">
+                <Link href="/student/signup" className="nz-btn">
+                  <DemoIcon name="grad" /> ابدأ كطالب
+                </Link>
+                <Link href="/signup" className="nz-btn nz-violet">
+                  <DemoIcon name="users" /> ابدأ كمدرس
+                </Link>
+              </div>
               <WatchExplainerButton />
-              <InstallApp variant="ghost" label="ثبّت نظملي على الشاشة الرئيسية" listenShortcut />
-              <ServiceStatus variant="ghost" label="حالة الخدمة والدعم" listenShortcut />
-              <AccessibilitySettings variant="demo" listenShortcut />
             </div>
             <p className="nz-intro-note">
               <DemoIcon name="check" /> مفيش اختيار مواد — كل موادك بتفتح
@@ -137,9 +129,6 @@ export default function DemoLanding() {
             </div>
             <p className="nz-tag">كل اللي محتاجه عشان تتقدم بثبات، في مكان واحد منظم.</p>
             <FeatureList items={STUDENT_ITEMS} />
-            <Link href="/student/signup" className="nz-btn nz-block">
-              ابدأ كطالب <DemoIcon name="arrow" />
-            </Link>
           </article>
 
           <article className="nz-intro-card nz-teacher">
@@ -156,9 +145,6 @@ export default function DemoLanding() {
               إدارة يومك الدراسي من غير ورق ولا لخبطة، ومتابعة حقيقية لكل طالب.
             </p>
             <FeatureList items={TEACHER_ITEMS} />
-            <Link href="/signup" className="nz-btn nz-violet nz-block">
-              ابدأ كمدرس <DemoIcon name="arrow" />
-            </Link>
           </article>
         </section>
 
@@ -181,19 +167,6 @@ export default function DemoLanding() {
             مواد أصلًا — كل موادك بتفتح تلقائيًا أول ما تدخل.
           </p>
         </section>
-
-        {/* ===== intro-foot ===== */}
-        <footer className="nz-intro-foot">
-          <Link href="/student/signup" className="nz-btn nz-sm">
-            ابدأ كطالب
-          </Link>
-          <Link href="/signup" className="nz-btn nz-violet nz-sm">
-            ابدأ كمدرس
-          </Link>
-          <a href="#choose" className="nz-intro-skip">
-            تخطي الشرح والدخول
-          </a>
-        </footer>
 
         {/* ===== الفوتر الكحلي (.x-footer) ===== */}
         <Footer />

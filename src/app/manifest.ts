@@ -17,15 +17,15 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     display: "standalone",
     background_color: "#0c1a36",
-    theme_color: "#1457e6",
+    theme_color: "#0c1a36",
     lang: "ar",
     dir: "rtl",
     scope: "/",
     categories: ["education"],
     icons: [
-      { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/brand/icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/api/icon/192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/api/icon/512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/api/icon/maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

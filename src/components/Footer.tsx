@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { DemoBrandIcon, DemoIcon, DemoLogoLock } from "@/components/entry/DemoArt";
 import AccessibilitySettings from "@/components/AccessibilitySettings";
+import InstallApp from "@/components/InstallApp";
 import ServiceStatus from "@/components/entry/ServiceStatus";
 
 /**
@@ -53,6 +54,8 @@ export default function Footer({
 
   return (
     <footer className="nz-footer" id="x-footer">
+      {/* فوتر أربع خانات (اختيار إسلام): شعار وسوشيال / منصة / قانوني / دعم.
+          كل الأزرار الثانوية هنا تحت فقط، بلا تكرار مع أعلى اللاندنج. */}
       <div className="nz-foot-grid">
         <div>
           <Link href="/" aria-label="نظملي — الصفحة الرئيسية">
@@ -65,7 +68,7 @@ export default function Footer({
             منصة مستقلة تعتمد على المناهج والمراجع الرسمية المصرية في بناء
             المحتوى والتنظيم، دون ادعاء شراكة أو اعتماد رسمي من أي جهة.
           </p>
-          <div className="nz-social" aria-label="روابط التواصل">
+          <div className="nz-social" aria-label="روابط التواصل" style={{ marginTop: ".9rem" }}>
             <SocialLink name="whatsapp" href={SUPPORT_WHATSAPP} label="واتساب نظملي" />
             <SocialLink
               name="facebook"
@@ -82,6 +85,33 @@ export default function Footer({
               href="https://t.me/nazemlyos"
               label="قناة نظملي على تيليجرام"
             />
+          </div>
+        </div>
+
+        <div>
+          <h3>المنصة</h3>
+          <div className="nz-foot-links">
+            <Link href="/pricing" className="nz-ghost-btn">
+              <DemoIcon name="crown" /> الأسعار والأسئلة الشائعة
+            </Link>
+            <InstallApp variant="ghost" label="ثبّت نظملي على الشاشة الرئيسية" listenShortcut />
+            <ServiceStatus variant="ghost" label="حالة الخدمة ومواعيد الدعم" />
+            <AccessibilitySettings variant="demo" />
+          </div>
+        </div>
+
+        <div>
+          <h3>قانوني</h3>
+          <div className="nz-foot-links">
+            <Link href="/faq" className="nz-ghost-btn">
+              الأسئلة الشائعة
+            </Link>
+            <Link href="/privacy" className="nz-ghost-btn">
+              سياسة الخصوصية
+            </Link>
+            <Link href="/terms" className="nz-ghost-btn">
+              شروط الاستخدام
+            </Link>
           </div>
         </div>
 
@@ -134,28 +164,8 @@ export default function Footer({
             >
               {copied ? "اتنسخ بريد الدعم ✓" : "نسخ بريد الدعم"}
             </button>
-            <Link href="/pricing" className="nz-ghost-btn">
-              <DemoIcon name="help" /> الأسعار والأسئلة الشائعة
-            </Link>
           </div>
         </div>
-      </div>
-
-      <div className="nz-social" style={{ marginTop: "1.2rem", alignItems: "center" }}>
-        <Link href="/faq" className="nz-ghost-btn">
-          الأسئلة الشائعة
-        </Link>
-        <Link href="/privacy" className="nz-ghost-btn">
-          سياسة الخصوصية
-        </Link>
-        <Link href="/terms" className="nz-ghost-btn">
-          شروط الاستخدام
-        </Link>
-      </div>
-
-      <div className="nz-social" style={{ marginTop: "1rem" }}>
-        <ServiceStatus variant="ghost" label="حالة الخدمة ومواعيد الدعم" />
-        <AccessibilitySettings variant="demo" />
       </div>
 
       <div className="nz-foot-bottom">
