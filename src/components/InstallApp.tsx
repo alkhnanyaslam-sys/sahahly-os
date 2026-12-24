@@ -115,10 +115,25 @@ export default function InstallApp({
     return () => window.removeEventListener("nazemly:open-install", onOpen);
   }, [listenShortcut]);
 
-  async function install() {
+  async function install(): Promise<boolean> {
     if (!deferred) {
+      // Web Install API (Chrome/Edge سطح المكتب الحديث): ضغطة واحدة
+      // تفتح نافذة التثبيت الأصلية فورًا حتى لو beforeinstallprompt
+      // لسه ما وصلش بسبب شرط تفاعل/وقت المتصفح. لو غير متاحة أو
+      // اترفضت، الخطوات اليدوية آخر بديل بس.
+      const nav = navigator as Navigator & { install?: () => Promise<unknown> };
+      if (typeof nav.install === "function") {
+        try {
+          await nav.install();
+          setInstalled(true);
+          setMessage("تمام، نظملي اتثبت على جهازك.");
+          return true;
+        } catch {
+          // المستخدم ألغى أو المتصفح رفض: نكمل للخطوات تحت.
+        }
+      }
       setShowSteps(true);
-      return;
+      return false;
     }
     await deferred.prompt();
     const choice = await deferred.userChoice.catch(() => null);
@@ -127,10 +142,11 @@ export default function InstallApp({
       .__nazemlyInstallPrompt = null;
     if (choice?.outcome === "accepted") {
       setMessage("جاري التثبيت… هتلاقي نظملي على شاشتك الرئيسية.");
-    } else {
-      setMessage("مفيش مشكلة، تقدر تثبّته في أي وقت بالخطوات اللي تحت.");
-      setShowSteps(true);
+      return true;
     }
+    setMessage("مفيش مشكلة، تقدر تثبّته في أي وقت بالخطوات اللي تحت.");
+    setShowSteps(true);
+    return false;
   }
 
   const active = STEPS.find((item) => item.id === tab) ?? STEPS[0];
@@ -207,8 +223,10 @@ export default function InstallApp({
           type="button"
           className={`nz-ghost-btn ${className}`}
           onClick={() => {
-            if (deferred && !installed) void install();
-            else setOpen(true);
+            if (installed) { setOpen(true); return; }
+            // التثبيت الأصلي أولًا بضغطة واحدة؛ نافذة الخطوات
+            // بتتفتح بس لو التثبيت المباشر ما تمش.
+            void install().then((done) => { if (!done) setOpen(true); });
           }}
         >
           <Download size={17} aria-hidden="true" /> {label}
