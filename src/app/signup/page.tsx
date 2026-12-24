@@ -10,6 +10,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import AuthShell from "@/components/AuthShell";
 import RegistrationClosedBanner from "@/components/RegistrationClosedBanner";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
+import GoogleAuthButton from "@/components/GoogleAuthButton";
 import { subjectLabel } from "@/lib/utils";
 
 interface SignupFormState {
@@ -97,6 +98,7 @@ export default function SignupPage() {
   return (
     <AuthShell
       audience="teacher"
+      switchMode="signup"
       title="اعمل حساب مدرس"
       subtitle="ابدأ تجربتك المجانية وأضف مجموعتك الأولى خلال دقائق."
       step={verifyToken ? 1 : 0}
@@ -118,7 +120,12 @@ export default function SignupPage() {
             next="/dashboard"
           />
         ) : (
-        <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
+        <>
+        <div className="mt-6">
+          <GoogleAuthButton audience="teacher" label="إنشاء حساب بـGoogle" />
+          <div className="divider-or" aria-hidden="true">أو بالبريد</div>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <RegistrationClosedBanner closed={registrationClosed} onClosedChange={setRegistrationClosed} />
           <div>
             <label htmlFor="name" className="label">
@@ -227,6 +234,7 @@ export default function SignupPage() {
             )}
           </button>
         </form>
+        </>
         )}
     </AuthShell>
   );

@@ -110,8 +110,8 @@ export default async function GradingQueuePage({
       <PageHeader
         icon={ClipboardCheck}
         tone="amber"
-        title="مراجعة التصحيح"
-        subtitle="راجع الأوراق اللي صححها الذكاء الاصطناعي، وعدّل الدرجات قبل ما تعتمدها."
+        title="التصحيح اليدوي"
+        subtitle="أوراق خط اليد اللي صححها الذكاء الاصطناعي: راجعها وعدّل الدرجات واعتمدها قبل ما توصل لأولياء الأمور."
       />
 
       <nav aria-label="تصفية الأوراق" className="tabs">

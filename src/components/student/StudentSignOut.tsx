@@ -22,7 +22,7 @@ export default function StudentSignOut({ label = "خروج" }: { label?: string 
       const supabase = createClient();
       await supabase.auth.signOut({ scope: "local" });
     } finally {
-      router.replace("/student/login");
+      router.replace("/?explore=1");
       router.refresh();
     }
   }
@@ -55,7 +55,7 @@ export default function StudentSignOut({ label = "خروج" }: { label?: string 
               تخرج من الحساب؟
             </h2>
             <p className="mt-2 text-sm leading-7 text-ink-soft">
-              هترجع لصفحة الدخول، وهتحتاج تكتب إيميلك وكلمة السر تاني عشان تكمّل مذاكرة.
+              هترجع للصفحة الرئيسية، وجلستك على الجهاز ده هتنتهي. هتحتاج تدخل تاني عشان تكمّل مذاكرة.
             </p>
             <div className="mt-5 flex flex-col gap-2">
               <button

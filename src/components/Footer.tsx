@@ -1,17 +1,23 @@
-import { Check, Mail } from "lucide-react";
 import Link from "next/link";
+import { Mail, MessageCircle } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
 import InstallApp from "@/components/InstallApp";
+import AccessibilitySettings from "@/components/AccessibilitySettings";
+import ServiceStatus from "@/components/entry/ServiceStatus";
 
 /**
- * شعار الكلام: كلمتين تحت اللوجو. مكانهم هنا في ثابت واحد عشان تبديلهم
- * يبقى تعديل واحد، مش بحث في الماركب.
+ * فوتر الديمو المعتمد: كحلي كامل، سوشيال واتساب/فيسبوك/لينكدإن/
+ * تيليجرام فقط، دعم وتواصل، FAQ/خصوصية/شروط، حالة خدمة/إمكانية
+ * وصول/تثبيت كتطبيق، Developed by Eslam، وحقوق نظملي.
+ * لا فوتر تسويقي قديم ولا مميزات مكررة.
  */
 export const BRAND_TAGLINE = "نظّم واطمن";
+export const SUPPORT_EMAIL = "nazmleyy.os@gmail.com";
+export const SUPPORT_WHATSAPP = "https://wa.me/201016295024";
 
-function BrandSvg({ path, viewBox = "0 0 24 24" }: { path: string; viewBox?: string }) {
+function BrandSvg({ path }: { path: string }) {
   return (
-    <svg viewBox={viewBox} className="h-[18px] w-[18px]" fill="currentColor" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden="true">
       <path d={path} />
     </svg>
   );
@@ -28,138 +34,45 @@ const BRAND_PATHS: Record<string, string> = {
     "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0m4.962 7.224c.1-.002.321.023.465.14a.5.5 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635",
 };
 
-/* صف السوشيال: أيقونات فقط، بالروابط المعتمدة، بلا تكرار بريد/واتساب الدعم. */
+/* سوشيال الديمو فقط: واتساب/فيسبوك/لينكدإن/تيليجرام. */
 const SOCIAL_LINKS = [
-  { platform: "telegram", label: "نظملي على تيليجرام", href: "https://t.me/nazemlyos" },
+  { platform: "whatsapp", label: "نظملي على واتساب", href: SUPPORT_WHATSAPP },
   { platform: "facebook", label: "نظملي على فيسبوك", href: "https://www.facebook.com/share/1M8ejDiHtp/" },
-  { platform: "whatsapp", label: "نظملي على واتساب", href: "https://wa.me/201016295024" },
   { platform: "linkedin", label: "إسلام شريف على لينكدإن", href: "https://www.linkedin.com/in/eslam-sherif-5555b1449" },
+  { platform: "telegram", label: "نظملي على تيليجرام", href: "https://t.me/nazemlyos" },
 ] as const;
 
-const SUPPORT_EMAIL = "nazmleyy.os@gmail.com";
-
-const PRODUCT_LINKS = [
-  { label: "المميزات", href: "/#features" },
-  { label: "قسم الطالب", href: "/#students" },
+const PAGE_LINKS = [
+  { label: "الأسعار", href: "/pricing" },
   { label: "أسئلة شائعة", href: "/faq" },
-];
-
-const LEGAL_LINKS = [
   { label: "سياسة الخصوصية", href: "/privacy" },
   { label: "شروط الاستخدام", href: "/terms" },
 ];
 
-const ACCESS_LINKS = [
-  { label: "بوابة تسليم الطلاب", href: "/submit" },
-  { label: "تسجيل دخول المدرس", href: "/login" },
-  { label: "دخول الطالب", href: "/student/login" },
-  { label: "اعمل حساب طالب", href: "/student/signup" },
-];
-
-const FOOTER_FEATURES = [
-  "تصحيح فوري سؤال بسؤال بالذكاء الاصطناعي",
-  "حضور بالكود واشتراك الشهر على شاشة واحدة",
-  "بيشتغل على أي موبايل من غير تحميل تطبيق",
-  "أسبوع تجريبي كامل من غير بطاقة بنكية",
-  "بنك أسئلة بإجابات وشرح لكل سؤال",
-];
-
 export default function Footer({ platformName: _platformName = "NAZEMLY OS" }: { platformName?: string }) {
   void _platformName;
-
   return (
-    <footer className="no-print w-full border-t border-line bg-surface">
-      <div className="mx-auto max-w-page px-4 pb-24 pt-12 sm:px-6 sm:pb-16">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="max-w-sm">
-            <Link href="/" className="flex items-center gap-2.5" aria-label="نظملي — الصفحة الرئيسية">
-              <span className="brand-chip">
-                <BrandMark className="h-[20px] w-[20px]" />
+    <footer className="no-print w-full text-white" style={{ backgroundColor: "#0c1a36" }}>
+      <div className="shell pb-24 pt-12 sm:pb-14">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div>
+            <Link href="/" className="flex min-h-11 items-center gap-2.5" aria-label="نظملي — الصفحة الرئيسية">
+              <span className="brand-chip !shadow-none ring-1 ring-white/20">
+                <BrandMark className="h-[22px] w-[22px]" />
               </span>
-              <span className="text-[19px] font-extrabold leading-none tracking-tight text-ink">
-                نظملي
+              <span className="flex flex-col leading-none">
+                <span className="text-lg font-extrabold">نظملي</span>
+                <span dir="ltr" lang="en" className="mt-1 font-latin text-[10px] font-semibold uppercase tracking-[0.24em] text-white/60">
+                  NAZEMLY OS
+                </span>
               </span>
             </Link>
-            <p className="mt-2 text-[13px] font-semibold leading-6 text-ink-muted">{BRAND_TAGLINE}</p>
-            <p className="mt-4 text-caption leading-7 text-ink-muted">
-              تصحيح ورق الطلبة، والحضور بالكود، واشتراك الشهر، وحساب للطالب يراجع أخطاءه — في نظام واحد.
+            <p className="mt-3 text-sm font-semibold text-white/80">{BRAND_TAGLINE}</p>
+            <p className="mt-2 max-w-sm text-caption leading-7 text-white/65">
+              مذاكرتك رحلة منظمة، وفصلك كله تحت سيطرتك — للطالب والمدرس والسنتر في مصر.
             </p>
-          </div>
-
-          <nav aria-label="روابط المنصة">
-            <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">المنصة</h2>
-            <ul className="mt-2">
-              {PRODUCT_LINKS.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="nav-link -mx-3"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <nav aria-label="روابط الدخول">
-            <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">الدخول</h2>
-            <ul className="mt-2">
-              {ACCESS_LINKS.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="nav-link -mx-3"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
-
-        {/* جانب الدعم/التواصل كما هو: بريد الدعم، وزر واتساب العائم من WhatsAppCta. */}
-        <div className="mt-12 grid gap-4 border-t border-line pt-8 lg:grid-cols-2">
-          <div className="card-dense flex flex-wrap items-center gap-3 p-4">
-            <span className="tile-accent" aria-hidden="true">
-              <Mail size={18} />
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold text-ink">الدعم والشكاوي</p>
-              <p className="text-caption leading-6 text-ink-muted">
-                كلّمنا بريد أو واتساب وبنرد في أقرب وقت. لو في صيانة مجدولة هتظهر لك
-                صفحة صيانة واضحة وبياناتك محفوظة زي ما هي.
-              </p>
-              <a
-                href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("الدعم والشكاوى")}`}
-                className="inline-flex min-h-11 items-center font-bold text-primary-deep underline-offset-4 hover:underline"
-                dir="ltr"
-              >
-                {SUPPORT_EMAIL}
-              </a>
-            </div>
-          </div>
-          <InstallApp variant="strip" />
-        </div>
-
-        <div className="mt-10 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p dir="ltr" lang="en" className="font-latin text-caption text-ink-muted">
-            Developed by{" "}
-            <a
-              href="https://wa.me/201016295024"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center font-semibold text-primary-deep underline-offset-4 hover:underline"
-            >
-              Eslam
-            </a>
-          </p>
-
-          <ul className="flex items-center gap-2" aria-label="روابط التواصل الاجتماعي">
-            {SOCIAL_LINKS.map((social) => {
-              const path = BRAND_PATHS[social.platform];
-              return (
+            <ul className="mt-5 flex items-center gap-2" aria-label="روابط التواصل الاجتماعي">
+              {SOCIAL_LINKS.map((social) => (
                 <li key={social.platform}>
                   <a
                     href={social.href}
@@ -167,44 +80,81 @@ export default function Footer({ platformName: _platformName = "NAZEMLY OS" }: {
                     rel="noopener noreferrer"
                     aria-label={social.label}
                     title={social.label}
-                    className="flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface text-ink-soft transition-colors duration-200 ease-smooth hover:border-line-strong hover:bg-surface-muted hover:text-ink"
+                    className="flex h-11 w-11 items-center justify-center rounded-control bg-white/10 text-white ring-1 ring-white/15 transition-colors hover:bg-white/20"
                   >
-                    {path ? <BrandSvg path={path} /> : null}
+                    <BrandSvg path={BRAND_PATHS[social.platform]} />
                   </a>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          </div>
+
+          <nav aria-label="صفحات نظملي">
+            <h2 className="text-sm font-extrabold">صفحات نظملي</h2>
+            <ul className="mt-3 space-y-1">
+              {PAGE_LINKS.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="inline-flex min-h-11 items-center text-sm font-semibold text-white/75 underline-offset-4 hover:text-white hover:underline"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <ServiceStatus compact />
+              <AccessibilitySettings hideLabel={false} />
+            </div>
+          </nav>
+
+          <div>
+            <h2 className="text-sm font-extrabold">الدعم والتواصل</h2>
+            <p className="mt-3 text-caption leading-7 text-white/65">
+              كلّمنا واتساب أو بريد وبنرد في أقرب وقت. لو في صيانة مجدولة هتظهر لك
+              صفحة صيانة واضحة وبياناتك محفوظة زي ما هي.
+            </p>
+            <div className="mt-3 flex flex-col items-start gap-1">
+              <a
+                href={SUPPORT_WHATSAPP}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-2 font-bold text-white underline-offset-4 hover:underline"
+              >
+                <MessageCircle size={16} aria-hidden="true" />
+                دعم نظملي على واتساب
+              </a>
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("الدعم والشكاوى")}`}
+                className="inline-flex min-h-11 items-center gap-2 font-bold text-white underline-offset-4 hover:underline"
+              >
+                <Mail size={16} aria-hidden="true" />
+                <span dir="ltr" className="font-latin">{SUPPORT_EMAIL}</span>
+              </a>
+            </div>
+            <div className="mt-4 text-ink">
+              <InstallApp variant="strip" />
+            </div>
+          </div>
         </div>
 
-        {/* كل بند هنا حاجة المنتج بيعملها فعلًا، مفيش تقييم ولا عدد مستخدمين ولا ختم. */}
-        <ul className="mt-8 grid gap-3 border-t border-line pt-6 text-caption font-semibold text-ink-soft sm:grid-cols-2 lg:grid-cols-3">
-          {FOOTER_FEATURES.map((item) => (
-            <li key={item} className="flex items-start gap-2">
-              <Check size={15} aria-hidden="true" className="mt-1 shrink-0 text-primary" />
-              <span className="leading-7">{item}</span>
-            </li>
-          ))}
-        </ul>
-
-        <nav aria-label="روابط قانونية" className="mt-6">
-          <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:justify-start">
-            {LEGAL_LINKS.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className="nav-link -mx-3 text-caption"
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <p className="mt-4 text-center text-xs leading-6 text-ink-muted sm:text-right">
-          © 2026 <span dir="ltr" lang="en" className="font-latin">NAZEMLY OS</span> — جميع الحقوق محفوظة لنظملي
-        </p>
+        <div className="mt-10 flex flex-col gap-3 border-t border-white/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <p dir="ltr" lang="en" className="font-latin text-caption text-white/70">
+            Developed by{" "}
+            <a
+              href={SUPPORT_WHATSAPP}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center font-bold text-white underline-offset-4 hover:underline"
+            >
+              Eslam
+            </a>
+          </p>
+          <p className="text-xs leading-6 text-white/60">
+            © 2026 <span dir="ltr" lang="en" className="font-latin">NAZEMLY OS</span> — جميع الحقوق محفوظة لنظملي
+          </p>
+        </div>
       </div>
     </footer>
   );

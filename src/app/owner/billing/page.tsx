@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
-import { PageHead, Stat } from "@/components/owner/ui";
+import {PageHead, Stat, SectionTabs } from "@/components/owner/ui";
 import { billingPlans, paymentDetails } from "@/lib/billing-server";
 import { revenueOf, type BillingInvoice, type BillingSubscription } from "@/lib/billing";
 import { formatDateAr, formatEGP } from "@/lib/utils";
@@ -148,6 +148,7 @@ export default async function OwnerBillingPage() {
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <SectionTabs active="/owner/billing" items={[{ href: "/owner/billing", label: "تفعيل واتساب" }, { href: "/owner/payments", label: "المدفوعات" }, { href: "/owner/accounts", label: "الحسابات والتفعيل" }]} />
       <PageHead
         title="الفوترة وتفعيل واتساب"
         description="كل التفعيلات عن طريق واتساب المنصة: الطلب بيتسجل هنا، والدفع اليدوي بيتسجل بس لما تأكد استلامه وتعتمد. مفيش بوابة دفع ومفيش إيراد وهمي."

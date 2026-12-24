@@ -6,19 +6,18 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Bell, House, LayoutGrid, MessagesSquare, UserRound, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  SECTION_GROUPS,
   STUDENT_SECTIONS,
   isSectionActive,
 } from "@/components/student/StudentSections";
-import BrandMark from "@/components/BrandMark";
+import StudentBrandMark from "@/components/student/StudentBrandMark";
 import ThemeToggle from "@/components/ThemeToggle";
 import StudentQuickSearch from "@/components/student/StudentQuickSearch";
 
 /**
  * غلاف الطالب الموحد (الديمو المعتمد): شريط جانبي كحلي كامل الارتفاع
- * (#0B1F3A) بأيقونات خطية ومجموعات واضحة على الشاشات الكبيرة، هيدر
+ * (#0c1a36) بأيقونات خطية ومجموعات واضحة على الشاشات الكبيرة، هيدر
  * علوي نظيف، وعلى الموبايل شريط تنقّل سفلي + درج «المزيد» فيه كل
- * الأقسام الـ13. زر مساعد المذاكرة عائم على كل الشاشات ما عدا الشات
+ * الأقسام الـ22. زر مساعد المذاكرة عائم على كل الشاشات ما عدا الشات
  * وصفحة الحل المركّزة. صفحات الدخول/التسجيل/الرد بلا غلاف.
  */
 export default function StudentChrome({
@@ -80,9 +79,9 @@ export default function StudentChrome({
         <Link href="/student" className="flex items-center gap-3 px-5 pb-4 pt-6">
           <span
             className="flex size-11 items-center justify-center rounded-card text-white"
-            style={{ backgroundColor: "var(--primary)", boxShadow: "0 3px 0 #1e40af" }}
+            style={{ backgroundColor: "#ffffff", boxShadow: "0 4px 0 #1e40af" }}
           >
-            <BrandMark className="h-[22px] w-[22px]" />
+            <StudentBrandMark className="h-[22px] w-[22px]" />
           </span>
           <span className="min-w-0">
             <span className="block text-xl font-extrabold leading-6 text-white">نظملي</span>
@@ -101,45 +100,21 @@ export default function StudentChrome({
             <House size={18} aria-hidden="true" className="shrink-0" />
             لوحة الطالب
           </Link>
-          {SECTION_GROUPS.map((group) => (
-            <div key={group} className="mt-4">
-              <p className="px-3 pb-1.5 text-[11px] font-extrabold tracking-wide text-white/45">
-                {group}
-              </p>
-              <ul className="space-y-0.5">
-                {STUDENT_SECTIONS.filter((section) => section.group === group).map((section) => {
-                  const active = isSectionActive(pathname, section.href);
-                  const Icon = section.icon;
-                  return (
-                    <li key={section.href}>
-                      <Link
-                        href={section.href}
-                        aria-current={active ? "page" : undefined}
-                        className="sidebar-navy-link"
-                      >
-                        <Icon size={18} aria-hidden="true" className="shrink-0" />
-                        <span className="min-w-0 truncate">{section.label}</span>
-                        {active ? (
-                          <span aria-hidden="true" className="ms-auto size-1.5 shrink-0 rounded-full bg-white" />
-                        ) : null}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
+          {STUDENT_SECTIONS.map((section) => {
+            const active = isSectionActive(pathname, section.href);
+            const Icon = section.icon;
+            return (
+              <Link key={section.href} href={section.href}
+                aria-current={active ? "page" : undefined} className="sidebar-navy-link">
+                <Icon size={18} aria-hidden="true" className="shrink-0" />
+                <span className="min-w-0 truncate">{section.label}</span>
+                {active ? <span aria-hidden="true" className="ms-auto size-1.5 shrink-0 rounded-full" style={{ backgroundColor: "#f2a93b" }} /> : null}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="space-y-0.5 border-t border-white/10 px-3 py-3">
-          <Link
-            href="/student/notifications"
-            aria-current={pathname.startsWith("/student/notifications") ? "page" : undefined}
-            className="sidebar-navy-link"
-          >
-            <Bell size={18} aria-hidden="true" className="shrink-0" />
-            الإشعارات
-          </Link>
           <Link
             href="/student/profile"
             aria-current={
@@ -174,15 +149,15 @@ export default function StudentChrome({
       {/* الهيدر العلوي النظيف */}
       <header
         className="sticky top-0 z-20 border-b border-line"
-        style={{ backgroundColor: "rgb(var(--surface) / 0.92)", backdropFilter: "blur(8px)" }}
+        style={{ backgroundColor: "rgb(var(--surface))" }}
       >
         <div className="mx-auto flex min-h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
               className="flex size-9 items-center justify-center rounded-control text-white lg:hidden"
-              style={{ backgroundColor: "var(--primary)" }}
+              style={{ backgroundColor: "#ffffff", boxShadow: "0 4px 0 #1e40af" }}
             >
-              <BrandMark className="h-[18px] w-[18px]" />
+              <StudentBrandMark className="h-[18px] w-[18px]" />
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-extrabold leading-5 text-ink">
@@ -221,7 +196,7 @@ export default function StudentChrome({
       <nav
         aria-label="تنقّل الطالب"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line lg:hidden"
-        style={{ backgroundColor: "rgb(var(--surface) / 0.96)", backdropFilter: "blur(8px)" }}
+        style={{ backgroundColor: "rgb(var(--surface))" }}
       >
         <ul className="mx-auto grid max-w-md grid-cols-5 px-1 pb-[env(safe-area-inset-bottom)]">
           {bottomNav.map((item) => {
@@ -279,38 +254,22 @@ export default function StudentChrome({
                 <X size={19} aria-hidden="true" />
               </button>
             </div>
-            {SECTION_GROUPS.map((group) => (
-              <div key={group} className="mt-4">
-                <p className="text-caption font-extrabold text-ink-muted">{group}</p>
-                <ul className="mt-2 grid grid-cols-2 gap-2">
-                  {STUDENT_SECTIONS.filter((section) => section.group === group).map((section) => {
-                    const Icon = section.icon;
-                    const active = isSectionActive(pathname, section.href);
-                    return (
-                      <li key={section.href}>
-                        <Link
-                          href={section.href}
-                          aria-current={active ? "page" : undefined}
-                          className="card-dense flex min-h-14 items-center gap-2.5"
-                          style={active ? { backgroundColor: "var(--primary-soft)" } : undefined}
-                        >
-                          <Icon size={18} aria-hidden="true" className="shrink-0 text-ink-soft" />
-                          <span className="min-w-0 text-sm font-bold leading-5 text-ink">{section.label}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-4">
-              <Link href="/student/notifications" className="btn-secondary px-3">
-                <Bell size={16} aria-hidden="true" /> الإشعارات
-              </Link>
-              <Link href="/student/profile" className="btn-secondary px-3">
-                <UserRound size={16} aria-hidden="true" /> ملفي الدراسي
-              </Link>
-            </div>
+            <ul className="mt-3 grid grid-cols-2 gap-2">
+              {STUDENT_SECTIONS.map((section) => {
+                const Icon = section.icon;
+                const active = isSectionActive(pathname, section.href);
+                return (
+                  <li key={section.href}>
+                    <Link href={section.href} aria-current={active ? "page" : undefined}
+                      className="card-dense flex min-h-14 items-center gap-2.5"
+                      style={active ? { backgroundColor: "var(--primary-soft)" } : undefined}>
+                      <Icon size={18} aria-hidden="true" className="shrink-0 text-ink-soft" />
+                      <span className="min-w-0 text-sm font-bold leading-5 text-ink">{section.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </div>
       ) : null}
@@ -320,7 +279,7 @@ export default function StudentChrome({
           href="/student/chat"
           aria-label="افتح مساعد المذاكرة"
           className="fixed bottom-20 end-4 z-40 flex min-h-12 items-center gap-2 rounded-full px-4 text-sm font-extrabold text-white transition-transform hover:scale-[1.03] lg:bottom-6 lg:end-6"
-          style={{ backgroundColor: "#0d9488", boxShadow: "0 3px 0 #0f766e, 0 12px 24px -12px rgba(13,148,136,.6)" }}
+          style={{ backgroundColor: "#0aa88f", boxShadow: "0 4px 0 #077a66" }}
         >
           <MessagesSquare size={20} aria-hidden="true" />
           <span className="hidden sm:inline">مساعد المذاكرة</span>

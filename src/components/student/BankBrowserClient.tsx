@@ -169,9 +169,9 @@ export default function BankBrowserClient({
                 className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-extrabold sm:size-10"
                 style={
                   done
-                    ? { backgroundColor: "#0d9488", borderColor: "#0f766e", color: "#fff" }
+                    ? { backgroundColor: "#0aa88f", borderColor: "#077a66", color: "#fff" }
                     : current
-                      ? { backgroundColor: "var(--primary)", borderColor: "var(--primary-hover)", color: "#fff", boxShadow: "0 3px 0 #1e40af" }
+                      ? { backgroundColor: "var(--primary)", borderColor: "var(--primary-hover)", color: "#fff", boxShadow: "0 4px 0 #1e40af" }
                       : { backgroundColor: "rgb(var(--surface))", borderColor: "rgb(var(--line-strong))", color: "rgb(var(--ink-muted))" }
                 }
               >

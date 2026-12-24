@@ -10,7 +10,7 @@ import { priceSentence } from "@/lib/pricing";
 import PageHeader from "@/components/dashboard/PageHeader";
 import BillingClient from "@/components/billing/BillingClient";
 
-export const metadata: Metadata = { title: "اشتراكي والتفعيل" };
+export const metadata: Metadata = { title: "فواتير الاشتراك" };
 export const dynamic = "force-dynamic";
 
 const TEACHER_LABELS: Record<string, string> = {
@@ -48,8 +48,8 @@ export default async function TeacherBillingPage() {
       <PageHeader
         icon={CreditCard}
         tone="violet"
-        title="اشتراكي والتفعيل"
-        subtitle="باقتك الحالية، وطلب التفعيل أو التجديد عن طريق واتساب المنصة."
+        title="فواتير الاشتراك"
+        subtitle="باقتك الحالية وفواتيرها وطلبات التفعيل أو التجديد وإثباتات الدفع، عن طريق واتساب المنصة."
       />
       <BillingClient
         audience="teacher"

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, MessageCircle } from "lucide-react";
-import Navbar from "@/components/Navbar";
+import DemoHeader from "@/components/entry/DemoHeader";
 import { whatsappHref } from "@/lib/wa-link";
 import { priceSentence } from "@/lib/pricing";
 
@@ -114,7 +114,7 @@ const GROUPS: Group[] = [
 export default function FaqPage() {
   return (
     <>
-      <Navbar />
+      <DemoHeader skipHref="/#choose" />
       <main className="entry-hero"><div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
         <header>
           <p className="eyebrow">أسئلة شائعة</p>

@@ -5,12 +5,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import BrandMark from "@/components/BrandMark";
-import BrandLockup from "@/components/BrandLockup";
+import AuthShell from "@/components/AuthShell";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
 import RegistrationClosedBanner from "@/components/RegistrationClosedBanner";
 import GoogleAuthButton from "@/components/student/GoogleAuthButton";
-import { AuthSteps, ExplorerMark } from "@/components/ExplorerPath";
 
 /**
  * إنشاء حساب الطالب أولًا وتأكيد البريد بالكود، وبعدها التأهيل
@@ -141,19 +139,27 @@ export default function StudentSignupPage() {
   }
 
   return (
-    <main className="entry-hero"><div className="shell-narrow flex min-h-[calc(100vh-10rem)] flex-col justify-center py-10">
-      <Link href="/" className="mb-6 flex min-h-11 items-center justify-center gap-2.5">
-        <span className="brand-chip">
-          <BrandMark className="h-[20px] w-[20px]" />
-        </span>
-        <BrandLockup />
-      </Link>
-
-      <div className="card p-5 sm:p-7">
-        <div className="mb-5 flex items-center gap-3">
-          <ExplorerMark className="anim-float h-16 w-16 shrink-0" />
-          <AuthSteps steps={["الحساب", "تأكيد البريد", "صفك وشعبتك"]} current={verifyToken ? 1 : 0} className="min-w-0 flex-1" />
-        </div>
+    <AuthShell
+      audience="student"
+      switchMode="signup"
+      step={verifyToken ? 1 : 0}
+      title={verifyToken ? "أكّد بريدك" : "اعمل حسابك في نظملي"}
+      subtitle="هنبعت كود تأكيد على بريدك الأول، وبعدها تختار صفك ونظامك وفصلك وكل موادك هتفتح تلقائيًا."
+      footer={
+        !verifyToken ? (
+          <>
+            لديك حساب؟{" "}
+            <Link href="/student/login" className="link-quiet tap">تسجيل الدخول</Link>
+            {" · "}
+            <Link href="/" className="link-quiet tap">تعرّف على المنصة</Link>
+            {" · "}
+            <Link href="/terms" className="link-quiet tap">الشروط</Link>
+            {" · "}
+            <Link href="/privacy" className="link-quiet tap">الخصوصية</Link>
+          </>
+        ) : null
+      }
+    >
         {verifyToken ? (
           <VerifyEmailStep
             email={email.trim().toLowerCase()}
@@ -164,13 +170,7 @@ export default function StudentSignupPage() {
           />
         ) : (
           <>
-            <h1 className="text-2xl font-bold text-ink">اعمل حسابك في نظملي</h1>
-            <p className="mt-1 text-sm leading-7 text-ink-muted">
-              هنبعت كود تأكيد على بريدك الأول، وبعدها تختار صفك وشعبتك وكل موادك
-              هتفتح تلقائيًا.
-            </p>
-
-            <div className="mt-5">
+            <div className="mt-6">
               <GoogleAuthButton label="إنشاء حساب بـGoogle" />
             </div>
             <div className="my-5 flex items-center gap-3" aria-hidden="true">
@@ -315,29 +315,6 @@ export default function StudentSignupPage() {
             </form>
           </>
         )}
-      </div>
-
-      {!verifyToken ? (
-        <p className="mt-5 text-center text-sm text-ink-muted">
-          لديك حساب؟{" "}
-          <Link href="/student/login" className="link-quiet tap">
-            تسجيل الدخول
-          </Link>
-          {" · "}
-          <Link href="/?explore=1" className="link-quiet tap">
-            تعرّف على المنصة
-          </Link>
-          {" · "}
-          <Link href="/terms" className="link-quiet tap">
-            الشروط
-          </Link>
-          {" · "}
-          <Link href="/privacy" className="link-quiet tap">
-            الخصوصية
-          </Link>
-        </p>
-      ) : null}
-      </div>
-    </main>
+    </AuthShell>
   );
 }

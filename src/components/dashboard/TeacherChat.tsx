@@ -78,7 +78,7 @@ export default function TeacherChat() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="افتح مساعد المدرس"
-        className="no-print fixed bottom-20 left-4 z-50 flex min-h-12 items-center gap-2 rounded-pill bg-[var(--primary)] px-4 py-3 text-sm font-extrabold text-white shadow-[0_3px_0_#1e40af,var(--shadow-pop)] transition-transform hover:scale-[1.03] lg:bottom-5 lg:left-5"
+        className="no-print fixed bottom-20 left-4 z-50 flex min-h-12 items-center gap-2 rounded-pill bg-[var(--primary)] px-4 py-3 text-sm font-extrabold text-white shadow-[0_4px_0_#1e40af,var(--shadow-pop)] transition-transform hover:scale-[1.03] active:translate-y-1 active:shadow-[0_0_0_#1e40af,var(--shadow-pop)] lg:bottom-5 lg:left-5"
       >
         <MessageCircle size={18} aria-hidden="true" />
         مساعدك

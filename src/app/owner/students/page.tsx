@@ -14,7 +14,7 @@ import {
   type PlatformStudentRow,
 } from "@/lib/owner-people";
 import { STUDENT_PLAN_LABELS, normalizeStudentPlan } from "@/lib/plan-limits";
-import { EmptyState, Field, FilterForm, PageHead, Pagination, Stat, Tone } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, PageHead, Pagination, Stat, Tone, SectionTabs } from "@/components/owner/ui";
 import { CenterStudentToggle } from "@/components/owner/people/actions";
 import { formatDateAr } from "@/lib/utils";
 
@@ -43,6 +43,7 @@ export default async function OwnerStudentsPage({
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <SectionTabs active="/owner/students" items={[{ href: "/owner/students", label: "الطلاب" }, { href: "/owner/teachers", label: "المدرسون" }, { href: "/owner/users", label: "كل المستخدمين" }]} />
       <PageHead title="الطلاب" description="طلاب المنصة (حسابات ذاتية) وطلاب السناتر (تابعون لمدرسين).">
         <a href={`/api/owner/students/export?${exportQuery}`} className="btn btn-secondary">
           <Download className="h-4 w-4" aria-hidden /> تصدير المفلتر CSV

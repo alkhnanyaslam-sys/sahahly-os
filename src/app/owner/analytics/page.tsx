@@ -4,7 +4,7 @@ import { requireAdminScope } from "@/lib/auth";
 import { formatMoney, getPlatformSettings } from "@/lib/platform-settings";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
-import { EmptyState, Field, FilterForm, PageHead, Stat } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, PageHead, Stat, SectionTabs } from "@/components/owner/ui";
 import { formatDateAr, formatMonthLabel, formatNumber } from "@/lib/utils";
 import {
   autoGrain,
@@ -193,6 +193,7 @@ export default async function OwnerAnalyticsPage({
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <SectionTabs active="/owner/analytics" items={[{ href: "/owner", label: "نظرة عامة" }, { href: "/owner/analytics", label: "التحليلات" }]} />
       <PageHead
         title="التحليلات"
         description={`نشاط ونتائج وتوزيعات حقيقية — الفترة الحالية: ${range.label} (${formatDateAr(range.from)} إلى ${formatDateAr(new Date(range.to.getTime() - 1))}).`}

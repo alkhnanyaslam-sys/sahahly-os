@@ -1,40 +1,143 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import {
+  BookOpenCheck,
+  Check,
+  ClipboardCheck,
+  GraduationCap,
+  LayoutDashboard,
+  QrCode,
+  Users,
+} from "lucide-react";
 import BrandMark from "@/components/BrandMark";
 import BrandLockup from "@/components/BrandLockup";
 import AccessibilitySettings from "@/components/AccessibilitySettings";
+import ThemeToggle from "@/components/ThemeToggle";
 import { AuthSteps, ExplorerMark } from "@/components/ExplorerPath";
 
 /**
- * هيكل واحد خفيف مضيء لكل شاشات الدخول والتسجيل (الديمو المعتمد):
- * نموذج في بطاقة بيضاء، ولوحة مسار تعلم بالمستكشف ومسار تقدم مرقم.
- * اللوحة بتختفي على الموبايل، ويبقى الشعار ومسار التقدم فوق النموذج.
+ * هيكل الدخول/إنشاء الحساب/التأهيل بلغة الديمو المعتمد:
+ * اختيار طالب/مدرس، شريط خطوات مرقم، ومعاينة جانبية حقيقية —
+ * للطالب «كل المواد مفتوحة تلقائيًا» وللمدرس معاينة لوحته.
+ * تأهيل الطالب 5 خطوات: إنشاء الحساب ← تأكيد البريد ← الصف
+ * الدراسي ← النظام والفصل ← الجاهزية. بلا فوتر تسويقي.
  */
-const COPY = {
-  teacher: {
-    eyebrow: "للمدرس والسنتر",
-    headline: "فصلك كله تحت سيطرتك، من شاشة واحدة",
-    lines: [
-      "ورق الطلبة يتصحح سؤالًا بسؤال، وأنت تعتمد الدرجة.",
-      "الحضور بالكود، واشتراك الشهر في نفس الشاشة.",
-      "نتائج أولياء الأمور من رقم الواتساب بتاعك أنت.",
-    ],
-    steps: ["الحساب", "تأكيد البريد", "ابدأ شغلك"],
-    nodes: ["مجموعاتي", "الحضور", "التصحيح", "التقارير"],
-  },
-  student: {
-    eyebrow: "للطالب",
-    headline: "مذاكرتك رحلة منظمة، خطوة بخطوة",
-    lines: [
-      "شاشة «النهاردة» تقول لك ابدأ بإيه.",
-      "كل سؤال تغلط فيه يرجع لك في وقته.",
-      "كويز على أي درس، والنتيجة والشرح على طول.",
-    ],
-    steps: ["الحساب", "تأكيد البريد", "صفك وشعبتك"],
-    nodes: ["موادي", "بنك الأسئلة", "أخطائي", "جولة امتحان"],
-  },
-} as const;
+export const STUDENT_ONBOARDING_STEPS = [
+  "إنشاء الحساب",
+  "تأكيد البريد",
+  "الصف الدراسي",
+  "النظام والفصل",
+  "الجاهزية",
+] as const;
+
+const TEACHER_STEPS = ["إنشاء الحساب", "تأكيد البريد", "ابدأ شغلك"] as const;
+
+const STUDENT_SUBJECTS = ["عربي", "إنجليزي", "فيزياء", "كيمياء", "أحياء", "رياضيات", "تاريخ", "جغرافيا"];
+
+function AudienceSwitch({ audience, mode }: { audience: "student" | "teacher"; mode: "login" | "signup" }) {
+  const studentHref = mode === "login" ? "/student/login" : "/student/signup";
+  const teacherHref = mode === "login" ? "/login" : "/signup";
+  const base =
+    "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control px-3 text-sm font-extrabold transition-colors";
+  return (
+    <div
+      className="mb-5 grid grid-cols-2 gap-1.5 rounded-card border border-line bg-surface-muted p-1.5"
+      role="group"
+      aria-label="اختيار نوع الحساب"
+    >
+      <Link
+        href={studentHref}
+        aria-current={audience === "student" ? "page" : undefined}
+        className={`${base} ${audience === "student" ? "bg-[var(--primary)] text-white shadow-[0_4px_0_#1e40af]" : "text-ink-soft hover:bg-surface hover:text-ink"}`}
+      >
+        <GraduationCap size={17} aria-hidden="true" />
+        أنا طالب
+      </Link>
+      <Link
+        href={teacherHref}
+        aria-current={audience === "teacher" ? "page" : undefined}
+        className={`${base} ${audience === "teacher" ? "bg-[var(--accent)] text-white shadow-[0_4px_0_#077a67]" : "text-ink-soft hover:bg-surface hover:text-ink"}`}
+      >
+        <Users size={17} aria-hidden="true" />
+        أنا مدرس
+      </Link>
+    </div>
+  );
+}
+
+function StudentPreview() {
+  return (
+    <div className="mt-8">
+      <p className="eyebrow">للطالب</p>
+      <p className="mt-3 max-w-sm text-2xl font-extrabold leading-snug text-ink">
+        كل المواد مفتوحة تلقائيًا
+      </p>
+      <p className="mt-2 max-w-sm text-sm leading-7 text-ink-soft">
+        على أساس صفك ونظامك وشعبتك، من غير ما تختار مواد بنفسك ومن غير خلط مناهج.
+      </p>
+      <div className="mt-5 flex flex-wrap gap-2" aria-label="أمثلة مواد تفتح تلقائيًا حسب الصف والشعبة">
+        {STUDENT_SUBJECTS.map((subject) => (
+          <span
+            key={subject}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-primary-soft bg-surface px-3 text-caption font-bold text-ink-soft"
+          >
+            <Check size={13} aria-hidden="true" className="text-accent" />
+            {subject}
+          </span>
+        ))}
+      </div>
+      <ul className="mt-6 space-y-2.5">
+        {[
+          "شاشة «النهاردة» تقول لك ابدأ بإيه",
+          "كويز على أي درس، والنتيجة والشرح على طول",
+          "كل سؤال تغلط فيه يرجع لك في وقته",
+        ].map((line) => (
+          <li key={line} className="flex items-start gap-2.5 text-sm leading-7 text-ink-soft">
+            <BookOpenCheck size={16} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />
+            <span>{line}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function TeacherPreview() {
+  const tiles = [
+    { icon: Users, label: "مجموعاتي وطلابي" },
+    { icon: QrCode, label: "الحضور بالكود" },
+    { icon: ClipboardCheck, label: "التصحيح والاعتماد" },
+    { icon: LayoutDashboard, label: "التقارير والاشتراكات" },
+  ];
+  return (
+    <div className="mt-8">
+      <p className="eyebrow">للمدرس والسنتر</p>
+      <p className="mt-3 max-w-sm text-2xl font-extrabold leading-snug text-ink">
+        فصلك كله تحت سيطرتك، من شاشة واحدة
+      </p>
+      <div className="mt-5 rounded-panel border border-line bg-surface p-4 shadow-card" aria-label="معاينة لوحة المدرس">
+        <p className="flex items-center gap-2 text-sm font-extrabold text-ink">
+          <LayoutDashboard size={16} aria-hidden="true" className="text-primary" />
+          لوحة المدرس
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {tiles.map((tile) => (
+            <span
+              key={tile.label}
+              className="flex min-h-14 flex-col items-start justify-center gap-1 rounded-card bg-surface-muted px-3 py-2 text-caption font-bold text-ink-soft"
+            >
+              <tile.icon size={16} aria-hidden="true" className="text-accent" />
+              {tile.label}
+            </span>
+          ))}
+        </div>
+        <p className="mt-3 border-t border-line pt-3 text-caption leading-6 text-ink-muted">
+          نتائج أولياء الأمور من رقم الواتساب بتاعك أنت، وكل مدرس بياناته منفصلة عن غيره.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export default function AuthShell({
   audience,
@@ -44,73 +147,38 @@ export default function AuthShell({
   footer,
   headerSlot,
   step = 0,
+  showSteps = true,
+  switchMode,
 }: {
-  audience: keyof typeof COPY;
+  audience: "student" | "teacher";
   title: string;
   subtitle?: string;
   children: ReactNode;
   footer?: ReactNode;
   headerSlot?: ReactNode;
-  /** الخطوة الحالية في مسار التقدم المرقم (٠ = الحساب). */
+  /** الخطوة الحالية في شريط التأهيل المرقم. */
   step?: number;
+  showSteps?: boolean;
+  /** اختيار طالب/مدرس في شاشات الدخول وإنشاء الحساب. */
+  switchMode?: "login" | "signup";
 }) {
-  const copy = COPY[audience];
+  const steps = audience === "student" ? [...STUDENT_ONBOARDING_STEPS] : [...TEACHER_STEPS];
 
   return (
     <main className="entry-hero">
-      <div className="shell grid items-stretch gap-8 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-12">
-        {/* لوحة مسار التعلم المضيئة بالمستكشف: من lg وطالع */}
-        <aside className="auth-panel-light hidden lg:flex lg:flex-col lg:justify-between">
+      <div className="shell grid items-stretch gap-8 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:gap-12">
+        <aside className="auth-panel-light hidden lg:flex lg:flex-col">
           <Link href="/" className="inline-flex min-h-11 items-center gap-2.5" aria-label="نظملي — الصفحة الرئيسية">
             <span className="brand-chip-lg">
               <BrandMark className="h-[22px] w-[22px]" />
             </span>
             <BrandLockup />
           </Link>
-
-          <div className="mt-8">
-            <p className="eyebrow">{copy.eyebrow}</p>
-            <p className="mt-3 max-w-sm text-2xl font-extrabold leading-snug text-ink">
-              {copy.headline}
-            </p>
-            <ul className="mt-5 space-y-2.5">
-              {copy.lines.map((line) => (
-                <li key={line} className="flex items-start gap-2.5 text-sm leading-7 text-ink-soft">
-                  <Check size={16} aria-hidden="true" className="text-accent mt-1.5 shrink-0" />
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
+          {audience === "student" ? <StudentPreview /> : <TeacherPreview />}
+          <div className="mt-auto flex items-end justify-between gap-4 pt-8">
+            <p className="text-xs font-bold text-ink-muted">نظّم واطمن</p>
+            <ExplorerMark className="anim-float h-24 w-24" />
           </div>
-
-          {/* مسار منقط متعرج بعقد مرقمة والمستكشف واقف على عقدته */}
-          <div className="relative mt-8 h-44" aria-hidden="true">
-            <svg viewBox="0 0 100 60" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-              <path d="M88 50 C 72 42, 60 44, 66 32 C 72 20, 88 20, 82 10 C 76 2, 56 4, 46 8" fill="none" stroke="var(--primary)" strokeOpacity="0.45" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="0.1 5" vectorEffect="non-scaling-stroke" />
-            </svg>
-            <span className="absolute -translate-x-1/2 -translate-y-full" style={{ left: "66%", top: "54%" }}>
-              <ExplorerMark className="anim-float h-24 w-24" />
-            </span>
-            {[
-              { x: 88, y: 83, lit: true },
-              { x: 66, y: 53, lit: true },
-              { x: 82, y: 17, lit: false },
-              { x: 46, y: 13, lit: false },
-            ].map((node, index) => (
-              <span
-                key={copy.nodes[index]}
-                className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
-                style={{ left: `${node.x}%`, top: `${node.y}%` }}
-              >
-                <span className={node.lit ? "path-node path-node-done !size-9 text-xs" : "path-node !size-9 text-xs"}>
-                  {index + 1}
-                </span>
-                <span className="path-node-label">{copy.nodes[index]}</span>
-              </span>
-            ))}
-          </div>
-
-          <p className="mt-6 text-xs font-semibold text-ink-muted">نظّم واطمن</p>
         </aside>
 
         <div className="min-w-0">
@@ -123,16 +191,17 @@ export default function AuthShell({
             </Link>
             <div className="flex items-center gap-1.5">
               <AccessibilitySettings className="w-11 justify-center px-0" />
-              {headerSlot}
+              {headerSlot ?? <ThemeToggle className="w-11 justify-center px-0" hideLabel />}
             </div>
           </div>
 
-          <div className="card p-6 sm:p-8">
-            <div className="hidden items-center justify-end gap-1.5 lg:flex">
+          <div className="card p-5 sm:p-8">
+            <div className="mb-4 hidden items-center justify-end gap-1.5 lg:flex">
               <AccessibilitySettings className="w-11 justify-center px-0" />
-              {headerSlot}
+              {headerSlot ?? <ThemeToggle className="w-11 justify-center px-0" hideLabel />}
             </div>
-            <AuthSteps steps={[...copy.steps]} current={step} className="mb-6" />
+            {switchMode ? <AudienceSwitch audience={audience} mode={switchMode} /> : null}
+            {showSteps ? <AuthSteps steps={steps} current={step} className="mb-6" /> : null}
             <h1 className="title">{title}</h1>
             {subtitle ? <p className="mt-2 text-sm leading-7 text-ink-muted">{subtitle}</p> : null}
             {children}

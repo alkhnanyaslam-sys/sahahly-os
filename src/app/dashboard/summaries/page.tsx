@@ -10,7 +10,7 @@ import PageHeader from "@/components/dashboard/PageHeader";
 import { EmptyState, IconTile, SectionCard } from "@/components/dashboard/TeacherUI";
 import TeacherSummaryGenerator from "@/components/dashboard/TeacherSummaryGenerator";
 
-export const metadata: Metadata = { title: "مولّد الملخصات" };
+export const metadata: Metadata = { title: "مولد الملخصات" };
 export const dynamic = "force-dynamic";
 
 interface Row {
@@ -44,7 +44,7 @@ export default async function TeacherSummariesPage() {
       <PageHeader
         icon={NotebookPen}
         tone="violet"
-        title="مولّد الملخصات"
+        title="مولد الملخصات"
         subtitle="ملخص متقدم ودقيق مبني على مادتك: من ملف عندك على المنصة، أو نص تلصقه، أو ملف ترفعه. ومعه خطة شرح ونقط تصحيح."
       />
 

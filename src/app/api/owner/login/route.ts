@@ -264,7 +264,7 @@ async function loginWithPassword(
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 12 * 60 * 60,
+      maxAge: 30 * 24 * 60 * 60,
     });
     return response;
   } catch {

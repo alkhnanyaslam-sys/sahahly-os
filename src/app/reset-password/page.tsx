@@ -142,8 +142,11 @@ export default function ResetPasswordPage() {
             <span className="brand-chip-lg">
               <BrandMark className="h-[22px] w-[22px]" />
             </span>
-            <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
-              {siteConfig.name}
+            <span className="flex flex-col leading-none">
+              <span className="text-lg font-extrabold text-ink">{siteConfig.nameAr}</span>
+              <span dir="ltr" lang="en" className="mt-1 font-latin text-[10px] font-semibold uppercase tracking-[0.24em] text-ink-muted">
+                {siteConfig.name}
+              </span>
             </span>
           </Link>
           <ThemeToggle className="min-h-11 px-3" />

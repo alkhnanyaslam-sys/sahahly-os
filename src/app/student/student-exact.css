@@ -1,0 +1,81 @@
+/* هوية ديمو نظملي المعتمدة — محصورة في نطاق الطالب بس، عشان ما تلمسش
+   فرق الدخول/المدرس/المالك. القيم حرفية من المواصفة. */
+.student-exact {
+  --background: #fbfaf7;
+  --foreground: #0c1a36;
+  --ink: 12 26 54;
+  --ink-soft: 43 58 92;
+  --ink-muted: 100 112 140;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-soft: #e8effe;
+  --primary-line: #bfd4fb;
+  --secondary: #0aa88f;
+  --secondary-soft: #e0f5f0;
+  --accent: #0aa88f;
+  --violet: #7c6ce8;
+  --violet-soft: #efecfd;
+  --amber: #f2a93b;
+  --amber-soft: #fdf1dc;
+  --navy: #0c1a36;
+  --panel-ink: #0c1a36;
+  --warm: #fdf6e9;
+  --shadow-accent: 0 4px 0 #1e40af;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-plex-arabic), "IBM Plex Sans Arabic", system-ui, sans-serif;
+  min-height: 100vh;
+}
+.dark .student-exact {
+  --background: #0c1a36;
+  --foreground: #f2f5fb;
+  --surface: 18 34 66;
+  --surface-2: 22 41 78;
+  --surface-muted: 15 29 56;
+  --line: 38 58 96;
+  --line-strong: 62 88 134;
+  --ink: 242 245 251;
+  --ink-soft: 205 216 236;
+  --ink-muted: 158 172 200;
+  --primary: #5b8cff;
+  --primary-hover: #8db1ff;
+  --primary-soft: #16294e;
+  --secondary: #2fd3b6;
+  --secondary-soft: #0d3330;
+  --violet: #a99bf2;
+  --violet-soft: #2a2560;
+  --amber-soft: #3d2f14;
+  --navy: #0c1a36;
+  --panel-ink: #081228;
+  --warm: #1c2a4a;
+  --shadow-accent: 0 4px 0 #122a63;
+}
+.student-exact h1, .student-exact h2, .student-exact h3 {
+  font-family: var(--font-rubik), var(--font-plex-arabic), sans-serif;
+}
+/* أزرار بظل سفلي 4px تنضغط */
+.student-exact .btn-primary, .student-exact .btn-student {
+  box-shadow: 0 4px 0 #1e40af; border-radius: 14px; font-weight: 700;
+}
+.student-exact .btn-teal, .student-exact .btn-accent {
+  background-color: #0aa88f; color: #fff; box-shadow: 0 4px 0 #077a66; border-radius: 14px; font-weight: 700;
+}
+.student-exact .btn-secondary, .student-exact .btn-student-quiet {
+  box-shadow: 0 4px 0 rgb(var(--line-strong)); border-radius: 14px; font-weight: 700;
+}
+.student-exact .btn-danger { box-shadow: 0 4px 0 #7f1d1d; border-radius: 14px; }
+.student-exact .btn-primary:active, .student-exact .btn-teal:active,
+.student-exact .btn-secondary:active, .student-exact .btn-danger:active {
+  transform: translateY(3px); box-shadow: 0 1px 0 rgba(12,26,54,.35);
+}
+/* بطاقات 18-24px */
+.student-exact .card, .student-exact .card-dense, .student-exact .table-wrap,
+.student-exact .option-row, .student-exact .explanation { border-radius: 20px; }
+.student-exact .panel, .student-exact .modal, .student-exact .empty-state { border-radius: 24px; }
+.student-exact .input { border-radius: 14px; }
+.student-exact .sidebar-navy { background-color: #0c1a36; }
+.student-exact .surface-navy { background-color: #0c1a36; }
+.student-exact .sidebar-navy-link { border-radius: 14px; }
+.student-exact .sidebar-navy-link[aria-current="page"] {
+  background-color: #2563eb; color: #fff; box-shadow: 0 4px 0 #1e40af;
+}

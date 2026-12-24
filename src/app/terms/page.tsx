@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import DemoHeader from "@/components/entry/DemoHeader";
 import { EXTRA_PAPERS, STUDENT_TERM, STUDENT_TIERS, TEACHER_TIERS, egp } from "@/lib/pricing";
 
 export const metadata: Metadata = {
@@ -20,7 +19,7 @@ const SECTIONS: Section[] = [
     id: "service",
     title: "الخدمة",
     body: [
-      "NAZEMLY OS (ساهلي) نظام لإدارة مجموعات الدروس والسناتر: تصحيح أوراق الإجابة بالذكاء الاصطناعي بمراجعة المدرس، تسجيل الحضور بالكود، متابعة اشتراكات الشهر، مولّد امتحانات، وتحليل نقاط الضعف. وفيه حساب للطالب بمراجعة أخطاء وملخصات وكويزات وخطط مذاكرة.",
+      "نظملي (NAZEMLY OS) نظام لإدارة مجموعات الدروس والسناتر: تصحيح أوراق الإجابة بالذكاء الاصطناعي بمراجعة المدرس، تسجيل الحضور بالكود، متابعة اشتراكات الشهر، مولّد امتحانات، وتحليل نقاط الضعف. وفيه حساب للطالب بمراجعة أخطاء وملخصات وكويزات وخطط مذاكرة.",
       "باستخدامك المنصة، إنت موافق على الشروط دي. لو مش موافق عليها، متستخدمش الخدمة.",
     ],
   },
@@ -133,7 +132,7 @@ const SECTIONS: Section[] = [
 export default function TermsPage() {
   return (
     <>
-      <Navbar />
+      <DemoHeader skipHref="/#choose" />
       <main className="entry-hero"><div className="legal-shell">
         <Link href="/" className="link-quiet min-h-11">
           <ArrowLeft size={15} aria-hidden="true" className="rotate-180" />
@@ -200,7 +199,6 @@ export default function TermsPage() {
         </div>
       </div>
     </main>
-      <Footer />
     </>
   );
 }

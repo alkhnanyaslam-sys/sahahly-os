@@ -28,6 +28,8 @@ export default async function LoginPage() {
   return (
     <AuthShell
       audience="teacher"
+      switchMode="login"
+      showSteps={false}
       title="تسجيل الدخول"
       subtitle="ادخل بحساب المدرس عشان توصل للوحة التحكم."
       headerSlot={<ThemeToggle className="w-11 justify-center px-0" hideLabel />}

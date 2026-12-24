@@ -8,7 +8,7 @@ assert.equal(curriculumVisibleToStudent({...curr,gradeId:"g3"},student),false);
 assert.equal(curriculumVisibleToStudent({...curr,systemId:"general"},student),false);
 assert.equal(questionVisibleViaCurriculum("suggested",curr,student),false);
 assert.equal(questionVisibleViaCurriculum("confirmed",curr,student),true);
-assert.equal(visitorGate("/",false),"/student/signup");
+assert.equal(visitorGate("/",false),null);
 assert.equal(visitorGate("/",false,true),null);
 assert.equal(visitorGate("/",true),null);
 assert.equal(visitorGate("/terms",false),null);

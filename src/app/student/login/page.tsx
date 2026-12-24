@@ -269,6 +269,8 @@ export default function StudentLoginPage() {
   return (
     <AuthShell
       audience="student"
+      switchMode="login"
+      showSteps={false}
       title="دخول الطالب"
       subtitle="ادخل تكمّل مذاكرتك وتبدأ كويز جديد."
       footer={

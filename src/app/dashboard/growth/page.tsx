@@ -10,7 +10,7 @@ import { formatEGP } from "@/lib/utils";
 import PageHeader from "@/components/dashboard/PageHeader";
 import TeacherGrowthClient from "@/components/growth/TeacherGrowthClient";
 
-export const metadata: Metadata = { title: "نمو طلابي والعمولات" };
+export const metadata: Metadata = { title: "النمو" };
 export const dynamic = "force-dynamic";
 
 export default async function TeacherGrowthPage() {
@@ -39,8 +39,8 @@ export default async function TeacherGrowthPage() {
       <PageHeader
         icon={TrendingUp}
         tone="teal"
-        title="نمو طلابي والعمولات"
-        subtitle="كود خصم ورابط وQR لطلابك، وعمولتك على كل اشتراك مدفوع ييجي منك."
+        title="النمو"
+        subtitle="برومّوك اللي تملكه وتشاركه: كود ورابط وQR لطلابك بخصم 20%، وعمولتك 25% على كل اشتراك مدفوع فعليًا ييجي منك."
       />
       {code ? (
         <TeacherGrowthClient

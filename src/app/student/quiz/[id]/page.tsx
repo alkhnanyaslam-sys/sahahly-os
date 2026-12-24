@@ -388,7 +388,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           animate={{ opacity: 1, scale: 1 }}
           className="surface-navy rounded-panel px-5 py-6 text-center sm:px-8"
         >
-          <span aria-hidden="true" className="mx-auto flex size-14 items-center justify-center rounded-full text-white" style={{ backgroundColor: "#0d9488", boxShadow: "0 3px 0 #0f766e" }}>
+          <span aria-hidden="true" className="mx-auto flex size-14 items-center justify-center rounded-full text-white" style={{ backgroundColor: "#0aa88f", boxShadow: "0 4px 0 #077a66" }}>
             <Medal size={28} />
           </span>
           <p className="mt-3 text-sm font-bold text-white/70">
@@ -403,7 +403,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
               : ""}
           </p>
           <div className="mx-auto mt-4 h-2.5 max-w-sm overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="نسبتك">
-            <div className="h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: "#2dd4bf" }} />
+            <div className="h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: "#2fd3b6" }} />
           </div>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <ShareAchievement text={`جبت ${formatPercentAr(percent)} في كويز ${subject} على نظملي (${toArabicDigits(result.score)} من ${toArabicDigits(mcqMarks)}). كمّل رحلتك إنت كمان!`} />

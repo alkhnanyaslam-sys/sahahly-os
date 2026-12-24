@@ -74,7 +74,7 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
 
   return (
     <SectionCard
-      title="طلبات التقديم"
+      title="طلبات الانضمام"
       subtitle={pendingCount > 0 ? `${toArabicDigits(pendingCount)} طلب مستني قرارك` : "كل الطلبات اتحسمت"}
       icon={UserPlus}
       tone="teal"

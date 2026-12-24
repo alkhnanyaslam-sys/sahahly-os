@@ -47,8 +47,8 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="تواصل معنا على واتساب للاشتراك"
-      title="كلّمنا على واتساب"
+      aria-label="دعم نظملي على واتساب"
+      title="دعم نظملي على واتساب"
       className={`no-print fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-4 z-40 inline-flex h-12 w-12 items-center justify-center rounded-pill bg-whatsapp text-white transition-colors duration-200 hover:bg-whatsapp-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-whatsapp-deep sm:bottom-4 sm:left-4 sm:h-12 sm:w-12 ${
         visible && !overFooter ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
       }`}

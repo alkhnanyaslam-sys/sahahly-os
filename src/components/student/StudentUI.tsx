@@ -21,7 +21,7 @@ export const TONE_STYLE: Record<Tone, CSSProperties> = {
 
 export const TONE_SOLID: Record<Tone, CSSProperties> = {
   blue: { backgroundColor: "var(--primary)", color: "#fff" },
-  teal: { backgroundColor: "#0d9488", color: "#fff" },
+  teal: { backgroundColor: "#0aa88f", color: "#fff" },
   violet: { backgroundColor: "var(--violet)", color: "#fff" },
   navy: { backgroundColor: "var(--navy)", color: "#fff" },
 };
