@@ -82,10 +82,10 @@ export default function DemoLanding() {
             <div className="nz-intro-ctas">
               <div className="nz-intro-ctas-row">
                 <Link href="/student/signup" className="nz-btn">
-                  <DemoIcon name="grad" /> ابدأ كطالب
+                  <DemoIcon name="grad" /><span>{"ابدأ كطالب"}</span>
                 </Link>
                 <Link href="/signup" className="nz-btn nz-violet">
-                  <DemoIcon name="users" /> ابدأ كمدرس
+                  <DemoIcon name="users" /><span>{"ابدأ كمدرس"}</span>
                 </Link>
               </div>
               <WatchExplainerButton />

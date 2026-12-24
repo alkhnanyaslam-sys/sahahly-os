@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DemoIcon, DemoLogoMark } from "@/components/entry/DemoArt";
 
@@ -267,12 +266,9 @@ export default function Explainer24() {
             على طول.
           </p>
         </div>
-        <a className="nz-ghost-btn" href="#choose">
-          تخطي الشرح
-        </a>
       </div>
       <div
-        className="nz-stage"
+        className={`nz-stage${playing ? "" : " nz-stage-idle"}`}
         tabIndex={0}
         role="region"
         aria-label="مشغل الشرح التوضيحي. مسافة للتشغيل أو الإيقاف"
@@ -398,8 +394,6 @@ export default function Explainer24() {
             {item.tag}
           </button>
         ))}
-        <Link href="/student/signup">ابدأ كطالب</Link>
-        <Link href="/signup">ابدأ كمدرس</Link>
       </div>
     </section>
   );

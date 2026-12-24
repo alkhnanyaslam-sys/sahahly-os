@@ -103,9 +103,6 @@ export default function Footer({
         <div>
           <h3>قانوني</h3>
           <div className="nz-foot-links">
-            <Link href="/faq" className="nz-ghost-btn">
-              الأسئلة الشائعة
-            </Link>
             <Link href="/privacy" className="nz-ghost-btn">
               سياسة الخصوصية
             </Link>
