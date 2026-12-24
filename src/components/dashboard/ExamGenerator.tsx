@@ -332,7 +332,7 @@ function buildPrintHtml(exams: GeneratedExams, mode: PrintMode): string {
   /* الورق في مصر A4، وبدون السطر ده المتصفح بيطبع Letter فيتقص الكشف. */
   @page { size: A4; margin: 12mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; font-family: Cairo, Tajawal, Arial, sans-serif; color: ${PRINT_TOKENS.ink}; line-height: 1.8; }
+  body { margin: 0; padding: 16px; font-family: "IBM Plex Sans Arabic", Rubik, Arial, sans-serif; color: ${PRINT_TOKENS.ink}; line-height: 1.8; }
   .page { page-break-after: always; break-after: page; padding: 8px 4px; }
   .page:last-child { page-break-after: auto; break-after: auto; }
   .head { border-bottom: 2px solid ${PRINT_TOKENS.brand}; padding-bottom: 8px; margin-bottom: 14px; }

@@ -7,7 +7,6 @@ import StudentsManager, {
   type ManagerStudent,
 } from "@/components/dashboard/StudentsManager";
 import PageHeader from "@/components/dashboard/PageHeader";
-import GroupInviteLinks from "@/components/dashboard/GroupInviteLinks";
 
 export const dynamic = "force-dynamic";
 
@@ -88,8 +87,8 @@ export default async function StudentsPage() {
       <PageHeader
         icon={Users}
         tone="blue"
-        title="الطلاب والمجموعات"
-        subtitle="أضف المجموعات والطلاب، استورد القوائم من Excel، واطبع بطاقات الـ QR وتابع اشتراكات الشهر."
+        title="الطلاب"
+        subtitle="أضف الطلاب يدويًا أو استورد القوائم من Excel/CSV، وتابع حضورهم واشتراكات الشهر. المجموعات وروابط انضمامها في قسم المجموعات."
       />
 
       <StudentsManager
@@ -97,9 +96,8 @@ export default async function StudentsPage() {
         students={students}
         month={month}
         canManagePayments={hasPermission(auth.role, "payments.manage")}
+        focus="students"
       />
-
-      <GroupInviteLinks />
     </div>
   );
     }

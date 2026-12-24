@@ -84,7 +84,7 @@ export default async function AttendancePage() {
       <PageHeader
         icon={QrCode}
         tone="teal"
-        title="الحضور والغياب"
+        title="الحضور"
         subtitle="امسح كود الطالب بالكاميرا أو بقارئ الباركود، أو اكتبه يدويًا."
       />
 

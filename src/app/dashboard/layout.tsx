@@ -25,7 +25,7 @@ export default async function DashboardLayout({
   // عدّادات الشريط الجانبي: اللي مستني قرار من المدرس فعلًا، مش رقم للديكور.
   const admin = createAdminClient();
   const month = currentMonthKey();
-  const [assessments, unpaid] = await Promise.all([
+  const [assessments, unpaid, joinRequests] = await Promise.all([
     admin.from("assessments").select("id").eq("teacher_id", auth.teacherId).limit(500).abortSignal(AbortSignal.timeout(4000)),
     admin
       .from("payments")
@@ -33,6 +33,12 @@ export default async function DashboardLayout({
       .eq("teacher_id", auth.teacherId)
       .eq("month", month)
       .in("status", ["unpaid", "partial"])
+      .abortSignal(AbortSignal.timeout(4000)),
+    admin
+      .from("enrollment_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("teacher_id", auth.teacherId)
+      .eq("status", "pending")
       .abortSignal(AbortSignal.timeout(4000)),
   ]);
   const assessmentIds = (assessments.data ?? []).map((row) => row.id);
@@ -48,7 +54,8 @@ export default async function DashboardLayout({
 
   const badges: Record<string, number> = {};
   if (pendingGrading) badges["/dashboard/grading"] = pendingGrading;
-  if (unpaid?.count) badges["/dashboard/students"] = unpaid.count;
+  if (unpaid?.count) badges["/dashboard/payments"] = unpaid.count;
+  if (joinRequests?.count) badges["/dashboard/join-requests"] = joinRequests.count;
 
   // غلاف المدرس (الديمو المعتمد): شريط جانبي كحلي كامل الارتفاع،
   // خلفية بيضاء دافئة، هيدر علوي نظيف، وتنقّل سفلي على الموبايل.
@@ -61,7 +68,7 @@ export default async function DashboardLayout({
         badges={badges}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TeacherTopbar userName={auth.name} roleLabel={ROLE_LABELS[auth.role]} badges={badges} />
+        <TeacherTopbar userName={auth.name} roleLabel={ROLE_LABELS[auth.role]} permissions={permissions} badges={badges} />
         {auth.readOnly ? (
           <SubscriptionBanner
             kind="teacher"

@@ -48,7 +48,7 @@ export default async function TeacherSummaryPage({ params }: { params: Promise<{
       <div className="no-print">
         <Link href="/dashboard/summaries" className="link-quiet min-h-11">
           <ArrowRight size={15} aria-hidden="true" />
-          رجوع لمولّد الملخصات
+          رجوع لمولد الملخصات
         </Link>
         <div className="card mt-2 flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-5">
           <IconTile icon={NotebookPen} tone="violet" size="lg" />

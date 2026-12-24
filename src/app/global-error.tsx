@@ -17,9 +17,9 @@ export default function GlobalError({
           alignItems: "center",
           justifyContent: "center",
           padding: "24px",
-          background: "#fffdf8",
-          color: "#0b1f3a",
-          fontFamily: "Cairo, Tajawal, Arial, sans-serif",
+          background: "#fbfaf7",
+          color: "#0c1a36",
+          fontFamily: "'IBM Plex Sans Arabic', Rubik, Arial, sans-serif",
           textAlign: "center",
         }}
       >

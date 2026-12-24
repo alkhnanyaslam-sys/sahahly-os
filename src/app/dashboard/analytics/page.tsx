@@ -8,6 +8,7 @@ import AnalyticsCharts, {
   type WeakTopic,
 } from "@/components/dashboard/AnalyticsCharts";
 import PageHeader from "@/components/dashboard/PageHeader";
+import WhatsAppQueueSender from "@/components/dashboard/WhatsAppQueueSender";
 import { EmptyState, ProgressBar, SectionCard } from "@/components/dashboard/TeacherUI";
 import { Users } from "lucide-react";
 import { currentMonthKey, formatMonthLabel, toArabicDigits } from "@/lib/utils";
@@ -211,6 +212,23 @@ export default async function AnalyticsPage({
     };
   });
 
+  // تنبيه الضعف: أولياء أمور طلاب التقييم المختار، وأضعف درس من التحليل الحقيقي.
+  const weakestTopic = weakTopics[0]?.topic ?? null;
+  const selectedStudentIds = Array.from(
+    new Set(
+      submissionList.filter((sub) => sub.assessment_id === selected.id).map((sub) => sub.student_id)
+    )
+  );
+  const { data: weaknessStudents } =
+    weakestTopic && selectedStudentIds.length > 0
+      ? await admin
+          .from("students")
+          .select("id, name, parent_phone")
+          .eq("teacher_id", auth.teacherId)
+          .in("id", selectedStudentIds)
+          .order("name")
+      : { data: [] as { id: string; name: string; parent_phone: string | null }[] };
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -230,6 +248,19 @@ export default async function AnalyticsPage({
         weakTopics={weakTopics}
       />
 
+      {weakestTopic ? (
+        <WhatsAppQueueSender
+          title={`ابعت تنبيه الضعف في «${weakestTopic}» لأولياء الأمور`}
+          emptyText="مفيش أولياء أمور تبعتلهم تنبيه الضعف دلوقتي."
+          items={(weaknessStudents ?? []).map((student) => ({
+            id: student.id,
+            studentName: student.name,
+            parentPhone: student.parent_phone,
+            message: `أهلًا بحضرتك، ${student.name} محتاج يركز على «${weakestTopic}» الفترة الجاية بعد «${selected.title}». هنشتغل عليها في الحصص الجاية، ومتابعتكم في البيت هتفرق.`,
+          }))}
+        />
+      ) : null}
+
       <SectionCard
         title="مقارنة المجموعات"
         subtitle={`متوسط الدرجات من الأوراق المعتمدة في آخر ${toArabicDigits(ASSESSMENTS_LIMIT)} واجب/امتحان، والحضور لشهر ${formatMonthLabel(month)}.`}
@@ -238,7 +269,7 @@ export default async function AnalyticsPage({
         ariaLabel="مقارنة المجموعات"
       >
         {groupComparison.length === 0 ? (
-          <EmptyState icon={Users} tone="blue" title="لسه مفيش مجموعات" body="اعمل مجموعة من صفحة الطلاب والمجموعات والمقارنة تظهر هنا." />
+          <EmptyState icon={Users} tone="blue" title="لسه مفيش مجموعات" body="اعمل مجموعة من قسم المجموعات والمقارنة تظهر هنا." />
         ) : (
           <div className="table-wrap rounded-none border-0">
             <table className="table-clean tabular-nums">

@@ -178,7 +178,7 @@ export default async function StudentReportsPage({
       <PageHeader
         icon={FileCheck2}
         tone="teal"
-        title="التقارير الشهرية"
+        title="التقارير"
         subtitle="حضور كل طالب الشهر ده، ونسبة حضوره، وآخر ورقة سلّمها. تقدر تطبع الكشف وتديه لولي الأمر."
       />
 
