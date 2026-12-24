@@ -15,7 +15,7 @@ const DESTINATIONS = [
   { label: "ابدأ كطالب", href: "/student/signup", ic: "grad" },
   { label: "ابدأ كمدرس", href: "/signup", ic: "users" },
   { label: "الأسعار وباقات الطالب والمدرس", href: "/pricing", ic: "crown" },
-  { label: "شرح المنصة — عرض تفاعلي 24 ثانية", href: "#y-player", ic: "play" },
+  { label: "شرح المنصة — أهم مميزات الطالب والمدرس بصوت عربي", href: "#y-player", ic: "play" },
   { label: "الأسئلة الشائعة", href: "/faq", ic: "help" },
   { label: "سياسة الخصوصية", href: "/privacy", ic: "shield" },
   { label: "شروط الاستخدام", href: "/terms", ic: "clipboard" },

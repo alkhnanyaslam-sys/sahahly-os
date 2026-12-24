@@ -12,19 +12,18 @@ import GoogleAuthButton from "@/components/student/GoogleAuthButton";
 
 /**
  * إنشاء حساب الطالب — شاشة الديمو حرفيًا (خطوة 1 من 5):
- * بطاقتا دور، الاسم، البريد وكلمة السر جنبًا لجنب، كود برومو
- * المدرس الاختياري (خصم 20٪، وبيتعبى من رابط الإحالة)، فاصل
+ * بطاقتا دور، الاسم، البريد وكلمة السر جنبًا لجنب، فاصل
  * «أو» و«المتابعة بجوجل»، ثم «إنشاء الحساب ←».
+ * مفيش برومو كود في التسجيل: بيظهر بس وقت تفعيل الباقة/الدفع.
+ * رابط إحالة المدرس بيتحفظ محليًا عشان يملأ الكود عند الدفع.
  * الحقول الحقيقية الزائدة (واتساب/دولة/عمر/لغة دراسة) مش هنا:
  * بتتاخد في خطوة التأهيل اللاحقة من غير فقدان وظيفة.
- * البرومو مربوط بمنطق الإحالة القائم (referral_code).
  */
 export default function StudentSignupPage() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [promo, setPromo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [verifyToken, setVerifyToken] = useState<string | null>(null);
@@ -37,8 +36,8 @@ export default function StudentSignupPage() {
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      const ref = params.get("ref") ?? window.localStorage.getItem("nz_ref");
-      if (ref) setPromo(ref.toUpperCase());
+      const ref = params.get("ref");
+      if (ref) window.localStorage.setItem("nz_ref", ref.toUpperCase());
       setAttribution({
         source:
           params.get("utm_source") ??
@@ -74,7 +73,6 @@ export default function StudentSignupPage() {
           full_name: fullName.trim(),
           email: email.trim().toLowerCase(),
           password,
-          referral_code: promo.trim().toUpperCase() || undefined,
           acquisition_source: attribution.source || undefined,
           utm_campaign: attribution.campaign || undefined,
         }),
@@ -207,23 +205,6 @@ export default function StudentSignupPage() {
                 />
               </div>
             </div>
-            <div className="field">
-              <label htmlFor="f-promo">كود برومو المدرس (اختياري)</label>
-              <input
-                id="f-promo"
-                dir="ltr"
-                style={{ textAlign: "left" }}
-                placeholder="NAZEMLY-2026"
-                value={promo}
-                onChange={(e) => setPromo(e.target.value.toUpperCase())}
-                disabled={submitting}
-              />
-              <p className="small muted" style={{ marginTop: ".35rem" }}>
-                لو مدرسك بعتلك كود أو دخلت من رابط الإحالة بتاعه، الكود هيتعبى هنا
-                لوحده ويديك خصم 20٪ على اشتراكك. معندكش كود؟ سيبه فاضي وكمل عادي.
-              </p>
-            </div>
-
             {error ? (
               <p role="alert" className="warn-strip">
                 {error}

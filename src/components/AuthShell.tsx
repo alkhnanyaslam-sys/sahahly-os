@@ -3,7 +3,7 @@
 /**
  * هيكل المصادقة الحرفي من الديمو المعتمد v10 (obShell):
  * هيدر (لوجو + تبديل تجربة طالب/مدرس + بحث Ctrl K + عن المنصة +
- * من الأول + ليلي)، بانر ترحيب، هيرو «أنشئ حسابك، وابدأ رحلتك»
+ * من الأول + ليلي)، هيرو «أنشئ حسابك، وابدأ رحلتك»
  * بالمستكشف والشيبس والستيبر الكبير، بطاقة نموذج يمين بشريط
  * «01 — خطوة 1 من 5» ولوحة كحلية يسار بنموذج اللوحة وشريط
  * التفعيل، فقاعة «نُظمي»، وشريط ثقة 4 عناصر.
@@ -224,7 +224,7 @@ const SEARCH_COMMANDS = [
   { label: "إنشاء حساب مدرس", ic: "users", tag: "مدرس", href: "/signup" },
   { label: "دخول المدرس", ic: "users", tag: "مدرس", href: "/login" },
   { label: "عن المنصة — الشرح التعريفي", ic: "map", tag: "بداية", href: "/#explainer" },
-  { label: "شرح المنصة — عرض تفاعلي 24 ثانية", ic: "play", tag: "عام", href: "/#explainer" },
+  { label: "شرح المنصة — أهم مميزات الطالب والمدرس بصوت عربي", ic: "play", tag: "عام", href: "/#explainer" },
   { label: "الأسعار والأسئلة الشائعة", ic: "crown", tag: "عام", href: "/pricing" },
   { label: "نسيت كلمة السر؟", ic: "lock", tag: "عام", href: "/forgot-password" },
 ];
@@ -312,16 +312,10 @@ export default function AuthShell({
   const teacher = audience === "teacher";
   const labels = [...STUDENT_ONBOARDING_STEPS];
   const idx = Math.min(Math.max(step, 0), 4);
-  const [bannerOff, setBannerOff] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
-    try {
-      setBannerOff(window.sessionStorage.getItem("nz_welcome_off") === "1");
-    } catch {
-      /* بلا تخزين — البانر يفضل ظاهر */
-    }
     setIsDark(document.documentElement.classList.contains("dark"));
     function onKey(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -401,40 +395,6 @@ export default function AuthShell({
               </button>
             </div>
           </header>
-
-          {!bannerOff ? (
-            <div className="x-banner blue" role="status">
-              <span className="pill">ترحيب</span>
-              <span className="pill">الكل (طلاب + مدرسون)</span>
-              <div style={{ flex: 1, minWidth: 200 }}>
-                <b>أهلًا بيك في نظملي</b>
-                <p>
-                  كل موادك مفتوحة تلقائيًا حسب صفك ونظامك وشعبتك — ابدأ من «النهاردة».
-                </p>
-              </div>
-              <button
-                type="button"
-                className="ghost-btn"
-                style={{
-                  background: "rgba(255,255,255,.18)",
-                  color: "inherit",
-                  borderColor: "rgba(255,255,255,.4)",
-                  fontWeight: 800,
-                }}
-                aria-label="إخفاء الإعلان"
-                onClick={() => {
-                  setBannerOff(true);
-                  try {
-                    window.sessionStorage.setItem("nz_welcome_off", "1");
-                  } catch {
-                    /* تجاهل */
-                  }
-                }}
-              >
-                ✕ إخفاء
-              </button>
-            </div>
-          ) : null}
 
           <section className={`ob-hero${idx === 0 && showSteps ? "" : " compact"}`}>
             <div>

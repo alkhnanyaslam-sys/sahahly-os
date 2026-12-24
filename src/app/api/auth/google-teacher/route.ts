@@ -1,31 +1,18 @@
 import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { getPlatformSettings, REGISTRATION_CLOSED_MESSAGE } from "@/lib/platform-settings";
-import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
 import { allowRequest } from "@/lib/rate-limit";
 import { normalizeEgyptPhone, subjectLabel } from "@/lib/utils";
-import {
-  MAX_CODE_ATTEMPTS,
-  codeMatches,
-  freshState,
-  generateCode,
-  readVerifyState,
-  readVerifyToken,
-  sendCodeMail,
-  signVerifyToken,
-  stateExpired,
-} from "@/lib/verification";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * دخول Google للمدرس بنفس آلية كود البريد الحالية (حالة
- * google_verify في app_metadata):
- * - start: جلسة Google + سجل مدرس قائم → كود تأكيد.
+ * دخول Google للمدرس: اختيار الحساب في Google وبس، بلا كود تحقق
+ * ولا تعيين كلمة سر.
+ * - start: جلسة Google + سجل مدرس قائم → دخول على طول.
  * - complete: حساب Google جديد → إنشاء سجل المدرس (اسم/مادة/هاتف)
- *   بتجربة المنصة، وبعدها الكود. حساب طالب قائم بيترفض صراحة.
- * - confirm: كود صح → مسح الانتظار وختم google_verified_at.
+ *   بتجربة المنصة ثم دخول على طول. حساب طالب قائم بيترفض صراحة.
  * مزوّد Google نفسه لازم يتفعّل في Supabase Auth؛ هنا مفيش نجاح وهمي.
  */
 const bodySchema = z.discriminatedUnion("action", [
@@ -35,11 +22,6 @@ const bodySchema = z.discriminatedUnion("action", [
     name: z.string().trim().min(2).max(80),
     subject: z.string().trim().min(2).max(80),
     phone: z.string().trim().min(8).max(20),
-  }),
-  z.object({
-    action: z.literal("confirm"),
-    token: z.string().min(10),
-    code: z.string().trim().regex(/^\d{6}$/, "الكود 6 أرقام."),
   }),
 ]);
 
@@ -74,29 +56,16 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient();
 
-  async function sendCode(name: string) {
-    const code = generateCode();
-    try {
-      await sendCodeMail(user!.email!, code, name);
-    } catch (err) {
-      if (isMailQuotaExhausted(err)) {
-        return fail(MAIL_QUOTA_MESSAGE, 503, "MAIL_QUOTA_EXHAUSTED");
-      }
-      return fail("مقدرناش نبعت كود التأكيد على بريدك. جرّب تاني بعد شوية.", 502);
-    }
-    const { error } = await admin.auth.admin.updateUserById(user!.id, {
+  async function clearPending() {
+    await admin.auth.admin.updateUserById(user!.id, {
       app_metadata: {
         ...(user!.app_metadata ?? {}),
-        google_pending: true,
-        google_verify: freshState(code, user!.id),
+        google_pending: false,
+        google_verify: null,
+        google_verified_at: new Date().toISOString(),
       },
     });
-    if (error) return fail("مقدرناش نحفظ كود التأكيد. جرّب تاني.", 500);
-    return Response.json({
-      ok: true,
-      email: user!.email,
-      verify_token: signVerifyToken(user!.id),
-    });
+    return Response.json({ ok: true, email: user!.email });
   }
 
   if (parsed.data.action === "start" || parsed.data.action === "complete") {
@@ -108,7 +77,7 @@ export async function POST(request: Request) {
       return fail("ده حساب طالب، مش مدرس. ادخل من بوابة الطالب.", 409, "student_account");
     }
     if (teacher) {
-      return sendCode(teacher.name ?? "أستاذنا");
+      return clearPending();
     }
     if (parsed.data.action === "start") {
       const metaName =
@@ -149,43 +118,8 @@ export async function POST(request: Request) {
       trial_ends_at: trialEndsAt,
     });
     if (insertError) return fail("مقدرناش نعمل سجل المدرس. جرّب تاني.", 500);
-    return sendCode(parsed.data.name);
+    return clearPending();
   }
 
-  // confirm
-  const userId = readVerifyToken(parsed.data.token);
-  if (!userId || userId !== user.id) {
-    return fail("الصفحة دي انتهت صلاحيتها. سجّل دخول بـGoogle تاني.", 400);
-  }
-  const state = readVerifyState({
-    verify: (user.app_metadata as Record<string, unknown> | undefined)?.google_verify,
-  });
-  if (!state) return fail("مفيش كود منتظر للحساب ده. اطلب كود جديد.", 400);
-  if (stateExpired(state)) return fail("الكود انتهت صلاحيته. اطلب كود جديد.", 400);
-  if (state.tries >= MAX_CODE_ATTEMPTS) {
-    return fail("محاولات كتير على الكود ده. اطلب كود جديد.", 429);
-  }
-  if (!codeMatches(parsed.data.code, user.id, state)) {
-    await admin.auth.admin.updateUserById(user.id, {
-      app_metadata: {
-        ...(user.app_metadata ?? {}),
-        google_verify: { ...state, tries: state.tries + 1 },
-      },
-    });
-    const left = Math.max(MAX_CODE_ATTEMPTS - (state.tries + 1), 0);
-    return fail(
-      left > 0 ? `الكود مش مظبوط. فاضل ${left} محاولات.` : "محاولات كتير على الكود ده. اطلب كود جديد.",
-      400
-    );
-  }
-  const { error } = await admin.auth.admin.updateUserById(user.id, {
-    app_metadata: {
-      ...(user.app_metadata ?? {}),
-      google_pending: false,
-      google_verify: null,
-      google_verified_at: new Date().toISOString(),
-    },
-  });
-  if (error) return fail("مقدرناش نأكد الكود. جرّب تاني.", 500);
-  return Response.json({ ok: true });
+  return fail("الطلب مش مظبوط. جرّب تاني.", 400);
 }

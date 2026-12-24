@@ -6,15 +6,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import AuthShell, { DemoIcon } from "@/components/AuthShell";
-import CodeBoxes from "@/components/CodeBoxes";
-import SetPasswordStep from "@/components/SetPasswordStep";
 
 /**
- * ردّ دخول Google للمدرس: تبادل كود OAuth بجلسة Supabase، إكمال
- * بيانات المدرس لو حساب جديد (اسم/مادة/هاتف)، ثم كود البريد
- * قبل فتح اللوحة — نفس آلية كود التسجيل الحالية.
+ * ردّ دخول Google للمدرس: اختيار الحساب في Google وبس — تبادل
+ * كود OAuth بجلسة Supabase، إكمال بيانات المدرس لو حساب جديد
+ * (اسم/مادة/هاتف)، ثم اللوحة على طول. بلا كود تحقق ولا كلمة سر.
  */
-type Phase = "loading" | "profile" | "code" | "password" | "error";
+type Phase = "loading" | "profile" | "error";
 
 function CallbackInner() {
   const router = useRouter();
@@ -25,11 +23,8 @@ function CallbackInner() {
   const [name, setName] = useState("");
   const [subject, setSubject] = useState("");
   const [phone, setPhone] = useState("");
-  const [token, setToken] = useState<string | null>(null);
-  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [resendIn, setResendIn] = useState(0);
 
   async function callApi(payload: Record<string, unknown>) {
     const response = await fetch("/api/auth/google-teacher", {
@@ -43,7 +38,6 @@ function CallbackInner() {
       email?: string;
       name?: string;
       needs_profile?: boolean;
-      verify_token?: string;
     };
     if (!response.ok) throw new Error(body.error ?? "مقدرناش نكمّل دخول Google.");
     return body;
@@ -57,9 +51,8 @@ function CallbackInner() {
       setPhase("profile");
       return;
     }
-    setToken(body.verify_token ?? null);
-    setPhase("code");
-    setResendIn(60);
+    router.replace("/dashboard");
+    router.refresh();
   }
 
   useEffect(() => {
@@ -98,71 +91,17 @@ function CallbackInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (resendIn <= 0) return;
-    const timer = setInterval(() => setResendIn((n) => Math.max(n - 1, 0)), 1000);
-    return () => clearInterval(timer);
-  }, [resendIn]);
-
   async function completeProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
-      const body = await callApi({ action: "complete", name, subject, phone });
-      setEmail(body.email ?? email);
-      setToken(body.verify_token ?? null);
-      setPhase("code");
-      setResendIn(60);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "مقدرناش نعمل حساب المدرس.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function confirm(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy || !token) return;
-    if (!/^\d{6}$/.test(code.trim())) {
-      setError("اكتب الكود 6 أرقام.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await callApi({ action: "confirm", token, code: code.trim() });
-      // زي الديمو: تعيين كلمة سر بعد الكود لو الحساب لسه مالوش
-      // كلمة سر، عشان يقدر يدخل بالبريد كمان مش بجوجل بس.
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      const hasPassword =
-        user?.user_metadata?.password_set === true ||
-        (user?.identities ?? []).some((i) => i.provider === "email");
-      if (!hasPassword) {
-        setPhase("password");
-        setBusy(false);
-        return;
-      }
+      await callApi({ action: "complete", name, subject, phone });
       router.replace("/dashboard");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "الكود مش مظبوط. جرّب تاني.");
-      setBusy(false);
-    }
-  }
-
-  async function resend() {
-    if (busy || resendIn > 0) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await start();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "مقدرناش نبعت كود جديد.");
+      setError(err instanceof Error ? err.message : "مقدرناش نعمل حساب المدرس.");
     } finally {
       setBusy(false);
     }
@@ -171,13 +110,9 @@ function CallbackInner() {
   return (
     <AuthShell
       audience="teacher"
-      step={phase === "profile" ? 0 : 1}
+      step={0}
       previewName={name}
-      bubble={
-        phase === "profile"
-          ? "أهلًا يا أستاذنا! أنا «نُظمي»… هوريك إزاي المنصة هتنظم شغلك كله."
-          : "خطوة صغيرة عشان نتأكد إن البريد بتاعك فعلًا."
-      }
+      bubble="أهلًا يا أستاذنا! أنا «نُظمي»… هوريك إزاي المنصة هتنظم شغلك كله."
     >
       {phase === "loading" ? (
         <div style={{ padding: "2rem 0", textAlign: "center" }} role="status" aria-live="polite">
@@ -200,33 +135,12 @@ function CallbackInner() {
             </Link>
           </div>
         </div>
-      ) : phase === "password" ? (
-        <SetPasswordStep
-          email={email}
-          onDone={() => {
-            router.replace("/dashboard");
-            router.refresh();
-          }}
-        />
       ) : phase === "profile" ? (
         <>
           <h1>أهلًا بيك في نظملي</h1>
           <p className="sub">
             حساب Google جاهز{email ? <> على <b dir="ltr">{email}</b></> : null}. كمّل
-            بيانات المدرس وبعدها هنبعت كود تأكيد على بريدك.
-          </p>
-          <p
-            className="warn-strip"
-            style={{
-              background: "var(--violet-soft)",
-              borderColor: "#d9d2ff",
-              color: "var(--violet-d)",
-              marginBottom: "1rem",
-            }}
-          >
-            <DemoIcon name="spark" /> <b>مش محتاج تدخل أي برومو كود.</b> بعد إنشاء
-            حسابك المنصة هتديك <b>كودك الخاص</b> ورابط إحالة وQR تشاركهم مع طلابك:
-            الطالب ياخد خصم 20٪ وانت تكسب عمولة 25٪ من المدفوع فعليًا.
+            بيانات المدرس وادخل لوحتك على طول.
           </p>
           <form onSubmit={completeProfile} noValidate>
             <div className="field">
@@ -289,50 +203,10 @@ function CallbackInner() {
           </form>
         </>
       ) : (
-        <div>
-          <div className="mail-ic">
-            <DemoIcon name="mail" />
-          </div>
-          <h1 style={{ textAlign: "center" }}>
-            كود التحقق وصل برضه <DemoIcon name="shield" />
-          </h1>
-          <p className="sub" style={{ textAlign: "center" }}>
-            حتى مع الدخول بجوجل، بعتنا كود تحقق من 6 أرقام إلى{" "}
-            <b dir="ltr">{email}</b>
-          </p>
-          <form onSubmit={confirm} noValidate>
-            <CodeBoxes code={code} onChange={setCode} disabled={busy} autoFocus />
-            <p className="small muted" style={{ textAlign: "center" }}>
-              مالقيتش الرسالة؟ بص في مجلد الرسائل غير المرغوب فيها (Spam أو Junk).
-            </p>
-            {error ? (
-              <p role="alert" className="warn-strip">
-                {error}
-              </p>
-            ) : null}
-            <div className="ob-nav">
-              <button type="submit" className="btn teal block" disabled={busy}>
-                {busy ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                    بيتأكد…
-                  </>
-                ) : (
-                  "تأكيد الكود وكمّل ←"
-                )}
-              </button>
-            </div>
-          </form>
-          <p className="small muted" style={{ textAlign: "center", marginTop: ".9rem" }}>
-            ما وصلكش؟{" "}
-            <button
-              type="button"
-              onClick={() => void resend()}
-              disabled={busy || resendIn > 0}
-              style={{ color: "var(--blue)", fontWeight: 700, minHeight: 0 }}
-            >
-              {resendIn > 0 ? `ابعت كود جديد بعد ${resendIn} ثانية` : "ابعت كود جديد"}
-            </button>
+        <div style={{ padding: "2rem 0", textAlign: "center" }} role="status" aria-live="polite">
+          <Loader2 size={28} className="animate-spin" aria-hidden="true" />
+          <p className="small muted" style={{ marginTop: ".7rem" }}>
+            بنفتح لوحتك…
           </p>
         </div>
       )}

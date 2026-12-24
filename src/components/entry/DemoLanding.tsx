@@ -1,6 +1,5 @@
 import Link from "next/link";
 import DemoHeader from "@/components/entry/DemoHeader";
-import WelcomeBanner from "@/components/entry/WelcomeBanner";
 import Explainer24, { WatchExplainerButton } from "@/components/entry/Explainer24";
 import EntryShortcuts from "@/components/entry/EntryShortcuts";
 import ServiceStatus from "@/components/entry/ServiceStatus";
@@ -12,7 +11,7 @@ import { DemoExplorer, DemoIcon } from "@/components/entry/DemoArt";
 /**
  * لاندنج الديمو v10 حرفيًا بترتيبها النهائي بعد طبقات الحقن
  * (renderIntro + enhance + xFooterEnhance + yEnhance في index.html):
- * هيدر ← بانر ترحيب ← هيرو ← مشغل شرح 24 ثانية ← بطاقتا
+ * هيدر ← هيرو ← مشغل شرح صوتي عربي 31 ثانية ← بطاقتا
  * طالب/مدرس ← خطوات «تبدأ إزاي؟» ← intro-foot ← فوتر كحلي.
  * النصوص والألوان والمسافات من المصدر؛ أزرار البدء لمسارات
  * إنشاء الحساب الحقيقية، والأسعار/التثبيت/الحالة/الإتاحة شغالة.
@@ -67,7 +66,6 @@ export default function DemoLanding() {
       <EntryShortcuts />
       <div className="nz-intro-wrap nz-intro-anim">
         <DemoHeader />
-        <WelcomeBanner />
 
         {/* ===== الهيرو (.intro-hero) ===== */}
         <section className="nz-intro-hero">
@@ -95,9 +93,8 @@ export default function DemoLanding() {
               <Link href="/pricing" className="nz-ghost-btn">
                 <DemoIcon name="crown" /> الأسعار والأسئلة الشائعة
               </Link>
-              <InstallApp variant="ghost" label="تثبيت كتطبيق" listenShortcut />
               <WatchExplainerButton />
-              <InstallApp variant="ghost" label="ثبّت نظملي على الشاشة الرئيسية" />
+              <InstallApp variant="ghost" label="ثبّت نظملي على الشاشة الرئيسية" listenShortcut />
               <ServiceStatus variant="ghost" label="حالة الخدمة والدعم" listenShortcut />
               <AccessibilitySettings variant="demo" listenShortcut />
             </div>
@@ -123,7 +120,7 @@ export default function DemoLanding() {
           </div>
         </section>
 
-        {/* ===== مشغل شرح 24 ثانية (.y-player) ===== */}
+        {/* ===== مشغل الشرح الصوتي العربي (.y-player) ===== */}
         <Explainer24 />
 
         {/* ===== بطاقتا الطالب والمدرس (.intro-cards) ===== */}

@@ -68,10 +68,7 @@ export default async function HomePage() {
           .eq("user_id", user.id)
           .maybeSingle();
         if (profile) return "/student";
-        const pending = Boolean(
-          (user.app_metadata as Record<string, unknown> | undefined)?.google_pending
-        );
-        return pending ? "/student/auth/callback" : "/student/onboarding";
+        return "/student/onboarding";
       })(),
       null
     );

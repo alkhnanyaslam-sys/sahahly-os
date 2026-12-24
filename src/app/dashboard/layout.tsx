@@ -4,8 +4,7 @@ import TeacherTopbar from "@/components/dashboard/TeacherTopbar";
 import { permissionsFor, requirePermission, type AppRole } from "@/lib/auth";
 import SubscriptionBanner from "@/components/dashboard/SubscriptionBanner";
 import TeacherChat from "@/components/dashboard/TeacherChat";
-import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { createAdminClient } from "@/lib/supabase/server";
 import { currentMonthKey } from "@/lib/utils";
 
 const ROLE_LABELS: Record<AppRole, string> = {
@@ -22,22 +21,6 @@ export default async function DashboardLayout({
 }) {
   const auth = await requirePermission("dashboard.view");
 
-  // بوابة كود Google للمدرس: الدخول بـGoogle ما بيفتحش اللوحة قبل
-  // تأكيد كود البريد (app_metadata.google_pending).
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (
-      (user?.app_metadata as Record<string, unknown> | undefined)?.google_pending
-    ) {
-      redirect("/teacher/auth/callback");
-    }
-  } catch (err) {
-    if (err && typeof err === "object" && "digest" in err) throw err;
-    // فشل قراءة الجلسة ما يقفلش اللوحة على مدرس داخل فعلًا.
-  }
   const permissions = [...permissionsFor(auth.role)];
 
   // عدّادات الشريط الجانبي: اللي مستني قرار من المدرس فعلًا، مش رقم للديكور.

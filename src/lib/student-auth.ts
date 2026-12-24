@@ -27,12 +27,7 @@ export const getStudentContext = cache(
     if (error || !user) return null;
     // الحساب مش بيتفعّل قبل ما صاحبه يدخل كود تأكيد البريد.
     if (!user.email_confirmed_at) return null;
-    // دخول Google كمان لازم يعدي على كود التحقق قبل أي قسم أو API طالب.
-    if (
-      (user.app_metadata as Record<string, unknown> | undefined)
-        ?.google_pending === true
-    )
-      return null;
+    // دخول Google اختيار حساب وبس — مفيش كود تحقق إضافي.
 
     const admin = createAdminClient();
     // قراءة الملف بمهلة أطول وإعادة محاولة واحدة عند الخطأ: فشل مؤقت

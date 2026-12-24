@@ -1,13 +1,12 @@
 import { countPhrase, STUDENTS } from "@/lib/arabic-count";
 import Link from "next/link";
-import { ArrowLeft, BellRing, ClipboardCheck, FileStack, GraduationCap, TrendingUp, UserPlus, UserX, Users, Wallet } from "lucide-react";
+import { ArrowLeft, BellRing, ClipboardCheck, FileStack, GraduationCap, UserPlus, UserX, Users, Wallet } from "lucide-react";
 import { AvatarInitials, EmptyState, IconTile, ProgressBar, SectionCard, StatusPill, type TeacherTone } from "@/components/dashboard/TeacherUI";
 import KpiCard from "@/components/dashboard/KpiCard";
 import CollectionRing from "@/components/dashboard/CollectionRing";
 import AttendanceTrend, { type TrendPoint } from "@/components/dashboard/AttendanceTrend";
 import QuickActions from "@/components/dashboard/QuickActions";
 import { ExplorerMark } from "@/components/ExplorerPath";
-import { teacherGrowthStats } from "@/lib/growth-server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { teacherQuota } from "@/lib/teacher-usage";
 import { hasPermission, requirePermission } from "@/lib/auth";
@@ -225,7 +224,6 @@ export default async function DashboardPage() {
       : []),
   ];
 
-  const growth = auth.role === "owner" ? await teacherGrowthStats(teacherId) : null;
   const quotaPercent = quota.limit === null || quota.limit === 0 ? 0 : (quota.used / quota.limit) * 100;
   const todayPoint = trendPoints[trendPoints.length - 1];
 
@@ -324,27 +322,6 @@ export default async function DashboardPage() {
       </section>
 
       <QuickActions />
-
-      {growth ? (
-        <section aria-label="النمو" className="sidebar-navy overflow-hidden rounded-panel text-white">
-          <div className="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-white/[0.08] text-[var(--amber)]">
-              <TrendingUp size={21} aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-[0.9375rem] font-extrabold">النمو</h2>
-              <p className="mt-0.5 text-sm leading-6 text-white/65">
-                {toArabicDigits(growth.attributed)} طالب سجل من رابطك، و{toArabicDigits(growth.paid)} اشتراك
-                مدفوع فعليًا، وعمولة معتمدة {formatEGP(growth.commissionApproved)}.
-              </p>
-            </div>
-            <Link href="/dashboard/growth" className="btn-teal px-4">
-              كودك ورابطك وQR
-              <ArrowLeft size={15} aria-hidden="true" />
-            </Link>
-          </div>
-        </section>
-      ) : null}
 
       {alerts.length > 0 ? (
         <SectionCard title="تنبيهات محتاجة قرارك" subtitle="كل تنبيه بيوديك لصفحته على طول" icon={BellRing} tone="amber">
