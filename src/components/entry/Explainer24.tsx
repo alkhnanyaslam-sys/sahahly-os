@@ -6,10 +6,12 @@ import { DemoIcon, DemoLogoMark } from "@/components/entry/DemoArt";
 /**
  * مشغل شرح المنصة بصوت عربي (نسخة الديمو الأحدث، y-player):
  * مشهدان فقط — أهم مميزات الطالب ثم أهم مميزات المدرس — نحو
- * 31 ثانية، بلا مشهد مالك. التعليق الصوتي ملفا الديمو نفسهما
- * (nazemly-student-features.mp3 / nazemly-teacher-features.mp3)
- * ويُقدَّمان من /api/explainer-audio بنفس البايتات، ونطق اسم
- * المنصة «نَظمْلِي» كما في التسجيل الأصلي. النص المصاحب مكتوب
+ * 39 ثانية، بلا مشهد مالك. أعيد توليد التعليق الصوتي بالاسكربت
+ * الكامل مع جملة ختامية لكل مشهد وذيل صامت 0.8 ثانية حتى لا
+ * ينتهي أي مشهد فجأة عند آخر كلمة، ويُقدَّم من
+ * /api/explainer-audio، ونطق اسم المنصة «نَظمْلِي». التقدم
+ * والانتقال بين المشهدين مربوطان بزمن الصوت الفعلي وحدث
+ * انتهائه، لا بعدّاد مستقل قد يسبق الصوت ويقطع آخر كلماته. النص المصاحب مكتوب
  * تحت المشغل، والتحكمات: تشغيل/إيقاف، السابق/التالي، تقدم،
  * كتم/تشغيل الصوت، من الأول، تخطي، وفصول المشهدين.
  */
@@ -37,9 +39,9 @@ const SCENES: Scene[] = [
       "مراجعة أخطاء وخطة مذاكرة واضحة",
       "مساعد مذاكرة مصري على قد منهجك",
     ],
-    say: "للطالب: نظملي بيفتح كل موادك تلقائيًا حسب صفك ونظامك وشعبتك. هتذاكر من بنك أسئلة وتعمل اختبارات، وتراجع أخطاءك بخطة مذاكرة واضحة، ومساعد مصري يشرح لك على قد منهجك.",
+    say: "للطالب: نظملي بيفتح كل موادك تلقائيًا حسب صفك ونظامك وشعبتك. هتذاكر من بنك أسئلة وتعمل اختبارات، وتراجع أخطاءك بخطة مذاكرة واضحة، ومساعد مصري يشرح لك على قد منهجك، وكل خطوة محسوبة لحد يوم الامتحان.",
     audio: "/api/explainer-audio/student",
-    dur: 16.44,
+    dur: 19.58,
     mock: "student",
   },
   {
@@ -54,9 +56,9 @@ const SCENES: Scene[] = [
       "تقارير واتساب جاهزة",
       "برومو خاص بيك وعمولة على طلابك",
     ],
-    say: "وللمدرس: هتدير مجموعاتك وتبعت رابط انضمام لكل مجموعة، وتسجل الحضور بالكيو آر، وتعمل تقييمات وتصحح كتابة اليد، وتبعت تقارير واتساب، وتشارك البرومو بتاعك وتكسب عمولة.",
+    say: "وللمدرس: هتدير مجموعاتك وتبعت رابط انضمام لكل مجموعة، وتسجل الحضور بالكيو آر، وتعمل تقييمات وتصحح كتابة اليد، وتبعت تقارير واتساب، وتشارك البرومو بتاعك وتكسب عمولة، وفصلك كله تحت سيطرتك من مكان واحد.",
     audio: "/api/explainer-audio/teacher",
-    dur: 14.32,
+    dur: 19.10,
     mock: "teacher",
   },
 ];
@@ -223,22 +225,25 @@ export default function Explainer24() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, scene, muted, seekNonce]);
 
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(() => {
-      setElapsed((prev) => {
-        const next = prev + 0.25;
-        if (next >= TOTAL_SEC) {
-          window.clearInterval(timer);
-          setPlaying(false);
-          setDone(true);
-          return TOTAL_SEC;
-        }
-        return next;
-      });
-    }, 250);
-    return () => window.clearInterval(timer);
-  }, [playing]);
+  // التقدم من زمن الصوت الفعلي: لو الصوت اتأخر في التحميل أو
+  // وقف لحظة، المشهد والشريط يقفوا معاه بدل ما يسبقوه ويقطعوا
+  // آخر كلمات الجملة.
+  const onAudioTime = useCallback(() => {
+    const a = audioRef.current;
+    if (!a) return;
+    setElapsed(sceneStart(scene) + Math.min(s.dur, a.currentTime || 0));
+  }, [scene, s.dur]);
+
+  const onAudioEnded = useCallback(() => {
+    if (scene < SCENES.length - 1) {
+      setElapsed(sceneStart(scene + 1));
+      setSeekNonce((n) => n + 1);
+    } else {
+      setElapsed(TOTAL_SEC);
+      setPlaying(false);
+      setDone(true);
+    }
+  }, [scene]);
 
   useEffect(() => {
     const onPlay = () => setPlayingState(true);
@@ -319,7 +324,7 @@ export default function Explainer24() {
           </button>
         ) : null}
       </div>
-      <audio ref={audioRef} preload="metadata" src={s.audio} />
+      <audio ref={audioRef} preload="auto" src={s.audio} onTimeUpdate={onAudioTime} onEnded={onAudioEnded} />
       <p className="nz-caption" aria-live="polite">
         {s.say}
       </p>
