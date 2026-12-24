@@ -361,7 +361,7 @@ export default function Explainer24() {
         <div className="nz-scene">
           <div>
             <span className="nz-kicker">
-              <DemoIcon name={s.ic} /> {s.tag} — مشهد {scene + 1} من {SCENES.length}
+              <DemoIcon name={s.ic} />{` ${s.tag} — مشهد ${scene + 1} من ${SCENES.length}`}
             </span>
             <h3>{s.title}</h3>
             <p>{s.body}</p>
@@ -438,7 +438,7 @@ export default function Explainer24() {
           onChange={(event) => go(Number(event.target.value))}
         />
         <span className="nz-time nz-num" dir="ltr">
-          {fmt(elapsed)} / {fmt(TOTAL_SEC)}
+          {`${fmt(elapsed)} / ${fmt(TOTAL_SEC)}`}
         </span>
         <button
           type="button"
