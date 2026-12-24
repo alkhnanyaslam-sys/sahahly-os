@@ -28,6 +28,11 @@ export default async function StudentBillingPage() {
         <h1 className="mt-1 text-2xl font-extrabold leading-tight tracking-tight text-ink">
           اشتراكي والتفعيل
         </h1>
+        <p className="mt-2 text-sm leading-7 text-ink-soft">
+          الأسعار المعتمدة: مجاني، أو 99 جنيه في الشهر، أو 449 جنيه للترم (180 يوم)،
+          والمعسكر 149 جنيه. التفعيل يدوي على واتساب المنصة، ولو معاك كود برومو من
+          مدرسك اكتبه تحت قبل طلب التفعيل عشان يتحسب لك خصم 20%.
+        </p>
       </header>
       <BillingClient
         audience="student"

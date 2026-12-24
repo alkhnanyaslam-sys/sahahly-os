@@ -5,11 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {BarChart3, BookOpen, ClipboardCheck, ClipboardList, FileCheck2, FileStack, LayoutDashboard, LogOut, Menu, NotebookPen, QrCode, Settings, Users, UserPlus, Wallet, X, type LucideIcon, Bell } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { siteConfig } from "@/config/site";
 import { cn, toArabicDigits } from "@/lib/utils";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
-import BrandLockup from "@/components/BrandLockup";
 
 export interface SidebarItem {
   href: string;
@@ -131,6 +129,13 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     section: "الأدوات",
   },
   {
+    href: "/dashboard/bank-entry",
+    label: "بنك الأسئلة",
+    icon: BookOpen,
+    permission: "exam_generator.use",
+    section: "الأدوات",
+  },
+  {
     href: "/dashboard/summaries",
     label: "مولّد الملخصات",
     icon: NotebookPen,
@@ -173,22 +178,27 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
   }
 
   const nav = (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col bg-[#0B1F3A] text-white">
       <Link
         href="/dashboard"
         onClick={() => setOpen(false)}
-        className="flex items-center gap-2.5 border-b border-line px-5 py-4"
+        className="flex items-center gap-2.5 border-b border-white/10 px-5 py-4"
       >
-        <span className="flex size-9 items-center justify-center rounded-control bg-sky-600 text-white">
+        <span className="flex size-9 items-center justify-center rounded-control bg-white/10 text-white">
           <BrandMark className="h-[20px] w-[20px]" />
         </span>
-        <BrandLockup />
+        <span className="flex flex-col items-start justify-center leading-none">
+          <span className="text-[15px] font-extrabold tracking-tight text-white">نظملي</span>
+          <span dir="ltr" lang="en" className="mt-[3px] font-latin text-[10px] font-semibold uppercase tracking-[0.2em] text-white/50">
+            NAZEMLY
+          </span>
+        </span>
       </Link>
 
       <nav aria-label="قائمة لوحة التحكم" className="flex-1 overflow-y-auto px-3 py-4">
         {Array.from(new Set(items.map((item) => item.section))).map((section) => (
           <div key={section} className="mb-4 last:mb-0">
-            <p className="stat-label px-3 pb-1.5 uppercase tracking-[0.14em]">
+            <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white/45">
               {section}
             </p>
             <ul className="space-y-1">
@@ -205,8 +215,8 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
                         onClick={() => setOpen(false)}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "nav-link flex w-full items-center gap-3",
-                          active && "font-bold text-sky-800"
+                          "flex min-h-11 w-full items-center gap-3 rounded-control px-3 py-2 text-sm text-white/75 transition-colors hover:bg-white/10 hover:text-white",
+                          active && "bg-white/10 font-bold text-white shadow-[inset_3px_0_0_0_#38BDF8]"
                         )}
                       >
                         <Icon size={18} aria-hidden="true" />
@@ -227,17 +237,17 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
         ))}
       </nav>
 
-      <div className="border-t border-line p-3">
+      <div className="border-t border-white/10 p-3">
         <div className="px-3 pb-3">
-          <p className="truncate text-sm font-bold text-ink">{userName}</p>
-          <p className="text-xs text-ink-muted">{roleLabel}</p>
+          <p className="truncate text-sm font-bold text-white">{userName}</p>
+          <p className="text-xs text-white/55">{roleLabel}</p>
         </div>
-        <ThemeToggle className="mb-2 w-full justify-start bg-transparent" />
+        <ThemeToggle className="mb-2 w-full justify-start bg-transparent text-white/80 hover:bg-white/10 hover:text-white" />
         <button
           type="button"
           onClick={handleSignOut}
           disabled={signingOut}
-          className="nav-link flex w-full items-center gap-3 hover:bg-danger-50 hover:text-danger-700"
+          className="flex min-h-11 w-full items-center gap-3 rounded-control px-3 py-2 text-sm text-white/75 transition-colors hover:bg-white/10 hover:text-white"
         >
           <LogOut size={18} aria-hidden="true" />
           {signingOut ? "بيخرج..." : "تسجيل الخروج"}
@@ -248,25 +258,25 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
 
   return (
     <>
-      <div className="no-print sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-surface px-4 lg:hidden">
-        <Link href="/dashboard" className="flex items-center gap-2 text-sky-600">
+      <div className="no-print sticky top-0 z-40 flex h-14 items-center justify-between bg-[#0B1F3A] px-4 text-white lg:hidden">
+        <Link href="/dashboard" className="flex items-center gap-2 text-white">
           <BrandMark className="h-[22px] w-[22px]" />
-          <BrandLockup />
+          <span className="text-[15px] font-extrabold tracking-tight">نظملي</span>
         </Link>
         <div className="flex items-center gap-2">
-          <ThemeToggle className="px-2" />
+          <ThemeToggle className="px-2 text-white/85 hover:bg-white/10" />
           <button
             type="button"
             onClick={() => setOpen(true)}
             aria-label="فتح القائمة"
-            className="flex size-11 items-center justify-center rounded-control border border-line text-ink-soft"
+            className="flex size-11 items-center justify-center rounded-control border border-white/20 text-white"
           >
             <Menu size={20} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <aside className="no-print hidden w-64 shrink-0 border-l border-line bg-surface lg:sticky lg:top-0 lg:block lg:h-screen">
+      <aside className="no-print hidden w-64 shrink-0 bg-[#0B1F3A] lg:sticky lg:top-0 lg:block lg:h-screen">
         {nav}
       </aside>
 
@@ -278,12 +288,12 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
             className="absolute inset-0 bg-ink/40"
             onClick={() => setOpen(false)}
           />
-          <aside className="absolute inset-y-0 right-0 w-72 max-w-[85%] overflow-y-auto bg-surface shadow-pop">
+          <aside className="absolute inset-y-0 right-0 w-72 max-w-[85%] overflow-y-auto bg-[#0B1F3A] shadow-pop">
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="إغلاق القائمة"
-              className="absolute left-2 top-2 flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-muted"
+              className="absolute left-2 top-2 flex size-11 items-center justify-center rounded-control text-white/70 hover:bg-white/10 hover:text-white"
             >
               <X size={18} aria-hidden="true" />
             </button>

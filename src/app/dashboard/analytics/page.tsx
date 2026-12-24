@@ -7,6 +7,7 @@ import AnalyticsCharts, {
   type WeakTopic,
 } from "@/components/dashboard/AnalyticsCharts";
 import PageHeader from "@/components/dashboard/PageHeader";
+import { currentMonthKey, formatMonthLabel, toArabicDigits } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,7 @@ export default async function AnalyticsPage({
 
   const { data: submissions } = await admin
     .from("submissions")
-    .select("id, assessment_id, final_score")
+    .select("id, assessment_id, student_id, final_score")
     .in("assessment_id", assessmentIds)
     .in("status", ["approved", "sent_to_parent"]);
 
@@ -164,6 +165,47 @@ export default async function AnalyticsPage({
       .sort((a, b) => b.wrong_percent - a.wrong_percent);
   }
 
+  // مقارنة المجموعات: متوسط الدرجات المعتمدة وحضور الشهر الحالي لكل مجموعة،
+  // من بيانات المدرس الحقيقية بس. مجموعة من غير بيانات بتظهر «لسه مفيش بيانات».
+  const month = currentMonthKey();
+  const [groupsResult, groupStudentsResult, monthAttendanceResult] = await Promise.all([
+    admin.from("groups").select("id, name, grade_level").eq("teacher_id", auth.teacherId).order("name"),
+    admin.from("students").select("id, group_id").eq("teacher_id", auth.teacherId).eq("is_active", true),
+    admin
+      .from("attendance")
+      .select("student_id, status")
+      .eq("teacher_id", auth.teacherId)
+      .gte("session_date", `${month}-01`),
+  ]);
+  const assessmentTotal = new Map(assessmentList.map((a) => [a.id, a.total_marks]));
+  const groupComparison = (groupsResult.data ?? []).map((group) => {
+    const memberIds = new Set(
+      (groupStudentsResult.data ?? []).filter((row) => row.group_id === group.id).map((row) => row.id as string)
+    );
+    const percents = submissionList
+      .filter((sub) => memberIds.has(sub.student_id) && typeof sub.final_score === "number")
+      .map((sub) => percent(sub.final_score as number, assessmentTotal.get(sub.assessment_id) ?? 0))
+      .filter((value) => Number.isFinite(value));
+    const attendanceRows = (monthAttendanceResult.data ?? []).filter((row) =>
+      memberIds.has(row.student_id as string)
+    );
+    const attended = attendanceRows.filter((row) => row.status !== "absent").length;
+    return {
+      id: group.id as string,
+      name: group.name as string,
+      gradeLevel: group.grade_level as string,
+      students: memberIds.size,
+      averagePercent:
+        percents.length > 0
+          ? Math.round(percents.reduce((a, b) => a + b, 0) / percents.length)
+          : null,
+      gradedPapers: percents.length,
+      attendancePercent:
+        attendanceRows.length > 0 ? Math.round((attended / attendanceRows.length) * 100) : null,
+      sessions: attendanceRows.length,
+    };
+  });
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -180,6 +222,57 @@ export default async function AnalyticsPage({
         weakQuestions={weakQuestions}
         weakTopics={weakTopics}
       />
+
+      <section className="card overflow-hidden" aria-label="مقارنة المجموعات">
+        <div className="border-b border-line px-5 py-4">
+          <h2 className="text-base font-bold text-ink">مقارنة المجموعات</h2>
+          <p className="mt-1 text-xs leading-6 text-ink-muted">
+            متوسط الدرجات من الأوراق المعتمدة في آخر {toArabicDigits(ASSESSMENTS_LIMIT)} واجب/امتحان،
+            والحضور لشهر {formatMonthLabel(month)}.
+          </p>
+        </div>
+        {groupComparison.length === 0 ? (
+          <div className="empty-state m-4 py-10">
+            <p className="text-sm font-semibold">لسه مفيش مجموعات. اعمل مجموعة من صفحة الطلاب والمجموعات والمقارنة تظهر هنا.</p>
+          </div>
+        ) : (
+          <div className="table-wrap rounded-none border-0">
+            <table className="table-clean tabular-nums">
+              <thead>
+                <tr>
+                  <th scope="col">المجموعة</th>
+                  <th scope="col">طلاب نشطون</th>
+                  <th scope="col">متوسط الدرجات</th>
+                  <th scope="col">أوراق معتمدة</th>
+                  <th scope="col">حضور الشهر</th>
+                </tr>
+              </thead>
+              <tbody>
+                {groupComparison.map((group) => (
+                  <tr key={group.id}>
+                    <td className="font-semibold text-ink">
+                      {group.name}
+                      <span className="block text-xs font-normal text-ink-muted">{group.gradeLevel}</span>
+                    </td>
+                    <td>{toArabicDigits(group.students)}</td>
+                    <td>
+                      {group.averagePercent === null
+                        ? "لسه مفيش بيانات"
+                        : formatPercentValue(group.averagePercent)}
+                    </td>
+                    <td>{toArabicDigits(group.gradedPapers)}</td>
+                    <td>
+                      {group.attendancePercent === null
+                        ? "لسه مفيش حصص"
+                        : `${formatPercentValue(group.attendancePercent)} (${toArabicDigits(group.sessions)} تسجيل)`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
     }

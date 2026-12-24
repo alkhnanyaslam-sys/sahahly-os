@@ -11,20 +11,57 @@ import { formatDateTimeAr } from "@/lib/utils";
  */
 
 export type PlanOption = { id: string; name: string };
+export type TargetOption = { id: string; name: string; parentId?: string | null };
 
-const AUDIENCE_LABELS = { all: "كل المستخدمين", plan: "خطة محددة" } as const;
+export type AudienceScope =
+  | "all"
+  | "students"
+  | "teachers"
+  | "plan"
+  | "system"
+  | "grade"
+  | "track";
+
+const AUDIENCE_LABELS: Record<AudienceScope, string> = {
+  all: "الكل (طلاب ومدرسون)",
+  students: "الطلاب فقط",
+  teachers: "المدرسون فقط",
+  plan: "خطة محددة",
+  system: "نظام محدد",
+  grade: "صف محدد",
+  track: "شعبة محددة",
+};
+
+/** نطاقات تحتاج migration 057؛ قبلها تظهر معطّلة بسبب صادق. */
+const TARGETING_SCOPES: AudienceScope[] = ["students", "teachers", "system", "grade", "track"];
 const CHANNEL_LABELS = {
   dashboard: "داخل المنصة",
   whatsapp: "واتساب",
   both: "داخل المنصة + واتساب",
 } as const;
 
-export function BroadcastForm({ plans }: { plans: PlanOption[] }) {
+export function BroadcastForm({
+  plans,
+  systems = [],
+  grades = [],
+  tracks = [],
+  targetingAvailable = false,
+}: {
+  plans: PlanOption[];
+  systems?: TargetOption[];
+  grades?: TargetOption[];
+  tracks?: TargetOption[];
+  /** أعمدة استهداف 057 موجودة في قاعدة البيانات الحالية؟ */
+  targetingAvailable?: boolean;
+}) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [audienceScope, setAudienceScope] = useState<"all" | "plan">("all");
+  const [audienceScope, setAudienceScope] = useState<AudienceScope>("all");
   const [planId, setPlanId] = useState("");
+  const [systemId, setSystemId] = useState("");
+  const [gradeId, setGradeId] = useState("");
+  const [trackId, setTrackId] = useState("");
   const [deliveryChannel, setDeliveryChannel] = useState<"dashboard" | "whatsapp" | "both">("dashboard");
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
@@ -34,10 +71,26 @@ export function BroadcastForm({ plans }: { plans: PlanOption[] }) {
   const [success, setSuccess] = useState("");
 
   const planName = plans.find((plan) => plan.id === planId)?.name;
+  const systemName = systems.find((row) => row.id === systemId)?.name;
+  const gradeName = grades.find((row) => row.id === gradeId)?.name;
+  const trackName = tracks.find((row) => row.id === trackId)?.name;
+  const audienceLabel =
+    audienceScope === "plan"
+      ? `خطة ${planName ?? "—"}`
+      : audienceScope === "system"
+        ? `نظام ${systemName ?? "—"}`
+        : audienceScope === "grade"
+          ? `صف ${gradeName ?? "—"}`
+          : audienceScope === "track"
+            ? `شعبة ${trackName ?? "—"}`
+            : AUDIENCE_LABELS[audienceScope];
   const valid =
     title.trim().length >= 2 &&
     body.trim().length >= 2 &&
-    (audienceScope === "all" || Boolean(planId)) &&
+    (audienceScope !== "plan" || Boolean(planId)) &&
+    (audienceScope !== "system" || Boolean(systemId)) &&
+    (audienceScope !== "grade" || Boolean(gradeId)) &&
+    (audienceScope !== "track" || Boolean(trackId)) &&
     (!startsAt || !endsAt || new Date(endsAt) > new Date(startsAt));
 
   async function submit(status: "draft" | "published") {
@@ -53,6 +106,9 @@ export function BroadcastForm({ plans }: { plans: PlanOption[] }) {
           body: body.trim(),
           audienceScope,
           planId: audienceScope === "plan" ? planId : null,
+          systemId: audienceScope === "system" ? systemId : null,
+          gradeId: audienceScope === "grade" ? gradeId : null,
+          trackId: audienceScope === "track" ? trackId : null,
           deliveryChannel,
           status,
           startsAt: startsAt ? new Date(startsAt).toISOString() : null,
@@ -112,12 +168,22 @@ export function BroadcastForm({ plans }: { plans: PlanOption[] }) {
             <select
               className="input"
               value={audienceScope}
-              onChange={(event) => setAudienceScope(event.target.value as "all" | "plan")}
+              onChange={(event) => setAudienceScope(event.target.value as AudienceScope)}
             >
-              <option value="all">{AUDIENCE_LABELS.all}</option>
-              <option value="plan" disabled={plans.length === 0}>
-                {AUDIENCE_LABELS.plan}{plans.length === 0 ? " (لا خطط متاحة)" : ""}
-              </option>
+              {(Object.keys(AUDIENCE_LABELS) as AudienceScope[]).map((scope) => {
+                const needsMigration = TARGETING_SCOPES.includes(scope) && !targetingAvailable;
+                const noOptions =
+                  (scope === "plan" && plans.length === 0) ||
+                  (scope === "system" && systems.length === 0) ||
+                  (scope === "grade" && grades.length === 0) ||
+                  (scope === "track" && tracks.length === 0);
+                return (
+                  <option key={scope} value={scope} disabled={needsMigration || noOptions}>
+                    {AUDIENCE_LABELS[scope]}
+                    {needsMigration ? " (يحتاج migration 057)" : noOptions ? " (لا خيارات متاحة)" : ""}
+                  </option>
+                );
+              })}
             </select>
           </label>
           {audienceScope === "plan" ? (
@@ -127,6 +193,36 @@ export function BroadcastForm({ plans }: { plans: PlanOption[] }) {
                 <option value="">اختار خطة…</option>
                 {plans.map((plan) => (
                   <option key={plan.id} value={plan.id}>{plan.name}</option>
+                ))}
+              </select>
+            </label>
+          ) : audienceScope === "system" ? (
+            <label className="block">
+              <span className="label">النظام المستهدف</span>
+              <select className="input" value={systemId} onChange={(event) => setSystemId(event.target.value)} required>
+                <option value="">اختار نظامًا…</option>
+                {systems.map((row) => (
+                  <option key={row.id} value={row.id}>{row.name}</option>
+                ))}
+              </select>
+            </label>
+          ) : audienceScope === "grade" ? (
+            <label className="block">
+              <span className="label">الصف المستهدف</span>
+              <select className="input" value={gradeId} onChange={(event) => setGradeId(event.target.value)} required>
+                <option value="">اختار صفًا…</option>
+                {grades.map((row) => (
+                  <option key={row.id} value={row.id}>{row.name}</option>
+                ))}
+              </select>
+            </label>
+          ) : audienceScope === "track" ? (
+            <label className="block">
+              <span className="label">الشعبة المستهدفة</span>
+              <select className="input" value={trackId} onChange={(event) => setTrackId(event.target.value)} required>
+                <option value="">اختار شعبة…</option>
+                {tracks.map((row) => (
+                  <option key={row.id} value={row.id}>{row.name}</option>
                 ))}
               </select>
             </label>
@@ -145,7 +241,14 @@ export function BroadcastForm({ plans }: { plans: PlanOption[] }) {
             </label>
           )}
         </div>
-        {audienceScope === "plan" ? (
+        {!targetingAvailable ? (
+          <p className="alert alert-warning">
+            استهداف الطلاب فقط/المدرسين فقط/نظام/صف/شعبة محتاج migration 057 مطبّقة في قاعدة
+            البيانات؛ لحد ما تتطبق المتاح هنا هو الكل أو خطة محددة، ومفيش إعلان هيتحفظ باستهداف
+            مش مدعوم.
+          </p>
+        ) : null}
+        {audienceScope === "plan" || audienceScope === "system" || audienceScope === "grade" || audienceScope === "track" ? (
           <label className="block">
             <span className="label">قناة التسليم</span>
             <select
@@ -180,7 +283,7 @@ export function BroadcastForm({ plans }: { plans: PlanOption[] }) {
 
         {confirming ? (
           <div className="alert alert-warning space-y-3">
-            <p className="font-bold">راجع المعاينة جنبك — هتنشر الإعلان ده لـ{audienceScope === "all" ? "كل المستخدمين" : `خطة ${planName ?? ""}`} عبر {CHANNEL_LABELS[deliveryChannel]}؟</p>
+            <p className="font-bold">راجع المعاينة جنبك — هتنشر الإعلان ده لـ{audienceLabel} عبر {CHANNEL_LABELS[deliveryChannel]}؟</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => submit("published")}>
                 <Send size={16} aria-hidden="true" />
@@ -223,7 +326,7 @@ export function BroadcastForm({ plans }: { plans: PlanOption[] }) {
           <dl className="mt-4 space-y-1 border-t border-line pt-3 text-xs text-ink-muted">
             <div className="flex gap-2">
               <dt className="font-bold">الجمهور:</dt>
-              <dd>{audienceScope === "all" ? AUDIENCE_LABELS.all : `خطة ${planName ?? "—"}`}</dd>
+              <dd>{audienceLabel}</dd>
             </div>
             <div className="flex gap-2">
               <dt className="font-bold">القناة:</dt>
@@ -278,12 +381,12 @@ export function BroadcastActions({
       {status !== "published" ? (
         <button type="button" className="btn btn-secondary" disabled={busy !== null} onClick={() => change("published")}>
           <Send size={14} aria-hidden="true" />
-          {busy === "published" ? "بينشر…" : "نشر"}
+          {busy === "published" ? "بيفعّل…" : "تفعيل (نشر)"}
         </button>
       ) : null}
       {status === "published" ? (
         <button type="button" className="btn btn-ghost" disabled={busy !== null} onClick={() => change("draft")}>
-          إرجاع مسودة
+          إيقاف (مسودة)
         </button>
       ) : null}
       {status !== "archived" ? (

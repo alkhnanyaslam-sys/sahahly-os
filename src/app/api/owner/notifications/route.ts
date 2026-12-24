@@ -13,8 +13,10 @@ export const dynamic = "force-dynamic";
 
 /**
  * إشعارات المالك: إنشاء إعلانات broadcasts (مسودة/منشور) وتغيير حالتها.
- * السكيما (migration 003): audience_scope all|plan، delivery_channel
- * dashboard|whatsapp|both، status draft|published|archived.
+ * الجمهور: all|students|teachers|plan (003) + system|grade|track
+ * (migration 057 — قبل تطبيقها الاستهداف الجديد يرجع 503 صريح،
+ * لا نجاح وهمي). delivery_channel dashboard|whatsapp|both،
+ * status draft|published|archived.
  * النشر هنا بيخلي الإعلان ساريًا في قناته؛ مفيش إرسال واتساب تلقائي
  * من هذا المسار.
  */
@@ -80,8 +82,13 @@ const createSchema = z
   .object({
     title: z.string().trim().min(2, "العنوان قصير جدًا.").max(160, "العنوان طويل جدًا."),
     body: z.string().trim().min(2, "نص الإعلان قصير جدًا.").max(4000, "نص الإعلان طويل جدًا."),
-    audienceScope: z.enum(["all", "plan"]).default("all"),
+    audienceScope: z
+      .enum(["all", "students", "teachers", "plan", "system", "grade", "track"])
+      .default("all"),
     planId: z.string().uuid("الخطة غير صالحة.").nullable().optional(),
+    systemId: z.string().uuid("النظام غير صالح.").nullable().optional(),
+    gradeId: z.string().uuid("الصف غير صالح.").nullable().optional(),
+    trackId: z.string().uuid("الشعبة غير صالحة.").nullable().optional(),
     deliveryChannel: z.enum(["dashboard", "whatsapp", "both"]).default("dashboard"),
     status: z.enum(["draft", "published"]).default("draft"),
     startsAt: z.string().datetime({ offset: true }).nullable().optional(),
@@ -89,6 +96,15 @@ const createSchema = z
   })
   .refine((value) => value.audienceScope !== "plan" || Boolean(value.planId), {
     message: "اختار الخطة المستهدفة.",
+  })
+  .refine((value) => value.audienceScope !== "system" || Boolean(value.systemId), {
+    message: "اختار النظام المستهدف.",
+  })
+  .refine((value) => value.audienceScope !== "grade" || Boolean(value.gradeId), {
+    message: "اختار الصف المستهدف.",
+  })
+  .refine((value) => value.audienceScope !== "track" || Boolean(value.trackId), {
+    message: "اختار الشعبة المستهدفة.",
   })
   .refine(
     (value) =>
@@ -113,19 +129,30 @@ export async function POST(request: Request) {
   const input = parsed.data;
   const admin = createAdminClient();
 
-  // خطة مستهدفة لازم تكون موجودة فعلًا قبل الحفظ.
-  if (input.audienceScope === "plan" && input.planId) {
+  // الهدف المحدد لازم يكون موجودًا فعلًا قبل الحفظ (خطة/نظام/صف/شعبة).
+  const targetChecks: { scope: string; table: string; id?: string | null; label: string }[] = [
+    { scope: "plan", table: "plans", id: input.planId, label: "الخطة المختارة" },
+    { scope: "system", table: "education_systems", id: input.systemId, label: "النظام المختار" },
+    { scope: "grade", table: "education_grades", id: input.gradeId, label: "الصف المختار" },
+    { scope: "track", table: "education_tracks", id: input.trackId, label: "الشعبة المختارة" },
+  ];
+  for (const check of targetChecks) {
+    if (input.audienceScope !== check.scope || !check.id) continue;
     // eslint-disable-next-line
-    const { data: plan, error: planError } = await (admin as any)
-      .from("plans")
+    const { data: target, error: targetError } = await (admin as any)
+      .from(check.table)
       .select("id")
-      .eq("id", input.planId)
+      .eq("id", check.id)
       .abortSignal(ownerTimeout())
       .maybeSingle();
-    if (planError || !plan) {
-      return ownerJson({ error: "الخطة المختارة مش موجودة أو جدول الخطط غير متاح." }, 400);
+    if (targetError || !target) {
+      return ownerJson({ error: `${check.label} مش موجود أو جدوله غير متاح حاليًا.` }, 400);
     }
   }
+
+  const needsTargetingMigration = ["students", "teachers", "system", "grade", "track"].includes(
+    input.audienceScope
+  );
 
   const { data, error: insertError } = await broadcasts(admin)
     .insert({
@@ -133,6 +160,9 @@ export async function POST(request: Request) {
       body: input.body,
       audience_scope: input.audienceScope,
       plan_id: input.audienceScope === "plan" ? input.planId : null,
+      audience_system_id: input.audienceScope === "system" ? input.systemId : null,
+      audience_grade_id: input.audienceScope === "grade" ? input.gradeId : null,
+      audience_track_id: input.audienceScope === "track" ? input.trackId : null,
       delivery_channel: input.deliveryChannel,
       status: input.status,
       starts_at: input.startsAt ?? new Date().toISOString(),
@@ -147,8 +177,9 @@ export async function POST(request: Request) {
   if (insertError || !data) {
     return ownerJson(
       {
-        error:
-          "مقدرناش نحفظ الإعلان. لو جدول broadcasts مش مطبّق في قاعدة البيانات طبّق migration 003 الأول.",
+        error: needsTargetingMigration
+          ? "مقدرناش نحفظ الإعلان: استهداف الطلاب/المدرسين/النظام/الصف/الشعبة محتاج migration 057 مطبّقة في قاعدة البيانات. لحد ما تتطبق، الاستهداف المتاح هو الكل أو خطة محددة."
+          : "مقدرناش نحفظ الإعلان. لو جدول broadcasts مش مطبّق في قاعدة البيانات طبّق migration 003 الأول.",
       },
       503
     );
@@ -162,6 +193,9 @@ export async function POST(request: Request) {
       title: input.title,
       audience_scope: input.audienceScope,
       plan_id: input.audienceScope === "plan" ? input.planId : null,
+      audience_system_id: input.audienceScope === "system" ? input.systemId : null,
+      audience_grade_id: input.audienceScope === "grade" ? input.gradeId : null,
+      audience_track_id: input.audienceScope === "track" ? input.trackId : null,
       delivery_channel: input.deliveryChannel,
       status: input.status,
     },

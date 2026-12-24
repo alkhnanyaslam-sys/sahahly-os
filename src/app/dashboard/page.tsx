@@ -1,6 +1,6 @@
 import { countPhrase, STUDENTS } from "@/lib/arabic-count";
 import Link from "next/link";
-import { ClipboardCheck, GraduationCap, Users, Wallet } from "lucide-react";
+import { BellRing, ClipboardCheck, GraduationCap, UserPlus, UserX, Users, Wallet } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
 import CollectionRing from "@/components/dashboard/CollectionRing";
 import AttendanceTrend, { type TrendPoint } from "@/components/dashboard/AttendanceTrend";
@@ -10,6 +10,7 @@ import { teacherQuota } from "@/lib/teacher-usage";
 import { hasPermission, requirePermission } from "@/lib/auth";
 import {
   currentMonthKey,
+  todayKey,
   formatDateTimeAr,
   formatEGP,
   formatMonthLabel,
@@ -158,6 +159,64 @@ export default async function DashboardPage() {
     .maybeSingle<{ plan: string | null }>();
   const quota = await teacherQuota(admin, teacherId, planRow?.plan ?? null);
 
+  // تنبيهات اليوم: غياب مسجل النهاردة وطلبات انضمام مستنية قرار.
+  const [absencesTodayResult, joinRequestsResult] = await Promise.all([
+    canSeeStudents
+      ? admin
+          .from("attendance")
+          .select("id", { count: "exact", head: true })
+          .eq("teacher_id", teacherId)
+          .eq("session_date", todayKey())
+          .eq("status", "absent")
+      : Promise.resolve({ count: null }),
+    canSeeStudents
+      ? admin
+          .from("enrollment_requests")
+          .select("id", { count: "exact", head: true })
+          .eq("teacher_id", teacherId)
+          .eq("status", "pending")
+      : Promise.resolve({ count: null }),
+  ]);
+  const absencesToday = absencesTodayResult.count ?? 0;
+  const pendingJoinRequests = joinRequestsResult.count ?? 0;
+  const alerts = [
+    ...(canSeeStudents && absencesToday > 0
+      ? [{
+          href: "/dashboard/attendance",
+          icon: UserX,
+          text: `${toArabicDigits(absencesToday)} طالب غايب النهاردة — ابعت تنبيه الغياب لأولياء الأمور من واتسابك.`,
+        }]
+      : []),
+    ...(canSeeStudents && pendingJoinRequests > 0
+      ? [{
+          href: "/dashboard/join-requests",
+          icon: UserPlus,
+          text: `${toArabicDigits(pendingJoinRequests)} طلب انضمام مستني قرارك بالموافقة أو الرفض.`,
+        }]
+      : []),
+    ...(canReview && pendingCount > 0
+      ? [{
+          href: "/dashboard/grading",
+          icon: ClipboardCheck,
+          text: `${toArabicDigits(pendingCount)} ورقة مصححة مستنية اعتمادك قبل ما توصل لأولياء الأمور.`,
+        }]
+      : []),
+    ...(canSeePayments && owingStudents > 0
+      ? [{
+          href: "/dashboard/payments",
+          icon: Wallet,
+          text: `${toArabicDigits(owingStudents)} طالب عليهم باقي اشتراك ${formatMonthLabel(month)}.`,
+        }]
+      : []),
+    ...(canSeeAnalytics && averageScore !== null && latestAssessment && latestAssessment.total_marks > 0 && (averageScore / latestAssessment.total_marks) * 100 < 50
+      ? [{
+          href: "/dashboard/analytics",
+          icon: BellRing,
+          text: `متوسط «${latestAssessment.title}» أقل من النص — بص على تحليل نقاط الضعف ومقارنة المجموعات.`,
+        }]
+      : []),
+  ];
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5">
@@ -224,6 +283,30 @@ export default async function DashboardPage() {
           />
         ) : null}
       </section>
+
+      {alerts.length > 0 ? (
+        <section aria-label="تنبيهات محتاجة قرارك" className="card">
+          <div className="border-b border-line px-5 py-4">
+            <h2 className="text-base font-bold text-ink">تنبيهات محتاجة قرارك</h2>
+          </div>
+          <ul className="divide-y divide-line">
+            {alerts.map((alert) => {
+              const Icon = alert.icon;
+              return (
+                <li key={alert.href + alert.text}>
+                  <Link
+                    href={alert.href}
+                    className="flex min-h-11 items-center gap-3 px-5 py-3 text-sm text-ink-soft transition-colors hover:bg-surface-muted hover:text-ink"
+                  >
+                    <Icon size={17} aria-hidden="true" className="shrink-0 text-warning-600" />
+                    <span>{alert.text}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="grid items-start gap-4 lg:grid-cols-2">
         {canSeePayments ? (

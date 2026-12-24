@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { toArabicDigits } from "@/lib/utils";
 import dynamic from "next/dynamic";
 import ShotFrame, { type Shot } from "@/components/ShotFrame";
@@ -12,11 +11,12 @@ const AppShowcase = dynamic(() => import("@/components/AppShowcase"), { ssr: fal
 const LandingFaq = dynamic(() => import("@/components/LandingFaq"));
 const PricingSection = dynamic(() => import("@/components/PricingSection"));
 const Credibility = dynamic(() => import("@/components/Credibility"), { ssr: false });
+const InstallApp = dynamic(() => import("@/components/InstallApp"), { ssr: false });
 import { whatsappHref } from "@/lib/wa-link";
 import { teacherPlans, studentPlans, teacherPlanNote, STUDENT_PLAN_NOTE } from "@/lib/plans";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 const ExplainerVideo = dynamic(() => import("@/components/ExplainerVideo"), { ssr: false });
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, GraduationCap, QrCode, Sparkles, Target, Users } from "lucide-react";
 
 const TRUST = [
   "أسبوع تجريبي كامل بكل المميزات",
@@ -147,9 +147,9 @@ export default function HomeLanding({
 
   return (
     <main className="pb-20 lg:pb-0">
-      {/* ============ الهيرو ============ */}
-      <section className="border-b border-line/70">
-        <div className="mx-auto grid max-w-page items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-12">
+      {/* ============ مدخل الديمو المعتمد: شرح وبدء طالب/مدرس ومسار تعلم ============ */}
+      <section className="aurora grid-lines border-b border-line/70">
+        <div className="mx-auto grid max-w-page items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-12">
           <motion.div
             initial={initial}
             animate="visible"
@@ -157,32 +157,46 @@ export default function HomeLanding({
             className="min-w-0"
           >
             <motion.p variants={reveal} className="eyebrow">
-              نظام متكامل للمدرس والسنتر والطالب في مصر
+              نظملي — للطالب والمدرس والسنتر في مصر
             </motion.p>
-
             <motion.h1 variants={reveal} className="display mt-4 text-ink">
-              أدر سنترك وصحّح أوراق مئات الطلاب في دقائق
-              <span className="mt-1.5 block text-sky-700">من غير سهر ولا دفاتر</span>
+              مذاكرتك رحلة منظمة…
+              <span className="mt-1.5 block text-sky-700">وفصلك كله تحت سيطرتك</span>
             </motion.h1>
-
             <motion.p variants={reveal} className="lead mt-4 max-w-xl">
-              نظام متكامل للمدرس والسنتر والطالب في مصر: تصحيح آلي بالذكاء الاصطناعي سؤالاً بسؤال،
-              حضور بالكود، وتحصيل الاشتراكات على شاشة واحدة — مع حساب خاص لكل طالب يراجع فيه أخطاءه
-              تلقائياً.
+              الطالب يعرف يذاكر إيه ويراجع غلطاته في وقتها، والمدرس يصحح ويتابع
+              الحضور والاشتراكات ويرسل النتائج لأولياء الأمور من رقمه — كله في مكان واحد.
             </motion.p>
 
-            <motion.div variants={reveal} className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link href="/signup" className="btn-primary group w-full px-6 py-3 text-base sm:w-auto">
-                جرّب أسبوعًا كاملًا مجانًا — من غير بطاقة بنكية
-                <ArrowLeft
-                  size={18}
-                  aria-hidden="true"
-                  className="transition-transform duration-200 ease-smooth group-hover:-translate-x-1"
-                />
-              </Link>
-              <Link href="/student/signup" className="btn-secondary w-full px-6 py-3 text-base sm:w-auto">
-                اعمل حساب طالب
-              </Link>
+            <motion.div variants={reveal} className="mt-7 grid gap-4 sm:grid-cols-2">
+              <article className="card-dense border-sky-200 bg-sky-50 p-5">
+                <p className="flex items-center gap-2 font-extrabold text-ink">
+                  <GraduationCap size={20} aria-hidden="true" className="text-sky-600" />
+                  أنا طالب
+                </p>
+                <ul className="mt-2 space-y-1.5 text-caption leading-7 text-ink-soft">
+                  <li className="flex gap-1.5"><Target size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-teal-600" />موادك كلها مفتوحة حسب صفك ونظامك وشعبتك.</li>
+                  <li className="flex gap-1.5"><BookOpenCheck size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-teal-600" />بنك أسئلة وكويزات ومراجعة أخطاء ومساعد مذاكرة.</li>
+                </ul>
+                <Link href="/student/signup" className="btn-primary mt-4 w-full justify-center px-5 py-3">
+                  ابدأ كطالب
+                  <ArrowLeft size={16} aria-hidden="true" />
+                </Link>
+              </article>
+              <article className="card-dense p-5" style={{ borderColor: "var(--violet-soft)", backgroundColor: "var(--violet-soft)" }}>
+                <p className="flex items-center gap-2 font-extrabold text-ink">
+                  <Users size={20} aria-hidden="true" style={{ color: "var(--violet)" }} />
+                  أنا مدرس أو سنتر
+                </p>
+                <ul className="mt-2 space-y-1.5 text-caption leading-7 text-ink-soft">
+                  <li className="flex gap-1.5"><BookOpenCheck size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-teal-600" />مجموعات وحضور QR وتصحيح خط يد باعتمادك.</li>
+                  <li className="flex gap-1.5"><QrCode size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-teal-600" />نتائج أولياء الأمور من رقم الواتساب بتاعك أنت.</li>
+                </ul>
+                <Link href="/signup" className="btn-teal mt-4 w-full justify-center px-5 py-3">
+                  ابدأ كمدرس
+                  <ArrowLeft size={16} aria-hidden="true" />
+                </Link>
+              </article>
             </motion.div>
 
             <motion.ul
@@ -191,7 +205,7 @@ export default function HomeLanding({
             >
               {questionCount ? (
                 <li className="text-ink-soft">
-                  بنك أسئلة تالتة ثانوي فيه أكتر من {toArabicDigits(questionCount)} سؤال
+                  بنك الأسئلة فيه أكتر من {toArabicDigits(questionCount)} سؤال
                   بإجابات وشرح، وبيزيد كل يوم
                 </li>
               ) : null}
@@ -201,6 +215,7 @@ export default function HomeLanding({
             </motion.ul>
           </motion.div>
 
+          {/* مسار التعلم بالمستكشف — نفس لغة الديمو المعتمد، بلا رسم فصل قديم */}
           <motion.figure
             initial={initial}
             animate="visible"
@@ -208,26 +223,79 @@ export default function HomeLanding({
               hidden: { opacity: 0, y: 24 },
               visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.1 } },
             }}
-            className="relative min-w-0"
+            className="relative min-w-0 overflow-hidden rounded-card p-5 text-white sm:p-6"
+            style={{
+              background:
+                "radial-gradient(26rem 16rem at 85% -4rem, rgba(37,99,235,.45), transparent 65%), radial-gradient(20rem 14rem at 8% 112%, rgba(13,148,136,.4), transparent 65%), #0B1F3A",
+            }}
+            aria-label="مسار تعلم نظملي: موادي، بنك الأسئلة، أخطائي، مساعد المذاكرة، جولة امتحان"
           >
-            <div>
-              {/* اللوحة كاملة بعرض العمود: مفيش كارت مقصوص ولا نص متقطوع في أي عرض. */}
-              {/* المكان ده كان فيه صورة شاشة لوحة اليوم. اتشالت بقرار صاحب
-                  المنصة (٢٠ ديسمبر): الزائر بيشوف العلامة، مش صورة من جوه
-                  النظام. نفس المقاس ونفس الإطار، فالعمود مش بيتقفّل. */}
-              {/* مش إطار فاضي وعلامة صغيرة في نصه: ده بيتقري كصورة مالبستش.
-                  العلامة كبيرة، وتحتها سطر بيقول المنصة بتعمل إيه، والارتفاع
-                  اتقصّ عشان المساحة تبان مقصودة مش فاضلة. */}
-              <Image
-                src="/illustrations/hero-classroom.svg"
-                unoptimized
-                alt="مدرّسة مصرية بتساعد طلاب تالتة ثانوي في سنتر تعليمي"
-                width={1200}
-                height={750}
-                priority
-                sizes="(min-width: 1024px) 560px, 100vw"
-                className="aspect-[504/340] w-full rounded-card border border-line object-cover"
-              />
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-extrabold">رحلة الطالب في نظملي</p>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold ring-1 ring-inset ring-white/20">
+                <Sparkles size={13} aria-hidden="true" />
+                خطوة بخطوة
+              </span>
+            </div>
+            <div className="relative mt-4 h-64 sm:h-72" aria-hidden="true">
+              <svg viewBox="0 0 100 90" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+                <path
+                  d="M86 80 C 72 72, 58 68, 66 56 C 74 45, 90 42, 82 31 C 74 21, 52 22, 58 12 C 62 5, 44 4, 34 8"
+                  fill="none"
+                  stroke="rgba(255,255,255,.45)"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeDasharray="0.1 4.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+              <svg viewBox="0 0 48 48" className="anim-float absolute h-16 w-16 -translate-x-1/2 -translate-y-full" style={{ left: "66%", top: "56%" }}>
+                <circle cx="24" cy="17" r="8" fill="#F2C49B" />
+                <path d="M12 15 Q24 4 36 15 L38 18 Q24 13 10 18 Z" fill="#12325E" />
+                <rect x="15" y="24" width="18" height="14" rx="5" fill="#0E7C86" />
+                <rect x="30" y="25" width="7" height="11" rx="3" fill="#7C6BD9" />
+                <circle cx="21" cy="30" r="3.4" fill="#FFF7E8" stroke="#0B1F3A" strokeWidth="1.4" />
+                <path d="M21 27.6 L22.4 30 L21 32.4 L19.6 30 Z" fill="#E4572E" />
+                <path d="M19 38 L17 45 M29 38 L31 45" stroke="#FFFFFF" strokeWidth="3.4" strokeLinecap="round" />
+              </svg>
+              {[
+                { label: "موادي", x: 86, y: 80, lit: true },
+                { label: "بنك الأسئلة", x: 66, y: 56, lit: true },
+                { label: "أخطائي", x: 82, y: 31, lit: false },
+                { label: "مساعد المذاكرة", x: 58, y: 12, lit: false },
+                { label: "جولة امتحان", x: 34, y: 8, lit: false },
+              ].map((node, index) => (
+                <span
+                  key={node.label}
+                  className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
+                  style={{ left: `${node.x}%`, top: `${node.y}%` }}
+                >
+                  <span
+                    className={
+                      node.lit
+                        ? "flex h-10 w-10 items-center justify-center rounded-full bg-teal-500 text-sm font-extrabold text-white ring-4 ring-teal-400/25"
+                        : "flex h-10 w-10 items-center justify-center rounded-full border-2 border-dashed border-white/40 bg-[#0B1F3A] text-sm font-extrabold text-white/70"
+                    }
+                  >
+                    {index + 1}
+                  </span>
+                  <span className="whitespace-nowrap rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold text-white ring-1 ring-inset ring-white/15">
+                    {node.label}
+                  </span>
+                </span>
+              ))}
+            </div>
+            <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+              {[
+                { value: questionCount ? `+${toArabicDigits(questionCount)}` : "بنك أسئلة", label: "سؤال بشرح" },
+                { value: "QR", label: "حضور المجموعات" },
+                { value: "واتسابك", label: "نتائج أولياء الأمور" },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-control bg-white/10 px-2 py-3 ring-1 ring-inset ring-white/15">
+                  <p className="truncate text-sm font-extrabold sm:text-base">{stat.value}</p>
+                  <p className="mt-0.5 text-[11px] font-semibold text-white/65">{stat.label}</p>
+                </div>
+              ))}
             </div>
           </motion.figure>
         </div>
@@ -246,42 +314,46 @@ export default function HomeLanding({
               أسئلة موجودة في البنك — مش بتألّف سؤال. وكل إجابة على ورقة الإجابة مكتوب
               جنبها مصدرها.
             </p>
-            <p className="mt-6 border-s-2 border-sky-600 ps-4">
-              <span className="stat-value block">
-                أكتر من {toArabicDigits(questionCount ?? 0)} سؤال
-              </span>
-              <span className="mt-2 block text-caption leading-7 text-ink-muted">
-                في بنك تالتة ثانوي وبيزيد كل يوم — بإجابات وشرح، وجاهزة للكويزات والطبع
-              </span>
+            {questionCount ? (
+              <p className="mt-6 border-s-2 border-sky-600 ps-4">
+                <span className="stat-value block">
+                  أكتر من {toArabicDigits(questionCount)} سؤال
+                </span>
+                <span className="mt-2 block text-caption leading-7 text-ink-muted">
+                  في بنك الأسئلة وبيزيد كل يوم — بإجابات وشرح، وجاهزة للكويزات والطبع
+                </span>
+              </p>
+            ) : null}
+          </div>
+          <div className="card-dense p-5" aria-label="مواد بنك الأسئلة">
+            <p className="font-extrabold text-ink">موادك حسب صفك وشعبتك</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {["عربي", "إنجليزي", "فيزياء", "كيمياء", "أحياء", "رياضيات", "تاريخ", "جغرافيا", "فلسفة ومنطق", "علم نفس"].map((subject) => (
+                <span key={subject} className="rounded-full border border-line bg-surface-muted px-3 py-1.5 text-caption font-bold text-ink-soft">
+                  {subject}
+                </span>
+              ))}
+            </div>
+            <p className="mt-4 border-t border-line pt-3 text-caption leading-7 text-ink-muted">
+              أولى وتانية وتالتة ثانوي، عام وبكالوريا — كل طالب يشوف مواده هو بس، من غير خلط مناهج.
             </p>
           </div>
-          <Image
-            src="/illustrations/student-study.svg"
-            unoptimized
-            alt="طالب تالتة ثانوي بيذاكر مواد علمية وأدبية ولغات من بنك الأسئلة"
-            width={1200}
-            height={570}
-            loading="lazy"
-            sizes="(min-width: 1024px) 560px, 100vw"
-            className="aspect-[2/1] w-full rounded-card border border-line object-cover"
-          />
         </div>
       </section>
 
       <section id="explainer" className="scroll-mt-24 border-b border-line/70 bg-surface">
         <div className="mx-auto max-w-page px-4 py-12 sm:px-6 sm:py-16">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="eyebrow">شوف النظام شغال</p>
+            <p className="eyebrow">شرح نظملي في ٣١ ثانية</p>
             <h2 className="title mt-3">
-              من ورقة الطالب للدرجة، في نصف دقيقة
+              مذاكرتك رحلة منظمة… وفصلك كله تحت سيطرتك
             </h2>
           </div>
           <div className="mx-auto mt-8 max-w-4xl">
             <ExplainerVideo />
           </div>
           <p className="mx-auto mt-4 max-w-3xl text-center text-caption leading-7 text-ink-soft">
-            الفيديو من النظام نفسه، بكل شاشاته. شغّل الصوت لو حابب تسمع الشرح، أو سيبها مكتومة
-            والكابشنز مكتوبة جوه الفيديو.
+            مشهدان متحركان: واحد للطالب وواحد للمدرس، بنص مصاحب وصوت عربي من متصفحك إن توفر.
           </p>
         </div>
       </section>
@@ -331,14 +403,18 @@ export default function HomeLanding({
 
           <div className="mt-8 grid gap-8 sm:grid-cols-2">
             <figure className="min-w-0">
-              <Image src="/illustrations/grading.svg" alt="تصحيح أوراق امتحانات الطلاب ومتابعة الدرجات على تابلت" width={1200} height={570} loading="lazy" sizes="(min-width: 640px) 560px, 100vw" className="aspect-[2/1] w-full rounded-card border border-line object-cover" unoptimized />
+              <div className="flex aspect-[2/1] w-full items-center justify-center rounded-card border border-line bg-sky-50" aria-hidden="true">
+                <BookOpenCheck size={56} className="text-sky-600" />
+              </div>
               <figcaption className="pt-3">
                 <h3 className="text-[0.95rem] font-bold text-ink">تصحيح سؤال بسؤال، واعتمادك هو النهائي</h3>
                 <p className="mt-1 text-caption leading-7 text-ink-soft">النظام يصحح ويعلّم على الورقة، وانت تراجع وتعتمد قبل ما الدرجة توصل للطالب وولي الأمر.</p>
               </figcaption>
             </figure>
             <figure className="min-w-0">
-              <Image src="/illustrations/attendance-qr.svg" alt="طالب بيسجل حضوره بكود QR عند استقبال السنتر" width={1200} height={570} loading="lazy" sizes="(min-width: 640px) 560px, 100vw" className="aspect-[2/1] w-full rounded-card border border-line object-cover" unoptimized />
+              <div className="flex aspect-[2/1] w-full items-center justify-center rounded-card border border-line bg-sky-50" aria-hidden="true">
+                <QrCode size={56} className="text-sky-600" />
+              </div>
               <figcaption className="pt-3">
                 <h3 className="text-[0.95rem] font-bold text-ink">حضور بالكود واشتراك الشهر في نفس اللحظة</h3>
                 <p className="mt-1 text-caption leading-7 text-ink-soft">مسحة واحدة على الباب تسجل الحضور وتظهر حالة الاشتراك قدام الاستقبال فورًا.</p>
@@ -507,6 +583,14 @@ export default function HomeLanding({
         initial={initial}
         footerLink={{ label: "عندك سؤال عن باقة الطلاب؟ كلّمنا على واتساب", href: studentWa }}
       />
+
+      <section className="border-t border-line/70">
+        <div className="mx-auto max-w-page px-4 py-12 sm:px-6 sm:py-16">
+          <div className="mx-auto max-w-3xl">
+            <InstallApp />
+          </div>
+        </div>
+      </section>
 
       <LandingFaq />
 

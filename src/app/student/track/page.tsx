@@ -1,195 +1,126 @@
-"use client";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Lock } from "lucide-react";
+import { requireStudent } from "@/lib/student-auth";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { signupOptions } from "@/lib/signup-options";
+import { WHATSAPP_NUMBER } from "@/lib/wa-link";
+import StudentSections from "@/components/student/StudentSections";
 
-import { useEffect, useMemo, useState } from "react";
-import StudentBack from "@/components/student/StudentBack";
-import { useRouter } from "next/navigation";
+export const dynamic = "force-dynamic";
+
+const TERM_LABELS: Record<string, string> = {
+  term1: "الفصل الدراسي الأول",
+  term2: "الفصل الدراسي الثاني",
+  full_year: "العام كاملًا",
+};
 
 /**
- * صفك وشعبتك — أول مرة، واستكمال ملف ناقص، وتغيير لاحق.
+ * صفك وشعبتك — عرض فقط بعد التأهيل.
  *
- * الاختيار بيحكم المواد اللي بتظهر في كل الأسطح (التخصيص الموحد).
- * الصفحة بتعرض شعب صف الطالب بس، ولو ملفه ناقص صف بتخليه يختاره
- * الأول. التغيير بعد الاختيار مسموح بتأكيد، وسجل الاختبارات
- * والتقدم ما بيتمسش.
+ * البيانات اتأكدت بإقرار الطالب في التأهيل، فمفيش أي تعديل من هنا:
+ * لا أزرار اختيار ولا مسار حفظ. الفرض خادمي في `/api/student/track`
+ * و`/api/student/profile` وتريجر هجرة 058؛ الصفحة دي بتعرض المسجل
+ * ورسالة التواصل مع الدعم بس. ملف ناقص بيروح يكمل تأهيله الأول.
  */
-interface Track {
-  id: string;
-  name: string;
-  grade_id: string;
-}
-interface Grade {
-  id: string;
-  name: string;
-  has_tracks: boolean;
-}
+export default async function TrackPage() {
+  const student = await requireStudent();
+  const admin = createAdminClient();
+  const [{ data: profile }, options] = await Promise.all([
+    admin
+      .from("student_profiles")
+      .select("system_id, stage_id, grade_id, track_id")
+      .eq("user_id", student.userId)
+      .maybeSingle<{
+        system_id: string | null;
+        stage_id: string | null;
+        grade_id: string | null;
+        track_id: string | null;
+      }>(),
+    signupOptions().catch(() => null),
+  ]);
 
-export default function TrackPage() {
-  const router = useRouter();
-  const [tracks, setTracks] = useState<Track[]>([]);
-  const [grades, setGrades] = useState<Grade[]>([]);
-  const [gradeId, setGradeId] = useState<string | null>(null);
-  const [currentTrackId, setCurrentTrackId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const response = await fetch("/api/student/options");
-        const data = (await response.json()) as {
-          tracks?: Track[];
-          grades?: Grade[];
-          track_id?: string | null;
-          grade_id?: string | null;
-        };
-        if (!alive) return;
-        setTracks(data.tracks ?? []);
-        setGrades(data.grades ?? []);
-        setGradeId(data.grade_id ?? null);
-        setCurrentTrackId(data.track_id ?? null);
-      } catch {
-        if (alive) setError("مقدرناش نحمّل الصفوف والشعب. حدّث الصفحة.");
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const grade = grades.find((item) => item.id === gradeId) ?? null;
-  const gradeTracks = useMemo(
-    () => tracks.filter((track) => track.grade_id === gradeId),
-    [tracks, gradeId]
+  const grade = profile?.grade_id
+    ? options?.grades.find((row) => row.id === profile.grade_id) ?? null
+    : null;
+  const gradeHasTracks = Boolean(
+    grade &&
+      (grade.has_tracks || options?.tracks.some((row) => row.grade_id === grade.id))
   );
-  const gradeHasTracks = Boolean(grade?.has_tracks || gradeTracks.length > 0);
+  const complete = Boolean(grade && (!gradeHasTracks || profile?.track_id));
+  if (!complete) redirect("/student/onboarding");
 
-  async function save(body: { track_id?: string; grade_id?: string }) {
-    setSaving(true);
-    setError(null);
-    try {
-      const response = await fetch("/api/student/track", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!response.ok) {
-        const data = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(data.error ?? "مقدرناش نحفظ اختيارك. جرّب تاني.");
-        setSaving(false);
-        return;
-      }
-      router.push("/student");
-      router.refresh();
-    } catch {
-      setError("مفيش اتصال. جرّب تاني.");
-      setSaving(false);
-    }
+  const stage = options?.stages.find((row) => row.id === grade!.stage_id) ?? null;
+  const system =
+    options?.systems.find(
+      (row) => row.id === (profile?.system_id ?? stage?.system_id)
+    ) ?? null;
+  const track = profile?.track_id
+    ? options?.tracks.find((row) => row.id === profile.track_id) ?? null
+    : null;
+
+  let term = "full_year";
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const raw = (user?.user_metadata as Record<string, unknown> | undefined)
+      ?.current_term;
+    if (raw === "term1" || raw === "term2" || raw === "full_year") term = raw;
+  } catch {
+    // الترم بيظهر بالعام كاملًا لو قراءة الحساب اتعطلت.
   }
 
-  function chooseTrack(track: Track) {
-    if (track.id === currentTrackId) {
-      router.push("/student");
-      return;
-    }
-    if (
-      currentTrackId &&
-      !window.confirm(
-        "تغيير الشعبة هيغيّر المواد اللي بتظهر لك في كل المنصة. سجل اختباراتك وتقدمك هيفضل زي ما هو. متأكد؟"
-      )
-    ) {
-      return;
-    }
-    void save({ track_id: track.id });
-  }
-
-  function chooseGrade(next: Grade) {
-    const nextHasTracks =
-      next.has_tracks || tracks.some((track) => track.grade_id === next.id);
-    if (next.id === gradeId && !nextHasTracks) {
-      router.push("/student");
-      return;
-    }
-    if (
-      gradeId &&
-      next.id !== gradeId &&
-      !window.confirm(
-        "تغيير الصف هيغيّر المواد اللي بتظهر لك في كل المنصة. سجل اختباراتك وتقدمك هيفضل زي ما هو. متأكد؟"
-      )
-    ) {
-      return;
-    }
-    setGradeId(next.id);
-    if (!nextHasTracks) void save({ grade_id: next.id });
-  }
+  const rows: [string, string][] = [
+    ["النظام التعليمي", system?.name ?? "—"],
+    ["المرحلة", stage?.name ?? "—"],
+    ["الصف", grade!.name],
+    ...(gradeHasTracks ? [["الشعبة", track?.name ?? "—"] as [string, string]] : []),
+    ["الترم", TERM_LABELS[term] ?? TERM_LABELS.full_year!],
+  ];
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-10">
-      <StudentBack />
-      <h1 className="text-2xl font-extrabold text-ink">صفك وشعبتك</h1>
-      <p className="mt-2 text-sm leading-7 text-ink-soft">
-        اختار صفك وشعبتك، وبعدها هتشوف مواد مسارك بس في كل المنصة.
-        تقدر تغيّر اختيارك بعدين من هنا، وسجل اختباراتك هيفضل زي ما هو.
-      </p>
-      {error && <p role="alert" className="alert-error mt-4">{error}</p>}
-      {loading ? (
-        <div className="mt-6 space-y-3" aria-busy="true" aria-live="polite">
-          <div className="skeleton h-16 w-full" />
-          <div className="skeleton h-16 w-full" />
-          <span className="sr-only">بيحمّل…</span>
-        </div>
-      ) : (
-        <>
-          <h2 className="mt-6 text-base font-bold text-ink">الصف</h2>
-          <div className="mt-3 space-y-3">
-            {grades.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                disabled={saving}
-                aria-pressed={item.id === gradeId}
-                onClick={() => chooseGrade(item)}
-                className="option min-h-14 px-5 text-base font-bold text-ink disabled:opacity-60"
-              >
-                {item.name}
-                {item.id === gradeId ? " — صفك الحالي" : ""}
-              </button>
-            ))}
-            {grades.length === 0 && (
-              <p className="alert-info">مفيش صفوف متاحة دلوقتي. جرّب تاني بعد شوية.</p>
-            )}
-          </div>
+    <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-6 sm:px-6">
+      <StudentSections variant="bar" />
+      <header className="mt-5">
+        <h1 className="text-2xl font-extrabold text-ink">صفك وشعبتك</h1>
+        <p className="mt-1 text-sm leading-7 text-ink-soft">
+          دي البيانات اللي أكّدتها في التأهيل، وموادك في نظملي مبنية عليها.
+        </p>
+      </header>
 
-          {grade && gradeHasTracks && (
-            <>
-              <h2 className="mt-8 text-base font-bold text-ink">
-                شعبة {grade.name}
-              </h2>
-              <div className="mt-3 space-y-3">
-                {gradeTracks.map((track) => (
-                  <button
-                    key={track.id}
-                    type="button"
-                    disabled={saving}
-                    aria-pressed={track.id === currentTrackId}
-                    onClick={() => chooseTrack(track)}
-                    className="option min-h-16 px-5 text-base font-bold text-ink disabled:opacity-60"
-                  >
-                    {track.name}
-                    {track.id === currentTrackId ? " — شعبتك الحالية" : ""}
-                  </button>
-                ))}
-                {gradeTracks.length === 0 && (
-                  <p className="alert-info">مفيش شعب متاحة لصفك دلوقتي.</p>
-                )}
-              </div>
-            </>
-          )}
-        </>
-      )}
+      <dl className="card mt-5 divide-y divide-line overflow-hidden">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+            <dt className="text-sm font-semibold text-ink-muted">{label}</dt>
+            <dd className="text-sm font-extrabold text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="alert-info mt-4 items-start">
+        <Lock size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
+        <p className="text-sm leading-7">
+          بيانات الصف والنظام والشعبة والترم مش بتتغيّر من حسابك بعد التأكيد، عشان
+          موادك واختباراتك تفضل مظبوطة. لو فيها غلطة، تواصل مع دعم نظملي وهنراجعها
+          معاك.
+        </p>
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-2">
+        <a
+          href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`السلام عليكم، أنا ${student.fullName} طالب في نظملي، وعندي غلطة في بيانات صفي المسجلة وعايز أراجعها مع الدعم.`)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="btn-primary min-h-11 px-5"
+        >
+          تواصل مع الدعم على واتساب
+        </a>
+        <Link href="/student/profile" className="btn-secondary min-h-11 px-5">
+          ملفي الدراسي
+        </Link>
+      </div>
     </main>
   );
 }

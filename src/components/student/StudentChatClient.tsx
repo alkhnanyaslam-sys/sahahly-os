@@ -20,7 +20,14 @@ interface Message {
   source?: { subject: string; topic: string | null } | null;
 }
 
-export default function StudentChatClient({ subjects }: { subjects: string[] }) {
+export default function StudentChatClient({
+  subjects,
+  contextLabel,
+}: {
+  subjects: string[];
+  /** صف الطالب وشعبته: المساعد بيجاوب من مواد المسار ده بس. */
+  contextLabel?: string | null;
+}) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [subject, setSubject] = useState("");
@@ -99,7 +106,8 @@ export default function StudentChatClient({ subjects }: { subjects: string[] }) 
           ))}
         </select>
         <span className="text-caption leading-5 text-ink-muted">
-          الإجابات من بنك الأسئلة المتحقق، مش من ذاكرة نموذج.
+          {contextLabel ? `بيجاوبك على قد ${contextLabel}، ` : ""}
+          والإجابات من بنك الأسئلة المتحقق، مش من ذاكرة نموذج.
         </span>
       </div>
 

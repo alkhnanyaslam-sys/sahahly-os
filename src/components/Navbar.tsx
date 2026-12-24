@@ -2,20 +2,27 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, PlayCircle, X } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
 import BrandLockup from "@/components/BrandLockup";
+import AccessibilitySettings from "@/components/AccessibilitySettings";
+import { OPEN_INTRO_EVENT } from "@/components/SplashIntro";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
 
   const links = siteConfig.navLinks.filter((l) => l.href !== "/login");
+  // سطح المكتب: ٤ روابط أساسية بس عشان الشريط ميبقاش مزدحم؛
+  // باقي الروابط (مسابقة/أسئلة/تسليم) في قائمة الموبايل والفوتر.
+  const desktopLinks = links.filter((l) =>
+    ["/#bank", "/#features", "/#students", "/#pricing"].includes(l.href)
+  );
 
   return (
-    <header className="no-print sticky top-0 z-40 w-full border-b border-line bg-surface">
+    <header className="no-print sticky top-0 z-40 w-full border-b border-line bg-surface/90 backdrop-blur">
       <nav
         className="mx-auto grid h-16 max-w-page grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:px-6"
         aria-label="التنقل الرئيسي"
@@ -34,7 +41,7 @@ export default function Navbar() {
         {/* روابط سطح المكتب من lg بس: عند 768 مجموع العلامة والروابط وأزرار
             الدخول أوسع من الشاشة، فكانت بتتقص بدل ما تتحول لقائمة. */}
         <ul className="hidden items-center justify-center gap-1 lg:flex">
-          {links.map((link) => (
+          {desktopLinks.map((link) => (
             <li key={link.href}>
               <Link
                 href={link.href}
@@ -47,6 +54,15 @@ export default function Navbar() {
         </ul>
 
         <div className="hidden items-center gap-2 lg:flex">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(OPEN_INTRO_EVENT))}
+            className="btn-ghost px-3"
+          >
+            <PlayCircle size={17} aria-hidden="true" />
+            شرح نظملي
+          </button>
+          <AccessibilitySettings className="w-11 justify-center px-0" />
           <ThemeToggle className="w-11 justify-center px-0" hideLabel />
           <Link href="/login" className="btn-ghost">
             تسجيل الدخول
@@ -57,6 +73,7 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-1.5 lg:hidden">
+          <AccessibilitySettings className="w-11 justify-center px-0" />
           <ThemeToggle className="w-11 justify-center px-0" hideLabel />
           <button
             type="button"
@@ -90,6 +107,19 @@ export default function Navbar() {
               </Link>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                window.dispatchEvent(new Event(OPEN_INTRO_EVENT));
+              }}
+              className="nav-link w-full"
+            >
+              <PlayCircle size={17} aria-hidden="true" />
+              شرح نظملي
+            </button>
+          </li>
           <li className="mt-2 flex flex-col gap-2 border-t border-line pt-3">
             <Link href="/login" onClick={() => setOpen(false)} className="btn-secondary">
               تسجيل الدخول

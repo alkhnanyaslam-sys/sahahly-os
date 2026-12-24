@@ -7,15 +7,17 @@ import { siteConfig } from "@/config/site";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${siteConfig.name} | نظام المدرس والسنتر والطالب`,
-    short_name: "NAZEMLY OS",
+    name: "نظملي | NAZEMLY OS — نظام المدرس والسنتر والطالب",
+    short_name: "نظملي",
     description: siteConfig.description,
     start_url: "/",
     display: "standalone",
-    background_color: "#F5F8FC",
-    theme_color: "#0284C7",
+    background_color: "#FFFDF8",
+    theme_color: "#2563EB",
     lang: "ar",
     dir: "rtl",
+    scope: "/",
+    categories: ["education"],
     icons: [
       { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

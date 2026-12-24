@@ -54,7 +54,7 @@ export default async function HomePage({searchParams}:{searchParams:Promise<Reco
     ]);
   const [state, questionCount, settings] = await Promise.all([
     withTimeout(packagesState(), {}),
-    withTimeout(publishedQuestionCount(), 120318),
+    withTimeout(publishedQuestionCount(), 0),
     getPlatformSettings(),
   ]);
   const disabled = [

@@ -10,6 +10,7 @@ import { formatDateTimeAr, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
 import { subjectLabel } from "@/lib/utils";
 import StudentBell from "@/components/student/StudentBell";
+import LearningPath from "@/components/student/LearningPath";
 
 export const dynamic = "force-dynamic";
 
@@ -143,10 +144,25 @@ export default async function StudentHomePage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Link href="/student/profile" className="btn-secondary min-h-11 px-3 text-sm">
+            ملفي الدراسي
+          </Link>
           <StudentBell userId={student.userId} />
           <StudentSignOut />
         </div>
       </header>
+
+      {!student.gradeId ? (
+        <div className="alert-warning mt-4 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="font-bold">
+            لسه ما كمّلتش بيانات صفك، فموادك مش هتظهر كلها. كمّل التأهيل مرة واحدة وكل
+            مواد صفك هتفتح تلقائيًا.
+          </p>
+          <Link href="/student/onboarding" className="btn-primary shrink-0 px-5">
+            كمّل بياناتي
+          </Link>
+        </div>
+      ) : null}
 
       <div
         className={`${trial.expired ? "alert-warning" : "alert-info"} mt-4 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between`}
@@ -164,6 +180,8 @@ export default async function StudentHomePage() {
           <ArrowLeft size={15} aria-hidden="true" />
         </Link>
       </div>
+
+      <LearningPath finishedQuizzes={finished.length} />
 
       <StudentSections className="mt-5" />
 

@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import PageHeader from "@/components/dashboard/PageHeader";
+import TeacherWhatsAppSettings from "@/components/dashboard/TeacherWhatsAppSettings";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,17 @@ export default async function SettingsPage() {
           </div>
         </dl>
       </section>
+
+      {auth.role === "owner" ? (
+        <TeacherWhatsAppSettings teacherName={teacher?.name ?? auth.name} />
+      ) : (
+        <section className="card px-5 py-5">
+          <h2 className="text-lg font-bold text-ink">واتساب المدرس — رقمي الخاص</h2>
+          <p className="mt-2 text-sm leading-7 text-ink-soft">
+            رقم واتساب المدرس بيتربط ويتغيّر من حساب المدرس نفسه بس.
+          </p>
+        </section>
+      )}
 
       <section className="card px-5 py-5">
         <h2 className="text-lg font-bold text-ink">تحصيل الاشتراك</h2>
