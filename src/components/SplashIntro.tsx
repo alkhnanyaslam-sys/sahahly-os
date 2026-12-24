@@ -15,6 +15,7 @@ import { DemoExplorer, DemoLogoLock } from "@/components/entry/DemoArt";
  * سواء فيه جلسة مسجلة أو لا، ومن أول رسم للصفحة مش بعد الترطيب.
  * تقليل الحركة: 60ms (في المرجع .splash مخفية مع reduced-motion).
  */
+// 4 ثوانٍ كاملة ثم تختفي، وشريط التقدم بنفس المدة في globals.css
 const SPLASH_MS = 4000;
 const REDUCED_MS = 60;
 
