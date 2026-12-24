@@ -5,7 +5,7 @@ import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import { anyTable, cleanParam, likePattern, resolvePeriod, statusTone } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
-import { EmptyState, Field, FilterForm, PageHead, Pagination, Tone } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, PageHead, Pagination, Tone, SectionTabs } from "@/components/owner/ui";
 import { ExportButton } from "@/components/owner/ops-client";
 
 export const metadata: Metadata = { title: "سجل النشاط" };
@@ -58,6 +58,7 @@ export default async function OwnerAuditPage({ searchParams }: { searchParams: P
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <SectionTabs active="/owner/audit" items={[{ href: "/owner/audit", label: "سجل النشاط" }, { href: "/owner/security", label: "الأمان" }]} />
       <PageHead
         title="سجل النشاط"
         description="كل إجراء إداري متسجل في admin_audit_log: مين عمل إيه وإمتى ونتيجته. سجل دخول المالك نفسه موجود في صفحة الأمان."

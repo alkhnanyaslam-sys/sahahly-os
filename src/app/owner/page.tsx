@@ -22,7 +22,7 @@ import {
 import { adminHasScope, requireAdminScope, type AdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { deltaPercent, ownerTimeout } from "@/lib/owner-center";
-import { EmptyState, PageHead, SectionCard, Stat, Tone } from "@/components/owner/ui";
+import {EmptyState, PageHead, SectionCard, Stat, Tone, SectionTabs } from "@/components/owner/ui";
 import { formatDateAr, formatDateTimeAr, formatNumber } from "@/lib/utils";
 import {
   autoGrain,
@@ -206,6 +206,7 @@ export default async function OwnerDashboardPage({
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <SectionTabs active="/owner" items={[{ href: "/owner", label: "نظرة عامة" }, { href: "/owner/analytics", label: "التحليلات" }]} />
       {params.denied ? (
         <div className="alert alert-warning" role="alert">
           الصفحة اللي طلبتها مش ضمن صلاحيات دورك الإداري، فحوّلناك للنظرة العامة.
