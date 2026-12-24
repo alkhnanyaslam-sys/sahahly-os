@@ -162,9 +162,9 @@ function LoginForm() {
     <div>
       <h1>تسجيل الدخول إلى نظملي</h1>
       <p className="sub">
-        ادخل بجوجل أو بالبريد اللي سجلت بيه — وفي الحالتين هيوصلك كود تحقق.
+        ادخل بجوجل واختار حسابك على طول، أو بالبريد وكلمة السر اللي سجلت بيهم.
       </p>
-      <GoogleAuthButton audience="teacher" label="الدخول بجوجل" note={false} />
+      <GoogleAuthButton audience="teacher" label="الدخول بجوجل" />
       <div className="x-or">أو بالبريد وكلمة السر</div>
       <form onSubmit={handleSubmit} noValidate>
         <div className="field">
