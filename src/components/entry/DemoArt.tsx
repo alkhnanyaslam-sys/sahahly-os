@@ -204,7 +204,7 @@ const ICON_PATHS: Record<string, React.ReactNode> = {
 export function DemoIcon({ name }: { name: string }) {
   return (
     <svg
-      className="nz-ic"
+      className="nz-ic inline-block"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
