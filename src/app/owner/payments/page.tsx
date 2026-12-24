@@ -5,7 +5,7 @@ import { requireAdminScope } from "@/lib/auth";
 import { formatMoney, getPlatformSettings } from "@/lib/platform-settings";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import { namesFor, PAYMENT_LABELS, paymentQuery, table, type PaymentRow } from "@/lib/owner-people";
-import { EmptyState, Field, FilterForm, PageHead, Pagination, Stat, Tone } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, PageHead, Pagination, Stat, Tone, SectionTabs } from "@/components/owner/ui";
 import { formatDateAr, formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "المدفوعات" };
@@ -46,6 +46,7 @@ export default async function OwnerPaymentsPage({
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <SectionTabs active="/owner/payments" items={[{ href: "/owner/billing", label: "تفعيل واتساب" }, { href: "/owner/payments", label: "المدفوعات" }, { href: "/owner/accounts", label: "الحسابات والتفعيل" }]} />
       <PageHead
         title="المدفوعات"
         description="مدفوعات طلاب السناتر المسجلة فعليًا في جدول payments (تحصيل المدرسين من طلابهم)، مش إيرادات المنصة."

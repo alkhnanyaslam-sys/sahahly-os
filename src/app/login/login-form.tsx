@@ -10,6 +10,7 @@ import { siteConfig } from "@/config/site";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
+import GoogleAuthButton from "@/components/GoogleAuthButton";
 
 function LoginForm() {
   const router = useRouter();
@@ -155,7 +156,10 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
+    <div className="mt-6">
+      <GoogleAuthButton audience="teacher" />
+      <div className="divider-or" aria-hidden="true">أو بالبريد</div>
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <div>
         <label htmlFor="email" className="label">
           الإيميل
@@ -232,6 +236,7 @@ function LoginForm() {
         جلستك محفوظة على جهازك بأمان، فمش هتعيد إدخال بياناتك كل مرة إلا لو سجّلت خروج.
       </p>
     </form>
+    </div>
   );
 }
 

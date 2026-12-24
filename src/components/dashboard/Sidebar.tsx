@@ -1,74 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  BarChart3,
   Bell,
-  BookOpen,
-  ClipboardCheck,
-  ClipboardList,
-  CreditCard,
-  FileCheck2,
-  FileText,
-  LayoutDashboard,
-  LibraryBig,
-  LogOut,
   Menu,
-  NotebookPen,
-  QrCode,
   Settings,
-  TrendingUp,
-  UserPlus,
-  Users,
-  Wallet,
   X,
-  type LucideIcon,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { cn, toArabicDigits } from "@/lib/utils";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
+import TeacherSearch from "@/components/dashboard/TeacherSearch";
 
-export interface SidebarItem {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  /** يطابق المسار بالضبط فقط (للصفحة الرئيسية للوحة التحكم). */
-  exact?: boolean;
-  /** اسم الصلاحية المطلوبة؛ تُمرَّر قائمة الصلاحيات المسموحة من الخادم. */
-  permission: string;
-  /** مجموعة القائمة في الشريط الجانبي. */
-  section: string;
-}
-
-/**
- * ترتيب الديمو: العمل اليومي، ثم الطلاب، ثم الأدوات، ثم الحساب.
- * كل قسم أيقونته الخطية الخاصة — مفيش أيقونة مكررة لصفحتين.
- */
-export const SIDEBAR_ITEMS: SidebarItem[] = [
-  { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard, exact: true, permission: "dashboard.view", section: "العمل اليومي" },
-  { href: "/dashboard/attendance", label: "الحضور والغياب", icon: QrCode, permission: "attendance.scan", section: "العمل اليومي" },
-  { href: "/dashboard/grading", label: "مراجعة التصحيح", icon: ClipboardCheck, permission: "grading.review", section: "العمل اليومي" },
-  { href: "/dashboard/notifications", label: "الإشعارات", icon: Bell, permission: "students.manage", section: "العمل اليومي" },
-  { href: "/dashboard/students", label: "الطلاب والمجموعات", icon: Users, permission: "students.manage", section: "الطلاب" },
-  { href: "/dashboard/join-requests", label: "طلبات التقديم", icon: UserPlus, permission: "students.manage", section: "الطلاب" },
-  { href: "/dashboard/payments", label: "المدفوعات", icon: Wallet, permission: "payments.manage", section: "الطلاب" },
-  { href: "/dashboard/reports", label: "تقارير أولياء الأمور", icon: FileCheck2, permission: "analytics.view", section: "الطلاب" },
-  { href: "/dashboard/assessments", label: "الواجبات والامتحانات", icon: ClipboardList, permission: "assessments.manage", section: "الأدوات" },
-  { href: "/dashboard/analytics", label: "تحليل نقاط الضعف", icon: BarChart3, permission: "analytics.view", section: "الأدوات" },
-  { href: "/dashboard/bank-entry", label: "بنك الأسئلة", icon: LibraryBig, permission: "exam_generator.use", section: "الأدوات" },
-  { href: "/dashboard/bank-paper", label: "اعمل ورقة أسئلة", icon: FileText, permission: "exam_generator.use", section: "الأدوات" },
-  { href: "/dashboard/exam-generator", label: "مولّد الامتحانات", icon: BookOpen, permission: "exam_generator.use", section: "الأدوات" },
-  { href: "/dashboard/summaries", label: "مولّد الملخصات", icon: NotebookPen, permission: "summaries.use", section: "الأدوات" },
-  { href: "/dashboard/billing", label: "اشتراكي والتفعيل", icon: CreditCard, permission: "billing.manage", section: "الحساب" },
-  { href: "/dashboard/growth", label: "نمو طلابي والعمولات", icon: TrendingUp, permission: "billing.manage", section: "الحساب" },
-  { href: "/dashboard/settings", label: "الإعدادات وواتسابي", icon: Settings, permission: "payments.manage", section: "الحساب" },
-];
+export { SIDEBAR_ITEMS, type SidebarItem } from "@/components/dashboard/teacherSections";
+import { SIDEBAR_ITEMS, type SidebarItem } from "@/components/dashboard/teacherSections";
 
 /** صفحات التنقّل السفلي على الموبايل (الأكثر استخدامًا كل يوم). */
-const MOBILE_HREFS = ["/dashboard", "/dashboard/attendance", "/dashboard/grading", "/dashboard/students"];
+const MOBILE_HREFS = ["/dashboard", "/dashboard/students", "/dashboard/attendance", "/dashboard/assessments"];
+const MOBILE_LABELS: Record<string, string> = {
+  "/dashboard": "الرئيسية",
+  "/dashboard/students": "الطلاب",
+  "/dashboard/attendance": "الحضور",
+  "/dashboard/assessments": "التقييمات",
+};
 
 interface SidebarProps {
   userName: string;
@@ -81,15 +37,14 @@ interface SidebarProps {
 
 export default function Sidebar({ userName, roleLabel, permissions, badges = {} }: SidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
 
   const items = SIDEBAR_ITEMS.filter((item) => permissions.includes(item.permission));
-  const sections = Array.from(new Set(items.map((item) => item.section)));
   const mobileItems = MOBILE_HREFS.map((href) => items.find((item) => item.href === href)).filter(
     (item): item is SidebarItem => Boolean(item)
   );
+  const notificationsBadge =
+    (badges["/dashboard/grading"] ?? 0) + (badges["/dashboard/join-requests"] ?? 0);
 
   useEffect(() => {
     setOpen(false);
@@ -109,17 +64,6 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
     return pathname === item.href || pathname.startsWith(`${item.href}/`);
   }
 
-  async function handleSignOut() {
-    setSigningOut(true);
-    try {
-      const supabase = createClient();
-      await supabase.auth.signOut({ scope: "local" });
-    } finally {
-      router.replace("/login");
-      router.refresh();
-    }
-  }
-
   const initials = userName.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("") || "م";
 
   const nav = (
@@ -130,8 +74,8 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
         className="flex items-center gap-3 px-5 pb-4 pt-5"
         aria-label="نظملي — الرئيسية"
       >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-[var(--primary)] text-white shadow-[0_3px_0_#1e40af]">
-          <BrandMark className="h-[22px] w-[22px]" />
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-white/[0.08] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)]">
+          <BrandMark className="h-[24px] w-[24px]" />
         </span>
         <span className="flex flex-col items-start justify-center leading-none">
           <span className="text-lg font-extrabold tracking-tight text-white">نظملي</span>
@@ -142,45 +86,43 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
       </Link>
 
       <nav aria-label="قائمة لوحة تحكم المدرس" className="flex-1 overflow-y-auto px-3 pb-4">
-        {sections.map((section) => (
-          <div key={section} className="mb-5 last:mb-0">
-            <p className="px-3 pb-2 text-[11px] font-extrabold tracking-wide text-white/40">{section}</p>
-            <ul className="space-y-1">
-              {items
-                .filter((item) => item.section === section)
-                .map((item) => {
-                  const Icon = item.icon;
-                  const active = isActive(item);
-                  const badge = badges[item.href] ?? 0;
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        onClick={() => setOpen(false)}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "flex min-h-11 w-full items-center gap-3 rounded-control px-3 py-2 text-sm font-semibold text-white/70 transition-colors hover:bg-white/[0.07] hover:text-white",
-                          active && "bg-[var(--primary)] font-extrabold text-white shadow-[0_3px_0_#1e40af] hover:bg-[var(--primary)]"
-                        )}
-                      >
-                        <Icon size={18} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
-                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                        {badge > 0 ? (
-                          <span className="inline-flex min-w-6 items-center justify-center rounded-pill bg-[var(--warning)] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-white">
-                            {toArabicDigits(badge)}
-                          </span>
-                        ) : null}
-                      </Link>
-                    </li>
-                  );
-                })}
-            </ul>
-          </div>
-        ))}
+        <ul className="space-y-1">
+          {items.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item);
+            const badge = badges[item.href] ?? 0;
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-11 w-full items-center gap-3 rounded-control px-3 py-2 text-sm font-semibold text-white/70 transition-colors hover:bg-white/[0.07] hover:text-white",
+                    active && "bg-[var(--primary)] font-extrabold text-white shadow-[0_4px_0_#1e40af] hover:bg-[var(--primary)]"
+                  )}
+                >
+                  <Icon size={18} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {badge > 0 ? (
+                    <span className="inline-flex min-w-6 items-center justify-center rounded-pill bg-[var(--amber)] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#0c1a36]">
+                      {toArabicDigits(badge)}
+                    </span>
+                  ) : null}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
 
       <div className="border-t border-white/10 p-3">
-        <div className="flex items-center gap-3 rounded-control bg-white/[0.06] px-3 py-2.5">
+        <Link
+          href="/dashboard/settings"
+          onClick={() => setOpen(false)}
+          className="flex items-center gap-3 rounded-control bg-white/[0.06] px-3 py-2.5 transition-colors hover:bg-white/[0.1]"
+          aria-label={`حساب ${userName} — الإعدادات`}
+        >
           <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-xs font-extrabold text-white">
             {initials}
           </span>
@@ -188,44 +130,51 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
             <span className="block truncate text-sm font-extrabold text-white">{userName}</span>
             <span className="block truncate text-xs text-white/50">{roleLabel}</span>
           </span>
-        </div>
-        <div className="mt-2 flex items-center gap-1">
-          <ThemeToggle className="min-h-11 flex-1 justify-center border-transparent bg-transparent text-white/80 hover:bg-white/[0.07] hover:text-white" />
-          <button
-            type="button"
-            onClick={handleSignOut}
-            disabled={signingOut}
-            className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control px-3 py-2 text-sm font-semibold text-white/75 transition-colors hover:bg-white/[0.07] hover:text-white disabled:opacity-60"
-          >
-            <LogOut size={17} aria-hidden="true" />
-            {signingOut ? "بيخرج..." : "تسجيل الخروج"}
-          </button>
-        </div>
+          <Settings size={17} aria-hidden="true" className="shrink-0 text-white/60" />
+        </Link>
+        <p className="px-2 pt-2.5 text-[11px] leading-5 text-white/40">
+          تسجيل الخروج وتبديل الحساب من الإعدادات.
+        </p>
       </div>
     </div>
   );
 
   return (
     <>
-      {/* شريط علوي كحلي على الموبايل */}
-      <div className="no-print sticky top-0 z-40 flex h-14 items-center justify-between bg-[var(--navy)] px-4 text-white lg:hidden">
-        <Link href="/dashboard" className="flex items-center gap-2.5 text-white" aria-label="نظملي — الرئيسية">
-          <span className="flex size-8 items-center justify-center rounded-[0.625rem] bg-[var(--primary)] text-white">
-            <BrandMark className="h-[18px] w-[18px]" />
-          </span>
-          <span className="text-base font-extrabold tracking-tight">نظملي</span>
-        </Link>
-        <div className="flex items-center gap-1">
-          <ThemeToggle className="border-transparent bg-transparent px-2 text-white/85 hover:bg-white/10 hover:text-white" />
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-label="فتح القائمة"
-            aria-expanded={open}
-            className="flex size-11 items-center justify-center rounded-control text-white hover:bg-white/10"
-          >
-            <Menu size={20} aria-hidden="true" />
-          </button>
+      {/* شريط علوي كحلي على الموبايل: بحث وإشعارات وليلي وقائمة */}
+      <div className="no-print sticky top-0 z-40 bg-[var(--navy)] text-white lg:hidden">
+        <div className="flex h-14 items-center justify-between gap-1 px-3">
+          <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 text-white" aria-label="نظملي — الرئيسية">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-[0.625rem] bg-white/[0.08]">
+              <BrandMark className="h-[20px] w-[20px]" />
+            </span>
+            <span className="truncate text-base font-extrabold tracking-tight">نظملي</span>
+          </Link>
+          <div className="flex shrink-0 items-center gap-0.5">
+            <TeacherSearch permissions={permissions} compact />
+            <Link
+              href="/dashboard/notifications"
+              aria-label={notificationsBadge > 0 ? `الإشعارات — ${toArabicDigits(notificationsBadge)} بانتظارك` : "الإشعارات"}
+              className="relative flex size-11 items-center justify-center rounded-control text-white/85 hover:bg-white/10 hover:text-white"
+            >
+              <Bell size={19} aria-hidden="true" />
+              {notificationsBadge > 0 ? (
+                <span className="absolute -left-0.5 -top-0.5 inline-flex min-w-5 items-center justify-center rounded-pill bg-[var(--amber)] px-1 py-0.5 text-[10px] font-extrabold tabular-nums text-[#0c1a36]">
+                  {toArabicDigits(notificationsBadge)}
+                </span>
+              ) : null}
+            </Link>
+            <ThemeToggle hideLabel className="border-transparent bg-transparent px-2 text-white/85 hover:bg-white/10 hover:text-white" />
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-label="فتح القائمة"
+              aria-expanded={open}
+              className="flex size-11 items-center justify-center rounded-control text-white hover:bg-white/10"
+            >
+              <Menu size={20} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -279,12 +228,12 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
                   <span className="relative">
                     <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
                     {badge > 0 ? (
-                      <span className="absolute -left-2.5 -top-1.5 inline-flex min-w-4 items-center justify-center rounded-pill bg-[var(--warning)] px-1 text-[10px] font-extrabold tabular-nums text-white">
+                      <span className="absolute -left-2.5 -top-1.5 inline-flex min-w-4 items-center justify-center rounded-pill bg-[var(--amber)] px-1 text-[10px] font-extrabold tabular-nums text-[#0c1a36]">
                         {toArabicDigits(badge)}
                       </span>
                     ) : null}
                   </span>
-                  {item.href === "/dashboard" ? "الرئيسية" : item.href === "/dashboard/attendance" ? "الحضور" : item.href === "/dashboard/grading" ? "التصحيح" : "الطلاب"}
+                  {MOBILE_LABELS[item.href] ?? item.label}
                 </Link>
               </li>
             );

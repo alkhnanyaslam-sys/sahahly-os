@@ -1,4 +1,5 @@
-import { ClipboardList } from "lucide-react";
+import Link from "next/link";
+import { ClipboardList, FileText, Sparkles } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import AssessmentsManager, {
@@ -87,8 +88,20 @@ export default async function AssessmentsPage() {
       <PageHeader
         icon={ClipboardList}
         tone="blue"
-        title="الواجبات والامتحانات"
-        subtitle="أنشئ واجبًا أو اختبارًا، وارفع نموذج الإجابة ليعتمد عليه التصحيح الآلي، ثم شارك الطلاب بوابة التسليم."
+        title="التقييمات"
+        subtitle="أنشئ واجبًا أو اختبارًا، وارفع نموذج الإجابة ليعتمد عليه التصحيح اليدوي بالذكاء الاصطناعي، ثم شارك الطلاب بوابة التسليم."
+        actions={
+          <>
+            <Link href="/dashboard/bank-paper" className="btn-primary px-4">
+              <FileText size={16} aria-hidden="true" />
+              اعمل ورقة أسئلة
+            </Link>
+            <Link href="/dashboard/exam-generator" className="btn btn-secondary px-4">
+              <Sparkles size={16} aria-hidden="true" />
+              مولّد الامتحانات الموازية
+            </Link>
+          </>
+        }
       />
 
       <AssessmentsManager

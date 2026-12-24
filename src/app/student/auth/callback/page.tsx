@@ -5,9 +5,7 @@ import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Loader2, MailCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import BrandMark from "@/components/BrandMark";
-import BrandLockup from "@/components/BrandLockup";
-import { AuthSteps, ExplorerMark } from "@/components/ExplorerPath";
+import AuthShell from "@/components/AuthShell";
 
 /**
  * ردّ دخول Google: تبادل كود OAuth بجلسة Supabase، ثم خطوة كود البريد
@@ -143,19 +141,13 @@ function CallbackInner() {
   }
 
   return (
-    <main className="entry-hero"><div className="shell-narrow flex min-h-[calc(100vh-10rem)] flex-col justify-center py-10">
-      <Link href="/" className="mb-6 flex min-h-11 items-center justify-center gap-2.5">
-        <span className="brand-chip">
-          <BrandMark className="h-[20px] w-[20px]" />
-        </span>
-        <BrandLockup />
-      </Link>
-
-      <div className="card p-5 sm:p-7">
-        <div className="mb-5 flex items-center gap-3">
-          <ExplorerMark className="anim-float h-16 w-16 shrink-0" />
-          <AuthSteps steps={["الحساب", "تأكيد البريد", "صفك وشعبتك"]} current={1} className="min-w-0 flex-1" />
-        </div>
+    <AuthShell
+      audience="student"
+      step={1}
+      title="أكّد بريدك"
+      subtitle="دخول Google بيكمّل بعد كود البريد، وبعدها صفك ونظامك وفصلك."
+    >
+      <div className="mt-6">
         {phase === "loading" ? (
           <div className="py-8 text-center" role="status" aria-live="polite">
             <Loader2 size={28} className="mx-auto animate-spin text-ink-muted" aria-hidden="true" />
@@ -243,8 +235,7 @@ function CallbackInner() {
           </>
         )}
       </div>
-      </div>
-    </main>
+    </AuthShell>
   );
 }
 

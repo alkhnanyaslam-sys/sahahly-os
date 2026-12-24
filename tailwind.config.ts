@@ -31,14 +31,15 @@ const config: Config = {
           DEFAULT: "#2563EB",
           deep: "#1D4ED8",
           soft: "#EFF6FF",
-          teal: "#0D9488",
-          violet: "#8B5CF6",
+          teal: "#0AA88F",
+          violet: "#7C6CE8",
+          amber: "#F2A93B",
         },
         navy: {
-          DEFAULT: "#0B1F3A",
+          DEFAULT: "#0C1A36",
           700: "#16345E",
           800: "#10294D",
-          900: "#0B1F3A",
+          900: "#0C1A36",
           950: "#071426",
         },
         /* الأسطح والأحبار: كلها من متغيّر واحد، فتشتغل في الوضعين بلا استثناءات. */
@@ -81,10 +82,10 @@ const config: Config = {
         },
         /* بوابة المالك: لون واحد لكل دور، مفيش hex جوّه الصفحات. */
         owner: {
-          ink: "#0B1F3A",
+          ink: "#0C1A36",
           body: "#475569",
           muted: "#64748B",
-          canvas: "#FFFDF8",
+          canvas: "#FBFAF7",
           line: { DEFAULT: "#E2E8F0", soft: "#EDF2F7", faint: "#F1F5F9", strong: "#CBD5E1" },
           surface: { muted: "#F8FAFC", hover: "#EFF6FF", tint: "#FFFFFF" },
           brand: {
@@ -103,9 +104,9 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-cairo)", "Tajawal", "system-ui", "sans-serif"],
-        display: ["var(--font-cairo)", "Tajawal", "system-ui", "sans-serif"],
-        latin: ["var(--font-inter)", "system-ui", "sans-serif"],
+        sans: ["var(--font-plex-arabic)", "IBM Plex Sans Arabic", "Rubik", "system-ui", "sans-serif"],
+        display: ["var(--font-plex-arabic)", "IBM Plex Sans Arabic", "Rubik", "system-ui", "sans-serif"],
+        latin: ["var(--font-rubik)", "system-ui", "sans-serif"],
       },
       /* سلّم مقاسات واحد: عرض، عنوان قسم، مقدمة، نص، تعليق. */
       fontSize: {
@@ -117,8 +118,8 @@ const config: Config = {
       },
       borderRadius: {
         control: "0.75rem",
-        card: "1rem",
-        panel: "1.25rem",
+        card: "1.125rem",
+        panel: "1.5rem",
         pill: "999px",
       },
       boxShadow: {

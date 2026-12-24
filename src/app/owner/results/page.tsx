@@ -12,7 +12,7 @@ import {
 } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber, formatPercentAr } from "@/lib/utils";
-import { EmptyState, Field, FilterForm, PageHead, Stat } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, PageHead, Stat, SectionTabs } from "@/components/owner/ui";
 import { ExportButton } from "@/components/owner/ops-client";
 
 export const metadata: Metadata = { title: "النتائج" };
@@ -175,6 +175,7 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <SectionTabs active="/owner/results" items={[{ href: "/owner/quizzes", label: "الاختبارات" }, { href: "/owner/results", label: "النتائج" }]} />
       <PageHead
         title="النتائج"
         description="نتائج مكتملة من كويزات الطلاب وجولات الامتحان ومحاولات التقييمات، مع توزيع الدرجات وأكثر مواضع الأخطاء. الإحصاءات محسوبة من أحدث 1000 نتيجة لكل نوع ضمن الفلاتر."

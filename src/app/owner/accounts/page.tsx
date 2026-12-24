@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SectionTabs } from "@/components/owner/ui";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdminScope } from "@/lib/auth";
 import EntitlementsTable, { type OwnerAccount } from "@/components/owner/EntitlementsTable";
@@ -51,6 +52,7 @@ export default async function OwnerAccountsPage() {
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <SectionTabs active="/owner/accounts" items={[{ href: "/owner/billing", label: "تفعيل واتساب" }, { href: "/owner/payments", label: "المدفوعات" }, { href: "/owner/accounts", label: "الحسابات والتفعيل" }]} />
       <section>
         <h1 className="title">الحسابات والتفعيل</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-muted">

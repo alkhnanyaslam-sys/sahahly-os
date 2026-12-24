@@ -89,7 +89,7 @@ export default function StudentChatClient({
   return (
     <div className="panel flex min-h-[30rem] flex-col overflow-hidden">
       <div className="surface-navy flex flex-wrap items-center gap-3 px-4 py-3.5">
-        <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full text-white" style={{ backgroundColor: "#0d9488", boxShadow: "0 3px 0 #0f766e" }}>
+        <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full text-white" style={{ backgroundColor: "#0aa88f", boxShadow: "0 4px 0 #077a66" }}>
           <Bot size={22} />
         </span>
         <div className="min-w-0 flex-1">

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
-import { EmptyState, PageHead, Stat, Tone } from "@/components/owner/ui";
+import { EmptyState, PageHead, SectionTabs, Stat, Tone } from "@/components/owner/ui";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 import { countRows, table } from "../_data";
 import {
@@ -83,7 +83,12 @@ const PRIORITY_LABELS: Record<string, string> = {
   urgent: "عاجلة",
 };
 
-export default async function OwnerNotificationsPage() {
+export default async function OwnerNotificationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const view = (await searchParams).view === "announcements" ? "announcements" : "notifications";
   await requireAdminScope("notifications.manage");
   const admin = createAdminClient();
   const nowIso = new Date().toISOString();
@@ -204,13 +209,22 @@ export default async function OwnerNotificationsPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-      <PageHead
-        title="الإشعارات"
-        description="إعلانات المالك للمستخدمين، وإشعارات المدرسين لطلبتهم، وتذاكر الدعم — من جداولها الحقيقية."
-      />
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="order-1 space-y-4">
+        <PageHead
+          title={view === "announcements" ? "إعلانات المنصة" : "إشعارات الطلاب والمدرسين"}
+          description="إعلانات المالك للمستخدمين، وإشعارات المدرسين لطلبتهم، وتذاكر الدعم — من جداولها الحقيقية."
+        />
+        <SectionTabs
+          active={`/owner/notifications?view=${view}`}
+          items={[
+            { href: "/owner/notifications?view=notifications", label: "إشعارات الطلاب والمدرسين" },
+            { href: "/owner/notifications?view=announcements", label: "إعلانات المنصة" },
+          ]}
+        />
+      </div>
 
-      <section aria-label="ملخص الإشعارات" className="grid gap-4 sm:grid-cols-3">
+      <section aria-label="ملخص الإشعارات" className="order-2 grid gap-4 sm:grid-cols-3">
         <Stat
           label="إعلانات منشورة وسارية"
           value={publishedCount.count === null ? "—" : publishedCount.count}
@@ -228,7 +242,7 @@ export default async function OwnerNotificationsPage() {
         />
       </section>
 
-      <section className="card p-5">
+      <section id="announcements" className={`card scroll-mt-24 p-5 ${view === "announcements" ? "order-3" : "order-5"}`}>
         <h2 className="text-lg font-extrabold text-ink">إعلان جديد</h2>
         <p className="mb-4 text-sm text-ink-muted">
           اكتب الإعلان، اختار جمهوره (الكل/الطلاب فقط/المدرسون فقط/خطة/نظام/صف/شعبة)، راجع
@@ -252,7 +266,7 @@ export default async function OwnerNotificationsPage() {
         </div>
       </section>
 
-      <section className="card p-5">
+      <section className={`card p-5 ${view === "announcements" ? "order-4" : "order-6"}`}>
         <h2 className="text-lg font-extrabold text-ink">إعلانات المالك</h2>
         <p className="mb-3 text-sm text-ink-muted">أحدث {formatNumber(50)} إعلان — نشر وأرشفة من غير حذف.</p>
         {broadcasts.error ? (
@@ -305,7 +319,7 @@ export default async function OwnerNotificationsPage() {
         )}
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-2">
+      <section className={`grid gap-4 xl:grid-cols-2 ${view === "announcements" ? "order-5" : "order-3"}`}>
         <article className="card p-5">
           <h2 className="text-lg font-extrabold text-ink">تذاكر الدعم</h2>
           <p className="mb-3 text-sm text-ink-muted">أحدث تذاكر المدرسين وحالتها.</p>

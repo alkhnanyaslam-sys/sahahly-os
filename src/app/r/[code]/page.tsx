@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { normalizePromoCode, sanitizeSource } from "@/lib/growth";
+import BrandMark from "@/components/BrandMark";
 
 /**
  * رابط إحالة المدرس (QR/واتساب): بيحفظ الكود والمصدر محليًا ويودّي
@@ -31,8 +32,8 @@ export default function ReferralLandingPage() {
 
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-panel bg-navy text-lg font-extrabold text-white">
-        ن
+      <span className="flex h-14 w-14 items-center justify-center rounded-panel bg-navy">
+        <BrandMark className="h-8 w-8" />
       </span>
       <p className="text-base font-extrabold text-ink">بنجهّز حسابك في نظملي…</p>
       <span className="spinner" role="status" aria-label="جارٍ التحويل" />

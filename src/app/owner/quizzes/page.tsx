@@ -19,7 +19,7 @@ import {
 } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber, formatPercentAr } from "@/lib/utils";
-import { EmptyState, Field, FilterForm, PageHead, Pagination, Stat, Tone } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, PageHead, Pagination, Stat, Tone, SectionTabs } from "@/components/owner/ui";
 import { CopyAssessmentButton, QuizBuilder } from "./quizzes-client";
 
 export const metadata: Metadata = { title: "الاختبارات" };
@@ -585,6 +585,7 @@ export default async function OwnerQuizzesPage({
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <SectionTabs active="/owner/quizzes" items={[{ href: "/owner/quizzes", label: "الاختبارات" }, { href: "/owner/results", label: "النتائج" }]} />
       <PageHead
         title="الاختبارات"
         description="كويزات الطلاب وتقييمات المدرسين وجولات الامتحان، ومنشئ اختبار باسم المالك من بنك الأسئلة (حفظ مسودة ونشر داخلي وأرشفة منطقية). مفيش حذف نتائج من هنا."

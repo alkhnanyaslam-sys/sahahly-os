@@ -60,13 +60,11 @@ export const siteConfig: SiteConfig = {
     ],
   },
   navLinks: [
-    { label: "بنك الأسئلة", href: "/#bank" },
-    { label: "للمدرس والسنتر", href: "/#features" },
-    { label: "الأسعار", href: "/#pricing" },
-    { label: "للطالب", href: "/#students" },
-    { label: "المسابقة", href: "/contest" },
+    { label: "الأسعار", href: "/pricing" },
     { label: "أسئلة شائعة", href: "/faq" },
-    { label: "تسليم واجب", href: "/submit" },
-    { label: "تسجيل الدخول", href: "/login" },
+    { label: "سياسة الخصوصية", href: "/privacy" },
+    { label: "شروط الاستخدام", href: "/terms" },
+    { label: "دخول الطالب", href: "/student/login" },
+    { label: "دخول المدرس", href: "/login" },
   ],
 };

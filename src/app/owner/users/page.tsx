@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireAdminScope } from "@/lib/auth";
 import { pageCount, parsePage } from "@/lib/owner-center";
 import { countTable, fetchPeople, parsePeopleFilters } from "@/lib/owner-people";
-import { EmptyState, Field, FilterForm, PageHead, Pagination, Stat } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, PageHead, Pagination, Stat, SectionTabs } from "@/components/owner/ui";
 import UsersTable from "@/components/owner/people/users-table";
 
 export const metadata: Metadata = { title: "الأشخاص" };
@@ -29,6 +29,7 @@ export default async function OwnerUsersPage({
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <SectionTabs active="/owner/users" items={[{ href: "/owner/students", label: "الطلاب" }, { href: "/owner/teachers", label: "المدرسون" }, { href: "/owner/users", label: "كل المستخدمين" }]} />
       <PageHead
         title="الأشخاص"
         description="كل حسابات المنصة في مكان واحد: المدرسون وطلاب المنصة وطلاب السناتر، ببحث وفلترة وتصدير."

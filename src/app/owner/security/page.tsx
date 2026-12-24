@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SectionTabs } from "@/components/owner/ui";
 import { Activity, Clock3, Fingerprint, Globe2, ShieldAlert } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -93,6 +94,7 @@ export default async function OwnerSecurityPage() {
 
   return (
     <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+      <SectionTabs active="/owner/security" items={[{ href: "/owner/audit", label: "سجل النشاط" }, { href: "/owner/security", label: "الأمان" }]} />
       <section>
         <p className="inline-flex items-center gap-2 text-sm font-bold text-brand dark:text-blue-400">
           <ShieldAlert size={16} aria-hidden="true" />

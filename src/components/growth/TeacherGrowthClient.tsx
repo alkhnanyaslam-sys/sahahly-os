@@ -82,7 +82,7 @@ export default function TeacherGrowthClient(props: Props) {
         </div>
         <button
           type="button"
-          className="inline-flex min-h-11 items-center gap-2 rounded-control bg-[var(--primary)] px-4 py-2 text-sm font-extrabold text-white shadow-[0_3px_0_#1e40af] transition-colors hover:bg-[var(--primary-hover)]"
+          className="inline-flex min-h-11 items-center gap-2 rounded-control bg-[var(--primary)] px-4 py-2 text-sm font-extrabold text-white shadow-[0_4px_0_#1e40af] transition-colors hover:bg-[var(--primary-hover)]"
           onClick={() => copy("code", props.code)}
         >
           <Copy size={16} aria-hidden="true" /> {copied === "code" ? "اتنسخ" : "انسخ الكود"}

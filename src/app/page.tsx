@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import Navbar from "@/components/Navbar";
-import HomeLanding from "@/components/HomeLanding";
-import { packagesState } from "@/lib/packages";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import DemoLanding from "@/components/entry/DemoLanding";
 import { publishedQuestionCount } from "@/lib/question-count";
 import { siteConfig } from "@/config/site";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { visitorGate } from "@/lib/curriculum-core";
+import { getAuthContext } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { OWNER_SESSION_COOKIE, verifyOwnerSessionToken } from "@/lib/owner-session";
 
-// الصفحة التسويقية مش محتاجة توليد لحظي لكل زائر: ISR كل ٦٠ ثانية بيخلي
-// عدد الأسئلة وحالة الباقات محدّثة بحد أقصى دقيقة، والصفحة بتتخدم من
-// الكاش على طول بدل استعلامين لقاعدة البيانات في كل طلب.
-export const revalidate = 60;
+/**
+ * الرئيسية = لاندنج الديمو المعتمد للزائر (/ و/?explore=1 زي بعض،
+ * بلا تحويل تسجيل وبلا شرط explore)، ومسجل دخوله بيروح للوحته
+ * مباشرة: مالك ← /owner، مدرس/مساعد ← /dashboard، طالب ← /student.
+ */
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -21,50 +23,68 @@ export const metadata: Metadata = {
 
 function buildJsonLd(platformName: string) {
   return {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: platformName,
-  alternateName: siteConfig.nameAr,
-  applicationCategory: "EducationalApplication",
-  operatingSystem: "Web",
-  inLanguage: "ar-EG",
-  description: siteConfig.description,
-  url: siteConfig.url,
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: platformName,
+    alternateName: siteConfig.nameAr,
+    applicationCategory: "EducationalApplication",
+    operatingSystem: "Web",
+    inLanguage: "ar-EG",
+    description: siteConfig.description,
+    url: siteConfig.url,
   };
 }
 
-export default async function HomePage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
-  // بوابة الزائر (قرار إسلام): أول فتح للموقع = صفحة تسجيل، وبعدها
-  // المنصة حسب صف الطالب ونظامه ومساره. الصفحات التعريفية والقانونية
-  // متاحة بروابطها، و?explore=1 يعرض الصفحة التعريفية دون تسجيل.
-  const params=await searchParams;
-  const jar=await cookies();
-  const hasSession=jar.getAll().some(c=>c.name.startsWith("sb-")&&c.name.includes("auth-token"));
-  const gate=visitorGate("/",hasSession,params.explore==="1");
-  if(gate) redirect(gate);
-  // الباقة المقفولة من إعدادات المالك بتختفي من صفحة الأسعار هنا، على السيرفر،
-  // فمفيش فرق بين اللي المالك شايفه واللي الزائر شايفه.
-  // الرقم لايف من البنك، وبيتحدّث مع إعادة توليد الصفحة كل ٦٠ ثانية.
-  // مهلة قصوى: توليد الصفحة (بيلد/ISR) ما يعلّقش على استعلام بطيء —
-  // بعد ٨ ثواني بنكمل بالافتراضي والرقم الاحتياطي.
-  const withTimeout = <T,>(p: Promise<T>, fallback: T): Promise<T> =>
-    Promise.race([
-      p.catch(() => fallback),
-      new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 5000)),
-    ]);
-  const [state, questionCount, settings] = await Promise.all([
-    withTimeout(packagesState(), {}),
-    withTimeout(publishedQuestionCount(), 0),
+const withTimeout = <T,>(p: Promise<T>, fallback: T, ms = 2500): Promise<T> =>
+  Promise.race([
+    p.catch(() => fallback),
+    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms)),
+  ]);
+
+export default async function HomePage() {
+  const jar = await cookies();
+  const hasSession = jar
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+  const ownerToken = jar.get(OWNER_SESSION_COOKIE)?.value;
+
+  if (ownerToken) {
+    const ownerUserId = await withTimeout(verifyOwnerSessionToken(ownerToken), null);
+    if (ownerUserId) redirect("/owner");
+  }
+
+  if (hasSession) {
+    const teacher = await withTimeout(getAuthContext(), null);
+    if (teacher) redirect("/dashboard");
+    const studentTarget = await withTimeout(
+      (async () => {
+        const supabase = await createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!user || !user.email_confirmed_at) return null;
+        const { data: profile } = await supabase
+          .from("student_profiles")
+          .select("user_id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (profile) return "/student";
+        const pending = Boolean(
+          (user.app_metadata as Record<string, unknown> | undefined)?.google_pending
+        );
+        return pending ? "/student/auth/callback" : "/student/onboarding";
+      })(),
+      null
+    );
+    if (studentTarget) redirect(studentTarget);
+    // جلسة مش متأكدة/الخادم بطيء: اللاندنج بيظهر بروابط الدخول،
+    // ومفيش تحويل أعمى بناءً على كوكي بس.
+  }
+
+  const [questionCount, settings] = await Promise.all([
+    withTimeout(publishedQuestionCount(), 0, 5000),
     getPlatformSettings(),
   ]);
-  const disabled = [
-    ...(Object.entries(state?.teacher ?? {})
-      .filter(([, enabled]) => enabled === false)
-      .map(([id]) => `teacher:${id}`) as string[]),
-    ...(Object.entries(state?.student ?? {})
-      .filter(([, enabled]) => enabled === false)
-      .map(([id]) => `student:${id}`) as string[]),
-  ];
 
   return (
     <>
@@ -72,8 +92,7 @@ export default async function HomePage({searchParams}:{searchParams:Promise<Reco
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildJsonLd(settings.platformName)) }}
       />
-      <Navbar />
-      <HomeLanding disabledPlans={disabled} questionCount={questionCount} currency={settings.currency} trialDays={settings.trialDays} />
+      <DemoLanding questionCount={questionCount} />
     </>
   );
 }

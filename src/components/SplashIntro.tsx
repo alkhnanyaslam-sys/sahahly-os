@@ -1,51 +1,21 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import {
-  ArrowLeft,
-  BookOpenCheck,
-  GraduationCap,
-  QrCode,
-  Sparkles,
-  Target,
-  Users,
-  X,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
 import { ExplorerMark } from "@/components/ExplorerPath";
 
 /**
- * أول دخول للزائر بس: لودينج متحرك ٥ ثوانٍ بزر تخطي واضح وشريط تقدم،
- * بعده شرح قصير حماسي وزرا بدء طالب/مدرس.
- * - مبيظهرش لمن سجل دخوله (كوكي جلسة Supabase)، ومرة واحدة في جلسة المتصفح.
- * - مع تقليل الحركة اللودينج بيختفي فورًا وبنروح للشرح على طول.
- * - زر «شرح نظملي» في النافبار بيرجع للشرح في أي وقت (حدث nazemly:open-intro).
+ * تحميل الديمو المعتمد للزائر على الرئيسية فقط (/ و/?explore=1):
+ * شاشة كحلية 5 ثوانٍ بشعار نظملي/NAZEMLY OS والمستكشف
+ * و«رحلتك المنظمة بتبدأ من هنا» وشريط تقدم وزر
+ * «تخطي الشرح والدخول على طول»، وبعدها لاندنج الديمو على طول —
+ * بلا تحويل تسجيل وبلا شرح إضافي. تقليل الحركة: 60ms بس.
+ * روابط التسجيل/الدخول المباشرة ومسجل الدخول ما بيشوفوهاش.
  */
-export const INTRO_SEEN_KEY = "nazemly-intro-seen";
-export const OPEN_INTRO_EVENT = "nazemly:open-intro";
 const SPLASH_MS = 5000;
-
-const PHRASES = [
-  "بنجهز رحلة مذاكرتك…",
-  "بنرتب فصلك وطلابك…",
-  "بنظبط بنك الأسئلة والمراجعة…",
-];
-
-// مناطق شغل داخلية وحالات خاصة: الـSplash للزائر على الصفحات العامة بس.
-const APP_AREAS = [
-  "/student",
-  "/dashboard",
-  "/owner",
-  "/figure-viewer",
-  "/maintenance",
-  "/suspended",
-  "/trial-ended",
-  "/subscription",
-  "/contest",
-  "/join",
-];
+const REDUCED_MS = 60;
 
 function hasSessionCookie() {
   return document.cookie
@@ -62,66 +32,36 @@ function prefersReducedMotion() {
 
 export default function SplashIntro() {
   const pathname = usePathname();
-  const [step, setStep] = useState<"hidden" | "splash" | "intro">("hidden");
+  const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState(0);
   const skipRef = useRef<HTMLButtonElement | null>(null);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const startedRef = useRef(false);
 
-  const finish = useCallback(() => {
-    // مرة واحدة في جلسة المتصفح بس: الزائر يشوف اللودينج والشرح في أول
-    // فتح، وميتكررش مع كل تنقل، ويرجع في زيارة جديدة زي الديمو المعتمد.
-    try {
-      window.sessionStorage.setItem(INTRO_SEEN_KEY, "1");
-    } catch {
-      /* تجاهل */
-    }
-    setStep("hidden");
-  }, []);
-
-  // أول زيارة لزائر غير مسجل، خارج مناطق الشغل الداخلية.
   useEffect(() => {
-    const path = pathname ?? "/";
-    if (APP_AREAS.some((area) => path === area || path.startsWith(`${area}/`))) return;
-    let seen = false;
-    try {
-      seen = window.sessionStorage.getItem(INTRO_SEEN_KEY) === "1";
-    } catch {
-      seen = false;
-    }
-    if (seen || hasSessionCookie()) return;
-    if (prefersReducedMotion()) {
-      setStep("intro");
-      return;
-    }
-    setStep("splash");
-    setProgress(0);
+    if (startedRef.current) return;
+    startedRef.current = true;
+    if (pathname !== "/" || hasSessionCookie()) return;
+    const duration = prefersReducedMotion() ? REDUCED_MS : SPLASH_MS;
+    setVisible(true);
     const started = Date.now();
     const timer = window.setInterval(() => {
       const elapsed = Date.now() - started;
-      setProgress(Math.min(100, Math.round((elapsed / SPLASH_MS) * 100)));
-      if (elapsed >= SPLASH_MS) {
+      setProgress(Math.min(100, Math.round((elapsed / duration) * 100)));
+      if (elapsed >= duration) {
         window.clearInterval(timer);
-        setStep("intro");
+        setVisible(false);
       }
-    }, 100);
+    }, duration <= REDUCED_MS ? REDUCED_MS : 100);
     return () => window.clearInterval(timer);
-    // مرة واحدة عند أول تحميل، مش مع كل تنقل.
+    // مرة واحدة عند أول تحميل للرئيسية.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // عودة للشرح من النافبار في أي وقت.
   useEffect(() => {
-    const open = () => setStep("intro");
-    window.addEventListener(OPEN_INTRO_EVENT, open);
-    return () => window.removeEventListener(OPEN_INTRO_EVENT, open);
-  }, []);
-
-  useEffect(() => {
-    if (step === "splash") skipRef.current?.focus();
-    if (step === "intro") closeRef.current?.focus();
-    if (step === "hidden") return;
+    if (!visible) return;
+    skipRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") finish();
+      if (event.key === "Escape") setVisible(false);
     };
     document.addEventListener("keydown", onKey);
     const previousOverflow = document.body.style.overflow;
@@ -130,150 +70,57 @@ export default function SplashIntro() {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [step, finish]);
+  }, [visible]);
 
-  if (step === "hidden") return null;
-
-  const phrase = PHRASES[Math.min(PHRASES.length - 1, Math.floor(progress / 34))];
+  if (!visible) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={step === "splash" ? "نظملي بيجهز" : "شرح سريع لنظملي"}
-      className="entry-hero fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-4"
+      aria-label="نظملي بيجهز رحلتك"
+      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-4 text-white"
+      style={{ backgroundColor: "#0c1a36" }}
     >
-      {step === "splash" ? (
-        <div className="card w-full max-w-md p-6 text-center sm:p-8">
-          <ExplorerMark className="anim-float mx-auto h-28 w-28" />
-          <p className="mt-3 text-3xl font-extrabold tracking-tight text-ink">نظملي</p>
-          <p dir="ltr" lang="en" className="mt-1 font-latin text-[11px] font-semibold uppercase tracking-[0.28em] text-ink-muted">
-            NAZEMLY OS
-          </p>
+      <div className="w-full max-w-md text-center">
+        <span className="brand-chip-lg mx-auto !size-16 ring-1 ring-white/20">
+          <BrandMark className="h-10 w-10" />
+        </span>
+        <p className="mt-4 text-4xl font-extrabold tracking-tight">نظملي</p>
+        <p dir="ltr" lang="en" className="mt-1.5 font-latin text-xs font-semibold uppercase tracking-[0.32em] text-white/60">
+          NAZEMLY OS
+        </p>
 
-          {/* مسار تعلم منقط بيتملى مع التقدم */}
-          <div className="relative mx-auto mt-9 flex max-w-xs items-center justify-between" aria-hidden="true">
-            <span className="absolute inset-x-5 top-1/2 -translate-y-1/2 border-t-[3px] border-dotted border-line-strong" />
-            {[BookOpenCheck, Target, Sparkles].map((Icon, index) => {
-              const active = progress >= (index + 1) * 30;
-              return (
-                <span
-                  key={index}
-                  className={`relative z-10 flex size-11 items-center justify-center rounded-full border-2 transition-colors duration-300 ${
-                    active
-                      ? "anim-pop border-brand-teal bg-brand-teal text-white"
-                      : "border-line-strong bg-surface text-ink-muted"
-                  }`}
-                >
-                  <Icon size={19} />
-                </span>
-              );
-            })}
-          </div>
+        <ExplorerMark className="anim-float mx-auto mt-7 h-36 w-36" />
+        <p className="mt-4 text-xl font-extrabold leading-snug">رحلتك المنظمة بتبدأ من هنا</p>
 
-          <p aria-live="polite" className="mt-7 min-h-7 text-sm font-semibold text-ink-soft">
-            {phrase}
-          </p>
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          aria-label="تقدم تجهيز نظملي"
+          className="mx-auto mt-7 h-2.5 w-full max-w-xs overflow-hidden rounded-full bg-white/15"
+        >
           <div
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress}
-            aria-label="تقدم تجهيز نظملي"
-            className="progress-track mx-auto mt-3 !h-2.5 w-full max-w-xs"
-          >
-            <div
-              className="progress-fill"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <p className="mt-2 text-xs font-bold text-ink-muted">
-            <span dir="ltr" className="font-latin">{progress}%</span>
-          </p>
-
-          <button
-            ref={skipRef}
-            type="button"
-            onClick={() => setStep("intro")}
-            className="btn-secondary mt-7 px-6"
-          >
-            تخطي
-            <ArrowLeft size={16} aria-hidden="true" />
-          </button>
+            className="h-full rounded-full transition-[width] duration-100 ease-linear"
+            style={{ width: `${progress}%`, backgroundColor: "#0aa88f" }}
+          />
         </div>
-      ) : (
-        <div className="card w-full max-w-2xl p-6 sm:p-8">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="brand-chip-lg">
-                <BrandMark className="h-[22px] w-[22px]" />
-              </span>
-              <span className="text-lg font-extrabold text-ink">أهلًا بيك في نظملي</span>
-            </div>
-            <button
-              ref={closeRef}
-              type="button"
-              onClick={finish}
-              aria-label="إغلاق الشرح"
-              className="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-soft hover:bg-surface-muted hover:text-ink"
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
-          </div>
+        <p className="mt-2 text-xs font-bold text-white/60">
+          <span dir="ltr" className="font-latin">{progress}%</span>
+        </p>
 
-          <div className="mt-5 flex items-center gap-4">
-            <ExplorerMark className="anim-float h-20 w-20 shrink-0" />
-            <h2 className="text-2xl font-extrabold leading-snug text-ink">
-              مذاكرتك رحلة منظمة… وفصلك كله تحت سيطرتك
-            </h2>
-          </div>
-          <p className="mt-2 text-body leading-8 text-ink-soft">
-            نظملي بيجمع الطالب والمدرس في مكان واحد: الطالب يعرف يذاكر إيه ويراجع غلطاته،
-            والمدرس يصحح ويتابع الحضور والاشتراكات من شاشة واحدة.
-          </p>
-
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <article className="choice-card choice-card-student !p-4">
-              <p className="flex items-center gap-2 font-extrabold text-ink">
-                <GraduationCap size={19} aria-hidden="true" className="text-primary" />
-                أهلًا بيك يا بطل — للطالب
-              </p>
-              <ul className="mt-2 space-y-1.5 text-caption leading-7 text-ink-soft">
-                <li className="flex gap-1.5"><Target size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />خطة مذاكرة ومراجعة لأخطائك في وقتها.</li>
-                <li className="flex gap-1.5"><BookOpenCheck size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />كويزات من بنك أسئلة بإجابات وشرح فوري.</li>
-              </ul>
-              <Link href="/student/signup" onClick={finish} className="btn-primary mt-4 w-full justify-center px-5 py-3">
-                ابدأ كطالب
-                <ArrowLeft size={16} aria-hidden="true" />
-              </Link>
-            </article>
-
-            <article className="choice-card choice-card-teacher !p-4">
-              <p className="flex items-center gap-2 font-extrabold text-ink">
-                <Users size={19} aria-hidden="true" style={{ color: "var(--violet)" }} />
-                أهلًا بيك يا أستاذنا — للمدرس والسنتر
-              </p>
-              <ul className="mt-2 space-y-1.5 text-caption leading-7 text-ink-soft">
-                <li className="flex gap-1.5"><BookOpenCheck size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />تصحيح ورق طلابك سؤال بسؤال واعتمادك النهائي.</li>
-                <li className="flex gap-1.5"><QrCode size={14} aria-hidden="true" className="mt-1.5 shrink-0 text-accent" />حضور بالكود واشتراك الشهر على شاشة واحدة.</li>
-              </ul>
-              <Link href="/signup" onClick={finish} className="btn-accent mt-4 w-full justify-center px-5 py-3">
-                ابدأ كمدرس
-                <ArrowLeft size={16} aria-hidden="true" />
-              </Link>
-            </article>
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <p className="text-xs leading-6 text-ink-muted">
-              تقدر ترجع للشرح ده في أي وقت من زر «شرح نظملي» فوق.
-            </p>
-            <button type="button" onClick={finish} className="btn-secondary px-5">
-              تخطي الشرح
-            </button>
-          </div>
-        </div>
-      )}
+        <button
+          ref={skipRef}
+          type="button"
+          onClick={() => setVisible(false)}
+          className="btn-primary mt-7 px-6 py-3 text-base"
+        >
+          تخطي الشرح والدخول على طول
+          <ArrowLeft size={17} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }

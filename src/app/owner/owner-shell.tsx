@@ -5,20 +5,16 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BadgeCheck,
-  BarChart3,
   Bell,
   BookOpen,
   ChevronLeft,
   ClipboardList,
   Cog,
-  CreditCard,
   DatabaseBackup,
   FileQuestion,
   FileUp,
   GraduationCap,
-  KeyRound,
   LayoutDashboard,
-  Library,
   ListChecks,
   LogOut,
   Menu,
@@ -31,16 +27,17 @@ import {
   Search,
   Settings,
   ShieldCheck,
-  ShieldEllipsis,
   Sparkles,
-  Trophy,
+  Megaphone,
+  Repeat,
+  Eye,
+  ChevronDown,
   UserCheck,
-  Users,
-  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import BrandMark from "@/components/BrandMark";
 import { formatNumber } from "@/lib/utils";
 
 /**
@@ -52,63 +49,40 @@ import { formatNumber } from "@/lib/utils";
 type NavItem = { href: string; label: string; icon: LucideIcon; scope: string };
 type NavGroup = { title: string; items: NavItem[] };
 
-const NAV_GROUPS: NavGroup[] = [
-  {
-    title: "عام",
-    items: [
-      { href: "/owner", label: "نظرة عامة", icon: LayoutDashboard, scope: "dashboard.view" },
-      { href: "/owner/analytics", label: "التحليلات", icon: BarChart3, scope: "analytics.view" },
-    ],
-  },
-  {
-    title: "الأشخاص",
-    items: [
-      { href: "/owner/users", label: "المستخدمون", icon: Users, scope: "users.view" },
-      { href: "/owner/students", label: "الطلاب", icon: GraduationCap, scope: "users.view" },
-      { href: "/owner/teachers", label: "المدرسون", icon: UserCheck, scope: "users.view" },
-    ],
-  },
-  {
-    title: "المحتوى",
-    items: [
-      { href: "/owner/questions", label: "بنك الأسئلة", icon: FileQuestion, scope: "content.view" },
-      { href: "/owner/quality", label: "الجودة", icon: ListChecks, scope: "content.review" },
-      { href: "/owner/books", label: "الكتب والمصادر", icon: BookOpen, scope: "books.view" },
-      { href: "/owner/subjects", label: "المواد والصفوف", icon: Library, scope: "subjects.manage" },
-      { href: "/owner/curriculum", label: "المناهج والأنظمة", icon: Network, scope: "subjects.manage" },
-      { href: "/owner/quizzes", label: "الاختبارات", icon: ClipboardList, scope: "quizzes.view" },
-      { href: "/owner/results", label: "النتائج", icon: Trophy, scope: "results.view" },
-    ],
-  },
-  {
-    title: "الأعمال",
-    items: [
-      { href: "/owner/billing", label: "الفوترة وتفعيل واتساب", icon: ReceiptText, scope: "payments.manage" },
-      { href: "/owner/growth", label: "النمو والمصادر والتحويل", icon: Sparkles, scope: "payments.view" },
-      { href: "/owner/subscriptions", label: "الاشتراكات والخطط", icon: BadgeCheck, scope: "subscriptions.manage" },
-      { href: "/owner/payments", label: "المدفوعات", icon: Wallet, scope: "payments.view" },
-      { href: "/owner/accounts", label: "الحسابات والتفعيل", icon: KeyRound, scope: "users.manage" },
-    ],
-  },
-  {
-    title: "النظام",
-    items: [
-      { href: "/owner/ingestion", label: "الاستيراد AI", icon: FileUp, scope: "ingestion.manage" },
-      { href: "/owner/jobs", label: "المهام والعمليات", icon: Cog, scope: "jobs.view" },
-      { href: "/owner/backup", label: "النسخ الاحتياطي", icon: DatabaseBackup, scope: "backup.manage" },
-      { href: "/owner/notifications", label: "الإشعارات", icon: Bell, scope: "notifications.manage" },
-      { href: "/owner/audit", label: "سجل النشاط", icon: ScrollText, scope: "audit.view" },
-      { href: "/owner/security", label: "الأمان", icon: ShieldEllipsis, scope: "security.view" },
-      { href: "/owner/roles", label: "الأدوار الإدارية", icon: ShieldCheck, scope: "roles.manage" },
-      { href: "/owner/settings", label: "الإعدادات", icon: Settings, scope: "settings.view" },
-    ],
-  },
+/**
+ * أقسام المالك الـ19 بترتيب وأسماء الديمو المعتمد حرفيًا.
+ * الصفحات الأصلية الزائدة (تحليلات/مستخدمون/مواد/حسابات/نتائج/مدفوعات/أمان)
+ * باقية بروابطها وتُفتح من تبويبات داخل قسمها المدمج — لا وظيفة محذوفة.
+ */
+const NAV_ITEMS: NavItem[] = [
+  { href: "/owner", label: "نظرة عامة", icon: LayoutDashboard, scope: "dashboard.view" },
+  { href: "/owner/notifications?view=notifications", label: "إشعارات الطلاب والمدرسين", icon: Bell, scope: "notifications.manage" },
+  { href: "/owner/notifications?view=announcements", label: "إعلانات المنصة", icon: Megaphone, scope: "notifications.manage" },
+  { href: "/owner/students", label: "الطلاب", icon: GraduationCap, scope: "users.view" },
+  { href: "/owner/teachers", label: "المدرسون", icon: UserCheck, scope: "users.view" },
+  { href: "/owner/questions", label: "بنك الأسئلة", icon: FileQuestion, scope: "content.view" },
+  { href: "/owner/books", label: "الكتب والمصادر", icon: BookOpen, scope: "books.view" },
+  { href: "/owner/curriculum", label: "المناهج والأنظمة", icon: Network, scope: "subjects.manage" },
+  { href: "/owner/quizzes", label: "الاختبارات والنتائج", icon: ClipboardList, scope: "quizzes.view" },
+  { href: "/owner/subscriptions", label: "الاشتراكات والباقات", icon: BadgeCheck, scope: "subscriptions.manage" },
+  { href: "/owner/billing", label: "المدفوعات وتفعيل واتساب", icon: ReceiptText, scope: "payments.manage" },
+  { href: "/owner/growth", label: "النمو والبرومو والعمولات", icon: Sparkles, scope: "payments.view" },
+  { href: "/owner/quality", label: "الجودة", icon: ListChecks, scope: "content.review" },
+  { href: "/owner/ingestion", label: "الاستيراد AI", icon: FileUp, scope: "ingestion.manage" },
+  { href: "/owner/jobs", label: "المهام والعمليات", icon: Cog, scope: "jobs.view" },
+  { href: "/owner/backup", label: "النسخ الاحتياطي", icon: DatabaseBackup, scope: "backup.manage" },
+  { href: "/owner/roles", label: "الأدوار والصلاحيات", icon: ShieldCheck, scope: "roles.manage" },
+  { href: "/owner/settings", label: "الإعدادات", icon: Settings, scope: "settings.view" },
+  { href: "/owner/audit", label: "سجل النشاط والأمان", icon: ScrollText, scope: "audit.view" },
 ];
+
+const NAV_GROUPS: NavGroup[] = [{ title: "أقسام المالك", items: NAV_ITEMS }];
 
 const ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 
 function isActive(pathname: string, href: string): boolean {
-  return href === "/owner" ? pathname === "/owner" : pathname === href || pathname.startsWith(`${href}/`);
+  const path = href.split("?")[0];
+  return path === "/owner" ? pathname === "/owner" : pathname === path || pathname.startsWith(`${path}/`);
 }
 
 function currentItem(pathname: string): NavItem | undefined {
@@ -309,6 +283,7 @@ export function OwnerShell({
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const [pendingCount, setPendingCount] = useState<number | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
   const isLoginPage = pathname === "/owner/login";
   const active = currentItem(pathname);
 
@@ -373,7 +348,7 @@ export function OwnerShell({
         headers: { "Content-Type": "application/json" },
       });
       if (!response.ok) throw new Error("Sign out failed");
-      router.replace("/owner/login");
+      router.replace("/"); // خروج المالك المنفصل يرجع للاندنج كما في الديمو
       router.refresh();
     } catch {
       setSignOutError("مقدرناش ننهي الجلسة. جرّب تاني.");
@@ -387,8 +362,8 @@ export function OwnerShell({
         <header className="border-b border-line bg-surface">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
             <span className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-navy text-white">
-                <ShieldCheck size={22} aria-hidden="true" />
+              <span className="flex h-10 w-10 items-center justify-center rounded-control bg-navy">
+                <BrandMark className="h-6 w-6" />
               </span>
               <span>
                 <span className="block text-base font-extrabold tracking-tight">نظملي</span>
@@ -407,8 +382,8 @@ export function OwnerShell({
     <nav aria-label="التنقل في مركز تحكم المالك" className="flex h-full flex-col">
       <div className={`flex items-center gap-3 px-4 py-4 ${collapsed ? "lg:justify-center lg:px-2" : ""}`}>
         <Link href="/owner" className="flex min-w-0 items-center gap-3" aria-label="مركز تحكم المالك">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-white/10 text-white ring-1 ring-white/20">
-            <ShieldCheck size={22} aria-hidden="true" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-white/10 ring-1 ring-white/20">
+            <BrandMark className="h-6 w-6" />
           </span>
           <span className={collapsed ? "lg:hidden" : ""}>
             <span className="block text-base font-extrabold tracking-tight text-white">نظملي</span>
@@ -594,20 +569,43 @@ export function OwnerShell({
 
                 <ThemeToggle hideLabel />
 
-                <span className="hidden items-center gap-2 rounded-full border border-line bg-surface-muted px-3 py-1.5 text-xs font-extrabold text-ink-soft md:inline-flex">
-                  <ShieldCheck size={14} className="text-brand-teal" aria-hidden="true" />
-                  {roleLabel ?? "حساب المالك"}
-                </span>
-
-                <button
-                  type="button"
-                  onClick={signOut}
-                  disabled={isSigningOut}
-                  className="btn btn-secondary shrink-0"
-                >
-                  <LogOut size={16} aria-hidden="true" />
-                  <span className="hidden sm:inline">{isSigningOut ? "بيخرج…" : "تسجيل الخروج"}</span>
-                </button>
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setAccountOpen((v) => !v)}
+                    aria-expanded={accountOpen}
+                    aria-haspopup="menu"
+                    className="btn btn-secondary gap-1.5"
+                  >
+                    <ShieldCheck size={16} className="text-brand-teal" aria-hidden="true" />
+                    <span className="hidden sm:inline">{roleLabel ?? "حساب المالك"}</span>
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </button>
+                  {accountOpen ? (
+                    <div role="menu" className="dropdown end-0 top-full mt-2" onMouseLeave={() => setAccountOpen(false)}>
+                      <p className="px-3 py-2 text-xs font-extrabold text-ink-muted">المعاينة وتبديل الحساب</p>
+                      <Link role="menuitem" href="/student" className="dropdown-item" onClick={() => { try { window.localStorage.setItem("nz_owner_preview", "1"); } catch {} }}>
+                        <Eye size={16} aria-hidden="true" /> معاينة كطالب
+                      </Link>
+                      <Link role="menuitem" href="/dashboard" className="dropdown-item" onClick={() => { try { window.localStorage.setItem("nz_owner_preview", "1"); } catch {} }}>
+                        <Eye size={16} aria-hidden="true" /> معاينة كمدرس
+                      </Link>
+                      <Link role="menuitem" href="/login" className="dropdown-item">
+                        <Repeat size={16} aria-hidden="true" /> تبديل الحساب
+                      </Link>
+                      <button
+                        role="menuitem"
+                        type="button"
+                        onClick={signOut}
+                        disabled={isSigningOut}
+                        className="dropdown-item w-full text-danger-700 dark:text-danger-100"
+                      >
+                        <LogOut size={16} aria-hidden="true" />
+                        {isSigningOut ? "بيخرج…" : "تسجيل خروج المالك"}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
               </div>
             </div>
             {signOutError ? (

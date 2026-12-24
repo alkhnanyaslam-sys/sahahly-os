@@ -5,7 +5,7 @@ import PageHeader from "@/components/dashboard/PageHeader";
 import JoinRequests, { type JoinRequestRow } from "@/components/dashboard/JoinRequests";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "طلبات التقديم" };
+export const metadata = { title: "طلبات الانضمام" };
 
 export default async function JoinRequestsPage() {
   const auth = await requirePermission("students.manage");
@@ -25,7 +25,7 @@ export default async function JoinRequestsPage() {
       <PageHeader
         icon={UserPlus}
         tone="teal"
-        title="طلبات التقديم"
+        title="طلبات الانضمام"
         subtitle="الطلاب اللي بعتوا من لينك المجموعة. القبول بيعمل صف طالب بكود، والرفض محتاج سبب."
       />
       <JoinRequests initialRequests={rows} />

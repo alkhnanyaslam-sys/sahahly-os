@@ -406,7 +406,7 @@ export default function AssessmentsManager({
 
       <section className="sidebar-navy flex flex-wrap items-center justify-between gap-3 rounded-panel px-5 py-4 text-white" aria-label="رابط التسليم">
         <div className="flex items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-[var(--primary)] text-white shadow-[0_3px_0_#1e40af]" aria-hidden="true">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-[var(--primary)] text-white shadow-[0_4px_0_#1e40af]" aria-hidden="true">
             <Link2 size={20} />
           </span>
           <div>
@@ -427,7 +427,7 @@ export default function AssessmentsManager({
       </section>
 
       <SectionCard
-        title={`الواجبات والامتحانات (${toArabicDigits(assessments.length)})`}
+        title={`التقييمات (${toArabicDigits(assessments.length)})`}
         subtitle="نموذج الإجابة والتسليمات والمواعيد في جدول واحد"
         icon={ClipboardList}
         tone="blue"

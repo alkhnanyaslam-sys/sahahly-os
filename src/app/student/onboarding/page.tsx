@@ -1,12 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, ArrowRight, Loader2, TriangleAlert } from "lucide-react";
-import BrandMark from "@/components/BrandMark";
-import BrandLockup from "@/components/BrandLockup";
-import { AuthSteps, ExplorerMark } from "@/components/ExplorerPath";
+import AuthShell from "@/components/AuthShell";
 
 /**
  * تأهيل الطالب بعد إنشاء الحساب وتأكيد البريد (أو دخول Google وكوده):
@@ -53,7 +50,7 @@ const TERMS = [
   { code: "full_year", label: "العام كاملًا" },
 ] as const;
 
-const STEP_TITLES = ["عمرك وصفك", "النظام والشعبة والترم", "التأكيد"];
+const STEP_TITLES = ["الصف الدراسي", "النظام والفصل", "الجاهزية"];
 
 export default function StudentOnboardingPage() {
   const router = useRouter();
@@ -149,15 +146,18 @@ export default function StudentOnboardingPage() {
     if (step === 0) {
       const n = Number(age);
       if (!Number.isInteger(n) || n < 5 || n > 80) return "اكتب عمرك بين 5 و80.";
-      if (!systemId) return "اختار النظام التعليمي.";
       if (!stageId) return "اختار المرحلة الدراسية.";
-      if (!gradeId) return "اختار الصف.";
+      if (!gradeId) return "اختار الصف الدراسي.";
       if (needsProfileFields) {
         if (fullName.trim().length < 2) return "اكتب اسمك.";
         if (whatsapp.replace(/[^\d]/g, "").length < 8) return "رقم الواتساب مش مظبوط.";
       }
     }
-    if (step === 1 && gradeHasTracks && !trackId) return "اختار الشعبة.";
+    if (step === 1) {
+      if (!systemId) return "اختار النظام التعليمي.";
+      if (!stageId || !gradeId) return "اختار مرحلتك وصفك على النظام ده.";
+      if (gradeHasTracks && !trackId) return "اختار الشعبة.";
+    }
     return null;
   }
 
@@ -214,15 +214,13 @@ export default function StudentOnboardingPage() {
   }
 
   return (
-    <main className="entry-hero"><div className="shell-narrow flex min-h-[calc(100vh-10rem)] flex-col justify-center py-10">
-      <Link href="/" className="mb-6 flex min-h-11 items-center justify-center gap-2.5">
-        <span className="brand-chip">
-          <BrandMark className="h-[20px] w-[20px]" />
-        </span>
-        <BrandLockup />
-      </Link>
-
-      <div className="card p-5 sm:p-7">
+    <AuthShell
+      audience="student"
+      step={step + 2}
+      title="كمّل تأهيلك في نظملي"
+      subtitle="صفك ونظامك وفصلك بيفتحوا كل موادك تلقائيًا — مفيش اختيار مواد."
+    >
+      <div className="mt-6">
         {loading ? (
           <div className="space-y-4 py-6" aria-busy="true" aria-live="polite">
             <div className="skeleton h-7 w-1/2" />
@@ -246,27 +244,21 @@ export default function StudentOnboardingPage() {
         ) : (
           <>
             <div className="mb-5">
-              <div className="mb-4 flex items-center gap-3">
-                <ExplorerMark className="anim-float h-16 w-16 shrink-0" />
-                <AuthSteps steps={STEP_TITLES} current={step} className="min-w-0 flex-1" />
-              </div>
               <div className="mb-2 flex items-center justify-between text-xs font-semibold text-ink-muted">
-                <span>
-                  الخطوة {step + 1} من {STEP_TITLES.length}
-                </span>
+                <span>الخطوة {step + 3} من 5</span>
                 <span>{STEP_TITLES[step]}</span>
               </div>
               <div
                 className="progress-track"
                 role="progressbar"
-                aria-valuenow={step + 1}
+                aria-valuenow={step + 3}
                 aria-valuemin={1}
-                aria-valuemax={STEP_TITLES.length}
+                aria-valuemax={5}
                 aria-label="خطوات التأهيل"
               >
                 <div
                   className="progress-fill"
-                  style={{ width: `${((step + 1) / STEP_TITLES.length) * 100}%` }}
+                  style={{ width: `${((step + 3) / 5) * 100}%` }}
                 />
               </div>
             </div>
@@ -274,7 +266,7 @@ export default function StudentOnboardingPage() {
             {step === 0 ? (
               <div className="space-y-4">
                 <div>
-                  <h1 className="text-2xl font-bold text-ink">عمرك وصفك</h1>
+                  <h2 className="text-2xl font-bold text-ink">الصف الدراسي</h2>
                   <p className="mt-1 text-sm leading-7 text-ink-muted">
                     على أساس صفك هنفتح لك كل موادك تلقائيًا جوه نظملي، من غير ما تختار
                     مواد بنفسك.
@@ -307,41 +299,20 @@ export default function StudentOnboardingPage() {
                     </div>
                   </>
                 ) : null}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="ob-age" className="label">عمرك</label>
-                    <input
-                      id="ob-age"
-                      type="number"
-                      inputMode="numeric"
-                      min={5}
-                      max={80}
-                      dir="ltr"
-                      className="input text-center font-bold"
-                      placeholder="16"
-                      value={age}
-                      onChange={(e) => setAge(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="ob-system" className="label">النظام التعليمي</label>
-                    <select
-                      id="ob-system"
-                      className="input"
-                      value={systemId}
-                      onChange={(e) => {
-                        setSystemId(e.target.value);
-                        setStageId("");
-                        setGradeId("");
-                        setTrackId("");
-                      }}
-                    >
-                      <option value="">اختر</option>
-                      {egyptSystems.map((s) => (
-                        <option key={s.id} value={s.id}>{s.name}</option>
-                      ))}
-                    </select>
-                  </div>
+                <div>
+                  <label htmlFor="ob-age" className="label">عمرك</label>
+                  <input
+                    id="ob-age"
+                    type="number"
+                    inputMode="numeric"
+                    min={5}
+                    max={80}
+                    dir="ltr"
+                    className="input text-center font-bold"
+                    placeholder="16"
+                    value={age}
+                    onChange={(e) => setAge(e.target.value)}
+                  />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
@@ -388,13 +359,75 @@ export default function StudentOnboardingPage() {
             {step === 1 ? (
               <div className="space-y-4">
                 <div>
-                  <h1 className="text-2xl font-bold text-ink">الشعبة والترم</h1>
+                  <h2 className="text-2xl font-bold text-ink">النظام والفصل</h2>
                   <p className="mt-1 text-sm leading-7 text-ink-muted">
                     {selectedGrade
                       ? `${systemName} · ${stageName} · ${selectedGrade.name}`
                       : "كمّل بيانات مسارك الدراسي."}
                   </p>
                 </div>
+                <div>
+                  <label htmlFor="ob-system" className="label">النظام التعليمي</label>
+                  <select
+                    id="ob-system"
+                    className="input"
+                    value={systemId}
+                    onChange={(e) => {
+                      if (e.target.value === systemId) return;
+                      setSystemId(e.target.value);
+                      setStageId("");
+                      setGradeId("");
+                      setTrackId("");
+                    }}
+                  >
+                    <option value="">اختر</option>
+                    {egyptSystems.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                  <p className="field-hint">لو غيّرت النظام، اختار مرحلتك وصفك على النظام الجديد تحت.</p>
+                </div>
+                {!gradeId ? (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="ob-stage-2" className="label">المرحلة</label>
+                      <select
+                        id="ob-stage-2"
+                        className="input"
+                        value={stageId}
+                        onChange={(e) => {
+                          setStageId(e.target.value);
+                          setGradeId("");
+                          setTrackId("");
+                        }}
+                        disabled={!systemId}
+                      >
+                        <option value="">اختر</option>
+                        {stages.map((s) => (
+                          <option key={s.id} value={s.id}>{s.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="ob-grade-2" className="label">الصف</label>
+                      <select
+                        id="ob-grade-2"
+                        className="input"
+                        value={gradeId}
+                        onChange={(e) => {
+                          setGradeId(e.target.value);
+                          setTrackId("");
+                        }}
+                        disabled={!stageId}
+                      >
+                        <option value="">اختر</option>
+                        {grades.map((g) => (
+                          <option key={g.id} value={g.id}>{g.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                ) : null}
                 {gradeHasTracks ? (
                   <div>
                     <label htmlFor="ob-track" className="label">الشعبة</label>
@@ -447,7 +480,7 @@ export default function StudentOnboardingPage() {
             {step === 2 ? (
               <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                 <div>
-                  <h1 className="text-2xl font-bold text-ink">راجع بياناتك وابدأ</h1>
+                  <h2 className="text-2xl font-bold text-ink">الجاهزية — راجع بياناتك وابدأ</h2>
                   <p className="mt-1 text-sm leading-7 text-ink-muted">
                     كل مواد صفك هتفتح تلقائيًا جوه المنصة بعد التأكيد.
                   </p>
@@ -546,7 +579,6 @@ export default function StudentOnboardingPage() {
           </>
         )}
       </div>
-      </div>
-    </main>
+    </AuthShell>
   );
 }

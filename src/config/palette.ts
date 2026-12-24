@@ -20,12 +20,12 @@ export const SECTION_PALETTE = {
  * القيم دي هي المصدر الوحيد، وبتتحقن في CSS الورقة وقت الطباعة.
  */
 export const PRINT_TOKENS = {
-  ink: "#0f172a",
+  ink: "#0c1a36",
   body: "#334155",
   muted: "#64748b",
   faint: "#94a3b8",
-  brand: "#0284c7",
-  brandDeep: "#0369a1",
+  brand: "#2563eb",
+  brandDeep: "#1d4ed8",
   danger: "#b91c1c",
   line: "#cbd5e1",
 } as const;

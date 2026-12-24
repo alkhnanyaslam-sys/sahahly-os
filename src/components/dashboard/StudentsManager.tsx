@@ -42,6 +42,8 @@ interface StudentsManagerProps {
   students: ManagerStudent[];
   month: string;
   canManagePayments: boolean;
+  /** صفحة الطلاب تعرض الطلاب، وصفحة المجموعات تعرض المجموعات — نفس البيانات والعمليات الحقيقية. */
+  focus?: "students" | "groups";
 }
 
 interface GroupForm {
@@ -255,6 +257,7 @@ export default function StudentsManager({
   students: initialStudents,
   month,
   canManagePayments,
+  focus = "students",
 }: StudentsManagerProps) {
   const router = useRouter();
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -658,7 +661,7 @@ export default function StudentsManager({
 <title>بطاقات ${escapeHtml(group.name)}</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; font-family: Cairo, Tajawal, Arial, sans-serif; color: ${PRINT_TOKENS.ink}; }
+  body { margin: 0; padding: 16px; font-family: "IBM Plex Sans Arabic", Rubik, Arial, sans-serif; color: ${PRINT_TOKENS.ink}; }
   h1 { font-size: 16px; margin: 0 0 12px; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .card { border: 1px solid ${PRINT_TOKENS.line}; border-radius: 8px; padding: 10px; text-align: center; break-inside: avoid; page-break-inside: avoid; }
@@ -714,6 +717,7 @@ export default function StudentsManager({
         </p>
       ) : null}
 
+      {focus === "students" ? (
       <section aria-label="ملخص" className="grid gap-3 sm:grid-cols-3">
         <KpiCard
           icon={Users}
@@ -743,7 +747,9 @@ export default function StudentsManager({
           stateLabel={summary.unpaid > 0 ? "محتاجين متابعة" : "مفيش متأخرات"}
         />
       </section>
+      ) : null}
 
+      {focus === "groups" ? (
       <SectionCard
         title="المجموعات"
         subtitle="مجموعاتك بمواعيدها وعدد طلابها وبطاقات QR"
@@ -832,7 +838,9 @@ export default function StudentsManager({
           <EmptyState icon={Users} tone="blue" title="لم تضف أي مجموعة بعد" body="ابدأ بإنشاء مجموعتك الأولى، وبعدها ضيف طلابها أو شارك رابط انضمامها." />
         )}
       </SectionCard>
+      ) : null}
 
+      {focus === "students" ? (
       <SectionCard
         title="الطلاب"
         subtitle="إضافة يدوية أو استيراد Excel/CSV، وحضور واشتراك كل طالب"
@@ -1063,6 +1071,7 @@ export default function StudentsManager({
           />
         )}
       </SectionCard>
+      ) : null}
 
       {groupForm ? (
         <Modal title={groupForm.id ? "تعديل المجموعة" : "مجموعة جديدة"} onClose={closeModals}>

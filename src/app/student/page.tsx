@@ -209,7 +209,7 @@ export default async function StudentHomePage() {
           <span
             aria-hidden="true"
             className="flex size-12 shrink-0 items-center justify-center rounded-card text-white"
-            style={{ backgroundColor: "var(--primary)", boxShadow: "0 3px 0 #1e40af" }}
+            style={{ backgroundColor: "var(--primary)", boxShadow: "0 4px 0 #1e40af" }}
           >
             <Sparkles size={24} />
           </span>

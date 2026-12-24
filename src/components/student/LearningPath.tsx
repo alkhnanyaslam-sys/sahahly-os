@@ -55,36 +55,36 @@ function Explorer({ className, style }: { className?: string; style?: React.CSSP
       aria-label="المستكشف واقف عند خطوتك الحالية في رحلة التعلم"
     >
       {/* حقيبة الظهر */}
-      <rect x="60" y="42" width="16" height="26" rx="7" fill="#8B5CF6" />
-      <rect x="64" y="50" width="8" height="9" rx="3" fill="#A78BFA" />
+      <rect x="60" y="42" width="16" height="26" rx="7" fill="#7c6ce8" />
+      <rect x="64" y="50" width="8" height="9" rx="3" fill="#a99bf2" />
       {/* الرجلين والحذاء */}
-      <path d="M40 72 L36 86 M54 72 L58 86" stroke="#0B1F3A" strokeWidth="6" strokeLinecap="round" />
+      <path d="M40 72 L36 86 M54 72 L58 86" stroke="#0c1a36" strokeWidth="6" strokeLinecap="round" />
       <path d="M30 88 h11 M53 88 h11" stroke="#2563EB" strokeWidth="5" strokeLinecap="round" />
       {/* الجسم: جاكيت أخضر مزرق */}
-      <rect x="32" y="42" width="32" height="34" rx="11" fill="#0D9488" />
-      <rect x="32" y="42" width="32" height="10" rx="5" fill="#0F766E" />
+      <rect x="32" y="42" width="32" height="34" rx="11" fill="#0aa88f" />
+      <rect x="32" y="42" width="32" height="10" rx="5" fill="#077a66" />
       {/* الخريطة المفتوحة في إيده */}
-      <path d="M14 58 L30 52 L44 58 L58 52 L58 72 L44 78 L30 72 L14 78 Z" fill="#FFF7E8" stroke="#0B1F3A" strokeWidth="2.4" strokeLinejoin="round" />
+      <path d="M14 58 L30 52 L44 58 L58 52 L58 72 L44 78 L30 72 L14 78 Z" fill="#fdf6e9" stroke="#0c1a36" strokeWidth="2.4" strokeLinejoin="round" />
       <path d="M30 52 V72 M44 58 V78" stroke="#E7D9BE" strokeWidth="2" />
       <path d="M19 71 C 26 63, 34 69, 40 62 C 45 57, 50 61, 54 57" fill="none" stroke="#2563EB" strokeWidth="2.4" strokeLinecap="round" strokeDasharray="0.1 5" />
-      <circle cx="19" cy="71" r="2.6" fill="#0D9488" />
-      <path d="M54 52 v-7 l6 2.6 -6 2.6" fill="#E4572E" />
+      <circle cx="19" cy="71" r="2.6" fill="#0aa88f" />
+      <path d="M54 52 v-7 l6 2.6 -6 2.6" fill="#f2a93b" />
       {/* الإيدين */}
       <circle cx="15" cy="66" r="4.4" fill="#F2C49B" />
       <circle cx="59" cy="64" r="4.4" fill="#F2C49B" />
       {/* الرأس */}
       <circle cx="47" cy="30" r="15" fill="#F2C49B" />
-      <circle cx="42" cy="30" r="1.9" fill="#0B1F3A" />
-      <circle cx="53" cy="30" r="1.9" fill="#0B1F3A" />
-      <path d="M42 37 Q47.5 41 53 37" fill="none" stroke="#0B1F3A" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="42" cy="30" r="1.9" fill="#0c1a36" />
+      <circle cx="53" cy="30" r="1.9" fill="#0c1a36" />
+      <path d="M42 37 Q47.5 41 53 37" fill="none" stroke="#0c1a36" strokeWidth="2.2" strokeLinecap="round" />
       <circle cx="37" cy="35" r="2.6" fill="#F0A868" opacity="0.65" />
       <circle cx="58" cy="35" r="2.6" fill="#F0A868" opacity="0.65" />
       {/* قبعة المستكشف */}
-      <path d="M31 24 Q47 8 63 24 L67 28 Q47 20 27 28 Z" fill="#0B1F3A" />
-      <rect x="36" y="14" width="22" height="8" rx="4" fill="#16345E" />
+      <path d="M31 24 Q47 8 63 24 L67 28 Q47 20 27 28 Z" fill="#0c1a36" />
+      <rect x="36" y="14" width="22" height="8" rx="4" fill="#16294e" />
       {/* بوصلة صغيرة على الصدر */}
-      <circle cx="47" cy="48" r="4.6" fill="#FFF7E8" stroke="#0B1F3A" strokeWidth="1.6" />
-      <path d="M47 44.6 L48.6 48 L47 51.4 L45.4 48 Z" fill="#E4572E" />
+      <circle cx="47" cy="48" r="4.6" fill="#fdf6e9" stroke="#0c1a36" strokeWidth="1.6" />
+      <path d="M47 44.6 L48.6 48 L47 51.4 L45.4 48 Z" fill="#f2a93b" />
     </svg>
   );
 }
@@ -180,9 +180,9 @@ export default function LearningPath({
                 className="flex size-11 items-center justify-center rounded-full border-2 transition-transform group-hover:scale-110 sm:size-12"
                 style={
                   state === "done"
-                    ? { backgroundColor: "#0d9488", borderColor: "#0f766e", color: "#fff", boxShadow: "0 3px 0 #0f766e" }
+                    ? { backgroundColor: "#0aa88f", borderColor: "#077a66", color: "#fff", boxShadow: "0 4px 0 #077a66" }
                     : state === "current"
-                      ? { backgroundColor: "var(--primary)", borderColor: "var(--primary-hover)", color: "#fff", boxShadow: "0 3px 0 #1e40af, var(--ring-halo)" }
+                      ? { backgroundColor: "var(--primary)", borderColor: "var(--primary-hover)", color: "#fff", boxShadow: "0 4px 0 #1e40af, var(--ring-halo)" }
                       : { backgroundColor: "rgb(var(--surface))", borderColor: "rgb(var(--line-strong))", color: "rgb(var(--ink-muted))" }
                 }
               >

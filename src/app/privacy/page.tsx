@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import DemoHeader from "@/components/entry/DemoHeader";
 
 export const metadata: Metadata = {
   title: "سياسة الخصوصية",
@@ -19,7 +18,7 @@ const SECTIONS: Section[] = [
     id: "who",
     title: "مين إحنا",
     body: [
-      "NAZEMLY OS (ساهلي) منصة مصرية لإدارة مجموعات الدروس والسناتر: تصحيح أوراق الطلاب، تسجيل الحضور، متابعة الاشتراكات، ومذاكرة للطالب. المنصة يشغّلها Eslam Sherif في مصر، والتواصل معانا على واتساب 01016295024.",
+      "نظملي (NAZEMLY OS) منصة مصرية لإدارة مجموعات الدروس والسناتر: تصحيح أوراق الطلاب، تسجيل الحضور، متابعة الاشتراكات، ومذاكرة للطالب. المنصة يشغّلها Eslam Sherif في مصر، والتواصل معانا على واتساب 01016295024.",
       "الصفحة دي بتقول بالظبط إيه البيانات اللي بتتخزن، وليه، ومين بيشوفها. مش بنكتب فيها حاجة مش شغالة في النظام.",
     ],
   },
@@ -119,7 +118,7 @@ const SECTIONS: Section[] = [
 export default function PrivacyPage() {
   return (
     <>
-      <Navbar />
+      <DemoHeader skipHref="/#choose" />
       <main className="entry-hero"><div className="legal-shell">
         <Link href="/" className="link-quiet min-h-11">
           <ArrowLeft size={15} aria-hidden="true" className="rotate-180" />
@@ -185,7 +184,6 @@ export default function PrivacyPage() {
         </div>
       </div>
     </main>
-      <Footer />
     </>
   );
 }

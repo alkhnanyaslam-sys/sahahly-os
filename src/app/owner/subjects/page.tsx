@@ -4,7 +4,7 @@ import { ownerTimeout } from "@/lib/owner-center";
 import { tableOf } from "@/lib/owner-questions-server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatNumber } from "@/lib/utils";
-import { EmptyState, Field, FilterForm, PageHead, Stat, Tone } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, PageHead, Stat, Tone, SectionTabs } from "@/components/owner/ui";
 import { SubjectsPanel, type SubjectPanelRow } from "@/components/owner/SubjectsPanel";
 
 export const metadata: Metadata = { title: "المواد والصفوف" };
@@ -130,6 +130,7 @@ export default async function OwnerSubjectsPage({
   const trackRows = Array.isArray(tracks.data) ? tracks.data : [];
 
   return (
+    <><SectionTabs active="/owner/subjects" items={[{ href: "/owner/curriculum", label: "المناهج والأنظمة" }, { href: "/owner/subjects", label: "المواد والصفوف" }]} />
     <div className="space-y-5">
       <PageHead
         title="المواد والصفوف"
@@ -214,6 +215,6 @@ export default async function OwnerSubjectsPage({
           )
         )}
       </section>
-    </div>
+    </div></>
   );
 }

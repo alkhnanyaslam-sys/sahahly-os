@@ -4,7 +4,7 @@ import { formatNumber } from "@/lib/utils";
 
 /**
  * عناصر واجهة مشتركة لمركز تحكم المالك — هوية نظملي المعتمدة:
- * أزرق كهربائي/ملكي، أخضر مزرق، بنفسجي ناعم، كحلي #0B1F3A،
+ * أزرق كهربائي/ملكي، أخضر مزرق، بنفسجي ناعم، كحلي #0C1A36،
  * بطاقات بيضاء دقيقة على خلفية دافئة، أيقونات خطية lucide بس.
  */
 
@@ -12,8 +12,8 @@ export type OwnerTone = "brand" | "teal" | "violet" | "navy";
 
 const TONE_TILE: Record<OwnerTone, string> = {
   brand: "bg-brand-soft text-brand-deep dark:bg-blue-950 dark:text-blue-300",
-  teal: "bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300",
-  violet: "bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
+  teal: "bg-[#e6f7f3] text-[#067a68] dark:bg-[#0b2e2a] dark:text-[#5eead4]",
+  violet: "bg-[#efedfd] text-[#5546c4] dark:bg-[#241a45] dark:text-[#c4b5fd]",
   navy: "bg-navy text-white dark:bg-blue-950 dark:text-blue-200",
 };
 
@@ -222,9 +222,9 @@ export function Tone({
     brand:
       "border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200",
     sky: "border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200",
-    teal: "border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-300",
+    teal: "border-[#b7e8dd] bg-[#e6f7f3] text-[#067a68] dark:border-[#134e44] dark:bg-[#0b2e2a] dark:text-[#5eead4]",
     violet:
-      "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-300",
+      "border-[#d6d0fa] bg-[#efedfd] text-[#5546c4] dark:border-[#3b2d7a] dark:bg-[#241a45] dark:text-[#c4b5fd]",
   } as const;
   return <span className={`badge ${map[tone]}`}>{children}</span>;
 }
@@ -261,5 +261,33 @@ export function Field({ label, children }: { label: string; children: React.Reac
       <span className="label">{label}</span>
       {children}
     </label>
+  );
+}
+
+/** تبويبات أقسام مدمجة في تنقّل الديمو (19 قسمًا) — الصفحات الأصلية باقية بروابطها. */
+export function SectionTabs({
+  items,
+  active,
+}: {
+  items: { href: string; label: string }[];
+  active: string;
+}) {
+  return (
+    <nav aria-label="أقسام مرتبطة" className="flex flex-wrap gap-2">
+      {items.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href}
+          aria-current={item.href === active ? "page" : undefined}
+          className={`flex min-h-11 items-center rounded-full border px-4 text-sm font-bold transition-colors ${
+            item.href === active
+              ? "border-blue-300 bg-brand-soft text-navy dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100"
+              : "border-line bg-surface text-ink-soft hover:text-ink"
+          }`}
+        >
+          {item.label}
+        </Link>
+      ))}
+    </nav>
   );
 }

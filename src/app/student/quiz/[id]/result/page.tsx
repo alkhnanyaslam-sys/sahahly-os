@@ -134,7 +134,7 @@ export default async function QuizResultPage({
         <span
           aria-hidden="true"
           className="mx-auto flex size-14 items-center justify-center rounded-full text-white"
-          style={{ backgroundColor: "#0d9488", boxShadow: "0 3px 0 #0f766e" }}
+          style={{ backgroundColor: "#0aa88f", boxShadow: "0 4px 0 #077a66" }}
         >
           <Medal size={28} />
         </span>
@@ -151,7 +151,7 @@ export default async function QuizResultPage({
           {writtenCount > 0 ? ` · وفيه ${toArabicDigits(writtenCount)} سؤال مكتوب تقيّمه بنفسك` : ""}
         </p>
         <div className="mx-auto mt-4 h-2.5 max-w-sm overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="نسبتك">
-          <div className="h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: "#2dd4bf" }} />
+          <div className="h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: "#2fd3b6" }} />
         </div>
         <p className="mt-3 text-sm font-semibold text-white/85">
           {percent >= 85

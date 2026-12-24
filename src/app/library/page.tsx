@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BookOpen, ExternalLink } from "lucide-react";
+import BrandMark from "@/components/BrandMark";
 import { getStudentContext } from "@/lib/student-auth";
 import { toArabicDigits } from "@/lib/utils";
 import { withTimeout } from "@/lib/perf-cache";
@@ -51,7 +52,12 @@ export default async function LibraryPage({
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       <header>
-        <p className="text-xs font-extrabold tracking-wide text-brand dark:text-blue-400">نظملي</p>
+        <span className="flex items-center gap-2.5">
+          <span className="flex h-10 w-10 items-center justify-center rounded-control bg-navy">
+            <BrandMark className="h-6 w-6" />
+          </span>
+          <span className="text-xs font-extrabold tracking-wide text-brand dark:text-blue-400">نظملي</span>
+        </span>
         <h1 className="title mt-1">مكتبة الكتب الرسمية</h1>
         <p className="mt-1 text-sm leading-7 text-ink-soft">
           كتب الطالب الرسمية لكل المراحل، مرتبة مرحلة ثم صف ثم مادة. اضغط أي كتاب وهيتفتح الملف الرسمي نفسه.

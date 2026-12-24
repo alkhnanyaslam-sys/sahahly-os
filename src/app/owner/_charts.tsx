@@ -22,12 +22,13 @@ export type ChartSeries = { key: string; label: string; color: string };
 
 // لوحة الهوية المعتمدة: أزرق كهربائي، أخضر مزرق، بنفسجي ناعم، كحلي، ودرجاتها.
 const BRAND = "#2563EB";
-const TEAL = "#0D9488";
-const VIOLET = "#8B5CF6";
-const NAVY = "#0B1F3A";
+const TEAL = "#0AA88F";
+const VIOLET = "#7C6CE8";
+const AMBER = "#F2A93B";
+const NAVY = "#0C1A36";
 const BLUE_SOFT = "#60A5FA";
 
-export const CHART_COLORS = [BRAND, TEAL, VIOLET, NAVY, BLUE_SOFT, "#1D4ED8", "#14B8A6", "#A78BFA"];
+export const CHART_COLORS = [BRAND, TEAL, VIOLET, AMBER, NAVY, BLUE_SOFT, "#1D4ED8", "#067A68"];
 
 function tooltipStyle() {
   return {

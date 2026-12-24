@@ -5,21 +5,28 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import {
   ArrowLeft,
+  Bell,
+  BookMarked,
   BookOpenCheck,
   CalendarRange,
+  ClipboardCheck,
   ClipboardList,
   CreditCard,
   FolderOpen,
+  History,
   Landmark,
   LibraryBig,
   MessagesSquare,
   NotebookPen,
   Route,
+  Settings,
   Sparkles,
   Sun,
   TentTree,
   Timer,
   TriangleAlert,
+  UserPlus,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,10 +35,10 @@ import StudentSignOut from "@/components/student/StudentSignOut";
 import { ToneTile, type Tone } from "@/components/student/StudentUI";
 
 /**
- * أقسام الطالب الـ13 المعتمدة بترتيبها المعتمد، كل قسم بأيقونة خطية
+ * أقسام الطالب الـ22 المعتمدة بترتيبها المعتمد، كل قسم بأيقونة خطية
  * ولون من الهوية (أزرق/أخضر مزرق/بنفسجي). نفس التعريف بيغذّي الشريط
  * الجانبي الكحلي وشبكة اللوحة وتنقّل الموبايل، فمفيش نسختين بيختلفوا.
- * التجميع (رحلتك/التدريب/حسابك) للعرض في الشريط بس، والترتيب ثابت.
+ * الترتيب ثابت حرفيًا في الشريط والشبكة والدرج، من غير إعادة تجميع.
  */
 export interface StudentSection {
   href: string;
@@ -44,18 +51,27 @@ export interface StudentSection {
 
 export const STUDENT_SECTIONS: readonly StudentSection[] = [
   { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك", icon: Sun, tone: "teal", group: "رحلتك" },
-  { href: "/student/today#review", label: "أخطائي", hint: "راجع غلطاتك", icon: TriangleAlert, tone: "violet", group: "رحلتك" },
-  { href: "/student/material", label: "موادي", hint: "ملفاتك وملخصاتك", icon: FolderOpen, tone: "blue", group: "رحلتك" },
-  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر", icon: CreditCard, tone: "teal", group: "حسابك" },
-  { href: "/student/billing", label: "اشتراكي والتفعيل", hint: "الباقة والتفعيل", icon: ClipboardList, tone: "blue", group: "حسابك" },
-  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان", icon: TentTree, tone: "teal", group: "رحلتك" },
-  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق", icon: Sparkles, tone: "blue", group: "التدريب" },
+  { href: "/student/lessons", label: "دروسي", hint: "مواعيد دروسك", icon: NotebookPen, tone: "blue", group: "رحلتك" },
+  { href: "/student/material", label: "موادي", hint: "موادك وملفاتك", icon: FolderOpen, tone: "violet", group: "رحلتك" },
   { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال", icon: LibraryBig, tone: "teal", group: "التدريب" },
-  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة", icon: MessagesSquare, tone: "violet", group: "التدريب" },
-  { href: "/student/study-plan", label: "خطط المذاكرة", hint: "لحد الامتحان", icon: Route, tone: "violet", group: "رحلتك" },
-  { href: "/student/review-week", label: "جدول المراجعة", hint: "أسبوعك مقسّم", icon: CalendarRange, tone: "blue", group: "رحلتك" },
+  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق", icon: Sparkles, tone: "blue", group: "التدريب" },
   { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك", icon: Timer, tone: "violet", group: "التدريب" },
-  { href: "/student/ministry-practice", label: "تدريب أسئلة الوزارة", hint: "إجابة مكتوبة", icon: Landmark, tone: "blue", group: "التدريب" },
+  { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", hint: "إجابة مكتوبة", icon: Landmark, tone: "blue", group: "التدريب" },
+  { href: "/student/ministry-library", label: "مكتبة الوزارة", hint: "الكتب الرسمية", icon: BookMarked, tone: "teal", group: "التدريب" },
+  { href: "/student/mistakes", label: "أخطائي", hint: "راجع غلطاتك", icon: TriangleAlert, tone: "violet", group: "رحلتك" },
+  { href: "/student/results", label: "سجل النتائج", hint: "نتائجك اللي فاتت", icon: History, tone: "blue", group: "رحلتك" },
+  { href: "/student/summaries", label: "ملخصاتي", hint: "ملخصاتك المحفوظة", icon: BookOpenCheck, tone: "teal", group: "رحلتك" },
+  { href: "/student/homework", label: "واجبات المدرس", hint: "تكليفات مدرسك", icon: ClipboardCheck, tone: "violet", group: "رحلتك" },
+  { href: "/student/join-teacher", label: "الانضمام لمدرس", hint: "برابط أو كود الدعوة", icon: UserPlus, tone: "blue", group: "حسابك" },
+  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة", icon: MessagesSquare, tone: "violet", group: "التدريب" },
+  { href: "/student/study-plan", label: "خطط المذاكرة", hint: "لحد الامتحان", icon: Route, tone: "teal", group: "رحلتك" },
+  { href: "/student/review-week", label: "جدول المراجعة", hint: "أسبوعك مقسّم", icon: CalendarRange, tone: "blue", group: "رحلتك" },
+  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان", icon: TentTree, tone: "violet", group: "رحلتك" },
+  { href: "/student/notifications", label: "الإشعارات", hint: "آخر التنبيهات", icon: Bell, tone: "blue", group: "حسابك" },
+  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر", icon: CreditCard, tone: "teal", group: "حسابك" },
+  { href: "/student/billing", label: "اشتراكي والتفعيل", hint: "الباقة والتفعيل", icon: ClipboardList, tone: "violet", group: "حسابك" },
+  { href: "/student/profile", label: "ملفي الدراسي", hint: "بياناتك وصفك", icon: UserRound, tone: "blue", group: "حسابك" },
+  { href: "/student/settings", label: "الإعدادات", hint: "المظهر والإتاحة والحساب", icon: Settings, tone: "teal", group: "حسابك" },
 ] as const;
 
 export const SECTION_GROUPS = ["رحلتك", "التدريب", "حسابك"] as const;
@@ -67,15 +83,13 @@ export const EXTRA_SECTION_ICONS = { lessons: NotebookPen, summaries: BookOpenCh
  * مولّد الملخصات جوّه «موادي» مش صندوق لوحده، فصفحات الملخصات
  * بتضلّي «موادي» عشان الطالب يعرف هو فين.
  */
-const SECTION_EXTRAS: Record<string, readonly string[]> = {
-  "/student/material": ["/student/summaries"],
-};
+const SECTION_EXTRAS: Record<string, readonly string[]> = {};
 
 export function isSectionActive(pathname: string, href: string): boolean {
   const base = href.split("#")[0]!;
-  if (base === "/student/today") return pathname === "/student/today" && !href.includes("#");
-  // الحل والنتيجة تحت «كويز جديد» في ذهن الطالب، حتى لو الرابط فيه معرّف الجلسة.
+  // الحل والنتيجة تحت «كويز جديد»، وحل تكليف المدرس تحت «واجبات المدرس».
   if (base === "/student/quiz/new") return pathname.startsWith("/student/quiz/");
+  if (base === "/student/homework") return pathname.startsWith("/student/assessments/");
   if (pathname === base || pathname.startsWith(`${base}/`)) return true;
   const slug = base.split("/").pop() ?? "";
   if (slug && pathname.split("/").pop() === slug) return true;
