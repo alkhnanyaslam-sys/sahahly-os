@@ -2406,3 +2406,23 @@ html.dark .nz-owner-login-card .sub{color:#b7c5dd}
   .nz-stage-idle .nz-scene { padding-bottom: 8rem; }
   .nz-stage-idle .nz-play-overlay b { font-size: .95rem; }
 }
+
+/* تطبيق شكل اقتراح الأزرار 1 (اختيار إسلام): أزرار هيرو كبيرة بنسب الصورة */
+.nz-intro-hero h1 { font-size: clamp(2.1rem, 5vw, 3.6rem); line-height: 1.35; }
+:root.dark .nz-intro-hero h1 .nz-hl { color: #38bdf8; }
+:root.dark .nz-intro-hero h1 .nz-hl2 { color: #fff; }
+.nz-intro-hero .nz-lead { font-size: clamp(1.05rem, 1.8vw, 1.25rem); margin: 1rem 0 1.6rem; }
+.nz-intro-ctas { gap: 1rem; max-width: 660px; }
+.nz-intro-ctas-row { gap: 1rem; }
+.nz-intro-ctas .nz-btn {
+  min-height: 4.4rem; font-size: 1.4rem; font-weight: 800;
+  padding: 1rem 1.6rem; border-radius: 18px; gap: .7rem;
+}
+.nz-intro-ctas .nz-btn .nz-ic { width: 1.35em; height: 1.35em; }
+.nz-intro-ctas-row .nz-btn:first-child { background: linear-gradient(135deg, #2f8cff, #1457e6); }
+.nz-intro-ctas-row .nz-btn.nz-violet { background: linear-gradient(135deg, #b7a6ff, #7b5cff); }
+.nz-intro-ctas > .nz-btn { background: linear-gradient(120deg, #0bb39a, #12c2a8 55%, #0aa88f); }
+.nz-intro-note { font-size: .95rem; margin-top: 1.15rem; }
+@media (max-width: 640px) {
+  .nz-intro-ctas .nz-btn { min-height: 3.9rem; font-size: 1.2rem; border-radius: 16px; }
+}
