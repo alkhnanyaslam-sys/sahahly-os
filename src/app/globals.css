@@ -2384,3 +2384,24 @@ html.dark .nz-owner-login-card .sub{color:#b7c5dd}
   .nz-foot-grid { grid-template-columns: 1fr; }
   .nz-intro-ctas-row { grid-template-columns: 1fr; }
 }
+
+/* إصلاحات تحقق بصري بعد PR #69: مسافة تسميتي البدء + زر تشغيل الشرح بلا تداخل */
+.nz-intro-ctas-row .nz-btn { word-spacing: .22em; letter-spacing: 0; }
+.nz-stage-idle .nz-scene { padding-bottom: 9rem; }
+.nz-stage-idle .nz-play-overlay {
+  align-items: end; justify-items: center; padding: 0 1rem 1.1rem;
+  background: linear-gradient(180deg, transparent 52%, rgba(4,12,34,.55));
+}
+.nz-stage-idle .nz-play-overlay > span {
+  display: flex; align-items: center; gap: .85rem;
+  background: rgba(4,12,34,.72); border: 1px solid rgba(255,255,255,.28);
+  border-radius: 99px; padding: .55rem 1.2rem .55rem .65rem;
+  backdrop-filter: blur(6px);
+}
+.nz-stage-idle .nz-play-big { width: 56px; height: 56px; margin: 0; flex: none; }
+.nz-stage-idle .nz-play-big .nz-ic { width: 26px; height: 26px; }
+.nz-stage-idle .nz-play-overlay b { margin-top: 0; }
+@media (max-width: 640px) {
+  .nz-stage-idle .nz-scene { padding-bottom: 8rem; }
+  .nz-stage-idle .nz-play-overlay b { font-size: .95rem; }
+}
