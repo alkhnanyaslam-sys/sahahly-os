@@ -9,7 +9,8 @@ import { bankTable, loadSourceBooks, tableOf } from "@/lib/owner-questions-serve
 import { figurePathsOf, signFigurePaths } from "@/lib/quiz-figures";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateAr } from "@/lib/utils";
-import { PageHead, Tone } from "@/components/owner/ui";
+import { Tone } from "@/components/owner/ui";
+import { OwnerHead } from "../../_demo";
 import { QuestionForm } from "@/components/owner/QuestionForm";
 
 export const metadata: Metadata = { title: "تفاصيل السؤال" };
@@ -73,7 +74,7 @@ export default async function OwnerQuestionDetailPage({
   if (error) {
     return (
       <div className="space-y-5">
-        <PageHead title="تفاصيل السؤال" />
+        <OwnerHead title="تفاصيل السؤال" />
         <p role="alert" className="alert-error">
           تعذّرت قراءة السؤال — القاعدة مشغولة غالبًا. أعد التحميل.
         </p>
@@ -100,14 +101,14 @@ export default async function OwnerQuestionDetailPage({
 
   return (
     <div className="space-y-5">
-      <PageHead
+      <OwnerHead
         title="تفاصيل السؤال وتحريره"
-        description="معاينة كطالب على اليسار والتحرير على اليمين. كل حفظ يُسجَّل في التدقيق، ولا حذف نهائيًا — الإخفاء بالحجز مع سبب."
-      >
-        <Link href="/owner/questions" className="btn btn-secondary">
+        sub="معاينة كطالب على اليسار والتحرير على اليمين. كل حفظ يُسجَّل في التدقيق، ولا حذف نهائيًا — الإخفاء بالحجز مع سبب."
+      extra={<>
+        <Link href="/owner/questions" className="nz-x-ghost">
           <ArrowRight size={16} /> رجوع للبنك
         </Link>
-      </PageHead>
+      </>} />
 
       <section className="card flex flex-wrap items-center gap-2 p-4 text-sm" aria-label="بيانات السؤال الوصفية">
         <Tone tone="quiet">المعرّف: <span dir="ltr">{row.id}</span></Tone>

@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import StudentSections from "@/components/student/StudentSections";
-import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { LibraryBig } from "lucide-react";
+import { PageShell } from "@/components/student/StudentUI";
 import { personalizationFor, subjectInPersonalization } from "@/lib/student-personalization";
 import BankBrowserClient from "@/components/student/BankBrowserClient";
 import { requireStudent } from "@/lib/student-auth";
@@ -54,14 +53,7 @@ export default async function StudentBankPage() {
 
   return (
     <PageShell>
-      <StudentSections variant="bar" className="mb-5" />
-      <PageHeader
-          icon={LibraryBig} demoIcon="database"
-          tone="teal"
-          title="بنك الأسئلة"
-          description="اختار المادة والفصول والإعدادات، والأسئلة ما بتظهرش غير لما تدوس «ابدأ الاختبار»."
-          className="mt-5"
-        />
+      <StudentSections variant="bar" />
       <BankBrowserClient subjects={subjects} />
     </PageShell>
   );

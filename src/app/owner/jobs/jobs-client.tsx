@@ -41,7 +41,7 @@ export function CleanupDryRun() {
 
   return (
     <div className="space-y-3">
-      <button type="button" className="btn btn-secondary" onClick={run} disabled={busy}>
+      <button type="button" className="nz-x-ghost" onClick={run} disabled={busy}>
         {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
         تشغيل تقرير التنظيف (بدون حذف)
       </button>

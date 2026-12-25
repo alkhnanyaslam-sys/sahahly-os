@@ -30,7 +30,7 @@ export default function ShareAchievement({ text }: { text: string }) {
   }
 
   return (
-    <button type="button" onClick={() => void share()} className="btn-teal px-5" aria-live="polite">
+    <button type="button" onClick={() => void share()} className="btn teal px-5" aria-live="polite">
       {copied ? <Check size={17} aria-hidden="true" /> : <Share2 size={17} aria-hidden="true" />}
       {copied ? "اتنسخ إنجازك" : "شارك إنجازك"}
     </button>

@@ -13,6 +13,8 @@ import { isolateNotation } from "@/lib/text-dir";
 import { subjectLabel } from "@/lib/utils";
 import { figurePathsInQuestions, figuresFor, signFigurePaths } from "@/lib/quiz-figures";
 import { resolveCorrectIndex } from "@/lib/answer-index";
+import { ResultRing } from "@/components/student/DemoBodies";
+import DemoIcon from "@/components/student/DemoIcon";
 
 export const dynamic = "force-dynamic";
 
@@ -129,52 +131,49 @@ export default async function QuizResultPage({
   return (
     <PageShell width="focus">
       <StudentSections variant="bar" />
-      {/* شاشة الإنجاز: بطاقة كحلية بنتيجتك الحقيقية وزر مشاركة */}
-      <section className="surface-navy anim-pop mt-4 rounded-panel px-5 py-6 text-center sm:px-8" aria-label="إنجازك">
-        <span
-          aria-hidden="true"
-          className="mx-auto flex size-14 items-center justify-center rounded-full text-white"
-          style={{ backgroundColor: "#0aa88f", boxShadow: "0 4px 0 #077a66" }}
-        >
-          <Medal size={28} />
-        </span>
-        <p className="mt-3 text-sm font-bold text-white/70">
-          نتيجتك في {subjectLabel(session.subject)}
-          {session.topic ? ` · ${session.topic}` : ""}
-          {session.status === "expired" ? " (الوقت خلص)" : ""}
-        </p>
-        <p className="mt-1 text-6xl font-extrabold leading-tight text-white" style={{ fontVariantNumeric: "tabular-nums" }}>
-          {formatPercentAr(percent)}
-        </p>
-        <p className="text-white/75">
-          {toArabicDigits(score)} من {toArabicDigits(total)} درجة اختيار من متعدد
+      <div className="page-head">
+        <div>
+          <h1>نتيجة الاختبار <DemoIcon name="flag" /></h1>
+          <p>
+            {subjectLabel(session.subject)}
+            {session.topic ? ` — ${session.topic}` : ""}
+            {session.status === "expired" ? " (الوقت خلص)" : ""}
+          </p>
+        </div>
+      </div>
+      <section className="card" style={{ maxWidth: 820, margin: "0 auto", textAlign: "center" }} aria-label="إنجازك">
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          <ResultRing percent={percent} />
+        </div>
+        <h2 style={{ fontSize: "1.4rem", fontWeight: 800, marginTop: ".8rem" }}>
+          {percent >= 80
+            ? "ممتاز! إنت ماشي زي الصاروخ"
+            : percent >= 50
+              ? "كويس جدًا! شوية مراجعة وهتبقى في القمة"
+              : "بداية كويسة — راجع الأخطاء وحاول تاني، هتفرق"}
+        </h2>
+        <p className="muted">
+          جاوبت صح على <b className="num">{toArabicDigits(score)}</b> من{" "}
+          <b className="num">{toArabicDigits(total)}</b>
           {writtenCount > 0 ? ` · وفيه ${toArabicDigits(writtenCount)} سؤال مكتوب تقيّمه بنفسك` : ""}
         </p>
-        <div className="mx-auto mt-4 h-2.5 max-w-sm overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="نسبتك">
-          <div className="h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: "#2fd3b6" }} />
-        </div>
-        <p className="mt-3 text-sm font-semibold text-white/85">
-          {percent >= 85
-            ? "إنجاز يستاهل يتشاف — شاركه وخلي المستكشف يكمل."
-            : percent >= 60
-              ? "خطوة ثابتة في الرحلة. راجع غلطاتك تحت وكمل."
-              : "كل غلطة هنا هترجع لك في المراجعة لحد ما تثبت."}
-        </p>
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <div style={{ display: "flex", gap: ".7rem", justifyContent: "center", flexWrap: "wrap", marginTop: "1.3rem" }}>
+          <Link href="/student/bank" className="btn teal" style={{ textDecoration: "none" }}>
+            ↻ اختبار جديد
+          </Link>
+          <Link href="/student/mistakes" className="btn line" style={{ textDecoration: "none" }}>
+            <DemoIcon name="target" /> راجع أخطائك
+          </Link>
+          <Link href="/student/today" className="btn line" style={{ textDecoration: "none" }}>
+            ارجع للنهاردة
+          </Link>
           <ShareAchievement text={shareText} />
-          <Link href="/student/quiz/new" className="btn-primary px-5">
-            <Sparkles size={16} aria-hidden="true" />
-            كويز جديد
-          </Link>
-          <Link href="/student" className="flex min-h-11 items-center rounded-control border border-white/25 px-5 text-sm font-bold text-white hover:bg-white/10">
-            اللوحة
-          </Link>
         </div>
       </section>
 
       {/* المدرّس بيقعد هنا: التحليل بييجي لوحده، وكل سؤال في المراجعة ليه زرار
           يفتح سؤاله عنده، عشان الطالب يسأل عن غلطة وهو واقف عليها. */}
-      <div className="mt-6">
+      <div className="mt">
         <QuizCoach
           quizId={id}
           items={questions.map((q, index) => ({
@@ -184,8 +183,8 @@ export default async function QuizResultPage({
         />
       </div>
 
-      <SectionTitle icon={CheckCircle2} tone="teal" title="مراجعة الإجابات" hint="الصح والغلط والشرح، سؤال سؤال" className="mb-3 mt-7" />
-      <ul className="space-y-3">
+      <div className="sec-title" style={{ maxWidth: 820, marginInline: "auto" }}><h2>مراجعة الإجابات</h2></div>
+      <div className="grid" style={{ gap: ".8rem", maxWidth: 820, margin: "0 auto" }}>
         {questions.map((q, i) => {
           const k = key.find((x) => x.id === q.id);
           const chosen = answers[String(q.id)];
@@ -204,18 +203,14 @@ export default async function QuizResultPage({
           const correct = hasChosen && Boolean(resolved?.accepted.includes(chosen as number));
           const figures = figuresFor(q.figures, signedFigures);
           return (
-            <li key={q.id} className="card p-4 sm:p-5">
-              <div className="flex items-start gap-2.5">
-                {correct ? (
-                  <CheckCircle2 size={20} className="mt-1 shrink-0 text-success-600" aria-hidden="true" />
-                ) : (
-                  <XCircle size={20} className="mt-1 shrink-0 text-danger-600" aria-hidden="true" />
-                )}
-                <p className="question-text min-w-0 break-words">
-                  <span className="text-ink-muted">{toArabicDigits(i + 1)}. </span>
-                  {isolateNotation(q.question)}
-                </p>
+            <section key={q.id} className="card">
+              <div style={{ display: "flex", gap: ".6rem", alignItems: "center" }}>
+                <span className={`pill ${correct ? "green" : "rose"}`}>{correct ? "✓ صح" : "✗ غلط"}</span>
+                <b>سؤال {toArabicDigits(i + 1)}</b>
               </div>
+              <p style={{ fontWeight: 600, margin: ".6rem 0", wordBreak: "break-word" }}>
+                {isolateNotation(q.question)}
+              </p>
               {figures.figures.length > 0 ? (
                 <div className="mt-3 space-y-2">
                   {figures.figures.map((figure, figureIndex) => {
@@ -273,7 +268,7 @@ export default async function QuizResultPage({
                     data-state={isAccepted ? "correct" : isChosen ? "wrong" : undefined}
                     className="option"
                   >
-                    <span className="option-key" aria-hidden="true">{LETTERS[oi]}</span>
+                    <span className="letter" aria-hidden="true">{LETTERS[oi]}</span>
                     <span className="min-w-0 break-words">{opt}</span>
                     {/* اللون لوحده مابيتقراش للي مابيفرّقش بين الأحمر
                         والأخضر، ومابيتطبعش. الكلمة بتقول نفس الحاجة. */}
@@ -290,14 +285,13 @@ export default async function QuizResultPage({
               </ul>
               )}
               {!isWritten && !hasChosen ? (
-                <p className="mt-2 text-xs font-semibold text-warning-700">ما جاوبتش على السؤال ده.</p>
+                <p className="small" style={{ marginTop: ".5rem", fontWeight: 600 }}>ما جاوبتش على السؤال ده.</p>
               ) : null}
               {(() => {
                 const explanation = k ? explanationFor(k) : { text: "", source: null };
                 if (!explanation.text) return null;
                 return (
-                  <div className="explanation mt-4">
-                    <p className="mb-1 font-bold text-ink">الشرح</p>
+                  <div className="explain"><b><DemoIcon name="spark" /> الشرح:</b>
                     <p>{isolateNotation(explanation.text)}</p>
                     {/* الشرح ده كلام الكتاب ولا كلامنا: الفرق بيتعرض للطالب. */}
                     {explanation.source === "printed_explanation" ? (
@@ -308,10 +302,10 @@ export default async function QuizResultPage({
                   </div>
                 );
               })()}
-            </li>
+            </section>
           );
         })}
-      </ul>
+      </div>
     </PageShell>
   );
     }

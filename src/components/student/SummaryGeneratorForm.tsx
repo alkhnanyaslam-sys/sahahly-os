@@ -83,7 +83,7 @@ export default function SummaryGeneratorForm({
 
   if (generating) {
     return (
-      <div className="panel mt-4 p-5 sm:p-7">
+      <div className="card mt-4 p-5 sm:p-7">
         <div className="py-6" role="status" aria-live="polite" aria-busy="true">
           <p className="text-center text-lg font-bold text-ink">بنجهّز الملخص…</p>
           <p className="mt-1 text-center text-sm text-ink-muted">ممكن ياخد لحد نص دقيقة.</p>
@@ -99,7 +99,7 @@ export default function SummaryGeneratorForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="panel mt-4 space-y-5 p-5 sm:p-7" noValidate>
+    <form onSubmit={handleSubmit} className="card mt-4 space-y-5 p-5 sm:p-7" noValidate>
       <div>
         <label htmlFor="summary-subject" className="label">
           المادة
@@ -233,7 +233,7 @@ export default function SummaryGeneratorForm({
         </div>
       ) : null}
 
-      <button type="submit" className="btn-primary w-full">
+      <button type="submit" className="btn w-full">
         جهّز الملخص
       </button>
 

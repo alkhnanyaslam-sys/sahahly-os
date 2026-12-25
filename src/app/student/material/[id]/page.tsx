@@ -50,32 +50,31 @@ export default async function MaterialSummaryPage({
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pb-28 pt-5 sm:px-6 lg:pb-12 print:max-w-none print:px-0 print:pb-0">
-      <p className="no-print">
-        <Link href="/student/material" className="btn-secondary px-3 text-sm">
-          <ArrowRight size={15} aria-hidden="true" />
+    <main style={{ maxWidth: 820, margin: "0 auto" }}>
+      <div className="no-print back-bar">
+        <Link href="/student/material" className="back-link" style={{ textDecoration: "none" }}>
           رجوع لملفاتي
         </Link>
-      </p>
+      </div>
 
-      <article className="panel mt-4 p-4 sm:p-6 print:border-0 print:p-0 print:shadow-none">
-        <header className="flex items-center justify-between gap-3 border-b border-line pb-4">
-          <div className="flex items-center gap-2 text-ink">
+      <article className="card mt">
+        <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: ".7rem", borderBottom: "1px solid var(--d-line)", paddingBottom: "1rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: ".5rem" }}>
             <BrandMark className="h-8 w-8" />
             <span dir="ltr" lang="en" className="font-latin text-lg font-bold">
               {siteConfig.name}
             </span>
           </div>
-          <p className="text-xs font-semibold text-ink-muted">ملخص مادة</p>
+          <p className="small muted" style={{ fontWeight: 600 }}>ملخص مادة</p>
         </header>
 
         <h1
-          className="mt-5 text-2xl font-bold leading-snug text-ink"
+          style={{ marginTop: "1.2rem", fontSize: "1.6rem", fontWeight: 800, lineHeight: 1.5 }}
           dir={bidi(summary?.title || row.file_name).dir}
         >
           {summary?.title || row.file_name}
         </h1>
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+        <p className="small muted" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: ".4rem" }}>
           <FileText size={13} aria-hidden="true" />
           {row.file_name} · {toArabicDigits(row.page_count ?? 0)} صفحة ·{" "}
           {formatDateTimeAr(row.created_at ?? new Date())}

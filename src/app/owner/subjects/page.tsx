@@ -4,7 +4,8 @@ import { ownerTimeout } from "@/lib/owner-center";
 import { tableOf } from "@/lib/owner-questions-server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatNumber } from "@/lib/utils";
-import {EmptyState, Field, FilterForm, PageHead, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import { OwnerHead } from "../_demo";
 import { SubjectsPanel, type SubjectPanelRow } from "@/components/owner/SubjectsPanel";
 
 export const metadata: Metadata = { title: "المواد والصفوف" };
@@ -132,12 +133,12 @@ export default async function OwnerSubjectsPage({
   return (
     <><SectionTabs active="/owner/subjects" items={[{ href: "/owner/curriculum", label: "المناهج والأنظمة" }, { href: "/owner/subjects", label: "المواد والصفوف" }]} />
     <div className="space-y-5">
-      <PageHead
+      <OwnerHead
         title="المواد والصفوف"
-        description="تفعيل المواد وترتيبها وتسميتها، مع عدد أسئلة كل مادة من الكاش، وشجرة الأنظمة والمراحل والصفوف والشعب وربطها بالمواد (قراءة)."
+        sub="تفعيل المواد وترتيبها وتسميتها، مع عدد أسئلة كل مادة من الكاش، وشجرة الأنظمة والمراحل والصفوف والشعب وربطها بالمواد (قراءة)."
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="nz-x-metrics">
         <Stat label="مواد معروضة" value={panelRows.length} detail="حسب الفلاتر الحالية" />
         <Stat label="مفعّلة منها" value={activeCount} detail="is_active = true" />
         <Stat label="مراحل" value={stageRows.length} detail="education_stages" />
@@ -170,8 +171,8 @@ export default async function OwnerSubjectsPage({
         <SubjectsPanel subjects={panelRows} />
       )}
 
-      <section className="card space-y-4 p-5" aria-label="شجرة التعليم">
-        <h2 className="font-extrabold text-ink">الأنظمة والمراحل والصفوف والشعب</h2>
+      <section className="nz-x-card nz-x-mb" aria-label="شجرة التعليم">
+        <h3>الأنظمة والمراحل والصفوف والشعب</h3>
         {systemRows.length === 0 ? (
           <p className="text-sm text-ink-muted">لا أنظمة تعليم مقروءة.</p>
         ) : (

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, UserPlus, Users, UsersRound } from "lucide-react";
+import { ArrowLeft, Link2, UserPlus, Users, UsersRound } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hasPermission, requirePermission } from "@/lib/auth";
 import { currentMonthKey, toArabicDigits } from "@/lib/utils";
@@ -10,6 +10,7 @@ import StudentsManager, {
 import PageHeader from "@/components/dashboard/PageHeader";
 import GroupInviteLinks from "@/components/dashboard/GroupInviteLinks";
 import KpiCard from "@/components/dashboard/KpiCard";
+import { XPanel } from "@/components/dashboard/TeacherDemo";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "المجموعات" };
@@ -97,12 +98,21 @@ export default async function GroupsPage() {
 
   return (
     <div className="space-y-5">
+      <XPanel title={<><Link2 size={19} aria-hidden="true" /> ابعت مجموعتك للطلاب ينضموا ليها</>}>
+        <p className="nz-card-sub" style={{ marginTop: ".4rem" }}>
+          كل مجموعة تحت ليها زر نسخ رابط وQR وإرسال واتساب. الطالب يطلب الانضمام وانت توافق.
+          رابط المجموعة غير كود البرومو (خصم 20٪ وعمولة 25٪).
+        </p>
+      </XPanel>
+
       <PageHeader
-        icon={UsersRound}
+        icon={Users}
         tone="blue"
         title="المجموعات"
-        subtitle="نظّم طلابك في مجموعات حسب الصف والمادة — كل مجموعة برابط وQR انضمام، ومحدش بيدخل من غير موافقتك."
+        subtitle="نظّم طلابك في مجموعات حسب الصف والمادة."
         actions={
+          <>
+          <a href="#group-name" className="nz-btn nz-violet nz-sm">+ مجموعة جديدة</a>
           <Link href="/dashboard/join-requests" className="btn-primary px-4">
             <UserPlus size={16} aria-hidden="true" />
             طلبات الانضمام
@@ -112,8 +122,10 @@ export default async function GroupsPage() {
               </span>
             ) : null}
           </Link>
+          </>
         }
       />
+
 
       <section aria-label="مؤشرات المجموعات" className="grid gap-3 sm:grid-cols-3">
         <KpiCard icon={UsersRound} tone="blue" label="المجموعات" value={toArabicDigits(groups.length)} caption="مجموعات شغالة على حسابك" />

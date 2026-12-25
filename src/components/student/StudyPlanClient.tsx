@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import Link from "next/link";
+import DemoIcon from "@/components/student/DemoIcon";
 
 interface Day {
   date: string;
@@ -53,7 +55,7 @@ export default function StudyPlanClient({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="grid" style={{ gap: "1rem" }}>
       {error ? (
         <p role="alert" className="alert-error">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -61,14 +63,14 @@ export default function StudyPlanClient({
         </p>
       ) : null}
 
-      <section className="panel p-5">
-        <h2 className="text-base font-extrabold text-ink">خطة جديدة</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <section className="card">
+        <h3>خطة جديدة</h3>
+        <div className="grid g2" style={{ marginTop: ".8rem" }}>
           <div>
             <label htmlFor="plan-subject" className="label">المادة</label>
             <input
               id="plan-subject"
-              className="input mt-1"
+              className="input"
               value={subject}
               onChange={(event) => setSubject(event.target.value)}
               placeholder="مثال: فيزياء"
@@ -79,18 +81,18 @@ export default function StudyPlanClient({
             <input
               id="plan-exam"
               type="date"
-              className="input mt-1"
+              className="input"
               value={examOn}
               onChange={(event) => setExamOn(event.target.value)}
             />
           </div>
         </div>
         {materials.length > 0 ? (
-          <div className="mt-3">
+          <div style={{ marginTop: ".8rem" }}>
             <label htmlFor="plan-material" className="label">من أنهي ملف؟</label>
             <select
               id="plan-material"
-              className="input mt-1"
+              className="input"
               value={materialId}
               onChange={(event) => setMaterialId(event.target.value)}
             >
@@ -103,7 +105,7 @@ export default function StudyPlanClient({
             </select>
           </div>
         ) : null}
-        <p className="mt-2 text-xs text-ink-muted">
+        <p className="small muted" style={{ marginTop: ".5rem" }}>
           باقتك: {planLabel}
           {remaining === null ? " · الخطط بلا حد" : ` · باقي لك ${remaining} خطة`}
         </p>
@@ -111,7 +113,7 @@ export default function StudyPlanClient({
           type="button"
           onClick={create}
           disabled={busy || subject.trim().length < 2 || !examOn}
-          className="btn-primary mt-3 w-full"
+          className="btn block" style={{ marginTop: ".8rem" }}
         >
           {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
           اعمل الخطة
@@ -119,16 +121,26 @@ export default function StudyPlanClient({
       </section>
 
       {days ? (
-        <section className="card p-5">
-          <h2 className="text-sm font-bold text-ink">خطتك من النهارده للامتحان</h2>
-          <ol className="mt-3 divide-y divide-line">
-            {days.map((day) => (
-              <li key={day.date} className="py-3 first:pt-0 last:pb-0">
-                <p className="text-caption font-bold text-ink-muted">{day.label}</p>
-                <p className="text-sm leading-7 text-ink-soft">{day.task}</p>
-              </li>
+        <section className="card" aria-label="خطتك من النهارده للامتحان">
+          <div className="rows">
+            {days.map((day, i) => (
+              <div className="row-item" key={day.date}>
+                <span className="ric" style={{ background: "var(--d-blue-soft)", color: "var(--d-blue)" }}>
+                  <DemoIcon name="calendar" />
+                </span>
+                <div>
+                  <b>{day.label}</b>
+                  <span className="sub">{day.task}</span>
+                </div>
+                <span className="end" style={{ display: "flex", gap: ".4rem", alignItems: "center" }}>
+                  <span className={`pill ${i === 0 ? "blue" : "grey"}`}>{i === 0 ? "جارٍ" : "قادم"}</span>
+                  <Link href="/student/bank" className="btn sm teal" style={{ textDecoration: "none" }}>
+                    ابدأ جلسة
+                  </Link>
+                </span>
+              </div>
             ))}
-          </ol>
+          </div>
         </section>
       ) : null}
     </div>

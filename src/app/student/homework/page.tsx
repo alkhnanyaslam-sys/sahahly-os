@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ClipboardCheck } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
@@ -46,40 +46,47 @@ export default async function StudentHomeworkPage() {
   }
   return (
     <PageShell>
-      <StudentSections variant="bar" className="mt-4" />
+      <StudentSections variant="bar" />
       <PageHeader icon={ClipboardCheck} demoIcon="clipboard" tone="violet" title="واجبات واختبارات المدرس"
         description="اللي مدرسينك بعتوه ليك — سلّم قبل الموعد." className="mt-5" />
-      <section className="card mt-5 overflow-hidden" aria-label="واجباتك">
-        {items.length ? (
-          <ul className="divide-y divide-line">
-            {items.map((item) => (
-              <li key={item.id}>
-                <Link href={`/student/assessments/${item.id}`}
-                  className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-surface-muted sm:px-5">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-ink">{item.title}</p>
-                    <p className="text-xs text-ink-muted">{toArabicDigits(item.count)} سؤال
-                      {item.deadline ? ` · آخر ميعاد ${formatDateTimeAr(item.deadline)}` : ""}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {item.attempt ? <span className="text-sm font-extrabold text-ink">
-                      {toArabicDigits(item.attempt.score)} / {toArabicDigits(item.attempt.max_score)}</span> : null}
-                    <span className={item.attempt ? "badge-success" : "badge-teal"}>
-                      {item.attempt ? (item.attempt.status === "approved" ? "معتمد" : "اتسلّم") : "لسه ماحلّوش"}</span>
-                    <ArrowLeft size={15} aria-hidden="true" className="text-ink-muted" />
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyState icon={ClipboardCheck} tone="blue" className="m-4" title="مفيش واجبات دلوقتي"
-            description={roster?.group_id
-              ? "أول ما مدرسك يبعت تكليف لمجموعتك هيظهر هنا."
-              : "حسابك مش مربوط بمجموعة عند مدرس لسه. انضم لمدرسك برابط الدعوة وهتظهر واجباته هنا."}
-            action={<Link href="/student/join-teacher" className="btn-primary mt-2 px-5">الانضمام لمدرس</Link>} />
-        )}
-      </section>
+      {items.length ? (
+        <div className="grid" style={{ gap: ".9rem" }}>
+          {items.map((item) => {
+            const done = Boolean(item.attempt);
+            return (
+              <section className="card" key={item.id}>
+                <div style={{ display: "flex", gap: ".6rem", alignItems: "center", flexWrap: "wrap" }}>
+                  <b>{item.title}</b>
+                  <span className={`pill ${done ? "green" : "amber"}`} style={{ marginInlineStart: "auto" }}>
+                    {done
+                      ? item.attempt!.status === "approved" ? "تم التسليم — معتمد" : "تم التسليم"
+                      : item.deadline ? `الموعد: ${formatDateTimeAr(item.deadline)}` : "لسه ماحلّوش"}
+                  </span>
+                </div>
+                <p className="card-sub" style={{ margin: ".4rem 0 .8rem" }}>
+                  <span className="num">{toArabicDigits(item.count)}</span> أسئلة • الشرح يظهر بعد التسليم
+                  {done ? ` • نتيجتك ${toArabicDigits(item.attempt!.score)} / ${toArabicDigits(item.attempt!.max_score)}` : ""}
+                </p>
+                {done ? (
+                  <Link href="/student/results" className="btn line sm" style={{ textDecoration: "none" }}>
+                    شوف نتيجتك في السجل
+                  </Link>
+                ) : (
+                  <Link href={`/student/assessments/${item.id}`} className="btn sm" style={{ textDecoration: "none" }}>
+                    ابدأ الواجب
+                  </Link>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <EmptyState icon={ClipboardCheck} demoIcon="clipboard" tone="blue" title="مفيش واجبات دلوقتي"
+          description={roster?.group_id
+            ? "أول ما مدرسك يبعت تكليف لمجموعتك هيظهر هنا."
+            : "حسابك مش مربوط بمجموعة عند مدرس لسه. انضم لمدرسك برابط الدعوة وهتظهر واجباته هنا."}
+          action={<Link href="/student/join-teacher" className="btn" style={{ textDecoration: "none" }}>الانضمام لمدرس</Link>} />
+      )}
     </PageShell>
   );
 }

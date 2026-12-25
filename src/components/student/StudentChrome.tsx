@@ -10,6 +10,7 @@ import {
 import DemoIcon, { DemoLogoLock } from "@/components/student/DemoIcon";
 import StudentQuickSearch from "@/components/student/StudentQuickSearch";
 import StudentSignOut from "@/components/student/StudentSignOut";
+import Footer from "@/components/Footer";
 
 /**
  * غلاف الطالب منقول حرفيًا من ديمو v10:
@@ -26,6 +27,9 @@ export default function StudentChrome({
   trackName,
   googlePending,
   bell,
+  planLabel,
+  mistakesDue = 0,
+  unread = 0,
   children,
 }: {
   fullName: string;
@@ -34,6 +38,9 @@ export default function StudentChrome({
   trackName?: string | null;
   googlePending: boolean;
   bell?: ReactNode;
+  planLabel?: string | null;
+  mistakesDue?: number;
+  unread?: number;
   children: ReactNode;
 }) {
   const pathname = usePathname() ?? "";
@@ -107,6 +114,11 @@ export default function StudentChrome({
                       <DemoIcon name={section.demoIcon} />
                     </span>
                     {section.label}
+                    {section.href === "/student/mistakes" && mistakesDue > 0 ? (
+                      <span className="badge num">{mistakesDue}</span>
+                    ) : section.href === "/student/notifications" && unread > 0 ? (
+                      <span className="badge num">{unread}</span>
+                    ) : null}
                   </Link>
                 </span>
               );
@@ -116,7 +128,7 @@ export default function StudentChrome({
             <h4>
               <DemoIcon name="crown" /> اشتراكك الحالي
             </h4>
-            <p>كل موادك مفتوحة.</p>
+            <p>خطة «{planLabel ?? "مجاني"}» — كل موادك مفتوحة.</p>
             <Link href="/student/billing" className="btn sm" style={{ textDecoration: "none" }}>
               إدارة الاشتراك <DemoIcon name="arrow" />
             </Link>
@@ -187,6 +199,7 @@ export default function StudentChrome({
             </button>
           </div>
           {children}
+          <Footer />
         </main>
       </div>
 

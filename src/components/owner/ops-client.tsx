@@ -52,7 +52,7 @@ export function ExportButton({
 
   return (
     <span className="inline-flex flex-col items-start gap-1">
-      <button type="button" className="btn btn-secondary" onClick={run} disabled={busy}>
+      <button type="button" className="nz-x-ghost" onClick={run} disabled={busy}>
         {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
         {label}
       </button>

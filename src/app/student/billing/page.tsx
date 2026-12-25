@@ -8,6 +8,7 @@ import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import { ClipboardList } from "lucide-react";
 import BillingClient from "@/components/billing/BillingClient";
+import { PricingQuick } from "@/components/student/DemoBodies";
 
 export const metadata: Metadata = { title: "اشتراكي والتفعيل" };
 export const dynamic = "force-dynamic";
@@ -24,12 +25,13 @@ export default async function StudentBillingPage() {
 
   return (
     <PageShell>
+      <PricingQuick />
       <StudentSections variant="bar" />
       <PageHeader
           icon={ClipboardList} demoIcon="crown"
           tone="blue"
           title="اشتراكي والتفعيل"
-          description="الأسعار المعتمدة: مجاني، أو 99 جنيه في الشهر، أو 449 جنيه للترم (180 يوم)، والمعسكر 149 جنيه. التفعيل يدوي على واتساب المنصة، ولو معاك كود برومو من مدرسك اكتبه تحت قبل طلب التفعيل عشان يتحسب لك خصم 20%."
+          description={`خطتك الحالية: ${planContext.label} — اختر الخطة المناسبة ليك. الأسعار المعتمدة: مجاني، أو 99 جنيه في الشهر، أو 449 جنيه للترم (180 يوم)، والمعسكر 149 جنيه. التفعيل يدوي على واتساب المنصة، ولو معاك كود برومو من مدرسك اكتبه تحت قبل طلب التفعيل عشان يتحسب لك خصم 20% على أول دفع بس. استرداد الترم: إلغاء خلال 14 يومًا يسترد المدفوع ناقص الشهور المستخدمة بسعر شهري، وبعدها لا استرداد ويكمل الحساب لنهاية الترم.`}
           className="mb-5 mt-5"
         />
       <BillingClient

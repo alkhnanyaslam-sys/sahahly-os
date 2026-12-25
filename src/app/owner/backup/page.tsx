@@ -4,7 +4,8 @@ import { manifestTotals, SENSITIVE_BACKUP_TABLES } from "@/lib/backup-core";
 import { BACKUP_BUCKET, listBackupManifests } from "@/lib/db-backup";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
-import { EmptyState, PageHead, Stat } from "@/components/owner/ui";
+import { EmptyState, Stat } from "@/components/owner/ui";
+import { OwnerHead } from "../_demo";
 import { ExportButton } from "@/components/owner/ops-client";
 import { BackupActions } from "./backup-client";
 
@@ -39,12 +40,12 @@ export default async function OwnerBackupPage() {
 
   return (
     <main className="space-y-4">
-      <PageHead
+      <OwnerHead
         title="النسخ الاحتياطي"
-        description="نسخة مجزأة شاملة من كل جداول قاعدة البيانات الحية بما فيها بنك الأسئلة، بتتحفظ مضغوطة بأجزاء وبصمات سلامة في مخزن خاص، وتصدير CSV آمن للكيانات الأساسية. الاستعادة مش من هنا."
+        sub="إنشاء نسخة احتياطية وتنزيلها — الاستعادة مش من هنا ولا تمس بيانات المنصة."
       />
 
-      <section className="grid gap-4 sm:grid-cols-3" aria-label="حالة النسخ">
+      <section className="nz-x-metrics" aria-label="حالة النسخ">
         <Stat
           label="أحدث نسخة مجزأة"
           value={latestRun ? (latestRun.status === "complete" ? "مكتملة" : latestRun.status === "failed" ? "فشلت جزئيًا" : "جارية/متوقفة") : "مفيش نسخ مجزأة"}
@@ -68,8 +69,8 @@ export default async function OwnerBackupPage() {
         </div>
       ) : null}
 
-      <section className="card space-y-4 p-5" aria-label="إجراءات النسخ">
-        <h2 className="text-lg font-extrabold text-ink">آلية النسخ الحالية</h2>
+      <section className="nz-x-card nz-x-mb" aria-label="إجراءات النسخ">
+        <h3>آلية النسخ الحالية</h3>
         <ul className="list-disc space-y-1 ps-5 text-sm leading-7 text-ink-soft">
           <li>الجرد حي من قاعدة البيانات نفسها (كل جداول public بما فيها <bdi>question_bank</bdi> وجداول التقييمات والمصادر والابتلاع)، فأي جدول جديد يدخل تلقائيًا بدل قائمة ثابتة تنسى.</li>
           <li>القراءة مجزأة: صفحة 500 صف بترتيب المفتاح الأساسي وتهدئة بين الصفحات، وكل جزء مضغوط (gzip) ببصمة sha256 في manifest — مفيش مسح كامل دفعة واحدة ولا تحميل في الذاكرة.</li>
@@ -90,10 +91,10 @@ export default async function OwnerBackupPage() {
       </section>
 
       {latestRun ? (
-        <section className="card space-y-3 p-5" aria-label="جداول أحدث نسخة">
-          <h2 className="font-extrabold text-ink">
+        <section className="nz-x-card nz-x-mb" aria-label="جداول أحدث نسخة">
+          <h3>
             جداول أحدث نسخة ({latestRun.runId}) — {latestRun.scope === "full" ? "شاملة" : "محددة النطاق"} · {latestRun.inventorySource === "rpc" ? "جرد حي" : "قائمة احتياطية"}
-          </h2>
+          </h3>
           <div className="overflow-x-auto">
             <table className="table-clean min-w-[640px]">
               <thead>
@@ -131,8 +132,8 @@ export default async function OwnerBackupPage() {
         </section>
       ) : null}
 
-      <section className="card space-y-3 p-5" aria-label="قائمة النسخ">
-        <h2 className="font-extrabold text-ink">ملفات النسخ القديمة أحادية الملف</h2>
+      <section className="nz-x-card nz-x-mb" aria-label="قائمة النسخ">
+        <h3>ملفات النسخ القديمة أحادية الملف</h3>
         {backups.length === 0 ? (
           <EmptyState title="مفيش نسخ محفوظة لسه" description="شغّل نسخة دلوقتي من الزرار اللي فوق أو استنى الجدولة اليومية." />
         ) : (
@@ -159,9 +160,9 @@ export default async function OwnerBackupPage() {
         )}
       </section>
 
-      <section className="card space-y-4 p-5" aria-label="تصدير الكيانات">
+      <section className="nz-x-card nz-x-mb" aria-label="تصدير الكيانات">
         <div>
-          <h2 className="font-extrabold text-ink">تصدير كيانات آمن (CSV)</h2>
+          <h3>تصدير كيانات آمن (CSV)</h3>
           <p className="mt-1 text-sm text-ink-muted">
             أعمدة صريحة آمنة بس — من غير هواتف ولا أسرار ولا كلمات سر — وكل تصدير بيتسجل في سجل النشاط. حد أقصى 5000 صف لكل ملف.
           </p>

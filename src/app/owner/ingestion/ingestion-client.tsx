@@ -406,7 +406,7 @@ function isReviewFile(file: IngestionFile): boolean {
 
 function CounterCard({ label, value, detail }: { label: string; value: number | null; detail: string }) {
   return (
-    <article className="card p-4">
+    <article className="nz-x-card">
       <p className="stat-label">{label}</p>
       <p className="stat-value mt-2">
         {value === null ? "—" : formatNumber(value)}
@@ -599,7 +599,7 @@ export function IngestionClient() {
       </section>
 
       {state.kind === "loading" ? (
-        <div role="status" aria-busy="true" className="card space-y-3 p-5">
+        <div role="status" aria-busy="true" className="nz-x-card nz-x-mb">
           <div className="skeleton h-5 w-56" />
           <div className="skeleton h-11 w-full" />
           <div className="skeleton h-11 w-2/3" />
@@ -644,7 +644,7 @@ export function IngestionClient() {
 
       {/* تقرير إعدادات Drive: الناقص بالاسم، من غير أي قيم سرية */}
       {configReport ? (
-        <section aria-label="إعدادات Google Drive" className="card p-5">
+        <section aria-label="إعدادات Google Drive" className="nz-x-card nz-x-mb">
           <p className="flex items-center gap-2 font-extrabold">
             {configReport.configured ? (
               <CheckCircle2 size={18} aria-hidden="true" className="text-success-700" />
@@ -677,7 +677,7 @@ export function IngestionClient() {
       ) : null}
 
       {/* أزرار التحكم */}
-      <section aria-label="أفعال الاستيراد" className="card p-5">
+      <section aria-label="أفعال الاستيراد" className="nz-x-card nz-x-mb">
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
@@ -850,7 +850,7 @@ export function IngestionClient() {
         <>
           {/* حالة الاتصال والمراقبة */}
           <section aria-label="حالة الاتصال والمراقبة" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <article className="card p-5">
+            <article className="nz-x-card nz-x-mb">
               <p className="flex items-center gap-2 text-sm font-bold text-ink-muted">
                 {snapshot.driveConnected ? (
                   <Cloud size={17} aria-hidden="true" className="text-success-700" />
@@ -870,21 +870,21 @@ export function IngestionClient() {
                 {snapshot.driveDetail ?? "حسب إعدادات السيرفر بصلاحية قراءة فقط — نجاح الفحص الفعلي بيبان في آخر فحص والسجل"}
               </p>
             </article>
-            <article className="card p-5">
+            <article className="nz-x-card nz-x-mb">
               <p className="text-sm font-bold text-ink-muted">المراقبة والمعالجة</p>
               <p className="mt-3 text-xl font-extrabold tabular-nums text-ink">
                 {snapshot.paused === null ? "غير متاح من الـ API" : snapshot.paused ? "متوقفة مؤقتًا" : "شغالة"}
               </p>
               <p className="mt-1 text-xs text-ink-muted">فحص تلقائي يومي 04:00 UTC عبر Vercel Cron (Hobby)</p>
             </article>
-            <article className="card p-5">
+            <article className="nz-x-card nz-x-mb">
               <p className="text-sm font-bold text-ink-muted">آخر فحص</p>
               <p className="mt-3 text-xl font-extrabold tabular-nums text-ink">
                 {snapshot.lastScanAt ? formatDateTimeAr(snapshot.lastScanAt) : "لسه مفيش فحص مسجل"}
               </p>
               <p className="mt-1 text-xs text-ink-muted">بتوقيت القاهرة</p>
             </article>
-            <article className="card p-5">
+            <article className="nz-x-card nz-x-mb">
               <p className="text-sm font-bold text-ink-muted">الفحص القادم</p>
               <p className="mt-3 text-xl font-extrabold tabular-nums text-ink">
                 {snapshot.paused

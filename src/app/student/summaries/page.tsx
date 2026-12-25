@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import DemoIcon from "@/components/student/DemoIcon";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { countSentence, formatDateTimeAr } from "@/lib/utils";
@@ -39,68 +39,67 @@ export default async function SummariesPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader
-          icon={BookOpenCheck} demoIcon="doc"
-          tone="violet"
-          title="ملخصاتي"
-          description="ملخصاتك المحفوظة، واعمل ملخص جديد من أي درس."
-          className="mt-5"
-        />
+      <PageHeader icon={BookOpenCheck} demoIcon="doc" tone="violet" title="ملخصاتي"
+        description="ملخصاتك المحفوظة، واعمل ملخص جديد من أي درس." className="mt-5"
+        actions={
+          <Link href="/student/summaries/new" className="btn sm teal" style={{ textDecoration: "none" }}>
+            <DemoIcon name="plus" /> ملخص جديد
+          </Link>
+        } />
+      {rows.length ? (
+        <div className="grid g2">
+          {rows.map((row) => {
+            const dir = bidi(row.topic || row.subject);
+            return (
+              <section className="card" key={row.id}>
+                <div style={{ display: "flex", gap: ".5rem", alignItems: "center", flexWrap: "wrap" }}>
+                  <span className="pill blue">{row.subject}</span>
+                  <span className="small muted">{formatDateTimeAr(row.created_at ?? new Date())}</span>
+                </div>
+                <h3 style={{ margin: ".6rem 0 .3rem" }} dir={dir.dir} className={dir.align}>
+                  {row.topic || row.subject}
+                </h3>
+                <p className="card-sub">
+                  ملخص {kindLabel(row.kind)} · {row.source_kind === "material" ? "من ملف" : "عام من غير ملف"}
+                </p>
+                <div style={{ display: "flex", gap: ".5rem", marginTop: ".9rem", flexWrap: "wrap" }}>
+                  <Link href={`/student/summaries/${row.id}`} className="btn sm" style={{ textDecoration: "none" }}>
+                    افتح الملخص
+                  </Link>
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <section className="card">
+          <div className="empty">
+            <span className="eic" aria-hidden="true"><DemoIcon name="doc" /></span>
+            لسه معملتش ملخصات. اضغط «ملخص جديد» وابدأ.
+          </div>
+        </section>
+      )}
 
-
-      <section className="mt-5 card p-5">
-        <h2 className="text-base font-bold text-ink">ملخص جديد</h2>
-        <ul className="mt-2 grid gap-2 sm:grid-cols-3">
+      <section className="card mt">
+        <h3>أنواع الملخصات</h3>
+        <div className="grid g3" style={{ marginTop: ".8rem" }}>
           {STUDENT_SUMMARY_KINDS.map((id) => {
             const spec = SUMMARY_KINDS[id];
             return (
-              <li key={id} className="rounded-card border border-line bg-surface px-3 py-3">
-                <p className="text-sm font-bold text-ink">{spec.label}</p>
-                <p className="mt-0.5 text-xs leading-5 text-ink-muted">{spec.hint}</p>
-                <p className="mt-0.5 text-[11px] text-ink-muted">{spec.target}</p>
-              </li>
+              <div key={id} className="card" style={{ boxShadow: "none" }}>
+                <b>{spec.label}</b>
+                <p className="card-sub">{spec.hint}</p>
+                <p className="tiny muted">{spec.target}</p>
+              </div>
             );
           })}
-        </ul>
-        <Link href="/student/summaries/new" className="btn-primary mt-3 w-full">
+        </div>
+        <Link href="/student/summaries/new" className="btn block" style={{ marginTop: "1rem", textDecoration: "none" }}>
           اختار المادة والنوع
         </Link>
       </section>
 
-      <section className="mt-4 card">
-        <h2 className="border-b border-line px-4 py-3.5 text-base font-bold text-ink sm:px-5">الملخصات اللي عملتها</h2>
-        {rows.length === 0 ? (
-          <div className="empty-state m-4">
-            <p className="text-sm font-semibold text-ink">لسه مفيش ملخصات</p>
-            <p className="text-sm leading-7">ابدأ بواحد من فوق، ولو معاك ملف ارفعه في «موادي» عشان الملخص يطلع منه.</p>
-          </div>
-        ) : (
-          <ul className="divide-y divide-line">
-            {rows.map((row) => {
-              const dir = bidi(row.topic || row.subject);
-              return (
-                <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
-                  <div className="min-w-0">
-                    <p className={`font-semibold text-ink ${dir.align}`} dir={dir.dir}>
-                      <span className="break-words">{row.topic || row.subject}</span>
-                    </p>
-                    <p className="mt-1 text-xs text-ink-muted">
-                      {row.subject} · ملخص {kindLabel(row.kind)} ·{" "}
-                      {row.source_kind === "material" ? "من ملف" : "عام من غير ملف"} ·{" "}
-                      {formatDateTimeAr(row.created_at ?? new Date())}
-                    </p>
-                  </div>
-                  <Link href={`/student/summaries/${row.id}`} className="btn-secondary px-3">
-                    افتح
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      <p className="mt-4 text-center text-xs text-ink-muted">
+      <p className="small muted" style={{ marginTop: "1rem", textAlign: "center" }}>
         {countSentence(rows.length, {
           none: "لسه مفيش ملخصات محفوظة.",
           one: "ملخص واحد محفوظ. تقدر تفتحه وتطبعه.",
@@ -108,13 +107,6 @@ export default async function SummariesPage() {
           few: "{n} ملخصات محفوظة. تقدر تفتح أي واحد وتطبعه.",
           many: "{n} ملخصًا محفوظًا. تقدر تفتح أي واحد وتطبعه.",
         })}
-      </p>
-
-      <p className="mt-6 text-center">
-        <Link href="/student/material" className="link-quiet tap">
-          <ArrowLeft size={15} aria-hidden="true" />
-          رجوع لموادي
-        </Link>
       </p>
     </PageShell>
   );

@@ -81,7 +81,7 @@ export default function PackagesPanel() {
   }
 
   return (
-    <section className="card p-5">
+    <section className="nz-x-card nz-x-mb">
       <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
         <Power size={18} aria-hidden="true" />
         الباقات

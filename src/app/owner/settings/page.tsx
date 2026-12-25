@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ShieldAlert } from "lucide-react";
+import { Lock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout } from "@/lib/owner-center";
 import { anyTable } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
-import { PageHead } from "@/components/owner/ui";
+import { OwnerCard, OwnerHead } from "../_demo";
 import PackagesPanel from "@/components/owner/PackagesPanel";
 import ThemeToggle from "@/components/ThemeToggle";
 import { PlatformSettingsForm } from "./settings-client";
@@ -62,17 +62,24 @@ export default async function OwnerSettingsPage({
 
   return (
     <main className="space-y-4">
-      <PageHead
-        title="إعدادات المنصة"
-        description="تحكم عام في التسجيل والدخول والإعلانات والصيانة — كل إعداد موصول بالكود وبمعاينة قبل الحفظ."
-      />
-      <nav aria-label="أقسام الإعدادات" className="flex flex-wrap gap-2">
+      <OwnerHead title="إعدادات المنصة" sub="تحكم عام في التسجيل والدخول والإعلانات والصيانة." />
+      <OwnerCard title="حساب المالك" icon={ShieldCheck} className="nz-x-mb">
+        <div className="nz-x-acct" style={{ marginTop: ".7rem" }}>
+          <span className="nz-x-pill green">✓ بريد موثق</span>
+          <span className="nz-x-pill blue">جلسة مالك ثابتة 90 يومًا منزلقة</span>
+          <span className="nz-x-pill teal">تفعيل الاشتراك عبر واتساب — يدوي واعتماد من المالك</span>
+        </div>
+        <Link href="/owner/security" className="nz-x-btn sm" style={{ marginTop: ".9rem" }}>
+          <Lock size={16} aria-hidden /> كلمة السر وأمان الدخول
+        </Link>
+      </OwnerCard>
+      <nav aria-label="أقسام الإعدادات" className="nz-x-quick">
         {TABS.map((item) => (
           <Link
             key={item.key}
             href={`/owner/settings?tab=${item.key}`}
             aria-current={tab === item.key ? "page" : undefined}
-            className={tab === item.key ? "btn btn-primary" : "btn btn-secondary"}
+            className={tab === item.key ? "nz-x-btn sm" : "nz-x-ghost"}
           >
             {item.label}
           </Link>
@@ -85,8 +92,7 @@ export default async function OwnerSettingsPage({
             <div className="alert alert-error" role="alert">مقدرناش نقرا إعدادات المنصة دلوقتي.</div>
           ) : null}
 
-          <section className="card space-y-4 p-5" aria-label="إعدادات المنصة">
-            <h2 className="text-lg font-extrabold text-ink">إعدادات المنصة</h2>
+          <section className="nz-x-card" aria-label="إعدادات المنصة">
             <PlatformSettingsForm
               initial={platformSettings}
               initialIdleMinutes={idleMinutes}
@@ -121,8 +127,7 @@ export default async function OwnerSettingsPage({
 
       {tab === "appearance" ? (
         <div className="space-y-4">
-          <section className="card space-y-4 p-5" aria-label="معاينة الهوية">
-            <h2 className="text-lg font-extrabold text-ink">هوية المنصة الحالية</h2>
+          <OwnerCard title="هوية المنصة الحالية">
             <p className="text-sm text-ink-muted">
               الألوان دي من توكنز التصميم الحالية (sky + أسطح وحبر بيتبدلوا مع الوضع الليلي). المعاينة للعرض بس —
               تغيير الهوية بيتم في الكود، ومفيش إعداد لون محفوظ في قاعدة البيانات نغيّره من هنا.
@@ -136,21 +141,20 @@ export default async function OwnerSettingsPage({
               ))}
             </ul>
             <div className="flex flex-wrap gap-2" aria-label="معاينة عناصر">
-              <span className="btn btn-primary">زر أساسي</span>
-              <span className="btn btn-secondary">زر ثانوي</span>
+              <span className="nz-x-btn sm">زر أساسي</span>
+              <span className="nz-x-ghost">زر ثانوي</span>
               <span className="badge border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">شارة</span>
               <span className="badge badge-success">نجاح</span>
               <span className="badge badge-warning">تحذير</span>
               <span className="badge badge-danger">خطر</span>
             </div>
-          </section>
-          <section className="card space-y-3 p-5" aria-label="الوضع الليلي">
-            <h2 className="font-extrabold text-ink">الوضع النهاري / الليلي</h2>
+          </OwnerCard>
+          <OwnerCard title="الوضع النهاري / الليلي">
             <p className="text-sm text-ink-muted">
               بيتحفظ في كوكي على جهازك ({formatNumber(365)} يوم) وبيطبق على المنصة كلها في المتصفح ده.
             </p>
             <ThemeToggle />
-          </section>
+          </OwnerCard>
         </div>
       ) : null}
     </main>

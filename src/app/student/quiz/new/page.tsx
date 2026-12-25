@@ -6,8 +6,11 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { AlertCircle, ArrowRight, Play, Sparkles } from "lucide-react";
+import { AlertCircle, Play, Sparkles } from "lucide-react";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
+import StudentSections from "@/components/student/StudentSections";
+import DemoIcon from "@/components/student/DemoIcon";
+import { SubjectGlyph, subjectStyle } from "@/components/student/DemoBodies";
 
 interface Subject {
   id: string;
@@ -167,47 +170,76 @@ export default function NewQuizPage() {
   }
 
   return (
-    <PageShell width="focus">
-      <Link
-        href="/student"
-        className="btn-secondary px-3 text-sm"
-      >
-        <ArrowRight size={16} aria-hidden="true" />
-        العودة للوحة
-      </Link>
-
+    <PageShell>
+      <StudentSections variant="bar" />
+      <PageHeader icon={Sparkles} demoIcon="bolt" tone="blue" title="كويز جديد" description="اختبار سريع دلوقتي — اختر مادة وابدأ فورًا." className="mt-5" />
+      {!loading && available.length ? (
+        <div className="grid g3">
+          {available.map((item) => {
+            const style = subjectStyle(item.name);
+            const active = subject === item.name;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className="subject"
+                aria-pressed={active}
+                onClick={() => setSubject(item.name)}
+                style={{
+                  textAlign: "start",
+                  borderColor: active ? style.color : undefined,
+                  boxShadow: active ? `0 0 0 2px ${style.color}` : undefined,
+                }}
+              >
+                <div className="top">
+                  <span className="sic" style={{ background: style.soft, color: style.color }}>
+                    <SubjectGlyph name={item.name} />
+                  </span>
+                  <span>
+                    <b>{item.name}</b>
+                    <span className="small muted" style={{ display: "block" }}>
+                      {countPhrase(item.printable ?? 0, QUESTIONS)} جاهزة
+                    </span>
+                  </span>
+                </div>
+                <span className="pill teal" style={{ marginTop: ".6rem" }}>
+                  ابدأ الكويز <DemoIcon name="bolt" />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="panel mt-4 p-5 sm:p-7"
+        className="card mt"
       >
-        <PageHeader icon={Sparkles} demoIcon="bolt" tone="blue" title="كويز جديد" description="اختبار سريع دلوقتي — اختر مادة وابدأ فورًا." />
-
         {generating ? (
-          <div className="py-8" role="status" aria-live="polite" aria-busy="true">
-            <p className="text-center text-lg font-bold text-ink">بنجهّز أسئلتك…</p>
-            <p className="mt-1 text-center text-sm text-ink-muted">ممكن ياخد لحد نص دقيقة.</p>
-            <div className="mt-6 space-y-2.5">
-              <div className="skeleton h-6 w-2/3" />
+          <div style={{ padding: "2rem 0" }} role="status" aria-live="polite" aria-busy="true">
+            <p style={{ textAlign: "center", fontSize: "1.15rem", fontWeight: 800 }}>بنجهّز أسئلتك…</p>
+            <p className="small muted" style={{ textAlign: "center" }}>ممكن ياخد لحد نص دقيقة.</p>
+            <div className="grid" style={{ gap: ".6rem", marginTop: "1.2rem" }}>
+              <div className="skeleton" style={{ height: 24, width: "66%" }} />
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="skeleton h-14 w-full" />
+                <div key={i} className="skeleton" style={{ height: 56 }} />
               ))}
             </div>
           </div>
         ) : loading ? (
-          <div className="space-y-4 py-6" aria-busy="true" aria-live="polite">
-            <div className="skeleton h-11 w-full" />
-            <div className="skeleton h-11 w-full" />
-            <div className="skeleton h-11 w-1/2" />
+          <div className="grid" style={{ gap: "1rem", padding: "1.2rem 0" }} aria-busy="true" aria-live="polite">
+            <div className="skeleton" style={{ height: 44 }} />
+            <div className="skeleton" style={{ height: 44 }} />
+            <div className="skeleton" style={{ height: 44, width: "50%" }} />
             <span className="sr-only">بيتحمّل…</span>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+          <form onSubmit={handleSubmit} className="grid" style={{ gap: "1.1rem" }} noValidate>
             {available.length === 0 ? (
-              <div className="empty-state">
-                <p className="text-sm font-semibold text-ink">مواد صفك جاري الإضافة</p>
-                <p className="text-sm leading-7">بنجهّز أسئلتها وبتظهر أول ما تبقى جاهزة — مش محتاج تعمل حاجة.</p>
+              <div className="empty">
+                <b>مواد صفك جاري الإضافة</b>
+                <p className="small">بنجهّز أسئلتها وبتظهر أول ما تبقى جاهزة — مش محتاج تعمل حاجة.</p>
               </div>
             ) : null}
 
@@ -250,7 +282,7 @@ export default function NewQuizPage() {
 
             <fieldset>
               <legend className="label">مستوى الصعوبة</legend>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="chips">
                 {DIFFICULTIES.map((d) => (
                   <button
                     key={d.value}
@@ -258,16 +290,15 @@ export default function NewQuizPage() {
                     onClick={() => setDifficulty(d.value)}
                     aria-pressed={difficulty === d.value}
                     data-state={difficulty === d.value ? "selected" : undefined}
-                    className="option min-h-14 flex-col items-center justify-center gap-0.5 px-2 py-2.5 text-center"
+                    className={`chip${difficulty === d.value ? " on" : ""}`}
                   >
-                    <span className="block text-sm font-bold text-ink">{d.label}</span>
-                    <span className="block text-xs text-ink-muted">{d.hint}</span>
+                    {d.label} — {d.hint}
                   </button>
                 ))}
               </div>
             </fieldset>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid g2">
               <div>
                 <label htmlFor="quiz-count" className="label">
                   عدد الأسئلة
@@ -285,7 +316,7 @@ export default function NewQuizPage() {
                   ))}
                 </select>
                 {planLabel ? (
-                  <p className="mt-1 text-xs text-ink-muted">باقتك: {planLabel}</p>
+                  <p className="small muted">باقتك: {planLabel}</p>
                 ) : null}
               </div>
               <div>
@@ -305,7 +336,7 @@ export default function NewQuizPage() {
                     </option>
                   ))}
                 </select>
-                <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
+                <label className="small" style={{ display: "flex", minHeight: 44, cursor: "pointer", alignItems: "center", gap: ".6rem" }}>
                   <input
                     type="checkbox"
                     checked={untimed}
@@ -326,7 +357,7 @@ export default function NewQuizPage() {
               </p>
             ) : null}
 
-            <button type="submit" disabled={available.length === 0} className="btn-teal min-h-14 w-full text-base font-extrabold">
+            <button type="submit" disabled={available.length === 0} className="btn teal block">
               <Play size={19} aria-hidden="true" /> جهّز الكويز
             </button>
           </form>

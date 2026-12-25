@@ -73,7 +73,7 @@ export default function PaymentProofUpload({
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <label
           htmlFor={`proof-${paymentId}`}
-          className="btn-secondary cursor-pointer px-3 text-xs"
+          className="btn line cursor-pointer px-3 text-xs"
         >
           <Paperclip size={14} aria-hidden="true" />
           اختار ملف
@@ -86,7 +86,7 @@ export default function PaymentProofUpload({
         type="button"
         onClick={upload}
         disabled={busy || !file}
-        className="btn-teal mt-3 w-full"
+        className="btn teal mt-3 w-full"
       >
         <Upload size={15} aria-hidden="true" />
         {busy ? "بيترفع…" : "ابعت الإثبات"}

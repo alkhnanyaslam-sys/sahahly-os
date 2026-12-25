@@ -5,7 +5,8 @@ import { requireAdminScope } from "@/lib/auth";
 import { formatMoney, getPlatformSettings } from "@/lib/platform-settings";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import { namesFor, PAYMENT_LABELS, paymentQuery, table, type PaymentRow } from "@/lib/owner-people";
-import {EmptyState, Field, FilterForm, PageHead, Pagination, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, Pagination, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import { OwnerHead } from "../_demo";
 import { formatDateAr, formatNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "المدفوعات" };
@@ -47,16 +48,16 @@ export default async function OwnerPaymentsPage({
   return (
     <main className="space-y-4">
       <SectionTabs active="/owner/payments" items={[{ href: "/owner/billing", label: "تفعيل واتساب" }, { href: "/owner/payments", label: "المدفوعات" }, { href: "/owner/accounts", label: "الحسابات والتفعيل" }]} />
-      <PageHead
+      <OwnerHead
         title="المدفوعات"
-        description="مدفوعات طلاب السناتر المسجلة فعليًا في جدول payments (تحصيل المدرسين من طلابهم)، مش إيرادات المنصة."
-      >
-        <a href={`/api/owner/payments/export?${exportQuery}`} className="btn btn-secondary">
+        sub="مدفوعات طلاب السناتر المسجلة فعليًا في جدول payments (تحصيل المدرسين من طلابهم)، مش إيرادات المنصة."
+      extra={<>
+        <a href={`/api/owner/payments/export?${exportQuery}`} className="nz-x-ghost">
           <Download className="h-4 w-4" aria-hidden /> تصدير المفلتر CSV
         </a>
-      </PageHead>
+      </>} />
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="nz-x-metrics">
         <Stat label="إجمالي المدفوع (المفلتر)" value={formatMoney(sum("paid"), currency)} />
         <Stat label="جزئي" value={formatMoney(sum("partial"), currency)} />
         <Stat label="غير مدفوع" value={formatMoney(sum("unpaid"), currency)} />
@@ -64,8 +65,8 @@ export default async function OwnerPaymentsPage({
       </section>
 
       {monthTotals.length ? (
-        <article className="card p-5">
-          <h2 className="mb-3 text-lg font-extrabold text-ink">المدفوع شهريًا (حسب الفلاتر)</h2>
+        <article className="nz-x-card nz-x-mb">
+          <h3 className="mb-3 text-lg font-extrabold text-ink">المدفوع شهريًا (حسب الفلاتر)</h3>
           <div className="flex flex-wrap gap-2">
             {monthTotals.map(([month, amount]) => (
               <span key={month} className="badge badge-quiet tabular-nums">

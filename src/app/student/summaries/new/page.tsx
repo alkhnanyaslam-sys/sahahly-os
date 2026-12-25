@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BookOpenCheck } from "lucide-react";
-import { EmptyState, PageHeader, PageShell } from "@/components/student/StudentUI";
+import { PageShell } from "@/components/student/StudentUI";
+import DemoIcon from "@/components/student/DemoIcon";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import StudentSections from "@/components/student/StudentSections";
@@ -43,20 +44,11 @@ export default async function NewSummaryPage() {
   return (
     <PageShell width="focus">
         <StudentSections variant="bar" />
-      <p>
-        <Link
-          href="/student/summaries"
-          className="btn-secondary px-3 text-sm"
-        >
-          <ArrowRight size={16} aria-hidden="true" />
-          العودة لملخصاتي
-        </Link>
-      </p>
-
-      <PageHeader icon={BookOpenCheck} tone="violet" title="ملخص جديد" description="اختار المادة، ومن إيه الملخص، وتحبه إزاي. لو عندك ملف للمادة، الملخص منه بيبقى أدق من ملخص عام." className="mt-5" />
+      <div className="back-bar"><Link href="/student/summaries" className="back-link" style={{ textDecoration: "none" }}>رجوع لملخصاتي</Link></div>
+      <div className="page-head"><div><h1>ملخص جديد <DemoIcon name="doc" /></h1><p>اختار المادة، ومن إيه الملخص، وتحبه إزاي. لو عندك ملف للمادة، الملخص منه بيبقى أدق من ملخص عام.</p></div></div>
 
       {subjects.length === 0 ? (
-        <EmptyState icon={BookOpenCheck} tone="violet" className="mt-4" title="مفيش مواد متاحة دلوقتي" description="جرّب تاني بعد شوية أو كلّم المدرس." />
+        <div className="empty"><div className="em"><DemoIcon name="doc" /></div><h3>مفيش مواد متاحة دلوقتي</h3><p>جرّب تاني بعد شوية أو كلّم المدرس.</p></div>
       ) : (
         <SummaryGeneratorForm subjects={subjects} defaultSubject={defaultSubject} materials={materials} />
       )}

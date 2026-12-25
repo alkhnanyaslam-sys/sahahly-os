@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, BadgePercent, Banknote, CircleDollarSign, Clock3, HandCoins, KeyRound, MessageCircle, Moon, Percent, ReceiptText, Settings, TrendingUp, UserPlus, UserRound, Users } from "lucide-react";
+import { ArrowLeft, BadgePercent, Banknote, Bell, CircleDollarSign, Clock3, Globe, HandCoins, MessageCircle, Moon, Percent, ReceiptText, Settings, ShieldCheck, TrendingUp, UserPlus, UserRound, Users } from "lucide-react";
 import { AvatarInitials, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
@@ -16,6 +16,7 @@ import { ensureTeacherCode, teacherGrowthStats } from "@/lib/growth-server";
 import { conversionPercent } from "@/lib/growth";
 import { formatEGP } from "@/lib/utils";
 import TeacherGrowthClient from "@/components/growth/TeacherGrowthClient";
+import InstallApp from "@/components/InstallApp";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "الإعدادات" };
@@ -71,12 +72,135 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-5">
+
+      {/* ترتيب الديمو: حسابي والأمان، جلسة الجهاز والتثبيت، واتساب المدرس،
+          مفاتيح الإعدادات، بيانات الحساب، ثم البرومو وبقية الأقسام الحقيقية. */}
+      <section className="nz-tcard" style={{ marginBottom: "1rem" }}>
+        <h3 style={{ display: "flex", alignItems: "center", gap: ".45rem" }}>
+          <ShieldCheck size={20} aria-hidden="true" /> حسابي والأمان
+        </h3>
+        <div className="nz-x-acct" style={{ marginTop: ".7rem" }}>
+          <span className="nz-pill2 green">✓ بريد موثق</span>
+          {auth.email ? <span className="em">{auth.email}</span> : null}
+          <span className="nz-pill2 blue">الدخول: البريد وكلمة السر أو جوجل</span>
+        </div>
+        <p className="nz-card-sub" style={{ margin: ".6rem 0" }}>
+          ده البريد اللي سجلت بيه، وبيوصلك عليه كود التحقق. عيّن كلمة سر أو غيّرها من هنا.
+        </p>
+        <AccountPasswordForm email={auth.email} />
+        <div style={{ display: "flex", gap: ".55rem", flexWrap: "wrap", marginTop: ".8rem" }}>
+          <ThemeToggle variant="demo" />
+        </div>
+      </section>
+
+      <section className="nz-y-session">
+        <h3>
+          <ShieldCheck size={20} aria-hidden="true" /> جلسة محفوظة على الجهاز ده
+        </h3>
+        <p className="nz-card-sub" style={{ marginTop: ".4rem" }}>
+          مسجل كـ<b>مدرس</b> — {displayName}
+          {auth.email ? <> • <b dir="ltr">{auth.email}</b></> : null}
+          <br />
+          لما تقفل وتفتح تاني هتدخل مباشرة للوحتك من غير إعادة إدخال بياناتك. الجلسة الآمنة من
+          السيرفر، والخروج وتبديل الحساب من أسفل الإعدادات.
+        </p>
+        <div style={{ display: "flex", gap: ".55rem", flexWrap: "wrap", marginTop: ".8rem" }}>
+          <InstallApp variant="ghost" label="ثبّت نظملي على الشاشة الرئيسية" />
+          <a href="#sign-out" className="nz-ghost-btn">تبديل حساب</a>
+          <a href="#sign-out" className="nz-ghost-btn">تسجيل خروج</a>
+        </div>
+      </section>
+
+
+
+      <div id="whatsapp" />
+      {auth.role === "owner" ? (
+        <TeacherWhatsAppSettings teacherName={displayName} />
+      ) : (
+        <SectionCard title="واتساب المدرس — رقمي الخاص" icon={MessageCircle} tone="teal" bodyClassName="p-4 sm:p-5">
+          <p className="text-sm leading-7 text-ink-soft">
+            رقم واتساب المدرس بيتربط ويتغيّر من حساب المدرس نفسه بس — حسابك الحالي مساعد، فالإعداد ده مقفول عليك.
+            الرسائل الجاهزة بتتفتح في واتساب المدرس وهو اللي يبعتها بنفسه، واحدًا تلو الآخر.
+          </p>
+        </SectionCard>
+      )}
+
       <PageHeader
         icon={Settings}
         tone="navy"
         title="الإعدادات"
         subtitle="تحكم في حسابك وتنبيهاتك."
       />
+
+      <SectionCard
+        title="رقم المنصة للدعم والتفعيل"
+        subtitle="منفصل تمامًا عن رقم واتسابك الخاص"
+        icon={MessageCircle}
+        tone="amber"
+        bodyClassName="space-y-3 p-4 sm:p-5"
+      >
+        <p className="text-sm leading-7 text-ink-soft">
+          تفعيل اشتراكك ودعم المنصة على رقم{" "}
+          <strong className="tabular-nums text-ink" dir="ltr">
+            01016295024
+          </strong>{" "}
+          بس. نتائج طلابك وتقاريرهم وغيابهم بتروح من رقمك إنت، ومش بتتبعت من رقم المنصة أبدًا.
+        </p>
+        <a
+          href="https://wa.me/201016295024?text=%D8%A3%D9%87%D9%84%D9%8B%D8%A7%D8%8C%20%D8%A3%D9%86%D8%A7%20%D9%85%D8%AF%D8%B1%D8%B3%20%D8%B9%D9%84%D9%89%20%D9%86%D8%B8%D9%85%D9%84%D9%8A%20%D9%88%D9%85%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9."
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-teal px-4"
+        >
+          <MessageCircle size={16} aria-hidden="true" />
+          كلّم دعم المنصة على واتساب
+        </a>
+      </SectionCard>
+
+      <section className="nz-tcard">
+        <div className="nz-rows">
+          <div className="nz-row-item">
+            <div>
+              <b><Bell size={16} aria-hidden="true" className="inline" /> إشعارات المنصة</b>
+              <span className="sub">تنبيه عند تسليم واجب أو اكتمال تصحيح</span>
+            </div>
+            <span className="end">
+              <Link href="/dashboard/notifications" className="nz-mini-btn">إشعاراتي</Link>
+            </span>
+          </div>
+          <div className="nz-row-item">
+            <div>
+              <b><MessageCircle size={16} aria-hidden="true" className="inline" /> تقارير واتساب لولي الأمر</b>
+              <span className="sub">تقرير أسبوعي لكل طالب — بيتبعت من واتسابك انت بإيدك</span>
+            </div>
+            <span className="end">
+              <Link href="/dashboard/reports" className="nz-mini-btn">التقارير</Link>
+            </span>
+          </div>
+          <div className="nz-row-item">
+            <div>
+              <b><Globe size={16} aria-hidden="true" className="inline" /> صفحة مدرس عامة</b>
+              <span className="sub">طلاب جداد يقدروا يلاقوك ويسجلوا — روابط مجموعاتك هي بوابتك</span>
+            </div>
+            <span className="end">
+              <Link href="/dashboard/groups" className="nz-mini-btn">روابط المجموعات</Link>
+            </span>
+          </div>
+          <div className="nz-row-item">
+            <div>
+              <b><Moon size={16} aria-hidden="true" className="inline" /> الوضع الليلي</b>
+              <span className="sub">ليلي حقيقي بيقلب اللوحة كلها</span>
+            </div>
+            <span className="end">
+              <ThemeToggle variant="demo" />
+            </span>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap", marginTop: "1.1rem" }}>
+          <a href="#promo" className="nz-btn nz-violet nz-sm">حفظ الإعدادات</a>
+          <a href="#sign-out" className="nz-ghost-btn">تسجيل الخروج</a>
+        </div>
+      </section>
 
       <SectionCard title="بيانات الحساب" subtitle="البيانات اللي طلابك بيشوفوها عنك" icon={UserRound} tone="blue" bodyClassName="p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -111,50 +235,6 @@ export default async function SettingsPage() {
             </div>
           ) : null}
         </dl>
-      </SectionCard>
-
-      <SectionCard title="كلمة السر وجلستك" subtitle="عيّن كلمة سر أو غيّرها، وجلستك دائمة على جهازك" icon={KeyRound} tone="violet" bodyClassName="p-4 sm:p-5">
-        <p className="mb-4 text-sm leading-7 text-ink-soft">
-          ادخل ببريدك المسجل وكلمة السر، أو بحساب Google مع كود البريد. الخروج وتبديل
-          الحساب من أسفل الإعدادات، وجلستك الحالية هتفضل شغالة على جهازك لحد ما تخرج.
-        </p>
-        <AccountPasswordForm email={auth.email} />
-      </SectionCard>
-
-      {auth.role === "owner" ? (
-        <TeacherWhatsAppSettings teacherName={displayName} />
-      ) : (
-        <SectionCard title="واتساب المدرس — رقمي الخاص" icon={MessageCircle} tone="teal" bodyClassName="p-4 sm:p-5">
-          <p className="text-sm leading-7 text-ink-soft">
-            رقم واتساب المدرس بيتربط ويتغيّر من حساب المدرس نفسه بس — حسابك الحالي مساعد، فالإعداد ده مقفول عليك.
-            الرسائل الجاهزة بتتفتح في واتساب المدرس وهو اللي يبعتها بنفسه، واحدًا تلو الآخر.
-          </p>
-        </SectionCard>
-      )}
-
-      <SectionCard
-        title="رقم المنصة للدعم والتفعيل"
-        subtitle="منفصل تمامًا عن رقم واتسابك الخاص"
-        icon={MessageCircle}
-        tone="amber"
-        bodyClassName="space-y-3 p-4 sm:p-5"
-      >
-        <p className="text-sm leading-7 text-ink-soft">
-          تفعيل اشتراكك ودعم المنصة على رقم{" "}
-          <strong className="tabular-nums text-ink" dir="ltr">
-            01016295024
-          </strong>{" "}
-          بس. نتائج طلابك وتقاريرهم وغيابهم بتروح من رقمك إنت، ومش بتتبعت من رقم المنصة أبدًا.
-        </p>
-        <a
-          href="https://wa.me/201016295024?text=%D8%A3%D9%87%D9%84%D9%8B%D8%A7%D8%8C%20%D8%A3%D9%86%D8%A7%20%D9%85%D8%AF%D8%B1%D8%B3%20%D8%B9%D9%84%D9%89%20%D9%86%D8%B8%D9%85%D9%84%D9%8A%20%D9%88%D9%85%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9."
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn-teal px-4"
-        >
-          <MessageCircle size={16} aria-hidden="true" />
-          كلّم دعم المنصة على واتساب
-        </a>
       </SectionCard>
 
       {auth.role === "owner" ? (
@@ -214,6 +294,7 @@ export default async function SettingsPage() {
         </p>
       </SectionCard>
 
+      <div id="sign-out" />
       <TeacherSignOut userName={auth.name} />
     </div>
   );

@@ -25,7 +25,8 @@ import {
 } from "@/lib/owner-questions-server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatNumber } from "@/lib/utils";
-import { EmptyState, Field, FilterForm, PageHead, Pagination } from "@/components/owner/ui";
+import { EmptyState, Field, FilterForm, Pagination } from "@/components/owner/ui";
+import { Metric, OwnerHead } from "../_demo";
 import { ImportQuestions } from "@/components/owner/ImportQuestions";
 import { QuestionsTable, type QuestionListRow } from "@/components/owner/QuestionsTable";
 
@@ -104,26 +105,32 @@ export default async function OwnerQuestionsPage({
 
   return (
     <div className="space-y-5">
-      <PageHead
+      <OwnerHead
         title="بنك الأسئلة"
-        description="إظهار وحجز الأسئلة ومراجعة الشرح والصور — المحجوب لا يصل للطالب."
-      >
-        <Link href="/owner/questions/new" className="btn btn-primary">
+        sub="إظهار وحجز الأسئلة ومراجعة الشرح والصور — المحجوب لا يصل للطالب."
+      extra={<>
+        <Link href="/owner/questions/new" className="nz-x-btn sm">
           <Plus size={16} /> سؤال جديد
         </Link>
         <a
           href={`/api/owner/questions/export?${pageExportParams.toString()}`}
-          className="btn btn-secondary"
+          className="nz-x-ghost"
         >
           <Download size={16} /> تصدير الصفحة CSV
         </a>
         <a
           href={`/api/owner/questions/export?${filteredExportParams.toString()}`}
-          className="btn btn-secondary"
+          className="nz-x-ghost"
         >
           <Download size={16} /> تصدير المفلتر (حد 5,000)
         </a>
-      </PageHead>
+      </>} />
+      <div className="nz-x-metrics">
+        <Metric label="جاهز للطالب (كاش المواد)" value={subjectOptions.length ? formatNumber(subjectOptions.reduce((sum, o) => sum + Number(o.count || 0), 0)) : "—"} detail={subjectOptions.length ? `في ${formatNumber(subjectOptions.length)} مادة` : "كاش الملخص غير متاح حاليًا"} />
+        <Metric label="المطابق للفلاتر" value={total === null ? "—" : formatNumber(total)} detail="عدّ مفهرس أو تقديري موسوم حسب الفلتر" />
+        <Metric label="المصادر المسجلة" value={formatNumber(sourceBooks.rows?.length ?? 0)} detail="من سجل المصادر" href="/owner/books" />
+        <Metric label="الجودة والحجز" value="مراجعة" detail="المحجوب لا يصل للطالب" href="/owner/quality" />
+      </div>
 
       <FilterForm action="/owner/questions">
         <Field label="بحث نصي في السؤال">

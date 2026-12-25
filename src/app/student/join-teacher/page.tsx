@@ -13,10 +13,7 @@ export default async function StudentJoinTeacherPage() {
   await requireStudent();
   return (
     <PageShell width="focus">
-      <StudentSections variant="bar" className="mt-4" />
-      <PageHeader icon={UserPlus} demoIcon="users" tone="blue" title="الانضمام لمدرس"
-        description="المدرس بيشارك معاك كوده الخاص أو رابط إحالته — ادخل الكود هنا أو اختار من المدرسين المتاحين لصفك." className="mt-5" />
-      <div className="x-panel" style={{ marginTop: "1rem" }}>
+      <div className="x-panel" id="x-join-link">
         <h3>
           <DemoIcon name="link" /> عندك رابط انضمام مجموعة؟
         </h3>
@@ -25,9 +22,19 @@ export default async function StudentJoinTeacherPage() {
           عنده. ده غير كود البرومو بتاع الخصم.
         </p>
       </div>
-      <section className="card mt-5" aria-label="رابط الدعوة">
-        <JoinTeacherForm />
-        <p className="mt-4 text-sm leading-7 text-ink-soft">
+      <StudentSections variant="bar" />
+      <PageHeader icon={UserPlus} demoIcon="users" tone="blue" title="الانضمام لمدرس"
+        description="المدرس بيشارك معاك رابط دعوة مجموعته — الصقه هنا واطلب الانضمام، وهو يوافق من عنده." className="mt-5" />
+      <section className="card mb" aria-label="رابط الدعوة">
+        <h3>عندك رابط دعوة؟</h3>
+        <p className="card-sub">
+          ده رابط المجموعة الخاص بمدرسك: بيوصّل طلبك عنده مباشرة. كود البرومو بتاع الخصم
+          مكانه صفحة الاشتراك عند الدفع، مش هنا.
+        </p>
+        <div style={{ marginTop: ".9rem" }}>
+          <JoinTeacherForm />
+        </div>
+        <p className="card-sub" style={{ marginTop: "1rem" }}>
           معكش رابط؟ اطلبه من مدرسك على واتساب، هو اللي بيولّده من حسابه.
         </p>
       </section>

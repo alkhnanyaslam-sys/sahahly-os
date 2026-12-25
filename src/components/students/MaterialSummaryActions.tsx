@@ -76,7 +76,7 @@ export default function MaterialSummaryActions({
           type="button"
           onClick={() => void generate()}
           disabled={busy}
-          className="btn-primary px-5 py-2.5"
+          className="btn px-5 py-2.5"
         >
           {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
           {hasSummary ? "اعمل ملخص جديد" : "اعمل الملخص"}
@@ -85,13 +85,13 @@ export default function MaterialSummaryActions({
           type="button"
           onClick={() => void quizFromMaterial()}
           disabled={quizBusy}
-          className="btn-secondary px-5 py-2.5"
+          className="btn line px-5 py-2.5"
         >
           {quizBusy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <BookOpenCheck size={16} aria-hidden="true" />}
           اختبر نفسي على الملف ده
         </button>
         {hasSummary ? (
-          <button type="button" onClick={() => window.print()} className="btn-secondary px-5 py-2.5">
+          <button type="button" onClick={() => window.print()} className="btn line px-5 py-2.5">
             <Printer size={16} aria-hidden="true" />
             اطبع أو احفظ PDF
           </button>

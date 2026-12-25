@@ -1,7 +1,10 @@
-import { UserPlus } from "lucide-react";
+import Link from "next/link";
+import { Link2, UserPlus, Users } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import PageHeader from "@/components/dashboard/PageHeader";
+import { XPanel } from "@/components/dashboard/TeacherDemo";
+import { toArabicDigits } from "@/lib/utils";
 import JoinRequests, { type JoinRequestRow } from "@/components/dashboard/JoinRequests";
 
 export const dynamic = "force-dynamic";
@@ -22,13 +25,30 @@ export default async function JoinRequestsPage() {
 
   return (
     <div className="space-y-5">
+      <XPanel title={<><Link2 size={19} aria-hidden="true" /> الطلبات دي جاية من روابط المجموعات</>}>
+        <p className="nz-card-sub" style={{ margin: ".4rem 0 .7rem" }}>
+          الطالب فتح رابط مجموعتك وطلب الانضمام — اقبل فيدخل المجموعة على طول، أو ارفض.
+        </p>
+        <Link href="/dashboard/groups" className="nz-ghost-btn">
+          <Link2 size={15} aria-hidden="true" /> شارك رابط مجموعة تانية
+        </Link>
+      </XPanel>
+
       <PageHeader
-        icon={UserPlus}
+        icon={Users}
         tone="teal"
         title="طلبات الانضمام"
         subtitle="طلاب طلبوا ينضموا لمجموعاتك — اقبل أو ارفض."
+        actions={
+          <span className="nz-pill2 violet">
+            {toArabicDigits(rows.filter((r) => r.status === "pending").length)} طلبات معلقة
+          </span>
+        }
       />
       <JoinRequests initialRequests={rows} />
+      <p className="text-sm" style={{ color: "var(--nz-muted)" }}>
+        عند القبول الطالب بيظهر في قائمة الطلاب وعدد المجموعة بيزيد.
+      </p>
     </div>
   );
 }

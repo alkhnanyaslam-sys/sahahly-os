@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, History } from "lucide-react";
+import { History } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr, subjectLabel, toArabicDigits } from "@/lib/utils";
@@ -29,36 +29,53 @@ export default async function StudentResultsPage() {
   const list = data ?? [];
   return (
     <PageShell>
-      <StudentSections variant="bar" className="mt-4" />
+      <StudentSections variant="bar" />
       <PageHeader icon={History} demoIcon="bars" tone="blue" title="سجل النتائج"
         description="كل الكويزات وجولات الامتحان اللي خلصتها." className="mt-5" />
-      <section className="card mt-5 overflow-hidden" aria-label="نتائجك">
-        {list.length ? (
-          <ul className="divide-y divide-line">
-            {list.map((s) => (
-              <li key={s.id}>
-                <Link href={s.status === "submitted" ? `/student/quiz/${s.id}/result` : `/student/quiz/${s.id}`}
-                  className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-surface-muted sm:px-5">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-ink">{subjectLabel(s.subject)}{s.topic ? ` · ${s.topic}` : ""}</p>
-                    <p className="text-xs text-ink-muted">{formatDateTimeAr(s.created_at)} · {STATUS[s.status] ?? s.status}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {s.status === "submitted" && typeof s.score === "number" ? (
-                      <span className="text-sm font-extrabold text-ink">{toArabicDigits(s.score)} / {toArabicDigits(s.num_questions)}</span>
-                    ) : null}
-                    <ArrowLeft size={15} aria-hidden="true" className="text-ink-muted" />
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyState icon={History} tone="teal" className="m-4" title="لسه مفيش نتائج"
-            description="ابدأ أول كويز ونتيجته هتظهر هنا."
-            action={<Link href="/student/quiz/new" className="btn-primary mt-2 px-5">ابدأ أول كويز</Link>} />
-        )}
-      </section>
+      {list.length ? (
+        <div className="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>الاختبار</th><th>المادة / الفصل</th><th>التاريخ</th><th>النتيجة</th><th></th></tr>
+            </thead>
+            <tbody>
+              {list.map((s) => {
+                const pct = s.status === "submitted" && typeof s.score === "number" && s.num_questions
+                  ? Math.round((s.score / s.num_questions) * 100) : null;
+                return (
+                  <tr key={s.id}>
+                    <td><b>{subjectLabel(s.subject)}{s.topic ? ` — ${s.topic}` : ""}</b></td>
+                    <td>{subjectLabel(s.subject)}{s.topic ? ` — ${s.topic}` : ""}</td>
+                    <td>{formatDateTimeAr(s.created_at)}</td>
+                    <td>
+                      {pct !== null ? (
+                        <span className={`pill ${pct >= 80 ? "green" : pct >= 50 ? "amber" : "rose"} num`}>
+                          {toArabicDigits(s.score as number)}/{toArabicDigits(s.num_questions)} • {pct}٪
+                        </span>
+                      ) : (
+                        <span className="pill grey">{STATUS[s.status] ?? s.status}</span>
+                      )}
+                    </td>
+                    <td>
+                      <Link href={s.status === "submitted" ? `/student/quiz/${s.id}/result` : `/student/quiz/${s.id}`}
+                        className="ghost-btn" style={{ textDecoration: "none" }}>
+                        التفاصيل
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyState icon={History} demoIcon="bars" tone="teal" title="لسه مفيش نتائج"
+          description="ابدأ أول كويز ونتيجته هتظهر هنا."
+          action={<Link href="/student/quiz/new" className="btn" style={{ textDecoration: "none" }}>ابدأ أول كويز</Link>} />
+      )}
+      <Link href="/student/bank" className="btn mt" style={{ textDecoration: "none", display: "inline-flex" }}>
+        اختبار جديد من البنك
+      </Link>
     </PageShell>
   );
 }

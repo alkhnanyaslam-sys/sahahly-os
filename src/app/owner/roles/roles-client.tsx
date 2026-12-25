@@ -85,7 +85,7 @@ export function AssignRoleForm() {
             ))}
           </select>
         </label>
-        <button type="button" className="btn btn-primary" onClick={assign} disabled={busy}>
+        <button type="button" className="nz-x-btn sm" onClick={assign} disabled={busy}>
           {busy ? (
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
           ) : (
@@ -151,7 +151,7 @@ export function StaffRowActions({ row }: { row: StaffRow }) {
       </select>
       <button
         type="button"
-        className={row.isActive ? "btn btn-secondary" : "btn btn-primary"}
+        className={row.isActive ? "nz-x-ghost" : "nz-x-btn sm"}
         disabled={busy}
         onClick={() => patch({ is_active: !row.isActive })}
       >

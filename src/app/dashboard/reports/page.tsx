@@ -1,4 +1,4 @@
-import { FileCheck2 } from "lucide-react";
+import { BarChart3, Download, Mail } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import { currentMonthKey, formatMonthLabel } from "@/lib/utils";
@@ -9,6 +9,8 @@ import StudentReports, {
 import type { AttendanceStatus, SubmissionStatus } from "@/types/database";
 import PageHeader from "@/components/dashboard/PageHeader";
 import WhatsAppQueueSender from "@/components/dashboard/WhatsAppQueueSender";
+import { TeacherWaStrip } from "@/components/dashboard/TeacherDemo";
+import { toArabicDigits } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +50,7 @@ export default async function StudentReportsPage({
   const [studentsResult, attendanceResult, assessmentsResult] = await Promise.all([
     admin
       .from("students")
-      .select("id, name, student_code, is_active, parent_phone")
+      .select("id, name, student_code, is_active, parent_phone, group_id")
       .eq("teacher_id", auth.teacherId)
       .order("name", { ascending: true })
       .limit(STUDENTS_LIMIT),
@@ -61,7 +63,7 @@ export default async function StudentReportsPage({
       .limit(10000),
     admin
       .from("assessments")
-      .select("id, title")
+      .select("id, title, total_marks")
       .eq("teacher_id", auth.teacherId),
   ]);
 
@@ -166,6 +168,39 @@ export default async function StudentReportsPage({
     };
   });
 
+  const [groupsResult, waResult, scoreRowsResult] = await Promise.all([
+    admin.from("groups").select("id, name").eq("teacher_id", auth.teacherId).order("name"),
+    admin.from("teacher_whatsapp_settings").select("whatsapp_number").eq("teacher_id", auth.teacherId).maybeSingle<{ whatsapp_number: string | null }>(),
+    assessmentIds.length
+      ? admin.from("submissions").select("assessment_id, final_score, submitted_at").in("assessment_id", assessmentIds).not("final_score", "is", null).gte("submitted_at", new Date(Date.now() - 180 * 86_400_000).toISOString()).limit(5000)
+      : Promise.resolve({ data: null }),
+  ]);
+  const totalMarksById = new Map(assessmentList.map((a) => [a.id, a.total_marks as number]));
+  const monthAvg = new Map<string, { sum: number; n: number; label: string }>();
+  for (const row of scoreRowsResult.data ?? []) {
+    const total = totalMarksById.get(row.assessment_id as string);
+    if (!total || typeof row.final_score !== "number") continue;
+    const d = new Date(row.submitted_at as string);
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    const entry = monthAvg.get(key) ?? { sum: 0, n: 0, label: new Intl.DateTimeFormat("ar-EG", { month: "long", timeZone: "Africa/Cairo" }).format(d) };
+    entry.sum += (row.final_score / total) * 100;
+    entry.n += 1;
+    monthAvg.set(key, entry);
+  }
+  const chartVals = [...monthAvg.entries()].sort().slice(-6).map(([, v]) => ({ label: v.label, value: Math.round(v.sum / v.n) }));
+  const bestStudents = rows
+    .filter((r) => r.totalSessions > 0)
+    .map((r) => ({ ...r, rate: Math.round(((r.attendance.present + r.attendance.late + r.attendance.makeup_session) / r.totalSessions) * 100) }))
+    .sort((a, b) => b.rate - a.rate)
+    .slice(0, 4);
+  const groupRows = (groupsResult.data ?? []).map((g) => {
+    const members = students.filter((st) => st.group_id === g.id);
+    const memberRows = rows.filter((r) => members.some((m) => m.id === r.studentId));
+    const sessions = memberRows.reduce((a, r) => a + r.totalSessions, 0);
+    const attended = memberRows.reduce((a, r) => a + r.attendance.present + r.attendance.late + r.attendance.makeup_session, 0);
+    return { id: g.id as string, name: g.name as string, count: members.length, rate: sessions ? Math.round((attended / sessions) * 100) : null };
+  });
+
   const totalPresent = rows.reduce(
     (sum, row) => sum + row.attendance.present + row.attendance.late + row.attendance.makeup_session,
     0
@@ -175,12 +210,93 @@ export default async function StudentReportsPage({
 
   return (
     <div className="space-y-5">
+      <TeacherWaStrip number={waResult.data?.whatsapp_number ?? null} />
       <PageHeader
-        icon={FileCheck2}
+        icon={BarChart3}
         tone="teal"
         title="التقارير"
-        subtitle="حضور كل طالب الشهر ده، ونسبة حضوره، وآخر ورقة سلّمها. تقدر تطبع الكشف وتديه لولي الأمر."
+        subtitle="أداء الطلاب والمجموعات — حضور كل طالب الشهر ده ونسبة حضوره وآخر ورقة سلّمها."
+        actions={
+          <a href="#reports-table" className="nz-btn nz-violet nz-sm">
+            <Download size={15} aria-hidden="true" /> تصدير CSV
+          </a>
+        }
       />
+
+      <div className="nz-g-main">
+        <section className="nz-tcard">
+          <h3>متوسط درجات الطلاب شهريًا</h3>
+          <p className="nz-card-sub">من 100 — كل المجموعات</p>
+          {chartVals.length ? (
+            <div className="nz-bars-chart">
+              {chartVals.map((v, i) => (
+                <div key={v.label + i} className={`col${i === chartVals.length - 1 ? " hot" : ""}`}>
+                  <b>{toArabicDigits(v.value)}</b>
+                  <i style={{ height: `${v.value * 1.35}px` }} />
+                  <span>{v.label}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="nz-card-sub" style={{ marginTop: ".8rem" }}>لسه مفيش درجات معتمدة — أول ما تعتمد أوراق، متوسط كل شهر يظهر هنا.</p>
+          )}
+        </section>
+        <section className="nz-tcard">
+          <h3>أفضل الطلاب</h3>
+          <div className="nz-rows">
+            {bestStudents.length ? (
+              bestStudents.map((st, i) => (
+                <div key={st.studentId} className="nz-row-item">
+                  <span className="ric" style={{ background: "var(--nz-amber-soft)", fontWeight: 800 }}>{toArabicDigits(i + 1)}</span>
+                  <div>
+                    <b>{st.name}</b>
+                    <span className="sub">نسبة حضور {formatMonthLabel(month)}</span>
+                  </div>
+                  <span className="end"><b>{toArabicDigits(st.rate)}٪</b></span>
+                </div>
+              ))
+            ) : (
+              <p className="nz-card-sub" style={{ marginTop: ".5rem" }}>لسه مفيش حضور مسجل الشهر ده.</p>
+            )}
+          </div>
+          <a href="#parent-reports" className="nz-btn nz-teal nz-sm nz-block" style={{ marginTop: ".8rem" }}>
+            <Mail size={15} aria-hidden="true" /> ابعت تقارير أولياء الأمور
+          </a>
+        </section>
+      </div>
+
+      {groupRows.length ? (
+        <div className="nz-tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>المجموعة</th><th>الطلاب</th><th>متوسط الحضور</th><th>تقدم المنهج</th></tr>
+            </thead>
+            <tbody>
+              {groupRows.map((g, i) => (
+                <tr key={g.id}>
+                  <td><b>{g.name}</b></td>
+                  <td>{toArabicDigits(g.count)}</td>
+                  <td>{g.rate === null ? "—" : `${toArabicDigits(g.rate)}٪`}</td>
+                  <td style={{ minWidth: 150 }}>
+                    <span className="nz-bar"><i style={{ width: `${g.rate ?? 0}%`, background: ["#1457e6", "#0bb39a", "#7b5cff", "#f59e0b"][i % 4] }} /></span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      <section className="nz-tcard" id="parent-reports">
+        <h3 style={{ display: "flex", alignItems: "center", gap: ".45rem" }}>
+          <Mail size={19} aria-hidden="true" /> تقارير واتساب لأولياء الأمور
+        </h3>
+        <p className="nz-card-sub">
+          معاينة الرسالة قبل الإرسال، والإرسال من واتسابك انت واحدًا تلو الآخر — مفيش إرسال تلقائي.
+        </p>
+      </section>
+
+      <div id="reports-table" />
 
       <StudentReports
         month={month}

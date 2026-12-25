@@ -1,4 +1,4 @@
-import { NotebookPen } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireFullAccess, requirePermission } from "@/lib/auth";
@@ -42,7 +42,7 @@ export default async function TeacherSummariesPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={NotebookPen}
+        icon={Sparkles}
         tone="violet"
         title="مولد الملخصات"
         subtitle="اعمل ملخص درس جاهز تبعته لطلابك."
@@ -53,16 +53,16 @@ export default async function TeacherSummariesPage() {
         teacherSubject={String(teacherResult.data?.subject ?? "")}
       />
 
-      <SectionCard title="ملخصاتك" subtitle="كل ملخص اتولّد من مادتك واتحفظ على حسابك" icon={NotebookPen} tone="violet">
+      <SectionCard title="ملخصاتك" subtitle="كل ملخص اتولّد من مادتك واتحفظ على حسابك" icon={Sparkles} tone="violet">
         {rows.length === 0 ? (
-          <EmptyState icon={NotebookPen} tone="violet" title="لسه مفيش ملخصات" body="ابدأ بواحد من المولّد فوق، وهيتحفظ هنا." />
+          <EmptyState icon={Sparkles} tone="violet" title="لسه مفيش ملخصات" body="ابدأ بواحد من المولّد فوق، وهيتحفظ هنا." />
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((row) => {
               const dir = bidi(row.topic);
               return (
                 <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-muted sm:px-5">
-                  <IconTile icon={NotebookPen} tone="violet" size="sm" />
+                  <IconTile icon={Sparkles} tone="violet" size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className={`font-extrabold text-ink ${dir.align}`} dir={dir.dir}>
                       {row.topic}

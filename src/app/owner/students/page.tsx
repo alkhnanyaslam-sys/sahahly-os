@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download } from "lucide-react";
+import { Download, Lock, Pencil } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import {
@@ -14,7 +14,8 @@ import {
   type PlatformStudentRow,
 } from "@/lib/owner-people";
 import { STUDENT_PLAN_LABELS, normalizeStudentPlan } from "@/lib/plan-limits";
-import {EmptyState, Field, FilterForm, PageHead, Pagination, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import { Field, FilterForm, Pagination, Stat, SectionTabs } from "@/components/owner/ui";
+import { OwnerCard, OwnerHead, OwnerRows } from "../_demo";
 import { CenterStudentToggle } from "@/components/owner/people/actions";
 import { formatDateAr } from "@/lib/utils";
 
@@ -44,20 +45,26 @@ export default async function OwnerStudentsPage({
   return (
     <main className="space-y-4">
       <SectionTabs active="/owner/students" items={[{ href: "/owner/students", label: "الطلاب" }, { href: "/owner/teachers", label: "المدرسون" }, { href: "/owner/users", label: "كل المستخدمين" }]} />
-      <PageHead title="الطلاب" description="تفعيل وإيقاف الحسابات وإعادة تعيين كلمة السر، وتعديل بيانات الصف من لوحة المالك فقط.">
-        <a href={`/api/owner/students/export?${exportQuery}`} className="btn btn-secondary">
-          <Download className="h-4 w-4" aria-hidden /> تصدير المفلتر CSV
+      <OwnerHead title="الطلاب" sub="تفعيل وإيقاف الحسابات وإعادة تعيين كلمة السر، وتعديل بيانات الصف من لوحة المالك فقط." extra={
+        <a href={`/api/owner/students/export?${exportQuery}`} className="nz-x-ghost">
+          <Download size={16} aria-hidden /> تصدير المفلتر CSV
         </a>
-      </PageHead>
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      } />
+      <OwnerCard title="بيانات الصف مقفولة — مالك فقط" icon={Lock} className="nz-x-mb">
+        <p className="card-sub">صف الطالب ونظامه وشعبته مقفولين في حسابه بعد الإعداد، والتعديل متاح هنا في لوحة المالك فقط من تفاصيل كل طالب، مع تأكيد وسجل نشاط ودون إفصاح للطالب.</p>
+        <Link href="/owner/students" className="nz-x-btn sm" style={{ marginTop: ".8rem" }}>
+          <Pencil size={16} aria-hidden /> تعديل الصف والبيانات من تفاصيل الطالب
+        </Link>
+      </OwnerCard>
+      <section className="nz-x-metrics">
         <Stat label="طلاب منصة" value={platformTotal} href="/owner/students" />
         <Stat label="باقة ذكية" value={smart} />
         <Stat label="معسكر التفوق" value={camp} />
         <Stat label="طلاب سناتر" value={centerTotal} href="/owner/students?tab=center" />
       </section>
-      <nav className="flex flex-wrap gap-2" aria-label="نوع الطلاب">
-        <Link href="/owner/students" className={tab === "platform" ? "btn btn-primary" : "btn btn-secondary"}>طلاب المنصة</Link>
-        <Link href="/owner/students?tab=center" className={tab === "center" ? "btn btn-primary" : "btn btn-secondary"}>طلاب السناتر</Link>
+      <nav className="nz-x-quick" aria-label="نوع الطلاب">
+        <Link href="/owner/students" className={tab === "platform" ? "nz-x-btn sm" : "nz-x-ghost"}>طلاب المنصة</Link>
+        <Link href="/owner/students?tab=center" className={tab === "center" ? "nz-x-btn sm" : "nz-x-ghost"}>طلاب السناتر</Link>
       </nav>
       {tab === "platform" ? (
         <PlatformTab sp={sp} page={page} pageSize={pageSize} from={from} to={to} />
@@ -116,38 +123,24 @@ async function PlatformTab({
           </select>
         </Field>
       </FilterForm>
-      {rows.length ? (
-        <>
-          <div className="card table-wrap">
-            <table className="table-clean">
-              <thead>
-                <tr><th>الاسم</th><th>واتساب</th><th>الباقة</th><th>المرحلة / الصف</th><th>اللغة</th><th>الدولة</th><th>التسجيل</th><th>إجراء</th></tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.user_id}>
-                    <td className="font-bold text-ink">{row.full_name}</td>
-                    <td dir="ltr" className="text-left tabular-nums">{row.whatsapp ?? "—"}</td>
-                    <td>
-                      <Tone tone={normalizeStudentPlan(row.plan) === "free" ? "quiet" : "brand"}>
-                        {STUDENT_PLAN_LABELS[normalizeStudentPlan(row.plan)]}
-                      </Tone>
-                    </td>
-                    <td className="text-ink-muted">{[row.stage_id, row.grade_id].filter(Boolean).join(" / ") || "—"}</td>
-                    <td>{LANGUAGE_LABELS[row.study_language ?? ""] ?? row.study_language ?? "—"}</td>
-                    <td>{row.country ?? "—"}</td>
-                    <td className="tabular-nums">{formatDateAr(row.created_at)}</td>
-                    <td><Link href={`/owner/students/${row.user_id}`} className="btn btn-ghost">التفاصيل</Link></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination basePath="/owner/students" page={page} pages={pageCount(result.count ?? rows.length, pageSize)} searchParams={sp} />
-        </>
-      ) : (
-        <EmptyState title="مفيش طلاب منصة مطابقين" description="جرّب تخفف الفلاتر أو تغيّر كلمة البحث." />
-      )}
+      <OwnerCard>
+        <OwnerRows
+          emptyText="مفيش طلاب منصة مطابقين — جرّب تخفف الفلاتر أو تغيّر كلمة البحث."
+          rows={rows.map((row) => ({
+            key: row.user_id,
+            title: row.full_name,
+            meta: `${[row.stage_id, row.grade_id].filter(Boolean).join(" / ") || "—"} • ${LANGUAGE_LABELS[row.study_language ?? ""] ?? row.study_language ?? "—"} • ${row.country ?? "—"} • واتساب ${row.whatsapp ?? "—"} • سجّل ${formatDateAr(row.created_at)}`,
+            status: STUDENT_PLAN_LABELS[normalizeStudentPlan(row.plan)],
+            actions: (
+              <>
+                <Link href={`/owner/students/${row.user_id}`} className="nz-x-ghost"><Pencil size={15} aria-hidden /> تعديل الصف والبيانات</Link>
+                <Link href={`/owner/students/${row.user_id}`} className="nz-x-ghost">التفاصيل</Link>
+              </>
+            ),
+          }))}
+        />
+      </OwnerCard>
+      {rows.length ? <Pagination basePath="/owner/students" page={page} pages={pageCount(result.count ?? rows.length, pageSize)} searchParams={sp} /> : null}
     </div>
   );
 }
@@ -181,37 +174,24 @@ async function CenterTab({
           </select>
         </Field>
       </FilterForm>
-      {rows.length ? (
-        <>
-          <div className="card table-wrap">
-            <table className="table-clean">
-              <thead>
-                <tr><th>الاسم</th><th>الكود</th><th>الهاتف</th><th>المدرس</th><th>الحالة</th><th>التسجيل</th><th>إجراء</th></tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td className="font-bold text-ink">{row.name}</td>
-                    <td className="tabular-nums">{row.student_code ?? "—"}</td>
-                    <td dir="ltr" className="text-left tabular-nums">{row.student_phone ?? row.parent_phone ?? "—"}</td>
-                    <td>
-                      <Link href={`/owner/teachers/${row.teacher_id}`} className="font-bold text-brand-deep dark:text-blue-300 hover:underline">
-                        {teachers.get(row.teacher_id) ?? "مدرس"}
-                      </Link>
-                    </td>
-                    <td><Tone tone={row.is_active ? "success" : "quiet"}>{row.is_active ? "نشط" : "موقوف"}</Tone></td>
-                    <td className="tabular-nums">{formatDateAr(row.created_at)}</td>
-                    <td><CenterStudentToggle id={row.id} name={row.name} isActive={row.is_active} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination basePath="/owner/students" page={page} pages={pageCount(result.count ?? rows.length, pageSize)} searchParams={sp} />
-        </>
-      ) : (
-        <EmptyState title="مفيش طلاب سناتر مطابقين" description="جرّب تخفف الفلاتر أو تغيّر كلمة البحث." />
-      )}
+      <OwnerCard>
+        <OwnerRows
+          emptyText="مفيش طلاب سناتر مطابقين — جرّب تخفف الفلاتر أو تغيّر كلمة البحث."
+          rows={rows.map((row) => ({
+            key: row.id,
+            title: row.name,
+            meta: `كود ${row.student_code ?? "—"} • ${row.student_phone ?? row.parent_phone ?? "—"} • المدرس: ${teachers.get(row.teacher_id) ?? "مدرس"} • سجّل ${formatDateAr(row.created_at)}`,
+            status: row.is_active ? "نشط" : "موقوف",
+            actions: (
+              <>
+                <Link href={`/owner/teachers/${row.teacher_id}`} className="nz-x-ghost">عرض المدرس</Link>
+                <CenterStudentToggle id={row.id} name={row.name} isActive={row.is_active} />
+              </>
+            ),
+          }))}
+        />
+      </OwnerCard>
+      {rows.length ? <Pagination basePath="/owner/students" page={page} pages={pageCount(result.count ?? rows.length, pageSize)} searchParams={sp} /> : null}
     </div>
   );
 }

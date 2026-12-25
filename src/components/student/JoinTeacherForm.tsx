@@ -23,7 +23,7 @@ export default function JoinTeacherForm() {
         onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
         placeholder="https://…/join/…" className="input text-left" autoComplete="off" />
       {error ? <p role="alert" className="field-error">{error}</p> : null}
-      <button type="button" onClick={submit} className="btn-primary mt-4 w-full px-5">
+      <button type="button" onClick={submit} className="btn mt-4 w-full px-5">
         <Link2 size={17} aria-hidden="true" /> افتح دعوة المدرس
       </button>
     </div>

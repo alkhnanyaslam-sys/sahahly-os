@@ -22,6 +22,8 @@ import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import { isolateNotation } from "@/lib/text-dir";
 import ShareAchievement from "@/components/student/ShareAchievement";
+import { ResultRing } from "@/components/student/DemoBodies";
+import DemoIcon from "@/components/student/DemoIcon";
 
 interface Question {
   id: number;
@@ -346,14 +348,14 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 pb-28 pt-5 sm:px-6 lg:pb-12" aria-busy="true" aria-live="polite">
-        <div className="card p-5">
-          <div className="skeleton h-4 w-32" />
-          <div className="skeleton mt-4 h-6 w-full" />
-          <div className="skeleton mt-2 h-6 w-2/3" />
-          <div className="mt-5 space-y-2.5">
+      <main style={{ maxWidth: 820, margin: "0 auto" }} aria-busy="true" aria-live="polite">
+        <div className="card">
+          <div className="skeleton" style={{ height: 16, width: 128 }} />
+          <div className="skeleton" style={{ height: 24, marginTop: "1rem" }} />
+          <div className="skeleton" style={{ height: 24, width: "66%", marginTop: ".5rem" }} />
+          <div className="grid" style={{ gap: ".6rem", marginTop: "1.2rem" }}>
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="skeleton h-14 w-full" />
+              <div key={i} className="skeleton" style={{ height: 56 }} />
             ))}
           </div>
         </div>
@@ -364,12 +366,12 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
 
   if (error && !result) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 pb-28 pt-10 text-center sm:px-6 lg:pb-12">
+      <main style={{ maxWidth: 820, margin: "0 auto", textAlign: "center", paddingTop: "2rem" }}>
         <p role="alert" className="alert-error justify-center text-start">
           <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </p>
-        <Link href="/student" className="btn-primary mt-5 px-6">
+        <Link href="/student/today" className="btn" style={{ marginTop: "1.2rem", textDecoration: "none" }}>
           العودة للوحة
         </Link>
       </main>
@@ -382,43 +384,52 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
     const mcqMarks = result.mcq_marks ?? result.mcq_total ?? result.total;
     const percent = Math.round((result.score / Math.max(1, mcqMarks)) * 100);
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 pb-28 pt-5 sm:px-6 lg:pb-12">
-        <motion.div
+      <main style={{ maxWidth: 820, margin: "0 auto" }}>
+        <div className="page-head">
+          <div>
+            <h1>نتيجة الاختبار <DemoIcon name="flag" /></h1>
+            <p>{subject}{result.late ? " (الوقت خلص)" : ""}</p>
+          </div>
+        </div>
+        <motion.section
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="surface-navy rounded-panel px-5 py-6 text-center sm:px-8"
+          className="card"
+          style={{ maxWidth: 820, margin: "0 auto", textAlign: "center" }}
         >
-          <span aria-hidden="true" className="mx-auto flex size-14 items-center justify-center rounded-full text-white" style={{ backgroundColor: "#0aa88f", boxShadow: "0 4px 0 #077a66" }}>
-            <Medal size={28} />
-          </span>
-          <p className="mt-3 text-sm font-bold text-white/70">
-            نتيجتك في {subject}
-            {result.late ? " (الوقت خلص)" : ""}
-          </p>
-          <p className="mt-1 text-6xl font-extrabold leading-tight text-white">{formatPercentAr(percent)}</p>
-          <p className="text-white/75">
-            {toArabicDigits(result.score)} من {toArabicDigits(mcqMarks)} درجة اختيار من متعدد
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <ResultRing percent={percent} />
+          </div>
+          <h2 style={{ fontSize: "1.4rem", fontWeight: 800, marginTop: ".8rem" }}>
+            {percent >= 80
+              ? "ممتاز! إنت ماشي زي الصاروخ"
+              : percent >= 50
+                ? "كويس جدًا! شوية مراجعة وهتبقى في القمة"
+                : "بداية كويسة — راجع الأخطاء وحاول تاني، هتفرق"}
+          </h2>
+          <p className="muted">
+            جاوبت صح على <b className="num">{toArabicDigits(result.score)}</b> من{" "}
+            <b className="num">{toArabicDigits(mcqMarks)}</b>
             {result.total > mcqMarks
               ? ` · و${countPhrase(questions.filter((question) => question.format && question.format !== "mcq").length, QUESTIONS)} مكتوب تقيّمه بنفسك`
               : ""}
           </p>
-          <div className="mx-auto mt-4 h-2.5 max-w-sm overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="نسبتك">
-            <div className="h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: "#2fd3b6" }} />
-          </div>
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <div style={{ display: "flex", gap: ".7rem", justifyContent: "center", flexWrap: "wrap", marginTop: "1.3rem" }}>
+            <Link href="/student/bank" className="btn teal" style={{ textDecoration: "none" }}>
+              ↻ اختبار جديد
+            </Link>
+            <Link href="/student/mistakes" className="btn line" style={{ textDecoration: "none" }}>
+              <DemoIcon name="target" /> راجع أخطائك
+            </Link>
+            <Link href="/student/today" className="btn line" style={{ textDecoration: "none" }}>
+              ارجع للنهاردة
+            </Link>
             <ShareAchievement text={`جبت ${formatPercentAr(percent)} في كويز ${subject} على نظملي (${toArabicDigits(result.score)} من ${toArabicDigits(mcqMarks)}). كمّل رحلتك إنت كمان!`} />
-            <Link href="/student/quiz/new" className="btn-primary px-5">
-              <Sparkles size={16} aria-hidden="true" />
-              كويز جديد
-            </Link>
-            <Link href="/student" className="flex min-h-11 items-center rounded-control border border-white/25 px-5 text-sm font-bold text-white hover:bg-white/10">
-              اللوحة
-            </Link>
           </div>
-        </motion.div>
+        </motion.section>
 
-        <h2 className="mb-3 mt-6 text-lg font-bold text-ink">مراجعة الإجابات</h2>
-        <ul className="space-y-3">
+        <div className="sec-title" style={{ maxWidth: 820, marginInline: "auto" }}><h2>مراجعة الإجابات</h2></div>
+        <div className="grid" style={{ gap: ".8rem", maxWidth: 820, margin: "0 auto" }}>
           {questions.map((q, i) => {
             const r = result.review.find((x) => x.id === q.id);
             if (!r) return null;
@@ -436,12 +447,12 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             // بيشوف عنوان «علّم النقاط» وتحته لستة فاضية وزر بيحفظ صفر.
             const hasPoints = (r.scoring_points ?? []).length > 0;
             return (
-              <motion.li
+              <motion.section
                 key={q.id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: Math.min(i * 0.04, 0.4) }}
-                className="card p-4 sm:p-5"
+                className="card"
               >
                 <div className="flex items-start gap-2.5">
                   {r.format && r.format !== "mcq" ? (
@@ -451,7 +462,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                   ) : (
                     <XCircle size={20} className="mt-1 shrink-0 text-danger-600" aria-hidden="true" />
                   )}
-                  <p className="question-text min-w-0 break-words">
+                  <p style={{ fontWeight: 600, wordBreak: "break-word" }}>
                     <span className="text-ink-muted">{toArabicDigits(i + 1)}. </span>
                     {isolateNotation(q.question)}
                   </p>
@@ -510,7 +521,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                     <button
                       type="button"
                       onClick={() => void saveSelfMark(q.id, (r.scoring_points ?? []).length)}
-                      className="btn-primary mt-3 w-full"
+                      className="btn mt-3 w-full"
                     >
                       {savedMarks[String(q.id)] ? "تقييمك اتحفظ" : "احفظ تقييمي"}
                     </button>
@@ -545,10 +556,10 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                     <li
                       key={oi}
                       data-state={isAccepted ? "correct" : isChosen ? "wrong" : undefined}
-                      className="option"
+                      className={`opt${isAccepted ? " right" : isChosen ? " wrong" : ""}`} style={{ display: "flex", textAlign: "start" }}
                     >
-                      <span className="option-key" aria-hidden="true">{LETTERS[oi]}</span>
-                      <span className={`min-w-0 break-words ${bidi(opt).align}`} dir={bidi(opt).dir}>{opt}</span>
+                      <span className="letter" aria-hidden="true">{LETTERS[oi]}</span>
+                      <span style={{ wordBreak: "break-word" }} className={bidi(opt).align} dir={bidi(opt).dir}>{opt}</span>
                       {/* اللون لوحده مش كفاية: مابيتقراش للي مابيفرّقش بين
                           الأحمر والأخضر، ومابيتطبعش خالص. الكلمة جنب الاختيار
                           بتقول نفس الحاجة من غير لون. */}
@@ -570,7 +581,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                     وكان بيتحسب ويتشال في الفرع ده بالذات. */}
                 {r.answer_badge ? (
                   <p className="mt-3 text-xs leading-6 text-ink-muted">
-                    <span className="badge-quiet">{r.answer_badge}</span>
+                    <span className="pill grey">{r.answer_badge}</span>
                     {r.answer_note ? <span className="text-ink-muted"> — {r.answer_note}</span> : null}
                   </p>
                 ) : null}
@@ -592,10 +603,10 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                     </p>
                   </div>
                 ) : null}
-              </motion.li>
+              </motion.section>
             );
           })}
-        </ul>
+        </div>
       </main>
     );
   }
@@ -606,47 +617,46 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   const progress = ((index + 1) / questions.length) * 100;
 
   return (
-    <main className="content-print-guard mx-auto w-full max-w-3xl px-4 pb-28 pt-5 sm:px-6 lg:pb-12">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <Link href="/student" className="btn-secondary px-3 text-sm">
-          خروج — إجاباتك محفوظة وتقدر تكمّل
+    <main className="content-print-guard" style={{ maxWidth: 820, margin: "0 auto" }}>
+      <div className="back-bar">
+        <Link href="/student/bank" className="back-link" style={{ textDecoration: "none" }}>
+          رجوع لبنك الأسئلة
         </Link>
       </div>
-      <header className="card sticky top-[4.25rem] z-10 flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <div className="page-head">
         <div>
-          <p className="text-sm font-bold text-ink">{subject}</p>
-          <p className="text-xs text-ink-muted">
-            أجبت عن {toArabicDigits(answered)} من {toArabicDigits(questions.length)}
-          </p>
+          <h1>اختبار {subject}</h1>
+          <p>أجبت عن {toArabicDigits(answered)} من {toArabicDigits(questions.length)} • الشرح والنتيجة بعد التسليم</p>
         </div>
-        <div
-          className={cn(
-            "flex min-h-11 items-center gap-1.5 rounded-control px-3 text-lg font-bold tabular-nums",
-            urgent ? "bg-danger-50 text-danger-700" : "bg-surface-muted text-ink"
-          )}
-          role="timer"
-          aria-label="الوقت الباقي"
-        >
-          <Clock size={18} aria-hidden="true" />
-          {remaining === null ? "من غير وقت" : formatClock(remaining)}
+        <div className="sp">
+          <span className={`pill ${urgent ? "rose" : "amber"} num`} role="timer" aria-label="الوقت الباقي">
+            <Clock size={16} aria-hidden="true" /> {remaining === null ? "من غير وقت" : formatClock(remaining)}
+          </span>
         </div>
-      </header>
-
-      <div
-        className="progress-track mt-3"
-        role="progressbar"
-        aria-valuenow={index + 1}
-        aria-valuemin={1}
-        aria-valuemax={questions.length}
-        aria-label="تقدمك في الأسئلة"
-      >
-        <motion.div
-          className="progress-fill"
-          animate={{ width: `${progress}%` }}
-          transition={{ duration: 0.3 }}
-        />
       </div>
-
+      <section className="card" style={{ maxWidth: 820, margin: "0 auto" }}>
+        <div className="qbar">
+          <b className="num">سؤال {toArabicDigits(index + 1)} من {toArabicDigits(questions.length)}</b>
+          <div
+            className="bar"
+            role="progressbar"
+            aria-valuenow={index + 1}
+            aria-valuemin={1}
+            aria-valuemax={questions.length}
+            aria-label="تقدمك في الأسئلة"
+          >
+            <i style={{ width: `${progress}%` }} />
+          </div>
+          {remaining !== null ? (
+            <span className={`pill ${urgent ? "rose" : "amber"} num`}>
+              <Clock size={14} aria-hidden="true" /> {formatClock(remaining)}
+            </span>
+          ) : null}
+        </div>
+        <p className="small muted" style={{ marginBottom: ".6rem" }}>
+          <span className="pill amber">وضع الامتحان — مفيش شرح أثناء الحل</span>{" "}
+          <span className="pill grey">{subject}</span>
+        </p>
       <AnimatePresence mode="wait">
         <motion.section
           key={q.id}
@@ -654,19 +664,15 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 24 }}
           transition={{ duration: 0.2 }}
-          className="panel mt-4 p-4 sm:p-6"
         >
-          <p className="badge-quiet">
-            السؤال {toArabicDigits(index + 1)} من {toArabicDigits(questions.length)}
-          </p>
           {q.passage ? <PassageBlock text={q.passage} open /> : null}
-          <h1 className={`question-text mt-3 break-words ${bidi(q.question).align}`} dir={bidi(q.question).dir}>
+          <h2 style={{ fontSize: "1.3rem", fontWeight: 700, lineHeight: 1.8, marginBottom: "1.2rem", wordBreak: "break-word" }} className={bidi(q.question).align} dir={bidi(q.question).dir}>
             {q.question}
-          </h1>
+          </h2>
           <FigureBlock figures={q.figures} unavailable={q.figure_unavailable} />
           {q.format && q.format !== "mcq" ? (
-            <div className="mt-4">
-              <p className="text-sm font-semibold leading-7 text-ink-soft">
+            <div>
+              <p className="small" style={{ fontWeight: 600 }}>
                 سؤال مكتوب — اكتب إجابتك، وبعد التسليم هتشوف الإجابة المرجّحة وتقيّم نفسك بنقاطه.
               </p>
               <textarea
@@ -674,11 +680,11 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                 onChange={(event) => writeAnswer(q.id, event.target.value)}
                 rows={7}
                 placeholder="اكتب إجابتك هنا..."
-                className="input mt-2 min-h-40 resize-y leading-8"
+                className="input" style={{ marginTop: ".5rem", minHeight: 160, resize: "vertical", lineHeight: 2 }}
               />
             </div>
           ) : (
-          <div className="mt-4 space-y-2.5">
+          <div className="grid" style={{ gap: ".7rem" }}>
             {q.options.map((opt, oi) => {
               const selected = answers[String(q.id)] === oi;
               return (
@@ -690,12 +696,12 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                   onClick={() => choose(q.id, oi)}
                   aria-pressed={selected}
                   data-state={selected ? "selected" : undefined}
-                  className="option"
+                  className={`opt${selected ? " sel" : ""}`} style={{ display: "flex", textAlign: "start" }}
                 >
-                  <span className="option-key" aria-hidden="true">
+                  <span className="letter" aria-hidden="true">
                     {LETTERS[oi]}
                   </span>
-                  <span className={`min-w-0 break-words ${bidi(opt).align}`} dir={bidi(opt).dir}>{opt}</span>
+                  <span style={{ wordBreak: "break-word" }} className={bidi(opt).align} dir={bidi(opt).dir}>{opt}</span>
                 </motion.button>
               );
             })}
@@ -703,13 +709,14 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           )}
         </motion.section>
       </AnimatePresence>
+      </section>
 
-      <div className="mt-4 flex items-center justify-between gap-2">
+      <div style={{ marginTop: "1rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: ".5rem" }}>
         <button
           type="button"
           onClick={() => setIndex((i) => Math.max(0, i - 1))}
           disabled={index === 0}
-          className="btn-secondary px-4"
+          className="btn line px-4"
         >
           <ChevronRight size={16} aria-hidden="true" />
           السابق
@@ -719,7 +726,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           <button
             type="button"
             onClick={() => setIndex((i) => Math.min(questions.length - 1, i + 1))}
-            className="btn-primary px-5"
+            className="btn px-5"
           >
             التالي
             <ChevronLeft size={16} aria-hidden="true" />
@@ -737,7 +744,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
               void submit();
             }}
             disabled={submitting}
-            className="btn-primary px-5"
+            className="btn px-5"
           >
             {submitting ? (
               <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -749,7 +756,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
         )}
       </div>
 
-      <div className="mt-5 flex flex-wrap justify-center gap-1.5" aria-label="روح لأي سؤال">
+      <div style={{ marginTop: "1.2rem", display: "flex", flexWrap: "wrap", justifyContent: "center", gap: ".4rem" }} aria-label="روح لأي سؤال">
         {questions.map((item, i) => (
           <button
             key={item.id}
@@ -757,14 +764,8 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             onClick={() => setIndex(i)}
             aria-current={i === index ? "page" : undefined}
             aria-label={`السؤال ${i + 1}`}
-            className={cn(
-              "page-btn",
-              i === index
-                ? ""
-                : answers[String(item.id)] !== undefined
-                  ? "border-transparent bg-surface-muted text-ink"
-                  : ""
-            )}
+            className={`chip${i === index ? " on" : ""}`}
+            style={answers[String(item.id)] !== undefined && i !== index ? { background: "var(--d-teal-soft)", color: "var(--d-teal-d)" } : undefined}
           >
             {toArabicDigits(i + 1)}
           </button>
@@ -778,22 +779,22 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           aria-modal="true"
           aria-labelledby="submit-confirm-title"
         >
-          <div className="modal max-w-sm">
-            <h2 id="submit-confirm-title" className="text-lg font-extrabold text-ink">
+          <div className="modal" style={{ maxWidth: 420 }}>
+            <h2 id="submit-confirm-title">
               تسليم الكويز؟
             </h2>
-            <p className="mt-2 text-sm leading-7 text-ink-soft">
+            <p className="card-sub" style={{ marginTop: ".5rem" }}>
               ما جاوبتش على {countPhrase(missingCount, QUESTIONS)}. الإجابات اللي حليتها هتتسلّم زي
               ما هي، والباقي هيتحسب غلط.
             </p>
-            <div className="mt-5 flex flex-col gap-2">
+            <div className="grid" style={{ gap: ".5rem", marginTop: "1.2rem" }}>
               <button
                 type="button"
                 onClick={() => {
                   setConfirmOpen(false);
                   void submit();
                 }}
-                className="btn-primary w-full px-5"
+                className="btn block"
               >
                 <CheckCircle2 size={16} aria-hidden="true" />
                 سلّم زي ما هو
@@ -801,7 +802,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
               <button
                 type="button"
                 onClick={() => setConfirmOpen(false)}
-                className="btn-secondary w-full px-5"
+                className="btn line block"
               >
                 رجوع أحلّ الباقي
               </button>

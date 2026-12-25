@@ -11,6 +11,7 @@ import {
   QrCode,
   ReceiptText,
   Settings,
+  TrendingUp,
   UserPlus,
   Users,
   UsersRound,
@@ -29,11 +30,11 @@ export interface SidebarItem {
 }
 
 /**
- * أقسام المدرس بترتيب ومسميات الديمو المعتمد حرفيًا.
+ * أقسام المدرس الـ16 بترتيب ومسميات الديمو المعتمد حرفيًا (TEACHER_NAV).
  * الإشعارات تُفتح من جرس الهيدر، ومولّد الامتحانات الموازية من التقييمات،
- * فلا قسم زائد ولا وظيفة ميتة. رابط «البرومو والعمولات» مرساة مباشرة
- * لقسم البرومو جوه الإعدادات (مش صفحة جديدة) وبيظهر لصاحب الحساب بس
- * بصلاحية billing.manage. المساعد يرى ما تسمح به صلاحياته فقط.
+ * فلا قسم زائد ولا وظيفة ميتة. رابط «البرومو والعمولات» (سجل التعديلات)
+ * مرساة مباشرة لقسم البرومو جوه الإعدادات الشخصية وبيظهر لصاحب الحساب
+ * بس بصلاحية billing.manage. المساعد يرى ما تسمح به صلاحياته فقط.
  */
 export const SIDEBAR_ITEMS: SidebarItem[] = [
   { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard, exact: true, permission: "dashboard.view" },
@@ -50,6 +51,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { href: "/dashboard/reports", label: "التقارير", icon: FileCheck2, permission: "analytics.view" },
   { href: "/dashboard/payments", label: "المدفوعات والإيصالات", icon: Wallet, permission: "payments.manage" },
   { href: "/dashboard/billing", label: "فواتير الاشتراك", icon: ReceiptText, permission: "billing.manage" },
+  { href: "/dashboard/growth", label: "النمو", icon: TrendingUp, permission: "billing.manage" },
   { href: "/dashboard/settings#promo", label: "البرومو والعمولات", icon: BadgePercent, permission: "billing.manage" },
   { href: "/dashboard/settings", label: "الإعدادات", icon: Settings, permission: "dashboard.view" },
 ];

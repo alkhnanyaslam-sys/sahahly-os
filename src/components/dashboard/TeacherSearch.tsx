@@ -168,7 +168,7 @@ export default function TeacherSearch({
   }
 
   return (
-    <div ref={boxRef} className="relative order-10 w-full flex-1 basis-full sm:order-none sm:basis-auto">
+    <div ref={boxRef} className="relative order-10 w-full min-w-0 flex-1 basis-full sm:order-none sm:w-auto sm:basis-auto">
       <button
         type="button"
         onClick={() => setOpen(true)}

@@ -209,10 +209,11 @@ export default function BillingClient(props: Props) {
     }
   }
 
+  const st = props.audience === "student";
   return (
-    <div className="space-y-5">
-      <section className="sidebar-navy overflow-hidden rounded-panel text-white" aria-label="اشتراكك الحالي">
-        <div className="space-y-3 p-5 sm:p-6">
+    <div className={st ? "grid" : "space-y-5"} style={st ? { gap: "1.2rem" } : undefined}>
+      <section className={st ? "hero-band blue" : "sidebar-navy overflow-hidden rounded-panel text-white"} aria-label="اشتراكك الحالي">
+        <div className={st ? undefined : "space-y-3 p-5 sm:p-6"}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-lg font-extrabold">
               <CreditCard size={20} aria-hidden="true" />
@@ -224,7 +225,7 @@ export default function BillingClient(props: Props) {
               </StatusPill>
             ) : null}
           </div>
-          <p className="text-2xl font-extrabold tracking-tight">{props.currentPlanLabel}</p>
+          <p className={st ? undefined : "text-2xl font-extrabold tracking-tight"} style={st ? { fontSize: "1.7rem", fontWeight: 800, margin: ".3rem 0" } : undefined}>{props.currentPlanLabel}</p>
           {props.subscription?.ends_at ? (
             <p className="text-sm text-white/70">
               ينتهي في {formatDateAr(props.subscription.ends_at)}
@@ -282,7 +283,7 @@ export default function BillingClient(props: Props) {
               type="button"
               disabled={promoBusy || !promoCode.trim()}
               onClick={() => void applyPromo(promoCode)}
-              className="btn-teal px-4 disabled:opacity-60"
+              className={st ? "btn teal" : "btn-teal px-4 disabled:opacity-60"}
             >
               {promoBusy ? "بيتحقق…" : "تطبيق الكود"}
             </button>
@@ -304,9 +305,9 @@ export default function BillingClient(props: Props) {
         </SectionCard>
       ) : null}
 
-      <section aria-label="الباقات والأسعار" className="grid items-stretch gap-3 md:grid-cols-3">
+      <section aria-label="الباقات والأسعار" className={st ? "grid g3" : "grid items-stretch gap-3 md:grid-cols-3"}>
         {props.plans.map((plan) => (
-          <article key={`${plan.code}-${plan.duration_days}`} className={`card card-hover flex flex-col space-y-3 p-5 ${plan.name === props.currentPlanLabel ? "border-[var(--primary)] ring-2 ring-[var(--primary-soft)]" : ""}`}>
+          <article key={`${plan.code}-${plan.duration_days}`} style={st ? { textAlign: "center", ...(plan.name === props.currentPlanLabel ? { outline: "2px solid var(--d-teal)", outlineOffset: -2 } : {}) } : undefined} className={st ? "card" : `card card-hover flex flex-col space-y-3 p-5 ${plan.name === props.currentPlanLabel ? "border-[var(--primary)] ring-2 ring-[var(--primary-soft)]" : ""}`}>
             <div>
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-extrabold text-ink">{plan.name}</h3>
@@ -336,7 +337,7 @@ export default function BillingClient(props: Props) {
               </dl>
             ) : null}
             {plan.features.length ? (
-              <ul className="space-y-1.5 text-sm text-ink-soft">
+              <ul className="space-y-1.5 text-sm text-ink-soft" style={st ? { display: "inline-block", textAlign: "start" } : undefined}>
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2">
                     <Check size={16} aria-hidden="true" className="mt-1 shrink-0 text-[var(--secondary)]" />
@@ -351,7 +352,7 @@ export default function BillingClient(props: Props) {
                   type="button"
                   disabled={busyPlan === plan.id}
                   onClick={() => requestActivation(plan)}
-                  className="btn-teal w-full px-4 disabled:opacity-60"
+                  className={st ? "btn teal block" : "btn-teal w-full px-4 disabled:opacity-60"}
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden />
                   {busyPlan === plan.id ? "بيتسجل الطلب…" : "اطلب التفعيل على واتساب"}
@@ -361,7 +362,7 @@ export default function BillingClient(props: Props) {
                   href={props.whatsappFallbackHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn btn-secondary w-full px-4 font-bold"
+                  className={st ? "btn line block" : "btn btn-secondary w-full px-4 font-bold"}
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden />
                   كلّمنا على واتساب
@@ -413,7 +414,7 @@ export default function BillingClient(props: Props) {
                 ) : null}
                 {invoice.status === "pending" ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="btn btn-secondary cursor-pointer px-3 text-sm">
+                    <label className={st ? "btn line sm" : "btn btn-secondary cursor-pointer px-3 text-sm"}>
                       {busyInvoice === invoice.id ? "بيترفع…" : "ارفع إثبات التحويل (اختياري)"}
                       <input
                         type="file"
@@ -431,7 +432,7 @@ export default function BillingClient(props: Props) {
                       type="button"
                       disabled={busyInvoice === invoice.id}
                       onClick={() => cancelRequest(invoice.id)}
-                      className="btn btn-ghost px-3 text-sm"
+                      className={st ? "btn line sm" : "btn btn-ghost px-3 text-sm"}
                     >
                       إلغاء الطلب
                     </button>

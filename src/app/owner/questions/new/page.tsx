@@ -6,7 +6,8 @@ import { ownerTimeout } from "@/lib/owner-center";
 import { loadSourceBooks, tableOf } from "@/lib/owner-questions-server";
 import { INTERNAL_SOURCE_BOOK } from "@/lib/source-books";
 import { createAdminClient } from "@/lib/supabase/server";
-import { PageHead } from "@/components/owner/ui";
+import {} from "@/components/owner/ui";
+import { OwnerHead } from "../../_demo";
 import { QuestionForm } from "@/components/owner/QuestionForm";
 
 export const metadata: Metadata = { title: "سؤال جديد" };
@@ -30,14 +31,14 @@ export default async function OwnerQuestionNewPage() {
 
   return (
     <div className="space-y-5">
-      <PageHead
+      <OwnerHead
         title="إضافة سؤال جديد"
-        description="تحقق كامل قبل الحفظ: مادة وموضوع و4 اختيارات وإجابة وشرح. الافتراضي محجوز للمراجعة (held)، والنشر اختيار صريح لمصدر موثّق فقط."
-      >
-        <Link href="/owner/questions" className="btn btn-secondary">
+        sub="تحقق كامل قبل الحفظ: مادة وموضوع و4 اختيارات وإجابة وشرح. الافتراضي محجوز للمراجعة (held)، والنشر اختيار صريح لمصدر موثّق فقط."
+      extra={<>
+        <Link href="/owner/questions" className="nz-x-ghost">
           <ArrowRight size={16} /> رجوع للبنك
         </Link>
-      </PageHead>
+      </>} />
       <QuestionForm
         initial={{
           subject: "",

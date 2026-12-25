@@ -7,7 +7,8 @@ import { bankTable, loadSourceBooks, tableOf } from "@/lib/owner-questions-serve
 import { isDocumentedAllowedSourceBook } from "@/lib/source-books";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatNumber } from "@/lib/utils";
-import { EmptyState, Field, FilterForm, PageHead, Pagination } from "@/components/owner/ui";
+import { EmptyState, Field, FilterForm, Pagination } from "@/components/owner/ui";
+import { OwnerHead } from "../_demo";
 import BooksManager, {
   type BookOption,
   type GradeOption,
@@ -78,9 +79,9 @@ export default async function OwnerBooksPage({
 
   return (
     <div className="space-y-5">
-      <PageHead
+      <OwnerHead
         title="الكتب والمصادر"
-        description="لا يُنشر مصدر تجاري إلا بترخيص مكتوب يسمي الكتاب والناشر وحق النشر الرقمي."
+        sub="لا يُنشر مصدر تجاري إلا بترخيص مكتوب يسمي الكتاب والناشر وحق النشر الرقمي."
       />
       <nav className="tabs flex flex-wrap gap-2" aria-label="أقسام الكتب والمصادر">
         {TABS.map((item) => (
@@ -88,7 +89,7 @@ export default async function OwnerBooksPage({
             key={item.key}
             href={`/owner/books?tab=${item.key}`}
             aria-current={tab === item.key ? "page" : undefined}
-            className={tab === item.key ? "btn btn-primary" : "btn btn-secondary"}
+            className={tab === item.key ? "nz-x-btn sm" : "nz-x-ghost"}
           >
             {item.label}
           </Link>
@@ -182,7 +183,7 @@ async function LibraryTab({
               ? `عرض ${formatNumber(rows.length)} كتاب`
               : `الإجمالي تقريبًا: ${formatNumber(total)} كتاب`}
           </p>
-          <div className="card overflow-x-auto">
+          <div className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }}>
             <table className="table-clean min-w-[860px]">
               <thead>
                 <tr>
@@ -210,7 +211,7 @@ async function LibraryTab({
                     <td className="max-w-52 text-xs" dir="ltr">{row.file_name ?? "—"}</td>
                     <td>
                       {row.url ? (
-                        <a href={row.url} target="_blank" rel="noreferrer" className="btn btn-secondary">
+                        <a href={row.url} target="_blank" rel="noreferrer" className="nz-x-ghost">
                           فتح الأصلي <ExternalLink size={15} />
                         </a>
                       ) : (

@@ -45,7 +45,7 @@ export function CopyAssessmentButton({ id, title }: { id: string; title: string 
 
   return (
     <span className="inline-flex flex-col items-start gap-1">
-      <button type="button" className="btn btn-secondary" onClick={run} disabled={busy}>
+      <button type="button" className="nz-x-ghost" onClick={run} disabled={busy}>
         {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
         نسخ التقييم
       </button>
@@ -317,7 +317,7 @@ export function QuizBuilder() {
           </select>
         </label>
         <div className="flex items-end">
-          <button type="button" className="btn btn-primary" onClick={search} disabled={busy !== null}>
+          <button type="button" className="nz-x-btn sm" onClick={search} disabled={busy !== null}>
             {busy === "search" ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Search size={16} aria-hidden="true" />}
             بحث في البنك
           </button>
@@ -327,7 +327,7 @@ export function QuizBuilder() {
       {error ? <div className="alert alert-error" role="alert">{error}</div> : null}
 
       {results !== null ? (
-        <section className="card p-4" aria-label="نتائج البحث في البنك">
+        <section className="nz-x-card" aria-label="نتائج البحث في البنك">
           <h2 className="font-extrabold text-ink">نتائج البحث ({formatNumber(results.length)} — حد أقصى 30 في المرة)</h2>
           {results.length === 0 ? (
             <p className="mt-2 text-sm text-ink-muted">مفيش أسئلة مطابقة. وسّع الفلاتر وجرّب تاني.</p>
@@ -339,7 +339,7 @@ export function QuizBuilder() {
                     <p className="max-w-3xl text-sm leading-7 text-ink">{question.question}</p>
                     <button
                       type="button"
-                      className="btn btn-secondary"
+                      className="nz-x-ghost"
                       disabled={selectedIds.has(question.id)}
                       onClick={() => setSelected([...selected, question])}
                     >
@@ -368,7 +368,7 @@ export function QuizBuilder() {
         </section>
       ) : null}
 
-      <section className="card p-4" aria-label="معاينة الاختبار المختار">
+      <section className="nz-x-card" aria-label="معاينة الاختبار المختار">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="font-extrabold text-ink">الاختبار المختار ({formatNumber(selected.length)} سؤال)</h2>
@@ -415,7 +415,7 @@ export function QuizBuilder() {
                   <span className="max-w-3xl">{question.question}</span>
                   <button
                     type="button"
-                    className="btn btn-ghost"
+                    className="nz-x-ghost"
                     aria-label="حذف السؤال من الاختيار"
                     onClick={() => setSelected(selected.filter((q) => q.id !== question.id))}
                   >
@@ -438,15 +438,15 @@ export function QuizBuilder() {
           </ol>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" className="btn btn-primary" disabled={selected.length === 0 || busy !== null} onClick={saveDraft}>
+          <button type="button" className="nz-x-btn sm" disabled={selected.length === 0 || busy !== null} onClick={saveDraft}>
             {busy === "save" ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Save size={16} aria-hidden="true" />}
             حفظ مسودة باسم المالك
           </button>
-          <button type="button" className="btn btn-secondary" disabled={selected.length === 0 || busy !== null} onClick={() => exportSelected("csv")}>
+          <button type="button" className="nz-x-ghost" disabled={selected.length === 0 || busy !== null} onClick={() => exportSelected("csv")}>
             {busy === "csv" ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
             تصدير CSV
           </button>
-          <button type="button" className="btn btn-secondary" disabled={selected.length === 0 || busy !== null} onClick={() => exportSelected("json")}>
+          <button type="button" className="nz-x-ghost" disabled={selected.length === 0 || busy !== null} onClick={() => exportSelected("json")}>
             {busy === "json" ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
             تصدير JSON
           </button>
@@ -477,23 +477,23 @@ export function QuizBuilder() {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className="btn btn-ghost" disabled={busy !== null} onClick={() => previewSaved(quiz)}>
+                    <button type="button" className="nz-x-ghost" disabled={busy !== null} onClick={() => previewSaved(quiz)}>
                       {busy === `preview:${quiz.id}` ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
                       معاينة
                     </button>
                     {!quiz.archived_at && quiz.owner_status !== "published" ? (
-                      <button type="button" className="btn btn-secondary" disabled={busy !== null} onClick={() => savedAction("publish_owner", quiz)}>
+                      <button type="button" className="nz-x-ghost" disabled={busy !== null} onClick={() => savedAction("publish_owner", quiz)}>
                         {busy === `publish_owner:${quiz.id}` ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}
                         نشر
                       </button>
                     ) : null}
                     {quiz.archived_at ? (
-                      <button type="button" className="btn btn-secondary" disabled={busy !== null} onClick={() => savedAction("restore_owner", quiz)}>
+                      <button type="button" className="nz-x-ghost" disabled={busy !== null} onClick={() => savedAction("restore_owner", quiz)}>
                         <ArchiveRestore size={15} aria-hidden="true" />
                         استرجاع
                       </button>
                     ) : (
-                      <button type="button" className="btn btn-ghost" disabled={busy !== null} onClick={() => savedAction("archive_owner", quiz)}>
+                      <button type="button" className="nz-x-ghost" disabled={busy !== null} onClick={() => savedAction("archive_owner", quiz)}>
                         <Archive size={15} aria-hidden="true" />
                         أرشفة
                       </button>

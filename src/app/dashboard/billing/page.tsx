@@ -1,4 +1,4 @@
-import { CreditCard } from "lucide-react";
+import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthContext } from "@/lib/auth";
@@ -46,7 +46,7 @@ export default async function TeacherBillingPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={CreditCard}
+        icon={FileText}
         tone="violet"
         title="فواتير الاشتراك"
         subtitle="فواتير خطتك على نظملي."

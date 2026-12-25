@@ -12,7 +12,8 @@ import {
 } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber, formatPercentAr } from "@/lib/utils";
-import {EmptyState, Field, FilterForm, PageHead, Stat, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, Stat, SectionTabs } from "@/components/owner/ui";
+import { OwnerHead } from "../_demo";
 import { ExportButton } from "@/components/owner/ops-client";
 
 export const metadata: Metadata = { title: "النتائج" };
@@ -176,12 +177,12 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
   return (
     <main className="space-y-4">
       <SectionTabs active="/owner/results" items={[{ href: "/owner/quizzes", label: "الاختبارات" }, { href: "/owner/results", label: "النتائج" }]} />
-      <PageHead
+      <OwnerHead
         title="النتائج"
-        description="نتائج مكتملة من كويزات الطلاب وجولات الامتحان ومحاولات التقييمات، مع توزيع الدرجات وأكثر مواضع الأخطاء. الإحصاءات محسوبة من أحدث 1000 نتيجة لكل نوع ضمن الفلاتر."
-      >
+        sub="نتائج مكتملة من كويزات الطلاب وجولات الامتحان ومحاولات التقييمات، مع توزيع الدرجات وأكثر مواضع الأخطاء. الإحصاءات محسوبة من أحدث 1000 نتيجة لكل نوع ضمن الفلاتر."
+      extra={<>
         <ExportButton url={`/api/owner/results?${exportParams.toString()}`} fallbackName="owner-results.csv" />
-      </PageHead>
+      </>} />
 
       <FilterForm action="/owner/results">
         <Field label="المادة">
@@ -215,14 +216,14 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
       ) : null}
       {loadError ? <div className="alert alert-error" role="alert">بعض النتائج مقدرناش نقراها دلوقتي — الأرقام المعروضة من اللي اتقرأ بس.</div> : null}
 
-      <section className="grid gap-4 sm:grid-cols-3" aria-label="ملخص النتائج">
+      <section className="nz-x-metrics" aria-label="ملخص النتائج">
         <Stat label="نتائج مكتملة ضمن الفلاتر" value={results.length} detail="من أحدث 1000 لكل نوع" />
         <Stat label="متوسط النسبة" value={mean !== null ? formatPercentAr(mean) : "—"} detail="متوسط نسب الدرجات" />
         <Stat label="نسبة النجاح (50% فأكثر)" value={passRate !== null ? formatPercentAr(passRate) : "—"} detail="من النتائج المعروضة" />
       </section>
 
-      <section className="card p-5" aria-label="توزيع الدرجات">
-        <h2 className="font-extrabold text-ink">توزيع الدرجات</h2>
+      <section className="nz-x-card nz-x-mb" aria-label="توزيع الدرجات">
+        <h3>توزيع الدرجات</h3>
         {percents.length === 0 ? (
           <p className="mt-2 text-sm text-ink-muted">مفيش نتائج مكتملة ضمن الفلاتر دي.</p>
         ) : (
@@ -245,8 +246,8 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2" aria-label="أكثر مواضع الأخطاء">
-        <div className="card p-5">
-          <h2 className="font-extrabold text-ink">أكثر المواد أخطاءً</h2>
+        <div className="nz-x-card nz-x-mb">
+          <h3>أكثر المواد أخطاءً</h3>
           <p className="mt-1 text-xs text-ink-muted">تجميع من أحدث 2000 صف أخطاء (مرتبة بالأكثر تكرارًا) — مش مسح كامل للجدول.</p>
           {mistakesError ? (
             <p className="mt-2 text-sm text-danger-700">مقدرناش نقرا سجل الأخطاء.</p>
@@ -265,8 +266,8 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
             </ul>
           )}
         </div>
-        <div className="card p-5">
-          <h2 className="font-extrabold text-ink">أكثر الموضوعات أخطاءً</h2>
+        <div className="nz-x-card nz-x-mb">
+          <h3>أكثر الموضوعات أخطاءً</h3>
           <p className="mt-1 text-xs text-ink-muted">نفس التجميع المحدود، على مستوى الموضوع داخل المادة.</p>
           {topTopics.length === 0 ? (
             <p className="mt-2 text-sm text-ink-muted">مفيش موضوعات مسجلة في الأخطاء المطابقة.</p>
@@ -286,11 +287,11 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
       </section>
 
       <section aria-label="أحدث النتائج">
-        <h2 className="mb-3 font-extrabold text-ink">أحدث النتائج (أول 100)</h2>
+        <h3 className="mb-3 font-extrabold text-ink">أحدث النتائج (أول 100)</h3>
         {results.length === 0 ? (
           <EmptyState title="مفيش نتائج مكتملة ضمن الفلاتر" description="وسّع الفترة أو امسح فلتر المادة." />
         ) : (
-          <div className="card overflow-x-auto">
+          <div className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }}>
             <table className="table-clean min-w-[760px]">
               <thead>
                 <tr>

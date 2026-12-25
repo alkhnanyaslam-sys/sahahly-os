@@ -125,7 +125,7 @@ export function QuestionForm({
 
   return (
     <div className="grid gap-4 xl:grid-cols-2">
-      <section className="card space-y-4 p-5" aria-label="تحرير السؤال">
+      <section className="nz-x-card nz-x-mb" aria-label="تحرير السؤال">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="المادة *">
             <input
@@ -320,11 +320,11 @@ export function QuestionForm({
         ) : null}
 
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={submit}>
+          <button type="button" className="nz-x-btn sm" disabled={busy} onClick={submit}>
             {busy ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
             {isNew ? "إضافة السؤال" : "حفظ التعديل"}
           </button>
-          <Link href="/owner/questions" className="btn btn-ghost">
+          <Link href="/owner/questions" className="nz-x-ghost">
             رجوع للقائمة
           </Link>
         </div>

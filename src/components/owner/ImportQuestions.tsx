@@ -117,7 +117,7 @@ export function ImportQuestions() {
   }
 
   return (
-    <details className="card p-4">
+    <details className="nz-x-card">
       <summary className="cursor-pointer font-extrabold text-ink">
         استيراد أسئلة CSV / JSON
       </summary>
@@ -172,7 +172,7 @@ export function ImportQuestions() {
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                className="btn btn-secondary"
+                className="nz-x-ghost"
                 disabled={busy}
                 onClick={() => submit(true)}
               >
@@ -181,7 +181,7 @@ export function ImportQuestions() {
               </button>
               <button
                 type="button"
-                className="btn btn-primary"
+                className="nz-x-btn sm"
                 disabled={busy}
                 onClick={() => submit(false)}
               >

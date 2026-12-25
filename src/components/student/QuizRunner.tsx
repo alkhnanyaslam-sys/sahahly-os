@@ -94,11 +94,11 @@ export default function QuizRunner({
       <ol className="space-y-4">
         {questions.map((question) => (
           <li key={question.id} className="card p-4 sm:p-5">
-            <p className="question-text break-words">
+            <h2 style={{ fontSize: "1.3rem", fontWeight: 700, lineHeight: 1.8, marginBottom: "1.2rem", wordBreak: "break-word" }}>
               <span className="text-ink-muted">{question.position}. </span>
               {question.prompt}
-            </p>
-            <div className="mt-4 space-y-2.5">
+            </h2>
+            <div className="grid" style={{ gap: ".7rem" }}>
               {question.options.map((option, index) => {
                 const selected = answers[question.id] === index;
                 return (
@@ -111,7 +111,7 @@ export default function QuizRunner({
                     onClick={() => setAnswers((current) => ({ ...current, [question.id]: index }))}
                     className="option"
                   >
-                    <span className="option-key" aria-hidden="true">
+                    <span className="letter" aria-hidden="true">
                       {["أ", "ب", "ج", "د", "هـ", "و"][index] ?? index + 1}
                     </span>
                     <span className="min-w-0 break-words">{option}</span>
@@ -149,7 +149,7 @@ export default function QuizRunner({
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface p-3">
           <div className="mx-auto max-w-3xl">
             <div
-              className="progress-track mb-2.5"
+              className="bar"
               role="progressbar"
               aria-valuenow={answeredCount}
               aria-valuemin={0}
@@ -157,7 +157,7 @@ export default function QuizRunner({
               aria-label="الأسئلة اللي جاوبتها"
             >
               <div
-                className="progress-fill"
+                
                 style={{ width: `${questions.length ? (answeredCount / questions.length) * 100 : 0}%` }}
               />
             </div>
@@ -169,7 +169,7 @@ export default function QuizRunner({
               type="button"
               onClick={() => void submit()}
               disabled={busy || answeredCount === 0}
-              className="btn-primary px-5"
+              className="btn px-5"
             >
               {busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
               سلّم الإجابات

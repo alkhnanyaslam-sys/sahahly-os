@@ -4,7 +4,8 @@ import { requireAdminScope } from "@/lib/auth";
 import { formatMoney, getPlatformSettings } from "@/lib/platform-settings";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
-import {EmptyState, Field, FilterForm, PageHead, Stat, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, Stat, SectionTabs } from "@/components/owner/ui";
+import { OwnerHead } from "../_demo";
 import { formatDateAr, formatMonthLabel, formatNumber } from "@/lib/utils";
 import {
   autoGrain,
@@ -194,9 +195,9 @@ export default async function OwnerAnalyticsPage({
   return (
     <main className="space-y-4">
       <SectionTabs active="/owner/analytics" items={[{ href: "/owner", label: "نظرة عامة" }, { href: "/owner/analytics", label: "التحليلات" }]} />
-      <PageHead
+      <OwnerHead
         title="التحليلات"
-        description={`نشاط ونتائج وتوزيعات حقيقية — الفترة الحالية: ${range.label} (${formatDateAr(range.from)} إلى ${formatDateAr(new Date(range.to.getTime() - 1))}).`}
+        sub={`نشاط ونتائج وتوزيعات حقيقية — الفترة الحالية: ${range.label} (${formatDateAr(range.from)} إلى ${formatDateAr(new Date(range.to.getTime() - 1))}).`}
       />
 
       <nav aria-label="فترات جاهزة" className="tabs flex flex-wrap gap-1">
@@ -284,8 +285,8 @@ export default async function OwnerAnalyticsPage({
       ) : null}
 
       <section className="grid gap-4 xl:grid-cols-2">
-        <article className="card p-5">
-          <h2 className="text-lg font-extrabold text-ink">النشاط {GRAIN_LABELS[grain]}</h2>
+        <article className="nz-x-card nz-x-mb">
+          <h3>النشاط {GRAIN_LABELS[grain]}</h3>
           <p className="mb-3 text-sm text-ink-muted">اختبارات بدأت مقابل تسجيلات جديدة (مدرسون + طلاب منصة).</p>
           {quizCreatedStamps.error && teacherStamps.error && profileStamps.error ? (
             <EmptyState title="تعذّر تحميل بيانات النشاط" description="جرّب تحديث الصفحة بعد شوية." />
@@ -300,8 +301,8 @@ export default async function OwnerAnalyticsPage({
           )}
         </article>
 
-        <article className="card p-5">
-          <h2 className="text-lg font-extrabold text-ink">اختبارات مكتملة {GRAIN_LABELS[grain]}</h2>
+        <article className="nz-x-card nz-x-mb">
+          <h3>اختبارات مكتملة {GRAIN_LABELS[grain]}</h3>
           <p className="mb-3 text-sm text-ink-muted">جلسات سلّمها الطلاب فعلًا في الفترة.</p>
           {submittedRows.error ? (
             <EmptyState title="تعذّر تحميل النتائج" description="جرّب تحديث الصفحة بعد شوية." />
@@ -318,8 +319,8 @@ export default async function OwnerAnalyticsPage({
       </section>
 
       <section className="grid gap-4 xl:grid-cols-2">
-        <article className="card p-5">
-          <h2 className="text-lg font-extrabold text-ink">توزيع طلاب المنصة على المراحل</h2>
+        <article className="nz-x-card nz-x-mb">
+          <h3>توزيع طلاب المنصة على المراحل</h3>
           <p className="mb-3 text-sm text-ink-muted">
             كل ملفات الطلاب الحالية ({formatNumber(stageRows.rows.length)} ملف
             {stageRows.truncated ? " — أول سقف الحماية فقط" : ""}).
@@ -333,8 +334,8 @@ export default async function OwnerAnalyticsPage({
           )}
         </article>
 
-        <article className="card p-5">
-          <h2 className="text-lg font-extrabold text-ink">مواد الاختبارات المكتملة</h2>
+        <article className="nz-x-card nz-x-mb">
+          <h3>مواد الاختبارات المكتملة</h3>
           <p className="mb-3 text-sm text-ink-muted">أكبر 10 مواد في الفترة حسب الجلسات المسلّمة.</p>
           {quizSubjectData.length === 0 ? (
             <EmptyState title="لا نتائج في الفترة" description="التوزيع بيظهر أول ما تتسلّم اختبارات." />
@@ -345,10 +346,10 @@ export default async function OwnerAnalyticsPage({
       </section>
 
       <section className="grid gap-4 xl:grid-cols-2">
-        <article className="card p-5">
+        <article className="nz-x-card nz-x-mb">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-ink">أسئلة البنك الجاهزة بالمواد</h2>
+              <h3>أسئلة البنك الجاهزة بالمواد</h3>
               <p className="text-sm text-ink-muted">من كاش ملخص البنك — أكبر 10 مواد.</p>
             </div>
             <Link href="/owner/subjects" className="btn btn-ghost shrink-0">كل المواد</Link>
@@ -366,10 +367,10 @@ export default async function OwnerAnalyticsPage({
           )}
         </article>
 
-        <article className="card p-5">
+        <article className="nz-x-card nz-x-mb">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-ink">مدفوعات السناتر بالشهر</h2>
+              <h3>مدفوعات السناتر بالشهر</h3>
               <p className="text-sm text-ink-muted">
                 ما سجّله المدرسون من مدفوعات طلابهم (مدفوع/جزئي) — دي مش إيرادات المنصة.
               </p>

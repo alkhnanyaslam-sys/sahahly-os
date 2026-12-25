@@ -40,7 +40,7 @@ function Metric({
   icon: typeof Clock3;
 }) {
   return (
-    <article className="card p-5">
+    <article className="nz-x-card nz-x-mb">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="stat-label">{label}</p>
@@ -140,7 +140,7 @@ export default async function OwnerSecurityPage() {
 
       <section className="card overflow-hidden">
         <div className="border-b border-line px-5 py-5">
-          <h2 className="text-lg font-extrabold text-ink">سجل دخول المالك</h2>
+          <h3>سجل دخول المالك</h3>
           <p className="mt-1 text-sm text-ink-muted">آخر عشر محاولات مسجلة، دون تخزين البريد أو كلمة السر.</p>
         </div>
 

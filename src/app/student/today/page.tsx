@@ -8,6 +8,8 @@ import ReviewCard from "@/components/students/ReviewCard";
 import { PageShell } from "@/components/student/StudentUI";
 import DemoIcon, { DemoExplorer } from "@/components/student/DemoIcon";
 import { personalizationFor } from "@/lib/student-personalization";
+import { SubjectCard } from "@/components/student/DemoBodies";
+import { DarkToggleButton } from "@/components/student/DemoControls";
 
 export const metadata: Metadata = { title: "النهاردة" };
 export const dynamic = "force-dynamic";
@@ -69,7 +71,45 @@ export default async function StudentTodayPage() {
   const todayLessons = lessons.filter((lesson) => lesson.weekday === todayIndex);
   const nextLesson = lessons.find((lesson) => lesson.weekday !== todayIndex) ?? null;
 
-  const personalization = await personalizationFor(student.userId).catch(() => null);
+  const [personalization, sessionsResult, mistakeSubjectsResult] = await Promise.all([
+    personalizationFor(student.userId).catch(() => null),
+    admin
+      .from("quiz_sessions")
+      .select("subject, score, num_questions")
+      .eq("user_id", student.userId)
+      .eq("status", "submitted")
+      .not("score", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .abortSignal(AbortSignal.timeout(5000))
+      .then((r) => r.data ?? [], () => []),
+    admin
+      .from("student_mistakes")
+      .select("subject")
+      .eq("user_id", student.userId)
+      .lte("last_seen_at", now)
+      .limit(500)
+      .abortSignal(AbortSignal.timeout(5000))
+      .then((r) => r.data ?? [], () => []),
+  ]);
+  const finished = sessionsResult as { subject: string; score: number; num_questions: number }[];
+  const answered = finished.reduce((sum, q) => sum + (q.num_questions ?? 0), 0);
+  const correct = finished.reduce((sum, q) => sum + (q.score ?? 0), 0);
+  const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : null;
+  const bySubject = new Map<string, { score: number; total: number }>();
+  for (const q of finished) {
+    const cur = bySubject.get(q.subject) ?? { score: 0, total: 0 };
+    cur.score += q.score ?? 0;
+    cur.total += q.num_questions ?? 0;
+    bySubject.set(q.subject, cur);
+  }
+  const bestSubject = [...bySubject.entries()]
+    .filter(([, v]) => v.total > 0)
+    .sort((a, b) => b[1].score / b[1].total - a[1].score / a[1].total)[0];
+  const mistakeChips = [...(mistakeSubjectsResult as { subject: string }[]).reduce(
+    (map, row) => map.set(row.subject, (map.get(row.subject) ?? 0) + 1),
+    new Map<string, number>()
+  ).entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
   const firstName = student.fullName.trim().split(/\s+/)[0] ?? student.fullName;
   const subjects = personalization?.subjectNames ? [...personalization.subjectNames] : [];
   const due = dueResult.count ?? 0;
@@ -81,7 +121,7 @@ export default async function StudentTodayPage() {
     <PageShell>
       {/* x-quick الديمو في «النهاردة» */}
       <div className="x-quick" id="x-student-quick">
-        <Link href="/student" className="btn sm" style={{ textDecoration: "none" }}>
+        <Link href="/student/today" className="btn sm" style={{ textDecoration: "none" }}>
           <DemoIcon name="map" /> جولة تعريفية — ابدأ من هنا
         </Link>
         <Link href="/student/billing" className="ghost-btn" style={{ textDecoration: "none" }}>
@@ -90,31 +130,8 @@ export default async function StudentTodayPage() {
         <Link href="/student/settings" className="ghost-btn" style={{ textDecoration: "none" }}>
           <DemoIcon name="download" /> تثبيت كتطبيق
         </Link>
+        <DarkToggleButton />
       </div>
-
-      {/* y-welcome: ترحيب مخصص ببيانات حقيقية، بلا سلسلة/تقدم وهمي */}
-      <section className="y-welcome" aria-label="رسالة ترحيب مخصصة">
-        <h2>
-          <DemoIcon name="flame" /> أهلًا يا {firstName}، جاهز تكسّر الدنيا النهاردة؟
-        </h2>
-        <p>
-          {personalization?.gradeName
-            ? `انت ${personalization.gradeName}${personalization.trackName ? ` — ${personalization.trackName}` : ""}. `
-            : ""}
-          هدف النهاردة بسيط وواضح: {hasDue ? dueLabel : "كويز سريع ومراجعة أخطاءك"}،
-          وخطوة صغيرة كل يوم هتوصّلك لبعيد. كل موادك مفتوحة وجاهزة.
-        </p>
-        <div className="y-w-meta">
-          <span>{hasDue ? dueLabel : "هدف النهاردة: كويز سريع"}</span>
-          {subjects.length ? <span>موادك المفتوحة: {subjects.join("، ")}</span> : null}
-          <span>{formatDateAr(new Date().toISOString())}</span>
-        </div>
-        <div className="y-w-actions">
-          <Link href={hasDue ? "/student/mistakes" : "/student/bank"} className="btn white" style={{ textDecoration: "none" }}>
-            أكمل رحلتك <DemoIcon name="arrow" />
-          </Link>
-        </div>
-      </section>
 
       {/* dash-hero الديمو حرفيًا */}
       <section className="dash-hero">
@@ -302,6 +319,18 @@ export default async function StudentTodayPage() {
               ? "أسئلة من اختباراتك السابقة تحتاج مراجعة سريعة."
               : "كل أخطاءك متراجعة. أي سؤال تغلط فيه في كويز جاي هيتحفظ هنا ويرجع لك في ميعاد مراجعته."}
           </div>
+          {mistakeChips.length ? (
+            <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap", margin: ".85rem 0" }}>
+              {mistakeChips.map(([subject, count], idx) => (
+                <span key={subject} className={`pill ${idx === 0 ? "teal" : "blue"}`}>
+                  {subjectLabel(subject)} × <span className="num">{count}</span>
+                </span>
+              ))}
+              <span className="pill grey">
+                المجموع <span className="num">{due}</span>
+              </span>
+            </div>
+          ) : null}
           <Link href="/student/mistakes" className="btn line block" style={{ marginTop: ".85rem", textDecoration: "none" }}>
             ابدأ المراجعة <DemoIcon name="arrow" />
           </Link>
@@ -344,21 +373,7 @@ export default async function StudentTodayPage() {
       {subjects.length ? (
         <div className="subjects-grid">
           {subjects.map((subject) => (
-            <Link key={subject} href="/student/bank" className="subject" style={{ textDecoration: "none", display: "block" }}>
-              <div className="top">
-                <span className="sic" style={{ background: "var(--d-blue-soft)", color: "var(--d-blue)" }}>
-                  <DemoIcon name="book" />
-                </span>
-                <span>
-                  <b>{subject}</b>
-                </span>
-                <span className="open-tag">مفتوح</span>
-              </div>
-              <div className="meta">
-                <span>من بنك الأسئلة</span>
-                <b style={{ color: "var(--d-blue)" }}>ابدأ التدريب</b>
-              </div>
-            </Link>
+            <SubjectCard key={subject} name={subject} href="/student/bank" />
           ))}
         </div>
       ) : (
@@ -474,6 +489,36 @@ export default async function StudentTodayPage() {
             <DemoIcon name="clipboard" /> جولة امتحان: تجربة محاكاة كاملة
           </Link>
         </section>
+      </div>
+
+      {/* metrics الديمو بأرقام حقيقية من جلسات الطالب */}
+      <div className="metrics mt">
+        <div className="metric">
+          <span className="k"><DemoIcon name="doc" /> أسئلة حلّيتها</span>
+          <div className="v num">{answered.toLocaleString("en-US")}</div>
+          <span className="d muted">في كويزاتك المنتهية</span>
+        </div>
+        <div className="metric">
+          <span className="k"><DemoIcon name="target" /> دقة الإجابات</span>
+          <div className="v num">{accuracy !== null ? `٪${accuracy}` : "—"}</div>
+          <span className="d muted">{accuracy !== null ? "من كل إجاباتك" : "ابدأ أول كويز"}</span>
+        </div>
+        <div className="metric">
+          <span className="k"><DemoIcon name="clock" /> كويزات منتهية</span>
+          <div className="v num">{finished.length}</div>
+          <span className="d muted">آخر 100 كويز</span>
+        </div>
+        <div className="metric">
+          <span className="k"><DemoIcon name="trophy" /> أفضل مادة</span>
+          <div className="v" style={{ fontSize: "1.3rem", paddingTop: ".35rem" }}>
+            {bestSubject ? subjectLabel(bestSubject[0]) : "—"}
+          </div>
+          <span className="d muted">
+            {bestSubject
+              ? `دقة ٪${Math.round((bestSubject[1].score / bestSubject[1].total) * 100)}`
+              : "لسه مفيش نتائج"}
+          </span>
+        </div>
       </div>
     </PageShell>
   );

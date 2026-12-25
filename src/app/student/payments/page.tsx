@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
@@ -15,6 +15,7 @@ import { CreditCard } from "lucide-react";
 import { subscriptionPriceSentence, trialSentence, trialState } from "@/lib/student-trial";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import DemoIcon from "@/components/student/DemoIcon";
+import { PricingQuick } from "@/components/student/DemoBodies";
 
 export const metadata: Metadata = { title: "المدفوعات" };
 
@@ -125,6 +126,7 @@ export default async function StudentPaymentsPage() {
 
   return (
     <PageShell>
+      <PricingQuick />
       <StudentSections variant="bar" />
       <PageHeader
           icon={CreditCard} demoIcon="wallet"
@@ -133,30 +135,63 @@ export default async function StudentPaymentsPage() {
           description="سجل فواتيرك ومدفوعاتك."
           className="mt-5"
         />
-
-
-      <div className="x-quick" style={{ marginTop: "1rem" }}>
-        <Link href="/student/billing" className="btn sm" style={{ textDecoration: "none" }}>
-          <DemoIcon name="crown" /> كل الأسعار والاسترداد والأسئلة الشائعة
-        </Link>
+      {requests.length ? (
+        <div className="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>الوصف</th><th>التاريخ</th><th>المبلغ</th><th>الحالة</th><th></th></tr>
+            </thead>
+            <tbody>
+              {requests.map((request) => {
+                const settled = Boolean(request.settled_at);
+                const proofSent = Boolean(request.proof_uploaded_at);
+                return (
+                  <tr key={request.id}>
+                    <td><b>{formatMonthLabel(request.month)}</b></td>
+                    <td className="num">{request.requested_at ? formatDateAr(request.requested_at) : "—"}</td>
+                    <td className="num"><b>{formatEGP(Number(request.amount ?? 0))}</b></td>
+                    <td>
+                      <span className={`pill ${settled ? "green" : proofSent ? "teal" : request.decision_note ? "rose" : "amber"}`}>
+                        {settled ? "مدفوع" : proofSent ? "إثباتك وصل" : request.decision_note ? "اترفض" : "مستني التفعيل"}
+                      </span>
+                    </td>
+                    <td>
+                      <Link href="/student/billing" className="ghost-btn" style={{ textDecoration: "none" }}>
+                        الفاتورة
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      <p className="small muted mt">
+        التفعيل والدفع حاليًا يدويًا عبر واتساب — ابعتلنا صورة التحويل وهنفعّلك فورًا.
+      </p>
+      <div className={`${trial.expired ? "alert-warning" : "alert-info"}`} style={{ marginTop: "1rem" }}>
+        <p style={{ fontWeight: 600 }}>{trialSentence(trial)}</p>
+        <p className="small">{subscriptionPriceSentence(settings.currency)}</p>
       </div>
-      <div className={`${trial.expired ? "alert-warning" : "alert-info"} mt-4 flex-col items-stretch`}>
-        <p className="font-semibold">{trialSentence(trial)}</p>
-        <p className="mt-1 text-xs leading-6">{subscriptionPriceSentence(settings.currency)}</p>
-      </div>
-
-      <p className="mt-4 rounded-card border border-line bg-surface-muted px-4 py-3.5 text-caption leading-7 text-ink-soft">
+      <p className="card-sub" style={{ marginTop: "1rem" }}>
         الاشتراك للمنصة، مش للمدرس: سجّل طلب التفعيل من{" "}
-        <Link href="/student/billing" className="font-bold underline">صفحة اشتراكي</Link> وهيفتح واتساب
+        <Link href="/student/billing">صفحة اشتراكي</Link> وهيفتح واتساب
         برسالة جاهزة فيها رقم الطلب، والمنصة بتفعّل حسابك بعد تأكيد الدفع. مفيش بوابة دفع على
         الموقع، ومفيش سحب تلقائي، ومفيش بيانات كارت.
       </p>
 
       {/* الزر ده ثابت لكل طالب، مش جوه قايمة طلبات المدرس:
           الطالب اللي لسه معندوش طلب دفع كان ملوش أي طريقة يشترك من الصفحة دي. */}
-      <div className="panel mt-3 px-4 py-4">
-        <p className="text-sm font-bold text-ink">عايز تفعّل اشتراكك؟</p>
-        <p className="mt-1 text-xs leading-6 text-ink-soft">
+      <section className="card mt" id="x-proof">
+        <h3>
+          <DemoIcon name="wallet" /> إثبات الدفع واعتماد الاشتراك — من مكان واحد
+        </h3>
+        <p className="card-sub">
+          ارفع صورة التحويل على طلبك في صفحة اشتراكي (أو ابعتها واتساب)، والإدارة تعتمد التفعيل من عندها.
+        </p>
+        <p style={{ fontWeight: 700, marginTop: ".8rem" }}>عايز تفعّل اشتراكك؟</p>
+        <p className="card-sub">
           ابعتلنا على واتساب برسالة جاهزة فيها اسمك وحالة حسابك، وهنفعّلك على طول.
         </p>
         <a
@@ -168,15 +203,15 @@ export default async function StudentPaymentsPage() {
           })}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn mt-3 bg-whatsapp px-4 font-bold text-white hover:bg-whatsapp-hover"
+          className="btn teal" style={{ marginTop: ".8rem", textDecoration: "none" }}
         >
           <MessageCircle size={16} aria-hidden="true" />
           اشترك — كلّمنا على واتساب
         </a>
-      </div>
+      </section>
 
       {requests.length ? (
-        <div className="mt-5 space-y-3">
+        <div className="grid" style={{ gap: ".9rem", marginTop: "1rem" }}>
           {requests.map((request) => {
             const settled = Boolean(request.settled_at);
             const proofSent = Boolean(request.proof_uploaded_at);
@@ -184,53 +219,53 @@ export default async function StudentPaymentsPage() {
             const code = codeByStudent.get(request.student_id) ?? "";
 
             return (
-              <section key={request.id} className="card px-4 py-4">
-                <div className="flex items-start justify-between gap-3">
+              <section key={request.id} className="card">
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: ".8rem" }}>
                   <div>
-                    <h2 className="text-sm font-bold text-ink">{formatMonthLabel(request.month)}</h2>
-                    <p className="mt-1 text-xl font-bold text-ink">{formatEGP(Number(request.amount ?? 0))}</p>
+                    <h3>{formatMonthLabel(request.month)}</h3>
+                    <p className="disp num" style={{ fontSize: "1.4rem", fontWeight: 800 }}>{formatEGP(Number(request.amount ?? 0))}</p>
                     {request.requested_note ? (
-                      <p className="mt-1 text-xs leading-6 text-ink-muted">{request.requested_note}</p>
+                      <p className="card-sub">{request.requested_note}</p>
                     ) : null}
                   </div>
                   {settled ? (
-                    <span className="badge-success shrink-0">
+                    <span className="pill green">
                       الفلوس وصلت
                     </span>
                   ) : proofSent ? (
-                    <span className="badge-teal">إثباتك وصل</span>
+                    <span className="pill teal">إثباتك وصل</span>
                   ) : request.decision_note ? (
-                    <span className="badge-danger">الطلب اترفض</span>
+                    <span className="pill rose">الطلب اترفض</span>
                   ) : (
-                    <span className="badge-warning">مستني التفعيل</span>
+                    <span className="pill amber">مستني التفعيل</span>
                   )}
                 </div>
 
                 {settled ? (
-                  <div className="mt-3 space-y-0.5 text-xs leading-6 text-ink-muted">
+                  <div className="small muted" style={{ marginTop: ".7rem" }}>
                     <p>الاشتراك اتفعّل من إدارة المنصة</p>
                     {request.settled_at ? <p>{formatDateAr(request.settled_at)}</p> : null}
                   </div>
                 ) : proofSent ? (
-                  <div className="mt-3 space-y-0.5 text-xs leading-6 text-ink-muted">
+                  <div className="small muted" style={{ marginTop: ".7rem" }}>
                     <p>طلبك اتسجل ومستني تفعيل المنصة</p>
                     {request.proof_uploaded_at ? <p>{formatDateAr(request.proof_uploaded_at)}</p> : null}
                   </div>
                 ) : null}
 
                 {!settled && !proofSent && request.decision_note ? (
-                  <div className="alert-error mt-3 flex-col items-stretch">
-                    <p className="font-bold">الطلب اترفض</p>
-                    <p className="mt-1 leading-7">{request.decision_note}</p>
-                    <p className="mt-1 text-[11px] leading-6 text-ink-muted">
+                  <div className="warn-strip" style={{ marginTop: ".8rem" }}>
+                    <b>الطلب اترفض</b>
+                    <p>{request.decision_note}</p>
+                    <p className="tiny muted">
                       كلّمنا على واتساب لو محتاج تراجع الطلب.
                     </p>
                   </div>
                 ) : null}
 
                 {!settled ? (
-                  <div className="mt-3 rounded-card border border-line bg-surface-muted px-3.5 py-3">
-                    <p className="text-xs leading-6 text-ink-soft">
+                  <div style={{ marginTop: ".8rem" }}>
+                    <p className="card-sub">
                       الاشتراك بيتفق عليه مع المنصة على واتساب، والتفعيل من لوحة الإدارة. مفيش رقم تحويل
                       ولا دفع على الموقع.
                     </p>
@@ -243,7 +278,7 @@ export default async function StudentPaymentsPage() {
                       })}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn mt-3 bg-whatsapp px-4 font-bold text-white hover:bg-whatsapp-hover"
+                      className="btn teal" style={{ marginTop: ".8rem", textDecoration: "none" }}
                     >
                       <MessageCircle size={16} aria-hidden="true" />
                       اشترك — كلّمنا على واتساب
@@ -256,17 +291,16 @@ export default async function StudentPaymentsPage() {
           })}
         </div>
       ) : (
-        <div className="empty-state mt-5">
-          <p className="text-sm font-semibold text-ink">مفيش مبلغ مطلوب منك دلوقتي</p>
-          <p className="text-sm leading-7">أول ما يوصلك طلب من المدرس هيظهر هنا.</p>
-        </div>
+        <section className="card mt">
+          <div className="empty">
+            <span className="eic" aria-hidden="true"><DemoIcon name="wallet" /></span>
+            <b>مفيش مبلغ مطلوب منك دلوقتي</b>
+            <p className="small">أول ما يوصلك طلب من المدرس هيظهر هنا.</p>
+          </div>
+        </section>
       )}
 
-      <Link
-        href="/student/today"
-        className="btn-secondary mt-6 px-3 text-sm"
-      >
-        <ArrowRight size={16} aria-hidden="true" />
+      <Link href="/student/today" className="btn line mt" style={{ textDecoration: "none", display: "inline-flex" }}>
         رجوع للنهاردة
       </Link>
     </PageShell>

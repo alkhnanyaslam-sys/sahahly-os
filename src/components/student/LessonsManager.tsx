@@ -95,7 +95,7 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
         const dayLessons = initialLessons.filter((lesson) => lesson.weekday === index);
         if (!dayLessons.length) return null;
         return (
-          <section key={day} className="card-dense px-4 py-3.5">
+          <section key={day} className="card px-4 py-3.5">
             <h2 className="text-sm font-extrabold text-ink">{day}</h2>
             <ul className="mt-2 space-y-2">
               {dayLessons.map((lesson) => (
@@ -125,7 +125,7 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
       })}
 
       {adding ? (
-        <form onSubmit={add} className="panel space-y-3 px-4 py-4">
+        <form onSubmit={add} className="card space-y-3 px-4 py-4">
           <h2 className="text-sm font-extrabold text-ink">أضف درس</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
@@ -158,17 +158,17 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
             </label>
           </div>
           <div className="flex items-center gap-2">
-            <button type="submit" disabled={busy} className="btn-primary px-4">
+            <button type="submit" disabled={busy} className="btn px-4">
               {busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
               احفظ الدرس
             </button>
-            <button type="button" onClick={() => setAdding(false)} className="btn-secondary px-4">
+            <button type="button" onClick={() => setAdding(false)} className="btn line px-4">
               إلغاء
             </button>
           </div>
         </form>
       ) : (
-        <button type="button" onClick={() => setAdding(true)} className="btn-primary px-4">
+        <button type="button" onClick={() => setAdding(true)} className="btn px-4">
           <Plus size={14} aria-hidden="true" />
           أضف درس
         </button>

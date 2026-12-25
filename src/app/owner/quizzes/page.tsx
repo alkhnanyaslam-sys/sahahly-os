@@ -19,7 +19,8 @@ import {
 } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber, formatPercentAr } from "@/lib/utils";
-import {EmptyState, Field, FilterForm, PageHead, Pagination, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, Pagination, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import { OwnerHead } from "../_demo";
 import { CopyAssessmentButton, QuizBuilder } from "./quizzes-client";
 
 export const metadata: Metadata = { title: "الاختبارات" };
@@ -42,7 +43,7 @@ function Tabs({ active }: { active: string }) {
           key={tab.key}
           href={`/owner/quizzes?tab=${tab.key}`}
           aria-current={active === tab.key ? "page" : undefined}
-          className={active === tab.key ? "btn btn-primary" : "btn btn-secondary"}
+          className={active === tab.key ? "nz-x-btn sm" : "nz-x-ghost"}
         >
           {tab.label}
         </Link>
@@ -126,7 +127,7 @@ async function SessionsTab({ params }: { params: Params }) {
       {rows.length === 0 && !error ? (
         <EmptyState title="مفيش كويزات مطابقة" description="جرّب توسّع الفلاتر." />
       ) : (
-        <div className="card overflow-x-auto">
+        <div className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }}>
           <table className="table-clean min-w-[820px]">
             <thead>
               <tr>
@@ -155,7 +156,7 @@ async function SessionsTab({ params }: { params: Params }) {
                       : "—"}
                   </td>
                   <td className="whitespace-nowrap">{row.created_at ? formatDateTimeAr(String(row.created_at)) : "—"}</td>
-                  <td><Link className="btn btn-ghost" href={detailHref(params, String(row.id))}>عرض</Link></td>
+                  <td><Link className="nz-x-ghost" href={detailHref(params, String(row.id))}>عرض</Link></td>
                 </tr>
               ))}
             </tbody>
@@ -165,11 +166,11 @@ async function SessionsTab({ params }: { params: Params }) {
       <Pagination basePath="/owner/quizzes" page={page} pages={pageCount(count, pageSize)} searchParams={params} />
 
       {detail ? (
-        <section className="card p-5" aria-label="تفاصيل الكويز">
-          <h2 className="text-lg font-extrabold text-ink">
+        <section className="nz-x-card nz-x-mb" aria-label="تفاصيل الكويز">
+          <h3>
             تفاصيل كويز {String(detail.subject ?? "")}
             {detail.topic ? ` — ${String(detail.topic)}` : ""}
-          </h2>
+          </h3>
           <p className="mt-1 text-sm text-ink-muted">
             الحالة: {QUIZ_STATUS_LABELS[String(detail.status)] ?? String(detail.status)} · المصدر: {QUIZ_SOURCE_LABELS[String(detail.source)] ?? "—"} ·
             جاوب {formatNumber(answered)} من {formatNumber(Number(detail.num_questions ?? detailQuestions.length))} سؤال
@@ -344,7 +345,7 @@ async function AssessmentsTab({ params }: { params: Params }) {
       {rows.length === 0 && !error ? (
         <EmptyState title="مفيش تقييمات مطابقة" />
       ) : (
-        <div className="card overflow-x-auto">
+        <div className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }}>
           <table className="table-clean min-w-[900px]">
             <thead>
               <tr>
@@ -394,7 +395,7 @@ async function AssessmentsTab({ params }: { params: Params }) {
                     <td className="tabular-nums">{mean !== null ? formatPercentAr(mean) : "—"}</td>
                     <td>
                       <div className="flex flex-wrap gap-2">
-                        <Link className="btn btn-ghost" href={detailHref(params, id)}>عرض</Link>
+                        <Link className="nz-x-ghost" href={detailHref(params, id)}>عرض</Link>
                         <CopyAssessmentButton id={id} title={String(row.title ?? "")} />
                       </div>
                     </td>
@@ -408,9 +409,9 @@ async function AssessmentsTab({ params }: { params: Params }) {
       <Pagination basePath="/owner/quizzes" page={page} pages={pageCount(count, pageSize)} searchParams={params} />
 
       {detail ? (
-        <section className="card space-y-4 p-5" aria-label="تفاصيل التقييم">
+        <section className="nz-x-card nz-x-mb" aria-label="تفاصيل التقييم">
           <div>
-            <h2 className="text-lg font-extrabold text-ink">{String(detail.title ?? "")}</h2>
+            <h3>{String(detail.title ?? "")}</h3>
             <p className="mt-1 text-sm text-ink-muted">
               {ASSESSMENT_TYPE_LABELS[String(detail.type)] ?? String(detail.type)} · الدرجة الكلية {formatNumber(Number(detail.total_marks ?? 0))} ·
               {detail.archived_at ? " مؤرشف" : " نشط"} · محاولات إلكترونية {formatNumber(detailAttempts.length)}
@@ -531,7 +532,7 @@ async function RoundsTab({ params }: { params: Params }) {
       {rows.length === 0 && !error ? (
         <EmptyState title="مفيش جولات مطابقة" />
       ) : (
-        <div className="card overflow-x-auto">
+        <div className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }}>
           <table className="table-clean min-w-[720px]">
             <thead>
               <tr>
@@ -586,11 +587,11 @@ export default async function OwnerQuizzesPage({
   return (
     <main className="space-y-4">
       <SectionTabs active="/owner/quizzes" items={[{ href: "/owner/quizzes", label: "الاختبارات" }, { href: "/owner/results", label: "النتائج" }]} />
-      <PageHead
+      <OwnerHead
         title="الاختبارات والنتائج"
-        description="كويزات الطلاب وتقييمات المدرسين وجولات الامتحان، ومنشئ اختبار باسم المالك من بنك الأسئلة (حفظ مسودة ونشر داخلي وأرشفة منطقية). مفيش حذف نتائج من هنا."
+        sub="فتح وإغلاق الجولات ومتابعة المحاولات والمتوسطات."
       />
-      <section className="grid gap-4 sm:grid-cols-3" aria-label="أعداد الاختبارات">
+      <section className="nz-x-metrics" aria-label="أعداد الاختبارات">
         <Stat label="كويزات الطلاب" value={sessions.error ? "—" : (sessions.count ?? 0)} detail="كل الجلسات المحفوظة" href="/owner/quizzes?tab=sessions" />
         <Stat label="تقييمات المدرسين" value={assessments.error ? "—" : (assessments.count ?? 0)} detail="واجبات وكويزات وامتحانات تجريبية" href="/owner/quizzes?tab=assessments" />
         <Stat label="جولات الامتحان" value={rounds.error ? "—" : (rounds.count ?? 0)} detail="جولات من بنك الأسئلة" href="/owner/quizzes?tab=rounds" />

@@ -11,7 +11,8 @@ import {
 } from "@/lib/owner-questions-server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateAr, formatNumber } from "@/lib/utils";
-import { PageHead, Stat, Tone } from "@/components/owner/ui";
+import { Stat, Tone } from "@/components/owner/ui";
+import { OwnerHead } from "../_demo";
 
 export const metadata: Metadata = { title: "مركز الجودة" };
 export const dynamic = "force-dynamic";
@@ -247,12 +248,12 @@ export default async function OwnerQualityPage() {
 
   return (
     <div className="space-y-5">
-      <PageHead
+      <OwnerHead
         title="الجودة"
-        description="تقارير حقيقية بعدّادات آمنة: دقيقة على الأعمدة المفهرسة، وتقديرية موسومة لغير المفهرسة، ومن الكاش حيث يوجد. لا تعديل بالتخمين — كل مشكلة تفتح قائمة مفلترة جاهزة للمراجعة اليدوية."
+        sub="المشكوك فيه يفضل محجوبًا بسبب موثق لحين المراجعة."
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="nz-x-metrics">
         <Stat
           label="قابل للخدمة للطالب العادي (كاش)"
           value={printableRows.length > 0 ? printableTotal : "غير متاح"}
@@ -280,7 +281,7 @@ export default async function OwnerQualityPage() {
         />
       </div>
 
-      <section className="card overflow-x-auto" aria-label="مشكلات الجودة">
+      <section className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }} aria-label="مشكلات الجودة">
         <table className="table-clean min-w-[860px]">
           <thead>
             <tr>
@@ -308,7 +309,7 @@ export default async function OwnerQualityPage() {
                 </td>
                 <td className="text-xs text-ink-muted">{issue.countNote}</td>
                 <td>
-                  <Link href={issue.href} className="btn btn-secondary">
+                  <Link href={issue.href} className="nz-x-ghost">
                     فتح القائمة <ArrowLeft size={15} />
                   </Link>
                 </td>
@@ -318,8 +319,8 @@ export default async function OwnerQualityPage() {
         </table>
       </section>
 
-      <section className="card p-5" aria-label="أسباب الحجز">
-        <h2 className="font-extrabold text-ink">المحجوزة بأسبابها</h2>
+      <section className="nz-x-card nz-x-mb" aria-label="أسباب الحجز">
+        <h3>المحجوزة بأسبابها</h3>
         <p className="mt-1 text-sm text-ink-muted">
           تجميع من عيّنة محدودة ({formatNumber(heldSampleSize)} صف محجوز كحد أقصى 3,000)
           حمايةً للقاعدة — إن تجاوز المحجوز العيّنة فالأعداد جزئية.

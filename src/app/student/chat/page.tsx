@@ -21,15 +21,7 @@ export default async function StudentChatPage() {
 
   return (
     <PageShell>
-      <StudentSections variant="bar" className="mb-5" />
-      <PageHeader
-          icon={MessagesSquare} demoIcon="bot"
-          tone="violet"
-          title="مساعد المذاكرة"
-          description="بيجاوب من بنك الأسئلة الموثّق، ومش بيحل أسئلة امتحان شغال."
-          className="mt-5"
-        />
-      <section className="card mb">
+      <section className="card mb" id="x-assistant-head">
         <h3>
           <DemoIcon name="bot" /> مدرسك المصري في نظملي
         </h3>
@@ -40,6 +32,14 @@ export default async function StudentChatPage() {
           مصرية، ومش بيخلط مناهج ولا بيكشف إجابة اختبار شغال.
         </p>
       </section>
+      <StudentSections variant="bar" />
+      <PageHeader
+          icon={MessagesSquare} demoIcon="bot"
+          tone="violet"
+          title="مساعد المذاكرة"
+          description="بيجاوب من بنك الأسئلة الموثّق، ومش بيحل أسئلة امتحان شغال."
+          className="mt-5"
+        />
       <StudentChatClient
         subjects={personalization.subjects.map((s) => s.name)}
         contextLabel={

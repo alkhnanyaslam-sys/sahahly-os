@@ -5,7 +5,9 @@ import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import { anyTable, cleanParam, likePattern, resolvePeriod, statusTone } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
-import {EmptyState, Field, FilterForm, PageHead, Pagination, Tone, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, Pagination, Tone, SectionTabs } from "@/components/owner/ui";
+import { OwnerCard, OwnerHead, OwnerRows } from "../_demo";
+import { FileText } from "lucide-react";
 import { ExportButton } from "@/components/owner/ops-client";
 
 export const metadata: Metadata = { title: "سجل النشاط" };
@@ -59,13 +61,13 @@ export default async function OwnerAuditPage({ searchParams }: { searchParams: P
   return (
     <main className="space-y-4">
       <SectionTabs active="/owner/audit" items={[{ href: "/owner/audit", label: "سجل النشاط" }, { href: "/owner/security", label: "الأمان" }]} />
-      <PageHead
+      <OwnerHead
         title="سجل النشاط والأمان"
-        description="كل إجراء في لوحة المالك بيتسجل هنا — مين عمل إيه وإمتى ونتيجته."
-      >
-        <Link className="btn btn-secondary" href="/owner/security">الأمان وسجل الدخول</Link>
+        sub="كل إجراء في لوحة المالك بيتسجل هنا — مين عمل إيه وإمتى ونتيجته."
+      extra={<>
+        <Link className="nz-x-ghost" href="/owner/security">الأمان وسجل الدخول</Link>
         <ExportButton url={`/api/owner/audit?${exportParams.toString()}`} fallbackName="owner-audit.csv" />
-      </PageHead>
+      </>} />
 
       <FilterForm action="/owner/audit">
         <Field label="بحث (إجراء أو معرّف كيان)">
@@ -96,58 +98,28 @@ export default async function OwnerAuditPage({ searchParams }: { searchParams: P
       {error ? <div className="alert alert-error" role="alert">مقدرناش نقرا سجل النشاط دلوقتي.</div> : null}
       <p className="text-sm text-ink-muted">إجمالي المطابق للفلاتر: {formatNumber(count ?? 0)}</p>
 
-      {rows.length === 0 && !error ? (
-        <EmptyState title="مفيش أحداث مطابقة" description="جرّب توسّع الفلاتر أو امسحها." />
-      ) : (
-        <div className="card overflow-x-auto">
-          <table className="table-clean min-w-[860px]">
-            <thead>
-              <tr>
-                <th scope="col">الوقت</th>
-                <th scope="col">الإجراء</th>
-                <th scope="col">الكيان</th>
-                <th scope="col">النتيجة</th>
-                <th scope="col">التفاصيل</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={String(row.id)}>
-                  <td className="whitespace-nowrap">{row.created_at ? formatDateTimeAr(String(row.created_at)) : "—"}</td>
-                  <td dir="ltr" className="text-left font-mono text-xs">{String(row.action ?? "—")}</td>
-                  <td>
-                    <span dir="ltr" className="font-mono text-xs">{String(row.entity_type ?? "—")}</span>
-                    {row.entity_id ? (
-                      <span dir="ltr" className="block max-w-48 truncate font-mono text-[11px] text-ink-muted" title={String(row.entity_id)}>
-                        {String(row.entity_id)}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td>
-                    {row.outcome ? (
-                      <Tone tone={statusTone(String(row.outcome))}>{OUTCOME_LABELS[String(row.outcome)] ?? String(row.outcome)}</Tone>
-                    ) : (
-                      <span className="text-ink-muted">—</span>
-                    )}
-                  </td>
-                  <td className="max-w-md">
-                    {row.details && Object.keys(row.details as Record<string, unknown>).length > 0 ? (
-                      <details>
-                        <summary className="cursor-pointer text-xs font-bold text-brand-deep dark:text-blue-300">عرض التفاصيل</summary>
-                        <pre dir="ltr" className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-surface-muted p-2 text-left font-mono text-[11px] text-ink-soft">
-                          {JSON.stringify(row.details, null, 2)}
-                        </pre>
-                      </details>
-                    ) : (
-                      <span className="text-ink-muted">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <OwnerCard>
+        <OwnerRows
+          emptyText="مفيش نشاط مسجل لسه — أو مفيش أحداث مطابقة للفلاتر."
+          rows={rows.map((row) => ({
+            key: String(row.id),
+            icon: FileText,
+            iconBg: "var(--x-blue-soft)",
+            iconColor: "var(--x-blue)",
+            title: String(row.action ?? "—"),
+            meta: `${String(row.entity_type ?? "—")}${row.entity_id ? ` • ${String(row.entity_id)}` : ""} • ${row.created_at ? formatDateTimeAr(String(row.created_at)) : "—"}`,
+            status: row.outcome ? (OUTCOME_LABELS[String(row.outcome)] ?? String(row.outcome)) : undefined,
+            actions: row.details && Object.keys(row.details as Record<string, unknown>).length > 0 ? (
+              <details>
+                <summary className="nz-x-ghost" style={{ cursor: "pointer" }}>عرض التفاصيل</summary>
+                <pre dir="ltr" className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-surface-muted p-2 text-left font-mono text-[11px] text-ink-soft">
+                  {JSON.stringify(row.details, null, 2)}
+                </pre>
+              </details>
+            ) : undefined,
+          }))}
+        />
+      </OwnerCard>
       <Pagination basePath="/owner/audit" page={page} pages={pageCount(count, pageSize)} searchParams={params} />
     </main>
   );

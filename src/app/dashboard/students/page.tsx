@@ -1,4 +1,5 @@
-import { Users } from "lucide-react";
+import Link from "next/link";
+import { Link2, Plus, Upload, Users } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hasPermission, requirePermission } from "@/lib/auth";
 import { currentMonthKey } from "@/lib/utils";
@@ -7,6 +8,8 @@ import StudentsManager, {
   type ManagerStudent,
 } from "@/components/dashboard/StudentsManager";
 import PageHeader from "@/components/dashboard/PageHeader";
+import { XPanel } from "@/components/dashboard/TeacherDemo";
+import { toArabicDigits } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -84,12 +87,30 @@ export default async function StudentsPage() {
 
   return (
     <div className="space-y-5">
+      <XPanel title={<><Users size={19} aria-hidden="true" /> إضافة الطلاب بسرعة — 3 طرق في مكان واحد</>}>
+        <p className="nz-card-sub" style={{ margin: ".4rem 0 .7rem" }}>
+          طالب واحد، أو استيراد قائمة، أو رابط انضمام يبعته الطلاب بنفسهم.
+        </p>
+        <div style={{ display: "flex", gap: ".55rem", flexWrap: "wrap" }}>
+          <a href="#student-search" className="nz-btn nz-violet nz-sm">
+            <Plus size={15} aria-hidden="true" /> إضافة طالب واحد
+          </a>
+          <a href="#student-search" className="nz-ghost-btn">
+            <Upload size={15} aria-hidden="true" /> استيراد قائمة
+          </a>
+          <Link href="/dashboard/groups" className="nz-ghost-btn">
+            <Link2 size={15} aria-hidden="true" /> رابط انضمام مجموعة
+          </Link>
+        </div>
+      </XPanel>
+
       <PageHeader
         icon={Users}
         tone="blue"
         title="الطلاب"
-        subtitle="أضف الطلاب يدويًا أو استورد القوائم من Excel/CSV، وتابع حضورهم واشتراكات الشهر. المجموعات وروابط انضمامها في قسم المجموعات."
+        subtitle={`${toArabicDigits(students.length)} طالب في كل المجموعات — أضف يدويًا أو استورد Excel/CSV وتابع الحضور والاشتراك.`}
       />
+
 
       <StudentsManager
         groups={groups}

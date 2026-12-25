@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
-import { EmptyState, PageHead, SectionTabs, Stat, Tone } from "@/components/owner/ui";
+import { EmptyState, SectionTabs, Stat } from "@/components/owner/ui";
+import { Bell, Megaphone, Sparkles } from "lucide-react";
+import { OwnerCard, OwnerHead, OwnerRows } from "../_demo";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 import { countRows, table } from "../_data";
 import {
@@ -209,53 +211,27 @@ export default async function OwnerNotificationsPage({
   }
 
   return (
-    <main className="flex flex-col gap-4">
-      <div className="order-1 space-y-4">
-        <PageHead
-          title={view === "announcements" ? "إعلانات المنصة" : "إشعارات الطلاب والمدرسين"}
-          description={view === "announcements" ? "استهدف المدرسين وحدهم، أو الطلاب وحدهم، أو الكل، أو صف/نظام/شعبة — مع معاينة حية وتفعيل/إيقاف وسجل." : "ابعت إشعارًا فوريًا للمدرسين وحدهم، أو الطلاب وحدهم، أو الكل، أو صف/نظام/شعبة معينة — مع معاينة وسجل كامل."}
-        />
-        <SectionTabs
-          active={`/owner/notifications?view=${view}`}
-          items={[
-            { href: "/owner/notifications?view=notifications", label: "إشعارات الطلاب والمدرسين" },
-            { href: "/owner/notifications?view=announcements", label: "إعلانات المنصة" },
-          ]}
-        />
-      </div>
-
-      <section aria-label="ملخص الإشعارات" className="order-2 grid gap-4 sm:grid-cols-3">
-        <Stat
-          label="إعلانات منشورة وسارية"
-          value={publishedCount.count === null ? "—" : publishedCount.count}
-          detail={publishedCount.error ? "جدول الإعلانات غير متاح حاليًا" : "ضمن فترة سريانها الآن"}
-        />
-        <Stat
-          label="مسودات إعلانات"
-          value={draftCount.count === null ? "—" : draftCount.count}
-          detail={draftCount.error ? "جدول الإعلانات غير متاح حاليًا" : "لسه ما اتنشرتش"}
-        />
-        <Stat
-          label="تذاكر دعم مفتوحة"
-          value={openTickets.count === null ? "—" : openTickets.count}
-          detail={openTickets.error ? "جدول التذاكر غير متاح حاليًا" : "مفتوحة أو قيد المعالجة"}
-        />
-      </section>
-
-      <section id="announcements" className={`card scroll-mt-24 p-5 ${view === "announcements" ? "order-3" : "order-5"}`}>
-        <h2 className="text-lg font-extrabold text-ink">إعلان جديد</h2>
-        <p className="mb-4 text-sm text-ink-muted">
-          اكتب الإعلان، اختار جمهوره (الكل/الطلاب فقط/المدرسون فقط/خطة/نظام/صف/شعبة)، راجع
-          المعاينة، وبعدين فعّله أو احفظه مسودة. مفيش بانر ترحيب افتراضي مفعّل — أي إعلان بيبدأ
-          من هنا بس، وكل إجراء بيتسجل في سجل النشاط.
-        </p>
-        {broadcasts.error ? (
-          <p role="alert" className="alert alert-warning">
-            جدول الإعلانات (broadcasts) غير متاح في قاعدة البيانات الحالية — غالبًا migration 003
-            لسه ما اتطبقتش. النموذج هيشتغل أول ما الجدول يبقى موجود، ومفيش حاجة هتتحفظ قبل كده.
-          </p>
-        ) : null}
-        <div className="mt-4">
+    <main>
+      <OwnerHead
+        title={view === "announcements" ? "إعلان في المنصة في أي وقت" : "إشعارات الطلاب والمدرسين"}
+        sub={view === "announcements" ? "استهدف المدرسين وحدهم، أو الطلاب وحدهم، أو الكل، أو صف/نظام/شعبة — مع معاينة حية وتفعيل/إيقاف وسجل." : "ابعت إشعارًا فوريًا للمدرسين وحدهم، أو الطلاب وحدهم، أو الكل، أو صف/نظام/شعبة معينة — مع معاينة وسجل كامل."}
+        icon={view === "announcements" ? Sparkles : Bell}
+      />
+      <SectionTabs
+        active={`/owner/notifications?view=${view}`}
+        items={[
+          { href: "/owner/notifications?view=notifications", label: "إشعارات الطلاب والمدرسين" },
+          { href: "/owner/notifications?view=announcements", label: "إعلانات المنصة" },
+        ]}
+      />
+      <div className="nz-x-grid nz-x-g-main">
+        <OwnerCard title={view === "announcements" ? "إنشاء / تعديل الإعلان" : "إنشاء إشعار"}>
+          {broadcasts.error ? (
+            <p role="alert" className="alert alert-warning">
+              جدول الإعلانات (broadcasts) غير متاح في قاعدة البيانات الحالية — غالبًا migration 003
+              لسه ما اتطبقتش. النموذج هيشتغل أول ما الجدول يبقى موجود، ومفيش حاجة هتتحفظ قبل كده.
+            </p>
+          ) : null}
           <BroadcastForm
             plans={planOptions}
             systems={systemOptions}
@@ -263,118 +239,72 @@ export default async function OwnerNotificationsPage({
             tracks={trackOptions}
             targetingAvailable={targetingAvailable}
           />
-        </div>
-      </section>
-
-      <section className={`card p-5 ${view === "announcements" ? "order-4" : "order-6"}`}>
-        <h2 className="text-lg font-extrabold text-ink">إعلانات المالك</h2>
-        <p className="mb-3 text-sm text-ink-muted">أحدث {formatNumber(50)} إعلان — نشر وأرشفة من غير حذف.</p>
-        {broadcasts.error ? (
-          <EmptyState
-            title="جدول الإعلانات غير متاح"
-            description="طبّق migration 003 عشان الإعلانات تتخزن وتظهر هنا."
-          />
-        ) : broadcastRows.length === 0 ? (
-          <EmptyState
-            title="لا توجد إعلانات بعد"
-            description="أول إعلان تنشئه من النموذج اللي فوق هيظهر هنا بحالته."
-          />
-        ) : (
-          <div className="table-wrap overflow-x-auto">
-            <table className="table-clean w-full text-sm">
-              <thead>
-                <tr>
-                  <th>الإعلان</th>
-                  <th>الجمهور</th>
-                  <th>القناة</th>
-                  <th>الحالة</th>
-                  <th>السريان</th>
-                  <th>إجراءات</th>
-                </tr>
-              </thead>
-              <tbody>
-                {broadcastRows.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <span className="block font-bold text-ink">{row.title}</span>
-                      <span className="block max-w-md truncate text-xs text-ink-muted">{row.body}</span>
-                    </td>
-                    <td>{audienceLabel(row)}</td>
-                    <td>{CHANNEL_LABELS[row.delivery_channel]}</td>
-                    <td>
-                      <Tone tone={STATUS_LABELS[row.status].tone}>{STATUS_LABELS[row.status].label}</Tone>
-                    </td>
-                    <td className="whitespace-nowrap text-xs text-ink-muted">
-                      من {formatDateTimeAr(row.starts_at)}
-                      {row.ends_at ? ` إلى ${formatDateTimeAr(row.ends_at)}` : ""}
-                    </td>
-                    <td>
-                      <BroadcastActions id={row.id} status={row.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className={`grid gap-4 xl:grid-cols-2 ${view === "announcements" ? "order-5" : "order-3"}`}>
-        <article className="card p-5">
-          <h2 className="text-lg font-extrabold text-ink">تذاكر الدعم</h2>
-          <p className="mb-3 text-sm text-ink-muted">أحدث تذاكر المدرسين وحالتها.</p>
-          {tickets.error ? (
-            <EmptyState
-              title="جدول التذاكر غير متاح"
-              description="support_tickets لسه مش مطبّقة في قاعدة البيانات الحالية."
-            />
-          ) : ticketRows.length === 0 ? (
-            <EmptyState title="لا توجد تذاكر دعم" description="مفيش مدرس فتح تذكرة لحد دلوقتي." />
+          <p className="small" style={{ color: "var(--x-muted)", marginTop: ".8rem" }}>
+            مفيش بانر ترحيب افتراضي مفعّل — أي إعلان بيبدأ من هنا بس، وكل إجراء بيتسجل في سجل النشاط.
+          </p>
+        </OwnerCard>
+        <OwnerCard title={view === "announcements" ? "سجل الإعلانات" : "سجل الإرسال"}>
+          {broadcasts.error ? (
+            <EmptyState title="جدول الإعلانات غير متاح" description="طبّق migration 003 عشان الإعلانات تتخزن وتظهر هنا." />
           ) : (
-            <ul className="divide-y divide-line text-sm">
-              {ticketRows.map((row) => (
-                <li key={row.id} className="flex flex-wrap items-center gap-2 py-2.5">
-                  <span className="min-w-0">
-                    <span className="block truncate font-bold text-ink">{row.subject}</span>
-                    <span className="block text-xs text-ink-muted">
-                      {teacherNames.get(row.teacher_id) ?? "مدرس"} · أولوية {PRIORITY_LABELS[row.priority] ?? row.priority}
-                    </span>
-                  </span>
-                  <Tone tone={row.status === "open" ? "danger" : row.status === "in_progress" ? "warning" : "quiet"}>
-                    {TICKET_STATUS[row.status] ?? row.status}
-                  </Tone>
-                  <span className="ms-auto text-xs text-ink-muted">{formatDateTimeAr(row.created_at)}</span>
-                </li>
-              ))}
-            </ul>
+            <OwnerRows
+              emptyText={view === "announcements" ? "انشر أول إعلان وهيتسجل هنا." : "لسه ما بعتش إشعارات."}
+              rows={broadcastRows.map((row) => ({
+                key: row.id,
+                icon: view === "announcements" ? Megaphone : Bell,
+                iconBg: "var(--x-teal-soft)",
+                iconColor: "var(--x-teal-d)",
+                title: row.title,
+                meta: `${audienceLabel(row)} • ${CHANNEL_LABELS[row.delivery_channel]} • من ${formatDateTimeAr(row.starts_at)}${row.ends_at ? ` إلى ${formatDateTimeAr(row.ends_at)}` : ""}`,
+                status: STATUS_LABELS[row.status].label,
+                actions: <BroadcastActions id={row.id} status={row.status} />,
+              }))}
+            />
           )}
-        </article>
+          <p className="small" style={{ color: "var(--x-muted)", marginTop: ".8rem" }}>
+            الإشعار بيظهر فورًا للجمهور اللي اخترته بس: المدرسون وحدهم، أو الطلاب وحدهم، أو الكل، أو صف/نظام/شعبة معينة. أحدث {formatNumber(50)} — نشر وأرشفة من غير حذف.
+          </p>
+        </OwnerCard>
+      </div>
 
-        <article className="card p-5">
-          <h2 className="text-lg font-extrabold text-ink">إشعارات المدرسين لطلبتهم</h2>
-          <p className="mb-3 text-sm text-ink-muted">أحدث ما كتبه المدرسون داخل المنصة.</p>
+      <section aria-label="ملخص الإشعارات" className="nz-x-metrics" style={{ marginTop: "1rem" }}>
+        <Stat label="إعلانات منشورة وسارية" value={publishedCount.count === null ? "—" : publishedCount.count} detail={publishedCount.error ? "جدول الإعلانات غير متاح حاليًا" : "ضمن فترة سريانها الآن"} />
+        <Stat label="مسودات إعلانات" value={draftCount.count === null ? "—" : draftCount.count} detail={draftCount.error ? "جدول الإعلانات غير متاح حاليًا" : "لسه ما اتنشرتش"} />
+        <Stat label="تذاكر دعم مفتوحة" value={openTickets.count === null ? "—" : openTickets.count} detail={openTickets.error ? "جدول التذاكر غير متاح حاليًا" : "مفتوحة أو قيد المعالجة"} />
+      </section>
+
+      <div className="nz-x-grid nz-x-g-main">
+        <OwnerCard title="تذاكر الدعم" sub="أحدث تذاكر المدرسين وحالتها.">
+          {tickets.error ? (
+            <EmptyState title="جدول التذاكر غير متاح" description="support_tickets لسه مش مطبّقة في قاعدة البيانات الحالية." />
+          ) : (
+            <OwnerRows
+              emptyText="لا توجد تذاكر دعم — مفيش مدرس فتح تذكرة لحد دلوقتي."
+              rows={ticketRows.map((row) => ({
+                key: row.id,
+                title: row.subject,
+                meta: `${teacherNames.get(row.teacher_id) ?? "مدرس"} • أولوية ${PRIORITY_LABELS[row.priority] ?? row.priority} • ${formatDateTimeAr(row.created_at)}`,
+                status: TICKET_STATUS[row.status] ?? row.status,
+              }))}
+            />
+          )}
+        </OwnerCard>
+        <OwnerCard title="إشعارات المدرسين لطلبتهم" sub="أحدث ما كتبه المدرسون داخل المنصة.">
           {notifications.error ? (
             <EmptyState title="تعذّر تحميل إشعارات المدرسين" />
-          ) : notificationRows.length === 0 ? (
-            <EmptyState title="لا توجد إشعارات مدرسين بعد" />
           ) : (
-            <ul className="divide-y divide-line text-sm">
-              {notificationRows.map((row) => (
-                <li key={row.id} className="py-2.5">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-ink">{row.title}</span>
-                    <Tone tone="brand">{row.audience === "all" ? "كل طلبته" : "مجموعة"}</Tone>
-                    <span className="ms-auto text-xs text-ink-muted">{formatDateTimeAr(row.created_at)}</span>
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-ink-muted">
-                    {teacherNames.get(row.teacher_id) ?? "مدرس"} · {row.body}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <OwnerRows
+              emptyText="لا توجد إشعارات مدرسين بعد."
+              rows={notificationRows.map((row) => ({
+                key: row.id,
+                title: row.title,
+                meta: `${teacherNames.get(row.teacher_id) ?? "مدرس"} • ${row.body} • ${formatDateTimeAr(row.created_at)}`,
+                status: row.audience === "all" ? "كل طلبته" : "مجموعة",
+              }))}
+            />
           )}
-        </article>
-      </section>
+        </OwnerCard>
+      </div>
     </main>
   );
 }

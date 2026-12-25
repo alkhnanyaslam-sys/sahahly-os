@@ -41,13 +41,13 @@ export default async function MinistryPracticePage() {
           description="أسئلة رسمية ومنصات الوزارة، مصنفة بالمادة والفصل."
           className="mt-5"
         />
-        <p className="mt-2 text-caption leading-7 text-ink-muted">
-          الأسئلة من أوراق الوزارة المنشورة، والإجابة اللي بتتصحح بيها هي إجابة نموذج الوزارة نفسه.
+        <p className="small muted" style={{ marginBottom: "1rem" }}>
+          المصدر: أسئلة وزارة التربية والتعليم والمنصات الرسمية فقط، والإجابة اللي بتتصحح بيها هي إجابة نموذج الوزارة نفسه.
         </p>
       {subjects.length === 0 ? (
-        <p className="empty-state text-sm leading-7">
+        <section className="card"><div className="empty">
           جاري الإضافة.
-        </p>
+        </div></section>
       ) : (
         <MinistryPracticeClient subjects={subjects} />
       )}

@@ -110,16 +110,16 @@ export function BackupActions() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-primary" onClick={() => runLoop("run")} disabled={busy !== null}>
+        <button type="button" className="nz-x-btn sm" onClick={() => runLoop("run")} disabled={busy !== null}>
           {busy === "run" ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Archive size={16} aria-hidden="true" />}
           بدء / استئناف نسخة شاملة
         </button>
-        <button type="button" className="btn btn-secondary" onClick={() => runLoop("verify")} disabled={busy !== null}>
+        <button type="button" className="nz-x-ghost" onClick={() => runLoop("verify")} disabled={busy !== null}>
           {busy === "verify" ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <ShieldCheck size={16} aria-hidden="true" />}
           التحقق من آخر نسخة مكتملة
         </button>
         {busy !== null ? (
-          <button type="button" className="btn btn-ghost" onClick={() => { stopRef.current = true; }}>
+          <button type="button" className="nz-x-ghost" onClick={() => { stopRef.current = true; }}>
             <OctagonPause size={16} aria-hidden="true" />
             إيقاف بعد الدفعة الحالية
           </button>

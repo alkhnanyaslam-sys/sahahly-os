@@ -1,4 +1,5 @@
-import { BarChart3 } from "lucide-react";
+import Link from "next/link";
+import { Target, Zap } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import { formatPercentValue, percent } from "@/lib/utils";
@@ -50,13 +51,13 @@ export default async function AnalyticsPage({
     return (
       <div className="space-y-5">
         <PageHeader
-        icon={BarChart3}
+        icon={Target}
         tone="violet"
           title="تحليل نقاط الضعف"
           subtitle="لسه مفيش واجبات أو امتحانات، فأول ما تصحح أول دفعة تظهر هنا."
         />
         <section className="card">
-          <EmptyState icon={BarChart3} tone="violet" title="لسه مفيش واجبات ولا امتحانات" body="أول ما تصحح أول دفعة وتعتمدها، تحليل نقاط الضعف ومقارنة المجموعات يظهروا هنا." />
+          <EmptyState icon={Target} tone="violet" title="لسه مفيش واجبات ولا امتحانات" body="أول ما تصحح أول دفعة وتعتمدها، تحليل نقاط الضعف ومقارنة المجموعات يظهروا هنا." />
         </section>
       </div>
     );
@@ -232,10 +233,15 @@ export default async function AnalyticsPage({
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={BarChart3}
+        icon={Target}
         tone="violet"
         title="تحليل نقاط الضعف"
-        subtitle={`التحليل بيحسب الأوراق المعتمدة بس. السؤال بيتعد ضعيف لو أكتر من ${formatPercentValue(WEAKNESS_THRESHOLD_PERCENT)} من الطلاب غلطوا فيه.`}
+        subtitle={`أضعف الفصول عند طلابك بناءً على نتائج التقييمات — التحليل بيحسب الأوراق المعتمدة بس، والسؤال ضعيف لو أكتر من ${formatPercentValue(WEAKNESS_THRESHOLD_PERCENT)} غلطوا فيه.`}
+        actions={
+          <Link href="/dashboard/bank-paper" className="nz-btn nz-violet nz-sm">
+            <Zap size={15} aria-hidden="true" /> اعمل تقييم علاجي
+          </Link>
+        }
       />
 
       <AnalyticsCharts
