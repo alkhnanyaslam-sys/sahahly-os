@@ -107,6 +107,25 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
   };
 
   return (
+    <>
+    <a
+      href="https://t.me/nazemlyos"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="قناة نظملي على تيليجرام"
+      title="قناة نظملي على تيليجرام"
+      className={`no-print fixed bottom-[calc(1.2rem+env(safe-area-inset-bottom)+4.25rem)] right-[1.2rem] z-[109] inline-flex h-14 w-14 select-none items-center justify-center rounded-full border-[3px] border-white bg-[#229ED9] text-white shadow-[0_14px_30px_-10px_rgba(34,158,217,.65)] transition-all duration-200 hover:bg-[#1b8ac2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#229ED9] ${
+        visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
+      }`}
+    >
+      <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="pointer-events-none">
+        <circle cx="12" cy="12" r="10" fill="#229ED9" />
+        <path
+          fill="#fff"
+          d="m17.9 6.4-2.25 10.62c-.17.75-.62.93-1.26.58l-3.48-2.57-1.68 1.62c-.19.18-.34.34-.7.34l.25-3.57 6.5-5.87c.28-.25-.06-.39-.44-.14L7 11.1l-3.46-1.08c-.75-.24-.77-.75.16-1.12L17.22 4.7c.63-.23 1.18.14.68 1.7Z"
+        />
+      </svg>
+    </a>
     <a
       href={href}
       target="_blank"
@@ -144,5 +163,6 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
         />
       </svg>
     </a>
+    </>
   );
 }
