@@ -13,7 +13,7 @@ export default async function BankPaperPage() {
     <div className="space-y-5">
       <div className="no-print">
         <PageHeader
-        icon={FileText}
+        icon="doc"
         tone="blue"
           title="اعمل ورقة أسئلة"
           subtitle="اختار من بنك الأسئلة واطبع ورقة جاهزة لمجموعتك."

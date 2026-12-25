@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowLeft, BarChart3, BellRing, CalendarCheck, ClipboardCheck, FileStack, FileText, Layers, PenLine, QrCode, Search, Upload, UserPlus, UserX, Users, Wallet } from "lucide-react";
+import { ArrowLeft, BellRing, ClipboardCheck, FileStack, UserPlus, UserX, Wallet } from "lucide-react";
 import { AvatarInitials, EmptyState, IconTile, ProgressBar, SectionCard, StatusPill, type TeacherTone } from "@/components/dashboard/TeacherUI";
 import CollectionRing from "@/components/dashboard/CollectionRing";
 import type { TrendPoint } from "@/components/dashboard/AttendanceTrend";
 import { DemoMetric, TeacherHomeQuick, TeacherWaStrip } from "@/components/dashboard/TeacherDemo";
-import { ExplorerMark } from "@/components/ExplorerPath";
+import DemoExplorer from "@/components/dashboard/DemoExplorer";
+import DemoIcon, { type DemoIconName } from "@/components/dashboard/DemoIcon";
 import { createAdminClient } from "@/lib/supabase/server";
 import { teacherQuota } from "@/lib/teacher-usage";
 import { hasPermission, requirePermission } from "@/lib/auth";
@@ -250,13 +251,13 @@ export default async function DashboardPage() {
   const growthPct = averageScore !== null && latestAssessment && latestAssessment.total_marks > 0
     ? Math.round((averageScore / latestAssessment.total_marks) * 100) : null;
   const tasksDone = [pendingJoinRequests === 0, pendingCount === 0, owingStudents === 0, absencesToday === 0, true].filter(Boolean).length;
-  const quick = [
-    { icon: Users, label: "إضافة طالب", bg: "var(--nz-blue-soft)", color: "var(--nz-blue)", href: "/dashboard/students" },
-    { icon: Layers, label: "إنشاء مجموعة", bg: "var(--nz-teal-soft)", color: "var(--nz-teal-d)", href: "/dashboard/groups" },
-    { icon: CalendarCheck, label: "تسجيل حضور", bg: "#e6f5ec", color: "#14663a", href: "/dashboard/attendance" },
-    { icon: PenLine, label: "إنشاء تقييم", bg: "var(--nz-violet-soft)", color: "var(--nz-violet-d)", href: "/dashboard/assessments" },
-    { icon: Upload, label: "رفع درجات", bg: "var(--nz-blue-soft)", color: "var(--nz-blue)", href: "/dashboard/grading" },
-    { icon: BarChart3, label: "إنشاء تقرير", bg: "#fdf3e0", color: "#92600d", href: "/dashboard/reports" },
+  const quick: { icon: DemoIconName; label: string; bg: string; color: string; href: string }[] = [
+    { icon: "users", label: "إضافة طالب", bg: "var(--nz-blue-soft)", color: "var(--nz-blue)", href: "/dashboard/students" },
+    { icon: "layers", label: "إنشاء مجموعة", bg: "var(--nz-teal-soft)", color: "var(--nz-teal-d)", href: "/dashboard/groups" },
+    { icon: "calendar", label: "تسجيل حضور", bg: "#e6f5ec", color: "#14663a", href: "/dashboard/attendance" },
+    { icon: "pen", label: "إنشاء تقييم", bg: "var(--nz-violet-soft)", color: "var(--nz-violet-d)", href: "/dashboard/assessments" },
+    { icon: "upload", label: "رفع درجات", bg: "var(--nz-blue-soft)", color: "var(--nz-blue)", href: "/dashboard/grading" },
+    { icon: "bars", label: "إنشاء تقرير", bg: "#fdf3e0", color: "#92600d", href: "/dashboard/reports" },
   ];
   const groupColors = ["#1457e6", "#0bb39a", "#7b5cff", "#f59e0b", "#ef5d7a"];
 
@@ -283,7 +284,7 @@ export default async function DashboardPage() {
           </div>
         </div>
         <div className="nz-explorer-box" aria-hidden="true">
-          <ExplorerMark className="anim-float h-auto w-[300px] max-w-full" />
+          <DemoExplorer width={300} className="anim-float" />
         </div>
       </section>
 
@@ -291,7 +292,7 @@ export default async function DashboardPage() {
         {quick.map((q) => (
           <Link key={q.label} href={q.href}>
             <span className="qic" style={{ background: q.bg, color: q.color }}>
-              <q.icon size={26} aria-hidden="true" />
+              <DemoIcon name={q.icon} size={26} />
             </span>
             {q.label}
           </Link>
@@ -299,24 +300,24 @@ export default async function DashboardPage() {
       </div>
 
       <div className="nz-metrics">
-        <DemoMetric icon={FileText} iconBg="#f59e0b" label="تقييمات قادمة" value={toArabicDigits((assessments ?? []).length)} spark="#f59e0b">
+        <DemoMetric icon="doc" iconBg="#f59e0b" label="تقييمات قادمة" value={toArabicDigits((assessments ?? []).length)} spark="#f59e0b">
           <span className="d">{latestAssessment ? `أحدثها «${latestAssessment.title}»` : "لسه مفيش تقييمات"}</span>
           <br />
           <Link href="/dashboard/assessments" style={{ color: "var(--nz-blue)", fontWeight: 700, fontSize: ".85rem" }}>
-            عرض الكل <ArrowLeft size={14} aria-hidden="true" className="inline" />
+            عرض الكل <DemoIcon name="arrow" size={14} className="inline" />
           </Link>
         </DemoMetric>
-        <DemoMetric icon={CalendarCheck} iconBg="var(--nz-teal)" label="نسبة الحضور — هذا الأسبوع" value={weekAttPct === null ? "—" : `٪${toArabicDigits(weekAttPct)}`} spark="#0bb39a">
+        <DemoMetric icon="calendar" iconBg="var(--nz-teal)" label="نسبة الحضور — هذا الأسبوع" value={weekAttPct === null ? "—" : `٪${toArabicDigits(weekAttPct)}`} spark="#0bb39a">
           <span className="d">
             {todayPoint && todayPoint.total > 0
               ? `اليوم: ${toArabicDigits(todayPoint.present)}/${toArabicDigits(todayPoint.total)} مسجّلين`
               : "لسه مفيش حضور مسجل الأسبوع ده"}
           </span>
         </DemoMetric>
-        <DemoMetric icon={Layers} iconBg="var(--nz-violet)" label="المجموعات" value={toArabicDigits(demoGroups.length)} spark="#7b5cff">
+        <DemoMetric icon="layers" iconBg="var(--nz-violet)" label="المجموعات" value={toArabicDigits(demoGroups.length)} spark="#7b5cff">
           <span className="d">كلها نشطة هذا الفصل</span>
         </DemoMetric>
-        <DemoMetric icon={Users} iconBg="var(--nz-blue)" label="إجمالي الطلاب" value={toArabicDigits(studentsCount)} spark="#1457e6">
+        <DemoMetric icon="users" iconBg="var(--nz-blue)" label="إجمالي الطلاب" value={toArabicDigits(studentsCount)} spark="#1457e6">
           <span className="d">طالب نشط هذا الفصل</span>
           <br />
           <span className="nz-delta">▲ هذا الشهر</span>
@@ -403,7 +404,7 @@ export default async function DashboardPage() {
               <p className="nz-card-sub">متابعة سريعة</p>
             </div>
             <Link href="/dashboard/groups" className="link">
-              عرض الكل <ArrowLeft size={14} aria-hidden="true" className="inline" />
+              عرض الكل <DemoIcon name="arrow" size={14} className="inline" />
             </Link>
           </div>
           {demoGroups.length ? (
@@ -413,7 +414,7 @@ export default async function DashboardPage() {
               return (
                 <div key={g.id as string} className="nz-group-row">
                   <span className="gav" style={{ background: groupColors[i % groupColors.length] }}>
-                    <Users size={18} aria-hidden="true" />
+                    <DemoIcon name="users" size={18} />
                   </span>
                   <div>
                     <b>{g.name as string}</b>
@@ -430,7 +431,7 @@ export default async function DashboardPage() {
             <p className="nz-card-sub">لسه مفيش مجموعات — اعمل أول مجموعة من قسم المجموعات.</p>
           )}
           <Link href="/dashboard/attendance" className="nz-btn nz-violet nz-sm nz-block" style={{ marginTop: ".8rem" }}>
-            <QrCode size={16} aria-hidden="true" /> تسجيل حضور بـ QR
+            <DemoIcon name="qr" size={16} /> تسجيل حضور بـ QR
           </Link>
         </section>
       </div>
@@ -443,7 +444,7 @@ export default async function DashboardPage() {
               <p className="nz-card-sub">آخر الطلاب المضافين أو المحدّثين</p>
             </div>
             <Link href="/dashboard/students" className="nz-mini-btn" style={{ marginInlineStart: "auto" }}>
-              عرض كل الطلاب <ArrowLeft size={14} aria-hidden="true" />
+              عرض كل الطلاب <DemoIcon name="arrow" size={14} />
             </Link>
           </div>
           <div style={{ overflowX: "auto" }}>
@@ -512,7 +513,7 @@ export default async function DashboardPage() {
           })}
           {(assessments ?? []).length === 0 ? <p className="nz-card-sub">لسه مفيش تقييمات — اعمل أول تقييم لمجموعتك.</p> : null}
           <Link href="/dashboard/assessments" className="nz-ghost-btn" style={{ border: 0, color: "var(--nz-blue)", marginTop: ".5rem" }}>
-            عرض جدول التقييمات <ArrowLeft size={14} aria-hidden="true" />
+            عرض جدول التقييمات <DemoIcon name="arrow" size={14} />
           </Link>
         </section>
 
@@ -520,7 +521,7 @@ export default async function DashboardPage() {
           <section className="nz-tcard">
             <div className="nz-card-head">
               <span className="h-ic" style={{ background: "var(--nz-amber-soft)", color: "#92600d" }}>
-                <PenLine size={22} aria-hidden="true" />
+                <DemoIcon name="pen" size={22} />
               </span>
               <div>
                 <h3>التصحيح اليدوي</h3>
@@ -530,17 +531,17 @@ export default async function DashboardPage() {
               </div>
             </div>
             <Link href="/dashboard/grading" className="nz-btn nz-sm nz-block" style={{ background: "#f59e0b", boxShadow: "0 8px 18px -8px rgba(242,169,59,.65)" }}>
-              ابدأ التصحيح <ArrowLeft size={14} aria-hidden="true" />
+              ابدأ التصحيح <DemoIcon name="arrow" size={14} />
             </Link>
             <div style={{ display: "flex", gap: ".45rem", marginTop: ".65rem" }}>
-              <span className="nz-pill2 grey"><FileText size={13} aria-hidden="true" /> صور أو PDF</span>
+              <span className="nz-pill2 grey"><DemoIcon name="doc" size={13} /> صور أو PDF</span>
               <span className="nz-pill2 grey">ملاحظات سريعة</span>
             </div>
           </section>
           <section className="nz-tcard">
             <div className="nz-card-head">
               <span className="h-ic" style={{ background: "var(--nz-blue-soft)", color: "var(--nz-blue)" }}>
-                <Search size={22} aria-hidden="true" />
+                <DemoIcon name="search" size={22} />
               </span>
               <div>
                 <h3>لا توجد تقارير مجدولة بعد</h3>
@@ -655,7 +656,7 @@ export default async function DashboardPage() {
               </div>
             ) : (
               <EmptyState
-                icon={ClipboardCheck}
+                icon="clipboard"
                 tone="teal"
                 title="مفيش أوراق بانتظار المراجعة دلوقتي"
                 body="أول ما طالب يسلّم ورقة وتتصحح، هتظهر هنا لاعتمادك قبل ما توصل لولي الأمر."

@@ -42,7 +42,7 @@ export default async function TeacherSummariesPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={Sparkles}
+        icon="spark"
         tone="violet"
         title="مولد الملخصات"
         subtitle="اعمل ملخص درس جاهز تبعته لطلابك."
@@ -53,9 +53,9 @@ export default async function TeacherSummariesPage() {
         teacherSubject={String(teacherResult.data?.subject ?? "")}
       />
 
-      <SectionCard title="ملخصاتك" subtitle="كل ملخص اتولّد من مادتك واتحفظ على حسابك" icon={Sparkles} tone="violet">
+      <SectionCard title="ملخصاتك" subtitle="كل ملخص اتولّد من مادتك واتحفظ على حسابك" icon="spark" tone="violet">
         {rows.length === 0 ? (
-          <EmptyState icon={Sparkles} tone="violet" title="لسه مفيش ملخصات" body="ابدأ بواحد من المولّد فوق، وهيتحفظ هنا." />
+          <EmptyState icon="spark" tone="violet" title="لسه مفيش ملخصات" body="ابدأ بواحد من المولّد فوق، وهيتحفظ هنا." />
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((row) => {

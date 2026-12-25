@@ -1,4 +1,4 @@
-import { BarChart3, Download, Mail } from "lucide-react";
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import { currentMonthKey, formatMonthLabel } from "@/lib/utils";
@@ -212,13 +212,13 @@ export default async function StudentReportsPage({
     <div className="space-y-5">
       <TeacherWaStrip number={waResult.data?.whatsapp_number ?? null} />
       <PageHeader
-        icon={BarChart3}
+        icon="bars"
         tone="teal"
         title="التقارير"
         subtitle="أداء الطلاب والمجموعات — حضور كل طالب الشهر ده ونسبة حضوره وآخر ورقة سلّمها."
         actions={
           <a href="#reports-table" className="nz-btn nz-violet nz-sm">
-            <Download size={15} aria-hidden="true" /> تصدير CSV
+            <DemoIcon name="download" size={15} /> تصدير CSV
           </a>
         }
       />
@@ -260,7 +260,7 @@ export default async function StudentReportsPage({
             )}
           </div>
           <a href="#parent-reports" className="nz-btn nz-teal nz-sm nz-block" style={{ marginTop: ".8rem" }}>
-            <Mail size={15} aria-hidden="true" /> ابعت تقارير أولياء الأمور
+            <DemoIcon name="mail" size={15} /> ابعت تقارير أولياء الأمور
           </a>
         </section>
       </div>
@@ -289,7 +289,7 @@ export default async function StudentReportsPage({
 
       <section className="nz-tcard" id="parent-reports">
         <h3 style={{ display: "flex", alignItems: "center", gap: ".45rem" }}>
-          <Mail size={19} aria-hidden="true" /> تقارير واتساب لأولياء الأمور
+          <DemoIcon name="mail" size={19} /> تقارير واتساب لأولياء الأمور
         </h3>
         <p className="nz-card-sub">
           معاينة الرسالة قبل الإرسال، والإرسال من واتسابك انت واحدًا تلو الآخر — مفيش إرسال تلقائي.

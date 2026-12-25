@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, Link2, UserPlus, Users, UsersRound } from "lucide-react";
+import { UserPlus } from "lucide-react";
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hasPermission, requirePermission } from "@/lib/auth";
 import { currentMonthKey, toArabicDigits } from "@/lib/utils";
@@ -94,11 +95,30 @@ export default async function GroupsPage() {
   });
 
   const activeStudents = students.filter((student) => student.is_active).length;
+  const groupPalette = [
+    { color: "#2563eb", soft: "#eaf1fe" },
+    { color: "#0aa88f", soft: "#e3f6f1" },
+    { color: "#22a35c", soft: "#e6f5ec" },
+    { color: "#7c6ce8", soft: "#efedfd" },
+  ];
+  const groupCards = groups.map((group, index) => {
+    const members = students.filter((student) => student.group_id === group.id && student.is_active);
+    const marked = members.filter((student) => student.attendance_today);
+    const present = marked.filter((student) => student.attendance_today === "present").length;
+    return {
+      id: group.id,
+      name: group.name,
+      count: members.length,
+      time: group.schedule_info ?? "",
+      attPct: marked.length ? Math.round((present / marked.length) * 100) : null,
+      ...groupPalette[index % groupPalette.length],
+    };
+  });
   const pendingJoin = joinResult.count ?? 0;
 
   return (
     <div className="space-y-5">
-      <XPanel title={<><Link2 size={19} aria-hidden="true" /> ابعت مجموعتك للطلاب ينضموا ليها</>}>
+      <XPanel title={<><DemoIcon name="link" size={19} /> ابعت مجموعتك للطلاب ينضموا ليها</>}>
         <p className="nz-card-sub" style={{ marginTop: ".4rem" }}>
           كل مجموعة تحت ليها زر نسخ رابط وQR وإرسال واتساب. الطالب يطلب الانضمام وانت توافق.
           رابط المجموعة غير كود البرومو (خصم 20٪ وعمولة 25٪).
@@ -106,7 +126,7 @@ export default async function GroupsPage() {
       </XPanel>
 
       <PageHeader
-        icon={Users}
+        icon="users"
         tone="blue"
         title="المجموعات"
         subtitle="نظّم طلابك في مجموعات حسب الصف والمادة."
@@ -128,10 +148,10 @@ export default async function GroupsPage() {
 
 
       <section aria-label="مؤشرات المجموعات" className="grid gap-3 sm:grid-cols-3">
-        <KpiCard icon={UsersRound} tone="blue" label="المجموعات" value={toArabicDigits(groups.length)} caption="مجموعات شغالة على حسابك" />
-        <KpiCard icon={Users} tone="teal" label="الطلاب النشطون" value={toArabicDigits(activeStudents)} caption="موزعين على مجموعاتك" />
+        <KpiCard icon="layers" tone="blue" label="المجموعات" value={toArabicDigits(groups.length)} caption="مجموعات شغالة على حسابك" />
+        <KpiCard icon="users" tone="teal" label="الطلاب النشطون" value={toArabicDigits(activeStudents)} caption="موزعين على مجموعاتك" />
         <KpiCard
-          icon={UserPlus}
+          icon="mail"
           tone="amber"
           label="طلبات انضمام مستنية"
           value={toArabicDigits(pendingJoin)}
@@ -141,6 +161,8 @@ export default async function GroupsPage() {
         />
       </section>
 
+      <GroupInviteLinks cards={groupCards} />
+
       <StudentsManager
         groups={groups}
         students={students}
@@ -149,13 +171,11 @@ export default async function GroupsPage() {
         focus="groups"
       />
 
-      <GroupInviteLinks />
-
       <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
         الطالب اللي يبعت من رابط مجموعة بيظهر في طلبات الانضمام، وموافقتك بتعمله صف طالب بكود.
         <Link href="/dashboard/join-requests" className="link-quiet min-h-11">
           راجع الطلبات
-          <ArrowLeft size={15} aria-hidden="true" />
+          <DemoIcon name="arrow" size={15} />
         </Link>
       </p>
     </div>

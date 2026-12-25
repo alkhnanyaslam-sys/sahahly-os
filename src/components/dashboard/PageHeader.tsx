@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, type LucideIcon } from "lucide-react";
+import DemoIcon, { type DemoIconName } from "@/components/dashboard/DemoIcon";
 import type { TeacherTone } from "@/components/dashboard/TeacherUI";
 
 /**
@@ -18,14 +18,14 @@ export default function PageHeader({
   title,
   subtitle,
   actions,
-  icon: Icon,
+  icon,
   showBack = true,
 }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
   eyebrow?: string;
-  icon?: LucideIcon;
+  icon?: DemoIconName;
   tone?: TeacherTone;
   showBack?: boolean;
 }) {
@@ -33,7 +33,7 @@ export default function PageHeader({
     <>
       {showBack ? (
         <Link href="/dashboard" className="nz-back-bar">
-          <ArrowRight size={16} aria-hidden="true" />
+          <DemoIcon name="arrow" size={16} className="-scale-x-100" />
           رجوع للرئيسية
         </Link>
       ) : null}
@@ -41,7 +41,7 @@ export default function PageHeader({
         <div className="min-w-0">
           <h1>
             {title}
-            {Icon ? <Icon size={26} strokeWidth={2} aria-hidden="true" /> : null}
+            {icon ? <DemoIcon name={icon} size={26} /> : null}
           </h1>
           {subtitle ? <p>{subtitle}</p> : null}
         </div>

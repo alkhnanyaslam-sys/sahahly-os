@@ -1,5 +1,4 @@
-import type { LucideIcon } from "lucide-react";
-import { IconTile, StatusPill, type TeacherTone } from "@/components/dashboard/TeacherUI";
+import { IconTile, StatusPill, type TeacherIcon, type TeacherTone } from "@/components/dashboard/TeacherUI";
 
 export type KpiState = "ok" | "wait" | "quiet";
 
@@ -16,7 +15,7 @@ export default function KpiCard({
   stateLabel,
   tone = "blue",
 }: {
-  icon: LucideIcon;
+  icon: TeacherIcon;
   label: string;
   value: string;
   caption?: string;

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Bell, Check, Crown, Map as MapIcon, type LucideIcon } from "lucide-react";
+import DemoIcon, { type DemoIconName } from "@/components/dashboard/DemoIcon";
 import ThemeToggle from "@/components/ThemeToggle";
 import { toArabicDigits } from "@/lib/utils";
 
@@ -28,14 +28,14 @@ export function Spark({ color }: { color: string }) {
 }
 
 export function DemoMetric({
-  icon: Icon,
+  icon,
   iconBg,
   label,
   value,
   children,
   spark,
 }: {
-  icon?: LucideIcon;
+  icon?: DemoIconName;
   iconBg?: string;
   label: ReactNode;
   value: ReactNode;
@@ -44,9 +44,9 @@ export function DemoMetric({
 }) {
   return (
     <div className="nz-metric">
-      {Icon ? (
+      {icon ? (
         <span className="m-ic" style={{ background: iconBg }}>
-          <Icon size={24} aria-hidden="true" />
+          <DemoIcon name={icon} size={24} />
         </span>
       ) : null}
       <span className="k">{label}</span>
@@ -84,7 +84,7 @@ export function TeacherWaStrip({ number }: { number: string | null }) {
       </span>
       <span className="sp">
         <Link href="/dashboard/settings#whatsapp" className="btn-teal px-4 py-2 text-sm">
-          <Check size={16} aria-hidden="true" /> اربط رقمي
+          <DemoIcon name="check" size={16} /> اربط رقمي
         </Link>
       </span>
     </div>
@@ -96,13 +96,13 @@ export function TeacherHomeQuick({ pendingJoin }: { pendingJoin: number }) {
   return (
     <div className="nz-x-quick">
       <Link href="/dashboard/groups" className="nz-btn nz-violet nz-sm">
-        <MapIcon size={16} aria-hidden="true" /> جولة تعريفية — ابدأ من هنا
+        <DemoIcon name="map" size={16} /> جولة تعريفية — ابدأ من هنا
       </Link>
       <Link href="/dashboard/join-requests" className="nz-ghost-btn">
-        <Bell size={16} aria-hidden="true" /> إشعاراتي ({toArabicDigits(pendingJoin)})
+        <DemoIcon name="bell" size={16} /> إشعاراتي ({toArabicDigits(pendingJoin)})
       </Link>
       <Link href="/pricing" className="nz-ghost-btn">
-        <Crown size={16} aria-hidden="true" /> الأسعار
+        <DemoIcon name="crown" size={16} /> الأسعار
       </Link>
       <ThemeToggle variant="demo" />
     </div>

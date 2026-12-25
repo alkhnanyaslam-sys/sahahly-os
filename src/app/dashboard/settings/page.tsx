@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, BadgePercent, Banknote, Bell, CircleDollarSign, Clock3, Globe, HandCoins, MessageCircle, Moon, Percent, ReceiptText, Settings, ShieldCheck, TrendingUp, UserPlus, UserRound, Users } from "lucide-react";
+import { BadgePercent, Banknote, CircleDollarSign, Clock3, HandCoins, MessageCircle, Moon, Percent, ReceiptText, TrendingUp, UserPlus, UserRound, Users } from "lucide-react";
 import { AvatarInitials, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
@@ -17,6 +17,8 @@ import { conversionPercent } from "@/lib/growth";
 import { formatEGP } from "@/lib/utils";
 import TeacherGrowthClient from "@/components/growth/TeacherGrowthClient";
 import InstallApp from "@/components/InstallApp";
+import TeacherSettingsSwitches from "@/components/dashboard/TeacherSettingsSwitches";
+import DemoIcon from "@/components/dashboard/DemoIcon";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "الإعدادات" };
@@ -77,7 +79,7 @@ export default async function SettingsPage() {
           مفاتيح الإعدادات، بيانات الحساب، ثم البرومو وبقية الأقسام الحقيقية. */}
       <section className="nz-tcard" style={{ marginBottom: "1rem" }}>
         <h3 style={{ display: "flex", alignItems: "center", gap: ".45rem" }}>
-          <ShieldCheck size={20} aria-hidden="true" /> حسابي والأمان
+          <DemoIcon name="shield" size={20} /> حسابي والأمان
         </h3>
         <div className="nz-x-acct" style={{ marginTop: ".7rem" }}>
           <span className="nz-pill2 green">✓ بريد موثق</span>
@@ -95,7 +97,7 @@ export default async function SettingsPage() {
 
       <section className="nz-y-session">
         <h3>
-          <ShieldCheck size={20} aria-hidden="true" /> جلسة محفوظة على الجهاز ده
+          <DemoIcon name="shield" size={20} /> جلسة محفوظة على الجهاز ده
         </h3>
         <p className="nz-card-sub" style={{ marginTop: ".4rem" }}>
           مسجل كـ<b>مدرس</b> — {displayName}
@@ -126,7 +128,7 @@ export default async function SettingsPage() {
       )}
 
       <PageHeader
-        icon={Settings}
+        icon="gear"
         tone="navy"
         title="الإعدادات"
         subtitle="تحكم في حسابك وتنبيهاتك."
@@ -152,55 +154,12 @@ export default async function SettingsPage() {
           rel="noopener noreferrer"
           className="btn-teal px-4"
         >
-          <MessageCircle size={16} aria-hidden="true" />
+          <DemoIcon name="send" size={16} />
           كلّم دعم المنصة على واتساب
         </a>
       </SectionCard>
 
-      <section className="nz-tcard">
-        <div className="nz-rows">
-          <div className="nz-row-item">
-            <div>
-              <b><Bell size={16} aria-hidden="true" className="inline" /> إشعارات المنصة</b>
-              <span className="sub">تنبيه عند تسليم واجب أو اكتمال تصحيح</span>
-            </div>
-            <span className="end">
-              <Link href="/dashboard/notifications" className="nz-mini-btn">إشعاراتي</Link>
-            </span>
-          </div>
-          <div className="nz-row-item">
-            <div>
-              <b><MessageCircle size={16} aria-hidden="true" className="inline" /> تقارير واتساب لولي الأمر</b>
-              <span className="sub">تقرير أسبوعي لكل طالب — بيتبعت من واتسابك انت بإيدك</span>
-            </div>
-            <span className="end">
-              <Link href="/dashboard/reports" className="nz-mini-btn">التقارير</Link>
-            </span>
-          </div>
-          <div className="nz-row-item">
-            <div>
-              <b><Globe size={16} aria-hidden="true" className="inline" /> صفحة مدرس عامة</b>
-              <span className="sub">طلاب جداد يقدروا يلاقوك ويسجلوا — روابط مجموعاتك هي بوابتك</span>
-            </div>
-            <span className="end">
-              <Link href="/dashboard/groups" className="nz-mini-btn">روابط المجموعات</Link>
-            </span>
-          </div>
-          <div className="nz-row-item">
-            <div>
-              <b><Moon size={16} aria-hidden="true" className="inline" /> الوضع الليلي</b>
-              <span className="sub">ليلي حقيقي بيقلب اللوحة كلها</span>
-            </div>
-            <span className="end">
-              <ThemeToggle variant="demo" />
-            </span>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap", marginTop: "1.1rem" }}>
-          <a href="#promo" className="nz-btn nz-violet nz-sm">حفظ الإعدادات</a>
-          <a href="#sign-out" className="nz-ghost-btn">تسجيل الخروج</a>
-        </div>
-      </section>
+      <TeacherSettingsSwitches />
 
       <SectionCard title="بيانات الحساب" subtitle="البيانات اللي طلابك بيشوفوها عنك" icon={UserRound} tone="blue" bodyClassName="p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -279,7 +238,7 @@ export default async function SettingsPage() {
         </p>
         <Link href="/dashboard/payments" className="link-quiet min-h-11">
           افتح المدفوعات والإيصالات
-          <ArrowLeft size={15} aria-hidden="true" />
+          <DemoIcon name="arrow" size={15} />
         </Link>
       </SectionCard>
 

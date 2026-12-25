@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import DemoIcon, { type DemoIconName } from "@/components/dashboard/DemoIcon";
+
+/** أيقونة قسم المدرس: اسم أيقونة الديمو أو مكوّن Lucide قديم. */
+export type TeacherIcon = DemoIconName | LucideIcon;
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,12 +25,12 @@ const TILE: Record<TeacherTone, string> = {
 };
 
 export function IconTile({
-  icon: Icon,
+  icon,
   tone = "blue",
   size = "md",
   className,
 }: {
-  icon: LucideIcon;
+  icon: TeacherIcon;
   tone?: TeacherTone;
   size?: "sm" | "md" | "lg";
   className?: string;
@@ -35,7 +39,7 @@ export function IconTile({
   const glyph = size === "sm" ? 15 : size === "lg" ? 22 : 18;
   return (
     <span className={cn("flex shrink-0 items-center justify-center", box, TILE[tone], className)} aria-hidden="true">
-      <Icon size={glyph} strokeWidth={2.2} />
+      {typeof icon === "string" ? <DemoIcon name={icon} size={glyph} /> : (() => { const Icon = icon; return <Icon size={glyph} strokeWidth={2.2} />; })()}
     </span>
   );
 }
@@ -84,7 +88,7 @@ export function SectionCard({
 }: {
   title: string;
   subtitle?: string;
-  icon?: LucideIcon;
+  icon?: TeacherIcon;
   tone?: TeacherTone;
   action?: ReactNode;
   children: ReactNode;
@@ -118,7 +122,7 @@ export function EmptyState({
   action,
   className,
 }: {
-  icon: LucideIcon;
+  icon: TeacherIcon;
   tone?: TeacherTone;
   title: string;
   body?: string;

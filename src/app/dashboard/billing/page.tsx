@@ -46,7 +46,7 @@ export default async function TeacherBillingPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={FileText}
+        icon="doc"
         tone="violet"
         title="فواتير الاشتراك"
         subtitle="فواتير خطتك على نظملي."

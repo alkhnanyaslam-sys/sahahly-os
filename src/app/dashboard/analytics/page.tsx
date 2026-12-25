@@ -51,13 +51,13 @@ export default async function AnalyticsPage({
     return (
       <div className="space-y-5">
         <PageHeader
-        icon={Target}
+        icon="target"
         tone="violet"
           title="تحليل نقاط الضعف"
           subtitle="لسه مفيش واجبات أو امتحانات، فأول ما تصحح أول دفعة تظهر هنا."
         />
         <section className="card">
-          <EmptyState icon={Target} tone="violet" title="لسه مفيش واجبات ولا امتحانات" body="أول ما تصحح أول دفعة وتعتمدها، تحليل نقاط الضعف ومقارنة المجموعات يظهروا هنا." />
+          <EmptyState icon="target" tone="violet" title="لسه مفيش واجبات ولا امتحانات" body="أول ما تصحح أول دفعة وتعتمدها، تحليل نقاط الضعف ومقارنة المجموعات يظهروا هنا." />
         </section>
       </div>
     );
@@ -233,7 +233,7 @@ export default async function AnalyticsPage({
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={Target}
+        icon="target"
         tone="violet"
         title="تحليل نقاط الضعف"
         subtitle={`أضعف الفصول عند طلابك بناءً على نتائج التقييمات — التحليل بيحسب الأوراق المعتمدة بس، والسؤال ضعيف لو أكتر من ${formatPercentValue(WEAKNESS_THRESHOLD_PERCENT)} غلطوا فيه.`}
@@ -270,12 +270,12 @@ export default async function AnalyticsPage({
       <SectionCard
         title="مقارنة المجموعات"
         subtitle={`متوسط الدرجات من الأوراق المعتمدة في آخر ${toArabicDigits(ASSESSMENTS_LIMIT)} واجب/امتحان، والحضور لشهر ${formatMonthLabel(month)}.`}
-        icon={Users}
+        icon="users"
         tone="blue"
         ariaLabel="مقارنة المجموعات"
       >
         {groupComparison.length === 0 ? (
-          <EmptyState icon={Users} tone="blue" title="لسه مفيش مجموعات" body="اعمل مجموعة من قسم المجموعات والمقارنة تظهر هنا." />
+          <EmptyState icon="users" tone="blue" title="لسه مفيش مجموعات" body="اعمل مجموعة من قسم المجموعات والمقارنة تظهر هنا." />
         ) : (
           <div className="table-wrap rounded-none border-0">
             <table className="table-clean tabular-nums">

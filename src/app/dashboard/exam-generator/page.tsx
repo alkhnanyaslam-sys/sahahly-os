@@ -21,7 +21,7 @@ export default async function ExamGeneratorPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={BookOpen}
+        icon="book"
         tone="amber"
         title="مولّد الامتحانات الموازية"
         subtitle="المولّد ده متوقف حاليًا. البديل الشغال هو «اعمل ورقة أسئلة»."

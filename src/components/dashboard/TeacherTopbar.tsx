@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, CalendarDays, CircleHelp, Plus } from "lucide-react";
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import TeacherSearch from "@/components/dashboard/TeacherSearch";
 import ThemeToggle from "@/components/ThemeToggle";
 import { toArabicDigits } from "@/lib/utils";
@@ -31,7 +31,7 @@ export default function TeacherTopbar({
   return (
     <div className="nz-app-top no-print">
       <span className="nz-top-chip">
-        <CalendarDays size={22} aria-hidden="true" />
+        <DemoIcon name="calendar" size={22} />
         <span>
           <b>{weekday}</b>
           <span>حصة اليوم — {roleLabel}</span>
@@ -40,7 +40,7 @@ export default function TeacherTopbar({
       <TeacherSearch permissions={permissions} />
       {canAssessments ? (
         <Link href="/dashboard/assessments" className="btn btn-primary min-h-0 px-5 py-2 text-[0.9rem]">
-          <Plus size={17} aria-hidden="true" />
+          <DemoIcon name="plus" size={17} />
           إجراء سريع
         </Link>
       ) : null}
@@ -49,12 +49,12 @@ export default function TeacherTopbar({
         aria-label={notificationsBadge > 0 ? `الإشعارات — ${toArabicDigits(notificationsBadge)} بانتظارك` : "الإشعارات"}
         className="nz-icon-btn"
       >
-        <Bell size={20} aria-hidden="true" />
+        <DemoIcon name="bell" size={20} />
         {notificationsBadge > 0 ? <span className="dot" aria-hidden="true" /> : null}
       </Link>
       <ThemeToggle hideLabel className="nz-icon-btn border-transparent bg-transparent px-0" />
       <Link href="/dashboard/settings" aria-label={`المساعدة وإعدادات ${userName}`} className="nz-icon-btn">
-        <CircleHelp size={20} aria-hidden="true" />
+        <DemoIcon name="help" size={20} />
       </Link>
     </div>
   );

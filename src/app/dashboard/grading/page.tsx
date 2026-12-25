@@ -1,4 +1,4 @@
-import { ClipboardCheck, PenLine } from "lucide-react";
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
@@ -60,12 +60,13 @@ export default async function GradingQueuePage({
     ai_score: number | null;
     final_score: number | null;
     submitted_at: string;
+    essay_answer: string | null;
   }> = [];
 
   if (assessmentIds.length > 0) {
     let query = admin
       .from("submissions")
-      .select("id, assessment_id, student_id, status, ai_score, final_score, submitted_at")
+      .select("id, assessment_id, student_id, status, ai_score, final_score, submitted_at, essay_answer")
       .in("assessment_id", assessmentIds)
       .order("submitted_at", { ascending: filter === "needs_review" || filter === "pending_ai" })
       .limit(100);
@@ -77,7 +78,10 @@ export default async function GradingQueuePage({
     }
 
     const { data } = await query;
-    submissions = data ?? [];
+    submissions = (data ?? []).map((row) => ({
+      ...row,
+      essay_answer: typeof row.essay_answer === "string" ? row.essay_answer : null,
+    }));
   }
 
   // القائمة فاضية؟ نعدّ اللي في التابات التانية، عشان الشاشة ما تبقاش فاضية
@@ -108,7 +112,7 @@ export default async function GradingQueuePage({
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={PenLine}
+        icon="pen"
         tone="amber"
         title="تصحيح كتابة اليد"
         subtitle="الذكاء الاصطناعي بيقرأ خط الطالب ويقترح درجة — وانت تعتمد أو تعدّل."
@@ -154,13 +158,12 @@ export default async function GradingQueuePage({
                   )}
                 </div>
                 <div className="nz-paper">
-                  <PenLine size={17} aria-hidden="true" className="inline" /> ورقة إجابة بخط الطالب —
-                  سلّمها {formatDateTimeAr(item.submitted_at)}
-                  {student ? (
-                    <>
-                      {" "}• كود الطالب <span dir="ltr">{student.student_code}</span>
-                    </>
-                  ) : null}
+                  <DemoIcon name="pen" size={17} className="inline" />{" "}
+                  {item.essay_answer?.trim()
+                    ? item.essay_answer.trim().length > 220
+                      ? `${item.essay_answer.trim().slice(0, 220)}…`
+                      : item.essay_answer.trim()
+                    : `ورقة إجابة بخط الطالب — سلّمها ${formatDateTimeAr(item.submitted_at)}${student ? ` • كود الطالب ${student.student_code}` : ""}`}
                 </div>
                 <p className="text-sm" style={{ color: "var(--nz-muted)" }}>
                   درجة مقترحة من الذكاء الاصطناعي:{" "}
@@ -185,7 +188,7 @@ export default async function GradingQueuePage({
         </div>
       ) : otherCounts && otherCounts.all > 0 ? (
         <EmptyState
-          icon={ClipboardCheck}
+          icon="clipboard"
           tone="amber"
           title={`مفيش أوراق في «${FILTERS.find((item) => item.key === filter)?.label}» دلوقتي`}
           body={`عندك ${formatNumber(otherCounts.all)} ورقة في «الكل»: ${formatNumber(otherCounts.needs_review)} بانتظار المراجعة، و${formatNumber(otherCounts.pending_ai)} بيتصححوا آليًا، و${formatNumber(otherCounts.approved)} معتمدة.`}
@@ -196,7 +199,7 @@ export default async function GradingQueuePage({
           }
         />
       ) : (
-        <EmptyState icon={ClipboardCheck} tone="teal" title="مفيش أوراق مصحّحة لسه" body="أول ورقة الطالب يسلّمها وتتصحح هتظهر هنا لاعتمادك." />
+        <EmptyState icon="clipboard" tone="teal" title="مفيش أوراق مصحّحة لسه" body="أول ورقة الطالب يسلّمها وتتصحح هتظهر هنا لاعتمادك." />
       )}
     </div>
   );
