@@ -75,17 +75,14 @@ export async function POST(request: Request) {
     typeof user.user_metadata?.name === "string" ? user.user_metadata.name : "";
   const name = (parsed.data.name ?? metaName).trim();
   if (name.length < 2) return fail("اكتب اسمك.", 400);
-
-  const trialEndsAt = new Date(
-    Date.now() + settings.trialDays * 24 * 60 * 60 * 1000
-  ).toISOString();
+  // المجانية دائمة بحدودها وتتفعّل مرة واحدة عند إنشاء الحساب: لا تاريخ انتهاء.
   const { error: insertError } = await admin.from("teachers").insert({
     id: user.id,
     name,
     subject: subjectLabel(parsed.data.subject),
     phone,
     subscription_status: "trial",
-    trial_ends_at: trialEndsAt,
+    trial_ends_at: null,
   });
   if (insertError) return fail("مقدرناش نعمل سجل المدرس. جرّب تاني.", 500);
 

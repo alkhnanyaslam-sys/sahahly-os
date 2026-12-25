@@ -55,17 +55,8 @@ async function teacherLockState(userId: string): Promise<"open" | "locked" | "su
     if (teacher.is_suspended) return "suspended";
 
     const entitlement = ((await entitlementRes.json()) as Array<{ status: string; ends_at: string | null }>)[0];
-    if (entitlement) {
-      if (entitlement.status === "stopped") return "suspended";
-      if (entitlement.ends_at && Date.parse(entitlement.ends_at) <= Date.now()) return "locked";
-      return "open";
-    }
-
-    if (teacher.subscription_status === "expired") return "locked";
-    if (teacher.subscription_status === "trial" && teacher.trial_ends_at) {
-      const ends = Date.parse(teacher.trial_ends_at);
-      if (Number.isFinite(ends) && ends <= Date.now()) return "locked";
-    }
+    if (entitlement?.status === "stopped") return "suspended";
+    // المجانية دائمة بحدودها: لا قفل بعد تجربة ولا بعد انتهاء مدفوع.
     return "open";
   } catch {
     // فشل مفتوح: القفل الخاطئ يمنع مدرسًا مدفوعًا من الشغل.

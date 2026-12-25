@@ -106,16 +106,14 @@ export async function POST(request: Request) {
       .eq("phone", phone)
       .maybeSingle();
     if (existingPhone) return fail("رقم الهاتف مسجّل بحساب آخر.", 409);
-    const trialEndsAt = new Date(
-      Date.now() + settings.trialDays * 24 * 60 * 60 * 1000
-    ).toISOString();
+  // المجانية دائمة بحدودها وتتفعّل مرة واحدة عند إنشاء الحساب: لا تاريخ انتهاء.
     const { error: insertError } = await admin.from("teachers").insert({
       id: user.id,
       name: parsed.data.name,
       subject: subjectLabel(parsed.data.subject),
       phone,
       subscription_status: "trial",
-      trial_ends_at: trialEndsAt,
+      trial_ends_at: null,
     });
     if (insertError) return fail("مقدرناش نعمل سجل المدرس. جرّب تاني.", 500);
     return clearPending();
