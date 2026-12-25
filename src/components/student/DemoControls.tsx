@@ -77,7 +77,17 @@ export function SettingsSwitches() {
       toggle();
       return;
     }
-    setPrefs((p) => ({ ...p, [row.key]: !p[row.key] }));
+    // مفاتيح الديمو بتتطبق فورًا (data-action=setting) — بنحفظ على الجهاز
+    // في نفس اللحظة، وزر «حفظ الإعدادات» بيأكد الحفظ زي توست الديمو.
+    setPrefs((p) => {
+      const next = { ...p, [row.key]: !p[row.key] };
+      try {
+        window.localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
   }
 
   function save() {
@@ -127,5 +137,70 @@ export function SettingsSwitches() {
         {saved ? <span className="pill green">اتحفظت إعداداتك ✓</span> : null}
       </div>
     </section>
+  );
+}
+
+/** خطوات جولة الطالب التعريفية حرفيًا من xTourSteps في الديمو. */
+const TOUR_STEPS: [string, string, string][] = [
+  [".side", "ابدأ من هنا", "كل أقسامك في القائمة: دروسك وموادك وبنك الأسئلة وأخطاؤك."],
+  [".top-search", "بحث سريع", "دور على درس أو قسم من هنا أو بـ Ctrl K."],
+  [".main .card", "رحلة النهاردة", "هدف اليوم والمسار المتعرج بيقولولك الخطوة الجاية إيه."],
+];
+
+/**
+ * زر «جولة تعريفية — ابدأ من هنا» (x-tour) بنفس تفاعل الديمو:
+ * تمييز العنصر بـ x-hl، وبطاقة x-tour فيها رجوع/التالي/تخطي/إعادة.
+ */
+export function StudentTourButton() {
+  const [step, setStep] = useState<number | null>(null);
+
+  useEffect(() => {
+    document.querySelectorAll(".x-hl").forEach((e) => e.classList.remove("x-hl"));
+    if (step === null) return;
+    const target = document.querySelector(TOUR_STEPS[step]![0]);
+    if (target) {
+      target.classList.add("x-hl");
+      target.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    return () => {
+      document.querySelectorAll(".x-hl").forEach((e) => e.classList.remove("x-hl"));
+    };
+  }, [step]);
+
+  return (
+    <>
+      <button type="button" className="btn sm" onClick={() => setStep(0)}>
+        <DemoIcon name="map" /> جولة تعريفية — ابدأ من هنا
+      </button>
+      {step !== null ? (
+        <div className="x-tour" id="x-tour" role="dialog" aria-label="جولة تعريفية">
+          <span className="pill amber">
+            جولة تعريفية — خطوة {step + 1} من {TOUR_STEPS.length}
+          </span>
+          <h3>{TOUR_STEPS[step]![1]}</h3>
+          <p>{TOUR_STEPS[step]![2]}</p>
+          <div className="rowb">
+            {step > 0 ? (
+              <button type="button" className="ghost-btn" onClick={() => setStep(step - 1)}>
+                رجوع
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="btn sm amber"
+              onClick={() => setStep(step + 1 < TOUR_STEPS.length ? step + 1 : null)}
+            >
+              {step + 1 < TOUR_STEPS.length ? "التالي ←" : "خلصنا، يلا نبدأ"}
+            </button>
+            <button type="button" className="ghost-btn" onClick={() => setStep(null)}>
+              تخطي الجولة
+            </button>
+            <button type="button" className="ghost-btn" onClick={() => setStep(0)}>
+              إعادة من الأول
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }

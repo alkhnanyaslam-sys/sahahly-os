@@ -66,6 +66,9 @@ export default async function SummariesPage() {
                   <Link href={`/student/summaries/${row.id}`} className="btn sm" style={{ textDecoration: "none" }}>
                     افتح الملخص
                   </Link>
+                  <Link href={`/student/summaries/${row.id}#print`} className="ghost-btn" style={{ textDecoration: "none" }}>
+                    <DemoIcon name="download" /> تنزيل
+                  </Link>
                 </div>
               </section>
             );

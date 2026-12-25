@@ -6,6 +6,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr } from "@/lib/utils";
 import SummaryArticle, { parseSummaryContent } from "@/components/SummaryArticle";
+import DemoIcon from "@/components/student/DemoIcon";
+import PrintButton from "@/components/PrintButton";
 
 export const metadata: Metadata = { title: "ملخص" };
 export const dynamic = "force-dynamic";
@@ -60,10 +62,15 @@ export default async function StudentSummaryPage({ params }: { params: Promise<{
         ) : null}
       </div>
 
-      <p className="no-print small muted">
-        {row.subject}
-        {row.topic ? ` · ${row.topic}` : ""} · {formatDateTimeAr(row.created_at ?? new Date())}
-      </p>
+      <div className="page-head no-print">
+        <div>
+          <h1>{row.topic || row.subject}</h1>
+          <p>{row.subject} • {formatDateTimeAr(row.created_at ?? new Date())}</p>
+        </div>
+        <div className="sp" id="print">
+          <PrintButton label="تنزيل / طباعة" />
+        </div>
+      </div>
 
       <div className="mt">
         {content ? (
@@ -87,6 +94,12 @@ export default async function StudentSummaryPage({ params }: { params: Promise<{
           </div>
         )}
       </div>
+      <div className="explain no-print">
+        <b><DemoIcon name="spark" /> خطوة جاية:</b> حل تدريب سريع على نفس الدرس عشان تثبّت الملخص.
+      </div>
+      <Link href="/student/bank" className="btn teal no-print" style={{ marginTop: "1rem", textDecoration: "none" }}>
+        تدريب على {row.subject}
+      </Link>
     </main>
   );
 }

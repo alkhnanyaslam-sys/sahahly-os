@@ -139,7 +139,7 @@ export default function StudentChrome({
               <b>{fullName}</b>
               <span>{profileLine}</span>
               {email ? (
-                <span dir="ltr" style={{ display: "block", textAlign: "right" }}>{email}</span>
+                <span className="x-side-email" dir="ltr">{email}</span>
               ) : null}
             </div>
             <Link
@@ -235,51 +235,46 @@ export default function StudentChrome({
           className="overlay"
           role="dialog"
           aria-modal="true"
-          aria-label="كل أقسامك"
+          aria-label="كل أقسام المنصة"
           onClick={() => setMoreOpen(false)}
         >
+          {/* open-sheet الديمو حرفيًا: عنوان + عدد الأقسام + شبكة أزرار
+              .sheet-grid button.on + زر عن المنصة */}
           <div className="modal" onClick={(event) => event.stopPropagation()}>
-            <h3>كل أقسامك</h3>
-            <div className="sheet-grid" style={{ marginTop: ".8rem" }}>
+            <h3>كل أقسام المنصة</h3>
+            <p className="muted small" style={{ marginBottom: "1rem" }}>
+              {STUDENT_SECTIONS.length} قسم — اضغط أي قسم للانتقال
+            </p>
+            <div className="sheet-grid">
               {STUDENT_SECTIONS.map((section) => {
                 const active = isSectionActive(pathname, section.href);
                 return (
-                  <Link
+                  <button
                     key={section.href}
-                    href={section.href}
+                    type="button"
                     aria-current={active ? "page" : undefined}
-                    style={{
-                      border: `1px solid ${active ? "var(--d-blue)" : "var(--d-line)"}`,
-                      background: active ? "var(--d-blue-soft)" : "var(--d-surface)",
-                      color: active ? "var(--d-blue-d)" : "var(--d-ink)",
-                      borderRadius: 16,
-                      padding: ".95rem .4rem",
-                      fontWeight: 700,
-                      fontSize: ".88rem",
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      gap: ".4rem",
-                      textAlign: "center",
-                      textDecoration: "none",
+                    className={active ? "on" : undefined}
+                    onClick={() => {
+                      setMoreOpen(false);
+                      router.push(section.href);
                     }}
                   >
                     <span className="sic">
                       <DemoIcon name={section.demoIcon} />
                     </span>
                     {section.label}
-                  </Link>
+                  </button>
                 );
               })}
             </div>
-            <button
-              type="button"
+            <Link
+              href="/?explore=1"
               className="btn line block"
-              style={{ marginTop: "1rem" }}
+              style={{ marginTop: "1rem", textDecoration: "none" }}
               onClick={() => setMoreOpen(false)}
             >
-              اقفل
-            </button>
+              <DemoIcon name="spark" /> عن المنصة — الشرح التعريفي
+            </Link>
           </div>
         </div>
       ) : null}

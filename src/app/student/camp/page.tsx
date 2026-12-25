@@ -97,9 +97,9 @@ export default async function CampPage() {
 
 
       <section className="hero-band blue mb">
-        <h2 style={{ fontSize: "1.4rem", fontWeight: 800 }}>معسكر المراجعة النهائية</h2>
+        <h2 style={{ fontSize: "1.4rem", fontWeight: 800 }}>معسكر المراجعة النهائية المركزة</h2>
         <p style={{ color: "#d7e6ff", margin: ".4rem 0 1rem" }}>
-          مراجعة مركزة يوم بيوم مبنية على أخطاءك ومواعيد امتحاناتك — اشترك في المعسكر — 149 ج.م
+          14 يوم مراجعة + امتحانات محاكاة كاملة + تصحيح ومتابعة يومية، مبنية على أخطاءك ومواعيد امتحاناتك الحقيقية.
         </p>
         <Link href="/student/billing" className="btn white" style={{ textDecoration: "none" }}>
           اشترك في المعسكر — 149 ج.م

@@ -84,7 +84,7 @@ export default function ReviewWeekClient({ days }: { days: { day: number; label:
       <div className="tbl-wrap">
         <table>
           <thead>
-            <tr><th>الدرس</th><th>اليوم</th><th>قوة التثبيت</th><th></th></tr>
+            <tr><th>الدرس</th><th>آخر مراجعة</th><th>المراجعة الجاية</th><th>قوة التثبيت</th><th></th></tr>
           </thead>
           <tbody>
             {state.flatMap((day, dayIndex) =>
@@ -92,7 +92,8 @@ export default function ReviewWeekClient({ days }: { days: { day: number; label:
                 ? [
                     <tr key={`rest-${day.day}`}>
                       <td><b>يوم راحة</b></td>
-                      <td>{day.label}</td>
+                      <td>—</td>
+                      <td><span className="pill grey">{day.label}</span></td>
                       <td><span className="pill grey">راحة</span></td>
                       <td></td>
                     </tr>,
@@ -102,6 +103,7 @@ export default function ReviewWeekClient({ days }: { days: { day: number; label:
                       <td>
                         <b>{section.groupLabel}</b> — {section.title}
                       </td>
+                      <td>{section.done ? "اتعلّم كمكتمل" : "لسه"}</td>
                       <td>
                         <span className={`pill ${dayIndex === 0 ? "amber" : "grey"}`}>{day.label}</span>
                       </td>

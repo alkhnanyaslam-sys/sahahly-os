@@ -44,14 +44,14 @@ export default function MinistryPracticeClient({
 
   const current = questions?.[index] ?? null;
 
-  async function load() {
+  async function load(chosen?: string) {
     setBusy(true);
     setError(null);
     setReveal(null);
     setAnswer("");
     setIndex(0);
     try {
-      const response = await fetch(`/api/student/ministry-practice?subject=${encodeURIComponent(subject)}`);
+      const response = await fetch(`/api/student/ministry-practice?subject=${encodeURIComponent(chosen ?? subject)}`);
       const body = (await response.json().catch(() => null)) as { error?: string; questions?: PracticeQuestion[] } | null;
       if (!response.ok || !body?.questions) {
         setError(body?.error ?? "مقدرناش نجيب الأسئلة.");
@@ -120,7 +120,7 @@ export default function MinistryPracticeClient({
               type="button"
               className="subject"
               aria-pressed={active}
-              onClick={() => setSubject(item.subject)}
+              onClick={() => { setSubject(item.subject); void load(item.subject); }}
               style={{
                 textAlign: "start",
                 borderColor: active ? style.color : undefined,
@@ -152,7 +152,7 @@ export default function MinistryPracticeClient({
         </p>
         <button
           type="button"
-          onClick={load}
+          onClick={() => void load()}
           disabled={busy || !subject}
           className="btn"
           style={{ marginTop: ".8rem" }}

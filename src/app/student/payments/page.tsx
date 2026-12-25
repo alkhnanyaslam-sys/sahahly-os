@@ -166,7 +166,15 @@ export default async function StudentPaymentsPage() {
             </tbody>
           </table>
         </div>
-      ) : null}
+      ) : (
+        <section className="card">
+          <div className="empty">
+            <span className="eic" aria-hidden="true"><DemoIcon name="wallet" /></span>
+            <b>مفيش مبلغ مطلوب منك دلوقتي</b>
+            <p className="small">أول ما يوصلك طلب من المدرس هيظهر هنا.</p>
+          </div>
+        </section>
+      )}
       <p className="small muted mt">
         التفعيل والدفع حاليًا يدويًا عبر واتساب — ابعتلنا صورة التحويل وهنفعّلك فورًا.
       </p>
@@ -290,15 +298,7 @@ export default async function StudentPaymentsPage() {
             );
           })}
         </div>
-      ) : (
-        <section className="card mt">
-          <div className="empty">
-            <span className="eic" aria-hidden="true"><DemoIcon name="wallet" /></span>
-            <b>مفيش مبلغ مطلوب منك دلوقتي</b>
-            <p className="small">أول ما يوصلك طلب من المدرس هيظهر هنا.</p>
-          </div>
-        </section>
-      )}
+      ) : null}
 
       <Link href="/student/today" className="btn line mt" style={{ textDecoration: "none", display: "inline-flex" }}>
         رجوع للنهاردة
