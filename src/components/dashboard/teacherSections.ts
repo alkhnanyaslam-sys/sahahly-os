@@ -1,4 +1,5 @@
 import {
+  BadgePercent,
   BarChart3,
   BookOpenText,
   ClipboardCheck,
@@ -30,7 +31,9 @@ export interface SidebarItem {
 /**
  * أقسام المدرس بترتيب ومسميات الديمو المعتمد حرفيًا.
  * الإشعارات تُفتح من جرس الهيدر، ومولّد الامتحانات الموازية من التقييمات،
- * فلا قسم زائد ولا وظيفة ميتة. المساعد يرى ما تسمح به صلاحياته فقط.
+ * فلا قسم زائد ولا وظيفة ميتة. رابط «البرومو والعمولات» مرساة مباشرة
+ * لقسم البرومو جوه الإعدادات (مش صفحة جديدة) وبيظهر لصاحب الحساب بس
+ * بصلاحية billing.manage. المساعد يرى ما تسمح به صلاحياته فقط.
  */
 export const SIDEBAR_ITEMS: SidebarItem[] = [
   { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard, exact: true, permission: "dashboard.view" },
@@ -47,6 +50,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { href: "/dashboard/reports", label: "التقارير", icon: FileCheck2, permission: "analytics.view" },
   { href: "/dashboard/payments", label: "المدفوعات والإيصالات", icon: Wallet, permission: "payments.manage" },
   { href: "/dashboard/billing", label: "فواتير الاشتراك", icon: ReceiptText, permission: "billing.manage" },
+  { href: "/dashboard/settings#promo", label: "البرومو والعمولات", icon: BadgePercent, permission: "billing.manage" },
   { href: "/dashboard/settings", label: "الإعدادات", icon: Settings, permission: "dashboard.view" },
 ];
 

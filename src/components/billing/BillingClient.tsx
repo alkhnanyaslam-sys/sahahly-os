@@ -65,6 +65,16 @@ export default function BillingClient(props: Props) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         setAppliedPromo(null);
+        // الخصم خلص (أول دفع عدى أو طلب معلّق بالبرومو): امسح الكود
+        // المحفوظ عشان ما يتملى تلقائيًا في كل تجديد بعد كده.
+        if (data.reason === "already_paid" || data.reason === "pending_promo") {
+          try {
+            window.localStorage.removeItem("nz_ref");
+          } catch {
+            // تخزين محلي مقفول — الفحص الخادمي هو الحارس أصلًا.
+          }
+          setPromoCode("");
+        }
         setPromoError(data.error ?? "الكود ده مش صحيح أو مش شغال. السعر زي ما هو.");
         return;
       }
@@ -78,10 +88,25 @@ export default function BillingClient(props: Props) {
     }
   }
 
-  // كود مدرس وصل من رابط الإحالة بيتملى ويتطبق لوحده وقت الدفع بس.
+  // خصم البرومو مرة واحدة على أول دفع بس: لو الطالب دفع فعليًا قبل كده
+  // أو عنده طلب معلّق شايل برومو، الخانة بتختفي والكود المحفوظ بيتمسح.
+  // الفحص الخادمي في التحقق وتسجيل الطلب هو الحارس النهائي.
+  const promoUsed =
+    props.audience === "student" &&
+    props.invoices.some(
+      (invoice) =>
+        (invoice.status === "paid" && invoice.amount > 0) ||
+        (invoice.status === "pending" && Boolean(invoice.promo_code))
+    );
+
+  // كود مدرس وصل من رابط الإحالة بيتملى ويتطبق لوحده وقت أول دفع بس.
   useEffect(() => {
     if (props.audience !== "student") return;
     try {
+      if (promoUsed) {
+        window.localStorage.removeItem("nz_ref");
+        return;
+      }
       const saved = window.localStorage.getItem("nz_ref");
       if (saved) {
         setPromoCode(saved.toUpperCase());
@@ -125,6 +150,16 @@ export default function BillingClient(props: Props) {
       if (!response.ok) {
         setError(data.error ?? "مقدرناش نسجّل طلب التفعيل. جرّب تاني.");
         return;
+      }
+      // طلب بالبرومو اتسجل: الكود اتستخدم، فما يتملى تاني في تجديد.
+      if (appliedPromo) {
+        try {
+          window.localStorage.removeItem("nz_ref");
+        } catch {
+          // تخزين محلي مقفول — الفحص الخادمي هو الحارس أصلًا.
+        }
+        setAppliedPromo(null);
+        setPromoCode("");
       }
       setCreated({ number: data.invoice.invoice_number, href: data.whatsapp_href });
       window.open(data.whatsapp_href, "_blank", "noopener,noreferrer");
@@ -217,8 +252,15 @@ export default function BillingClient(props: Props) {
         </div>
       </section>
 
-      {props.audience === "student" ? (
-        <SectionCard title="معاك برومو كود؟" subtitle="اختياري — لو مدرسك بعتلك كود خصم" icon={TicketPercent} tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
+      {props.audience === "student" && promoUsed ? (
+        <SectionCard title="خصم البرومو" subtitle="مرة واحدة على أول دفع بس" icon={TicketPercent} tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
+          <p className="text-sm leading-7 text-ink-muted">
+            خصم برومو المدرس 20٪ بيكون على أول دفع بس، فمش هيتطبق على التجديدات
+            أو الدفعات اللي بعد كده. الأسعار المعروضة تحت هي اللي هتدفعها.
+          </p>
+        </SectionCard>
+      ) : props.audience === "student" ? (
+        <SectionCard title="معاك برومو كود؟" subtitle="اختياري — خصم 20٪ مرة واحدة على أول دفع بس لو مدرسك بعتلك كود" icon={TicketPercent} tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
           <label htmlFor="promo-code" className="sr-only">
             برومو كود المدرس (اختياري)
           </label>
@@ -255,7 +297,8 @@ export default function BillingClient(props: Props) {
           ) : (
             <p className="text-sm text-ink-muted">
               لو معاك كود من مدرسك، اكتبه ودوس «تطبيق الكود» قبل ما تطلب التفعيل عشان
-              يظهر لك السعر قبل الخصم والرقم النهائي اللي هتدفعه.
+              يظهر لك السعر قبل الخصم والرقم النهائي اللي هتدفعه. الخصم 20٪ مرة
+              واحدة على أول دفع بس، ومش بيتكرر على التجديد.
             </p>
           )}
         </SectionCard>

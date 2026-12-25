@@ -4,7 +4,9 @@ import {
   normalizePromoCode,
   promoCodeForTeacher,
   sanitizeSource,
+  studentPromoEligibility,
   type FunnelRow,
+  type StudentPromoEligibility,
 } from "@/lib/growth";
 
 /**
@@ -89,6 +91,69 @@ export async function resolvePromoCode(
   }
 }
 
+/**
+ * فحص خادمي لأهلية خصم البرومو قبل تطبيقه أو تسجيل طلب بيه:
+ * الخصم مرة واحدة على أول دفع فقط. أي فاتورة مدفوعة سابقة بمبلغ فعلي
+ * (منح الإدارة الصفري مش دفع) تقفله نهائيًا، وأي طلب معلّق شايل برومو
+ * يقفله مؤقتًا عشان ما يتعملش طلبين مخصومين ويتعتمدوا الاتنين.
+ * فشل القراءة = رفض آمن (unavailable) بدل خصم مكرر بالغلط.
+ */
+export type StudentPromoCheck =
+  | StudentPromoEligibility
+  | { eligible: false; reason: "unavailable" };
+
+export async function checkStudentPromoEligibility(
+  studentUserId: string
+): Promise<StudentPromoCheck> {
+  try {
+    const [paid, pendingPromo] = await Promise.all([
+      table("billing_invoices")
+        .select("id", { count: "exact", head: true })
+        .eq("audience", "student")
+        .eq("subject_id", studentUserId)
+        .eq("status", "paid")
+        .gt("amount", 0)
+        .abortSignal(AbortSignal.timeout(5000)),
+      table("billing_invoices")
+        .select("id", { count: "exact", head: true })
+        .eq("audience", "student")
+        .eq("subject_id", studentUserId)
+        .eq("status", "pending")
+        .not("promo_code", "is", null)
+        .abortSignal(AbortSignal.timeout(5000)),
+    ]);
+    if (paid.error || pendingPromo.error) return { eligible: false, reason: "unavailable" };
+    return studentPromoEligibility({
+      priorPaidInvoices: paid.count ?? 0,
+      pendingPromoInvoices: pendingPromo.count ?? 0,
+    });
+  } catch {
+    return { eligible: false, reason: "unavailable" };
+  }
+}
+
+/** رسالة الطالب حسب سبب رفض الخصم — واحدة في التحقق وتسجيل الطلب. */
+export function studentPromoRejection(reason: "already_paid" | "pending_promo" | "unavailable"): {
+  error: string;
+  status: number;
+} {
+  if (reason === "already_paid") {
+    return {
+      error:
+        "خصم البرومو 20٪ لأول دفع بس، وإنت دفعت قبل كده فمش هيتطبق على التجديد. السعر المعروض هو اللي هتدفعه.",
+      status: 400,
+    };
+  }
+  if (reason === "pending_promo") {
+    return {
+      error:
+        "عندك طلب تفعيل معلّق بالبرومو بالفعل. استنى اعتماده أو الغيه الأول، لأن الخصم مرة واحدة على أول دفع بس.",
+      status: 409,
+    };
+  }
+  return { error: "كود الخصم بيجهز دلوقتي. جرّب بعد شوية أو كلّمنا على واتساب.", status: 503 };
+}
+
 /** إسناد أول لمسة: أول مصدر للطالب هو اللي يثبت، وما يتغيرش بعدين. */
 export async function recordAttribution(input: {
   studentUserId: string;
@@ -142,6 +207,7 @@ export async function recordCommission(invoice: {
       .eq("audience", "student")
       .eq("subject_id", invoice.subject_id)
       .eq("status", "paid")
+      .gt("amount", 0)
       .neq("id", invoice.id)
       .limit(1)
       .maybeSingle();

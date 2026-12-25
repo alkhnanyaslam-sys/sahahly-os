@@ -1,7 +1,13 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { auditOwnerAction } from "@/lib/owner-center";
 import { discountedAmount } from "@/lib/growth";
-import { recordAttribution, recordCommission, resolvePromoCode } from "@/lib/growth-server";
+import {
+  checkStudentPromoEligibility,
+  recordAttribution,
+  recordCommission,
+  resolvePromoCode,
+  studentPromoRejection,
+} from "@/lib/growth-server";
 import {
   BILLING_CODES,
   fallbackPlans,
@@ -355,8 +361,10 @@ export async function createPaymentRequest(input: {
     };
   }
 
-  // برومو المدرس للطالب بس: الخصم بيتحسب على السيرفر من نسبة الكود
-  // المخزنة، وكود غلط بيترفض صراحة بدل ما يعدي من غير خصم بصمت.
+  // برومو المدرس للطالب بس، ومرة واحدة على أول دفع فقط زي العمولة:
+  // الخصم بيتحسب على السيرفر من نسبة الكود المخزنة، وكود غلط أو طالب
+  // دفع قبل كده أو عنده طلب معلّق بالبرومو بيترفض صراحة — حتى لو كتب
+  // الكود يدويًا في تجديد — بدل ما يعدي من غير خصم بصمت أو يتكرر.
   let amount = plan.price_amount;
   let discount = 0;
   let promoCode: string | null = null;
@@ -367,6 +375,8 @@ export async function createPaymentRequest(input: {
     }
     const promo = await resolvePromoCode(input.promoCode);
     if (!promo) return { error: "كود الخصم مش صحيح أو مش شغال. راجعه وجرّب تاني.", status: 400 };
+    const eligibility = await checkStudentPromoEligibility(input.subjectId);
+    if (!eligibility.eligible) return studentPromoRejection(eligibility.reason);
     const priced = discountedAmount(plan.price_amount, promo.student_discount_percent);
     amount = priced.amount;
     discount = priced.discount;
@@ -466,6 +476,36 @@ export async function reviewInvoice(input: {
   note?: string | null;
   actor: string;
 }): Promise<{ invoice?: BillingInvoice; error?: string; status?: number }> {
+  // حارس اعتماد البرومو: طلب مخصوم اتعمل قبل أول دفع (أو سباق طلبين
+  // معلّقين) ما يتعتمدش بعد ما الطالب دفع فعليًا، عشان الخصم ما يتكررش
+  // على دفعة تانية. المالك يرفضه والطالب يعمل طلب جديد بالسعر الكامل.
+  if (input.action === "approve") {
+    try {
+      const { data: pending } = await table("billing_invoices")
+        .select("audience, subject_id, promo_code")
+        .eq("id", input.invoiceId)
+        .eq("status", "pending")
+        .maybeSingle();
+      if (pending?.audience === "student" && pending.promo_code) {
+        const { count: priorPaid } = await table("billing_invoices")
+          .select("id", { count: "exact", head: true })
+          .eq("audience", "student")
+          .eq("subject_id", pending.subject_id)
+          .eq("status", "paid")
+          .gt("amount", 0)
+          .neq("id", input.invoiceId);
+        if ((priorPaid ?? 0) > 0) {
+          return {
+            error:
+              "الطلب ده شايل خصم برومو والطالب دفع قبل كده، والخصم لأول دفع بس. ارفض الطلب وخليه يعمل طلب جديد بالسعر الكامل.",
+            status: 409,
+          };
+        }
+      }
+    } catch {
+      // أعمدة البرومو غايبة قبل ترحيل 053 — الاعتماد يكمل زي ما كان.
+    }
+  }
   const now = new Date().toISOString();
   const { data: claimed, error: claimError } = await table("billing_invoices")
     .update({

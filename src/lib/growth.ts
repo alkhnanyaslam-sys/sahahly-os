@@ -1,6 +1,7 @@
 /**
  * نمو المبيعات — حسابات نقية قابلة للاختبار.
- * برومو المدرس: خصم طالب أول اشتراك + عمولة مدرس عند اعتماد الدفع.
+ * برومو المدرس: خصم طالب 20% مرة واحدة على أول دفع فقط + عمولة مدرس 25%
+ * مرة واحدة عند اعتماد أول دفع بالكود. لا خصم ولا عمولة على أي تجديد.
  * النسب الافتراضية فرضية استراتيجية المبيعات (خصم 20% / عمولة 25%)
  * وتتخزن لكل كود في القاعدة، فتتغير من غير تعديل كود.
  */
@@ -43,6 +44,20 @@ export function discountedAmount(listAmount: number, discountPercent: number): {
   const percent = Math.min(90, Math.max(0, discountPercent || 0));
   const discount = round2((listAmount * percent) / 100);
   return { amount: round2(listAmount - discount), discount };
+}
+
+/** أهلية خصم البرومو: مرة واحدة على أول دفع فقط، زي عمولة المدرس بالظبط. */
+export type StudentPromoEligibility =
+  | { eligible: true }
+  | { eligible: false; reason: "already_paid" | "pending_promo" };
+
+export function studentPromoEligibility(input: {
+  priorPaidInvoices: number;
+  pendingPromoInvoices: number;
+}): StudentPromoEligibility {
+  if (input.priorPaidInvoices > 0) return { eligible: false, reason: "already_paid" };
+  if (input.pendingPromoInvoices > 0) return { eligible: false, reason: "pending_promo" };
+  return { eligible: true };
 }
 
 export function commissionAmount(paidAmount: number, commissionPercent: number): number {

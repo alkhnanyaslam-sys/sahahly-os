@@ -7,6 +7,7 @@ import {
   promoCodeForTeacher,
   referralUrl,
   sanitizeSource,
+  studentPromoEligibility,
 } from "../../src/lib/growth";
 
 // كود ثابت لكل مدرس ومختلف بين المدرسين
@@ -27,6 +28,24 @@ assert.deepEqual(discountedAmount(70, 20), { amount: 56, discount: 14 });
 assert.deepEqual(discountedAmount(120, 20), { amount: 96, discount: 24 });
 assert.deepEqual(discountedAmount(399, 20), { amount: 319.2, discount: 79.8 });
 assert.deepEqual(discountedAmount(100, 0), { amount: 100, discount: 0 });
+
+// خصم البرومو على أسعار الطالب الحالية: شهري 99 وترم 449
+assert.deepEqual(discountedAmount(99, 20), { amount: 79.2, discount: 19.8 });
+assert.deepEqual(discountedAmount(449, 20), { amount: 359.2, discount: 89.8 });
+
+// أهلية الخصم: أول دفع بس — مدفوع سابق يقفله، ومعلّق بالبرومو يقفله مؤقتًا
+assert.deepEqual(
+  studentPromoEligibility({ priorPaidInvoices: 0, pendingPromoInvoices: 0 }),
+  { eligible: true }
+);
+assert.deepEqual(
+  studentPromoEligibility({ priorPaidInvoices: 1, pendingPromoInvoices: 0 }),
+  { eligible: false, reason: "already_paid" }
+);
+assert.deepEqual(
+  studentPromoEligibility({ priorPaidInvoices: 0, pendingPromoInvoices: 1 }),
+  { eligible: false, reason: "pending_promo" }
+);
 
 // عمولة 25% من المدفوع بعد الخصم
 assert.equal(commissionAmount(56, 25), 14);

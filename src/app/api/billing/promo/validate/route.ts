@@ -3,7 +3,11 @@ import { z } from "zod";
 import { firstZodError } from "@/lib/validation";
 import { allowRequest } from "@/lib/rate-limit";
 import { BILLING_HEADERS, resolveBillingActor, sameOrigin } from "@/lib/billing-actor";
-import { resolvePromoCode } from "@/lib/growth-server";
+import {
+  checkStudentPromoEligibility,
+  resolvePromoCode,
+  studentPromoRejection,
+} from "@/lib/growth-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,14 +16,19 @@ const bodySchema = z.object({
   promo_code: z.string().trim().min(1).max(24),
 });
 
-function fail(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status, headers: BILLING_HEADERS });
+function fail(message: string, status: number, reason?: string) {
+  return NextResponse.json(
+    reason ? { error: message, reason } : { error: message },
+    { status, headers: BILLING_HEADERS }
+  );
 }
 
 /**
  * تحقق برومو المدرس وقت تفعيل باقة الطالب بس: بيرجع نسبة الخصم
- * عشان الواجهة تعرض السعر قبل/الخصم/النهائي، والحساب النهائي
- * والعمولة بيتحسبوا خادميًا عند تسجيل طلب التفعيل نفسه.
+ * عشان الواجهة تعرض السعر قبل/الخصم/النهائي. الخصم مرة واحدة على
+ * أول دفع فقط، فالتحقق نفسه بيرفض طالب دفع قبل كده أو عنده طلب
+ * معلّق بالبرومو، والحساب النهائي والعمولة بيتحسبوا خادميًا عند
+ * تسجيل طلب التفعيل نفسه بنفس الفحص.
  */
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return fail("الطلب ده مش مسموح من هنا.", 403);
@@ -41,6 +50,12 @@ export async function POST(request: NextRequest) {
   const promo = await resolvePromoCode(parsed.data.promo_code);
   if (!promo) {
     return fail("الكود ده مش صحيح أو مش شغال. راجعه وجرّب تاني، والسعر زي ما هو.", 400);
+  }
+
+  const eligibility = await checkStudentPromoEligibility(actor.subjectId);
+  if (!eligibility.eligible) {
+    const rejection = studentPromoRejection(eligibility.reason);
+    return fail(rejection.error, rejection.status, eligibility.reason);
   }
 
   return NextResponse.json(
