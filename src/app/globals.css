@@ -2270,7 +2270,7 @@ html.dark .nz-teacher .table-clean th,html.dark .nz-owner .table-clean th{color:
 /* ---- شعار الديمو logo-lock ---- */
 .nz-logo-lock{display:flex;align-items:center;gap:.6rem;color:#fff}
 .nz-logo-lock .lt{line-height:1.05}
-.nz-logo-lock .lt b{font-family:"Rubik","IBM Plex Sans Arabic",sans-serif;font-size:1.55rem;font-weight:800;display:block;letter-spacing:-.01em}
+.nz-logo-lock .lt b{font-family:var(--font-rubik),"IBM Plex Sans Arabic",sans-serif;font-size:1.55rem;font-weight:800;display:block;letter-spacing:-.01em}
 .nz-logo-lock .lt span{font-size:.62rem;letter-spacing:.34em;color:#8fd8ff;font-weight:700}
 .nz-role-tag{align-self:flex-start;border:1px solid rgba(255,255,255,.28);color:#cfe0ff;font-size:.74rem;font-weight:600;border-radius:99px;padding:.14rem .7rem;margin:.85rem .2rem .7rem;display:inline-flex;align-items:center;gap:.35rem}
 
@@ -2287,7 +2287,7 @@ html.dark .nz-teacher .table-clean th,html.dark .nz-owner .table-clean th{color:
 .nz-side-promo{margin-top:1.1rem;border-radius:16px;padding:1.05rem;background:linear-gradient(140deg,#123a9e,#1457e6 45%,#0bb39a 125%);position:relative;overflow:hidden;color:#fff}
 .nz-side-promo::after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;border:26px solid rgba(255,255,255,.1);bottom:-95px;inset-inline-end:-55px}
 .nz-side-promo>*{position:relative;z-index:1}
-.nz-side-promo h4{margin:0 0 .25rem;font-family:"Rubik","IBM Plex Sans Arabic",sans-serif;font-size:1.02rem}
+.nz-side-promo h4{margin:0 0 .25rem;font-family:var(--font-rubik),"IBM Plex Sans Arabic",sans-serif;font-size:1.02rem}
 .nz-side-promo p{color:#d7e6ff;font-size:.84rem;margin-bottom:.8rem}
 .nz-side-promo .promo-btn{background:#fff;color:#0d43b8;width:100%;padding:.55rem;border-radius:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:.5rem}
 .nz-side-user{display:flex;align-items:center;gap:.65rem;margin-top:1rem;padding-top:.9rem;border-top:1px solid rgba(255,255,255,.13)}
@@ -2327,7 +2327,7 @@ html.dark .nz-top-search kbd{background:#1b2947;border-color:#263453;color:#a9b8
 
 /* ---- رأس الصفحة وشريط الرجوع (.page-head / backBar) ---- */
 .nz-page-head{display:flex;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-bottom:1.1rem}
-.nz-page-head h1{font-size:1.65rem;font-weight:800;letter-spacing:-.01em;line-height:1.3;font-family:"Rubik","IBM Plex Sans Arabic",sans-serif;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.nz-page-head h1{font-size:1.65rem;font-weight:800;letter-spacing:-.01em;line-height:1.3;font-family:var(--font-rubik),"IBM Plex Sans Arabic",sans-serif;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .nz-page-head h1 svg{color:#1457e6}
 .nz-page-head p{color:#5d6d8c;margin-top:.15rem}
 html.dark .nz-page-head p{color:#a9b8d2}
@@ -2382,7 +2382,8 @@ html.dark .nz-owner-login-card .sub{color:#b7c5dd}
 @media (max-width: 1024px) { .nz-foot-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) {
   .nz-foot-grid { grid-template-columns: 1fr; }
-  .nz-intro-ctas-row { grid-template-columns: 1fr; }
+  /* صف واحد زي صورة إسلام: ابدأ كطالب أزرق يمين / ابدأ كمدرس بنفسجي شمال حتى على الموبايل */
+  .nz-intro-ctas-row { grid-template-columns: 1fr 1fr; gap: .6rem; }
 }
 
 /* إصلاحات تحقق بصري بعد PR #69: مسافة تسميتي البدء + زر تشغيل الشرح بلا تداخل */
@@ -2425,6 +2426,7 @@ html.dark .nz-owner-login-card .sub{color:#b7c5dd}
 .nz-intro-note { font-size: .95rem; margin-top: 1.15rem; }
 @media (max-width: 640px) {
   .nz-intro-ctas .nz-btn { min-height: 3.9rem; font-size: 1.2rem; border-radius: 16px; }
+  .nz-intro-ctas-row .nz-btn { font-size: 1.05rem; padding: .8rem .35rem; gap: .4rem; white-space: nowrap; }
 }
 
 /* صف الأزرار الصغيرة تحت زر الشرح في الهيرو (اقتراح 1، طلب إسلام) */
@@ -2456,7 +2458,7 @@ html.dark .nz-owner-login-card .sub{color:#b7c5dd}
 .nz-teacher{--nz-line:#e2e8f4;--nz-line2:#edf1f8;--nz-muted:#5d6d8c;--nz-blue:#1457e6;--nz-blue-d:#0d43b8;--nz-blue-soft:#e8f0fe;--nz-teal:#0bb39a;--nz-teal-d:#07856f;--nz-teal-soft:#e3f6f1;--nz-violet:#7b5cff;--nz-violet-d:#5f3fe0;--nz-violet-soft:#efedfd;--nz-amber-soft:#fdf3e0;--nz-rose:#ef5d7a;--nz-rose-soft:#fdeef1;--nz-green:#22a35c;--nz-green-soft:#e6f5ec}
 html.dark .nz-teacher{--nz-line:#263453;--nz-line2:#1b2947;--nz-muted:#a9b8d2;--nz-blue-soft:#16294f;--nz-teal-soft:#0d2f2a;--nz-violet-soft:#241d4d;--nz-amber-soft:#3a2c10;--nz-rose-soft:#3a1622;--nz-green-soft:#0f2c1c}
 .nz-dash-hero{display:grid;grid-template-columns:1.25fr .75fr;gap:1rem;align-items:center;padding:.4rem 0 .9rem;position:relative}
-.nz-dash-hero h1{font-size:2.15rem;font-weight:800;line-height:1.35;letter-spacing:-.01em;font-family:"Rubik","IBM Plex Sans Arabic",sans-serif}
+.nz-dash-hero h1{font-size:2.15rem;font-weight:800;line-height:1.35;letter-spacing:-.01em;font-family:var(--font-rubik),"IBM Plex Sans Arabic",sans-serif}
 .nz-dash-hero p{color:var(--nz-muted);font-size:1.02rem;margin:.5rem 0 1.1rem;max-width:560px}
 .nz-explorer-box{display:grid;place-items:center}
 .nz-qa{display:grid;grid-template-columns:repeat(6,1fr);gap:.8rem;margin-bottom:1rem}
@@ -2471,7 +2473,7 @@ html.dark .nz-qa a{background:#131e33}
 html.dark .nz-metric{background:#131e33}
 .nz-metric .m-ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;color:#fff;float:inline-start;margin-inline-end:.7rem}
 .nz-metric .k{font-size:.8rem;color:var(--nz-muted);font-weight:600;display:flex;align-items:center;gap:.35rem}
-.nz-metric .v{font-family:"Rubik","IBM Plex Sans Arabic",sans-serif;font-size:1.7rem;font-weight:800;margin-top:.1rem;line-height:1.3}
+.nz-metric .v{font-family:var(--font-rubik),"IBM Plex Sans Arabic",sans-serif;font-size:1.7rem;font-weight:800;margin-top:.1rem;line-height:1.3}
 .nz-metric .d{font-size:.8rem;font-weight:600;color:var(--nz-muted)}
 .nz-metric .spark{position:absolute;bottom:8px;inset-inline-end:12px;opacity:.9}
 .nz-delta{display:inline-flex;gap:.25rem;background:var(--nz-green-soft);color:#14663a;font-size:.76rem;font-weight:700;border-radius:7px;padding:.12rem .5rem;margin-top:.35rem}
@@ -2492,7 +2494,7 @@ html.dark .nz-tcard{background:#131e33}
 .nz-att-chart .col i{width:100%;max-width:40px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#2f7bff,#1457e6);display:block}
 .nz-att-chart .col.hot i{background:linear-gradient(180deg,#14c8ab,#0bb39a)}
 .nz-att-chart .col.dark i{background:linear-gradient(180deg,#16336e,#0a2154)}
-.nz-att-chart b{font-size:.82rem;font-family:"Rubik",sans-serif}
+.nz-att-chart b{font-size:.82rem;font-family:var(--font-rubik),sans-serif}
 .nz-att-chart span{font-size:.76rem;color:var(--nz-muted);font-weight:600}
 .nz-avg-line{position:absolute;right:0;left:0;border-top:2px dashed #b9c6de;z-index:0}
 .nz-avg-line em{position:absolute;inset-inline-end:0;top:-11px;background:#eef2fa;color:var(--nz-muted);font-size:.7rem;font-style:normal;font-weight:700;border-radius:6px;padding:.05rem .45rem}
@@ -2510,7 +2512,7 @@ html.dark .nz-avg-line em{background:#1b2947}
 .nz-bar{height:10px;border-radius:99px;background:var(--nz-line2);overflow:hidden}
 .nz-bar i{display:block;height:100%;border-radius:99px;background:var(--nz-teal)}
 .nz-date-badge{width:52px;border-radius:12px;color:#fff;text-align:center;padding:.35rem 0;flex:none;line-height:1.2}
-.nz-date-badge b{font-family:"Rubik",sans-serif;font-size:1.15rem;display:block}
+.nz-date-badge b{font-family:var(--font-rubik),sans-serif;font-size:1.15rem;display:block}
 .nz-date-badge span{font-size:.7rem;font-weight:700}
 .nz-stu-av{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:800;font-size:.82rem;vertical-align:middle;margin-inline-end:.5rem}
 .nz-rows{display:flex;flex-direction:column}
@@ -2564,7 +2566,7 @@ html.dark .nz-mini-btn{background:#16294f;color:#9dc2ff}
 .nz-bars-chart .col i{width:100%;max-width:44px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,var(--nz-violet),#a99bf2);display:block}
 .nz-bars-chart .col.hot i{background:linear-gradient(180deg,var(--nz-blue),#6ea8ff)}
 .nz-bars-chart span{font-size:.78rem;color:var(--nz-muted);font-weight:600}
-.nz-bars-chart b{font-size:.82rem;font-family:"Rubik",sans-serif}
+.nz-bars-chart b{font-size:.82rem;font-family:var(--font-rubik),sans-serif}
 .nz-g2{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem}
 .nz-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
 .nz-g-main{display:grid;grid-template-columns:1.6fr 1fr;gap:1rem}
@@ -2635,7 +2637,7 @@ html.dark .nz-owner .nz-x-ghost:hover{background:#16294f}
 .nz-owner .nz-x-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1rem}
 .nz-owner .nz-x-metric{background:var(--x-surface);border:1px solid var(--x-line);border-radius:16px;padding:1rem;box-shadow:var(--x-shadow);color:var(--x-ink);display:block}
 .nz-owner .nz-x-metric .k{color:var(--x-muted);font-size:.84rem;font-weight:600}
-.nz-owner .nz-x-metric .v{font-family:"Rubik","IBM Plex Sans Arabic",sans-serif;font-size:1.65rem;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums}
+.nz-owner .nz-x-metric .v{font-family:var(--font-rubik),"IBM Plex Sans Arabic",sans-serif;font-size:1.65rem;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums}
 .nz-owner .nz-x-metric .d{font-size:.82rem;color:var(--x-muted);display:block}
 @media(max-width:1100px){.nz-owner .nz-x-metrics{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:699px){.nz-owner .nz-x-metrics{grid-template-columns:1fr 1fr;gap:.65rem}.nz-owner .nz-x-metric .v{font-size:1.3rem}}
@@ -2658,7 +2660,7 @@ html.dark .nz-owner .nz-x-field input,html.dark .nz-owner .nz-x-field select,htm
 .nz-owner .nz-x-bars span{font-size:.78rem;color:var(--x-muted)}
 /* بانر إعلان .x-banner */
 .nz-owner .nz-x-banner{display:flex;gap:.8rem;align-items:flex-start;border-radius:16px;padding:.9rem 1.1rem;margin:0 0 1rem;color:#fff;box-shadow:var(--x-shadow);flex-wrap:wrap}
-.nz-owner .nz-x-banner b{font-family:"Rubik","IBM Plex Sans Arabic",sans-serif;font-size:1.02rem}
+.nz-owner .nz-x-banner b{font-family:var(--font-rubik),"IBM Plex Sans Arabic",sans-serif;font-size:1.02rem}
 .nz-owner .nz-x-banner p{opacity:.93;font-size:.92rem}
 .nz-owner .nz-x-banner .nz-x-pill{background:rgba(255,255,255,.22);color:#fff}
 .nz-owner .nz-x-banner.blue{background:linear-gradient(120deg,#0a2154,#1457e6 60%,#0bb39a 140%)}

@@ -132,7 +132,7 @@ export default async function TeacherGrowthPage() {
               style={{ textAlign: "center", ...(tier.id === "pro" ? { border: "2px solid var(--nz-violet)" } : {}) }}
             >
               <h3>{PLAN_NAMES[tier.id]}</h3>
-              <div style={{ fontSize: "1.7rem", fontWeight: 800, fontFamily: '"Rubik","IBM Plex Sans Arabic",sans-serif' }}>
+              <div style={{ fontSize: "1.7rem", fontWeight: 800, fontFamily: 'var(--font-rubik),var(--font-plex-arabic),sans-serif' }}>
                 {tier.onRequest ? "بالاتفاق" : toArabicDigits(tier.monthly)}{" "}
                 <span className="text-sm" style={{ color: "var(--nz-muted)" }}>
                   {tier.onRequest ? "" : "ج.م/شهر"}

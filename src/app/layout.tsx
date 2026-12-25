@@ -16,7 +16,7 @@ const plexArabic = IBM_Plex_Sans_Arabic({
 });
 
 const rubik = Rubik({
-  subsets: ["latin"],
+  subsets: ["arabic", "latin"],
   weight: ["400", "500", "600", "700", "800"],
   display: "swap",
   variable: "--font-rubik",
