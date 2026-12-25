@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import { bankTable, loadSourceBooks, tableOf } from "@/lib/owner-questions-server";
@@ -212,7 +212,7 @@ async function LibraryTab({
                     <td>
                       {row.url ? (
                         <a href={row.url} target="_blank" rel="noreferrer" className="nz-x-ghost">
-                          فتح الأصلي <ExternalLink size={15} />
+                          فتح الأصلي <DemoIcon name="link" size={15} />
                         </a>
                       ) : (
                         <span className="text-ink-muted">بلا رابط</span>

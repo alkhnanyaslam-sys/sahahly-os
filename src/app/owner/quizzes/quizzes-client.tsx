@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import { useRouter } from "next/navigation";
-import { Archive, ArchiveRestore, Check, Copy, Eye, Loader2, Plus, Save, Search, Send, Trash2 } from "lucide-react";
 import { formatNumber } from "@/lib/utils";
 
 export function CopyAssessmentButton({ id, title }: { id: string; title: string }) {
@@ -46,7 +46,7 @@ export function CopyAssessmentButton({ id, title }: { id: string; title: string 
   return (
     <span className="inline-flex flex-col items-start gap-1">
       <button type="button" className="nz-x-ghost" onClick={run} disabled={busy}>
-        {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+        {busy ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="doc" size={16} />}
         نسخ التقييم
       </button>
       {message ? <span role="status" className="text-xs font-bold text-success-700">{message}</span> : null}
@@ -318,7 +318,7 @@ export function QuizBuilder() {
         </label>
         <div className="flex items-end">
           <button type="button" className="nz-x-btn sm" onClick={search} disabled={busy !== null}>
-            {busy === "search" ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Search size={16} aria-hidden="true" />}
+            {busy === "search" ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="search" size={16} />}
             بحث في البنك
           </button>
         </div>
@@ -343,7 +343,7 @@ export function QuizBuilder() {
                       disabled={selectedIds.has(question.id)}
                       onClick={() => setSelected([...selected, question])}
                     >
-                      <Plus size={15} aria-hidden="true" />
+                      <DemoIcon name="plus" size={15} />
                       {selectedIds.has(question.id) ? "مضاف" : "إضافة"}
                     </button>
                   </div>
@@ -419,7 +419,7 @@ export function QuizBuilder() {
                     aria-label="حذف السؤال من الاختيار"
                     onClick={() => setSelected(selected.filter((q) => q.id !== question.id))}
                   >
-                    <Trash2 size={15} aria-hidden="true" />
+                    <DemoIcon name="x" size={15} />
                   </button>
                 </div>
                 {Array.isArray(question.options) && question.options.length > 0 ? (
@@ -427,7 +427,7 @@ export function QuizBuilder() {
                     {question.options.map((option, index) => (
                       <li key={index} className={index === question.correct_index ? "font-bold text-success-700" : ""}>
                         {formatNumber(index + 1)}. {option}
-                        {index === question.correct_index ? <Check size={14} className="ms-1 inline text-brand-teal" aria-label="الإجابة الصحيحة" /> : null}
+                        {index === question.correct_index ? <DemoIcon name="check" size={14} className="ms-1 inline text-brand-teal" /> : null}
                       </li>
                     ))}
                   </ul>
@@ -439,15 +439,15 @@ export function QuizBuilder() {
         )}
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" className="nz-x-btn sm" disabled={selected.length === 0 || busy !== null} onClick={saveDraft}>
-            {busy === "save" ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Save size={16} aria-hidden="true" />}
+            {busy === "save" ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="check" size={16} />}
             حفظ مسودة باسم المالك
           </button>
           <button type="button" className="nz-x-ghost" disabled={selected.length === 0 || busy !== null} onClick={() => exportSelected("csv")}>
-            {busy === "csv" ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
+            {busy === "csv" ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : null}
             تصدير CSV
           </button>
           <button type="button" className="nz-x-ghost" disabled={selected.length === 0 || busy !== null} onClick={() => exportSelected("json")}>
-            {busy === "json" ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
+            {busy === "json" ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : null}
             تصدير JSON
           </button>
         </div>
@@ -478,23 +478,23 @@ export function QuizBuilder() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className="nz-x-ghost" disabled={busy !== null} onClick={() => previewSaved(quiz)}>
-                      {busy === `preview:${quiz.id}` ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+                      {busy === `preview:${quiz.id}` ? <DemoIcon name="refresh" size={15} className="animate-spin" /> : <DemoIcon name="eye" size={15} />}
                       معاينة
                     </button>
                     {!quiz.archived_at && quiz.owner_status !== "published" ? (
                       <button type="button" className="nz-x-ghost" disabled={busy !== null} onClick={() => savedAction("publish_owner", quiz)}>
-                        {busy === `publish_owner:${quiz.id}` ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Send size={15} aria-hidden="true" />}
+                        {busy === `publish_owner:${quiz.id}` ? <DemoIcon name="refresh" size={15} className="animate-spin" /> : <DemoIcon name="send" size={15} />}
                         نشر
                       </button>
                     ) : null}
                     {quiz.archived_at ? (
                       <button type="button" className="nz-x-ghost" disabled={busy !== null} onClick={() => savedAction("restore_owner", quiz)}>
-                        <ArchiveRestore size={15} aria-hidden="true" />
+                        <DemoIcon name="refresh" size={15} />
                         استرجاع
                       </button>
                     ) : (
                       <button type="button" className="nz-x-ghost" disabled={busy !== null} onClick={() => savedAction("archive_owner", quiz)}>
-                        <Archive size={15} aria-hidden="true" />
+                        <DemoIcon name="doc" size={15} />
                         أرشفة
                       </button>
                     )}
@@ -517,7 +517,7 @@ export function QuizBuilder() {
                       {question.options.map((option, index) => (
                         <li key={index} className={index === question.correct_index ? "font-bold text-success-700" : ""}>
                           {formatNumber(index + 1)}. {option}
-                          {index === question.correct_index ? <Check size={14} className="ms-1 inline text-brand-teal" aria-label="الإجابة الصحيحة" /> : null}
+                          {index === question.correct_index ? <DemoIcon name="check" size={14} className="ms-1 inline text-brand-teal" /> : null}
                         </li>
                       ))}
                     </ul>

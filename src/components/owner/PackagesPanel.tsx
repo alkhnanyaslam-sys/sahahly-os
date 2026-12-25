@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Power } from "lucide-react";
+import DemoIcon from "@/components/owner/DemoIcon";
 
 const LABELS: Record<string, Record<string, string>> = {
   teacher: { starter: "البداية", pro: "الاحتراف", center: "المؤسسات" },
@@ -83,7 +83,7 @@ export default function PackagesPanel() {
   return (
     <section className="nz-x-card nz-x-mb">
       <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
-        <Power size={18} aria-hidden="true" />
+        <DemoIcon name="bolt" size={18} />
         الباقات
       </h2>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-muted">
@@ -129,7 +129,7 @@ export default function PackagesPanel() {
                             : "btn-secondary px-3 text-xs text-danger-700 hover:bg-success-50 hover:text-success-700"
                         }
                       >
-                        {busy === key ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : null}
+                        {busy === key ? <DemoIcon name="refresh" size={12} className="animate-spin" /> : null}
                         {pkg.enabled ? "شغالة" : "مقفولة"}
                       </button>
                     </li>

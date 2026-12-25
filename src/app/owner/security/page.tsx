@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import DemoIcon, { type DemoIconName } from "@/components/owner/DemoIcon";
 import { SectionTabs } from "@/components/owner/ui";
-import { Activity, Clock3, Fingerprint, Globe2, ShieldAlert } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
@@ -37,7 +37,7 @@ function Metric({
   label: string;
   value: string;
   detail: string;
-  icon: typeof Clock3;
+  icon: DemoIconName;
 }) {
   return (
     <article className="nz-x-card nz-x-mb">
@@ -48,7 +48,7 @@ function Metric({
           <p className="mt-1 text-xs text-ink-muted">{detail}</p>
         </div>
         <span className="tile-accent">
-          <Icon size={19} aria-hidden="true" />
+          <DemoIcon name={Icon} size={19} />
         </span>
       </div>
     </article>
@@ -97,7 +97,7 @@ export default async function OwnerSecurityPage() {
       <SectionTabs active="/owner/security" items={[{ href: "/owner/audit", label: "سجل النشاط" }, { href: "/owner/security", label: "الأمان" }]} />
       <section>
         <p className="inline-flex items-center gap-2 text-sm font-bold text-brand dark:text-blue-400">
-          <ShieldAlert size={16} aria-hidden="true" />
+          <DemoIcon name="shield" size={16} />
           مركز الحماية
         </p>
         <h1 className="title mt-2">الأمان والسجل</h1>
@@ -122,19 +122,19 @@ export default async function OwnerSecurityPage() {
           label="مدة الجلسة القصوى"
           value={timeoutLabel}
           detail="تنتهي جلسة المالك بعدها تلقائيًا"
-          icon={Clock3}
+          icon="clock"
         />
         <Metric
           label="التحقق متعدد العوامل"
           value={settings?.require_owner_mfa ? "مطلوب" : "غير مفعّل"}
           detail="حالة إعداد المنصة الحالية"
-          icon={Fingerprint}
+          icon="lock"
         />
         <Metric
           label="محاولات دخول فاشلة"
           value={failureResult.error ? "—" : formatNumber(failureResult.count ?? 0)}
           detail="خلال آخر 15 دقيقة"
-          icon={Activity}
+          icon="chart"
         />
       </section>
 
@@ -174,7 +174,7 @@ export default async function OwnerSecurityPage() {
                       <td dir="ltr" className="px-4 py-4 text-left font-mono text-xs tabular-nums text-ink-soft">{event.ip_address || "—"}</td>
                       <td className="px-5 py-4">
                         <span className="inline-flex items-center gap-2 text-ink-soft">
-                          <Globe2 size={15} aria-hidden="true" className="text-ink-muted" />
+                          <DemoIcon name="globe" size={15} className="text-ink-muted" />
                           {browserLabel(event.user_agent)}
                         </span>
                       </td>

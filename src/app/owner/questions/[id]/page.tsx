@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout } from "@/lib/owner-center";
 import { optionsOf } from "@/lib/owner-question-shared";
@@ -106,7 +106,7 @@ export default async function OwnerQuestionDetailPage({
         sub="معاينة كطالب على اليسار والتحرير على اليمين. كل حفظ يُسجَّل في التدقيق، ولا حذف نهائيًا — الإخفاء بالحجز مع سبب."
       extra={<>
         <Link href="/owner/questions" className="nz-x-ghost">
-          <ArrowRight size={16} /> رجوع للبنك
+          <DemoIcon name="arrow" size={16} /> رجوع للبنك
         </Link>
       </>} />
 

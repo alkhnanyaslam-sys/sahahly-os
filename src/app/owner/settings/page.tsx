@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
-import { Lock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout } from "@/lib/owner-center";
 import { anyTable } from "@/lib/owner-ops";
@@ -63,14 +63,14 @@ export default async function OwnerSettingsPage({
   return (
     <main className="space-y-4">
       <OwnerHead title="إعدادات المنصة" sub="تحكم عام في التسجيل والدخول والإعلانات والصيانة." />
-      <OwnerCard title="حساب المالك" icon={ShieldCheck} className="nz-x-mb">
+      <OwnerCard title="حساب المالك" icon="shield" className="nz-x-mb">
         <div className="nz-x-acct" style={{ marginTop: ".7rem" }}>
           <span className="nz-x-pill green">✓ بريد موثق</span>
           <span className="nz-x-pill blue">جلسة مالك ثابتة 90 يومًا منزلقة</span>
           <span className="nz-x-pill teal">تفعيل الاشتراك عبر واتساب — يدوي واعتماد من المالك</span>
         </div>
         <Link href="/owner/security" className="nz-x-btn sm" style={{ marginTop: ".9rem" }}>
-          <Lock size={16} aria-hidden /> كلمة السر وأمان الدخول
+          <DemoIcon name="lock" size={16} /> كلمة السر وأمان الدخول
         </Link>
       </OwnerCard>
       <nav aria-label="أقسام الإعدادات" className="nz-x-quick">
@@ -104,7 +104,7 @@ export default async function OwnerSettingsPage({
           </section>
 
           <section className="alert alert-warning" role="alert" aria-label="تحذير التحقق متعدد العوامل">
-            <ShieldAlert size={20} aria-hidden="true" className="mt-1 shrink-0" />
+            <DemoIcon name="shield" size={20} className="mt-1 shrink-0" />
             <span>
               <strong>تحذير MFA:</strong> علم <bdi>require_owner_mfa</bdi> حاليًا{" "}
               {settings?.require_owner_mfa ? "مفعّل — ودخول المالك مقفول لحد ما خطوة التحقق الإضافية تتنفذ" : "مش مفعّل"}.

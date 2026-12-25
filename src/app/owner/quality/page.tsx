@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout } from "@/lib/owner-center";
 import {
@@ -310,7 +310,7 @@ export default async function OwnerQualityPage() {
                 <td className="text-xs text-ink-muted">{issue.countNote}</td>
                 <td>
                   <Link href={issue.href} className="nz-x-ghost">
-                    فتح القائمة <ArrowLeft size={15} />
+                    فتح القائمة <DemoIcon name="arrow" size={15} />
                   </Link>
                 </td>
               </tr>

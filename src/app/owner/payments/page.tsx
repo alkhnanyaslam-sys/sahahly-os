@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { formatMoney, getPlatformSettings } from "@/lib/platform-settings";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
@@ -53,7 +53,7 @@ export default async function OwnerPaymentsPage({
         sub="مدفوعات طلاب السناتر المسجلة فعليًا في جدول payments (تحصيل المدرسين من طلابهم)، مش إيرادات المنصة."
       extra={<>
         <a href={`/api/owner/payments/export?${exportQuery}`} className="nz-x-ghost">
-          <Download className="h-4 w-4" aria-hidden /> تصدير المفلتر CSV
+          <DemoIcon name="download" className="h-4 w-4" /> تصدير المفلتر CSV
         </a>
       </>} />
 

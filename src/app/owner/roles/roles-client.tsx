@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import { useRouter } from "next/navigation";
-import { Loader2, ShieldCheck, UserPlus } from "lucide-react";
 import {
   ADMIN_ROLE_DESCRIPTIONS,
   ADMIN_ROLE_LABELS,
@@ -87,9 +87,9 @@ export function AssignRoleForm() {
         </label>
         <button type="button" className="nz-x-btn sm" onClick={assign} disabled={busy}>
           {busy ? (
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            <DemoIcon name="refresh" size={16} className="animate-spin" />
           ) : (
-            <UserPlus size={16} aria-hidden="true" />
+            <DemoIcon name="users" size={16} />
           )}
           تعيين الدور
         </button>
@@ -156,9 +156,9 @@ export function StaffRowActions({ row }: { row: StaffRow }) {
         onClick={() => patch({ is_active: !row.isActive })}
       >
         {busy ? (
-          <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+          <DemoIcon name="refresh" size={14} className="animate-spin" />
         ) : (
-          <ShieldCheck size={14} aria-hidden="true" />
+          <DemoIcon name="shield" size={14} />
         )}
         {row.isActive ? "تعطيل فوري" : "تفعيل"}
       </button>

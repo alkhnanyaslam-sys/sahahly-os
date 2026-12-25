@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Ban, CheckCircle2, Loader2 } from "lucide-react";
 import {
   ANSWER_STATUS_LABELS,
   FORMAT_LABELS,
@@ -128,7 +128,7 @@ export function QuestionsTable({ rows }: { rows: QuestionListRow[] }) {
           disabled={busy || selected.size === 0}
           onClick={() => runBulk("hold")}
         >
-          {busy ? <Loader2 className="animate-spin" size={16} /> : <Ban size={16} />}
+          {busy ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="x" size={16} />}
           حجز المحدد
         </button>
         <label className="block">
@@ -151,7 +151,7 @@ export function QuestionsTable({ rows }: { rows: QuestionListRow[] }) {
           disabled={busy || selected.size === 0}
           onClick={() => runBulk("unhold")}
         >
-          <CheckCircle2 size={16} />
+          <DemoIcon name="check" size={16} />
           إلغاء حجز المحدد
         </button>
       </div>

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import { useRouter } from "next/navigation";
-import { Archive, Eye, Megaphone, Send } from "lucide-react";
 import { formatDateTimeAr } from "@/lib/utils";
 
 /**
@@ -284,7 +284,7 @@ export function BroadcastForm({
             <p className="font-bold">راجع المعاينة جنبك — هتنشر الإعلان ده لـ{audienceLabel} عبر {CHANNEL_LABELS[deliveryChannel]}؟</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="nz-x-btn teal" disabled={busy !== null} onClick={() => submit("published")}>
-                <Send size={16} aria-hidden="true" />
+                <DemoIcon name="send" size={16} />
                 {busy === "published" ? "بينشر…" : "نشر / تفعيل الإعلان"}
               </button>
               <button type="button" className="nz-x-ghost" disabled={busy !== null} onClick={() => setConfirming(false)}>
@@ -295,7 +295,7 @@ export function BroadcastForm({
         ) : (
           <div className="full" style={{ display: "flex", gap: ".55rem", flexWrap: "wrap" }}>
             <button type="submit" className="nz-x-btn" disabled={!valid || busy !== null}>
-              <Eye size={16} aria-hidden="true" />
+              <DemoIcon name="eye" size={16} />
               معاينة
             </button>
             <button
@@ -364,7 +364,7 @@ export function BroadcastActions({
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {status !== "published" ? (
         <button type="button" className="nz-x-ghost" disabled={busy !== null} onClick={() => change("published")}>
-          <Send size={14} aria-hidden="true" />
+          <DemoIcon name="send" size={14} />
           {busy === "published" ? "بيفعّل…" : "تفعيل (نشر)"}
         </button>
       ) : null}
@@ -375,7 +375,7 @@ export function BroadcastActions({
       ) : null}
       {status !== "archived" ? (
         <button type="button" className="nz-x-ghost" disabled={busy !== null} onClick={() => change("archived")}>
-          <Archive size={14} aria-hidden="true" />
+          <DemoIcon name="doc" size={14} />
           {busy === "archived" ? "بيأرشف…" : "أرشفة"}
         </button>
       ) : null}

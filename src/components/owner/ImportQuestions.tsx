@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import { useRouter } from "next/navigation";
-import { FileUp, Loader2 } from "lucide-react";
 import Papa from "papaparse";
 import { formatNumber } from "@/lib/utils";
 
@@ -128,7 +128,7 @@ export function ImportQuestions() {
           للمراجعة (held)، والمكرر بنفس النص يُرفض.
         </p>
         <label className="btn btn-secondary cursor-pointer">
-          <FileUp size={16} />
+          <DemoIcon name="bot" size={16} />
           اختيار ملف
           <input
             type="file"
@@ -176,7 +176,7 @@ export function ImportQuestions() {
                 disabled={busy}
                 onClick={() => submit(true)}
               >
-                {busy ? <Loader2 className="animate-spin" size={16} /> : null}
+                {busy ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : null}
                 فحص قبل الحفظ
               </button>
               <button

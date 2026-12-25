@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
 
 /** منح/تمديد استحقاق لحساب مختار من قائمة حقيقية (مدرسون وطلاب سناتر). */
 export default function GrantForm({
@@ -64,7 +64,7 @@ export default function GrantForm({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" disabled={busy} className="nz-x-btn sm" onClick={() => void act("month")}>منح شهر</button>
         <button type="button" disabled={busy} className="nz-x-ghost" onClick={() => void act("quarter")}>منح 3 شهور</button>
-        {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-label="جارٍ التنفيذ" /> : null}
+        {busy ? <DemoIcon name="refresh" className="h-5 w-5 animate-spin" /> : null}
         <span className="text-xs text-ink-muted">طالب المنصة باقته بتتغير من صفحة تفاصيله (student_profiles.plan).</span>
       </div>
       {error ? <p className="alert alert-error mt-3 text-sm">{error}</p> : null}

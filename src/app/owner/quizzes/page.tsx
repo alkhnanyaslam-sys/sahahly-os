@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
-import { Check } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import {
@@ -435,7 +435,7 @@ async function AssessmentsTab({ params }: { params: Params }) {
                           {options.map((option, index) => (
                             <li key={index} className={index === Number(question.correct_index) ? "font-bold text-success-700" : ""}>
                               {formatNumber(index + 1)}. {option}
-                              {index === Number(question.correct_index) ? <Check size={14} className="ms-1 inline text-brand-teal" aria-label="الإجابة الصحيحة" /> : null}
+                              {index === Number(question.correct_index) ? <DemoIcon name="check" size={14} className="ms-1 inline text-brand-teal" /> : null}
                             </li>
                           ))}
                         </ul>

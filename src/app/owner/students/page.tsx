@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
-import { Download, Lock, Pencil } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import {
@@ -47,13 +47,13 @@ export default async function OwnerStudentsPage({
       <SectionTabs active="/owner/students" items={[{ href: "/owner/students", label: "الطلاب" }, { href: "/owner/teachers", label: "المدرسون" }, { href: "/owner/users", label: "كل المستخدمين" }]} />
       <OwnerHead title="الطلاب" sub="تفعيل وإيقاف الحسابات وإعادة تعيين كلمة السر، وتعديل بيانات الصف من لوحة المالك فقط." extra={
         <a href={`/api/owner/students/export?${exportQuery}`} className="nz-x-ghost">
-          <Download size={16} aria-hidden /> تصدير المفلتر CSV
+          <DemoIcon name="download" size={16} /> تصدير المفلتر CSV
         </a>
       } />
-      <OwnerCard title="بيانات الصف مقفولة — مالك فقط" icon={Lock} className="nz-x-mb">
+      <OwnerCard title="بيانات الصف مقفولة — مالك فقط" icon="lock" className="nz-x-mb">
         <p className="card-sub">صف الطالب ونظامه وشعبته مقفولين في حسابه بعد الإعداد، والتعديل متاح هنا في لوحة المالك فقط من تفاصيل كل طالب، مع تأكيد وسجل نشاط ودون إفصاح للطالب.</p>
         <Link href="/owner/students" className="nz-x-btn sm" style={{ marginTop: ".8rem" }}>
-          <Pencil size={16} aria-hidden /> تعديل الصف والبيانات من تفاصيل الطالب
+          <DemoIcon name="pen" size={16} /> تعديل الصف والبيانات من تفاصيل الطالب
         </Link>
       </OwnerCard>
       <section className="nz-x-metrics">
@@ -133,7 +133,7 @@ async function PlatformTab({
             status: STUDENT_PLAN_LABELS[normalizeStudentPlan(row.plan)],
             actions: (
               <>
-                <Link href={`/owner/students/${row.user_id}`} className="nz-x-ghost"><Pencil size={15} aria-hidden /> تعديل الصف والبيانات</Link>
+                <Link href={`/owner/students/${row.user_id}`} className="nz-x-ghost"><DemoIcon name="pen" size={15} /> تعديل الصف والبيانات</Link>
                 <Link href={`/owner/students/${row.user_id}`} className="nz-x-ghost">التفاصيل</Link>
               </>
             ),

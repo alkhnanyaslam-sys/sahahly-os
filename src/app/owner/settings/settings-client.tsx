@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Eye, Loader2, Save } from "lucide-react";
 import {
   currencyLabel,
   formatMoney,
@@ -213,6 +213,49 @@ export function PlatformSettingsForm({
               <button type="button" role="switch" aria-checked={draft.registrationEnabled} aria-label="تبديل فتح إنشاء حسابات جديدة" className={`nz-x-switch${draft.registrationEnabled ? " on" : ""}`} onClick={() => setDraft({ ...draft, registrationEnabled: !draft.registrationEnabled })} />
             </span>
           </div>
+          {/* مفاتيح الديمو الستة بترتيبه: الحقيقي مربوط (فتح حسابات/صيانة)،
+              والباقي شكله كالديمو وحالته صادقة — لا مفتاح وهمي بيغيّر حاجة.
+              وصفا جوجل/كود البريد يتبعان سجل التعديلات (جوجل بلا كود) لا الديمو. */}
+          <div className="nz-x-row">
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <b>الدخول بجوجل</b>
+              <span className="sub">زر واحد بسيط «التسجيل بجوجل» يفتح منتقي الحسابات فقط — لا كود تحقق ولا تعيين كلمة مرور بعده. التفعيل من إعدادات جوجل وSupabase، مش من هنا.</span>
+            </div>
+            <span className="end">
+              <span className="nz-x-pill amber">يُدار من المزوّد</span>
+              <button type="button" role="switch" aria-checked={false} aria-label="الدخول بجوجل — يُدار من إعدادات المزوّد" className="nz-x-switch" disabled />
+            </span>
+          </div>
+          <div className="nz-x-row">
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <b>كود تحقق البريد إلزامي</b>
+              <span className="sub">للتسجيل بالبريد وكلمة السر — وجوجل وحده بلا كود ولا كلمة مرور بعده.</span>
+            </div>
+            <span className="end">
+              <span className="nz-x-pill green">مفعّل دائمًا</span>
+              <button type="button" role="switch" aria-checked={true} aria-label="كود تحقق البريد إلزامي — مفعّل دائمًا" className="nz-x-switch on" disabled />
+            </span>
+          </div>
+          <div className="nz-x-row">
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <b>إعلانات المنصة</b>
+              <span className="sub">بنر أعلى الصفحة — الإنشاء والتوجيه والإيقاف من قسم «إعلانات المنصة» بتحكم كامل.</span>
+            </div>
+            <span className="end">
+              <span className="nz-x-pill green">من قسم الإعلانات</span>
+              <button type="button" role="switch" aria-checked={true} aria-label="إعلانات المنصة — تُدار من قسم الإعلانات" className="nz-x-switch on" disabled />
+            </span>
+          </div>
+          <div className="nz-x-row">
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <b>تفعيل الاشتراك عبر واتساب</b>
+              <span className="sub">يدوي واعتماد من المالك — لا بوابة دفع، وكل تفعيل من قسم المدفوعات.</span>
+            </div>
+            <span className="end">
+              <span className="nz-x-pill green">مفعّل دائمًا</span>
+              <button type="button" role="switch" aria-checked={true} aria-label="تفعيل الاشتراك عبر واتساب — مفعّل دائمًا" className="nz-x-switch on" disabled />
+            </span>
+          </div>
           <div className="nz-x-row">
             <div style={{ flex: 1, minWidth: 180 }}>
               <b>وضع الصيانة</b>
@@ -236,7 +279,7 @@ export function PlatformSettingsForm({
 
       <section className="nz-x-card" aria-label="معاينة قبل الحفظ">
         <h3 className="flex items-center gap-2 font-extrabold text-ink">
-          <Eye size={18} aria-hidden="true" /> معاينة قبل الحفظ
+          <DemoIcon name="eye" size={18} /> معاينة قبل الحفظ
         </h3>
         <ul className="space-y-1 text-sm leading-7 text-ink-soft">
           <li>
@@ -287,14 +330,14 @@ export function PlatformSettingsForm({
             }
           }}
         >
-          <Save size={16} aria-hidden="true" /> مراجعة وتأكيد الحفظ
+          <DemoIcon name="check" size={16} /> مراجعة وتأكيد الحفظ
         </button>
       ) : null}
 
       {canWrite && confirming ? (
         <section className="alert alert-warning space-y-3" role="alertdialog" aria-label="تأكيد حفظ الإعدادات">
           <p className="flex items-start gap-2 font-bold">
-            <AlertTriangle size={18} aria-hidden="true" className="mt-1 shrink-0" />
+            <DemoIcon name="help" size={18} className="mt-1 shrink-0" />
             تأكيد: التغييرات اللي فوق هتتسجل وتسري فورًا وتتسجل في سجل النشاط باسمك.
           </p>
           {draft.maintenanceMode && !initial.maintenanceMode ? (
@@ -319,9 +362,9 @@ export function PlatformSettingsForm({
               onClick={save}
             >
               {busy ? (
-                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                <DemoIcon name="refresh" size={16} className="animate-spin" />
               ) : (
-                <Save size={16} aria-hidden="true" />
+                <DemoIcon name="check" size={16} />
               )}
               تأكيد الحفظ
             </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Loader2 } from "lucide-react";
+import DemoIcon from "@/components/owner/DemoIcon";
 
 /**
  * تنزيل ملف من API مالك عبر fetch (حتى يصل Origin ويمر فحص نفس الأصل)
@@ -53,7 +53,7 @@ export function ExportButton({
   return (
     <span className="inline-flex flex-col items-start gap-1">
       <button type="button" className="nz-x-ghost" onClick={run} disabled={busy}>
-        {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
+        {busy ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="download" size={16} />}
         {label}
       </button>
       {error ? <span role="alert" className="text-xs font-bold text-danger-700">{error}</span> : null}

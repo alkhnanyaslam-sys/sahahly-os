@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, Loader2, Save } from "lucide-react";
 import {
   ANSWER_STATUSES,
   ANSWER_STATUS_LABELS,
@@ -321,7 +321,7 @@ export function QuestionForm({
 
         <div className="flex flex-wrap gap-2">
           <button type="button" className="nz-x-btn sm" disabled={busy} onClick={submit}>
-            {busy ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
+            {busy ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="check" size={16} />}
             {isNew ? "إضافة السؤال" : "حفظ التعديل"}
           </button>
           <Link href="/owner/questions" className="nz-x-ghost">
@@ -333,7 +333,7 @@ export function QuestionForm({
       <section className="card h-fit space-y-4 p-5" aria-label="معاينة كطالب">
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-extrabold text-ink">
-            <Eye size={18} /> معاينة كطالب
+            <DemoIcon name="eye" size={18} /> معاينة كطالب
           </h2>
           <label className="flex items-center gap-2 text-sm font-semibold text-ink-muted">
             <input

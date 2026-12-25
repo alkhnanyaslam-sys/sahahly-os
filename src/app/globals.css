@@ -2727,3 +2727,16 @@ html.dark .nz-owner .input{background:#0e1830}
   .nz-teacher .nz-fade-in { animation: none; }
 }
 html[data-motion="reduce"] .nz-teacher .nz-fade-in { animation: none; }
+
+/* دخول أقسام المالك + جولة المالك — أنيميشن وبطاقة الديمو حرفيًا
+   (.x-owner.fade-in و.x-tour و.x-hl في مصدر الديمو) */
+.nz-owner .nz-fade-in { animation: rise .35s cubic-bezier(.3,.9,.4,1); }
+@media (prefers-reduced-motion: reduce) {
+  .nz-owner .nz-fade-in { animation: none; }
+}
+html[data-motion="reduce"] .nz-owner .nz-fade-in { animation: none; }
+.nz-owner .nz-x-tour{position:fixed;inset-inline:1rem;bottom:max(1rem,env(safe-area-inset-bottom,0px));z-index:120;max-width:520px;margin:0 auto;background:#0a2154;color:#fff;border-radius:20px;padding:1.15rem 1.25rem;box-shadow:0 24px 48px -20px rgba(0,0,0,.45)}
+.nz-owner .nz-x-tour h3{font-size:1.1rem;margin:.25rem 0;font-family:var(--font-rubik),"IBM Plex Sans Arabic",sans-serif}
+.nz-owner .nz-x-tour p{color:#cfe0ff;font-size:.94rem}
+.nz-owner .nz-x-tour .rowb{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.9rem;align-items:center}
+.nz-owner .nz-x-hl{outline:4px solid #f2a93b!important;outline-offset:3px;border-radius:14px;position:relative;z-index:5}

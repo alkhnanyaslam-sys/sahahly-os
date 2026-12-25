@@ -1,39 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import DemoIcon, { type DemoIconName } from "@/components/owner/DemoIcon";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  BadgeCheck,
-  ChevronLeft,
-  Bell,
-  BookOpen,
-  ClipboardList,
-  Cog,
-  Crown,
-  DatabaseBackup,
-  FileQuestion,
-  FileUp,
-  GraduationCap,
-  LayoutDashboard,
-  ListChecks,
-  LogOut,
-  Network,
-  ReceiptText,
-  ScrollText,
-  Search,
-  Settings,
-  ShieldCheck,
-  Sparkles,
-  Megaphone,
-  Repeat,
-  Eye,
-  UserCheck,
-  X,
-  type LucideIcon,
-} from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
-import BrandMark from "@/components/BrandMark";
 import { formatNumber } from "@/lib/utils";
 
 /**
@@ -42,7 +13,7 @@ import { formatNumber } from "@/lib/utils";
  * صفحة الدخول من غير Sidebar ولا بحث.
  */
 
-type NavItem = { href: string; label: string; icon: LucideIcon; scope: string };
+type NavItem = { href: string; label: string; icon: DemoIconName; scope: string };
 
 /**
  * أقسام المالك الـ19 بترتيب وأسماء الديمو المعتمد حرفيًا.
@@ -50,25 +21,25 @@ type NavItem = { href: string; label: string; icon: LucideIcon; scope: string };
  * باقية بروابطها وتُفتح من تبويبات داخل قسمها المدمج — لا وظيفة محذوفة.
  */
 const NAV_ITEMS: NavItem[] = [
-  { href: "/owner", label: "نظرة عامة", icon: LayoutDashboard, scope: "dashboard.view" },
-  { href: "/owner/notifications?view=notifications", label: "إشعارات الطلاب والمدرسين", icon: Bell, scope: "notifications.manage" },
-  { href: "/owner/notifications?view=announcements", label: "إعلانات المنصة", icon: Megaphone, scope: "notifications.manage" },
-  { href: "/owner/students", label: "الطلاب", icon: GraduationCap, scope: "users.view" },
-  { href: "/owner/teachers", label: "المدرسون", icon: UserCheck, scope: "users.view" },
-  { href: "/owner/questions", label: "بنك الأسئلة", icon: FileQuestion, scope: "content.view" },
-  { href: "/owner/books", label: "الكتب والمصادر", icon: BookOpen, scope: "books.view" },
-  { href: "/owner/curriculum", label: "المناهج والأنظمة", icon: Network, scope: "subjects.manage" },
-  { href: "/owner/quizzes", label: "الاختبارات والنتائج", icon: ClipboardList, scope: "quizzes.view" },
-  { href: "/owner/subscriptions", label: "الاشتراكات والباقات", icon: BadgeCheck, scope: "subscriptions.manage" },
-  { href: "/owner/billing", label: "المدفوعات وتفعيل واتساب", icon: ReceiptText, scope: "payments.manage" },
-  { href: "/owner/growth", label: "النمو والبرومو والعمولات", icon: Sparkles, scope: "payments.view" },
-  { href: "/owner/quality", label: "الجودة", icon: ListChecks, scope: "content.review" },
-  { href: "/owner/ingestion", label: "الاستيراد AI", icon: FileUp, scope: "ingestion.manage" },
-  { href: "/owner/jobs", label: "المهام والعمليات", icon: Cog, scope: "jobs.view" },
-  { href: "/owner/backup", label: "النسخ الاحتياطي", icon: DatabaseBackup, scope: "backup.manage" },
-  { href: "/owner/roles", label: "الأدوار والصلاحيات", icon: ShieldCheck, scope: "roles.manage" },
-  { href: "/owner/settings", label: "الإعدادات", icon: Settings, scope: "settings.view" },
-  { href: "/owner/audit", label: "سجل النشاط والأمان", icon: ScrollText, scope: "audit.view" },
+  { href: "/owner", label: "نظرة عامة", icon: "home", scope: "dashboard.view" },
+  { href: "/owner/notifications?view=notifications", label: "إشعارات الطلاب والمدرسين", icon: "bell", scope: "notifications.manage" },
+  { href: "/owner/notifications?view=announcements", label: "إعلانات المنصة", icon: "spark", scope: "notifications.manage" },
+  { href: "/owner/students", label: "الطلاب", icon: "grad", scope: "users.view" },
+  { href: "/owner/teachers", label: "المدرسون", icon: "users", scope: "users.view" },
+  { href: "/owner/questions", label: "بنك الأسئلة", icon: "database", scope: "content.view" },
+  { href: "/owner/books", label: "الكتب والمصادر", icon: "book", scope: "books.view" },
+  { href: "/owner/curriculum", label: "المناهج والأنظمة", icon: "map", scope: "subjects.manage" },
+  { href: "/owner/quizzes", label: "الاختبارات والنتائج", icon: "clipboard", scope: "quizzes.view" },
+  { href: "/owner/subscriptions", label: "الاشتراكات والباقات", icon: "crown", scope: "subscriptions.manage" },
+  { href: "/owner/billing", label: "المدفوعات وتفعيل واتساب", icon: "wallet", scope: "payments.manage" },
+  { href: "/owner/growth", label: "النمو والبرومو والعمولات", icon: "chart", scope: "payments.view" },
+  { href: "/owner/quality", label: "الجودة", icon: "shield", scope: "content.review" },
+  { href: "/owner/ingestion", label: "الاستيراد AI", icon: "bot", scope: "ingestion.manage" },
+  { href: "/owner/jobs", label: "المهام والعمليات", icon: "sliders", scope: "jobs.view" },
+  { href: "/owner/backup", label: "النسخ الاحتياطي", icon: "download", scope: "backup.manage" },
+  { href: "/owner/roles", label: "الأدوار والصلاحيات", icon: "lock", scope: "roles.manage" },
+  { href: "/owner/settings", label: "الإعدادات", icon: "gear", scope: "settings.view" },
+  { href: "/owner/audit", label: "سجل النشاط والأمان", icon: "doc", scope: "audit.view" },
 ];
 
 
@@ -166,7 +137,7 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-2 border-b border-line px-4">
-          <Search size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
+          <DemoIcon name="search" size={18} className="shrink-0 text-ink-muted" />
           <input
             ref={inputRef}
             value={query}
@@ -188,7 +159,7 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
             aria-label="بحث شامل"
           />
           <button type="button" onClick={onClose} className="btn btn-ghost shrink-0 px-2" aria-label="إغلاق البحث">
-            <X size={16} aria-hidden="true" />
+            <DemoIcon name="x" size={16} />
           </button>
         </div>
         <div className="max-h-[55vh] overflow-y-auto p-2">
@@ -232,7 +203,7 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
                               <span className="block truncate text-xs text-ink-muted">{item.subtitle}</span>
                             ) : null}
                           </span>
-                          <ChevronLeft size={15} className="shrink-0 text-ink-muted" aria-hidden="true" />
+                          <DemoIcon name="arrow" size={15} className="shrink-0 text-ink-muted" />
                         </button>
                       </li>
                     );
@@ -332,22 +303,34 @@ export function OwnerShell({
   const sidebar = (
     <aside className="nz-oside w-full shrink-0 lg:w-[262px]">
       <Link href="/owner" className="nz-logo-lock" aria-label="مركز تحكم المالك">
-        <BrandMark className="h-[38px] w-[38px] shrink-0" />
+        {/* logoLock(false) من الديمو حرفيًا: logoMark(46) مربع متدرج وحرف N أبيض ونقطة كهرمانية */}
+        <svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true" className="shrink-0">
+          <defs>
+            <linearGradient id="nz-owner-lgm" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#2f7bff" />
+              <stop offset=".55" stopColor="#1457e6" />
+              <stop offset="1" stopColor="#0bb39a" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#nz-owner-lgm)" />
+          <path d="M20 46V19l24 27V19" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="47" cy="15" r="4.5" fill="#f2a93b" />
+        </svg>
         <span className="lt">
           <b>نظملي</b>
-          <span dir="ltr" lang="en">NAZEMLY</span>
+          <span dir="ltr" lang="en">NAZEMLY OS</span>
         </span>
       </Link>
       <span className="nz-role-tag">
-        <Crown size={14} aria-hidden="true" /> لوحة تحكم المالك — Owner
+        <DemoIcon name="crown" size={14} /> لوحة تحكم المالك — Owner
       </span>
       <nav className="nz-onav" aria-label="أقسام المالك">
-        {items.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon }) => {
           const active = isActive(pathname, href, view);
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? "on" : undefined}>
               <span className="nic">
-                <Icon size={19} aria-hidden="true" />
+                <DemoIcon name={icon} size={19} />
               </span>
               {label}
               {href.startsWith("/owner/notifications?view=notifications") && pendingCount !== null && pendingCount > 0 ? (
@@ -368,7 +351,7 @@ export function OwnerShell({
       </div>
       <button type="button" onClick={signOut} disabled={isSigningOut} className="nz-nav-item mt-4 disabled:opacity-60">
         <span className="nic">
-          <LogOut size={19} aria-hidden="true" />
+          <DemoIcon name="lock" size={19} />
         </span>
         {isSigningOut ? "بيخرج…" : "تسجيل خروج المالك"}
       </button>
@@ -387,26 +370,26 @@ export function OwnerShell({
         <main className="nz-omain min-w-0 flex-1">
           <div className="nz-app-top no-print">
             <span className="nz-top-chip">
-              <Crown size={22} aria-hidden="true" />
+              <DemoIcon name="crown" size={22} />
               <span>
                 <b dir="ltr" lang="en">Owner Control Center</b>
                 <span>تحكم كامل في المنصة</span>
               </span>
             </span>
             <button type="button" onClick={() => setSearchOpen(true)} className="nz-top-search" aria-label="فتح البحث الشامل">
-              <Search size={18} aria-hidden="true" className="shrink-0" />
+              <DemoIcon name="search" size={18} className="shrink-0" />
               ابحث عن قسم أو طالب أو مدرس…
               <kbd dir="ltr">Ctrl + K</kbd>
             </button>
-            <Link href="/owner/notifications?view=notifications" className="btn btn-teal min-h-0 px-4 py-2 text-[0.9rem]">
-              <Bell size={16} aria-hidden="true" />
+            <Link href="/owner/notifications?view=notifications" className="nz-x-btn teal">
+              <DemoIcon name="bell" size={16} />
               إشعار للطلاب والمدرسين
             </Link>
             <Link
               href="/owner/notifications?view=announcements"
-              className="btn min-h-0 bg-[#f2a93b] px-4 py-2 text-[0.9rem] text-[#5c3d05] shadow-[0_8px_18px_-8px_rgba(242,169,59,.65)]"
+              className="nz-x-btn amber"
             >
-              <Sparkles size={16} aria-hidden="true" />
+              <DemoIcon name="spark" size={16} />
               إعلان
             </Link>
             <ThemeToggle hideLabel className="nz-icon-btn border-transparent bg-transparent px-0" />
@@ -419,19 +402,19 @@ export function OwnerShell({
                 aria-label="المعاينة وتبديل الحساب"
                 className="nz-icon-btn"
               >
-                <Eye size={20} aria-hidden="true" />
+                <DemoIcon name="eye" size={20} />
               </button>
               {accountOpen ? (
                 <div role="menu" className="dropdown end-0 top-full z-50 mt-2" onMouseLeave={() => setAccountOpen(false)}>
                   <p className="px-3 py-2 text-xs font-extrabold text-ink-muted">المعاينة وتبديل الحساب</p>
                   <Link role="menuitem" href="/student" className="dropdown-item" onClick={() => { try { window.localStorage.setItem("nz_owner_preview", "1"); } catch {} }}>
-                    <Eye size={16} aria-hidden="true" /> معاينة كطالب
+                    <DemoIcon name="eye" size={16} /> معاينة كطالب
                   </Link>
                   <Link role="menuitem" href="/dashboard" className="dropdown-item" onClick={() => { try { window.localStorage.setItem("nz_owner_preview", "1"); } catch {} }}>
-                    <Eye size={16} aria-hidden="true" /> معاينة كمدرس
+                    <DemoIcon name="eye" size={16} /> معاينة كمدرس
                   </Link>
                   <Link role="menuitem" href="/login" className="dropdown-item">
-                    <Repeat size={16} aria-hidden="true" /> تبديل الحساب
+                    <DemoIcon name="refresh" size={16} /> تبديل الحساب
                   </Link>
                 </div>
               ) : null}

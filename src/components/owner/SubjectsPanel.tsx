@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Save } from "lucide-react";
 import { LANGUAGE_LABELS, LANGUAGES } from "@/lib/owner-question-shared";
 import { formatNumber } from "@/lib/utils";
 import { Tone } from "@/components/owner/ui";
@@ -131,7 +131,7 @@ function SubjectRow({ subject }: { subject: SubjectPanelRow }) {
       </td>
       <td>
         <button type="button" className="nz-x-btn sm" disabled={busy || !dirty} onClick={save}>
-          {busy ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
+          {busy ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="check" size={16} />}
           حفظ
         </button>
         {message ? (

@@ -1,24 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  Cloud,
-  CloudOff,
-  Eye,
-  FileSearch,
-  ListChecks,
-  Loader2,
-  PauseCircle,
-  PlayCircle,
-  RefreshCw,
-  RotateCcw,
-  ScanSearch,
-  ShieldAlert,
-  X,
-} from "lucide-react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 
 /**
@@ -580,7 +563,7 @@ export function IngestionClient() {
         <div>
           <h1>
             الاستيراد AI
-            <ScanSearch size={26} aria-hidden="true" />
+            <DemoIcon name="search" size={26} />
           </h1>
           <p>
             استيراد وتوليد أسئلة أصلية بمراجعة جودة قبل النشر — آمن ومتسلسل. فحص مجلد Drive
@@ -593,7 +576,7 @@ export function IngestionClient() {
           disabled={refreshing}
           className={actionButtonClass}
         >
-          <RefreshCw size={16} aria-hidden="true" className={refreshing ? "animate-spin" : undefined} />
+          <DemoIcon name="refresh" size={16} />
           تحديث
         </button>
       </section>
@@ -613,12 +596,12 @@ export function IngestionClient() {
           className="alert-warning flex-col px-5 py-4 leading-7"
         >
           <p className="flex items-center gap-2 font-extrabold">
-            <ShieldAlert size={18} aria-hidden="true" />
+            <DemoIcon name="shield" size={18} />
             الاستيراد محجوب — الـ migration لسه ما اتطبقتش
           </p>
           <p className="mt-1">{state.message}</p>
           <button type="button" onClick={() => void load(false)} className={`${actionButtonClass} mt-3`}>
-            <RefreshCw size={16} aria-hidden="true" />
+            <DemoIcon name="refresh" size={16} />
             إعادة المحاولة بعد التطبيق
           </button>
         </div>
@@ -630,12 +613,12 @@ export function IngestionClient() {
           className="alert-error flex-col px-5 py-4 leading-7"
         >
           <p className="flex items-center gap-2 font-extrabold">
-            <AlertTriangle size={18} aria-hidden="true" />
+            <DemoIcon name="help" size={18} />
             تعذّر تحميل حالة الاستيراد
           </p>
           <p className="mt-1">{state.message}</p>
           <button type="button" onClick={() => void load(false)} className={`${actionButtonClass} mt-3`}>
-            <RefreshCw size={16} aria-hidden="true" />
+            <DemoIcon name="refresh" size={16} />
             إعادة المحاولة
           </button>
         </div>
@@ -647,9 +630,9 @@ export function IngestionClient() {
         <section aria-label="إعدادات Google Drive" className="nz-x-card nz-x-mb">
           <p className="flex items-center gap-2 font-extrabold">
             {configReport.configured ? (
-              <CheckCircle2 size={18} aria-hidden="true" className="text-success-700" />
+              <DemoIcon name="check" size={18} className="text-success-700" />
             ) : (
-              <CloudOff size={18} aria-hidden="true" className="text-danger-700" />
+              <DemoIcon name="x" size={18} className="text-danger-700" />
             )}
             إعداد Google Drive — {configReport.configured ? "مهيأ" : "غير مهيأ"}
           </p>
@@ -657,7 +640,7 @@ export function IngestionClient() {
           <ul className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
             {configReport.items.map((item) => (
               <li key={item.name} className="flex items-start gap-2">
-                <span aria-hidden="true" className={item.present ? "mt-0.5 shrink-0 text-brand-teal" : "mt-0.5 shrink-0 text-danger-600"}>{item.present ? <Check size={15} /> : <X size={15} />}</span>
+                <span aria-hidden="true" className={item.present ? "mt-0.5 shrink-0 text-brand-teal" : "mt-0.5 shrink-0 text-danger-600"}>{item.present ? <DemoIcon name="check" size={15} /> : <DemoIcon name="x" size={15} />}</span>
                 <span>
                   <code dir="ltr" className="font-bold">{item.name}</code>
                   <span className="text-ink-muted">
@@ -686,9 +669,9 @@ export function IngestionClient() {
             className={primaryButtonClass}
           >
             {busyAction === "scan_now" ? (
-              <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+              <DemoIcon name="refresh" size={16} className="animate-spin" />
             ) : (
-              <ScanSearch size={16} aria-hidden="true" />
+              <DemoIcon name="search" size={16} />
             )}
             Scan Now · افحص دلوقتي
           </button>
@@ -699,9 +682,9 @@ export function IngestionClient() {
             className={actionButtonClass}
           >
             {busyAction === "pause" ? (
-              <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+              <DemoIcon name="refresh" size={16} className="animate-spin" />
             ) : (
-              <PauseCircle size={16} aria-hidden="true" />
+              <DemoIcon name="clock" size={16} />
             )}
             Pause · إيقاف مؤقت
           </button>
@@ -712,9 +695,9 @@ export function IngestionClient() {
             className={actionButtonClass}
           >
             {busyAction === "resume" ? (
-              <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+              <DemoIcon name="refresh" size={16} className="animate-spin" />
             ) : (
-              <PlayCircle size={16} aria-hidden="true" />
+              <DemoIcon name="play" size={16} />
             )}
             Resume · استئناف
           </button>
@@ -725,9 +708,9 @@ export function IngestionClient() {
             className={actionButtonClass}
           >
             {busyAction === "retry_failed" ? (
-              <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+              <DemoIcon name="refresh" size={16} className="animate-spin" />
             ) : (
-              <RotateCcw size={16} aria-hidden="true" />
+              <DemoIcon name="restart" size={16} />
             )}
             Retry Failed · إعادة الفاشلة
           </button>
@@ -739,9 +722,9 @@ export function IngestionClient() {
             className={actionButtonClass}
           >
             {busyAction === "test_connection" ? (
-              <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+              <DemoIcon name="refresh" size={16} className="animate-spin" />
             ) : (
-              <Cloud size={16} aria-hidden="true" />
+              <DemoIcon name="upload" size={16} />
             )}
             اختبار الاتصال (آمن)
           </button>
@@ -752,9 +735,9 @@ export function IngestionClient() {
             className={actionButtonClass}
           >
             {busyAction === "test_file_dry" ? (
-              <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+              <DemoIcon name="refresh" size={16} className="animate-spin" />
             ) : (
-              <FileSearch size={16} aria-hidden="true" />
+              <DemoIcon name="search" size={16} />
             )}
             اختبار ملف رسمي صغير · dry-run
           </button>
@@ -769,9 +752,9 @@ export function IngestionClient() {
             className={actionButtonClass}
           >
             {busyAction === "test_file_apply" ? (
-              <Loader2 size={16} aria-hidden="true" className="animate-spin" />
+              <DemoIcon name="refresh" size={16} className="animate-spin" />
             ) : (
-              <CheckCircle2 size={16} aria-hidden="true" />
+              <DemoIcon name="check" size={16} />
             )}
             إدخال الملف التجريبي staging
           </button>
@@ -785,7 +768,7 @@ export function IngestionClient() {
             }}
             className={actionButtonClass}
           >
-            <PlayCircle size={16} aria-hidden="true" />
+            <DemoIcon name="play" size={16} />
             تفعيل النظام
           </button>
           <button
@@ -794,7 +777,7 @@ export function IngestionClient() {
             onClick={() => void runAction("disable")}
             className={actionButtonClass}
           >
-            <PauseCircle size={16} aria-hidden="true" />
+            <DemoIcon name="clock" size={16} />
             قفل النظام
           </button>
           <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
@@ -806,7 +789,7 @@ export function IngestionClient() {
             }}
             className={actionButtonClass}
           >
-            <ListChecks size={16} aria-hidden="true" />
+            <DemoIcon name="shield" size={16} />
             View Logs · السجل
           </button>
           <button
@@ -817,7 +800,7 @@ export function IngestionClient() {
             }}
             className={actionButtonClass}
           >
-            <FileSearch size={16} aria-hidden="true" />
+            <DemoIcon name="search" size={16} />
             View Extracted · المستخرج
           </button>
           <button
@@ -828,19 +811,19 @@ export function IngestionClient() {
             }}
             className={actionButtonClass}
           >
-            <Eye size={16} aria-hidden="true" />
+            <DemoIcon name="eye" size={16} />
             Review Pending · بانتظار المراجعة
           </button>
         </div>
         {actionMessage ? (
           <p role="status" className="alert-success mt-3">
-            <CheckCircle2 size={16} aria-hidden="true" />
+            <DemoIcon name="check" size={16} />
             {actionMessage}
           </p>
         ) : null}
         {actionError ? (
           <p role="alert" className="alert-error mt-3">
-            <AlertTriangle size={16} aria-hidden="true" />
+            <DemoIcon name="help" size={16} />
             {actionError}
           </p>
         ) : null}
@@ -853,9 +836,9 @@ export function IngestionClient() {
             <article className="nz-x-card nz-x-mb">
               <p className="flex items-center gap-2 text-sm font-bold text-ink-muted">
                 {snapshot.driveConnected ? (
-                  <Cloud size={17} aria-hidden="true" className="text-success-700" />
+                  <DemoIcon name="upload" size={17} className="text-success-700" />
                 ) : (
-                  <CloudOff size={17} aria-hidden="true" className="text-danger-700" />
+                  <DemoIcon name="x" size={17} className="text-danger-700" />
                 )}
                 اتصال Google Drive
               </p>

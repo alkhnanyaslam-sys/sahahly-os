@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import { useRouter } from "next/navigation";
-import { GraduationCap, Save } from "lucide-react";
 
 /**
  * تعديل الملف الدراسي للطالب (نظام/مرحلة/صف/شعبة/سنة/ترم) من لوحة
@@ -118,7 +118,7 @@ export function StudyProfileForm({
   return (
     <section aria-label="الملف الدراسي" className="space-y-3">
       <h3 className="flex items-center gap-2 text-base font-extrabold text-ink">
-        <GraduationCap size={18} aria-hidden="true" />
+        <DemoIcon name="grad" size={18} />
         الملف الدراسي (تعديل المالك فقط)
       </h3>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -267,7 +267,7 @@ export function StudyProfileForm({
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="nz-x-btn sm" disabled={busy} onClick={submit}>
-              <Save size={16} aria-hidden="true" />
+              <DemoIcon name="check" size={16} />
               {busy ? "بيحفظ…" : "تأكيد الحفظ"}
             </button>
             <button
@@ -287,7 +287,7 @@ export function StudyProfileForm({
           disabled={!changed || busy}
           onClick={() => setConfirming(true)}
         >
-          <Save size={16} aria-hidden="true" />
+          <DemoIcon name="check" size={16} />
           {changed ? "مراجعة وتأكيد التغيير" : "لا تغييرات بعد"}
         </button>
       )}
