@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
@@ -108,7 +108,7 @@ export default async function OwnerTeacherDetailPage({
   return (
     <main className="space-y-4">
       <Link href="/owner/teachers" className="nz-x-ghost">
-        <ArrowRight className="h-4 w-4" aria-hidden /> رجوع للمدرسين
+        <DemoIcon name="arrow" className="h-4 w-4" /> رجوع للمدرسين
       </Link>
       <OwnerHead title={teacher.name} sub={`${teacher.subject ?? "بدون مادة"} · سجّل ${formatDateAr(teacher.created_at)}`}extra={<>
         {teacher.is_suspended ? <Tone tone="danger">الحساب موقوف</Tone> : null}

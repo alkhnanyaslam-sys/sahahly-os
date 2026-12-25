@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
 
 /** إجراءات تفاعلية لصفحات الأشخاص: كلها بتكتب فعليًا عبر API المالك المدقق. */
 
@@ -99,7 +99,7 @@ export function EntitlementActions({
         >
           {fullAccess ? "إلغاء الوصول الكامل" : "منح وصول كامل"}
         </button>
-        {busy ? <Loader2 className="h-5 w-5 animate-spin self-center" aria-label="جارٍ التنفيذ" /> : null}
+        {busy ? <DemoIcon name="refresh" className="h-5 w-5 animate-spin self-center" /> : null}
       </div>
       <Feedback error={error} done={done} />
     </div>

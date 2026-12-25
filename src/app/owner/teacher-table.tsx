@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LoaderCircle, Search, ShieldAlert, ShieldCheck } from "lucide-react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import { subjectLabel } from "@/lib/utils";
 
 type OwnerTeacher = {
@@ -89,7 +89,7 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
         </div>
         <label className="search block w-full sm:max-w-xs">
           <span className="sr-only">البحث عن مدرس</span>
-          <Search aria-hidden="true" className="search-icon" />
+          <DemoIcon name="search" className="search-icon" />
           <input
             type="search"
             value={query}
@@ -145,14 +145,14 @@ export function TeacherTable({ initialTeachers }: { initialTeachers: OwnerTeache
                           <option key={value} value={value}>{label}</option>
                         ))}
                       </select>
-                      {isPending ? <LoaderCircle size={14} className="animate-spin text-brand dark:text-blue-400" aria-label="بيحدّث الاشتراك" /> : null}
+                      {isPending ? <DemoIcon name="refresh" size={14} className="animate-spin text-brand dark:text-blue-400" /> : null}
                     </div>
                   </td>
                   <td className="px-4 py-4">
                     <span className={teacher.subscriptionStatus === "expired" ? "badge-danger" : "badge-success"}>
                       {teacher.subscriptionStatus === "expired"
-                        ? <ShieldAlert size={14} aria-hidden="true" />
-                        : <ShieldCheck size={14} aria-hidden="true" />}
+                        ? <DemoIcon name="shield" size={14} />
+                        : <DemoIcon name="shield" size={14} />}
                       {teacher.subscriptionStatus === "expired" ? "موقوف" : "متاح"}
                     </span>
                   </td>

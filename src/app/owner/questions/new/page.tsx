@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout } from "@/lib/owner-center";
 import { loadSourceBooks, tableOf } from "@/lib/owner-questions-server";
@@ -36,7 +36,7 @@ export default async function OwnerQuestionNewPage() {
         sub="تحقق كامل قبل الحفظ: مادة وموضوع و4 اختيارات وإجابة وشرح. الافتراضي محجوز للمراجعة (held)، والنشر اختيار صريح لمصدر موثّق فقط."
       extra={<>
         <Link href="/owner/questions" className="nz-x-ghost">
-          <ArrowRight size={16} /> رجوع للبنك
+          <DemoIcon name="arrow" size={16} /> رجوع للبنك
         </Link>
       </>} />
       <QuestionForm

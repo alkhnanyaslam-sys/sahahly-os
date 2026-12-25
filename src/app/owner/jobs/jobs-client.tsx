@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Play } from "lucide-react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import { formatNumber } from "@/lib/utils";
 
 interface CleanupReport {
@@ -42,7 +42,7 @@ export function CleanupDryRun() {
   return (
     <div className="space-y-3">
       <button type="button" className="nz-x-ghost" onClick={run} disabled={busy}>
-        {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+        {busy ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="play" size={16} />}
         تشغيل تقرير التنظيف (بدون حذف)
       </button>
       {error ? <div className="alert alert-error" role="alert">{error}</div> : null}

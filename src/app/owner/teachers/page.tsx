@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import {
@@ -44,7 +44,7 @@ export default async function OwnerTeachersPage({
       <SectionTabs active="/owner/teachers" items={[{ href: "/owner/students", label: "الطلاب" }, { href: "/owner/teachers", label: "المدرسون" }, { href: "/owner/users", label: "كل المستخدمين" }]} />
       <OwnerHead title="المدرسون" sub="اعتماد المدرسين وإيقاف الحسابات ومتابعة الخطط." extra={
         <a href={`/api/owner/teachers/export?${exportQuery}`} className="nz-x-ghost">
-          <Download size={16} aria-hidden /> تصدير المفلتر CSV
+          <DemoIcon name="download" size={16} /> تصدير المفلتر CSV
         </a>
       } />
       <section className="nz-x-metrics">

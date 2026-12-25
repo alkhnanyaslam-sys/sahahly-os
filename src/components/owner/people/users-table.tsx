@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { Tone } from "@/components/owner/ui";
 import { PERSON_TYPE_LABELS, type PersonRow } from "@/lib/owner-people-shared";
 import { formatDateAr } from "@/lib/utils";
@@ -33,7 +33,7 @@ export default function UsersTable({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <a href={exportHref} className="nz-x-ghost">
-          <Download className="h-4 w-4" aria-hidden />
+          <DemoIcon name="download" className="h-4 w-4" />
           {selected.size > 0 ? `تصدير المحدد (${selected.size}) CSV` : "تصدير المفلتر CSV"}
         </a>
         {selected.size > 0 ? (

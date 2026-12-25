@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
-import { Download, Plus } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import {
@@ -110,19 +110,19 @@ export default async function OwnerQuestionsPage({
         sub="إظهار وحجز الأسئلة ومراجعة الشرح والصور — المحجوب لا يصل للطالب."
       extra={<>
         <Link href="/owner/questions/new" className="nz-x-btn sm">
-          <Plus size={16} /> سؤال جديد
+          <DemoIcon name="plus" size={16} /> سؤال جديد
         </Link>
         <a
           href={`/api/owner/questions/export?${pageExportParams.toString()}`}
           className="nz-x-ghost"
         >
-          <Download size={16} /> تصدير الصفحة CSV
+          <DemoIcon name="download" size={16} /> تصدير الصفحة CSV
         </a>
         <a
           href={`/api/owner/questions/export?${filteredExportParams.toString()}`}
           className="nz-x-ghost"
         >
-          <Download size={16} /> تصدير المفلتر (حد 5,000)
+          <DemoIcon name="download" size={16} /> تصدير المفلتر (حد 5,000)
         </a>
       </>} />
       <div className="nz-x-metrics">

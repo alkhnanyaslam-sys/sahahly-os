@@ -1,33 +1,13 @@
 import type { Metadata } from "next";
+import DemoIcon, { type DemoIconName } from "@/components/owner/DemoIcon";
 import Link from "next/link";
-import {
-  BadgeCheck,
-  BarChart3,
-  Bell,
-  BookOpen,
-  Building2,
-  ClipboardList,
-  FileQuestion,
-  FileUp,
-  GraduationCap,
-  Hourglass,
-  Library,
-  ListChecks,
-  Plus,
-  ScrollText,
-  Trophy,
-  Home,
-  Map as MapIcon,
-  Sparkles,
-  UserCheck,
-  Users,
-} from "lucide-react";
 import { adminHasScope, requireAdminScope, type AdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { deltaPercent, ownerTimeout } from "@/lib/owner-center";
 import {EmptyState, SectionCard, Stat, Tone, SectionTabs } from "@/components/owner/ui";
 import { Metric, OwnerCard, OwnerHead, OwnerRows } from "./_demo";
 import ThemeToggle from "@/components/ThemeToggle";
+import { OwnerTourButton } from "./owner-tour";
 import { formatDateAr, formatDateTimeAr, formatNumber } from "@/lib/utils";
 import {
   autoGrain,
@@ -201,12 +181,12 @@ export default async function OwnerDashboardPage({
 
   const quickActions = (
     [
-      { href: "/owner/questions/new", label: "إضافة سؤال", icon: Plus, scope: "content.manage" },
-      { href: "/owner/ingestion", label: "استيراد أسئلة", icon: FileUp, scope: "ingestion.manage" },
-      { href: "/owner/users", label: "المستخدمون", icon: Users, scope: "users.view" },
-      { href: "/owner/notifications", label: "إرسال إشعار", icon: Bell, scope: "notifications.manage" },
-      { href: "/owner/quality", label: "مراجعة الجودة", icon: ListChecks, scope: "content.review" },
-    ] as { href: string; label: string; icon: typeof Plus; scope: AdminScope }[]
+      { href: "/owner/questions/new", label: "إضافة سؤال", icon: "plus", scope: "content.manage" },
+      { href: "/owner/ingestion", label: "استيراد أسئلة", icon: "bot", scope: "ingestion.manage" },
+      { href: "/owner/users", label: "المستخدمون", icon: "users", scope: "users.view" },
+      { href: "/owner/notifications", label: "إرسال إشعار", icon: "bell", scope: "notifications.manage" },
+      { href: "/owner/quality", label: "مراجعة الجودة", icon: "shield", scope: "content.review" },
+    ] as { href: string; label: string; icon: DemoIconName; scope: AdminScope }[]
   ).filter((action) => adminHasScope(actor, action.scope));
 
   return (
@@ -220,7 +200,7 @@ export default async function OwnerDashboardPage({
       <OwnerHead
         title="نظرة عامة على المنصة"
         sub="لوحة مالك نظملي — أرقام حقيقية من المنصة، وتحكم كامل في كل قسم."
-        icon={Home}
+        icon="home"
         extra={
           <nav aria-label="فلترة الفترة" className="flex flex-wrap gap-1">
             {RANGE_OPTIONS.map((option) => (
@@ -238,18 +218,16 @@ export default async function OwnerDashboardPage({
       />
       <div className="nz-x-quick" id="x-owner-quick">
         <Link href="/owner/notifications?view=notifications" className="nz-x-btn teal">
-          <Bell size={18} aria-hidden="true" /> إشعارات الطلاب والمدرسين
+          <DemoIcon name="bell" size={18} /> إشعارات الطلاب والمدرسين
         </Link>
         <Link href="/owner/notifications?view=announcements" className="nz-x-btn amber">
-          <Sparkles size={18} aria-hidden="true" /> إعلان في المنصة
+          <DemoIcon name="spark" size={18} /> إعلان في المنصة
         </Link>
-        <Link href="/owner/analytics" className="nz-x-ghost">
-          <MapIcon size={18} aria-hidden="true" /> جولة المالك
-        </Link>
+        <OwnerTourButton />
         <ThemeToggle variant="demo" className="nz-x-ghost" />
-        {quickActions.map(({ href, label, icon: Icon }) => (
+        {quickActions.map(({ href, label, icon }) => (
           <Link key={href} href={href} className="nz-x-ghost">
-            <Icon size={16} aria-hidden="true" />
+            <DemoIcon name={icon} size={16} />
             {label}
           </Link>
         ))}
@@ -296,7 +274,7 @@ export default async function OwnerDashboardPage({
       </div>
       <section aria-label="مؤشرات المنصة" className="nz-x-metrics">
         <Stat
-          icon={UserCheck} tone="brand"
+          icon="users" tone="brand"
           label="المدرسون"
           value={value(teachersTotal.count)}
           detail={periodDetail(teachersPeriod.count)}
@@ -304,7 +282,7 @@ export default async function OwnerDashboardPage({
           href="/owner/teachers"
         />
         <Stat
-          icon={GraduationCap} tone="teal"
+          icon="grad" tone="teal"
           label="طلاب المنصة"
           value={value(platformTotal.count)}
           detail={periodDetail(platformPeriod.count)}
@@ -312,7 +290,7 @@ export default async function OwnerDashboardPage({
           href="/owner/students"
         />
         <Stat
-          icon={Building2} tone="violet"
+          icon="landmark" tone="violet"
           label="طلاب السناتر"
           value={value(centerTotal.count)}
           detail={periodDetail(centerPeriod.count)}
@@ -320,7 +298,7 @@ export default async function OwnerDashboardPage({
           href="/owner/students"
         />
         <Stat
-          icon={FileQuestion} tone="brand"
+          icon="database" tone="brand"
           label="أسئلة البنك الجاهزة"
           value={subjectsCache.error || subjectsCache.rows.length === 0 ? "—" : subjectsCache.total}
           detail={
@@ -335,7 +313,7 @@ export default async function OwnerDashboardPage({
           href="/owner/questions"
         />
         <Stat
-          icon={Hourglass} tone="violet"
+          icon="clock" tone="violet"
           label="أسئلة بانتظار الجاهزية"
           value={printable.error || printable.empty ? "—" : printable.waiting}
           detail={
@@ -348,7 +326,7 @@ export default async function OwnerDashboardPage({
           href="/owner/quality"
         />
         <Stat
-          icon={BookOpen} tone="navy"
+          icon="book" tone="navy"
           label="الكتب والمصادر"
           value={value(booksTotal)}
           detail={`مصادر مسجلة ${sourceBooks.count === null ? "—" : formatNumber(sourceBooks.count)} · مكتبة الكتب الرسمية ${
@@ -357,7 +335,7 @@ export default async function OwnerDashboardPage({
           href="/owner/books"
         />
         <Stat
-          icon={ClipboardList} tone="teal"
+          icon="clipboard" tone="teal"
           label="اختبارات الطلاب"
           value={value(quizTotal.count)}
           detail={`مكتملة ${quizSubmittedTotal.count === null ? "—" : formatNumber(quizSubmittedTotal.count)} · ${periodDetail(quizSubmittedPeriod.count)}`}
@@ -365,7 +343,7 @@ export default async function OwnerDashboardPage({
           href="/owner/quizzes"
         />
         <Stat
-          icon={BadgeCheck} tone="brand"
+          icon="crown" tone="brand"
           label="اشتراكات مفعّلة"
           value={value(activeEntitlements.count)}
           detail={
@@ -376,7 +354,7 @@ export default async function OwnerDashboardPage({
           href="/owner/subscriptions"
         />
         <Stat
-          icon={FileUp} tone="navy"
+          icon="bot" tone="navy"
           label="مهام استيراد معلّقة"
           value={value(pendingJobs.count)}
           detail={
@@ -399,7 +377,7 @@ export default async function OwnerDashboardPage({
         <SectionCard
           title="نمو المستخدمين"
           description={`تسجيلات المدرسين وطلاب المنصة — ${range.label}.`}
-          icon={BarChart3}
+          icon="chart"
           tone="brand"
         >
           {teacherStamps.error && profileStamps.error ? (
@@ -418,7 +396,7 @@ export default async function OwnerDashboardPage({
         <SectionCard
           title="اختبارات مكتملة"
           description={`جلسات سلّمها الطلاب فعلًا — ${range.label}.`}
-          icon={Trophy}
+          icon="trophy"
           tone="teal"
         >
           {quizStamps.error ? (
@@ -437,7 +415,7 @@ export default async function OwnerDashboardPage({
         <SectionCard
           title="توزيع الأسئلة على المواد"
           description="من كاش ملخص البنك — أكبر 10 مواد."
-          icon={Library}
+          icon="book"
           tone="violet"
           action={<Link href="/owner/subjects" className="btn btn-ghost shrink-0">كل المواد</Link>}
         >
@@ -457,7 +435,7 @@ export default async function OwnerDashboardPage({
         <SectionCard
           title="أحدث النشاط الإداري"
           description="من سجل تدقيق المالك."
-          icon={ScrollText}
+          icon="doc"
           tone="navy"
           action={<Link href="/owner/audit" className="btn btn-ghost shrink-0">السجل كاملًا</Link>}
         >
@@ -485,7 +463,7 @@ export default async function OwnerDashboardPage({
       <section className="grid gap-4 lg:grid-cols-3">
         <SectionCard
           title="أحدث المدرسين"
-          icon={UserCheck}
+          icon="users"
           tone="brand"
           action={<Link href="/owner/teachers" className="btn btn-ghost shrink-0">الكل</Link>}
         >
@@ -508,7 +486,7 @@ export default async function OwnerDashboardPage({
 
         <SectionCard
           title="أحدث طلاب المنصة"
-          icon={GraduationCap}
+          icon="grad"
           tone="teal"
           action={<Link href="/owner/students" className="btn btn-ghost shrink-0">الكل</Link>}
         >
@@ -531,7 +509,7 @@ export default async function OwnerDashboardPage({
 
         <SectionCard
           title="أحدث الاختبارات"
-          icon={ClipboardList}
+          icon="clipboard"
           tone="violet"
           action={<Link href="/owner/quizzes" className="btn btn-ghost shrink-0">الكل</Link>}
         >

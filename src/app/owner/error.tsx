@@ -1,12 +1,12 @@
 "use client";
+import DemoIcon from "@/components/owner/DemoIcon";
 
-import { TriangleAlert } from "lucide-react";
 
 export default function OwnerError({ reset }: { error: Error; reset: () => void }) {
   return (
     <div className="card mx-auto mt-10 max-w-lg p-8 text-center" role="alert">
       <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#fdeef1] text-[#b02a45] dark:bg-[#3a1622] dark:text-[#fda4af]">
-        <TriangleAlert size={26} aria-hidden="true" />
+        <DemoIcon name="help" size={26} />
       </span>
       <h1 className="mt-4 text-xl font-extrabold text-ink">حصلت مشكلة في تحميل القسم</h1>
       <p className="mt-2 text-sm leading-7 text-ink-muted">

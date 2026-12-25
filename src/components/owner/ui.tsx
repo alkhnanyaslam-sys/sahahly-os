@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Inbox, type LucideIcon } from "lucide-react";
+import DemoIcon, { type DemoIconName } from "@/components/owner/DemoIcon";
 import { formatNumber } from "@/lib/utils";
 
 /**
@@ -44,7 +44,7 @@ export function Stat({
   detail?: string;
   href?: string;
   delta?: number | null;
-  icon?: LucideIcon;
+  icon?: DemoIconName;
   tone?: OwnerTone;
 }) {
   const body = (
@@ -83,7 +83,7 @@ export function SectionCard({
 }: {
   title: string;
   description?: string;
-  icon?: LucideIcon;
+  icon?: DemoIconName;
   tone?: OwnerTone;
   action?: React.ReactNode;
   children: React.ReactNode;
@@ -92,7 +92,7 @@ export function SectionCard({
   return (
     <section className={`nz-x-card ${className}`}>
       <h3>
-        {Icon ? <Icon size={20} aria-hidden="true" /> : null}
+        {Icon ? <DemoIcon name={Icon} size={20} /> : null}
         {title}
         {action ? <span className="ms-auto">{action}</span> : null}
       </h3>
@@ -106,16 +106,16 @@ export function SectionCard({
 export function EmptyState({
   title,
   description,
-  icon: Icon = Inbox,
+  icon: Icon = "doc",
 }: {
   title: string;
   description?: string;
-  icon?: LucideIcon;
+  icon?: DemoIconName;
 }) {
   return (
     <div className="nz-x-empty">
       <span className="eic">
-        <Icon size={40} aria-hidden="true" />
+        <DemoIcon name={Icon} size={40} />
       </span>
       <b style={{ display: "block", color: "var(--x-ink)" }}>{title}</b>
       {description ? <span className="small">{description}</span> : null}

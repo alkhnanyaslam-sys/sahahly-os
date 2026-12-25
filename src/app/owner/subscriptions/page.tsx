@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import DemoIcon from "@/components/owner/DemoIcon";
 import Link from "next/link";
-import { Download } from "lucide-react";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import { countTable, namesFor, table } from "@/lib/owner-people";
@@ -66,7 +66,7 @@ export default async function OwnerSubscriptionsPage({
     <main className="space-y-4">
       <OwnerHead title="الاشتراكات والباقات" sub="إدارة الأسعار والخطط وتفعيل أو إيقاف أي باقة." extra={<>
         <a href={`/api/owner/subscriptions/export?${exportQuery}`} className="nz-x-ghost">
-          <Download size={16} aria-hidden /> تصدير الاستحقاقات CSV
+          <DemoIcon name="download" size={16} /> تصدير الاستحقاقات CSV
         </a>
         <Link href="/owner/accounts" className="nz-x-ghost">الحسابات والتفعيل</Link>
       </>} />

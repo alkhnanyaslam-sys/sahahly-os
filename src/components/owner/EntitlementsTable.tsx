@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { formatDateAr } from "@/lib/utils";
 import { entitlementState, type EntitlementRow } from "@/lib/entitlements";
 
@@ -182,7 +182,7 @@ export default function EntitlementsTable({
                                 : "btn-secondary px-3 text-xs"
                           }
                         >
-                          {busy === key ? <Loader2 size={11} className="animate-spin" aria-hidden="true" /> : null}
+                          {busy === key ? <DemoIcon name="refresh" size={11} className="animate-spin" /> : null}
                           {label}
                         </button>
                       ))}

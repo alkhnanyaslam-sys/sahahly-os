@@ -3,7 +3,6 @@ import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
 import { EmptyState, SectionTabs, Stat } from "@/components/owner/ui";
-import { Bell, Megaphone, Sparkles } from "lucide-react";
 import { OwnerCard, OwnerHead, OwnerRows } from "../_demo";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 import { countRows, table } from "../_data";
@@ -215,7 +214,7 @@ export default async function OwnerNotificationsPage({
       <OwnerHead
         title={view === "announcements" ? "إعلان في المنصة في أي وقت" : "إشعارات الطلاب والمدرسين"}
         sub={view === "announcements" ? "استهدف المدرسين وحدهم، أو الطلاب وحدهم، أو الكل، أو صف/نظام/شعبة — مع معاينة حية وتفعيل/إيقاف وسجل." : "ابعت إشعارًا فوريًا للمدرسين وحدهم، أو الطلاب وحدهم، أو الكل، أو صف/نظام/شعبة معينة — مع معاينة وسجل كامل."}
-        icon={view === "announcements" ? Sparkles : Bell}
+        icon={view === "announcements" ? "spark" : "bell"}
       />
       <SectionTabs
         active={`/owner/notifications?view=${view}`}
@@ -251,7 +250,7 @@ export default async function OwnerNotificationsPage({
               emptyText={view === "announcements" ? "انشر أول إعلان وهيتسجل هنا." : "لسه ما بعتش إشعارات."}
               rows={broadcastRows.map((row) => ({
                 key: row.id,
-                icon: view === "announcements" ? Megaphone : Bell,
+                icon: view === "announcements" ? "spark" : "bell",
                 iconBg: "var(--x-teal-soft)",
                 iconColor: "var(--x-teal-d)",
                 title: row.title,

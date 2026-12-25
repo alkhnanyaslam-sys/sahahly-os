@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, Loader2, Pencil, Trash2, UploadCloud, XCircle } from "lucide-react";
+import DemoIcon from "@/components/owner/DemoIcon";
 
 export interface BookOption {
   id: string;
@@ -246,7 +246,7 @@ export default function BooksManager({
     <div className="space-y-6">
       <form onSubmit={upload} className="nz-x-card nz-x-mb">
         <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
-          <UploadCloud size={18} aria-hidden="true" /> ارفع كتابًا خارجيًا
+          <DemoIcon name="upload" size={18} /> ارفع كتابًا خارجيًا
         </h2>
 
         <div>
@@ -351,7 +351,7 @@ export default function BooksManager({
             disabled={busy}
             className="btn-primary"
           >
-            {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <UploadCloud size={16} aria-hidden="true" />}
+            {busy ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="upload" size={16} />}
             {busy ? "شغال…" : "ارفع وفهرس"}
           </button>
           {step ? <span className="text-xs font-bold text-ink-soft">{step}</span> : null}
@@ -359,12 +359,12 @@ export default function BooksManager({
 
         {error ? (
           <p role="alert" className="alert-error mt-3">
-            <XCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {error}
+            <DemoIcon name="x" size={16} className="mt-0.5 shrink-0" /> {error}
           </p>
         ) : null}
         {done ? (
           <p role="status" className="alert-success mt-3">
-            <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {done}
+            <DemoIcon name="check" size={16} className="mt-0.5 shrink-0" /> {done}
           </p>
         ) : null}
         {detected ? (
@@ -376,7 +376,7 @@ export default function BooksManager({
 
       <div className="nz-x-card nz-x-mb">
         <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
-          <BookOpen size={18} aria-hidden="true" /> الكتب ({books.filter((b) => b.status === "indexed").length} مفهرس من {books.length})
+          <DemoIcon name="book" size={18} /> الكتب ({books.filter((b) => b.status === "indexed").length} مفهرس من {books.length})
         </h2>
 
         {books.length === 0 ? (
@@ -421,14 +421,14 @@ export default function BooksManager({
                       onClick={() => (editing === book.id ? setEditing(null) : startEdit(book))}
                       className="btn-secondary px-3 text-xs"
                     >
-                      <Pencil size={13} aria-hidden="true" /> صحّح
+                      <DemoIcon name="pen" size={13} /> صحّح
                     </button>
                     <button
                       type="button"
                       onClick={() => remove(book)}
                       className="btn-secondary px-3 text-xs text-danger-700 hover:bg-danger-50"
                     >
-                      <Trash2 size={13} aria-hidden="true" /> حذف
+                      <DemoIcon name="x" size={13} /> حذف
                     </button>
                   </div>
                 </div>

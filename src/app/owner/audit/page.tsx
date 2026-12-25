@@ -7,7 +7,6 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 import {EmptyState, Field, FilterForm, Pagination, Tone, SectionTabs } from "@/components/owner/ui";
 import { OwnerCard, OwnerHead, OwnerRows } from "../_demo";
-import { FileText } from "lucide-react";
 import { ExportButton } from "@/components/owner/ops-client";
 
 export const metadata: Metadata = { title: "سجل النشاط" };
@@ -103,7 +102,7 @@ export default async function OwnerAuditPage({ searchParams }: { searchParams: P
           emptyText="مفيش نشاط مسجل لسه — أو مفيش أحداث مطابقة للفلاتر."
           rows={rows.map((row) => ({
             key: String(row.id),
-            icon: FileText,
+            icon: "doc",
             iconBg: "var(--x-blue-soft)",
             iconColor: "var(--x-blue)",
             title: String(row.action ?? "—"),

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, type LucideIcon } from "lucide-react";
+import DemoIcon, { type DemoIconName } from "@/components/owner/DemoIcon";
 import { OwnerFilter } from "./_filter";
 
 /**
@@ -17,7 +17,7 @@ export function OwnerHead({
 }: {
   title: string;
   sub?: string;
-  icon?: LucideIcon;
+  icon?: DemoIconName;
   extra?: React.ReactNode;
   filter?: boolean;
 }) {
@@ -26,7 +26,7 @@ export function OwnerHead({
       <div className="min-w-0">
         <h1>
           {title}
-          {Icon ? <Icon size={26} aria-hidden="true" /> : null}
+          {Icon ? <DemoIcon name={Icon} size={26} /> : null}
         </h1>
         {sub ? <p>{sub}</p> : null}
       </div>
@@ -54,7 +54,7 @@ export type OwnerRow = {
   meta?: React.ReactNode;
   status?: string;
   actions?: React.ReactNode;
-  icon?: LucideIcon;
+  icon?: DemoIconName;
   iconBg?: string;
   iconColor?: string;
   searchText?: string;
@@ -72,7 +72,7 @@ export function OwnerRows({
     return (
       <div className="nz-x-empty">
         <span className="eic">
-          <Search size={40} aria-hidden="true" />
+          <DemoIcon name="search" size={40} />
         </span>
         {emptyText}
       </div>
@@ -94,7 +94,7 @@ export function OwnerRows({
               className="ric"
               style={{ background: row.iconBg, color: row.iconColor }}
             >
-              <row.icon size={20} aria-hidden="true" />
+              <DemoIcon name={row.icon} size={20} />
             </span>
           ) : null}
           <div style={{ flex: 1, minWidth: 180 }}>
@@ -122,7 +122,7 @@ export function OwnerCard({
   children,
 }: {
   title?: string;
-  icon?: LucideIcon;
+  icon?: DemoIconName;
   sub?: string;
   action?: React.ReactNode;
   className?: string;
@@ -132,7 +132,7 @@ export function OwnerCard({
     <section className={`nz-x-card ${className}`}>
       {title ? (
         <h3>
-          {Icon ? <Icon size={20} aria-hidden="true" /> : null}
+          {Icon ? <DemoIcon name={Icon} size={20} /> : null}
           {title}
           {action ? <span className="ms-auto">{action}</span> : null}
         </h3>
