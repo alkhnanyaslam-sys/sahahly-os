@@ -6,6 +6,7 @@ import { DemoBrandIcon, DemoIcon, DemoLogoLock } from "@/components/entry/DemoAr
 import AccessibilitySettings from "@/components/AccessibilitySettings";
 import InstallApp from "@/components/InstallApp";
 import ServiceStatus from "@/components/entry/ServiceStatus";
+import { SUPPORT_HOURS_TEXT, SUPPORT_REPLY_TEXT } from "@/lib/support-hours";
 
 /**
  * فوتر الديمو v10 حرفيًا (xFooterHTML + y-foot-extra في index.html):
@@ -125,6 +126,9 @@ export default function Footer({
             <b dir="ltr" style={{ color: "#fff" }}>
               +20 101 629 5024
             </b>
+          </p>
+          <p style={{ marginTop: ".55rem" }}>
+            ساعات الدعم: {SUPPORT_HOURS_TEXT}، و{SUPPORT_REPLY_TEXT}.
           </p>
           <div
             style={{

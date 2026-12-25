@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   createOwnerSessionToken,
   OWNER_SESSION_COOKIE,
+  OWNER_SESSION_TTL_SECONDS,
 } from "@/lib/owner-session";
 import { OWNER_EMAIL } from "@/lib/owner-email";
 import { isAdminRole } from "@/lib/admin-roles";
@@ -233,9 +234,12 @@ async function loginWithPassword(
       return jsonError();
     }
 
+    // جلسة المالك ثابتة بقرار إسلام (2026-12-25): 90 يومًا منزلقة
+    // بتتجدد مع كل طلب، فمهلة الخمول القديمة (12 ساعة) ما عادتش
+    // بتقصر الجلسة. الخروج اليدوي بزر الخروج يفضل متاحًا دائمًا.
     const ownerToken = await createOwnerSessionToken(
       user.id,
-      sessionPolicy?.owner_idle_timeout_seconds ?? 12 * 60 * 60
+      OWNER_SESSION_TTL_SECONDS
     );
     if (!ownerToken) {
       await supabase.auth.signOut();
@@ -264,7 +268,7 @@ async function loginWithPassword(
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 30 * 24 * 60 * 60,
+      maxAge: OWNER_SESSION_TTL_SECONDS,
     });
     return response;
   } catch {

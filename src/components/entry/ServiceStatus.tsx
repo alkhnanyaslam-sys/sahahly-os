@@ -2,6 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Activity, TriangleAlert } from "lucide-react";
+import {
+  SUPPORT_HOURS_TEXT,
+  SUPPORT_REPLY_TEXT,
+  isSupportOpenNow,
+} from "@/lib/support-hours";
 
 type Status =
   | { state: "loading" }
@@ -28,6 +33,14 @@ export default function ServiceStatus({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const update = () => setSupportOpen(isSupportOpenNow());
+    update();
+    const timer = window.setInterval(update, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [status, setStatus] = useState<Status>({ state: "loading" });
 
   useEffect(() => {
@@ -142,6 +155,20 @@ export default function ServiceStatus({
               </div>
               <h3 className="mt-2 text-base font-extrabold">الدعم والتواصل</h3>
               <div className="mt-3 space-y-2 text-sm">
+                <p className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+                  <span className="text-ink-muted">ساعات الدعم</span>
+                  <b>{SUPPORT_HOURS_TEXT}</b>
+                </p>
+                <p className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+                  <span className="text-ink-muted">حالة الدعم دلوقتي</span>
+                  <b>
+                    {supportOpen === null
+                      ? "بنفحص…"
+                      : supportOpen
+                        ? `الدعم متاح الآن — ${SUPPORT_REPLY_TEXT}`
+                        : `خارج ساعات الدعم — ابعت رسالتك و${SUPPORT_REPLY_TEXT}`}
+                  </b>
+                </p>
                 <p className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
                   <span className="text-ink-muted">بريد الدعم</span>
                   <b dir="ltr">nazmleyy.os@gmail.com</b>

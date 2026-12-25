@@ -1,4 +1,13 @@
-export const OWNER_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60; // جلسة مالك دائمة كما في الديمو
+/**
+ * جلسة المالك ثابتة بقرار إسلام (2026-12-25): 90 يومًا منزلقة —
+ * كل طلب على مسارات المالك بيجدّد التوكن والكوكي من الأول، فطالما
+ * المالك بيفتح لوحته مرة كل 90 يوم على الأقل عمره ما هيتطلب منه
+ * دخول من جديد. الخروج اليدوي بزر الخروج يفضل شغال ويمسح الكوكي.
+ * حد عملي: المتصفحات بتقص عمر أي كوكي عند 400 يوم كحد أقصى،
+ * وجلسة Supabase نفسها خاضعة لإعدادات Auth في لوحة Supabase
+ * (مهلة خمول/عمر أقصى لو اتفعّلت هناك) — الكود هنا مش بيفرض خروج.
+ */
+export const OWNER_SESSION_TTL_SECONDS = 90 * 24 * 60 * 60;
 export const OWNER_SESSION_COOKIE = "nazemly-owner-session";
 
 function encodeBase64Url(bytes: Uint8Array): string {
@@ -114,7 +123,9 @@ export async function refreshOwnerSessionToken(
       && claims.exp > currentTime;
 
     if (!validClaims || typeof claims.ttl !== "number") return null;
-    return createOwnerSessionToken(userId, claims.ttl);
+    // التجديد بيرفع الجلسة للعمر الثابت الكامل (جلسات 30 يوم القديمة
+    // بتترقى لـ90 يوم منزلقة من غير إعادة دخول).
+    return createOwnerSessionToken(userId, OWNER_SESSION_TTL_SECONDS);
   } catch {
     return null;
   }
