@@ -8,6 +8,7 @@ import {
   resolvePromoCode,
   studentPromoRejection,
 } from "@/lib/growth-server";
+import { freeReactivationRejection } from "@/lib/free-plan-core";
 import {
   BILLING_CODES,
   fallbackPlans,
@@ -336,6 +337,8 @@ export async function createPaymentRequest(input: {
     return { error: "الخطة دي مش متاحة. حدّث الصفحة وجرّب تاني.", status: 404 };
   }
   const plan = normalizePlan(planRow as Record<string, unknown>);
+  const freeRejection = freeReactivationRejection(plan);
+  if (freeRejection) return { error: freeRejection, status: 409 };
   if (!plan.is_public || !purchasable(plan) || !BILLING_CODES[input.audience].includes(plan.code)) {
     return { error: "الخطة دي مش قابلة للشراء من الموقع. كلّمنا على واتساب.", status: 400 };
   }

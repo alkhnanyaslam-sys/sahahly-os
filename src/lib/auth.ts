@@ -157,14 +157,16 @@ async function getTeacherAccess(
 
     if (fallback.error || !fallback.data) return { blocked: true, trialEnded: false, readOnly: false };
     return {
-      blocked: fallback.data.subscription_status === "expired",
+      blocked: false,
       trialEnded: false,
       readOnly: false,
     };
   }
 
   if (!data) return { blocked: true, trialEnded: false, readOnly: false };
-  if (data.is_suspended || data.subscription_status === "expired") {
+  // المجانية دائمة بحدودها: انتهاء مدفوع أو مرور تاريخ التجربة القديم
+  // لا يقفل الحساب ولا يخليه قراءة فقط؛ الموقوف من الإدارة بس بيتمنع.
+  if (data.is_suspended) {
     return { blocked: true, trialEnded: false, readOnly: false };
   }
 
@@ -180,19 +182,8 @@ async function getTeacherAccess(
     return { blocked: true, trialEnded: false, readOnly: false };
   }
 
-  if (entitlement) {
-    const endsAt = entitlement.ends_at ? Date.parse(entitlement.ends_at) : Number.NaN;
-    const live = entitlement.status === "active" && (!entitlement.ends_at || (Number.isFinite(endsAt) && endsAt > Date.now()));
-    return { blocked: false, trialEnded: false, readOnly: !live };
-  }
-
-  const trialEndsAt = data.trial_ends_at ?? null;
-  if (data.subscription_status === "trial" && trialEndsAt) {
-    const endsAt = Date.parse(trialEndsAt);
-    if (Number.isFinite(endsAt) && endsAt <= Date.now()) {
-      return { blocked: false, trialEnded: true, readOnly: true };
-    }
-  }
+  // استحقاق مدفوع انتهى = رجوع لحدود المجانية الدائمة، مش قفل.
+  void entitlement;
 
   return { blocked: false, trialEnded: false, readOnly: false };
 }
@@ -472,7 +463,7 @@ const getSuspendedState = cache(async (): Promise<boolean> => {
     .eq("id", user.id)
     .abortSignal(AbortSignal.timeout(5000)).maybeSingle<{ is_suspended: boolean | null; subscription_status: string | null }>();
 
-  if (teacher?.is_suspended || teacher?.subscription_status === "expired") return true;
+  if (teacher?.is_suspended) return true;
 
   const { data: entitlement } = await admin
     .from("account_entitlements")
@@ -541,7 +532,7 @@ export async function requireApiAuth(
     throw new ApiAuthError(401, "لازم تسجّل دخول الأول.");
   }
   if (context.trialEnded) {
-    throw new ApiAuthError(403, "انتهت فترة التجربة المجانية. فعّل حسابك للمتابعة.");
+    throw new ApiAuthError(403, "الحساب موقوف من الإدارة. كلّمنا على واتساب.");
   }
   if (permission && !hasPermission(context.role, permission)) {
     throw new ApiAuthError(403, "ليست لديك صلاحية تنفيذ هذا الإجراء.");

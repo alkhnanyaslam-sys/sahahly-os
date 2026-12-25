@@ -67,7 +67,7 @@ export function teacherPlans(currency = "EGP"): Plan[] {
       `تصحيح حتى ${PLAN_LIMITS.starter.maxPapersPerMonth} ورقة شهريًا بالنظام.`,
       "مولّد الامتحانات (3 نماذج أ، ب، ج) من بنك الأسئلة.",
     ],
-    cta: { label: "ابدأ الأسبوع المجاني", href: "/signup" },
+    cta: { label: "اعمل حساب وفعّل المجانية الدائمة", href: "/signup" },
   },
   {
     id: "pro",
@@ -87,7 +87,7 @@ export function teacherPlans(currency = "EGP"): Plan[] {
       "رسائل واتساب جاهزة بضغطة زر للغياب والنتائج.",
       "أولوية في الدعم الفني عبر واتساب.",
     ],
-    cta: { label: "ابدأ الأسبوع المجاني", href: "/signup" },
+    cta: { label: "اعمل حساب وفعّل المجانية الدائمة", href: "/signup" },
   },
   {
     id: "center",
@@ -117,8 +117,8 @@ export function studentPlans(currency = "EGP"): Plan[] {
   {
     id: "free",
     name: "الباقة المجانية",
-    audience: "للتجربة",
-    pitch: "ابدأ مجاناً وجرّب بنفسك، ولما تحتاج طاقة أكبر اختار الباقة اللي تناسبك.",
+    audience: "دائمة بحدودها — تتفعّل مرة واحدة لكل حساب",
+    pitch: "باقة مجانية دائمة بحدودها، تتفعّل مرة واحدة عند إنشاء حسابك وبعدها ما تظهرش تاني كخيار تفعيل. ولما تحتاج طاقة أكبر اختار الباقة اللي تناسبك.",
     price: "مجاناً",
     features: [
       `تلخيص ${STUDENT_LIMITS.free.filesPerMonth} ملف PDF فقط (مرة واحدة عند التسجيل).`,

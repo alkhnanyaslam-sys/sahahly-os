@@ -46,7 +46,7 @@ export default async function PricingPage() {
           <p className="eyebrow">الأسعار</p>
           <h1 className="title mt-3">باقة على قد رحلتك وفصلك</h1>
           <p className="mt-3 max-w-2xl text-body text-ink-soft">
-            ابدأ مجانًا أو بتجربة كاملة، والتفعيل دايمًا عبر واتساب — مفيش بوابة دفع
+            الباقة المجانية دائمة بحدودها وتتفعّل مرة واحدة لكل حساب، والتفعيل المدفوع دايمًا عبر واتساب — مفيش بوابة دفع
             ومفيش سحب تلقائي.
           </p>
         </div>
@@ -54,7 +54,7 @@ export default async function PricingPage() {
           id="pricing-teachers"
           eyebrow="باقات المدرسين"
           title="اختر الباقة المناسبة لحجم شغلك"
-          subtitle={`ابدأ بـ ${settings.trialDays} أيام مجانية بالكامل بدون بطاقة بنكية، وبعدها اختار النظام اللي يناسبك. التفعيل عبر واتساب.`}
+          subtitle="المجانية للمدرس دائمة بحدود باقة البداية وتتفعّل مرة واحدة عند إنشاء الحساب، وبعدها ما تظهرش تاني كخيار تفعيل. التفعيل المدفوع عبر واتساب."
           plans={teacherPlans(settings.currency).filter(
             (plan) => !disabled.includes(`teacher:${plan.id}`)
           )}
@@ -65,7 +65,7 @@ export default async function PricingPage() {
           id="pricing-students"
           eyebrow="باقات الطلاب"
           title="ذاكر بذكاء وراجع أخطاءك أول بأول"
-          subtitle="ابدأ مجاناً وجرّب بنفسك، ولما تحتاج طاقة أكبر لمذاكرتك ومذكراتك اختار الباقة اللي تناسبك."
+          subtitle="المجانية للطالب دائمة بحدودها اليومية والشهرية وتتفعّل مرة واحدة عند إنشاء الحساب، وبعدها ما تظهرش تاني كخيار تفعيل."
           plans={studentPlans(settings.currency).filter(
             (plan) => !disabled.includes(`student:${plan.id}`)
           )}

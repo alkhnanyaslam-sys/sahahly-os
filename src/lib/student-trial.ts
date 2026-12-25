@@ -1,11 +1,9 @@
 import { entryPrice, priceSentence } from "@/lib/pricing";
 
 /**
- * تجربة الطالب: أيام مجانية من تاريخ إنشاء الحساب، وبعدها يحتاج اشتراكًا
- * بيتم تفعيله عبر واتساب (مفيش بوابة دفع).
- *
- * عدد الأيام من إعدادات المنصة (default_trial_days) وبيتمرر هنا من
- * السيرفر؛ الافتراضي 7 أيام وهو سلوك المنصة قبل توصيل الإعدادات.
+ * الباقة المجانية للطالب دائمة بحدودها (قرار إسلام 25 ديسمبر 2026):
+ * تتفعل مرة واحدة عند إنشاء الحساب، ولا تنتهي بعد 7 أيام ولا غيرها.
+ * trialDays بقى معاملًا تاريخيًا من الإعدادات ولا يقفل شيئًا.
  */
 export const TRIAL_DAYS = 7;
 
@@ -37,20 +35,13 @@ export function trialState(
     Number.isInteger(trialDays) && trialDays >= 0 && trialDays <= 90
       ? trialDays
       : TRIAL_DAYS;
-  const endsAt = new Date(start.getTime() + safeDays * 86_400_000);
-  const msLeft = endsAt.getTime() - now.getTime();
-  const expired = msLeft <= 0;
-  const daysLeft = expired ? 0 : Math.floor(msLeft / 86_400_000);
-  const hoursLeft = expired ? 0 : Math.floor((msLeft % 86_400_000) / 3_600_000);
-  return { daysLeft, hoursLeft, expired, endsAt };
+  void start; void safeDays; void now;
+  // المجانية دائمة: لا انتهاء مهما عدّى على إنشاء الحساب.
+  return { daysLeft: Number.MAX_SAFE_INTEGER, hoursLeft: Number.MAX_SAFE_INTEGER, expired: false, endsAt: new Date(8640000000000000) };
 }
 
 /** جملة الحالة كما يقرأها الطالب. */
 export function trialSentence(state: TrialState): string {
-  if (state.expired) return "تجربتك المجانية خلصت. اشترك عشان تكمل.";
-  if (state.daysLeft === 0) return `فاضل ${state.hoursLeft} ساعة في تجربتك المجانية`;
-  if (state.daysLeft === 1) return "فاضل يوم واحد في تجربتك المجانية";
-  if (state.daysLeft === 2) return "فاضل يومين في تجربتك المجانية";
-  if (state.daysLeft <= 10) return `فاضل ${state.daysLeft} أيام في تجربتك المجانية`;
-  return `فاضل ${state.daysLeft} يومًا في تجربتك المجانية`;
+  void state;
+  return "باقتك المجانية دائمة بحدودها اليومية والشهرية، واتفعّلت مرة واحدة لحسابك.";
 }

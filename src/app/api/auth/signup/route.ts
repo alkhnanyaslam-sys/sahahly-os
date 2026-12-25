@@ -95,7 +95,7 @@ export async function POST(request: Request) {
   }
 
   // نهاية التجربة تُحسب على السيرفر وتُحفظ، لا تُشتق من created_at عند القراءة.
-  const trialEndsAt = new Date(Date.now() + settings.trialDays * 24 * 60 * 60 * 1000).toISOString();
+  // المجانية دائمة بحدودها وتتفعّل مرة واحدة عند إنشاء الحساب: لا تاريخ انتهاء.
 
   if (profileComplete) {
     const { error: insertError } = await admin.from("teachers").insert({
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
       subject: subject as string,
       phone: normalizedPhone as string,
       subscription_status: "trial",
-      trial_ends_at: trialEndsAt,
+      trial_ends_at: null,
     });
 
     if (insertError) {

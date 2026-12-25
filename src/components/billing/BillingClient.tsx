@@ -20,6 +20,7 @@ import {
   type PaymentDetails,
 } from "@/lib/billing";
 import { formatDateAr, formatEGP } from "@/lib/utils";
+import { FREE_PLAN_SENTENCE, visibleActivationPlans } from "@/lib/free-plan-core";
 
 interface Props {
   audience: "teacher" | "student";
@@ -119,6 +120,8 @@ export default function BillingClient(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // المجانية اتفعلت مرة واحدة عند إنشاء الحساب، فلا تظهر تاني كخيار تفعيل/شراء.
+  const visiblePlans = visibleActivationPlans(props.plans, true);
   const subStatus = effectiveSubscriptionStatus(props.subscription);
   const remaining = daysLeft(props.subscription?.ends_at ?? null);
   const showDetails = hasPaymentDetails(props.paymentDetails);
@@ -232,6 +235,7 @@ export default function BillingClient(props: Props) {
               {remaining !== null && remaining > 0 ? ` — باقي ${remaining} يوم` : null}
             </p>
           ) : null}
+        <p className="text-sm leading-7 text-white/70">{FREE_PLAN_SENTENCE}</p>
         <p className="text-sm leading-7 text-white/70">
           التفعيل كله عن طريق واتساب المنصة: اختار الباقة، الطلب هيتسجل عندنا برقم، وهيفتح واتساب
           برسالة جاهزة فيها بيانات حسابك والباقة ورقم الطلب. بعد الاتفاق والدفع بره الموقع، الإدارة
@@ -306,7 +310,7 @@ export default function BillingClient(props: Props) {
       ) : null}
 
       <section aria-label="الباقات والأسعار" style={st ? { order: 1 } : undefined} className={st ? "grid g3" : "grid items-stretch gap-3 md:grid-cols-3"}>
-        {props.plans.map((plan) => (
+        {visiblePlans.map((plan) => (
           <article key={`${plan.code}-${plan.duration_days}`} style={st ? { textAlign: "center", ...(plan.price_amount === 99 ? { border: "2px solid var(--d-blue)" } : {}), ...(plan.name === props.currentPlanLabel ? { outline: "2px solid var(--d-teal)", outlineOffset: -2 } : {}) } : undefined} className={st ? "card" : `card card-hover flex flex-col space-y-3 p-5 ${plan.name === props.currentPlanLabel ? "border-[var(--primary)] ring-2 ring-[var(--primary-soft)]" : ""}`}>
             {st ? (
               <>
