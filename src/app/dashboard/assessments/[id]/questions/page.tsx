@@ -40,7 +40,7 @@ export default async function AssessmentQuestionsPage({
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={ListChecks}
+        icon="clipboard"
         tone="blue"
         title="أسئلة الاختبار"
         subtitle={assessment.title as string}

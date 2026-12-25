@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Crown, FileText, GraduationCap, Sparkles, Star, TrendingUp, Wallet } from "lucide-react";
+import { TrendingUp } from "lucide-react";
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { requirePermission } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { teacherGrowthStats } from "@/lib/growth-server";
@@ -46,11 +47,11 @@ export default async function TeacherGrowthPage() {
     <div>
       <div className="nz-x-quick">
         <Link href="/pricing" className="nz-btn nz-violet nz-sm">
-          <Crown size={15} aria-hidden="true" /> أسعار الطالب والمدرس والأسئلة الشائعة
+          <DemoIcon name="crown" size={15} /> أسعار الطالب والمدرس والأسئلة الشائعة
         </Link>
       </div>
       <PageHeader
-        icon={TrendingUp}
+        icon="chart"
         tone="violet"
         title="الاشتراك والنمو"
         subtitle="خطتك، رابط الإحالة، وعمولاتك."
@@ -58,7 +59,7 @@ export default async function TeacherGrowthPage() {
 
       <div className="nz-metrics">
         <DemoMetric
-          label={<><Star size={14} aria-hidden="true" /> خطتك</>}
+          label={<><DemoIcon name="star" size={14} /> خطتك</>}
           value={
             <span style={{ fontSize: "1.25rem", paddingTop: ".35rem", display: "block" }}>
               {currentTier ? `${PLAN_NAMES[currentTier.id]} للمدرس` : "الخطة الحالية"}
@@ -72,19 +73,19 @@ export default async function TeacherGrowthPage() {
           </span>
         </DemoMetric>
         <DemoMetric
-          label={<><GraduationCap size={14} aria-hidden="true" /> طلاب من إحالتك</>}
+          label={<><DemoIcon name="grad" size={14} /> طلاب من إحالتك</>}
           value={toArabicDigits(stats.attributed)}
         >
           <span className="d" style={{ color: "var(--nz-green)" }}>خصم ٪20 لطلابك</span>
         </DemoMetric>
         <DemoMetric
-          label={<><Wallet size={14} aria-hidden="true" /> عمولات مستحقة</>}
+          label={<><DemoIcon name="wallet" size={14} /> عمولات مستحقة</>}
           value={formatEGP(commissionDue)}
         >
           <span className="d" style={{ color: "var(--nz-green)" }}>٪25 من المدفوع فعليًا بعد الخصم، مرة واحدة</span>
         </DemoMetric>
         <DemoMetric
-          label={<><TrendingUp size={14} aria-hidden="true" /> نمو الشهر</>}
+          label={<><DemoIcon name="chart" size={14} /> نمو الشهر</>}
           value={toArabicDigits(stats.paid)}
         >
           <span className="d" style={{ color: "var(--nz-green)" }}>
@@ -95,7 +96,7 @@ export default async function TeacherGrowthPage() {
 
       <section className="nz-tcard">
         <h3 style={{ display: "flex", alignItems: "center", gap: ".45rem" }}>
-          <Sparkles size={19} aria-hidden="true" /> كود البرومو الخاص بيك — شاركه مع طلابك
+          <DemoIcon name="spark" size={19} /> كود البرومو الخاص بيك — شاركه مع طلابك
         </h3>
         <p className="nz-card-sub" style={{ marginTop: ".4rem" }}>
           الكود ده بتاعك انت من المنصة، وانت مش بتدخل أي كود. الطالب هو اللي يدخله عند تفعيل
@@ -114,10 +115,10 @@ export default async function TeacherGrowthPage() {
 
       <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap", marginTop: "1rem" }}>
         <Link href="/dashboard/billing" className="nz-ghost-btn">
-          <FileText size={15} aria-hidden="true" /> فواتير الاشتراك
+          <DemoIcon name="doc" size={15} /> فواتير الاشتراك
         </Link>
         <Link href="/dashboard/payments" className="nz-ghost-btn">
-          <Wallet size={15} aria-hidden="true" /> مدفوعات الطلاب والإيصالات
+          <DemoIcon name="wallet" size={15} /> مدفوعات الطلاب والإيصالات
         </Link>
       </div>
 

@@ -44,7 +44,7 @@ export default async function NotificationsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={Bell}
+        icon="bell"
         tone="amber"
         title="الإشعارات"
         subtitle="إشعاراتك بتوصل لطلابك جوه المنصة أول ما يفتحوا. ولو عايز توصّلهم على واتساب، الرسالة هنا جاهزة للنسخ."

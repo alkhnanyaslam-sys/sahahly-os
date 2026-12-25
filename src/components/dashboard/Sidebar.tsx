@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
-import { ArrowLeft, Menu, Settings, X } from "lucide-react";
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { toArabicDigits } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
 
@@ -75,7 +75,6 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
       <span className="nz-role-tag">لوحة المعلم</span>
       <nav aria-label="قائمة لوحة تحكم المدرس">
         {items.map((item) => {
-          const Icon = item.icon;
           const active = isActive(item);
           const badge = badges[item.href] ?? 0;
           return (
@@ -90,7 +89,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
                 className={`nz-nav-item${active ? " on" : ""}`}
               >
                 <span className="nic">
-                  <Icon size={20} strokeWidth={2} aria-hidden="true" />
+                  <DemoIcon name={item.icon} size={22} />
                 </span>
                 {item.label}
                 {badge > 0 ? <span className="badge">{toArabicDigits(badge)}</span> : null}
@@ -103,8 +102,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
         <h4>مساحة عمل منظمة</h4>
         <p>لمتابعة طلابك بسهولة، خطوة بخطوة.</p>
         <Link href="/dashboard/reports" onClick={() => setOpen(false)} className="promo-btn">
-          اكتشف دليل البدء
-          <ArrowLeft size={16} aria-hidden="true" />
+          اكتشف دليل البدء <DemoIcon name="arrow" size={16} />
         </Link>
       </div>
       <div className="nz-side-user">
@@ -114,10 +112,10 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
           <span className="truncate">{roleLabel}</span>
         </div>
         <Link href="/dashboard/settings" onClick={() => setOpen(false)} className="nz-icon-btn ms-auto" title="الإعدادات" aria-label="الإعدادات">
-          <Settings size={19} aria-hidden="true" />
+          <DemoIcon name="gear" size={19} />
         </Link>
         <Link href="/dashboard/settings" onClick={() => setOpen(false)} className="nz-icon-btn" title="تسجيل الخروج" aria-label="تسجيل الخروج من الإعدادات">
-          <ArrowLeft size={19} aria-hidden="true" />
+          <DemoIcon name="arrow" size={19} />
         </Link>
       </div>
     </div>
@@ -132,7 +130,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
           <button type="button" aria-label="إغلاق القائمة" className="absolute inset-0 bg-[#071a42]/60" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 right-0 w-72 max-w-[86%] shadow-pop">
             <button type="button" onClick={() => setOpen(false)} aria-label="إغلاق القائمة" className="nz-icon-btn absolute left-2 top-3 z-10 text-[#cfe0ff]">
-              <X size={18} aria-hidden="true" />
+              <DemoIcon name="x" size={18} />
             </button>
             {nav}
           </aside>
@@ -141,13 +139,12 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
 
       <nav aria-label="تنقّل سريع" className="nz-bottom-nav no-print lg:hidden">
         {mobileItems.map((item) => {
-          const Icon = item.icon;
           const active = isActive(item);
           const badge = badges[item.href] ?? 0;
           return (
             <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={active ? "on" : undefined}>
               <span className="bic">
-                <Icon size={22} strokeWidth={2} aria-hidden="true" />
+                <DemoIcon name={item.icon} size={22} />
               </span>
               {MOBILE_LABELS[item.href] ?? item.label.split(" ")[0]}
               {badge > 0 ? <span className="badge">{toArabicDigits(badge)}</span> : null}
@@ -156,7 +153,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
         })}
         <button type="button" onClick={() => setOpen(true)} aria-label="فتح كل الصفحات">
           <span className="bic">
-            <Menu size={22} strokeWidth={2} aria-hidden="true" />
+            <DemoIcon name="menu" size={22} />
           </span>
           المزيد
         </button>

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Search, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { SIDEBAR_ITEMS } from "@/components/dashboard/teacherSections";
 
 interface SearchResult {
@@ -102,7 +103,7 @@ export default function TeacherSearch({
       aria-label="بحث المدرس"
     >
       <div className="search border-b border-line">
-        <Search className="search-icon" aria-hidden="true" />
+        <DemoIcon name="search" size={18} className="search-icon" />
         <label htmlFor={compact ? "teacher-search-mobile" : "teacher-search"} className="sr-only">
           ابحث في أقسامك وطلابك ومجموعاتك وتقييماتك
         </label>
@@ -160,7 +161,7 @@ export default function TeacherSearch({
           aria-expanded={open}
           className="flex size-11 items-center justify-center rounded-control text-white/85 hover:bg-white/10 hover:text-white"
         >
-          {open ? <X size={19} aria-hidden="true" /> : <Search size={19} aria-hidden="true" />}
+          {open ? <DemoIcon name="x" size={19} /> : <DemoIcon name="search" size={19} />}
         </button>
         {panel}
       </div>
@@ -176,7 +177,7 @@ export default function TeacherSearch({
         aria-expanded={open}
         className="nz-top-search w-full"
       >
-        <Search size={18} aria-hidden="true" className="shrink-0" />
+        <DemoIcon name="search" size={18} className="shrink-0" />
         ابحث عن طالب، مجموعة، تقييم…
         <kbd dir="ltr">Ctrl + K</kbd>
       </button>

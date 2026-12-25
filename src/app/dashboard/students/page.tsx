@@ -105,7 +105,7 @@ export default async function StudentsPage() {
       </XPanel>
 
       <PageHeader
-        icon={Users}
+        icon="users"
         tone="blue"
         title="الطلاب"
         subtitle={`${toArabicDigits(students.length)} طالب في كل المجموعات — أضف يدويًا أو استورد Excel/CSV وتابع الحضور والاشتراك.`}

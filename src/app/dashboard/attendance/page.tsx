@@ -1,4 +1,4 @@
-import { Check, QrCode } from "lucide-react";
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import { formatDateAr, toArabicDigits, todayKey } from "@/lib/utils";
@@ -141,14 +141,14 @@ export default async function AttendancePage() {
     <div>
       <TeacherWaStrip number={waResult.data?.whatsapp_number ?? null} />
       <PageHeader
-        icon={Check}
+        icon="check"
         tone="teal"
         title="الحضور"
         subtitle={`${options[0] ? `مجموعة ${options[0].name} — ` : ""}النهاردة ${formatDateAr(new Date())} • المعروض ${toArabicDigits(attStudents.length)} طالب نشط.`}
         actions={
           <>
             <a href="#attendance-scanner" className="nz-btn nz-violet nz-sm">
-              <QrCode size={16} aria-hidden="true" /> مسح QR
+              <DemoIcon name="qr" size={16} /> مسح QR
             </a>
             <a href="#attendance-scanner" className="nz-btn nz-teal nz-sm">
               حفظ الحضور

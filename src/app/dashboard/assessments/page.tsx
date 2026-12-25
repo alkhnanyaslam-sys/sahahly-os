@@ -86,7 +86,7 @@ export default async function AssessmentsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={FileText}
+        icon="doc"
         tone="blue"
         title="التقييمات"
         subtitle="اختبارات وكويزات مجموعاتك، من بنك الأسئلة أو من عندك."

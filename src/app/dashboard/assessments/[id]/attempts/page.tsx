@@ -29,7 +29,7 @@ export default async function AssessmentAttemptsPage({
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={ClipboardCheck}
+        icon="clipboard"
         tone="teal"
         title="مراجعة التسليمات"
         subtitle={assessment.title as string}

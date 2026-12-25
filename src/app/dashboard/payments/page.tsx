@@ -197,7 +197,7 @@ export default async function PaymentsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={Wallet}
+        icon="wallet"
         tone="violet"
         title="المدفوعات والإيصالات"
         subtitle={`مدفوعات طلابك وإيصالاتها — حالة سداد ${formatMonthLabel(month)} وطلبات الدفع وإثباتات التحويل.`}
@@ -287,7 +287,7 @@ export default async function PaymentsPage() {
             </table>
           </div>
         ) : (
-          <EmptyState icon={Wallet} tone="violet" title="مفيش طلبة نشطين على حسابك لسه" body="أول ما تضيف طلاب وتفعّلهم، حالة سدادهم وإيصالاتهم تظهر هنا." />
+          <EmptyState icon="wallet" tone="violet" title="مفيش طلبة نشطين على حسابك لسه" body="أول ما تضيف طلاب وتفعّلهم، حالة سدادهم وإيصالاتهم تظهر هنا." />
         )}
       </SectionCard>
 

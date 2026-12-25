@@ -19,7 +19,7 @@ export default async function BankEntryPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={PenLine}
+        icon="pen"
         tone="violet"
         title="إدخال أسئلة يدوي"
         subtitle="ضيف سؤالك بنفسك — هيظهر في البنك وورقة الأسئلة فورًا."

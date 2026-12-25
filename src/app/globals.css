@@ -2718,3 +2718,10 @@ html.dark .nz-owner .input{background:#0e1830}
 .nz-owner table{font-size:.94rem}
 .nz-owner th{color:var(--x-muted);font-size:.8rem;font-weight:700}
 .nz-owner .tab{border-radius:10px}
+
+/* دخول أقسام المدرس — أنيميشن الديمو حرفيًا (.fade-in: rise .35s) */
+.nz-teacher .nz-fade-in { animation: rise .35s cubic-bezier(.3,.9,.4,1); }
+@media (prefers-reduced-motion: reduce) {
+  .nz-teacher .nz-fade-in { animation: none; }
+}
+html[data-motion="reduce"] .nz-teacher .nz-fade-in { animation: none; }

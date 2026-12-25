@@ -35,7 +35,7 @@ export default async function JoinRequestsPage() {
       </XPanel>
 
       <PageHeader
-        icon={Users}
+        icon="users"
         tone="teal"
         title="طلبات الانضمام"
         subtitle="طلاب طلبوا ينضموا لمجموعاتك — اقبل أو ارفض."
