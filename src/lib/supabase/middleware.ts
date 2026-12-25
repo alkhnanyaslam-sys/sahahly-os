@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   OWNER_SESSION_COOKIE,
+  OWNER_SESSION_TTL_SECONDS,
   refreshOwnerSessionToken,
   verifyOwnerSessionToken,
 } from "@/lib/owner-session";
@@ -296,7 +297,8 @@ export async function updateSession(request: NextRequest) {
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 12 * 60 * 60,
+      // نفس عمر التوكن المنزلق: جلسة مالك ثابتة، لا خروج بعد 12 ساعة.
+      maxAge: OWNER_SESSION_TTL_SECONDS,
     });
   }
 
