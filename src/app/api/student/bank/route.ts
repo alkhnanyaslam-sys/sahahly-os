@@ -8,7 +8,7 @@ import {
   sourceAllowedForStudent,
   studentSourceGate,
 } from "@/lib/source-books";
-import { PRINTABLE_ANSWER_STATUSES, contentLanguageOf } from "@/lib/student-track";
+import { PRINTABLE_ANSWER_STATUSES, questionLanguageFor, rowMatchesQuestionLanguage } from "@/lib/student-track";
 import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { parallelPages, swrCache } from "@/lib/perf-cache";
@@ -79,7 +79,7 @@ function quizShaped(row: Row): boolean {
   );
 }
 
-async function loadBankRows(subject: string, gateOpen: boolean): Promise<Row[]> {
+async function loadBankRows(subject: string, gateOpen: boolean, studyLanguage: string): Promise<Row[]> {
   const admin = createAdminClient();
   const gate = await studentSourceGate(admin);
   const hidden = gate.hidden;
@@ -152,11 +152,12 @@ async function loadBankRows(subject: string, gateOpen: boolean): Promise<Row[]> 
   // فلتر اللغة: سكربت البوابة بيشيل أي صف لغته مش لغة المادة (`scripts-gate2.ts`
   // سطر ٢٥)، وبدونه قسم الأحياء بيعرض أسئلة بالإنجليزي. أول صف ظهر في الإنتاج
   // كان «Study the figure…» تحت الأحياء — ده اللي كشف النقص.
-  const wanted = contentLanguageOf(subject);
+  // لغة دراسة الطالب المحفوظة، ومادة اللغة نفسها بلغتها — لا خلط في القائمة.
+  const wanted = questionLanguageFor(subject, studyLanguage);
   return data
     // إعادة فحص بوابة المصدر على الصف نفسه، زي عدّاد المواد بالحرف.
     .filter((row) => sourceAllowedForStudent(row.source_book, gate, gateOpen))
-    .filter((row) => !row.language || row.language === wanted)
+    .filter((row) => rowMatchesQuestionLanguage(row.language, wanted))
     .filter((row) => quizShaped(row) && isPrintable(row as unknown as BankQuestion, true).ok);
 }
 
@@ -165,15 +166,13 @@ async function loadBankRows(subject: string, gateOpen: boolean): Promise<Row[]> 
 // كلها من قاعدة البيانات في كل ضغطة. الصفوف دي سيرفر بس — الرد بيتصفى
 // قبل ما يطلع (مفيش إجابة في GET).
 const cachedBankRows = swrCache<string, Row[]>(10 * 60 * 1000, async (key) => {
-  const separator = key.lastIndexOf("\u0000");
-  const subject = key.slice(0, separator);
-  const gateOpen = key.slice(separator + 1) === "open";
-  return loadBankRows(subject, gateOpen);
+  const [subject, gate, studyLanguage] = key.split("\u0000");
+  return loadBankRows(subject, gate === "open", studyLanguage || "ar");
 });
 
-async function bankRows(subject: string): Promise<Row[]> {
+async function bankRows(subject: string, studyLanguage: string): Promise<Row[]> {
   const gateOpen = canReadBooks(await callerEmail());
-  return cachedBankRows(`${subject}\u0000${gateOpen ? "open" : "closed"}`);
+  return cachedBankRows(`${subject}\u0000${gateOpen ? "open" : "closed"}\u0000${studyLanguage}`);
 }
 
 async function callerEmail(): Promise<string | null> {
@@ -240,7 +239,7 @@ export async function GET(request: Request) {
 
   let rows: Row[];
   try {
-    rows = await bankRows(parsed.data.subject);
+    rows = await bankRows(parsed.data.subject, student.studyLanguage);
   } catch {
     // بوابة الكتب fail-closed: لو مقدرناش نقرا الكتب المقفولة منخدمش حاجة
     // بدل ما نخدم كتاب مقفول بالغلط (انظر lib/source-books).

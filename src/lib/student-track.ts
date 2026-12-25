@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { contentLanguageOf } from "@/lib/question-language-core";
 import { createAdminClient } from "@/lib/supabase/server";
 import { parallelPages } from "@/lib/perf-cache";
 import { signupOptions } from "@/lib/signup-options";
@@ -286,29 +287,17 @@ async function computePrintableCountsBySubject(
 }
 
 /**
- * اللغة اللي صفوف المادة المفروض تكون بيها.
- *
- * عمود language في جدول subjects مش بيفرّق: كل المواد مسجّلة "ar" حتى اللغة
- * الإنجليزية، وصفوف مادة اللغة الإنجليزية مسجّلة "en". فالفلتر اللي بيقول
- * "عربي بس" بيصفّر كل مواد اللغات — وده اللي حصل فعلًا وحوّل الإنجليزية من
- * 1,182 لصفر. القاعدة هنا: مادة اللغة بتتقرا بلغة اللغة اللي بتدرّسها.
+ * لغة صفوف المادة ولغة أسئلة الطالب: القاعدة في question-language-core
+ * (وحدة نقية مختبرة بالبنش)، وهنا إعادة تصدير عشان المستوردين القدام.
+ * عمود language في جدول subjects مش بيفرّق: كل المواد مسجّلة "ar" حتى
+ * اللغة الإنجليزية، فالفلتر اللي بيقول "عربي بس" بيصفّر مواد اللغات.
  */
-export function contentLanguageOf(subjectName: string): string {
-  const name = subjectName.replace(/\s+/g, " ").trim();
-  const map: [string, string][] = [
-    ["الإنجليزية", "en"],
-    ["الفرنسية", "fr"],
-    ["الألمانية", "de"],
-    ["الإيطالية", "it"],
-    ["الإسبانية", "es"],
-    ["الصينية", "zh"],
-    ["اليابانية", "ja"],
-  ];
-  for (const [needle, code] of map) {
-    if (name.includes(needle)) return code;
-  }
-  return "ar";
-}
+export {
+  contentLanguageOf,
+  questionLanguageFor,
+  questionLanguageOrFilter,
+  rowMatchesQuestionLanguage,
+} from "@/lib/question-language-core";
 
 /**
  * مواد الطالب المخصصة مع العدد القابل للطبع لكل واحدة.

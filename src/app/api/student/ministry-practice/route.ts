@@ -3,7 +3,13 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
-import { MINISTRY_SOURCE_BOOK, PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import {
+  MINISTRY_SOURCE_BOOK,
+  PRINTABLE_ANSWER_STATUSES,
+  questionLanguageFor,
+  questionLanguageOrFilter,
+  rowMatchesQuestionLanguage,
+} from "@/lib/student-track";
 import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
 import { shuffle } from "@/lib/shuffle";
 
@@ -93,9 +99,13 @@ export async function GET(request: Request) {
   }
 
   const admin = createAdminClient();
+  // لغة الأسئلة = لغة دراسة الطالب المحفوظة في ملفه (الزائر عربي افتراضيًا)،
+  // ومادة اللغة نفسها بلغتها. من غير الفلتر ده طبعات الوزارة العربي والفرنسي
+  // والإنجليزي لنفس المادة كانت بتتخلط في امتحان واحد.
+  const wantedLanguage = questionLanguageFor(parsed.data.subject, student?.studyLanguage);
   const { data, error } = await admin
     .from("question_bank")
-    .select("id, subject, question, options, options_latex, stage, year, figures, needs_figure, passage_id")
+    .select("id, subject, language, question, options, options_latex, stage, year, figures, needs_figure, passage_id")
     .eq("subject", parsed.data.subject)
     // نفس حكم باقي مسارات الطالب: الحالة اللي مش من التلاتة المسموحة مالهاش
     // مكان هنا كمان، وإلا صف موقوف أو من غير إجابة كان هيوصل للطالب من الباب ده.
@@ -109,6 +119,7 @@ export async function GET(request: Request) {
     .eq("figure_quarantined", false)
     // العنوان بيقول «أسئلة الوزارة»، فالفلتر بيقول نفس الكلام.
     .like("source_book", `${MINISTRY_SOURCE_BOOK}%`)
+    .or(questionLanguageOrFilter(wantedLanguage))
     .limit(60);
 
   if (error) return Response.json({ error: "مقدرناش نجيب الأسئلة دلوقتي." }, { status: 500 });
@@ -119,7 +130,9 @@ export async function GET(request: Request) {
   // قبل كده كان الشرط «لازم يكون معاه شكل»، وده كان بيفضي القسم في ٩ مواد
   // كاملة لأن أسئلة الوزارة فيها مفيش صور — والطالب كان بيشوف «غير متاح».
   const withFigures = shuffle(
-    ((data ?? []) as { id: string; subject: string; question: string; options: unknown; stage: string | null; year: number | null; figures: unknown; needs_figure?: boolean | null }[]).filter((row) => {
+    ((data ?? []) as { id: string; subject: string; language?: string | null; question: string; options: unknown; stage: string | null; year: number | null; figures: unknown; needs_figure?: boolean | null }[]).filter((row) => {
+      // إعادة فحص اللغة على الصف نفسه، زي بوابة المصدر في البنك بالحرف.
+      if (!rowMatchesQuestionLanguage(row.language, wantedLanguage)) return false;
       const count = Array.isArray(row.figures) ? row.figures.length : 0;
       if (row.needs_figure === true && count === 0) return false;
       return true;

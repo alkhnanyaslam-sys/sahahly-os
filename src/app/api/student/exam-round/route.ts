@@ -78,6 +78,7 @@ export async function POST(request: Request) {
     stage: parsed.data.stage,
     year: parsed.data.year,
     count: parsed.data.count ?? 8,
+    studyLanguage: student.studyLanguage,
   });
   if (questions.length < 3) {
     return Response.json(
