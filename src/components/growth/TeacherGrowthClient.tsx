@@ -106,7 +106,7 @@ export default function TeacherGrowthClient(props: Props) {
         {qr ? (
           <figure className="space-y-2 rounded-card border border-line bg-surface-raised p-3 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt={`QR رابط تسجيل طلاب ${props.teacherName}`} width={180} height={180} className="rounded-control border border-line bg-white p-2" />
+            <img src={qr} alt={`QR رابط تسجيل طلاب ${props.teacherName}`} width={180} height={180} className="rounded-control border border-line nz-qr-white p-2" />
             <figcaption className="text-xs text-ink-muted">اطبعه وحطه في السنتر أو المذكرة</figcaption>
             <a href={qr} download={`nazemly-${props.code}.png`} className="btn btn-secondary px-4">
               <Download size={16} aria-hidden="true" /> نزّل QR

@@ -110,7 +110,7 @@ export default function TeacherChat() {
             key={index}
             className={
               message.role === "teacher"
-                ? "mr-auto w-fit max-w-[85%] rounded-panel rounded-bl-control bg-[var(--primary)] px-3.5 py-2.5 text-sm font-semibold leading-7 text-white"
+                ? "nz-chat-bubble mr-auto w-fit max-w-[85%] rounded-panel rounded-bl-control px-3.5 py-2.5 text-sm font-semibold leading-7 text-white"
                 : "ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-panel rounded-br-control bg-surface-muted px-3.5 py-2.5 text-sm leading-7 text-ink"
             }
           >

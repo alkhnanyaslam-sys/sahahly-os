@@ -219,7 +219,7 @@ function StudentLoginForm() {
           <p
             role="status"
             className="warn-strip"
-            style={{ background: "var(--teal-soft)", borderColor: "#8fd8c8", color: "var(--teal-d)" }}
+            data-tone="teal"
           >
             كلمة السر اتغيرت. سجّل دخول بكلمة السر الجديدة.
           </p>

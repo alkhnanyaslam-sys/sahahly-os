@@ -8,7 +8,6 @@ import { lessonLabel } from "@/lib/lesson-label";
 import { SUBJECTS as CANONICAL_SUBJECTS } from "@/config/subjects";
 import { AlertCircle, FileText, GraduationCap, Loader2, Printer, SlidersHorizontal } from "lucide-react";
 import { EmptyState, SectionCard } from "@/components/dashboard/TeacherUI";
-import { PRINT_TOKENS } from "@/config/palette";
 import {
   ANSWER_SHEET_PROVENANCE_LINE,
   answerProvenance,
@@ -752,7 +751,7 @@ export default function BankPaper() {
                   </ul>
                 )}
                 {question.has_figure && (!question.figures || question.figures.length === 0) && (
-                  <p className="pr-6 text-xs" style={{ color: PRINT_TOKENS.danger }}>
+                  <p className="pr-6 text-xs" style={{ color: "var(--nz-rose-d, #b02a45)" }}>
                     السؤال ده محتاج شكل، والشكل مش مرفوع معاه — مينفعش يتطبع كده.
                   </p>
                 )}
@@ -767,11 +766,11 @@ export default function BankPaper() {
         <section className="print-sheet card space-y-5 p-6">
           <header className="space-y-2 border-b pb-3">
             <h2 className="text-lg font-bold">ورقة الإجابة: {subject}</h2>
-            <p className="text-sm leading-6" style={{ color: PRINT_TOKENS.body }}>
+            <p className="text-sm leading-6" style={{ color: "var(--nz-ink-soft, #334155)" }}>
               {ANSWER_SHEET_PROVENANCE_LINE}
             </p>
             {derived && (
-              <p className="text-sm font-semibold" style={{ color: PRINT_TOKENS.danger }}>
+              <p className="text-sm font-semibold" style={{ color: "var(--nz-rose-d, #b02a45)" }}>
                 في الورقة دي إجابات مش رسمية. الإجابات دي مش إجابة رسمية من الوزارة.
               </p>
             )}
@@ -793,12 +792,12 @@ export default function BankPaper() {
                       className="rounded-full px-2 py-0.5 text-xs font-semibold"
                       style={
                         provenance.tone === "official"
-                          ? { backgroundColor: "#dcfce7", color: "#166534" }
+                          ? { backgroundColor: "var(--nz-green-soft, #dcfce7)", color: "var(--nz-green-d, #166534)" }
                           : provenance.tone === "published"
-                            ? { backgroundColor: "#e0f2fe", color: "#075985" }
+                            ? { backgroundColor: "var(--nz-blue-soft, #e0f2fe)", color: "var(--nz-blue-d, #075985)" }
                             : provenance.tone === "question_official"
-                              ? { backgroundColor: "#fef3c7", color: "#92400e" }
-                              : { backgroundColor: "#fee2e2", color: PRINT_TOKENS.danger }
+                              ? { backgroundColor: "var(--nz-amber-soft, #fef3c7)", color: "var(--nz-amber-d, #92400e)" }
+                              : { backgroundColor: "var(--nz-rose-soft, #fee2e2)", color: "var(--nz-rose-d, #b02a45)" }
                       }
                     >
                       {provenance.badge}
@@ -818,7 +817,7 @@ export default function BankPaper() {
                       {question.answer ? bidiText(question.answer) : "لا توجد إجابة محفوظة"}
                       {/* أكتر من حرف بيتحسب صح: المدرس لازم يشوفهم كلهم. */}
                       {Array.isArray(question.accepted_indices) && question.accepted_indices.length > 1 ? (
-                        <span className="ms-2 text-xs font-bold" style={{ color: PRINT_TOKENS.body }}>
+                        <span className="ms-2 text-xs font-bold" style={{ color: "var(--nz-ink-soft, #334155)" }}>
                           (الأحرف المقبولة: {question.accepted_indices
                             .map((i) => ARABIC_LETTERS[i] ?? String(i + 1))
                             .join("، ")})
@@ -826,7 +825,7 @@ export default function BankPaper() {
                       ) : null}
                     </p>
                   )}
-                  <p className="text-xs" style={{ color: PRINT_TOKENS.muted }}>
+                  <p className="text-xs" style={{ color: "var(--nz-muted, #64748b)" }}>
                     {provenance.note}
                   </p>
                 </li>
@@ -837,7 +836,7 @@ export default function BankPaper() {
       )}
 
       {result && questions.length === 0 && !error && (
-        <section className="card space-y-4 p-5 text-sm" style={{ color: PRINT_TOKENS.body }}>
+        <section className="card space-y-4 p-5 text-sm" style={{ color: "var(--nz-ink-soft, #334155)" }}>
           <div className="space-y-1">
             <p className="font-semibold">مفيش أسئلة كفاية بالشروط دي</p>
             <p>{shortfall?.message ?? "البنك مفيهوش أسئلة مطابقة للاختيارات اللي فوق."}</p>

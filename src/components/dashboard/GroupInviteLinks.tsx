@@ -209,7 +209,7 @@ export default function GroupInviteLinks({ cards }: { cards: GroupCardMeta[] }) 
                     {qrs[card.id] ? (
                       <figure className="space-y-2 rounded-card border border-line bg-surface p-2.5 text-center">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={qrs[card.id]} alt={`QR انضمام مجموعة ${card.name}`} width={120} height={120} className="rounded-control border border-line bg-white p-2" />
+                        <img src={qrs[card.id]} alt={`QR انضمام مجموعة ${card.name}`} width={120} height={120} className="rounded-control border border-line nz-qr-white p-2" />
                         <a href={qrs[card.id]} download={`nazemly-join-${group.invite.token}.png`} className="btn btn-secondary min-h-11 px-3">
                           <DemoIcon name="download" size={15} /> نزّل QR
                         </a>

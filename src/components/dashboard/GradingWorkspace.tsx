@@ -355,7 +355,7 @@ export default function GradingWorkspace({
               <iframe
                 src={currentPage.url}
                 title="ملف PDF للطالب"
-                className="h-[70vh] w-full rounded-control border border-line bg-white"
+                className="nz-qr-white h-[70vh] w-full rounded-control border border-line"
               />
             ) : (
               <div dir="ltr" className="relative mx-auto w-full max-w-2xl">
@@ -365,7 +365,7 @@ export default function GradingWorkspace({
                   alt={`صفحة ${pageIndex + 1} من ورقة الطالب`}
                   decoding="async"
                   fetchPriority="high"
-                  className="block h-auto w-full rounded-control border border-line bg-white"
+                  className="nz-qr-white block h-auto w-full rounded-control border border-line"
                 />
                 {pageGrades.map((grade) => {
                   if (!grade.bounding_box) return null;

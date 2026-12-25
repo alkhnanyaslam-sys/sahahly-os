@@ -186,7 +186,7 @@ export default function VerifyEmailStep({
           </p>
         ) : null}
         {info ? (
-          <p role="status" className="warn-strip" style={{ background: "var(--teal-soft)", borderColor: "#8fd8c8", color: "var(--teal-d)" }}>
+          <p role="status" className="warn-strip" data-tone="teal">
             {info}
           </p>
         ) : null}

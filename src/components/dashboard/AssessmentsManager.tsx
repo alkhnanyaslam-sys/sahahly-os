@@ -418,7 +418,7 @@ export default function AssessmentsManager({
         </div>
         <button
           type="button"
-          className="inline-flex min-h-11 items-center gap-2 rounded-control bg-white px-4 py-2 text-sm font-extrabold text-[var(--navy)] transition-colors hover:bg-[var(--primary-soft)]"
+          className="nz-copy-link-btn inline-flex min-h-11 items-center gap-2 rounded-control px-4 py-2 text-sm font-extrabold transition-colors"
           onClick={() => void copySubmitLink()}
         >
           {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}

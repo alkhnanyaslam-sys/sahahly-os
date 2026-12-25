@@ -334,7 +334,7 @@ export function OwnerShell({
               </span>
               {label}
               {href.startsWith("/owner/notifications?view=notifications") && pendingCount !== null && pendingCount > 0 ? (
-                <span className="badge ms-auto grid h-5 min-w-5 place-items-center rounded-full bg-[#ef5d7a] px-1 text-[11px] font-bold text-white">
+                <span className="badge nz-count-badge ms-auto grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold text-white">
                   {formatNumber(pendingCount)}
                 </span>
               ) : null}
