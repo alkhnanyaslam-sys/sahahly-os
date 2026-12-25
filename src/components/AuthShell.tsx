@@ -14,6 +14,10 @@
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
+import {
+  STUDENT_SIGNUP_PANEL,
+  TEACHER_SIGNUP_PANEL,
+} from "@/components/signup-panels";
 
 export const STUDENT_ONBOARDING_STEPS = [
   "إنشاء الحساب",
@@ -451,8 +455,28 @@ export default function AuthShell({
               <div className="ob-body">{children}</div>
             </section>
 
-            <aside className="ob-preview">
-              {teacher ? (
+            <aside
+              className="ob-preview"
+              style={idx === 0 ? { padding: ".75rem" } : undefined}
+            >
+              {idx === 0 ? (
+                <img
+                  src={teacher ? TEACHER_SIGNUP_PANEL : STUDENT_SIGNUP_PANEL}
+                  alt={
+                    teacher
+                      ? "لوحة مدرس منظمة من أول يوم: مجموعاتي وحضور اليوم بالكيو آر وتصحيح كتابة اليد وتقارير أولياء الأمور"
+                      : "مذاكرتك منظمة من أول يوم: مواد مفتوحة وبنك أسئلة بالشرح واختبار ونتيجة وأخطائي ومساعد المذاكرة"
+                  }
+                  width={1000}
+                  height={teacher ? 856 : 851}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    height: "auto",
+                    borderRadius: "1rem",
+                  }}
+                />
+              ) : teacher ? (
                 <>
                   <h3>لوحة مدرس منظمة من أول يوم</h3>
                   <p>
