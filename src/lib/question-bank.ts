@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import {
+  PRINTABLE_ANSWER_STATUSES,
+  questionLanguageFor,
+  questionLanguageOrFilter,
+  rowMatchesQuestionLanguage,
+} from "@/lib/student-track";
 import { shuffle } from "@/lib/shuffle";
 import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -86,11 +91,11 @@ export async function harvestQuestions(
 /** أسئلة عشوائية لمادة ومستوى، من اللي موجود في البنك بس. */
 export async function drawQuestions(
   admin: SupabaseClient,
-  input: { subject: string; level?: string; stage?: string; year?: number; count: number }
+  input: { subject: string; level?: string; stage?: string; year?: number; count: number; studyLanguage?: string | null }
 ): Promise<BankQuestion[]> {
   let query = admin
     .from("question_bank")
-    .select("id, subject, stage, year, topic, level, format, question, options, correct_index, derived_index, derived_agrees, model_answer, scoring_points, explanation")
+    .select("id, subject, language, stage, year, topic, level, format, question, options, correct_index, derived_index, derived_agrees, model_answer, scoring_points, explanation")
     .eq("subject", input.subject)
     // الجولة المصححة بتسحب بس السؤال اللي ليه مفتاح متحقق. أسئلة الوزارة
     // المنقولة زي ما هي مالهاش مفتاح مطبوع، فمكانها «تدريب على أسئلة
@@ -108,7 +113,9 @@ export async function drawQuestions(
     // حالة الصف: الفاضي معناه «مسموح»، زي isPrintable بالحرف. و`.neq` هنا
     // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
     .or("row_state.is.null,row_state.eq.ready")
-    .eq("format", "mcq");
+    .eq("format", "mcq")
+    // لغة دراسة الطالب المحفوظة تحكم الجولة كلها — لا خلط طبعات في محاولة.
+    .or(questionLanguageOrFilter(questionLanguageFor(input.subject, input.studyLanguage)));
   if (input.level) query = query.eq("level", input.level);
   if (input.stage) query = query.eq("stage", input.stage);
   if (input.year) query = query.eq("year", input.year);
@@ -127,7 +134,14 @@ export async function drawQuestions(
           : null,
   }));
 
-  const shuffled = shuffle(keyed.filter((q) => q.correct_index !== null));
+  const wantedLanguage = questionLanguageFor(input.subject, input.studyLanguage);
+  const shuffled = shuffle(
+    keyed.filter(
+      (q) =>
+        q.correct_index !== null &&
+        rowMatchesQuestionLanguage((q as { language?: string | null }).language, wantedLanguage)
+    )
+  );
   return shuffled.slice(0, input.count);
 }
 

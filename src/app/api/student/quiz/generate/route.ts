@@ -23,7 +23,7 @@ import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { harvestQuestions } from "@/lib/question-bank";
 import { styleGuideForStudent } from "@/lib/external-books";
-import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { PRINTABLE_ANSWER_STATUSES, questionLanguageFor, questionLanguageOrFilter } from "@/lib/student-track";
 import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
 import { canReadBooks } from "@/lib/books-gate";
 import { passageTextsFor, passageFor } from "@/lib/passages";
@@ -193,13 +193,10 @@ export async function POST(request: Request) {
   if (input.source === "bank") {
     const guard = await assertSubjectAllowed(student.userId, input.subject);
     if (!guard.allowed) return subjectGuardResponse(guard);
-    // لغة المادة المطلوبة، عشان البركة تتقرا بلغتها هي.
-    const { data: subjectRow } = await admin
-      .from("subjects")
-      .select("language")
-      .eq("name", input.subject)
-      .maybeSingle<{ language: string | null }>();
-    const subjectLanguage = subjectRow?.language ?? null;
+    // لغة الأسئلة = لغة دراسة الطالب المحفوظة في ملفه، ومادة اللغة نفسها
+    // بلغتها. عمود subjects.language مش بيفرّق أصلًا (كل المواد "ar")،
+    // فالاعتماد عليه كان بيخلط أو يصفّر حسب المادة.
+    const subjectLanguage = questionLanguageFor(input.subject, student.studyLanguage);
 
     // بوابة الكتب fail-closed: فشل قراءة الكتب المقفولة بيوقف التوليد بدل
     // ما يفتح البوابة على كتاب مقفول (انظر lib/source-books).
@@ -228,9 +225,9 @@ export async function POST(request: Request) {
       // التكرار: الكويز بياخد النسخة المفضّلة بس، والنسخة التانية تفضل في السجل.
       .or("preferred.is.null,preferred.eq.true")
       .or(sourceGate.hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(sourceGate.hidden)}` : "source_book.not.is.null,source_book.is.null")
-      // لغة المادة هي اللي بتحكم، مش العربي دايمًا: ورقة إنجليزي بتتجمّع من
-      // صفوف إنجليزي، ولو فلترنا عربي على كل مادة بيبقى الإنجليزي صفر.
-      .or(subjectLanguage ? `language.is.null,language.eq.${subjectLanguage}` : "language.not.is.null,language.is.null");
+      // لغة دراسة الطالب هي اللي بتحكم المحاولة كلها: طالب عربي ما يجيلوش
+      // سؤال فرنسي في النص، ومادة الفرنسي نفسها تفضل فرنسي.
+      .or(questionLanguageOrFilter(subjectLanguage));
     // بوابة المصدر (lib/source-books): الطالب العادي بياخد الوزاري الرسمي
     // والأصلي الداخلي والمرخّص الموثّق بس — التجاري غير الموثّق بره البركة.
     if (!bookGateOpen) {
