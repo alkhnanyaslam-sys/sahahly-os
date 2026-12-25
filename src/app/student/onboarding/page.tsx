@@ -510,7 +510,7 @@ export default function StudentOnboardingPage() {
               </div>
             </>
           ) : (
-            <p className="warn-strip" style={{ background: "var(--teal-soft)", borderColor: "#8fd8c8", color: "var(--teal-d)" }}>
+            <p className="warn-strip" data-tone="teal">
               صفك مالوش شعب، فكل مواد الصف هتفتح لك على طول.
             </p>
           )}

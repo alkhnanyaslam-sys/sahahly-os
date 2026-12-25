@@ -360,7 +360,7 @@ export function QuestionForm({
             key={url}
             src={url}
             alt="شكل السؤال"
-            className="max-h-96 w-auto rounded-lg border border-line"
+            className="question-figure max-h-96 w-auto rounded-lg border border-line"
           />
         ))}
         {(form.format === "mcq" || form.format === "true_false") && (

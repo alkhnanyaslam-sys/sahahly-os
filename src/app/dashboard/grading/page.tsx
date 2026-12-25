@@ -173,7 +173,7 @@ export default async function GradingQueuePage({
                   <Link
                     href={`/dashboard/grading/${item.id}`}
                     className={done ? "nz-ghost-btn" : "nz-btn nz-sm"}
-                    style={done ? { marginTop: ".7rem" } : { marginTop: ".7rem", background: "#f59e0b", boxShadow: "0 8px 18px -8px rgba(242,169,59,.65)" }}
+                    style={done ? { marginTop: ".7rem" } : { marginTop: ".7rem", background: "var(--nz-amber-btn, #f59e0b)", boxShadow: "0 8px 18px -8px rgba(242,169,59,.65)" }}
                   >
                     {done ? "تفاصيل الورقة ومراجعة الدرجة" : "تفاصيل الورقة واعتماد الدرجة"}
                   </Link>

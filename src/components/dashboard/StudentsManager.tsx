@@ -957,7 +957,7 @@ export default function StudentsManager({
                 {filtered.map((student) => {
                   const payment = PAYMENT_LABELS[student.payment_status];
                   return (
-                    <tr key={student.id} className={student.is_active ? "" : "opacity-60"}>
+                    <tr key={student.id} className={student.is_active ? "" : "nz-inactive-row"}>
                       <td>
                         <div className="flex items-center gap-2.5">
                           <AvatarInitials name={student.name} />

@@ -33,7 +33,7 @@ const SWATCHES = [
   { label: "خطر", className: "bg-danger-600" },
   { label: "سطح", className: "bg-surface border border-line" },
   { label: "سطح مرتفع", className: "bg-surface-raised border border-line" },
-  { label: "حبر", className: "bg-ink" },
+  { label: "حبر", className: "nz-ink-swatch" },
 ] as const;
 
 export default async function OwnerSettingsPage({

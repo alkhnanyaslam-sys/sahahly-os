@@ -254,10 +254,10 @@ export default async function DashboardPage() {
   const quick: { icon: DemoIconName; label: string; bg: string; color: string; href: string }[] = [
     { icon: "users", label: "إضافة طالب", bg: "var(--nz-blue-soft)", color: "var(--nz-blue)", href: "/dashboard/students" },
     { icon: "layers", label: "إنشاء مجموعة", bg: "var(--nz-teal-soft)", color: "var(--nz-teal-d)", href: "/dashboard/groups" },
-    { icon: "calendar", label: "تسجيل حضور", bg: "#e6f5ec", color: "#14663a", href: "/dashboard/attendance" },
+    { icon: "calendar", label: "تسجيل حضور", bg: "var(--nz-green-soft)", color: "var(--nz-green-d, #14663a)", href: "/dashboard/attendance" },
     { icon: "pen", label: "إنشاء تقييم", bg: "var(--nz-violet-soft)", color: "var(--nz-violet-d)", href: "/dashboard/assessments" },
     { icon: "upload", label: "رفع درجات", bg: "var(--nz-blue-soft)", color: "var(--nz-blue)", href: "/dashboard/grading" },
-    { icon: "bars", label: "إنشاء تقرير", bg: "#fdf3e0", color: "#92600d", href: "/dashboard/reports" },
+    { icon: "bars", label: "إنشاء تقرير", bg: "var(--nz-amber-soft)", color: "var(--nz-amber-d, #92600d)", href: "/dashboard/reports" },
   ];
   const groupColors = ["#1457e6", "#0bb39a", "#7b5cff", "#f59e0b", "#ef5d7a"];
 
@@ -276,8 +276,8 @@ export default async function DashboardPage() {
           <div style={{ display: "flex", alignItems: "center", gap: ".7rem", flexWrap: "wrap" }}>
             <b className="text-sm">أنجزت {toArabicDigits(tasksDone)} من {toArabicDigits(5)} مهام إدارية</b>
             <span style={{ display: "flex", gap: 4 }}>
-              {["var(--nz-teal)", "var(--nz-violet)", "var(--nz-blue)", "#dfe7f5", "#dfe7f5"].map((c, i) => (
-                <i key={i} style={{ width: 44, height: 9, borderRadius: 99, background: i < tasksDone ? c : "#dfe7f5", display: "block" }} />
+              {["var(--nz-teal)", "var(--nz-violet)", "var(--nz-blue)", "var(--nz-line2)", "var(--nz-line2)"].map((c, i) => (
+                <i key={i} style={{ width: 44, height: 9, borderRadius: 99, background: i < tasksDone ? c : "var(--nz-line2)", display: "block" }} />
               ))}
             </span>
             <span className="text-sm" style={{ color: "var(--nz-muted)" }}>رحلتك هذا الأسبوع</span>
@@ -366,22 +366,22 @@ export default async function DashboardPage() {
             <>
               <span className="nz-delta">متوسط آخر تقييم معتمد</span>
               <svg viewBox="0 0 520 210" style={{ width: "100%", height: "auto", marginTop: ".4rem" }} role="img" aria-label={`رسم نمو أداء الطلاب حتى ${growthPct} بالمئة`}>
-                <g stroke="#edf1f8"><path d="M44 20h452M44 65h452M44 110h452M44 155h452" /></g>
-                <g fill="#93a3bb" fontSize="12" fontWeight="600">
+                <g stroke="var(--nz-line2)"><path d="M44 20h452M44 65h452M44 110h452M44 155h452" /></g>
+                <g fill="var(--nz-faint, #93a3bb)" fontSize="12" fontWeight="600">
                   <text x="34" y="24" textAnchor="end">100%</text><text x="34" y="69" textAnchor="end">80%</text>
                   <text x="34" y="114" textAnchor="end">60%</text><text x="34" y="159" textAnchor="end">40%</text>
                 </g>
                 <path d="M60 128 C150 112 210 104 290 88 C370 72 440 58 492 46 L492 180 L60 180Z" fill="#7b5cff" opacity=".16" />
                 <path d="M60 128 C150 112 210 104 290 88 C370 72 440 58 492 46" fill="none" stroke="#7b5cff" strokeWidth="3.4" strokeLinecap="round" />
-                <g fill="#fff" stroke="#7b5cff" strokeWidth="3">
+                <g fill="var(--nz-surface, #fff)" stroke="#7b5cff" strokeWidth="3">
                   <circle cx="60" cy="128" r="5.5" /><circle cx="205" cy="102" r="5.5" />
                   <circle cx="350" cy="76" r="5.5" /><circle cx="492" cy="46" r="6" />
                 </g>
                 <g>
-                  <rect x="452" y="12" width="52" height="26" rx="8" fill="#fff" stroke="#e2e8f4" />
-                  <text x="478" y="30" textAnchor="middle" fontSize="14" fontWeight="800" fill="#0a1e46">{growthPct}%</text>
+                  <rect x="452" y="12" width="52" height="26" rx="8" fill="var(--nz-surface, #fff)" stroke="var(--nz-line)" />
+                  <text x="478" y="30" textAnchor="middle" fontSize="14" fontWeight="800" fill="var(--nz-ink, #0a1e46)">{growthPct}%</text>
                 </g>
-                <g fill="#5d6d8c" fontSize="12.5" fontWeight="600">
+                <g fill="var(--nz-muted)" fontSize="12.5" fontWeight="600">
                   <text x="492" y="202" textAnchor="middle">الأسبوع 1</text><text x="350" y="202" textAnchor="middle">الأسبوع 2</text>
                   <text x="205" y="202" textAnchor="middle">الأسبوع 3</text><text x="60" y="202" textAnchor="middle">الأسبوع 4</text>
                 </g>
@@ -530,7 +530,7 @@ export default async function DashboardPage() {
                 </p>
               </div>
             </div>
-            <Link href="/dashboard/grading" className="nz-btn nz-sm nz-block" style={{ background: "#f59e0b", boxShadow: "0 8px 18px -8px rgba(242,169,59,.65)" }}>
+            <Link href="/dashboard/grading" className="nz-btn nz-sm nz-block" style={{ background: "var(--nz-amber-btn, #f59e0b)", boxShadow: "0 8px 18px -8px rgba(242,169,59,.65)" }}>
               ابدأ التصحيح <DemoIcon name="arrow" size={14} />
             </Link>
             <div style={{ display: "flex", gap: ".45rem", marginTop: ".65rem" }}>

@@ -444,3 +444,23 @@ font-family:var(--font-rubik),"Rubik";font-weight:800;font-size:1.25rem;color:va
 .student-exact .subject .meta{flex-direction:column;align-items:center;gap:.15rem;text-align:center}
 .student-exact .side-user b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .student-exact .side-user span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* إصلاح الوضع الليلي الشامل — طالب 2026-12-25 (ليلي النطاق فقط) */
+.dark .student-exact{--d-line:#3a5480;--d-line2:#2a3f66}
+.dark .student-exact a.btn{color:#fff}
+.dark .student-exact .btn.teal{background:#077a67;color:#fff}
+.dark .student-exact .btn.violet{background:#6d4bd8;color:#fff}
+.dark .student-exact .btn.white{background:#dbeafe;color:#0d43b8}
+.dark .student-exact .chip.on.teal{background:#077a67;border-color:#077a67;color:#fff}
+.dark .student-exact .bottom-nav a.on,.dark .student-exact .bottom-nav button.on{color:#bcd4ff;background:#162c57}
+.dark .student-exact .here{color:#9dbdff}
+.dark .student-exact .btn-secondary:hover,.dark .student-exact .btn-student-quiet:hover,.dark .student-exact .btn-ghost:hover{border-color:#47639c;background:#16243f;color:var(--d-ink)}
+.dark .student-exact .option-row:hover{border-color:#47639c;background:#16243f}
+.dark .student-exact .card-hover:hover{border-color:#47639c}
+.dark .student-exact .explanation,.dark .student-exact .alert-info{border-color:#35507f}
+.dark .student-exact .badge-danger{color:#fda4af}
+.dark .student-exact .badge-warning{color:#fcd34d}
+.dark .student-exact [style*="color:#2563eb"]{color:#93c5fd!important}
+.dark .student-exact [style*="color:#7c6ce8"]{color:#c4b5fd!important}
+.dark .student-exact .journey svg [stroke="#b9cdf3"]{stroke:#5b7bb8}
+.dark .student-exact .warn-strip[data-tone="teal"]{background:#0d2f2a;border-color:#14665a;color:#5eead4}

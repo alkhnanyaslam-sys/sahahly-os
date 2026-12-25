@@ -96,10 +96,10 @@ export default async function GroupsPage() {
 
   const activeStudents = students.filter((student) => student.is_active).length;
   const groupPalette = [
-    { color: "#2563eb", soft: "#eaf1fe" },
-    { color: "#0aa88f", soft: "#e3f6f1" },
-    { color: "#22a35c", soft: "#e6f5ec" },
-    { color: "#7c6ce8", soft: "#efedfd" },
+    { color: "var(--nz-blue-d, #2563eb)", soft: "var(--nz-blue-soft)" },
+    { color: "var(--nz-teal-d, #0aa88f)", soft: "var(--nz-teal-soft)" },
+    { color: "var(--nz-green-d, #22a35c)", soft: "var(--nz-green-soft)" },
+    { color: "var(--nz-violet-d, #7c6ce8)", soft: "var(--nz-violet-soft)" },
   ];
   const groupCards = groups.map((group, index) => {
     const members = students.filter((student) => student.group_id === group.id && student.is_active);

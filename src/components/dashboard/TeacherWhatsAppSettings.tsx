@@ -282,7 +282,7 @@ export default function TeacherWhatsAppSettings({ teacherName }: { teacherName: 
                     alt={`QR واتساب ${teacherName}`}
                     width={180}
                     height={180}
-                    className="rounded-control border border-line bg-white p-2"
+                    className="rounded-control border border-line nz-qr-white p-2"
                   />
                   <figcaption className="text-xs text-ink-muted">
                     أي حد يمسحه يفتح محادثة واتساب معاك
