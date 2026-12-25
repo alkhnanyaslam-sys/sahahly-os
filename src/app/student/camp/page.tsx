@@ -9,6 +9,7 @@ import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import { TentTree } from "lucide-react";
 import { subjectLabel } from "@/lib/utils";
+import DemoIcon from "@/components/student/DemoIcon";
 
 export const metadata: Metadata = { title: "المعسكر" };
 export const dynamic = "force-dynamic";
@@ -95,78 +96,99 @@ export default async function CampPage() {
         />
 
 
-      <section className="panel mt-5 p-5">
-        <h2 className="text-base font-bold text-ink">مواعيد امتحاناتك</h2>
-        <p className="mt-1 text-xs leading-6 text-ink-soft">
+      <section className="hero-band blue mb">
+        <h2 style={{ fontSize: "1.4rem", fontWeight: 800 }}>معسكر المراجعة النهائية</h2>
+        <p style={{ color: "#d7e6ff", margin: ".4rem 0 1rem" }}>
+          مراجعة مركزة يوم بيوم مبنية على أخطاءك ومواعيد امتحاناتك — اشترك في المعسكر — 149 ج.م
+        </p>
+        <Link href="/student/billing" className="btn white" style={{ textDecoration: "none" }}>
+          اشترك في المعسكر — 149 ج.م
+        </Link>
+      </section>
+      <div className="grid g2">
+        {([
+          ["calendar", "جدول يومي واضح", "كل يوم مادة بفصولها، من غير تشتيت."],
+          ["trophy", "امتحانات محاكاة", "بنفس زمن وأسلوب الامتحان الحقيقي."],
+          ["target", "تركيز على أخطائك", "المراجعة مبنية على نقط ضعفك إنت."],
+          ["bot", "مساعد مذاكرة", "اسأل في أي وقت وجاوب من البنك الموثّق."],
+        ] as const).map(([icon, title, sub]) => (
+          <section className="card" key={title}>
+            <span style={{ fontSize: "1.6rem" }}><DemoIcon name={icon} /></span>
+            <h3 style={{ margin: ".4rem 0 .2rem" }}>{title}</h3>
+            <p className="card-sub">{sub}</p>
+          </section>
+        ))}
+      </div>
+
+      <section className="card mt">
+        <h3>مواعيد امتحاناتك</h3>
+        <p className="card-sub">
           حط تاريخ امتحان كل مادة، والمعسكر يوزّع اللي محتاج تراجعه على الأيام الباقية.
         </p>
-        <div className="mt-3">
+        <div style={{ marginTop: ".8rem" }}>
           <ExamDateForm subjects={subjectsWithData} exams={exams} />
         </div>
       </section>
 
       {upcoming.length === 0 && past.length === 0 ? (
-        <section className="empty-state mt-4">
-          <h2 className="text-base font-bold text-ink">لسه مفيش خطة</h2>
-          <p className="max-w-md text-sm leading-7">
+        <section className="card mt">
+          <div className="empty">
+          <b>لسه مفيش خطة</b>
+          <p className="small">
             حدّد موعد امتحان واحد على الأقل، وأول ما يبقى عندك أخطاء مسجلة هنبني الخطة عليها. مفيش خطة
             من غير بيانات، ومش هنألّف لك مواضيع مش من شغلك.
           </p>
+          </div>
         </section>
       ) : null}
 
-      <div className="mt-4 space-y-4">
+      <div className="grid" style={{ gap: ".9rem", marginTop: "1rem" }}>
         {upcoming.map((plan) => (
-          <section key={subjectLabel(plan.subject)} className="card p-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-bold text-ink">{subjectLabel(plan.subject)}</h2>
-              <p className="text-xs font-semibold text-ink-muted">
-                {formatDateAr(plan.examOn)}
-                {plan.state === "exam-today" ? " · الامتحان النهاردة" : ` · باقي ${formatScore(plan.daysLeft)} يوم`}
-              </p>
+          <section key={subjectLabel(plan.subject)} className="card">
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: ".5rem" }}>
+              <h3>{subjectLabel(plan.subject)}</h3>
+              <span className="pill amber">
+                {formatDateAr(plan.examOn)}{plan.state === "exam-today" ? " · الامتحان النهاردة" : ` · باقي ${formatScore(plan.daysLeft)} يوم`}
+              </span>
             </div>
 
             {plan.state === "exam-today" ? (
-              <p className="mt-3 text-sm leading-7 text-ink-soft">
+              <p className="card-sub" style={{ marginTop: ".7rem" }}>
                 الامتحان النهاردة، مفيش وقت لخطة. راجع أخطاءك المستحقة بس، وخلاص.
               </p>
             ) : plan.state === "thin-data" ? (
-              <div className="alert-warning mt-3 flex-col items-stretch">
-                <p className="font-bold">البيانات مش كفاية لخطة</p>
-                <p className="mt-1 leading-7">
+              <div className="warn-strip" style={{ marginTop: ".8rem" }}>
+                <b>البيانات مش كفاية لخطة</b>
+                <p>
                   عندك {formatScore(plan.daysLeft)} يوم، لكن لسه مفيش عندنا أخطاء كفاية في {subjectLabel(plan.subject)} عشان
                   نعرف تراجع إيه. اعمل كويز قصير، وبعدها الخطة تتبني على أخطائك الحقيقية.
                 </p>
-                <Link href="/student/quiz/new" className="btn-primary mt-3 self-start px-5">
+                <Link href="/student/quiz/new" className="btn sm" style={{ marginTop: ".7rem", textDecoration: "none" }}>
                   ابدأ كويز في {subjectLabel(plan.subject)}
                 </Link>
               </div>
             ) : (
               <>
-                <ol className="mt-4 space-y-2">
+                <div className="rows" style={{ marginTop: ".8rem" }}>
                   {plan.days.map((day) => (
-                    <li key={day.date} className="flex gap-3 rounded-card border border-line bg-surface-muted p-3.5">
-                      <span className="option-key">
-                        {formatScore(day.dayNumber)}
+                    <div key={day.date} className="row-item">
+                      <span className="ric" style={{ background: "var(--d-blue-soft)", color: "var(--d-blue)" }}>
+                        <span className="num">{formatScore(day.dayNumber)}</span>
                       </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-ink-muted">{formatDateAr(day.date)}</p>
-                        {day.topics.length > 0 ? (
-                          <p className="mt-0.5 text-sm font-semibold leading-6 text-ink">
-                            {day.topics.join(" · ")}
-                          </p>
-                        ) : null}
-                        {day.note ? <p className="mt-0.5 text-xs text-ink-muted">{day.note}</p> : null}
+                      <div>
+                        <b>{formatDateAr(day.date)}</b>
+                        {day.topics.length > 0 ? <span className="sub">{day.topics.join(" · ")}</span> : null}
+                        {day.note ? <span className="sub">{day.note}</span> : null}
                       </div>
-                    </li>
+                    </div>
                   ))}
-                </ol>
+                </div>
 
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link href="/student/today" className="btn-primary px-5">
+                <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap", marginTop: "1rem" }}>
+                  <Link href="/student/mistakes" className="btn sm" style={{ textDecoration: "none" }}>
                     راجع أخطاءك
                   </Link>
-                  <Link href="/student/quiz/new" className="btn-secondary px-5">
+                  <Link href="/student/quiz/new" className="btn line sm" style={{ textDecoration: "none" }}>
                     كويز على درس
                   </Link>
                 </div>
@@ -176,18 +198,16 @@ export default async function CampPage() {
         ))}
 
         {past.length > 0 ? (
-          <section className="rounded-card border border-line bg-surface-muted p-5">
-            <h2 className="text-sm font-bold text-ink">امتحانات فاتت</h2>
-            <ul className="mt-2 space-y-1">
+          <section className="card">
+            <h3>امتحانات فاتت</h3>
+            <div className="rows">
               {past.map((plan) => (
-                <li key={`${subjectLabel(plan.subject)}-${plan.examOn}`} className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-                  <span>
-                    {subjectLabel(plan.subject)} · {formatDateAr(plan.examOn)}
-                  </span>
-                  <span>خلص</span>
-                </li>
+                <div key={`${subjectLabel(plan.subject)}-${plan.examOn}`} className="row-item">
+                  <div><b>{subjectLabel(plan.subject)}</b><span className="sub">{formatDateAr(plan.examOn)}</span></div>
+                  <span className="end"><span className="pill grey">خلص</span></span>
+                </div>
               ))}
-            </ul>
+            </div>
           </section>
         ) : null}
       </div>

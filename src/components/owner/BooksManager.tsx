@@ -244,7 +244,7 @@ export default function BooksManager({
 
   return (
     <div className="space-y-6">
-      <form onSubmit={upload} className="card p-5">
+      <form onSubmit={upload} className="nz-x-card nz-x-mb">
         <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
           <UploadCloud size={18} aria-hidden="true" /> ارفع كتابًا خارجيًا
         </h2>
@@ -374,7 +374,7 @@ export default function BooksManager({
         ) : null}
       </form>
 
-      <div className="card p-5">
+      <div className="nz-x-card nz-x-mb">
         <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
           <BookOpen size={18} aria-hidden="true" /> الكتب ({books.filter((b) => b.status === "indexed").length} مفهرس من {books.length})
         </h2>

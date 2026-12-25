@@ -16,13 +16,18 @@ import {
   Plus,
   ScrollText,
   Trophy,
+  Home,
+  Map as MapIcon,
+  Sparkles,
   UserCheck,
   Users,
 } from "lucide-react";
 import { adminHasScope, requireAdminScope, type AdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { deltaPercent, ownerTimeout } from "@/lib/owner-center";
-import {EmptyState, PageHead, SectionCard, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, SectionCard, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import { Metric, OwnerCard, OwnerHead, OwnerRows } from "./_demo";
+import ThemeToggle from "@/components/ThemeToggle";
 import { formatDateAr, formatDateTimeAr, formatNumber } from "@/lib/utils";
 import {
   autoGrain,
@@ -212,37 +217,84 @@ export default async function OwnerDashboardPage({
           الصفحة اللي طلبتها مش ضمن صلاحيات دورك الإداري، فحوّلناك للنظرة العامة.
         </div>
       ) : null}
-      <PageHead
+      <OwnerHead
         title="نظرة عامة على المنصة"
-        description={`مؤشرات المنصة الحقيقية — الإجمالي، وما أُضيف في الفترة (${range.label})، والمقارنة بالفترة السابقة.`}
-      >
-        <nav aria-label="فلترة الفترة" className="tabs flex flex-wrap gap-1">
-          {RANGE_OPTIONS.map((option) => (
-            <Link
-              key={option.key}
-              href={option.key === "30d" ? "/owner" : `/owner?range=${option.key}`}
-              aria-current={range.key === option.key ? "page" : undefined}
-              className={`tab btn ${range.key === option.key ? "btn-primary" : "btn-secondary"}`}
-            >
-              {option.label}
-            </Link>
-          ))}
-          <Link href="/owner/analytics" className="btn btn-ghost">
-            فترة مخصصة في التحليلات
-          </Link>
-        </nav>
-      </PageHead>
-
-      <section aria-label="إجراءات سريعة" className="flex flex-wrap gap-2">
+        sub="لوحة مالك نظملي — أرقام حقيقية من المنصة، وتحكم كامل في كل قسم."
+        icon={Home}
+        extra={
+          <nav aria-label="فلترة الفترة" className="flex flex-wrap gap-1">
+            {RANGE_OPTIONS.map((option) => (
+              <Link
+                key={option.key}
+                href={option.key === "30d" ? "/owner" : `/owner?range=${option.key}`}
+                aria-current={range.key === option.key ? "page" : undefined}
+                className={range.key === option.key ? "nz-x-btn sm" : "nz-x-ghost"}
+              >
+                {option.label}
+              </Link>
+            ))}
+          </nav>
+        }
+      />
+      <div className="nz-x-quick" id="x-owner-quick">
+        <Link href="/owner/notifications?view=notifications" className="nz-x-btn teal">
+          <Bell size={18} aria-hidden="true" /> إشعارات الطلاب والمدرسين
+        </Link>
+        <Link href="/owner/notifications?view=announcements" className="nz-x-btn amber">
+          <Sparkles size={18} aria-hidden="true" /> إعلان في المنصة
+        </Link>
+        <Link href="/owner/analytics" className="nz-x-ghost">
+          <MapIcon size={18} aria-hidden="true" /> جولة المالك
+        </Link>
+        <ThemeToggle variant="demo" className="nz-x-ghost" />
         {quickActions.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} className="btn btn-secondary">
+          <Link key={href} href={href} className="nz-x-ghost">
             <Icon size={16} aria-hidden="true" />
             {label}
           </Link>
         ))}
-      </section>
-
-      <section aria-label="مؤشرات المنصة" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      </div>
+      <div className="nz-x-metrics">
+        <Metric label="الطلاب" href="/owner/students" value={platformTotal.count === null ? "—" : formatNumber(platformTotal.count)} detail={periodDetail(platformPeriod.count)} />
+        <Metric label="المدرسون" href="/owner/teachers" value={teachersTotal.count === null ? "—" : formatNumber(teachersTotal.count)} detail={periodDetail(teachersPeriod.count)} />
+        <Metric label="أسئلة البنك" href="/owner/questions" value={subjectsCache.error || subjectsCache.rows.length === 0 ? "—" : formatNumber(subjectsCache.total)} detail={subjectsCache.rows.length ? `جاهز في ${formatNumber(subjectsCache.rows.length)} مادة` : "كاش الملخص غير متاح حاليًا"} />
+        <Metric label="اشتراكات مفعّلة" href="/owner/subscriptions" value={activeEntitlements.count === null ? "—" : formatNumber(activeEntitlements.count)} detail="تفعيل واتساب يدوي" />
+      </div>
+      <div className="nz-x-grid nz-x-g-main" style={{ marginBottom: "1rem" }}>
+        <OwnerCard title={`نمو الطلاب (${range.label})`}>
+          {profileStamps.error ? (
+            <EmptyState title="تعذّر تحميل بيانات النمو" description="جرّب تحديث الصفحة بعد شوية." />
+          ) : (
+            <div className="nz-x-bars">
+              {growth.slice(-12).map((bucket, index) => {
+                const max = Math.max(1, ...growth.map((b) => Number(b.students ?? 0)));
+                const val = Number(bucket.students ?? 0);
+                return (
+                  <div className="col" key={index}>
+                    <b className="small" style={{ fontVariantNumeric: "tabular-nums" }}>{formatNumber(val)}</b>
+                    <i style={{ height: `${Math.max(4, (val / max) * 100)}%` }} />
+                    <span>{String(bucket.label ?? "")}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </OwnerCard>
+        <OwnerCard title="أحدث نشاط">
+          <OwnerRows
+            emptyText="لا يوجد نشاط إداري مسجل بعد."
+            rows={auditRows.slice(0, 5).map((row) => ({
+              key: row.id,
+              title: row.action,
+              meta: `${row.entity_type} • ${formatDateTimeAr(row.created_at)}`,
+            }))}
+          />
+          <Link href="/owner/audit" className="nz-x-ghost" style={{ marginTop: ".8rem" }}>
+            سجل النشاط والأمان كاملًا
+          </Link>
+        </OwnerCard>
+      </div>
+      <section aria-label="مؤشرات المنصة" className="nz-x-metrics">
         <Stat
           icon={UserCheck} tone="brand"
           label="المدرسون"

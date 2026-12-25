@@ -5,7 +5,8 @@ import { ownerTimeout } from "@/lib/owner-center";
 import { ownerGrowth } from "@/lib/growth-server";
 import { conversionPercent, type FunnelRow } from "@/lib/growth";
 import { formatEGP } from "@/lib/utils";
-import { PageHead, Stat } from "@/components/owner/ui";
+import { Stat } from "@/components/owner/ui";
+import { OwnerHead, OwnerRows } from "../_demo";
 import OwnerGrowthClient, { type CommissionRow } from "@/components/growth/OwnerGrowthClient";
 
 export const metadata: Metadata = { title: "النمو والمصادر والتحويل" };
@@ -16,42 +17,17 @@ type AnyTable = any;
 
 function FunnelTable({ title, rows }: { title: string; rows: FunnelRow[] }) {
   return (
-    <section className="card space-y-3 p-5">
-      <h2 className="font-extrabold text-ink">{title}</h2>
-      {rows.length ? (
-        <div className="table-wrap">
-          <table className="table-clean w-full text-sm">
-            <thead>
-              <tr>
-                <th>المصدر/الكود</th>
-                <th>مسجل</th>
-                <th>طلب</th>
-                <th>مدفوع</th>
-                <th>تحويل</th>
-                <th>إيراد</th>
-                <th>خصم</th>
-                <th>عمولة</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.key}>
-                  <td dir="auto" className="font-bold">{row.key}</td>
-                  <td className="tabular-nums">{row.attributed}</td>
-                  <td className="tabular-nums">{row.requests}</td>
-                  <td className="tabular-nums">{row.paid}</td>
-                  <td className="tabular-nums">{conversionPercent(row.paid, row.attributed)}%</td>
-                  <td className="tabular-nums">{formatEGP(row.revenue)}</td>
-                  <td className="tabular-nums">{formatEGP(row.discount)}</td>
-                  <td className="tabular-nums">{formatEGP(row.commission)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="text-sm text-ink-muted">لسه مفيش بيانات — هتظهر مع أول تسجيلات من روابط الإحالة.</p>
-      )}
+    <section className="nz-x-card nz-x-mb">
+      <h3>{title}</h3>
+      <OwnerRows
+        emptyText="لسه مفيش بيانات — هتظهر مع أول تسجيلات من روابط الإحالة."
+        rows={rows.map((row) => ({
+          key: row.key,
+          title: row.key,
+          meta: `مسجل ${row.attributed} • طلب ${row.requests} • مدفوع ${row.paid} • تحويل ${conversionPercent(row.paid, row.attributed)}% • إيراد ${formatEGP(row.revenue)} • خصم ${formatEGP(row.discount)} • عمولة ${formatEGP(row.commission)}`,
+          status: row.paid > 0 ? "مفعّل" : "بانتظار أول دفعة",
+        }))}
+      />
     </section>
   );
 }
@@ -82,18 +58,18 @@ export default async function OwnerGrowthPage() {
 
   return (
     <div className="space-y-6">
-      <PageHead
+      <OwnerHead
         title="النمو والبرومو والعمولات"
-        description="أكواد خصم الطالب 20٪ وعمولة المدرس 25٪ ومتابعة الإحالات."
+        sub="أكواد خصم الطالب 20٪ وعمولة المدرس 25٪ من المدفوع بعد الخصم ومتابعة الإحالات."
       />
       {!growth.ready ? (
-        <section className="card p-5">
+        <section className="nz-x-card nz-x-mb">
           <p className="text-sm text-ink-soft">
             جداول النمو لسه مش متاحة على قاعدة البيانات — طبّق ترحيل 053 وحدّث الصفحة.
           </p>
         </section>
       ) : null}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="nz-x-metrics">
         <Stat label="طالب منسوب لمصدر" value={String(growth.totals.attributed)} />
         <Stat label="طلب اشتراك طالب" value={String(growth.totals.requests)} />
         <Stat label="اشتراك مدفوع" value={String(growth.totals.paid)} />
@@ -103,8 +79,8 @@ export default async function OwnerGrowthPage() {
       </section>
       <FunnelTable title="حسب المصدر" rows={growth.bySource} />
       <FunnelTable title="حسب كود المدرس" rows={growth.byCode} />
-      <section className="card space-y-3 p-5">
-        <h2 className="font-extrabold text-ink">عمولات المدرسين</h2>
+      <section className="nz-x-card nz-x-mb">
+        <h3>عمولات المدرسين</h3>
         <OwnerGrowthClient commissions={commissions} />
       </section>
       <p className="text-sm leading-7 text-ink-muted">

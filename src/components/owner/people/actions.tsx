@@ -67,20 +67,20 @@ export function EntitlementActions({
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={busy} className="btn btn-primary" onClick={() => act("month", "تم التفعيل شهر.")}>
+        <button type="button" disabled={busy} className="nz-x-btn sm" onClick={() => act("month", "تم التفعيل شهر.")}>
           فعّل شهر
         </button>
-        <button type="button" disabled={busy} className="btn btn-secondary" onClick={() => act("quarter", "تم التفعيل 3 شهور.")}>
+        <button type="button" disabled={busy} className="nz-x-ghost" onClick={() => act("quarter", "تم التفعيل 3 شهور.")}>
           فعّل 3 شهور
         </button>
-        <button type="button" disabled={busy} className="btn btn-secondary" onClick={() => act("extend", "تم التمديد شهر.")}>
+        <button type="button" disabled={busy} className="nz-x-ghost" onClick={() => act("extend", "تم التمديد شهر.")}>
           مدّد شهر
         </button>
         {!stopped ? (
           <button
             type="button"
             disabled={busy}
-            className="btn btn-danger"
+            className="nz-x-btn sm"
             onClick={() => {
               if (window.confirm("إيقاف التفعيل عن الحساب ده؟")) void act("stop", "تم إيقاف التفعيل.");
             }}
@@ -91,7 +91,7 @@ export function EntitlementActions({
         <button
           type="button"
           disabled={busy}
-          className="btn btn-ghost"
+          className="nz-x-ghost"
           onClick={() => {
             if (fullAccess && !window.confirm("إلغاء الوصول الكامل؟ هيرجع لحدود باقته.")) return;
             void act(fullAccess ? "full_access_off" : "full_access", fullAccess ? "تم إلغاء الوصول الكامل." : "تم منح الوصول الكامل.");
@@ -155,11 +155,11 @@ export function TeacherEditForm({
             <option value="expired">منتهي</option>
           </select></label>
         <div className="flex items-end gap-2">
-          <button type="submit" disabled={busy} className="btn btn-primary">حفظ</button>
+          <button type="submit" disabled={busy} className="nz-x-btn sm">حفظ</button>
           <button
             type="button"
             disabled={busy}
-            className={isSuspended ? "btn btn-secondary" : "btn btn-danger"}
+            className={isSuspended ? "nz-x-ghost" : "nz-x-btn sm"}
             onClick={() => {
               if (!isSuspended && !window.confirm(`تعطيل حساب ${name}؟ مش هيقدر يدخل المنصة لحد ما تفعّله تاني.`)) return;
               void run(
@@ -244,7 +244,7 @@ export function StudentEditForm({
             <option value="camp">معسكر التفوق</option>
           </select></label>
         <div className="flex items-end">
-          <button type="submit" disabled={busy} className="btn btn-primary">حفظ</button>
+          <button type="submit" disabled={busy} className="nz-x-btn sm">حفظ</button>
         </div>
       </form>
       <Feedback error={error} done={done} />
@@ -271,7 +271,7 @@ export function AdminNoteForm({ url, entityLabel }: { url: string; entityLabel: 
       >
         <label className="block min-w-64 flex-1"><span className="label">ملاحظة إدارية</span>
           <input className="input" value={note} onChange={(e) => setNote(e.target.value)} required maxLength={500} placeholder="اكتب ملاحظة تتسجل في سجل التدقيق…" /></label>
-        <button type="submit" disabled={busy || !note.trim()} className="btn btn-secondary">تسجيل</button>
+        <button type="submit" disabled={busy || !note.trim()} className="nz-x-ghost">تسجيل</button>
       </form>
       <Feedback error={error} done={done} />
     </div>
@@ -286,7 +286,7 @@ export function CenterStudentToggle({ id, name, isActive }: { id: string; name: 
       <button
         type="button"
         disabled={busy}
-        className={isActive ? "btn btn-ghost" : "btn btn-secondary"}
+        className={isActive ? "nz-x-ghost" : "nz-x-ghost"}
         onClick={() => {
           if (isActive && !window.confirm(`إيقاف الطالب ${name}؟`)) return;
           void run(

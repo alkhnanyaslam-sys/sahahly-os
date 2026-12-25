@@ -3,7 +3,8 @@ import Link from "next/link";
 import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
-import {PageHead, Stat, SectionTabs } from "@/components/owner/ui";
+import {Stat, SectionTabs } from "@/components/owner/ui";
+import { OwnerHead } from "../_demo";
 import { billingPlans, paymentDetails } from "@/lib/billing-server";
 import { revenueOf, type BillingInvoice, type BillingSubscription } from "@/lib/billing";
 import { formatDateAr, formatEGP } from "@/lib/utils";
@@ -149,13 +150,13 @@ export default async function OwnerBillingPage() {
   return (
     <main className="space-y-4">
       <SectionTabs active="/owner/billing" items={[{ href: "/owner/billing", label: "تفعيل واتساب" }, { href: "/owner/payments", label: "المدفوعات" }, { href: "/owner/accounts", label: "الحسابات والتفعيل" }]} />
-      <PageHead
+      <OwnerHead
         title="المدفوعات وتفعيل واتساب"
-        description="اعتماد إثباتات الدفع وتفعيل الاشتراكات يدويًا عبر واتساب المنصة — من مكان واحد. مفيش بوابة دفع ومفيش إيراد وهمي."
-      >
-        <Link href="/owner/subscriptions" className="btn btn-secondary">الاشتراكات والخطط</Link>
-        <Link href="/owner/payments" className="btn btn-ghost">تحصيلات المدرسين</Link>
-      </PageHead>
+        sub="اعتماد إثباتات الدفع وتفعيل الاشتراكات يدويًا — من مكان واحد."
+      extra={<>
+        <Link href="/owner/subscriptions" className="nz-x-ghost">الاشتراكات والخطط</Link>
+        <Link href="/owner/payments" className="nz-x-ghost">تحصيلات المدرسين</Link>
+      </>} />
 
       {!tablesReady ? (
         <p className="alert-warning px-4 py-3 text-sm font-semibold">
@@ -164,7 +165,7 @@ export default async function OwnerBillingPage() {
         </p>
       ) : null}
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="nz-x-metrics">
         <Stat label="طلبات بانتظار الاعتماد" value={pending.length} />
         <Stat label="اشتراكات نشطة" value={activeSubs} />
         <Stat
@@ -184,8 +185,8 @@ export default async function OwnerBillingPage() {
         accounts={accounts}
       />
 
-      <section className="card space-y-3 p-5">
-        <h2 className="text-lg font-extrabold text-ink">سجل الطلبات والتفعيلات (آخر 30)</h2>
+      <section className="nz-x-card nz-x-mb">
+        <h3>سجل الطلبات والتفعيلات (آخر 30)</h3>
         <p className="text-sm text-ink-muted">
           كل طلب واعتماد ورفض ومنح وإلغاء بيتسجل هنا وفي سجل تدقيق المالك.
         </p>

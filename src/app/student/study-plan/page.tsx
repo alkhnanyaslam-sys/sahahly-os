@@ -53,7 +53,7 @@ export default async function StudyPlanPage() {
           className="mt-5"
         />
         {remaining !== null ? (
-          <p className="mt-2 text-xs font-semibold text-ink-muted">
+          <p className="small muted" style={{ marginBottom: "1rem" }}>
             عندك {toArabicDigits(remaining)} خطة متبقية على {plan.label}.
           </p>
         ) : null}

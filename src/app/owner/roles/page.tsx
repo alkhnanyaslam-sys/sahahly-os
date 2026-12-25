@@ -13,7 +13,8 @@ import { ownerTimeout } from "@/lib/owner-center";
 import { anyTable } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr } from "@/lib/utils";
-import { PageHead } from "@/components/owner/ui";
+import {} from "@/components/owner/ui";
+import { OwnerHead } from "../_demo";
 import { AssignRoleForm, StaffRowActions, type StaffRow } from "./roles-client";
 
 export const metadata: Metadata = { title: "الأدوار الإدارية" };
@@ -85,9 +86,9 @@ export default async function OwnerRolesPage() {
 
   return (
     <main className="space-y-4">
-      <PageHead
+      <OwnerHead
         title="الأدوار والصلاحيات"
-        description="صلاحيات كل دور مفروضة من الخادم في كل صفحة وAPI، وكل إجراء بيتسجل في سجل النشاط."
+        sub="صلاحيات كل دور مفروضة من الخادم، وكل إجراء بيتسجل في سجل النشاط."
       />
 
       {migrationMissing ? (
@@ -97,13 +98,13 @@ export default async function OwnerRolesPage() {
         </div>
       ) : (
         <>
-          <section className="card space-y-4 p-5" aria-label="تعيين دور إداري">
-            <h2 className="text-lg font-extrabold text-ink">تعيين دور جديد</h2>
+          <section className="nz-x-card nz-x-mb" aria-label="تعيين دور إداري">
+            <h3>تعيين دور جديد</h3>
             <AssignRoleForm />
           </section>
 
-          <section className="card space-y-4 p-5" aria-label="الطاقم الإداري الحالي">
-            <h2 className="text-lg font-extrabold text-ink">الطاقم الإداري الحالي</h2>
+          <section className="nz-x-card nz-x-mb" aria-label="الطاقم الإداري الحالي">
+            <h3>الطاقم الإداري الحالي</h3>
             {rows.length === 0 ? (
               <p className="text-sm text-ink-muted">مفيش طاقم إداري مسجل لسه.</p>
             ) : (
@@ -139,8 +140,8 @@ export default async function OwnerRolesPage() {
         </>
       )}
 
-      <section className="card space-y-4 p-5" aria-label="مصفوفة الصلاحيات">
-        <h2 className="text-lg font-extrabold text-ink">مصفوفة الصلاحيات</h2>
+      <section className="nz-x-card nz-x-mb" aria-label="مصفوفة الصلاحيات">
+        <h3>مصفوفة الصلاحيات</h3>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {ASSIGNABLE_ADMIN_ROLES.map((role) => (
             <article key={role} className="rounded-xl border border-line p-4">

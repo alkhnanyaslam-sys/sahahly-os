@@ -10,7 +10,8 @@ import {
   teacherQuery,
   type TeacherRow,
 } from "@/lib/owner-people";
-import {EmptyState, Field, FilterForm, PageHead, Pagination, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import { Field, FilterForm, Pagination, Stat, SectionTabs } from "@/components/owner/ui";
+import { OwnerCard, OwnerHead, OwnerRows } from "../_demo";
 import { formatDateAr } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "المدرسون" };
@@ -41,12 +42,12 @@ export default async function OwnerTeachersPage({
   return (
     <main className="space-y-4">
       <SectionTabs active="/owner/teachers" items={[{ href: "/owner/students", label: "الطلاب" }, { href: "/owner/teachers", label: "المدرسون" }, { href: "/owner/users", label: "كل المستخدمين" }]} />
-      <PageHead title="المدرسون" description="اعتماد المدرسين وإيقاف الحسابات ومتابعة الخطط.">
-        <a href={`/api/owner/teachers/export?${exportQuery}`} className="btn btn-secondary">
-          <Download className="h-4 w-4" aria-hidden /> تصدير المفلتر CSV
+      <OwnerHead title="المدرسون" sub="اعتماد المدرسين وإيقاف الحسابات ومتابعة الخطط." extra={
+        <a href={`/api/owner/teachers/export?${exportQuery}`} className="nz-x-ghost">
+          <Download size={16} aria-hidden /> تصدير المفلتر CSV
         </a>
-      </PageHead>
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      } />
+      <section className="nz-x-metrics">
         <Stat label="إجمالي المدرسين" value={total} />
         <Stat label="اشتراك نشط" value={active} />
         <Stat label="تجريبي" value={trial} />
@@ -82,42 +83,19 @@ export default async function OwnerTeachersPage({
           </select>
         </Field>
       </FilterForm>
-      {rows.length ? (
-        <>
-          <div className="card table-wrap">
-            <table className="table-clean">
-              <thead>
-                <tr><th>الاسم</th><th>المادة</th><th>الهاتف</th><th>الباقة</th><th>الاشتراك</th><th>نهاية التجربة</th><th>التسجيل</th><th>إجراء</th></tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td className="font-bold text-ink">{row.name}</td>
-                    <td>{row.subject ?? "—"}</td>
-                    <td dir="ltr" className="text-left tabular-nums">{row.phone ?? "—"}</td>
-                    <td><Tone tone="brand">{TEACHER_PLAN_LABELS[row.plan] ?? row.plan}</Tone></td>
-                    <td>
-                      {row.is_suspended ? (
-                        <Tone tone="danger">موقوف</Tone>
-                      ) : (
-                        <Tone tone={row.subscription_status === "active" ? "success" : row.subscription_status === "trial" ? "warning" : "quiet"}>
-                          {SUBSCRIPTION_LABELS[row.subscription_status] ?? row.subscription_status}
-                        </Tone>
-                      )}
-                    </td>
-                    <td className="tabular-nums">{row.trial_ends_at ? formatDateAr(row.trial_ends_at) : "—"}</td>
-                    <td className="tabular-nums">{formatDateAr(row.created_at)}</td>
-                    <td><Link href={`/owner/teachers/${row.id}`} className="btn btn-ghost">التفاصيل</Link></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination basePath="/owner/teachers" page={page} pages={pageCount(filteredTotal, pageSize)} searchParams={sp} />
-        </>
-      ) : (
-        <EmptyState title="مفيش مدرسين مطابقين" description="جرّب تخفف الفلاتر أو تغيّر كلمة البحث." />
-      )}
+      <OwnerCard>
+        <OwnerRows
+          emptyText="مفيش مدرسين مطابقين — جرّب تخفف الفلاتر أو تغيّر كلمة البحث."
+          rows={rows.map((row) => ({
+            key: row.id,
+            title: row.name,
+            meta: `${row.subject ?? "—"} • ${TEACHER_PLAN_LABELS[row.plan] ?? row.plan} • ${row.phone ?? "—"}${row.trial_ends_at ? ` • نهاية التجربة ${formatDateAr(row.trial_ends_at)}` : ""} • سجّل ${formatDateAr(row.created_at)}`,
+            status: row.is_suspended ? "موقوف" : (SUBSCRIPTION_LABELS[row.subscription_status] ?? row.subscription_status),
+            actions: <Link href={`/owner/teachers/${row.id}`} className="nz-x-ghost">التفاصيل / تفعيل وإيقاف</Link>,
+          }))}
+        />
+      </OwnerCard>
+      {rows.length ? <Pagination basePath="/owner/teachers" page={page} pages={pageCount(filteredTotal, pageSize)} searchParams={sp} /> : null}
     </main>
   );
 }

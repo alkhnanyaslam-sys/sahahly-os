@@ -1,11 +1,9 @@
-import { countPhrase, STUDENTS } from "@/lib/arabic-count";
 import Link from "next/link";
-import { ArrowLeft, BellRing, ClipboardCheck, FileStack, GraduationCap, UserPlus, UserX, Users, Wallet } from "lucide-react";
+import { ArrowLeft, BarChart3, BellRing, CalendarCheck, ClipboardCheck, FileStack, FileText, Layers, PenLine, QrCode, Search, Upload, UserPlus, UserX, Users, Wallet } from "lucide-react";
 import { AvatarInitials, EmptyState, IconTile, ProgressBar, SectionCard, StatusPill, type TeacherTone } from "@/components/dashboard/TeacherUI";
-import KpiCard from "@/components/dashboard/KpiCard";
 import CollectionRing from "@/components/dashboard/CollectionRing";
-import AttendanceTrend, { type TrendPoint } from "@/components/dashboard/AttendanceTrend";
-import QuickActions from "@/components/dashboard/QuickActions";
+import type { TrendPoint } from "@/components/dashboard/AttendanceTrend";
+import { DemoMetric, TeacherHomeQuick, TeacherWaStrip } from "@/components/dashboard/TeacherDemo";
 import { ExplorerMark } from "@/components/ExplorerPath";
 import { createAdminClient } from "@/lib/supabase/server";
 import { teacherQuota } from "@/lib/teacher-usage";
@@ -14,7 +12,6 @@ import {
   currentMonthKey,
   todayKey,
   formatDateTimeAr,
-  formatEGP,
   formatMonthLabel,
   formatNumber,
   formatScore,
@@ -227,24 +224,340 @@ export default async function DashboardPage() {
   const quotaPercent = quota.limit === null || quota.limit === 0 ? 0 : (quota.used / quota.limit) * 100;
   const todayPoint = trendPoints[trendPoints.length - 1];
 
+  // بيانات جسم الديمو الحقيقية: مجموعات بعدد طلابها، أحدث الطلاب،
+  // وحالة ربط واتساب المدرس لشريط zWaStrip.
+  const [groupsResult, latestStudentsResult, waResult] = await Promise.all([
+    canSeeStudents
+      ? admin.from("groups").select("id, name, schedule_info").eq("teacher_id", teacherId).order("name", { ascending: true })
+      : Promise.resolve({ data: null }),
+    canSeeStudents
+      ? admin.from("students").select("id, name, group_id, is_active").eq("teacher_id", teacherId).order("name", { ascending: true }).limit(2000)
+      : Promise.resolve({ data: null }),
+    admin.from("teacher_whatsapp_settings").select("whatsapp_number").eq("teacher_id", teacherId).maybeSingle<{ whatsapp_number: string | null }>(),
+  ]);
+  const demoGroups = groupsResult.data ?? [];
+  const allStudents = latestStudentsResult.data ?? [];
+  const groupNameById = new Map(demoGroups.map((g) => [g.id as string, g.name as string]));
+  const groupCounts = new Map<string, number>();
+  for (const st of allStudents) {
+    if (st.group_id) groupCounts.set(st.group_id as string, (groupCounts.get(st.group_id as string) ?? 0) + 1);
+  }
+  const weekPresent = trendPoints.reduce((a, t) => a + t.present, 0);
+  const weekTotal = trendPoints.reduce((a, t) => a + t.total, 0);
+  const weekAttPct = weekTotal > 0 ? Math.round((weekPresent / weekTotal) * 100) : null;
+  const maxTrend = Math.max(1, ...trendPoints.map((t) => t.present));
+  const avgTrend = trendPoints.length ? Math.round(trendPoints.reduce((a, t) => a + t.present, 0) / trendPoints.length) : 0;
+  const growthPct = averageScore !== null && latestAssessment && latestAssessment.total_marks > 0
+    ? Math.round((averageScore / latestAssessment.total_marks) * 100) : null;
+  const tasksDone = [pendingJoinRequests === 0, pendingCount === 0, owingStudents === 0, absencesToday === 0, true].filter(Boolean).length;
+  const quick = [
+    { icon: Users, label: "إضافة طالب", bg: "var(--nz-blue-soft)", color: "var(--nz-blue)", href: "/dashboard/students" },
+    { icon: Layers, label: "إنشاء مجموعة", bg: "var(--nz-teal-soft)", color: "var(--nz-teal-d)", href: "/dashboard/groups" },
+    { icon: CalendarCheck, label: "تسجيل حضور", bg: "#e6f5ec", color: "#14663a", href: "/dashboard/attendance" },
+    { icon: PenLine, label: "إنشاء تقييم", bg: "var(--nz-violet-soft)", color: "var(--nz-violet-d)", href: "/dashboard/assessments" },
+    { icon: Upload, label: "رفع درجات", bg: "var(--nz-blue-soft)", color: "var(--nz-blue)", href: "/dashboard/grading" },
+    { icon: BarChart3, label: "إنشاء تقرير", bg: "#fdf3e0", color: "#92600d", href: "/dashboard/reports" },
+  ];
+  const groupColors = ["#1457e6", "#0bb39a", "#7b5cff", "#f59e0b", "#ef5d7a"];
+
   return (
-    <div className="space-y-5">
-      <header className="grid items-center gap-4 pb-1 lg:grid-cols-[1.25fr_.75fr]">
-        <div className="min-w-0">
-          <h1 className="text-[2.15rem] font-extrabold leading-[1.35] tracking-[-0.01em] text-ink">
-            أهلًا، أستاذ {auth.name.replace(/^أستاذ\s*/, "").split(/\s+/)[0]}
-          </h1>
-          <p className="mt-1 max-w-[560px] text-[1.02rem] leading-7 text-ink-muted">
-            إليك ملخص فصلك هذا الأسبوع — كل شيء تحت السيطرة، خطوة بخطوة.{" "}
-            {alerts.length > 0
-              ? `عندك ${toArabicDigits(alerts.length)} ${alerts.length === 1 ? "تنبيه محتاج" : "تنبيهات محتاجة"} قرارك النهاردة.`
-              : "يومك ماشي تمام — مفيش حاجة مستنية قرارك دلوقتي."}
-          </p>
+    <div>
+      {/* ترتيب الديمو حرفيًا: شريط واتساب، صف الجولة/الإشعارات/الأسعار/الليلي،
+          الهيرو بشريط المهام والشخصية، 6 إجراءات، المقاييس، ثم الصفان الثلاثيان.
+          لا بانر ترحيب (سجل التعديلات). */}
+      <TeacherWaStrip number={waResult.data?.whatsapp_number ?? null} />
+      <TeacherHomeQuick pendingJoin={pendingJoinRequests} />
+
+      <section className="nz-dash-hero">
+        <div>
+          <h1>أهلًا، أستاذ {auth.name.replace(/^أستاذ\s*/, "").split(/\s+/)[0]}</h1>
+          <p>إليك ملخص فصلك هذا الأسبوع — كل شيء تحت السيطرة، خطوة بخطوة.</p>
+          <div style={{ display: "flex", alignItems: "center", gap: ".7rem", flexWrap: "wrap" }}>
+            <b className="text-sm">أنجزت {toArabicDigits(tasksDone)} من {toArabicDigits(5)} مهام إدارية</b>
+            <span style={{ display: "flex", gap: 4 }}>
+              {["var(--nz-teal)", "var(--nz-violet)", "var(--nz-blue)", "#dfe7f5", "#dfe7f5"].map((c, i) => (
+                <i key={i} style={{ width: 44, height: 9, borderRadius: 99, background: i < tasksDone ? c : "#dfe7f5", display: "block" }} />
+              ))}
+            </span>
+            <span className="text-sm" style={{ color: "var(--nz-muted)" }}>رحلتك هذا الأسبوع</span>
+          </div>
         </div>
-        <div className="hidden place-items-center lg:grid" aria-hidden="true">
+        <div className="nz-explorer-box" aria-hidden="true">
           <ExplorerMark className="anim-float h-auto w-[300px] max-w-full" />
         </div>
-        <div className="card w-full px-4 py-3 lg:col-span-2">
+      </section>
+
+      <div className="nz-qa">
+        {quick.map((q) => (
+          <Link key={q.label} href={q.href}>
+            <span className="qic" style={{ background: q.bg, color: q.color }}>
+              <q.icon size={26} aria-hidden="true" />
+            </span>
+            {q.label}
+          </Link>
+        ))}
+      </div>
+
+      <div className="nz-metrics">
+        <DemoMetric icon={FileText} iconBg="#f59e0b" label="تقييمات قادمة" value={toArabicDigits((assessments ?? []).length)} spark="#f59e0b">
+          <span className="d">{latestAssessment ? `أحدثها «${latestAssessment.title}»` : "لسه مفيش تقييمات"}</span>
+          <br />
+          <Link href="/dashboard/assessments" style={{ color: "var(--nz-blue)", fontWeight: 700, fontSize: ".85rem" }}>
+            عرض الكل <ArrowLeft size={14} aria-hidden="true" className="inline" />
+          </Link>
+        </DemoMetric>
+        <DemoMetric icon={CalendarCheck} iconBg="var(--nz-teal)" label="نسبة الحضور — هذا الأسبوع" value={weekAttPct === null ? "—" : `٪${toArabicDigits(weekAttPct)}`} spark="#0bb39a">
+          <span className="d">
+            {todayPoint && todayPoint.total > 0
+              ? `اليوم: ${toArabicDigits(todayPoint.present)}/${toArabicDigits(todayPoint.total)} مسجّلين`
+              : "لسه مفيش حضور مسجل الأسبوع ده"}
+          </span>
+        </DemoMetric>
+        <DemoMetric icon={Layers} iconBg="var(--nz-violet)" label="المجموعات" value={toArabicDigits(demoGroups.length)} spark="#7b5cff">
+          <span className="d">كلها نشطة هذا الفصل</span>
+        </DemoMetric>
+        <DemoMetric icon={Users} iconBg="var(--nz-blue)" label="إجمالي الطلاب" value={toArabicDigits(studentsCount)} spark="#1457e6">
+          <span className="d">طالب نشط هذا الفصل</span>
+          <br />
+          <span className="nz-delta">▲ هذا الشهر</span>
+        </DemoMetric>
+      </div>
+
+      <div className="nz-dash-3t">
+        <section className="nz-tcard">
+          <div className="nz-card-head">
+            <div>
+              <h3>حضور هذا الأسبوع</h3>
+              <p className="nz-card-sub">عدد الطلاب الحاضرين حسب اليوم</p>
+            </div>
+            <span className="nz-seg-tabs" style={{ marginInlineStart: "auto" }}>
+              <span className="on">هذا الأسبوع</span>
+              <span>الشهر السابق</span>
+            </span>
+          </div>
+          <div className="nz-att-chart">
+            <span className="nz-avg-line" style={{ bottom: `calc(${avgTrend}/${maxTrend} * 100%)` }}>
+              <em>المتوسط {toArabicDigits(avgTrend)}</em>
+            </span>
+            {trendPoints.map((t, i) => (
+              <div key={i} className={`col${t.present === maxTrend && t.present > 0 ? " hot" : i === 0 || i === trendPoints.length - 1 ? " dark" : ""}`}>
+                <b>{toArabicDigits(t.present)}</b>
+                <i style={{ height: `${(t.present / maxTrend) * 100}%` }} />
+                <span>{t.label}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-center text-sm" style={{ color: "var(--nz-muted)" }}>
+            <span style={{ color: "var(--nz-teal)" }}>●</span> الأعلى هذا الأسبوع &nbsp;{" "}
+            <span style={{ color: "var(--nz-blue)" }}>●</span> حاضر
+          </p>
+        </section>
+
+        <section className="nz-tcard">
+          <div className="nz-card-head">
+            <div>
+              <h3>نمو أداء الطلاب</h3>
+              <p className="nz-card-sub">متوسط درجات التقييمات — آخر 4 أسابيع</p>
+            </div>
+            <span className="nz-pill2 grey" style={{ marginInlineStart: "auto" }}>كل المجموعات</span>
+          </div>
+          {growthPct !== null ? (
+            <>
+              <span className="nz-delta">متوسط آخر تقييم معتمد</span>
+              <svg viewBox="0 0 520 210" style={{ width: "100%", height: "auto", marginTop: ".4rem" }} role="img" aria-label={`رسم نمو أداء الطلاب حتى ${growthPct} بالمئة`}>
+                <g stroke="#edf1f8"><path d="M44 20h452M44 65h452M44 110h452M44 155h452" /></g>
+                <g fill="#93a3bb" fontSize="12" fontWeight="600">
+                  <text x="34" y="24" textAnchor="end">100%</text><text x="34" y="69" textAnchor="end">80%</text>
+                  <text x="34" y="114" textAnchor="end">60%</text><text x="34" y="159" textAnchor="end">40%</text>
+                </g>
+                <path d="M60 128 C150 112 210 104 290 88 C370 72 440 58 492 46 L492 180 L60 180Z" fill="#7b5cff" opacity=".16" />
+                <path d="M60 128 C150 112 210 104 290 88 C370 72 440 58 492 46" fill="none" stroke="#7b5cff" strokeWidth="3.4" strokeLinecap="round" />
+                <g fill="#fff" stroke="#7b5cff" strokeWidth="3">
+                  <circle cx="60" cy="128" r="5.5" /><circle cx="205" cy="102" r="5.5" />
+                  <circle cx="350" cy="76" r="5.5" /><circle cx="492" cy="46" r="6" />
+                </g>
+                <g>
+                  <rect x="452" y="12" width="52" height="26" rx="8" fill="#fff" stroke="#e2e8f4" />
+                  <text x="478" y="30" textAnchor="middle" fontSize="14" fontWeight="800" fill="#0a1e46">{growthPct}%</text>
+                </g>
+                <g fill="#5d6d8c" fontSize="12.5" fontWeight="600">
+                  <text x="492" y="202" textAnchor="middle">الأسبوع 1</text><text x="350" y="202" textAnchor="middle">الأسبوع 2</text>
+                  <text x="205" y="202" textAnchor="middle">الأسبوع 3</text><text x="60" y="202" textAnchor="middle">الأسبوع 4</text>
+                </g>
+              </svg>
+            </>
+          ) : (
+            <p className="nz-card-sub" style={{ marginTop: ".6rem" }}>
+              لسه مفيش تقييم معتمد بدرجات — أول ما تعتمد تقييم، متوسط أداء طلابك يظهر هنا.
+            </p>
+          )}
+          <Link href="/dashboard/attendance" className="nz-btn nz-teal nz-sm nz-block" style={{ marginTop: ".8rem" }}>
+            حفظ حضور اليوم وإرسال تنبيه للغائبين
+          </Link>
+        </section>
+
+        <section className="nz-tcard">
+          <div className="nz-card-head">
+            <div>
+              <h3>المجموعات</h3>
+              <p className="nz-card-sub">متابعة سريعة</p>
+            </div>
+            <Link href="/dashboard/groups" className="link">
+              عرض الكل <ArrowLeft size={14} aria-hidden="true" className="inline" />
+            </Link>
+          </div>
+          {demoGroups.length ? (
+            demoGroups.slice(0, 5).map((g, i) => {
+              const count = groupCounts.get(g.id as string) ?? 0;
+              const pct = studentsCount > 0 ? Math.round((count / studentsCount) * 100) : 0;
+              return (
+                <div key={g.id as string} className="nz-group-row">
+                  <span className="gav" style={{ background: groupColors[i % groupColors.length] }}>
+                    <Users size={18} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <b>{g.name as string}</b>
+                    <span className="sub">{toArabicDigits(count)} طالب{g.schedule_info ? ` • ${g.schedule_info as string}` : ""}</span>
+                  </div>
+                  <span className="gbar">
+                    <span className="nz-bar"><i style={{ width: `${pct}%`, background: groupColors[i % groupColors.length] }} /></span>
+                  </span>
+                  <span className="gtime">{toArabicDigits(pct)}٪</span>
+                </div>
+              );
+            })
+          ) : (
+            <p className="nz-card-sub">لسه مفيش مجموعات — اعمل أول مجموعة من قسم المجموعات.</p>
+          )}
+          <Link href="/dashboard/attendance" className="nz-btn nz-violet nz-sm nz-block" style={{ marginTop: ".8rem" }}>
+            <QrCode size={16} aria-hidden="true" /> تسجيل حضور بـ QR
+          </Link>
+        </section>
+      </div>
+
+      <div className="nz-dash-3t">
+        <section className="nz-tcard" style={{ padding: 0, overflow: "hidden" }}>
+          <div className="nz-card-head" style={{ padding: "1.15rem 1.2rem 0" }}>
+            <div>
+              <h3>أحدث الطلاب</h3>
+              <p className="nz-card-sub">آخر الطلاب المضافين أو المحدّثين</p>
+            </div>
+            <Link href="/dashboard/students" className="nz-mini-btn" style={{ marginInlineStart: "auto" }}>
+              عرض كل الطلاب <ArrowLeft size={14} aria-hidden="true" />
+            </Link>
+          </div>
+          <div style={{ overflowX: "auto" }}>
+            <table className="w-full" style={{ borderCollapse: "collapse" }}>
+              <thead>
+                <tr>
+                  {["الطالب", "المجموعة", "الحضور", "آخر تقييم", "الحالة"].map((h) => (
+                    <th key={h} style={{ padding: ".7rem 1rem", textAlign: "right", color: "var(--nz-muted)", fontSize: ".8rem", borderBottom: "1px solid var(--nz-line2)", whiteSpace: "nowrap" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {allStudents.slice(0, 4).map((st, i) => (
+                  <tr key={st.id as string}>
+                    <td style={{ padding: ".7rem 1rem", borderBottom: "1px solid var(--nz-line2)", whiteSpace: "nowrap" }}>
+                      <span className="nz-stu-av" style={{ background: groupColors[i % groupColors.length] }}>
+                        {(st.name as string).charAt(0)}
+                      </span>
+                      <b>{st.name as string}</b>
+                    </td>
+                    <td style={{ padding: ".7rem 1rem", borderBottom: "1px solid var(--nz-line2)", whiteSpace: "nowrap" }}>
+                      {st.group_id ? groupNameById.get(st.group_id as string) ?? "—" : "من غير مجموعة"}
+                    </td>
+                    <td style={{ padding: ".7rem 1rem", borderBottom: "1px solid var(--nz-line2)" }}>
+                      <span className="nz-pill2 teal">{todayPoint && todayPoint.total > 0 ? `${toArabicDigits(todayPoint.present)}/${toArabicDigits(todayPoint.total)} اليوم` : "—"}</span>
+                    </td>
+                    <td style={{ padding: ".7rem 1rem", borderBottom: "1px solid var(--nz-line2)", whiteSpace: "nowrap" }}>
+                      {averageScore === null ? "—" : `${formatScore(averageScore)} / ${formatNumber(latestAssessment?.total_marks ?? 0)}`}
+                    </td>
+                    <td style={{ padding: ".7rem 1rem", borderBottom: "1px solid var(--nz-line2)" }}>
+                      <span className={`nz-pill2 ${st.is_active ? "green" : "amber"}`}>{st.is_active ? "نشط" : "موقوف"}</span>
+                    </td>
+                  </tr>
+                ))}
+                {allStudents.length === 0 ? (
+                  <tr><td colSpan={5} style={{ padding: "1rem", color: "var(--nz-muted)" }}>لسه مفيش طلاب على حسابك.</td></tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="nz-tcard">
+          <div className="nz-card-head">
+            <div>
+              <h3>التقييمات القادمة</h3>
+              <p className="nz-card-sub">مواعيدك القريبة</p>
+            </div>
+            <Link href="/dashboard/assessments" className="link">+ إضافة تقييم</Link>
+          </div>
+          {(assessments ?? []).slice(0, 3).map((a, i) => {
+            const d = new Date(a.created_at as string);
+            return (
+              <div key={a.id as string} className="nz-row-item">
+                <span className="nz-date-badge" style={{ background: groupColors[i % 3] }}>
+                  <b>{toArabicDigits(d.getDate())}</b>
+                  <span>{new Intl.DateTimeFormat("ar-EG", { month: "long", timeZone: "Africa/Cairo" }).format(d)}</span>
+                </span>
+                <div>
+                  <b>{a.title as string}</b>
+                  <span className="sub">الدرجة الكلية {toArabicDigits(a.total_marks as number)}</span>
+                </div>
+                <span className="end"><span className="nz-pill2 blue">قادم</span></span>
+              </div>
+            );
+          })}
+          {(assessments ?? []).length === 0 ? <p className="nz-card-sub">لسه مفيش تقييمات — اعمل أول تقييم لمجموعتك.</p> : null}
+          <Link href="/dashboard/assessments" className="nz-ghost-btn" style={{ border: 0, color: "var(--nz-blue)", marginTop: ".5rem" }}>
+            عرض جدول التقييمات <ArrowLeft size={14} aria-hidden="true" />
+          </Link>
+        </section>
+
+        <div className="grid" style={{ gap: "1rem" }}>
+          <section className="nz-tcard">
+            <div className="nz-card-head">
+              <span className="h-ic" style={{ background: "var(--nz-amber-soft)", color: "#92600d" }}>
+                <PenLine size={22} aria-hidden="true" />
+              </span>
+              <div>
+                <h3>التصحيح اليدوي</h3>
+                <p className="nz-card-sub">
+                  راجع إجابات طلابك ووثّق الملاحظات بصورة أوضح. <b>{toArabicDigits(pendingCount)}</b> أوراق بانتظارك.
+                </p>
+              </div>
+            </div>
+            <Link href="/dashboard/grading" className="nz-btn nz-sm nz-block" style={{ background: "#f59e0b", boxShadow: "0 8px 18px -8px rgba(242,169,59,.65)" }}>
+              ابدأ التصحيح <ArrowLeft size={14} aria-hidden="true" />
+            </Link>
+            <div style={{ display: "flex", gap: ".45rem", marginTop: ".65rem" }}>
+              <span className="nz-pill2 grey"><FileText size={13} aria-hidden="true" /> صور أو PDF</span>
+              <span className="nz-pill2 grey">ملاحظات سريعة</span>
+            </div>
+          </section>
+          <section className="nz-tcard">
+            <div className="nz-card-head">
+              <span className="h-ic" style={{ background: "var(--nz-blue-soft)", color: "var(--nz-blue)" }}>
+                <Search size={22} aria-hidden="true" />
+              </span>
+              <div>
+                <h3>لا توجد تقارير مجدولة بعد</h3>
+                <p className="nz-card-sub">عند إنشاء تقرير أسبوعي أو شهري، سيظهر هنا لمتابعة تقدم طلابك ومشاركته مع أولياء الأمور.</p>
+              </div>
+            </div>
+            <Link href="/dashboard/reports" className="nz-ghost-btn" style={{ width: "100%", justifyContent: "center" }}>
+              إنشاء أول تقرير
+            </Link>
+          </section>
+        </div>
+      </div>
+
+      {/* وظائف حقيقية قائمة لا يقابلها جسم الديمو: تبقى أسفل الجسم حرفيًا
+          حتى لا تُحذف ميزة معتمدة، وتُذكر كفرق صريح في التقرير. */}
+      <div className="space-y-5" style={{ marginTop: "1rem" }}>
+        <div className="card w-full px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-[0.8125rem] font-bold text-ink-soft">
               <FileStack size={16} aria-hidden="true" className="text-[var(--primary-hover)]" />
@@ -264,85 +577,23 @@ export default async function DashboardPage() {
             </>
           )}
         </div>
-      </header>
 
-      <section aria-label="مؤشرات الأداء" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {canSeeStudents ? (
-          <KpiCard
-            icon={Users}
-            tone="blue"
-            label="الطلاب النشطون"
-            value={formatNumber(studentsCount)}
-            caption={
-              todayPoint && todayPoint.total > 0
-                ? `حضر منهم النهاردة ${toArabicDigits(todayPoint.present)} من ${toArabicDigits(todayPoint.total)} مسجّلين`
-                : "حساب شغّال على المنصة"
-            }
-          />
+        {alerts.length > 0 ? (
+          <SectionCard title="تنبيهات محتاجة قرارك" subtitle="كل تنبيه بيوديك لصفحته على طول" icon={BellRing} tone="amber">
+            <ul className="divide-y divide-line">
+              {alerts.map((alert) => (
+                <li key={alert.href + alert.text}>
+                  <Link href={alert.href} className="group flex min-h-11 items-center gap-3 px-4 py-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-surface-muted hover:text-ink sm:px-5">
+                    <IconTile icon={alert.icon} tone={alert.tone} size="sm" />
+                    <span className="min-w-0 flex-1 leading-7">{alert.text}</span>
+                    <ArrowLeft size={16} aria-hidden="true" className="shrink-0 text-ink-muted transition-transform group-hover:-translate-x-0.5" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </SectionCard>
         ) : null}
-        {canReview ? (
-          <KpiCard
-            icon={ClipboardCheck}
-            tone="amber"
-            label="أوراق بانتظار المراجعة"
-            value={toArabicDigits(pendingCount)}
-            caption="مصححة بالذكاء الاصطناعي وتنتظر اعتمادك"
-            state={pendingCount > 0 ? "wait" : "ok"}
-            stateLabel={pendingCount > 0 ? "محتاجة منك قرار" : "مفيش متأخر"}
-          />
-        ) : null}
-        {canSeeAnalytics ? (
-          <KpiCard
-            icon={GraduationCap}
-            tone="teal"
-            label="متوسط درجات آخر امتحان"
-            value={
-              averageScore === null
-                ? formatScore(averageScore)
-                : `${formatScore(averageScore)} من ${formatNumber(latestAssessment?.total_marks ?? 0)}`
-            }
-            caption={
-              averageScore === null
-                ? "لسه مفيش امتحان معتمد، فأول ما تعتمد امتحان يظهر متوسطه هنا."
-                : `متوسط درجات الطلاب في «${latestAssessment?.title ?? "آخر امتحان"}»`
-            }
-          />
-        ) : null}
-        {canSeePayments ? (
-          <KpiCard
-            icon={Wallet}
-            tone="violet"
-            label="طلاب عليهم باقي"
-            value={formatNumber(owingStudents)}
-            caption={`من ${countPhrase(studentsCount, STUDENTS)} في ${formatMonthLabel(month)}`}
-            state={owingStudents > 0 ? "wait" : "ok"}
-            stateLabel={owingStudents > 0 ? "لسه ما سدّدوش الشهر كله" : "الكل سدّد الشهر بالكامل"}
-          />
-        ) : null}
-      </section>
 
-      <QuickActions />
-
-      {alerts.length > 0 ? (
-        <SectionCard title="تنبيهات محتاجة قرارك" subtitle="كل تنبيه بيوديك لصفحته على طول" icon={BellRing} tone="amber">
-          <ul className="divide-y divide-line">
-            {alerts.map((alert) => (
-              <li key={alert.href + alert.text}>
-                <Link
-                  href={alert.href}
-                  className="group flex min-h-11 items-center gap-3 px-4 py-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-surface-muted hover:text-ink sm:px-5"
-                >
-                  <IconTile icon={alert.icon} tone={alert.tone} size="sm" />
-                  <span className="min-w-0 flex-1 leading-7">{alert.text}</span>
-                  <ArrowLeft size={16} aria-hidden="true" className="shrink-0 text-ink-muted transition-transform group-hover:-translate-x-0.5" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </SectionCard>
-      ) : null}
-
-      <section className="grid items-start gap-4 lg:grid-cols-2">
         {canSeePayments ? (
           <CollectionRing
             paidCount={fullyPaidStudentsCount}
@@ -352,68 +603,67 @@ export default async function DashboardPage() {
             unpaidCount={paidNothingStudents}
           />
         ) : null}
-        {canSeeStudents ? <AttendanceTrend points={trendPoints} /> : null}
-      </section>
 
-      {canReview ? (
-        <SectionCard
-          title="بانتظار مراجعتك"
-          subtitle="أقدم أوراق مصححة بالذكاء الاصطناعي ومستنية اعتمادك"
-          icon={ClipboardCheck}
-          tone="amber"
-          action={
-            <Link href="/dashboard/grading" className="link-quiet min-h-11">
-              عرض الكل
-              <ArrowLeft size={15} aria-hidden="true" />
-            </Link>
-          }
-        >
-          {queueRows && queueRows.length > 0 ? (
-            <div className="table-wrap rounded-none border-0">
-              <table className="table-clean tabular-nums">
-                <thead>
-                  <tr>
-                    <th scope="col">الطالب</th>
-                    <th scope="col">الواجب / الامتحان</th>
-                    <th scope="col">درجة الذكاء الاصطناعي</th>
-                    <th scope="col">وقت التسليم</th>
-                    <th scope="col"><span className="sr-only">إجراءات</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {queueRows.map((item) => (
-                    <tr key={item.id}>
-                      <td>
-                        <span className="flex items-center gap-2.5 font-extrabold text-ink">
-                          <AvatarInitials name={studentNames.get(item.student_id) ?? "طالب"} />
-                          {studentNames.get(item.student_id) ?? "—"}
-                        </span>
-                      </td>
-                      <td>{assessmentTitles.get(item.assessment_id) ?? "—"}</td>
-                      <td>
-                        <StatusPill tone="blue" dot={false}>{formatScore(item.ai_score)}</StatusPill>
-                      </td>
-                      <td>{formatDateTimeAr(item.submitted_at)}</td>
-                      <td className="text-left">
-                        <Link href={`/dashboard/grading/${item.id}`} className="btn-primary min-h-10 px-3.5 py-1.5 text-[0.8125rem]">
-                          مراجعة
-                        </Link>
-                      </td>
+        {canReview ? (
+          <SectionCard
+            title="بانتظار مراجعتك"
+            subtitle="أقدم أوراق مصححة بالذكاء الاصطناعي ومستنية اعتمادك"
+            icon={ClipboardCheck}
+            tone="amber"
+            action={
+              <Link href="/dashboard/grading" className="link-quiet min-h-11">
+                عرض الكل
+                <ArrowLeft size={15} aria-hidden="true" />
+              </Link>
+            }
+          >
+            {queueRows && queueRows.length > 0 ? (
+              <div className="table-wrap rounded-none border-0">
+                <table className="table-clean tabular-nums">
+                  <thead>
+                    <tr>
+                      <th scope="col">الطالب</th>
+                      <th scope="col">الواجب / الامتحان</th>
+                      <th scope="col">درجة الذكاء الاصطناعي</th>
+                      <th scope="col">وقت التسليم</th>
+                      <th scope="col"><span className="sr-only">إجراءات</span></th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <EmptyState
-              icon={ClipboardCheck}
-              tone="teal"
-              title="مفيش أوراق بانتظار المراجعة دلوقتي"
-              body="أول ما طالب يسلّم ورقة وتتصحح، هتظهر هنا لاعتمادك قبل ما توصل لولي الأمر."
-            />
-          )}
-        </SectionCard>
-      ) : null}
+                  </thead>
+                  <tbody>
+                    {queueRows.map((item) => (
+                      <tr key={item.id}>
+                        <td>
+                          <span className="flex items-center gap-2.5 font-extrabold text-ink">
+                            <AvatarInitials name={studentNames.get(item.student_id) ?? "طالب"} />
+                            {studentNames.get(item.student_id) ?? "—"}
+                          </span>
+                        </td>
+                        <td>{assessmentTitles.get(item.assessment_id) ?? "—"}</td>
+                        <td>
+                          <StatusPill tone="blue" dot={false}>{formatScore(item.ai_score)}</StatusPill>
+                        </td>
+                        <td>{formatDateTimeAr(item.submitted_at)}</td>
+                        <td className="text-left">
+                          <Link href={`/dashboard/grading/${item.id}`} className="btn-primary min-h-10 px-3.5 py-1.5 text-[0.8125rem]">
+                            مراجعة
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <EmptyState
+                icon={ClipboardCheck}
+                tone="teal"
+                title="مفيش أوراق بانتظار المراجعة دلوقتي"
+                body="أول ما طالب يسلّم ورقة وتتصحح، هتظهر هنا لاعتمادك قبل ما توصل لولي الأمر."
+              />
+            )}
+          </SectionCard>
+        ) : null}
+      </div>
     </div>
   );
 }

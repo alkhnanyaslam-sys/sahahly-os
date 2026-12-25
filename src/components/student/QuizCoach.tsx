@@ -70,7 +70,7 @@ export default function QuizCoach({ quizId, items = [] }: { quizId: string; item
   };
 
   return (
-    <section className="panel p-4 sm:p-5">
+    <section className="card p-4 sm:p-5">
       <h2 className="mb-3 text-base font-extrabold text-ink">مدرّس الكويز</h2>
 
       {messages.length === 0 && busy && (
@@ -108,7 +108,7 @@ export default function QuizCoach({ quizId, items = [] }: { quizId: string; item
               type="button"
               disabled={busy}
               onClick={() => void send(`اشرحلي سؤال ${item.number}: ${item.label}`, item.number)}
-              className="btn-secondary px-3 text-xs"
+              className="btn line px-3 text-xs"
             >
               اسأل عن سؤال {item.number}
             </button>
@@ -133,7 +133,7 @@ export default function QuizCoach({ quizId, items = [] }: { quizId: string; item
           placeholder="اسأل عن أي حاجة في الكويز ده…"
           className="input min-h-11 resize-none leading-7"
         />
-        <button type="submit" disabled={busy || !input.trim()} className="btn-primary shrink-0 px-4" aria-label="ابعت السؤال">
+        <button type="submit" disabled={busy || !input.trim()} className="btn shrink-0 px-4" aria-label="ابعت السؤال">
           {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
         </button>
       </form>

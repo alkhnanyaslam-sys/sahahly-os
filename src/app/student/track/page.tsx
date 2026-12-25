@@ -7,6 +7,7 @@ import { WHATSAPP_NUMBER } from "@/lib/wa-link";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import { Lock } from "lucide-react";
+import DemoIcon from "@/components/student/DemoIcon";
 
 export const dynamic = "force-dynamic";
 
@@ -85,44 +86,41 @@ export default async function TrackPage() {
     <PageShell width="focus">
       <StudentSections variant="bar" />
       <PageHeader
-          icon={Lock}
+          icon={Lock} demoIcon="lock"
           tone="violet"
           title="صفك وشعبتك"
           description="دي البيانات اللي أكّدتها في التأهيل، وموادك في نظملي مبنية عليها."
           className="mt-5"
         />
-
-      <dl className="card mt-5 divide-y divide-line overflow-hidden">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
-            <dt className="text-sm font-semibold text-ink-muted">{label}</dt>
-            <dd className="text-sm font-extrabold text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <div className="alert-info mt-4 items-start">
-        <Lock size={18} aria-hidden="true" className="mt-0.5 shrink-0" />
-        <p className="text-sm leading-7">
-          بيانات الصف والنظام والشعبة والترم مش بتتغيّر من حسابك بعد التأكيد، عشان
-          موادك واختباراتك تفضل مظبوطة. لو فيها غلطة، تواصل مع دعم نظملي وهنراجعها
-          معاك.
+      <section className="card" aria-label="بيانات صفك">
+        <div className="summary">
+          {rows.map(([label, value]) => (
+            <div className="row" key={label}>
+              <span className="muted">{label}</span>
+              <b>{value}</b>
+            </div>
+          ))}
+        </div>
+        <p className="warn-strip profile-warn" role="note" style={{ marginTop: "1rem" }}>
+          <DemoIcon name="lock" /> <b>بيانات الصف مقفولة:</b> بيانات الصف والنظام والشعبة والترم
+          مش بتتغيّر من حسابك بعد التأكيد، عشان موادك واختباراتك تفضل مظبوطة. لو فيها غلطة،
+          تواصل مع دعم نظملي وهنراجعها معاك.
         </p>
-      </div>
-
-      <div className="mt-5 flex flex-wrap gap-2">
-        <a
-          href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`السلام عليكم، أنا ${student.fullName} طالب في نظملي، وعندي غلطة في بيانات صفي المسجلة وعايز أراجعها مع الدعم.`)}`}
-          target="_blank"
-          rel="noreferrer"
-          className="btn-primary min-h-11 px-5"
-        >
-          تواصل مع الدعم على واتساب
-        </a>
-        <Link href="/student/profile" className="btn-secondary min-h-11 px-5">
-          ملفي الدراسي
-        </Link>
-      </div>
+        <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap", marginTop: "1.2rem" }}>
+          <a
+            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`السلام عليكم، أنا ${student.fullName} طالب في نظملي، وعندي غلطة في بيانات صفي المسجلة وعايز أراجعها مع الدعم.`)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="btn sm"
+            style={{ textDecoration: "none" }}
+          >
+            تواصل مع الدعم على واتساب
+          </a>
+          <Link href="/student/profile" className="ghost-btn" style={{ textDecoration: "none" }}>
+            ملفي الدراسي
+          </Link>
+        </div>
+      </section>
     </PageShell>
   );
 }

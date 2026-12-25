@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Clock3, Gauge, LibraryBig, ListChecks, Loader2, Play, SlidersHorizontal } from "lucide-react";
 import { ToneTile, type Tone } from "@/components/student/StudentUI";
 import DemoIcon, { DemoExplorer } from "@/components/student/DemoIcon";
+import { SubjectGlyph, subjectStyle } from "@/components/student/DemoBodies";
 import { toArabicDigits } from "@/lib/utils";
 
 interface Chapter {
@@ -238,16 +239,11 @@ export default function BankBrowserClient({
                   <span
                     className="tic"
                     style={{
-                      background:
-                        SUBJECT_TONES[index % SUBJECT_TONES.length] === "teal"
-                          ? "var(--d-teal)"
-                          : SUBJECT_TONES[index % SUBJECT_TONES.length] === "violet"
-                            ? "var(--d-violet)"
-                            : "var(--d-blue)",
-                      color: "#fff",
+                      background: subjectStyle(item.subject).soft,
+                      color: subjectStyle(item.subject).color,
                     }}
                   >
-                    <DemoIcon name="book" />
+                    <SubjectGlyph name={item.subject} />
                   </span>
                   <b>{item.subject}</b>
                   <span className="tsub num">
@@ -717,32 +713,28 @@ export default function BankBrowserClient({
                 </p>
               </div>
 
-              <aside className="surface-navy rounded-panel p-5" aria-label="ملخص الاختبار والبدء">
-                <p className="text-caption font-bold text-white/60">اختبارك الجاي</p>
-                <h3 className="mt-1 text-xl font-extrabold text-white">{subject}</h3>
-                <dl className="mt-4 space-y-2.5 text-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <dt className="text-white/65">النطاق</dt>
-                    <dd className="font-bold text-white">{wholeSyllabus ? "المنهج بالكامل" : `${toArabicDigits(picked.size)} فصل`}</dd>
+              <aside className="card" aria-label="ملخص الاختبار والبدء">
+                <p className="small muted" style={{ fontWeight: 700 }}>اختبارك الجاي</p>
+                <h3 style={{ fontSize: "1.25rem", fontWeight: 800 }}>{subject}</h3>
+                <div style={{ marginTop: "1rem" }}>
+                  <div className="row-item"><span className="muted">النطاق</span>
+                    <b>{wholeSyllabus ? "المنهج بالكامل" : `${toArabicDigits(picked.size)} فصل`}</b>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <dt className="text-white/65">الأسئلة</dt>
-                    <dd className="font-bold text-white">{toArabicDigits(Math.max(3, Math.min(20, Math.min(count, available || count))))} سؤال</dd>
+                  <div className="row-item"><span className="muted">الأسئلة</span>
+                    <b>{toArabicDigits(Math.max(3, Math.min(20, Math.min(count, available || count))))} سؤال</b>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <dt className="text-white/65">الوقت</dt>
-                    <dd className="font-bold text-white">{minutes === null ? "من غير وقت" : `${toArabicDigits(minutes)} دقيقة`}</dd>
+                  <div className="row-item"><span className="muted">الوقت</span>
+                    <b>{minutes === null ? "من غير وقت" : `${toArabicDigits(minutes)} دقيقة`}</b>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <dt className="text-white/65">المستوى</dt>
-                    <dd className="font-bold text-white">{difficulty === "easy" ? "سهل" : difficulty === "hard" ? "صعب" : "متوسط"}</dd>
+                  <div className="row-item"><span className="muted">المستوى</span>
+                    <b>{difficulty === "easy" ? "سهل" : difficulty === "hard" ? "صعب" : "متوسط"}</b>
                   </div>
-                </dl>
+                </div>
                 <button
                   type="button"
                   onClick={() => void startExam()}
                   disabled={starting || available < 3}
-                  className="btn-teal mt-5 min-h-14 w-full px-6 text-base font-extrabold"
+                  className="btn teal block" style={{ marginTop: "1.2rem" }}
                 >
                   {starting ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}
                   {starting ? "بنجهّز الاختبار…" : "ابدأ الاختبار"}
@@ -750,7 +742,7 @@ export default function BankBrowserClient({
                 <button
                   type="button"
                   onClick={() => setStep("chapters")}
-                  className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-control text-sm font-bold text-white/85 hover:bg-white/10 hover:text-white"
+                  className="btn line block" style={{ marginTop: ".5rem" }}
                 >
                   <ArrowRight size={16} aria-hidden="true" /> رجوع للفصول
                 </button>

@@ -11,6 +11,9 @@ import SessionWatermark from "@/components/student/SessionWatermark";
 import StudentChrome from "@/components/student/StudentChrome";
 import StudentBell from "@/components/student/StudentBell";
 import { personalizationFor } from "@/lib/student-personalization";
+import { studentPlanFor } from "@/lib/student-plan";
+import { unreadCountForStudent } from "@/lib/notifications";
+import { createAdminClient } from "@/lib/supabase/server";
 
 /**
  * تخطيط قسم الطالب: علامة مائية خفيفة بكود الجلسة فوق المحتوى التعليمي،
@@ -27,7 +30,18 @@ export default async function StudentLayout({ children }: { children: ReactNode 
   // الدخول/التسجيل/التأهيل بره نطاق النقل الحرفي (فرق تانية) — بلا student-exact.
   if (!student) return <div className={fonts}>{children}</div>;
 
-  const personalization = await personalizationFor(student.userId).catch(() => null);
+  const [personalization, plan, unread, dueResult] = await Promise.all([
+    personalizationFor(student.userId).catch(() => null),
+    studentPlanFor(student.userId).catch(() => null),
+    unreadCountForStudent(student.userId).catch(() => 0),
+    createAdminClient()
+      .from("student_mistakes")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", student.userId)
+      .lte("last_seen_at", new Date().toISOString())
+      .abortSignal(AbortSignal.timeout(5000))
+      .then((r) => r.count ?? 0, () => 0),
+  ]);
 
   return (
     <div className={scope}>
@@ -38,6 +52,9 @@ export default async function StudentLayout({ children }: { children: ReactNode 
         gradeName={personalization?.gradeName ?? null}
         trackName={personalization?.trackName ?? null}
         googlePending={false}
+        planLabel={plan?.label ?? null}
+        mistakesDue={dueResult}
+        unread={unread}
         bell={<StudentBell userId={student.userId} />}
       >
         {children}

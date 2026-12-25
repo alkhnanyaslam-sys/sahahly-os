@@ -1,4 +1,4 @@
-import { ClipboardCheck } from "lucide-react";
+import { ClipboardCheck, PenLine } from "lucide-react";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
@@ -6,7 +6,7 @@ import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 import RetryGradingButton from "@/components/dashboard/RetryGradingButton";
 import type { SubmissionStatus } from "@/types/database";
 import PageHeader from "@/components/dashboard/PageHeader";
-import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
+import { EmptyState } from "@/components/dashboard/TeacherUI";
 import { sweepStaleSubmissions } from "@/lib/maintenance";
 
 export const dynamic = "force-dynamic";
@@ -108,7 +108,7 @@ export default async function GradingQueuePage({
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={ClipboardCheck}
+        icon={PenLine}
         tone="amber"
         title="تصحيح كتابة اليد"
         subtitle="الذكاء الاصطناعي بيقرأ خط الطالب ويقترح درجة — وانت تعتمد أو تعدّل."
@@ -130,98 +130,74 @@ export default async function GradingQueuePage({
         })}
       </nav>
 
-      <SectionCard title="الأوراق" subtitle="تصحيح خط اليد بالذكاء الاصطناعي — اعتمادك قبل الإرسال لولي الأمر" icon={ClipboardCheck} tone="amber">
-        {submissions.length > 0 ? (
-          <div className="table-wrap rounded-none border-0">
-            <table className="table-clean tabular-nums">
-              <thead>
-                <tr>
-                  <th scope="col">الطالب</th>
-                  <th scope="col">الواجب / الامتحان</th>
-                  <th scope="col">الدرجة</th>
-                  <th scope="col">الحالة</th>
-                  <th scope="col">وقت التسليم</th>
-                  <th scope="col"><span className="sr-only">إجراءات</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {submissions.map((item) => {
-                  const student = studentMap.get(item.student_id);
-                  const assessment = assessmentMap.get(item.assessment_id);
-                  const badge = STATUS_BADGES[item.status];
-                  const score = item.final_score ?? item.ai_score;
-                  const canOpen = item.status !== "pending_ai";
-
-                  return (
-                    <tr key={item.id}>
-                      <td>
-                        <span className="flex items-center gap-2.5">
-                          <AvatarInitials name={student?.name ?? "طالب"} tone="amber" />
-                          <span>
-                            <span className="block font-extrabold text-ink">{student?.name ?? "—"}</span>
-                            {student ? (
-                              <span dir="ltr" className="block text-right text-xs text-ink-muted">
-                                {student.student_code}
-                              </span>
-                            ) : null}
-                          </span>
-                        </span>
-                      </td>
-                      <td>{assessment?.title ?? "—"}</td>
-                      <td>
-                        {score !== null && assessment ? (
-                          <StatusPill tone="blue" dot={false}>{`${score} / ${assessment.total_marks}`}</StatusPill>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td>
-                        <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
-                      </td>
-                      <td>{formatDateTimeAr(item.submitted_at)}</td>
-                      <td className="text-left">
-                        {canOpen ? (
-                          <Link
-                            href={`/dashboard/grading/${item.id}`}
-                            className={
-                              item.status === "needs_review"
-                                ? "btn-primary px-3 py-1.5"
-                                : "btn-secondary px-3 py-1.5"
-                            }
-                          >
-                            {item.status === "needs_review" ? "مراجعة" : "عرض"}
-                          </Link>
-                        ) : (
-                          <RetryGradingButton
-                            submissionId={item.id}
-                            submittedAt={item.submitted_at}
-                          />
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          otherCounts && otherCounts.all > 0 ? (
-            <EmptyState
-              icon={ClipboardCheck}
-              tone="amber"
-              title={`مفيش أوراق في «${FILTERS.find((item) => item.key === filter)?.label}» دلوقتي`}
-              body={`عندك ${formatNumber(otherCounts.all)} ورقة في «الكل»: ${formatNumber(otherCounts.needs_review)} بانتظار المراجعة، و${formatNumber(otherCounts.pending_ai)} بيتصححوا آليًا، و${formatNumber(otherCounts.approved)} معتمدة.`}
-              action={
-                <Link href="/dashboard/grading?status=all" className="btn-secondary inline-flex">
-                  افتح «الكل»
-                </Link>
-              }
-            />
-          ) : (
-            <EmptyState icon={ClipboardCheck} tone="teal" title="مفيش أوراق مصحّحة لسه" body="أول ورقة الطالب يسلّمها وتتصحح هتظهر هنا لاعتمادك." />
-          )
-        )}
-      </SectionCard>
+      {/* جسم الديمو: شبكة بطاقات ورق بخط مسطر ودرجة مقترحة وزر اعتماد */}
+      {submissions.length > 0 ? (
+        <div className="nz-g2">
+          {submissions.map((item) => {
+            const student = studentMap.get(item.student_id);
+            const assessment = assessmentMap.get(item.assessment_id);
+            const done = item.status === "approved" || item.status === "sent_to_parent";
+            const score = item.final_score ?? item.ai_score;
+            return (
+              <section key={item.id} className="nz-tcard">
+                <div style={{ display: "flex", gap: ".6rem", alignItems: "center", flexWrap: "wrap" }}>
+                  <b>{student?.name ?? "—"}</b>
+                  <span className="nz-pill2 amber">{assessment?.title ?? "ورقة"}</span>
+                  {done ? (
+                    <span className="nz-pill2 green" style={{ marginInlineStart: "auto" }}>
+                      معتمدة: {score ?? "—"}/{assessment?.total_marks ?? "—"}
+                    </span>
+                  ) : (
+                    <span className="nz-pill2 grey" style={{ marginInlineStart: "auto" }}>
+                      {STATUS_BADGES[item.status].label}
+                    </span>
+                  )}
+                </div>
+                <div className="nz-paper">
+                  <PenLine size={17} aria-hidden="true" className="inline" /> ورقة إجابة بخط الطالب —
+                  سلّمها {formatDateTimeAr(item.submitted_at)}
+                  {student ? (
+                    <>
+                      {" "}• كود الطالب <span dir="ltr">{student.student_code}</span>
+                    </>
+                  ) : null}
+                </div>
+                <p className="text-sm" style={{ color: "var(--nz-muted)" }}>
+                  درجة مقترحة من الذكاء الاصطناعي:{" "}
+                  <b>{item.ai_score === null ? "لسه بيتصحح" : `${item.ai_score}/${assessment?.total_marks ?? "—"}`}</b>
+                </p>
+                {item.status !== "pending_ai" ? (
+                  <Link
+                    href={`/dashboard/grading/${item.id}`}
+                    className={done ? "nz-ghost-btn" : "nz-btn nz-sm"}
+                    style={done ? { marginTop: ".7rem" } : { marginTop: ".7rem", background: "#f59e0b", boxShadow: "0 8px 18px -8px rgba(242,169,59,.65)" }}
+                  >
+                    {done ? "تفاصيل الورقة ومراجعة الدرجة" : "تفاصيل الورقة واعتماد الدرجة"}
+                  </Link>
+                ) : (
+                  <div style={{ marginTop: ".7rem" }}>
+                    <RetryGradingButton submissionId={item.id} submittedAt={item.submitted_at} />
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      ) : otherCounts && otherCounts.all > 0 ? (
+        <EmptyState
+          icon={ClipboardCheck}
+          tone="amber"
+          title={`مفيش أوراق في «${FILTERS.find((item) => item.key === filter)?.label}» دلوقتي`}
+          body={`عندك ${formatNumber(otherCounts.all)} ورقة في «الكل»: ${formatNumber(otherCounts.needs_review)} بانتظار المراجعة، و${formatNumber(otherCounts.pending_ai)} بيتصححوا آليًا، و${formatNumber(otherCounts.approved)} معتمدة.`}
+          action={
+            <Link href="/dashboard/grading?status=all" className="btn-secondary inline-flex">
+              افتح «الكل»
+            </Link>
+          }
+        />
+      ) : (
+        <EmptyState icon={ClipboardCheck} tone="teal" title="مفيش أوراق مصحّحة لسه" body="أول ورقة الطالب يسلّمها وتتصحح هتظهر هنا لاعتمادك." />
+      )}
     </div>
   );
                       }

@@ -150,9 +150,8 @@ export function PlatformSettingsForm({
       ) : null}
 
       <fieldset disabled={!canWrite || busy} className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="label">اسم المنصة</span>
+        <div className="nz-x-form">
+          <div className="nz-x-field"><label>اسم المنصة</label>
             <input
               className="input"
               value={draft.platformName}
@@ -162,9 +161,8 @@ export function PlatformSettingsForm({
             <span className="mt-1 block text-xs text-ink-muted">
               بيظهر في عنوان المتصفح والتذييل وصفحة الصيانة.
             </span>
-          </label>
-          <label className="block">
-            <span className="label">العملة (كود ISO)</span>
+          </div>
+          <div className="nz-x-field"><label>العملة (كود ISO)</label>
             <input
               className="input tabular-nums"
               value={draft.currency}
@@ -175,9 +173,8 @@ export function PlatformSettingsForm({
             <span className="mt-1 block text-xs text-ink-muted">
               وحدة الأسعار المعروضة. الأرقام نفسها مش بتتحوّل بسعر صرف.
             </span>
-          </label>
-          <label className="block">
-            <span className="label">أيام التجربة المجانية</span>
+          </div>
+          <div className="nz-x-field"><label>أيام التجربة المجانية</label>
             <input
               className="input tabular-nums"
               type="number"
@@ -189,9 +186,8 @@ export function PlatformSettingsForm({
             <span className="mt-1 block text-xs text-ink-muted">
               للمدرس من يوم تسجيله، وللطالب محسوبة من تاريخ إنشاء حسابه.
             </span>
-          </label>
-          <label className="block">
-            <span className="label">مدة جلسة بوابة الإدارة (بالدقائق)</span>
+          </div>
+          <div className="nz-x-field"><label>مدة جلسة بوابة الإدارة (بالدقائق)</label>
             <input
               className="input tabular-nums"
               type="number"
@@ -204,54 +200,41 @@ export function PlatformSettingsForm({
             <span className="mt-1 block text-xs text-ink-muted">
               بتطبق على جلسات الدخول الجاية. الحد الأقصى 12 ساعة.
             </span>
-          </label>
+          </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="card flex items-start gap-3 p-4">
-            <input
-              type="checkbox"
-              className="mt-1 h-5 w-5"
-              checked={draft.registrationEnabled}
-              onChange={(e) => setDraft({ ...draft, registrationEnabled: e.target.checked })}
-            />
-            <span>
-              <span className="block font-extrabold text-ink">التسجيل مفتوح</span>
-              <span className="block text-xs leading-6 text-ink-muted">
-                قفله بيمنع إنشاء حسابات مدرسين وطلاب جدد من السيرفر.
-                الحسابات الحالية والدخول شغالين عادي.
-              </span>
+        <div className="nz-x-rows">
+          <div className="nz-x-row">
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <b>فتح إنشاء حسابات جديدة</b>
+              <span className="sub">الطالب والمدرس — قفله بيمنع إنشاء حسابات جديدة من السيرفر، والحسابات الحالية والدخول شغالين عادي.</span>
+            </div>
+            <span className="end">
+              <button type="button" role="switch" aria-checked={draft.registrationEnabled} aria-label="تبديل فتح إنشاء حسابات جديدة" className={`nz-x-switch${draft.registrationEnabled ? " on" : ""}`} onClick={() => setDraft({ ...draft, registrationEnabled: !draft.registrationEnabled })} />
             </span>
-          </label>
-          <label className="card flex items-start gap-3 p-4">
-            <input
-              type="checkbox"
-              className="mt-1 h-5 w-5"
-              checked={draft.maintenanceMode}
-              onChange={(e) => setDraft({ ...draft, maintenanceMode: e.target.checked })}
-            />
-            <span>
-              <span className="block font-extrabold text-ink">وضع الصيانة</span>
-              <span className="block text-xs leading-6 text-ink-muted">
-                الزوار والطلاب والمدرسون هيشوفوا صفحة الصيانة.
-                بوابة الإدارة بتفضل مفتوحة عشان تقدر تقفله.
-              </span>
+          </div>
+          <div className="nz-x-row">
+            <div style={{ flex: 1, minWidth: 180 }}>
+              <b>وضع الصيانة</b>
+              <span className="sub">رسالة للزوار عند التفعيل — بوابة الإدارة بتفضل مفتوحة عشان تقدر تقفله.</span>
+            </div>
+            <span className="end">
+              <button type="button" role="switch" aria-checked={draft.maintenanceMode} aria-label="تبديل وضع الصيانة" className={`nz-x-switch${draft.maintenanceMode ? " on" : ""}`} onClick={() => setDraft({ ...draft, maintenanceMode: !draft.maintenanceMode })} />
             </span>
-          </label>
+          </div>
         </div>
 
-        <label className="block">
-          <span className="label">رسالة الصيانة</span>
+        <div className="nz-x-field full"><label>رسالة الصيانة</label>
           <textarea
             className="input min-h-20"
             value={draft.maintenanceMessage}
             maxLength={300}
             onChange={(e) => setDraft({ ...draft, maintenanceMessage: e.target.value })}
           />
-        </label>
+        </div>
       </fieldset>
 
-      <section className="card space-y-3 p-5" aria-label="معاينة قبل الحفظ">
+      <section className="nz-x-card" aria-label="معاينة قبل الحفظ">
         <h3 className="flex items-center gap-2 font-extrabold text-ink">
           <Eye size={18} aria-hidden="true" /> معاينة قبل الحفظ
         </h3>
@@ -293,7 +276,7 @@ export function PlatformSettingsForm({
       {canWrite && !confirming ? (
         <button
           type="button"
-          className="btn btn-primary"
+          className="nz-x-btn"
           disabled={busy || changes.length === 0}
           onClick={() => {
             const problem = validate();
@@ -328,7 +311,7 @@ export function PlatformSettingsForm({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="btn btn-primary"
+              className="nz-x-btn"
               disabled={
                 busy ||
                 (draft.maintenanceMode && !initial.maintenanceMode && !maintenanceAck)
@@ -344,7 +327,7 @@ export function PlatformSettingsForm({
             </button>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="nz-x-ghost"
               disabled={busy}
               onClick={() => setConfirming(false)}
             >

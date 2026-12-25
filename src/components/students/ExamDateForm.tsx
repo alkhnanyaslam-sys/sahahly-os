@@ -133,7 +133,7 @@ export default function ExamDateForm({
             })}
           </select>
         </fieldset>
-        <button type="button" onClick={() => void save()} disabled={saving} className="btn-primary px-5 py-2.5">
+        <button type="button" onClick={() => void save()} disabled={saving} className="btn px-5 py-2.5">
           {saving ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <CalendarPlus size={16} aria-hidden="true" />}
           احفظ الموعد
         </button>

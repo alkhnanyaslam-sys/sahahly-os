@@ -62,8 +62,8 @@ export default function GrantForm({
           </datalist></label>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" disabled={busy} className="btn btn-primary" onClick={() => void act("month")}>منح شهر</button>
-        <button type="button" disabled={busy} className="btn btn-secondary" onClick={() => void act("quarter")}>منح 3 شهور</button>
+        <button type="button" disabled={busy} className="nz-x-btn sm" onClick={() => void act("month")}>منح شهر</button>
+        <button type="button" disabled={busy} className="nz-x-ghost" onClick={() => void act("quarter")}>منح 3 شهور</button>
         {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-label="جارٍ التنفيذ" /> : null}
         <span className="text-xs text-ink-muted">طالب المنصة باقته بتتغير من صفحة تفاصيله (student_profiles.plan).</span>
       </div>

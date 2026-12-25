@@ -8,6 +8,8 @@ import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import { FolderOpen } from "lucide-react";
 import { studentPlanFor } from "@/lib/student-plan";
+import { personalizationFor } from "@/lib/student-personalization";
+import { MissingSubjectCard, SubjectCard, SubjectMapNote } from "@/components/student/DemoBodies";
 
 export const metadata: Metadata = { title: "موادي" };
 export const dynamic = "force-dynamic";
@@ -41,6 +43,8 @@ export default async function MaterialPage() {
     .limit(30);
 
   const materials = data ?? [];
+  const personalization = await personalizationFor(student.userId).catch(() => null);
+  const subjects = personalization?.subjects.map((s) => s.name) ?? [];
 
   return (
     <PageShell>
@@ -49,74 +53,84 @@ export default async function MaterialPage() {
           icon={FolderOpen} demoIcon="book"
           tone="blue"
           title="موادي"
-          description="كل موادك مفتوحة تلقائيًا، من غير اختيار ولا تفعيل إضافي. اضغط أي مادة عشان تشوف دروسها."
+          description={`كل مواد${personalization?.gradeName ? ` ${personalization.gradeName}` : ""}${personalization?.trackName ? ` — ${personalization.trackName}` : ""} مفتوحة تلقائيًا، من غير اختيار ولا تفعيل إضافي. اضغط أي مادة عشان تشوف دروسها.`}
           className="mt-5"
         />
 
 
-      <section className="panel mt-5 p-5">
-        <h2 className="text-base font-bold text-ink">ملخص جاهز</h2>
-        <p className="mt-1 text-xs leading-6 text-ink-soft">
+      {subjects.length ? (
+        <div className="grid g3">
+          {subjects.map((name) => (
+            <SubjectCard key={name} name={name} href="/student/lessons" />
+          ))}
+        </div>
+      ) : null}
+      <SubjectMapNote gradeName={personalization?.gradeName} trackName={personalization?.trackName} />
+      <MissingSubjectCard />
+
+      <section className="card mt">
+        <h3>ملخص جاهز</h3>
+        <p className="card-sub">
           سريع، بسيط، أو مفصل — من ملف من ملفاتك، أو ملخص عام لو لسه مرفعتش المادة.
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link href="/student/summaries/new" className="btn-primary px-4">
+        <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap", marginTop: ".8rem" }}>
+          <Link href="/student/summaries/new" className="btn sm" style={{ textDecoration: "none" }}>
             اعمل ملخص
           </Link>
-          <Link href="/student/summaries" className="btn-secondary px-4">
+          <Link href="/student/summaries" className="btn line sm" style={{ textDecoration: "none" }}>
             ملخصاتي
           </Link>
         </div>
       </section>
 
-      <section className="panel mt-5 p-5">
-        <h2 className="text-base font-bold text-ink">ملف جديد</h2>
-        <p className="mt-1 text-xs leading-6 text-ink-soft">
+      <section className="card mt">
+        <h3>ملف جديد</h3>
+        <p className="card-sub">
           حد 15 ميجابايت للملف، وحتى {toArabicDigits(plan.limits.pdfPagesPerFile)} صفحة للملف الواحد على{" "}
           {plan.label}.
         </p>
-        <p className="mt-1 text-xs font-semibold text-ink">
+        <p className="small" style={{ marginTop: ".35rem", fontWeight: 600 }}>
           {plan.limits.filesLifetime
             ? `ملفاتك: ${toArabicDigits(monthFiles ?? 0)} من ${toArabicDigits(plan.limits.filesPerMonth)} (الباقة المجانية بتفتح ${toArabicDigits(plan.limits.filesPerMonth)} ملفات مرة واحدة، مش كل شهر).`
             : `ملفاتك الشهر ده: ${toArabicDigits(monthFiles ?? 0)} من ${toArabicDigits(plan.limits.filesPerMonth)}.`}
         </p>
-        <div className="mt-3">
+        <div style={{ marginTop: ".8rem" }}>
           <MaterialUpload pageCap={plan.limits.pdfPagesPerFile} planLabel={plan.label} />
         </div>
       </section>
 
-      <section className="mt-4 card">
-        <h2 className="border-b border-line px-4 py-3.5 text-base font-bold text-ink sm:px-5">ملفاتك</h2>
+      <section className="card mt" aria-label="ملفاتك">
+        <h3>ملفاتك</h3>
         {materials.length === 0 ? (
-          <div className="empty-state m-4"><p className="text-sm font-semibold text-ink">لسه مفيش ملفات</p><p className="text-sm leading-7">ابدأ بملف واحد، وهنقراه ونجهّز لك منه ملخص وكويزات.</p></div>
+          <div className="empty">
+            <b>لسه مفيش ملفات</b>
+            <p className="small">ابدأ بملف واحد، وهنقراه ونجهّز لك منه ملخص وكويزات.</p>
+          </div>
         ) : (
-          <ul className="divide-y divide-line">
+          <div className="rows">
             {materials.map((row) => {
               const state = STATE_LABELS[String(row.text_state)] ?? STATE_LABELS.pending!;
               const hasSummary = Boolean(row.summary);
               return (
-                <li key={String(row.id)} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-ink">
-                      <span className="break-all">{row.file_name}</span>
-                    </p>
-                    <p className="mt-1 text-xs text-ink-muted">
-                      {toArabicDigits(row.page_count ?? 0)} صفحة ·{" "}
-                      {formatDateTimeAr(row.created_at ?? new Date())}
-                    </p>
+                <div className="row-item" key={String(row.id)}>
+                  <div style={{ minWidth: 0 }}>
+                    <b style={{ wordBreak: "break-all" }}>{row.file_name}</b>
+                    <span className="sub">
+                      {toArabicDigits(row.page_count ?? 0)} صفحة · {formatDateTimeAr(row.created_at ?? new Date())}
+                    </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <span className="end" style={{ display: "flex", gap: ".5rem", alignItems: "center", flexWrap: "wrap" }}>
                     <span className={state.className}>{state.label}</span>
                     {row.text_state === "ok" ? (
-                      <Link href={`/student/material/${row.id}`} className="btn-secondary px-3">
+                      <Link href={`/student/material/${row.id}`} className="mini-btn" style={{ textDecoration: "none" }}>
                         {hasSummary ? "افتح الملخص" : "اعمل ملخص"}
                       </Link>
                     ) : null}
-                  </div>
-                </li>
+                  </span>
+                </div>
               );
             })}
-          </ul>
+          </div>
         )}
       </section>
     </PageShell>

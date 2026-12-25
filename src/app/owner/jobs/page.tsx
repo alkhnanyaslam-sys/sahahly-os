@@ -5,7 +5,8 @@ import { ownerTimeout } from "@/lib/owner-center";
 import { anyTable, statusTone } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
-import { EmptyState, PageHead, Stat, Tone } from "@/components/owner/ui";
+import { EmptyState, Stat, Tone } from "@/components/owner/ui";
+import { OwnerHead } from "../_demo";
 import { CleanupDryRun } from "./jobs-client";
 
 export const metadata: Metadata = { title: "المهام" };
@@ -152,17 +153,17 @@ export default async function OwnerJobsPage() {
 
   return (
     <main className="space-y-4">
-      <PageHead
+      <OwnerHead
         title="المهام والعمليات"
-        description="تشغيل وإعادة محاولة المهام المجدولة ومتابعة حالتها من مصادرها الحقيقية."
-      >
-        <Link className="btn btn-primary" href="/owner/ingestion">صفحة الاستيراد والإجراءات</Link>
-      </PageHead>
+        sub="تشغيل وإعادة محاولة المهام المجدولة ومتابعة حالتها."
+      extra={<>
+        <Link className="nz-x-btn sm" href="/owner/ingestion">صفحة الاستيراد والإجراءات</Link>
+      </>} />
 
-      <section className="card space-y-4 p-5" aria-label="مهام الاستيراد">
+      <section className="nz-x-card nz-x-mb" aria-label="مهام الاستيراد">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-extrabold text-ink">استيراد الأسئلة (Ingestion)</h2>
+            <h3>استيراد الأسئلة (Ingestion)</h3>
             {ingestionSettings ? (
               <p className="mt-1 text-sm text-ink-muted">
                 الحالة: {ingestionSettings.enabled ? "مفعّل" : "مش مفعّل"}
@@ -172,7 +173,7 @@ export default async function OwnerJobsPage() {
               </p>
             ) : null}
           </div>
-          <Link className="btn btn-secondary" href="/owner/ingestion">فتح الإجراءات</Link>
+          <Link className="nz-x-ghost" href="/owner/ingestion">فتح الإجراءات</Link>
         </div>
 
         {ingestionUnavailable ? (
@@ -260,8 +261,8 @@ export default async function OwnerJobsPage() {
         )}
       </section>
 
-      <section className="card space-y-4 p-5" aria-label="سجل مزودي الذكاء الاصطناعي">
-        <h2 className="text-lg font-extrabold text-ink">مزوّدو الذكاء الاصطناعي (ai_provider_log)</h2>
+      <section className="nz-x-card nz-x-mb" aria-label="سجل مزودي الذكاء الاصطناعي">
+        <h3>مزوّدو الذكاء الاصطناعي (ai_provider_log)</h3>
         {aiLog.error ? (
           <div className="alert alert-warning" role="alert">سجل مزوّدي الذكاء الاصطناعي مش متاح للقراءة دلوقتي.</div>
         ) : aiRows.length === 0 ? (
@@ -310,8 +311,8 @@ export default async function OwnerJobsPage() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2" aria-label="الكاشات والملخصات">
-        <div className="card space-y-3 p-5">
-          <h2 className="font-extrabold text-ink">كاشات أعداد البنك</h2>
+        <div className="nz-x-card nz-x-mb">
+          <h3>كاشات أعداد البنك</h3>
           <ul className="space-y-2 text-sm text-ink-soft">
             <li>
               كاش مواد البنك: {bank.error ? "مش متاح للقراءة" : `${formatNumber(bank.subjects)} مادة · مجموع ${formatNumber(bank.total)} سؤال · آخر حساب ${bank.latest ? formatDateTimeAr(bank.latest) : "—"}`}
@@ -322,8 +323,8 @@ export default async function OwnerJobsPage() {
           </ul>
           <p className="text-xs text-ink-muted">بيتحدّثوا بمهمة counts اليومية المجدولة، ولو الكاش فاضي الكود بيرجع لمسح مباشر محدود.</p>
         </div>
-        <div className="card space-y-3 p-5">
-          <h2 className="font-extrabold text-ink">الملخصات المحفوظة</h2>
+        <div className="nz-x-card nz-x-mb">
+          <h3>الملخصات المحفوظة</h3>
           <ul className="space-y-2 text-sm text-ink-soft">
             <li>
               ملخصات الطلاب: {studentSummaries.error ? "مش متاحة" : `${formatNumber(studentSummaries.count ?? 0)} ملخص · أحدث واحد ${studentSummaries.data?.[0]?.created_at ? formatDateTimeAr(studentSummaries.data[0].created_at) : "—"}`}
@@ -337,15 +338,15 @@ export default async function OwnerJobsPage() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="card space-y-3 p-5" aria-label="تنظيف الأوراق">
-          <h2 className="font-extrabold text-ink">تنظيف صور الأوراق القديمة</h2>
+        <div className="nz-x-card nz-x-mb" aria-label="تنظيف الأوراق">
+          <h3>تنظيف صور الأوراق القديمة</h3>
           <p className="text-sm text-ink-muted">
             تقرير قراءة فقط: بيحسب الأوراق المعتمدة من أكثر من 90 يوم وعليها درجات مسجلة. مفيش أي حذف بيحصل من هنا.
           </p>
           <CleanupDryRun />
         </div>
-        <div className="card space-y-3 p-5" aria-label="المهام المجدولة">
-          <h2 className="font-extrabold text-ink">المهام المجدولة (Vercel Cron)</h2>
+        <div className="nz-x-card nz-x-mb" aria-label="المهام المجدولة">
+          <h3>المهام المجدولة (Vercel Cron)</h3>
           <ul className="space-y-2 text-sm">
             {CRONS.map((cron) => (
               <li key={cron.path} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2">

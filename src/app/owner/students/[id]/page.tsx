@@ -7,7 +7,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
 import { countTable, isUuid, LANGUAGE_LABELS, table, type PlatformStudentRow } from "@/lib/owner-people";
 import { STUDENT_PLAN_LABELS, normalizeStudentPlan } from "@/lib/plan-limits";
-import { PageHead, Stat, Tone } from "@/components/owner/ui";
+import { Stat, Tone } from "@/components/owner/ui";
+import { OwnerHead } from "../../_demo";
 import { AdminNoteForm, StudentEditForm } from "@/components/owner/people/actions";
 import { StudyProfileForm, type StudyOption } from "./study-profile-form";
 import { formatDateAr, formatNumber } from "@/lib/utils";
@@ -134,12 +135,12 @@ export default async function OwnerStudentDetailPage({
 
   return (
     <main className="space-y-4">
-      <Link href="/owner/students" className="btn btn-ghost">
+      <Link href="/owner/students" className="nz-x-ghost">
         <ArrowRight className="h-4 w-4" aria-hidden /> رجوع للطلاب
       </Link>
-      <PageHead title={profile.full_name} description={`طالب منصة · سجّل ${formatDateAr(profile.created_at)}`}>
+      <OwnerHead title={profile.full_name} sub={`طالب منصة · سجّل ${formatDateAr(profile.created_at)}`}extra={<>
         <Tone tone={plan === "free" ? "quiet" : "brand"}>{STUDENT_PLAN_LABELS[plan]}</Tone>
-      </PageHead>
+      </>} />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="كويزات (آخر 30)" value={quizzes.length} detail={`${formatNumber(submitted.length)} مسلّمة`} />
@@ -149,7 +150,7 @@ export default async function OwnerStudentDetailPage({
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        <article className="card space-y-4 p-5">
+        <article className="nz-x-card nz-x-mb">
           <h2 className="text-lg font-extrabold text-ink">بيانات الحساب والباقة</h2>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div><dt className="text-ink-muted">البريد</dt><dd dir="ltr" className="text-left font-bold">{email ?? "غير متاح"}</dd></div>
@@ -195,7 +196,7 @@ export default async function OwnerStudentDetailPage({
           </p>
         </article>
 
-        <article className="card space-y-4 p-5">
+        <article className="nz-x-card nz-x-mb">
           <h2 className="text-lg font-extrabold text-ink">ملاحظات إدارية</h2>
           <AdminNoteForm url={`/api/owner/students/${profile.user_id}`} entityLabel="الطالب" />
           {notes.length ? (
@@ -213,7 +214,7 @@ export default async function OwnerStudentDetailPage({
         </article>
       </section>
 
-      <article className="card p-5">
+      <article className="nz-x-card nz-x-mb">
         <h2 className="mb-3 text-lg font-extrabold text-ink">أحدث الكويزات ونتائجها</h2>
         {quizzes.length ? (
           <div className="table-wrap">

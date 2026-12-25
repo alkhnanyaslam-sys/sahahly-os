@@ -133,7 +133,7 @@ function SourceBookRow({ book }: { book: SourceBookPanelRow }) {
         />
       </td>
       <td>
-        <button type="button" className="btn btn-primary" disabled={busy || !dirty} onClick={save}>
+        <button type="button" className="nz-x-btn sm" disabled={busy || !dirty} onClick={save}>
           {busy ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
           حفظ
         </button>

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { requireAdminScope } from "@/lib/auth";
 import { pageCount, parsePage } from "@/lib/owner-center";
 import { countTable, fetchPeople, parsePeopleFilters } from "@/lib/owner-people";
-import {EmptyState, Field, FilterForm, PageHead, Pagination, Stat, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, Pagination, Stat, SectionTabs } from "@/components/owner/ui";
+import { OwnerHead } from "../_demo";
 import UsersTable from "@/components/owner/people/users-table";
 
 export const metadata: Metadata = { title: "الأشخاص" };
@@ -30,11 +31,11 @@ export default async function OwnerUsersPage({
   return (
     <main className="space-y-4">
       <SectionTabs active="/owner/users" items={[{ href: "/owner/students", label: "الطلاب" }, { href: "/owner/teachers", label: "المدرسون" }, { href: "/owner/users", label: "كل المستخدمين" }]} />
-      <PageHead
+      <OwnerHead
         title="الأشخاص"
-        description="كل حسابات المنصة في مكان واحد: المدرسون وطلاب المنصة وطلاب السناتر، ببحث وفلترة وتصدير."
+        sub="كل حسابات المنصة في مكان واحد: المدرسون وطلاب المنصة وطلاب السناتر، ببحث وفلترة وتصدير."
       />
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="nz-x-metrics">
         <Stat label="مدرسون" value={teachers} href="/owner/teachers" />
         <Stat label="طلاب منصة" value={platform} href="/owner/students" />
         <Stat label="طلاب سناتر" value={center} href="/owner/students?tab=center" />

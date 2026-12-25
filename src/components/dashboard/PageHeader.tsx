@@ -1,8 +1,5 @@
-"use client";
-
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { ArrowRight, type LucideIcon } from "lucide-react";
 import type { TeacherTone } from "@/components/dashboard/TeacherUI";
 
@@ -11,12 +8,18 @@ import type { TeacherTone } from "@/components/dashboard/TeacherUI";
  * شريط «رجوع للرئيسية» في كل قسم غير الرئيسية، عنوان 1.65rem وأيقونته
  * بعده، سطر شرح، وإجراءات على الجهة التانية (.sp). لا بلاطة أيقونة
  * ولا eyebrow كما كان في إعادة البناء.
+ *
+ * مكوّن خادم عمدًا: الأيقونة مكوّن (دالة) بيتبعت من صفحات خادم، وتمرير
+ * دالة لمكوّن عميل بيوقع الصفحة كلها بخطأ تسلسل RSC — وهو عطل
+ * «حصلت مشكلة في تحميل القسم» في صفحات المدرس الفرعية. شريط الرجوع
+ * بيظهر افتراضيًا لأن كل مستدعينه أقسام فرعية؛ الرئيسية مش بتستخدمه.
  */
 export default function PageHeader({
   title,
   subtitle,
   actions,
   icon: Icon,
+  showBack = true,
 }: {
   title: string;
   subtitle?: string;
@@ -24,11 +27,11 @@ export default function PageHeader({
   eyebrow?: string;
   icon?: LucideIcon;
   tone?: TeacherTone;
+  showBack?: boolean;
 }) {
-  const pathname = usePathname();
   return (
     <>
-      {pathname !== "/dashboard" ? (
+      {showBack ? (
         <Link href="/dashboard" className="nz-back-bar">
           <ArrowRight size={16} aria-hidden="true" />
           رجوع للرئيسية

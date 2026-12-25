@@ -50,25 +50,22 @@ export default async function StudentSummaryPage({ params }: { params: Promise<{
       : null;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pb-28 pt-5 sm:px-6 lg:pb-12 print:max-w-none print:px-0 print:pb-0">
-      <div className="no-print flex flex-wrap items-center justify-between gap-2">
-        <Link href="/student/summaries" className="btn-secondary px-3 text-sm">
-          <ArrowRight size={15} aria-hidden="true" />
-          رجوع لملخصاتي
-        </Link>
+    <main style={{ maxWidth: 820, margin: "0 auto" }}>
+      <div className="no-print back-bar" style={{ justifyContent: "space-between" }}>
+        <Link href="/student/summaries" className="back-link" style={{ textDecoration: "none" }}>رجوع لملخصاتي</Link>
         {materialHref ? (
-          <Link href={materialHref} className="btn-secondary px-3 text-sm">
+          <Link href={materialHref} className="btn line sm" style={{ textDecoration: "none" }}>
             افتح الملف الأصلي
           </Link>
         ) : null}
       </div>
 
-      <p className="no-print mt-2 text-xs text-ink-muted">
+      <p className="no-print small muted">
         {row.subject}
         {row.topic ? ` · ${row.topic}` : ""} · {formatDateTimeAr(row.created_at ?? new Date())}
       </p>
 
-      <div className="mt-4">
+      <div className="mt">
         {content ? (
           <SummaryArticle
             content={content}
@@ -80,11 +77,11 @@ export default async function StudentSummaryPage({ params }: { params: Promise<{
             droppedQuotes={row.dropped_quotes}
           />
         ) : (
-          <div className="empty-state">
-            <p className="text-sm leading-7 text-ink-soft">
+          <div className="empty">
+            <p>
               الملخص ده محفوظ بشكل مش مفهوم. جرّب تعمل ملخص جديد.
             </p>
-            <Link href="/student/summaries/new" className="btn-primary mt-4 px-5">
+            <Link href="/student/summaries/new" className="btn" style={{ textDecoration: "none" }}>
               ملخص جديد
             </Link>
           </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bot, Loader2, MessagesSquare, Send } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { bidi } from "@/lib/text-dir";
 
 /**
@@ -87,24 +87,16 @@ export default function StudentChatClient({
 
   return (
     <section className="card">
-      <div className="surface-navy flex flex-wrap items-center gap-3 px-4 py-3.5">
-        <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full text-white" style={{ backgroundColor: "#0aa88f", boxShadow: "0 4px 0 #077a66" }}>
-          <Bot size={22} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-extrabold leading-5 text-white">مساعد المذاكرة</p>
-          <p className="truncate text-caption leading-5 text-white/65">
-            {contextLabel ? `بيجاوبك على قد ${contextLabel}` : "بيجاوبك من موادك"} · من بنك الأسئلة المتحقق
-          </p>
-        </div>
-        <label htmlFor="chat-subject" className="text-sm font-bold text-white">
+      <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap", alignItems: "center", marginBottom: ".8rem" }}>
+        <label htmlFor="chat-subject" className="label" style={{ margin: 0 }}>
           المادة
         </label>
         <select
           id="chat-subject"
           value={subject}
           onChange={(event) => setSubject(event.target.value)}
-          className="input min-h-11 w-auto flex-1 sm:flex-none"
+          className="input"
+          style={{ width: "auto", flex: "1 1 160px" }}
         >
           <option value="">كل موادي</option>
           {subjects.map((name) => (
@@ -113,38 +105,19 @@ export default function StudentChatClient({
             </option>
           ))}
         </select>
-        <span className="w-full text-caption leading-5 text-white/60 sm:w-auto">
-          الإجابات من بنك الأسئلة المتحقق، مش من ذاكرة نموذج.
+        <span className="small muted">
+          {contextLabel ? `بيجاوبك على قد ${contextLabel} · ` : ""}الإجابات من بنك الأسئلة المتحقق، مش من ذاكرة نموذج.
         </span>
       </div>
 
       <div ref={listRef} className="chat" id="chat-box" aria-live="polite" style={{ maxHeight: "30rem" }}>
         {messages.length === 0 ? (
-          <div className="mx-auto max-w-md py-8 text-center">
-            <span aria-hidden="true" className="mx-auto flex size-14 items-center justify-center rounded-full" style={{ backgroundColor: "var(--violet-soft)", color: "var(--violet)" }}>
-              <MessagesSquare size={26} />
-            </span>
-            <p className="mt-3 text-base font-extrabold text-ink">اسأل عن درس أو سؤال من موادك</p>
-            <p className="mt-2 text-sm leading-7 text-ink-soft">
-              اكتب اسم الدرس أو نص السؤال، وهرجع لك بالإجابة والشرح المخزّنين في بنك
-              الأسئلة. لو مش لاقي إجابة موثوقة هقولك صراحة بدل ما أخترع.
-            </p>
-            <div className="suggest" style={{ justifyContent: "center" }}>
-              {["اشرح لي: ", "ما الفرق بين ", "إيه أهم فكرة في درس "].map((starter) => (
-                <button
-                  key={starter}
-                  type="button"
-                  className="chip"
-                  onClick={() => {
-                    setInput(starter);
-                    inputRef.current?.focus();
-                  }}
-                >
-                  {starter.trim()}…
-                </button>
-              ))}
+          <>
+            <div className="msg bot">
+              أهلًا بيك، أنا مساعد المذاكرة. اسألني في أي درس، وهجاوبك من بنك الأسئلة
+              الموثّق بس — ولو مش متأكد هقولك بصراحة.
             </div>
-          </div>
+          </>
         ) : (
           messages.map((message, index) => (
             <div
@@ -156,7 +129,7 @@ export default function StudentChatClient({
               <div>
                 {message.text}
                 {message.role === "assistant" && message.source ? (
-                  <p className="mt-2 border-t border-line pt-2 text-caption leading-5 text-ink-muted">
+                  <p className="tiny muted" style={{ marginTop: ".5rem" }}>
                     المصدر: بنك الأسئلة — {message.source.subject}
                     {message.source.topic ? ` · ${message.source.topic}` : ""} ·{" "}
                     <Link href="/student/bank" className="font-bold underline">
@@ -165,7 +138,7 @@ export default function StudentChatClient({
                   </p>
                 ) : null}
                 {message.role === "assistant" && message.grounded === false ? (
-                  <p className="mt-2 text-caption leading-5 text-ink-muted">
+                  <p className="tiny muted" style={{ marginTop: ".5rem" }}>
                     الرد ده إرشاد عام، مش إجابة موثقة من البنك.
                   </p>
                 ) : null}
@@ -175,19 +148,25 @@ export default function StudentChatClient({
         )}
         {busy ? (
           <div className="msg bot" role="status" aria-label="المساعد بيبحث في بنك الأسئلة">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> ببحث في بنك الأسئلة…
+            <Loader2 size={16} className="animate-spin" aria-hidden /> ببحث في بنك الأسئلة…
           </div>
         ) : null}
       </div>
 
       {error ? (
-        <p className="border-t border-line px-4 py-2 text-sm font-semibold text-danger-600" role="alert">
+        <p className="warn-strip" role="alert" style={{ marginTop: ".8rem" }}>
           {error}
         </p>
       ) : null}
 
+      <div className="suggest">
+        {["اشرح قانون نيوتن الثاني", "إزاي أذاكر الكيمياء العضوية؟", "اعملي خطة مراجعة أسبوع"].map((q) => (
+          <button key={q} type="button" className="chip" onClick={() => void send(q)} disabled={busy}>
+            {q}
+          </button>
+        ))}
+      </div>
       <form
-        className="border-t border-line px-4 py-3"
         onSubmit={(event) => {
           event.preventDefault();
           void send(input);
@@ -206,9 +185,9 @@ export default function StudentChatClient({
             }}
             rows={2}
             maxLength={MAX_MESSAGE}
-            placeholder="اكتب سؤالك أو اسم الدرس…"
+            placeholder="اكتب سؤالك هنا…"
             aria-label="رسالتك للمساعد"
-            className="input min-h-11 flex-1 resize-none leading-7"
+            className="input" style={{ flex: 1, resize: "none", lineHeight: 1.75 }}
             disabled={busy}
           />
           <button
@@ -216,15 +195,11 @@ export default function StudentChatClient({
             className="btn teal sm"
             disabled={busy || input.trim().length < 3}
           >
-            {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            ) : (
-              <Send className="h-4 w-4 -scale-x-100" aria-hidden />
-            )}
+            {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
             ابعت
           </button>
         </div>
-        <p className="mt-1.5 text-caption leading-5 text-ink-muted">
+        <p className="tiny muted" style={{ marginTop: ".4rem" }}>
           {input.length}/{MAX_MESSAGE} حرف · أثناء اختبار جارٍ المساعد ما بيكشفش إجابات
           أسئلته.
         </p>

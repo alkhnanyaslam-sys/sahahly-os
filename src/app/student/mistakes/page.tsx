@@ -22,17 +22,20 @@ export default async function StudentMistakesPage() {
     .abortSignal(AbortSignal.timeout(5000));
   const due = count ?? 0;
   return (
-    <PageShell width="focus">
-      <StudentSections variant="bar" className="mt-4" />
+    <PageShell>
+      <StudentSections variant="bar" />
       <PageHeader icon={TriangleAlert} demoIcon="target" tone="violet" title="أخطائي"
         description="كل غلطة هنا فرصة — راجعها وحلّها تاني لحد ما تثبت." className="mt-5" />
-      <div className="mt-5">
-        {due > 0 ? <ReviewCard initialDue={due} /> : (
-          <EmptyState icon={TriangleAlert} demoIcon="target" tone="teal" title="كل أخطائك متراجعة"
-            description="أي سؤال تغلط فيه في كويز جاي هيتحفظ هنا ويرجع لك في ميعاد مراجعته."
-            action={<Link href="/student/quiz/new" className="btn-primary mt-2 px-5">ابدأ كويز جديد</Link>} />
-        )}
-      </div>
+      {due > 0 ? (
+        <section className="card" aria-label="تدريب على أخطائي">
+          <h3>تدريب على أخطائي</h3>
+          <ReviewCard initialDue={due} />
+        </section>
+      ) : (
+        <EmptyState icon={TriangleAlert} demoIcon="target" tone="teal" title="كل أخطائك متراجعة"
+          description="أي سؤال تغلط فيه في كويز جاي هيتحفظ هنا ويرجع لك في ميعاد مراجعته."
+          action={<Link href="/student/quiz/new" className="btn" style={{ textDecoration: "none" }}>ابدأ كويز جديد</Link>} />
+      )}
     </PageShell>
   );
 }

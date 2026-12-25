@@ -15,7 +15,8 @@ import {
   type TeacherRow,
 } from "@/lib/owner-people";
 import { entitlementState, type EntitlementRow } from "@/lib/entitlements";
-import { PageHead, Stat, Tone } from "@/components/owner/ui";
+import { Stat, Tone } from "@/components/owner/ui";
+import { OwnerHead } from "../../_demo";
 import { AdminNoteForm, EntitlementActions, TeacherEditForm } from "@/components/owner/people/actions";
 import { formatDateAr, formatEGP, formatNumber } from "@/lib/utils";
 
@@ -106,16 +107,16 @@ export default async function OwnerTeacherDetailPage({
 
   return (
     <main className="space-y-4">
-      <Link href="/owner/teachers" className="btn btn-ghost">
+      <Link href="/owner/teachers" className="nz-x-ghost">
         <ArrowRight className="h-4 w-4" aria-hidden /> رجوع للمدرسين
       </Link>
-      <PageHead title={teacher.name} description={`${teacher.subject ?? "بدون مادة"} · سجّل ${formatDateAr(teacher.created_at)}`}>
+      <OwnerHead title={teacher.name} sub={`${teacher.subject ?? "بدون مادة"} · سجّل ${formatDateAr(teacher.created_at)}`}extra={<>
         {teacher.is_suspended ? <Tone tone="danger">الحساب موقوف</Tone> : null}
         <Tone tone="brand">باقة {TEACHER_PLAN_LABELS[teacher.plan] ?? teacher.plan}</Tone>
         <Tone tone={teacher.subscription_status === "active" ? "success" : teacher.subscription_status === "trial" ? "warning" : "quiet"}>
           اشتراك {SUBSCRIPTION_LABELS[teacher.subscription_status] ?? teacher.subscription_status}
         </Tone>
-      </PageHead>
+      </>} />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="طلابه" value={studentsTotal} detail={`${formatNumber(activeStudents)} نشط`} />
@@ -125,7 +126,7 @@ export default async function OwnerTeacherDetailPage({
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        <article className="card space-y-4 p-5">
+        <article className="nz-x-card nz-x-mb">
           <h2 className="text-lg font-extrabold text-ink">بيانات الحساب</h2>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div><dt className="text-ink-muted">البريد</dt><dd dir="ltr" className="text-left font-bold">{email ?? "غير متاح"}</dd></div>
@@ -144,7 +145,7 @@ export default async function OwnerTeacherDetailPage({
           />
         </article>
 
-        <article className="card space-y-4 p-5">
+        <article className="nz-x-card nz-x-mb">
           <h2 className="text-lg font-extrabold text-ink">التفعيل والاستحقاق</h2>
           <p className="text-sm text-ink-muted">
             الحالة: <strong className="text-ink">{state.label}</strong>
@@ -175,7 +176,7 @@ export default async function OwnerTeacherDetailPage({
       </section>
 
       <section className="grid gap-6 lg:grid-cols-3">
-        <article className="card p-5">
+        <article className="nz-x-card nz-x-mb">
           <h2 className="mb-3 text-lg font-extrabold text-ink">أحدث طلابه</h2>
           {students.length ? (
             <ul className="space-y-2 text-sm">
@@ -189,7 +190,7 @@ export default async function OwnerTeacherDetailPage({
           ) : <p className="text-sm text-ink-muted">لسه مفيش طلاب.</p>}
           <Link href={`/owner/students?tab=center&q=${encodeURIComponent(teacher.name)}`} className="btn btn-ghost mt-3">كل طلاب السناتر</Link>
         </article>
-        <article className="card p-5">
+        <article className="nz-x-card nz-x-mb">
           <h2 className="mb-3 text-lg font-extrabold text-ink">المجموعات</h2>
           {groups.length ? (
             <ul className="space-y-2 text-sm">
@@ -202,7 +203,7 @@ export default async function OwnerTeacherDetailPage({
             </ul>
           ) : <p className="text-sm text-ink-muted">لسه مفيش مجموعات.</p>}
         </article>
-        <article className="card p-5">
+        <article className="nz-x-card nz-x-mb">
           <h2 className="mb-3 text-lg font-extrabold text-ink">أحدث مدفوعات طلابه</h2>
           {payments.length ? (
             <ul className="space-y-2 text-sm">

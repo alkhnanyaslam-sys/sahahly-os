@@ -156,7 +156,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
           title="خلصت أخطاء النهاردة"
           body="أي سؤال تغلط فيه بعد كده هيرجع لك هنا في وقته."
           action={
-            <Link href="/student/quiz/new" className="btn-primary py-2.5">
+            <Link href="/student/quiz/new" className="btn py-2.5">
               <RotateCcw size={15} aria-hidden="true" />
               كويز جديد على درس تاني
             </Link>
@@ -197,7 +197,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
               />
 
               {!showModel ? (
-                <button type="button" onClick={() => setShowModel(true)} className="btn-secondary mt-2 w-full py-2.5">
+                <button type="button" onClick={() => setShowModel(true)} className="btn line mt-2 w-full py-2.5">
                   {provenance.official ? "أظهر نموذج الإجابة" : "أظهر الإجابة المرجّحة"}
                 </button>
               ) : (
@@ -252,7 +252,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                     })}
                   </ul>
                   {!result ? (
-                    <button type="button" onClick={() => void selfMark()} disabled={loading} className="btn-primary mt-3 w-full py-2.5">
+                    <button type="button" onClick={() => void selfMark()} disabled={loading} className="btn mt-3 w-full py-2.5">
                       احفظ تقييمي
                     </button>
                   ) : null}
@@ -268,7 +268,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                       ? "غطيت كل نقاط الإجابة"
                       : `فاتك ${(result.missed_points ?? []).length} نقطة، والسؤال رجع لقائمة المراجعة`}
                   </p>
-                  <button type="button" onClick={() => void loadNext()} className="btn-primary mt-3 w-full py-2.5">
+                  <button type="button" onClick={() => void loadNext()} className="btn mt-3 w-full py-2.5">
                     <RotateCcw size={15} aria-hidden="true" />
                     السؤال التالي
                   </button>
@@ -313,7 +313,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
               <button
                 type="button"
                 onClick={() => void loadNext()}
-                className="btn-primary mt-3 w-full py-2.5"
+                className="btn mt-3 w-full py-2.5"
               >
                 <RotateCcw size={15} aria-hidden="true" />
                 السؤال التالي

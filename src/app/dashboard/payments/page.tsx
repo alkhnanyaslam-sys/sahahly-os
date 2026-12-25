@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, BadgeCheck, CircleAlert, Clock3, FileText, Wallet } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CircleAlert, Clock3, FileText, Plus, Wallet } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
 import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import PaymentRequests, {
@@ -200,7 +200,12 @@ export default async function PaymentsPage() {
         icon={Wallet}
         tone="violet"
         title="المدفوعات والإيصالات"
-        subtitle={`حالة سداد ${formatMonthLabel(month)}، وطلبات الدفع وإثباتات التحويل، وإيصال لكل دفعة مسجلة. الكاش في الإيد بيتسجل من قسم الطلاب.`}
+        subtitle={`مدفوعات طلابك وإيصالاتها — حالة سداد ${formatMonthLabel(month)} وطلبات الدفع وإثباتات التحويل.`}
+        actions={
+          <Link href="/dashboard/students" className="nz-btn nz-violet nz-sm">
+            <Plus size={15} aria-hidden="true" /> تسجيل دفعة
+          </Link>
+        }
       />
 
       <section aria-label="مؤشرات سداد الشهر" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

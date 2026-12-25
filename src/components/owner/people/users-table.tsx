@@ -32,12 +32,12 @@ export default function UsersTable({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <a href={exportHref} className="btn btn-secondary">
+        <a href={exportHref} className="nz-x-ghost">
           <Download className="h-4 w-4" aria-hidden />
           {selected.size > 0 ? `تصدير المحدد (${selected.size}) CSV` : "تصدير المفلتر CSV"}
         </a>
         {selected.size > 0 ? (
-          <button type="button" className="btn btn-ghost" onClick={() => setSelected(new Set())}>
+          <button type="button" className="nz-x-ghost" onClick={() => setSelected(new Set())}>
             إلغاء التحديد
           </button>
         ) : null}
@@ -83,7 +83,7 @@ export default function UsersTable({
                 <td><Tone tone={row.statusTone}>{row.statusLabel}</Tone></td>
                 <td className="tabular-nums">{formatDateAr(row.createdAt)}</td>
                 <td>
-                  <Link href={row.href} className="btn btn-ghost">التفاصيل</Link>
+                  <Link href={row.href} className="nz-x-ghost">التفاصيل</Link>
                 </td>
               </tr>
             ))}

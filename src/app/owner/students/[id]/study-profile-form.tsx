@@ -266,13 +266,13 @@ export function StudyProfileForm({
             منهج قديم على صف/نظام جديد.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={submit}>
+            <button type="button" className="nz-x-btn sm" disabled={busy} onClick={submit}>
               <Save size={16} aria-hidden="true" />
               {busy ? "بيحفظ…" : "تأكيد الحفظ"}
             </button>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="nz-x-ghost"
               disabled={busy}
               onClick={() => setConfirming(false)}
             >
@@ -283,7 +283,7 @@ export function StudyProfileForm({
       ) : (
         <button
           type="button"
-          className="btn btn-primary"
+          className="nz-x-btn sm"
           disabled={!changed || busy}
           onClick={() => setConfirming(true)}
         >

@@ -124,7 +124,7 @@ export function QuestionsTable({ rows }: { rows: QuestionListRow[] }) {
         </label>
         <button
           type="button"
-          className="btn btn-danger"
+          className="nz-x-btn sm"
           disabled={busy || selected.size === 0}
           onClick={() => runBulk("hold")}
         >

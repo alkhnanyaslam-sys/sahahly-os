@@ -1,13 +1,41 @@
 "use client";
 
-import { useEffect } from "react";
-import { Bell, BellRing, MessageCircle } from "lucide-react";
-import { EmptyState, ToneTile } from "@/components/student/StudentUI";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { MessageCircle } from "lucide-react";
+import { EmptyState, PageHeader } from "@/components/student/StudentUI";
+import StudentSections from "@/components/student/StudentSections";
+import DemoIcon, { type DemoIconName } from "@/components/student/DemoIcon";
 import { formatDateTimeAr } from "@/lib/utils";
 import { whatsappUrl } from "@/lib/whatsapp-link";
 import type { StudentNotification } from "@/lib/notifications";
 
-/** يعرض الإشعارات ويعلّمها مقروءة بمجرد فتح الصفحة. */
+/**
+ * إشعارات الطالب بجسم الديمو حرفيًا: لوحة «إشعاراتك مصنفة» أولًا
+ * (x-notif-cats)، ثم الرجوع والعنوان وزر «تعليم الكل كمقروء»،
+ * ثم صفوف row-item. التصنيف من نص الإشعار الحقيقي.
+ */
+const CATS = ["الكل", "واجبات", "نتائج", "غياب", "اشتراك", "إعلانات"] as const;
+
+function categoryOf(item: StudentNotification): (typeof CATS)[number] {
+  const text = `${item.title} ${item.body}`;
+  if (/واجب|تكليف|اختبار قصير/.test(text)) return "واجبات";
+  if (/نتيجة|درجة|جولة|كويز/.test(text)) return "نتائج";
+  if (/غياب|حضور|حصة/.test(text)) return "غياب";
+  if (/اشتراك|دفع|تفعيل|فاتورة/.test(text)) return "اشتراك";
+  return "إعلانات";
+}
+
+function iconOf(cat: (typeof CATS)[number]): DemoIconName {
+  switch (cat) {
+    case "واجبات": return "clipboard";
+    case "نتائج": return "bars";
+    case "غياب": return "calendar";
+    case "اشتراك": return "wallet";
+    default: return "bell";
+  }
+}
+
 export default function NotificationList({
   items,
   teacher,
@@ -15,54 +43,106 @@ export default function NotificationList({
   items: StudentNotification[];
   teacher: { name: string; phone: string } | null;
 }) {
+  const router = useRouter();
+  const [cat, setCat] = useState<(typeof CATS)[number]>("الكل");
+  const unread = items.filter((i) => !i.readAt).length;
+  const shown = cat === "الكل" ? items : items.filter((i) => categoryOf(i) === cat);
+
   useEffect(() => {
     if (items.some((item) => !item.readAt)) {
       void fetch("/api/student/notifications/read", { method: "POST" });
     }
   }, [items]);
 
-  if (items.length === 0) {
-    return (
-      <EmptyState icon={Bell} tone="blue" title="مفيش إشعارات لحد دلوقتي" description="أي رسالة من مدرسك هتظهر هنا." />
-    );
+  async function markAll() {
+    await fetch("/api/student/notifications/read", { method: "POST" }).catch(() => null);
+    router.refresh();
   }
 
   return (
-    <ul className="space-y-3">
-      {items.map((item) => (
-        <li
-          key={item.id}
-          className={`card-dense flex gap-3 p-4 ${item.readAt ? "" : "border-line-strong"}`}
-          style={item.readAt ? undefined : { backgroundColor: "var(--primary-soft)" }}
-        >
-          <ToneTile icon={item.readAt ? Bell : BellRing} tone={item.readAt ? "blue" : "teal"} />
-          <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-base font-extrabold text-ink">{item.title}</h2>
-            {!item.readAt ? (
-              <span className="badge-teal shrink-0">
-                جديد
-              </span>
-            ) : null}
+    <>
+      <div className="x-panel" id="x-notif-cats">
+        <h3>
+          <DemoIcon name="bell" /> إشعاراتك مصنفة
+        </h3>
+        <p className="card-sub">واجبات ونتائج وغياب واشتراك وإعلانات المنصة — اضغط أي إشعار يوديك للقسم الصح.</p>
+        <div className="chips">
+          {CATS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`chip${cat === c ? " on" : ""}`}
+              aria-pressed={cat === c}
+              onClick={() => setCat(c)}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      </div>
+      <StudentSections variant="bar" />
+      <PageHeader
+        demoIcon="bell"
+        tone="blue"
+        title="الإشعارات"
+        description={unread ? `عندك ${unread} إشعارات جديدة` : "كل الإشعارات مقروءة"}
+        className="mt-5"
+        actions={
+          <button type="button" className="btn sm line" onClick={() => void markAll()}>
+            تعليم الكل كمقروء
+          </button>
+        }
+      />
+      {shown.length === 0 ? (
+        <EmptyState
+          demoIcon="bell"
+          tone="blue"
+          title={items.length === 0 ? "مفيش إشعارات لحد دلوقتي" : `مفيش إشعارات ${cat} دلوقتي`}
+          description="أي رسالة من مدرسك هتظهر هنا."
+        />
+      ) : (
+        <section className="card" aria-label="إشعاراتك">
+          <div className="rows">
+            {shown.map((item) => {
+              const c = categoryOf(item);
+              const wa = teacher?.phone
+                ? whatsappUrl(teacher.phone, `بخصوص إشعار «${item.title}»`)
+                : null;
+              return (
+                <div className="row-item" key={item.id}>
+                  <span
+                    className="ric"
+                    style={{
+                      background: item.readAt ? "var(--d-line2)" : "var(--d-blue-soft)",
+                      color: "var(--d-blue)",
+                    }}
+                  >
+                    <DemoIcon name={iconOf(c)} />
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <b>
+                      {item.title}
+                      {!item.readAt ? <> <span className="pill rose">جديد</span></> : null}
+                    </b>
+                    <span className="sub">
+                      {item.body} • {formatDateTimeAr(item.createdAt)}
+                    </span>
+                  </div>
+                  <span className="end">
+                    {wa ? (
+                      <a href={wa} target="_blank" rel="noreferrer" className="mini-btn" style={{ textDecoration: "none" }}>
+                        <MessageCircle size={13} aria-hidden="true" /> افتح
+                      </a>
+                    ) : (
+                      <span className="pill grey">{c}</span>
+                    )}
+                  </span>
+                </div>
+              );
+            })}
           </div>
-          <p className="mt-2 text-sm leading-7 text-ink-soft">{item.body}</p>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-ink-muted">{formatDateTimeAr(item.createdAt)}</p>
-            {teacher?.phone && whatsappUrl(teacher.phone, `بخصوص إشعار «${item.title}»`) ? (
-              <a
-                href={whatsappUrl(teacher.phone, `بخصوص إشعار «${item.title}»`)!}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-secondary px-3 text-xs"
-              >
-                <MessageCircle size={13} aria-hidden="true" />
-                كلّم المدرس على واتساب
-              </a>
-            ) : null}
-          </div>
-          </div>
-        </li>
-      ))}
-    </ul>
+        </section>
+      )}
+    </>
   );
 }

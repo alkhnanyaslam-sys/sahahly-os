@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardList, FileText, Sparkles } from "lucide-react";
+import { FileText, Sparkles } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import AssessmentsManager, {
@@ -86,7 +86,7 @@ export default async function AssessmentsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        icon={ClipboardList}
+        icon={FileText}
         tone="blue"
         title="التقييمات"
         subtitle="اختبارات وكويزات مجموعاتك، من بنك الأسئلة أو من عندك."

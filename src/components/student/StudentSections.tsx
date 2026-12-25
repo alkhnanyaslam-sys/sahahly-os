@@ -100,10 +100,10 @@ export function isSectionActive(pathname: string, href: string): boolean {
 }
 
 export default function StudentSections({
-  variant = "grid",
+  variant = "bar",
   className,
 }: {
-  variant?: "grid" | "bar";
+  variant?: "bar";
   className?: string;
 }) {
   const pathname = usePathname() ?? "";
@@ -113,79 +113,13 @@ export default function StudentSections({
     try { sessionStorage.setItem("student-nav", "1"); } catch { /* ignore */ }
   }, [pathname]);
 
-  if (variant === "bar") {
-    // head() الديمو: «رجوع للرئيسية» في كل قسم ما عدا النهاردة وبنك الأسئلة.
-    if (pathname === "/student/today" || pathname === "/student/bank") return null;
-    return (
-      <div className={cn("back-bar", className)}>
-        <StudentBack />
-      </div>
-    );
-  }
-
-  // شبكة الأقسام بشكل qa الديمو (إجراءات سريعة) بأيقونات الديمو الحرفية.
+  void variant;
+  // head()/secBank الديمو: «رجوع للرئيسية» في كل قسم ما عدا النهاردة
+  // (البنك له رجوعه فوق الفتات زي الديمو حرفيًا).
+  if (pathname === "/student/today" || pathname === "/student") return null;
   return (
-    <nav aria-label="أقسامك" className={className}>
-      <div className="sec-title">
-        <div>
-          <h2>أقسامك</h2>
-          <p className="small muted">كل قسم صفحة لوحده، والرجوع خطوة لورا دايمًا.</p>
-        </div>
-      </div>
-      <div className="qa">
-        {STUDENT_SECTIONS.map((section) => {
-          const active = isSectionActive(pathname, section.href);
-          return (
-            <Link
-              key={section.href}
-              href={section.href}
-              aria-current={active ? "page" : undefined}
-              style={{
-                background: "var(--d-surface)",
-                border: `1px solid ${active ? "var(--d-blue)" : "var(--d-line)"}`,
-                borderRadius: 16,
-                padding: "1rem .7rem",
-                fontWeight: 700,
-                fontSize: ".92rem",
-                boxShadow: "var(--d-shadow)",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: ".45rem",
-                textAlign: "center",
-                color: "var(--d-ink)",
-              }}
-            >
-              <span
-                className="qic"
-                style={{
-                  width: 46,
-                  height: 46,
-                  borderRadius: 14,
-                  display: "grid",
-                  placeItems: "center",
-                  background:
-                    section.tone === "teal"
-                      ? "var(--d-teal-soft)"
-                      : section.tone === "violet"
-                        ? "var(--d-violet-soft)"
-                        : "var(--d-blue-soft)",
-                  color:
-                    section.tone === "teal"
-                      ? "var(--d-teal-d)"
-                      : section.tone === "violet"
-                        ? "var(--d-violet-d)"
-                        : "var(--d-blue)",
-                }}
-              >
-                <DemoIcon name={section.demoIcon} />
-              </span>
-              {section.label}
-              <span className="small muted" style={{ fontWeight: 600 }}>{section.hint}</span>
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
+    <div className={cn("back-bar", className)}>
+      <StudentBack />
+    </div>
   );
 }

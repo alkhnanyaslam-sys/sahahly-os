@@ -4,6 +4,8 @@ import { useState } from "react";
 import { CheckCircle2, Loader2, PenLine, TriangleAlert } from "lucide-react";
 import { toArabicDigits } from "@/lib/utils";
 import { MathText } from "@/lib/latex";
+import DemoIcon from "@/components/student/DemoIcon";
+import { SubjectGlyph, subjectStyle } from "@/components/student/DemoBodies";
 
 interface PracticeQuestion {
   id: string;
@@ -107,39 +109,58 @@ export default function MinistryPracticeClient({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="panel p-4 sm:p-5">
-        <label className="block text-sm font-bold text-ink" htmlFor="practice-subject">
-          المادة
-        </label>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <select
-            id="practice-subject"
-            value={subject}
-            onChange={(event) => setSubject(event.target.value)}
-            className="input w-auto min-w-48 flex-1 sm:flex-none"
-          >
-            {subjects.map((item) => (
-              <option key={item.subject} value={item.subject}>
-                {item.subject}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={load}
-            disabled={busy || !subject}
-            className="btn-teal px-5"
-          >
-            {busy ? <Loader2 size={16} className="animate-spin" /> : <PenLine size={16} />}
-            ابدأ التدريب
-          </button>
-        </div>
-        <p className="mt-3 text-caption leading-7 text-ink-muted">
+    <div className="grid" style={{ gap: "1rem" }}>
+      <div className="grid g3">
+        {subjects.map((item) => {
+          const style = subjectStyle(item.subject);
+          const active = subject === item.subject;
+          return (
+            <button
+              key={item.subject}
+              type="button"
+              className="subject"
+              aria-pressed={active}
+              onClick={() => setSubject(item.subject)}
+              style={{
+                textAlign: "start",
+                borderColor: active ? style.color : undefined,
+                boxShadow: active ? `0 0 0 2px ${style.color}` : undefined,
+              }}
+            >
+              <div className="top">
+                <span className="sic" style={{ background: style.soft, color: style.color }}>
+                  <SubjectGlyph name={item.subject} />
+                </span>
+                <span>
+                  <b>{item.subject}</b>
+                  <span className="small muted" style={{ display: "block" }}>
+                    أسئلة وزارة رسمية · <span className="num">{toArabicDigits(item.count)}</span> سؤال
+                  </span>
+                </span>
+              </div>
+              <span className="pill violet" style={{ marginTop: ".6rem" }}>
+                ابدأ التدريب <DemoIcon name="landmark" />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <section className="card">
+        <p className="card-sub">
           أسئلة امتحانات الوزارة الرسمية، بمفاتيح الإجابة الرسمية. بتكتب إجابتك، وبعدها تشوف إجابة
           نموذج الوزارة عشان تراجع نفسك. مفيش درجة هنا.
         </p>
-      </div>
+        <button
+          type="button"
+          onClick={load}
+          disabled={busy || !subject}
+          className="btn"
+          style={{ marginTop: ".8rem" }}
+        >
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <PenLine size={16} />}
+          ابدأ تدريب {subject}
+        </button>
+      </section>
 
       {error ? (
         <p role="alert" className="alert-warning">
@@ -149,8 +170,8 @@ export default function MinistryPracticeClient({
       ) : null}
 
       {current ? (
-        <div className="panel p-4 sm:p-6">
-          <div className="flex items-center justify-between text-caption text-ink-muted">
+        <div className="card">
+          <div className="qbar">
             <span>
               سؤال {toArabicDigits(index + 1)} من {toArabicDigits(questions?.length ?? 0)}
             </span>
@@ -160,7 +181,7 @@ export default function MinistryPracticeClient({
             </span>
           </div>
           <div
-            className="progress-track mt-3"
+            className="bar"
             role="progressbar"
             aria-valuenow={index + 1}
             aria-valuemin={1}
@@ -168,13 +189,13 @@ export default function MinistryPracticeClient({
             aria-label="تقدمك في التدريب"
           >
             <div
-              className="progress-fill"
+              
               style={{ width: `${questions?.length ? ((index + 1) / questions.length) * 100 : 0}%` }}
             />
           </div>
           {current.passage ? (
-            <div className="mt-4 rounded-card border border-line bg-surface-muted p-4">
-              <p className="text-caption font-bold text-ink-muted">اقرأ النص، وبعدين جاوب:</p>
+            <div className="explain" style={{ marginTop: "1rem" }}>
+              <b>اقرأ النص، وبعدين جاوب:</b>
               <div className="mt-2 space-y-2 text-sm leading-8 text-ink-soft">
                 {current.passage.split(/\n+/).filter((part) => part.trim()).map((part, partIndex) => (
                   <p key={partIndex}>{part.trim()}</p>
@@ -182,7 +203,7 @@ export default function MinistryPracticeClient({
               </div>
             </div>
           ) : null}
-          <p className="question-text mt-4 break-words">{current.question}</p>
+          <h2 style={{ fontSize: "1.3rem", fontWeight: 700, lineHeight: 1.8, margin: "1rem 0 1.2rem", wordBreak: "break-word" }}>{current.question}</h2>
           {current.figures && current.figures.length > 0 ? (
             <div className="mt-3 space-y-2 text-center">
               {current.figures.map((figure, figureIndex) => (
@@ -196,10 +217,10 @@ className="question-figure"
             </div>
           ) : null}
           {current.options.length > 0 ? (
-            <ol className="mt-4 space-y-2.5">
+            <div className="grid" style={{ gap: ".7rem" }}>
               {current.options.map((option, position) => (
-                <li key={position} className="option">
-                  <span className="option-key" aria-hidden="true">{["أ", "ب", "ج", "د", "هـ", "و"][position] ?? position + 1}</span>
+                <div key={position} className="opt" style={{ display: "flex" }}>
+                  <span className="letter" aria-hidden="true">{["أ", "ب", "ج", "د", "هـ", "و"][position] ?? position + 1}</span>
                   <span className="min-w-0">
                   {(() => {
                     const latex = current.options_latex?.[position];
@@ -208,9 +229,9 @@ className="question-figure"
                       : option;
                   })()}
                   </span>
-                </li>
+                </div>
               ))}
-            </ol>
+            </div>
           ) : null}
 
           <label className="mt-4 block text-sm font-bold text-ink" htmlFor="practice-answer">
@@ -258,7 +279,7 @@ className="question-figure"
               <button
                 type="button"
                 onClick={next}
-                className="btn-primary px-4"
+                className="btn px-4"
               >
                 السؤال اللي بعده
               </button>
@@ -267,7 +288,7 @@ className="question-figure"
                 type="button"
                 onClick={submit}
                 disabled={busy}
-                className="btn-primary px-4"
+                className="btn px-4"
               >
                 {busy ? <Loader2 size={16} className="animate-spin" /> : null}
                 سجّل إجابتي وشوف الإجابة المرجّحة
