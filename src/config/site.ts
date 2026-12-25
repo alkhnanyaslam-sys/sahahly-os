@@ -50,7 +50,7 @@ export const siteConfig: SiteConfig = {
       {
         platform: "facebook",
         label: "Facebook",
-        href: "https://www.facebook.com/share/1M8ejDiHtp/",
+        href: "https://www.facebook.com/share/1ZMmhAo6dn/",
       },
       {
         platform: "whatsapp",

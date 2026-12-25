@@ -73,7 +73,7 @@ export default function Footer({
             <SocialLink name="whatsapp" href={SUPPORT_WHATSAPP} label="واتساب نظملي" />
             <SocialLink
               name="facebook"
-              href="https://www.facebook.com/share/1M8ejDiHtp/"
+              href="https://www.facebook.com/share/1ZMmhAo6dn/"
               label="صفحة نظملي على فيسبوك"
             />
             <SocialLink
