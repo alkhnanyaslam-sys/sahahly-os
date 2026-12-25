@@ -21,11 +21,14 @@ export default async function StudentJoinTeacherPage() {
           المدرس بيبعتلك رابط مجموعته واتساب أو QR في السنتر. افتحه واطلب الانضمام، وهو يوافق من
           عنده. ده غير كود البرومو بتاع الخصم.
         </p>
+        <a href="#join-form" className="btn sm teal" style={{ textDecoration: "none" }}>
+          <DemoIcon name="eye" /> الصق رابط مجموعتك هنا
+        </a>
       </div>
       <StudentSections variant="bar" />
       <PageHeader icon={UserPlus} demoIcon="users" tone="blue" title="الانضمام لمدرس"
         description="المدرس بيشارك معاك رابط دعوة مجموعته — الصقه هنا واطلب الانضمام، وهو يوافق من عنده." className="mt-5" />
-      <section className="card mb" aria-label="رابط الدعوة">
+      <section className="card mb" id="join-form" aria-label="رابط الدعوة">
         <h3>عندك رابط دعوة؟</h3>
         <p className="card-sub">
           ده رابط المجموعة الخاص بمدرسك: بيوصّل طلبك عنده مباشرة. كود البرومو بتاع الخصم

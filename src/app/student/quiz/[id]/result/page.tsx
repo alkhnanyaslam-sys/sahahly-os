@@ -306,6 +306,26 @@ export default async function QuizResultPage({
           );
         })}
       </div>
+
+      {/* xAchievement الديمو: شاشة إنجاز قابلة للمشاركة بعد المراجعة */}
+      <section
+        className="card mt"
+        id="x-achieve"
+        style={{ maxWidth: 820, marginInline: "auto", textAlign: "center", border: "2px solid var(--d-amber)" }}
+      >
+        <span className="pill amber">
+          <DemoIcon name="trophy" /> شاشة إنجاز قابلة للمشاركة
+        </span>
+        <h3 style={{ fontSize: "1.3rem", margin: ".6rem 0" }}>
+          جبت {percent}٪ في {subjectLabel(session.subject)}!
+        </h3>
+        <p className="muted">
+          نقاط الإنجاز: <b className="num">{score * 20}</b> نقطة <DemoIcon name="star" />
+        </p>
+        <div style={{ display: "flex", gap: ".55rem", justifyContent: "center", flexWrap: "wrap", marginTop: "1rem" }}>
+          <ShareAchievement text={shareText} variant="achieve" />
+        </div>
+      </section>
     </PageShell>
   );
     }

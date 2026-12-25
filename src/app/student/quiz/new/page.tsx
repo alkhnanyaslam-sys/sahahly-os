@@ -129,10 +129,15 @@ export default function NewQuizPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    await startQuiz(subject);
+  }
+
+  /** ضغطة بطاقة المادة تبدأ فورًا زي quick-bank في الديمو (5 أسئلة/5 دقائق
+      لو البدء من البطاقة، وإعدادات النموذج لو من زر «جهّز الكويز»). */
+  async function startQuiz(chosen: string, quick = false) {
     if (generating) return;
     setError(null);
-
-    if (!subject) {
+    if (!chosen) {
       setError("اختار المادة.");
       return;
     }
@@ -143,11 +148,11 @@ export default function NewQuizPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          subject,
-          topic: topic.trim() || undefined,
+          subject: chosen,
+          topic: quick ? undefined : topic.trim() || undefined,
           difficulty,
-          num_questions: count,
-          time_limit_minutes: untimed ? null : minutes,
+          num_questions: quick ? Math.min(5, count) : count,
+          time_limit_minutes: quick ? 5 : untimed ? null : minutes,
           source: "bank",
         }),
       });
@@ -184,7 +189,7 @@ export default function NewQuizPage() {
                 type="button"
                 className="subject"
                 aria-pressed={active}
-                onClick={() => setSubject(item.name)}
+                onClick={() => { setSubject(item.name); void startQuiz(item.name, true); }}
                 style={{
                   textAlign: "start",
                   borderColor: active ? style.color : undefined,
@@ -198,7 +203,7 @@ export default function NewQuizPage() {
                   <span>
                     <b>{item.name}</b>
                     <span className="small muted" style={{ display: "block" }}>
-                      {countPhrase(item.printable ?? 0, QUESTIONS)} جاهزة
+                      5 أسئلة • 5 دقائق · {countPhrase(item.printable ?? 0, QUESTIONS)} جاهزة
                     </span>
                   </span>
                 </div>

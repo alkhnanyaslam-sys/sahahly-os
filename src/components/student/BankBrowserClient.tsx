@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Clock3, Gauge, LibraryBig, ListChecks, Loader2, Play, SlidersHorizontal } from "lucide-react";
-import { ToneTile, type Tone } from "@/components/student/StudentUI";
+import { ArrowRight, Loader2 } from "lucide-react";
+import Link from "next/link";
 import DemoIcon, { DemoExplorer } from "@/components/student/DemoIcon";
 import { SubjectGlyph, subjectStyle } from "@/components/student/DemoBodies";
 import { toArabicDigits } from "@/lib/utils";
@@ -14,8 +14,6 @@ interface Chapter {
 }
 
 type Step = "subjects" | "chapters" | "settings";
-
-const SUBJECT_TONES: readonly Tone[] = ["blue", "teal", "violet"];
 
 /**
  * بنك الأسئلة كمسار اختبار، مش قائمة أسئلة مفتوحة:
@@ -42,6 +40,7 @@ export default function BankBrowserClient({
   const [count, setCount] = useState(10);
   const [minutes, setMinutes] = useState<number | null>(10);
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
+  const [diffLabel, setDiffLabel] = useState("متدرج");
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -219,6 +218,9 @@ export default function BankBrowserClient({
                 <span className="num">{subjects.length}</span> مواد • اختر مادة واحدة للبدء
               </p>
             </div>
+            <Link href="/student/material" className="link" style={{ textDecoration: "none" }}>
+              عرض كل المواد <DemoIcon name="arrow" />
+            </Link>
           </div>
           {subjects.length === 0 ? (
             <div className="empty">
@@ -238,10 +240,7 @@ export default function BankBrowserClient({
                   <span className="tick"><DemoIcon name="check" /></span>
                   <span
                     className="tic"
-                    style={{
-                      background: subjectStyle(item.subject).soft,
-                      color: subjectStyle(item.subject).color,
-                    }}
+                    style={{ background: subjectStyle(item.subject).color, color: "#fff" }}
                   >
                     <SubjectGlyph name={item.subject} />
                   </span>
@@ -253,6 +252,33 @@ export default function BankBrowserClient({
               ))}
             </div>
           )}
+        </section>
+      ) : null}
+
+      {step === "subjects" ? (
+        <section className="card mt">
+          <h3>ماذا سيحدث بعد البدء؟</h3>
+          <div className="grid g4" style={{ marginTop: ".9rem" }}>
+            {(
+              [
+                ["doc", "أسئلة متتابعة", "سؤال واحد في كل مرة"],
+                ["clock", "تقدم دقيق", "شريط تقدم ووقت متبقٍ"],
+                ["bars", "نتيجة فورية", "درجتك وملخص أدائك"],
+                ["spark", "شرح الأخطاء", "فهم سبب كل إجابة"],
+              ] as const
+            ).map(([icon, title, sub]) => (
+              <div key={title} style={{ textAlign: "center" }}>
+                <span
+                  className="h-ic"
+                  style={{ background: "var(--d-blue-soft)", color: "var(--d-blue)", width: 54, height: 54, borderRadius: "50%", display: "grid", placeItems: "center", margin: "0 auto .45rem" }}
+                >
+                  <DemoIcon name={icon} />
+                </span>
+                <b style={{ display: "block", fontSize: ".92rem" }}>{title}</b>
+                <span className="small muted">{sub}</span>
+              </div>
+            ))}
+          </div>
         </section>
       ) : null}
 
@@ -357,13 +383,6 @@ export default function BankBrowserClient({
 
       {step === "settings" && subject ? (
         <section aria-label="إعدادات الاختبار">
-          <h2 className="text-base font-extrabold text-ink">إعدادات اختبار {subject}</h2>
-          <p className="mt-1 text-sm text-ink-soft">
-            {wholeSyllabus
-              ? "على المنهج بالكامل"
-              : `على ${toArabicDigits(picked.size)} فصل اخترتهم`}{" "}
-            — المتاح {toArabicDigits(available)} سؤال، والترتيب بيختلف في كل محاولة.
-          </p>
           {available < 3 ? (
             <div className="empty">
               <p className="text-sm font-semibold text-ink">
@@ -402,13 +421,13 @@ export default function BankBrowserClient({
                   <div className="set-row">
                     <span className="lbl">عدد الأسئلة</span>
                     <div className="chips">
-                      {[5, 10, 15, 20].map((n) => (
+                      {[5, 10, 15, 20, 30].map((n) => (
                         <button
                           key={n}
                           type="button"
                           className={`chip${count === n ? " on" : ""}`}
-                          disabled={n > available}
-                          title={n > available ? `المتاح ${toArabicDigits(available)} سؤال` : undefined}
+                          disabled={n > available || n > 20}
+                          title={n > 20 ? "أقصى عدد في الاختبار 20 سؤال" : n > available ? `المتاح ${toArabicDigits(available)} سؤال` : undefined}
                           onClick={() => setCount(n)}
                         >
                           <span className="num">{n}</span>
@@ -425,15 +444,20 @@ export default function BankBrowserClient({
                       {(
                         [
                           ["easy", "سهل"],
-                          ["medium", "متوسط"],
+                          ["medium", "متدرج"],
                           ["hard", "صعب"],
+                          ["hard", "بأسلوب الامتحان"],
                         ] as const
                       ).map(([value, label]) => (
                         <button
-                          key={value}
+                          key={label}
                           type="button"
-                          className={`chip${difficulty === value ? " on" : ""}`}
-                          onClick={() => setDifficulty(value)}
+                          className={`chip${diffLabel === label ? " on" : ""}`}
+                          aria-pressed={diffLabel === label}
+                          onClick={() => {
+                            setDifficulty(value);
+                            setDiffLabel(label);
+                          }}
                         >
                           {label}
                         </button>
@@ -481,7 +505,7 @@ export default function BankBrowserClient({
                   </div>
                   <div className="sum-strip">
                     <div>
-                      <b>{difficulty === "easy" ? "سهل" : difficulty === "hard" ? "صعب" : "متوسط"}</b>
+                      <b>{diffLabel}</b>
                       <span>المستوى</span>
                     </div>
                     <div>
@@ -540,217 +564,6 @@ export default function BankBrowserClient({
         </section>
       ) : null}
 
-      {step === "chapters" && subject ? (
-        <section className="card" aria-label="اختار الفصول">
-          <div className="card-head">
-            <div>
-              <h3>اختر الفصل — {subject}</h3>
-              <p className="card-sub">
-                {wholeSyllabus ? "المنهج بالكامل" : picked.size ? `اخترت ${toArabicDigits(picked.size)} فصل` : "لم يُختر بعد"} — اختار فصل أو أكثر، أو امتحن على المنهج بالكامل.
-              </p>
-            </div>
-            <button type="button" className="link" onClick={() => setStep("subjects")}>تغيير المادة</button>
-          </div>
-          {busy ? (
-            <div className="mt-4 space-y-2" aria-busy="true" aria-live="polite">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="skeleton h-14 w-full" />
-              ))}
-              <span className="sr-only">بنجيب الفصول…</span>
-            </div>
-          ) : chapters === null ? (
-            <div className="empty">
-              <p className="text-sm font-semibold text-ink">مقدرناش نجيب الفصول</p>
-              <button type="button" onClick={() => void chooseSubject(subject)} className="btn sm">
-                جرّب تاني
-              </button>
-            </div>
-          ) : total === 0 ? (
-            <div className="empty">
-              <p className="text-sm font-semibold text-ink">المادة دي لسه مفيهاش أسئلة جاهزة للاختبار</p>
-              <button type="button" onClick={() => setStep("subjects")} className="btn sm">
-                ارجع واختار مادة تانية
-              </button>
-            </div>
-          ) : (
-            <>
-              <button
-                type="button"
-                aria-pressed={wholeSyllabus}
-                onClick={() => { setWholeSyllabus(true); setPicked(new Set()); }}
-                data-state={wholeSyllabus ? "selected" : undefined}
-                className={`ch-row${wholeSyllabus ? " on" : ""}`}
-              >
-                <span className="radio">{wholeSyllabus ? <DemoIcon name="check" /> : null}</span>
-                <b>المنهج بالكامل</b>
-                <span className="end"><span className="pill blue num">{toArabicDigits(total)} سؤال</span></span>
-              </button>
-              {chapters.length > 0 ? (
-                <div>
-                  {chapters.map((chapter) => {
-                    const active = !wholeSyllabus && picked.has(chapter.topic);
-                    return (
-                      <button
-                        key={chapter.topic}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => toggleChapter(chapter.topic)}
-                        className={`ch-row${active ? " on" : ""}`}
-                      >
-                        <span className="radio">{active ? <DemoIcon name="check" /> : null}</span>
-                        <b>{chapter.topic}</b>
-                        <span className="end">
-                          <span className="num">{toArabicDigits(chapter.count)} سؤال</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="mt-3 text-sm text-ink-soft">
-                  أسئلة المادة دي مش متقسمة فصول لسه، فالاختبار هيبقى على المنهج بالكامل.
-                </p>
-              )}
-              {untopiced > 0 && chapters.length > 0 ? (
-                <p className="mt-2 text-caption text-ink-muted">
-                  وفيه {toArabicDigits(untopiced)} سؤال عام بيدخل في اختيار «المنهج بالكامل» بس.
-                </p>
-              ) : null}
-            </>
-          )}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" onClick={() => setStep("subjects")} className="btn line sm">
-              <ArrowRight size={16} aria-hidden="true" /> رجوع للمواد
-            </button>
-            <button
-              type="button"
-              disabled={busy || total === 0 || (!wholeSyllabus && picked.size === 0)}
-              onClick={() => { setError(null); setStep("settings"); }}
-              className="btn sm"
-            >
-              كمّل للإعدادات
-            </button>
-          </div>
-          {!wholeSyllabus && picked.size > 0 ? (
-            <p className="text-caption text-ink-muted">
-              اخترت {toArabicDigits(picked.size)} فصل — المتاح فيهم {toArabicDigits(available)} سؤال.
-            </p>
-          ) : null}
-        </section>
-      ) : null}
-
-      {step === "settings" && subject ? (
-        <section aria-label="إعدادات الاختبار">
-          <h2 className="text-base font-extrabold text-ink">إعدادات اختبار {subject}</h2>
-          <p className="mt-1 text-sm text-ink-soft">
-            {wholeSyllabus
-              ? "على المنهج بالكامل"
-              : `على ${toArabicDigits(picked.size)} فصل اخترتهم`}{" "}
-            — المتاح {toArabicDigits(available)} سؤال، والترتيب بيختلف في كل محاولة.
-          </p>
-          {available < 3 ? (
-            <div className="empty">
-              <p className="text-sm font-semibold text-ink">
-                اللي اخترته فيه {toArabicDigits(available)} سؤال بس، والاختبار محتاج ٣ على الأقل.
-              </p>
-              <button type="button" onClick={() => setStep("chapters")} className="btn sm">
-                ارجع وغيّر الفصول
-              </button>
-            </div>
-          ) : (
-            <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-              <div className="card p-4 sm:p-5">
-                <div className="flex items-center gap-2.5">
-                  <ToneTile icon={SlidersHorizontal} tone="blue" size="sm" />
-                  <h3 className="text-base font-extrabold text-ink">إعداداتك</h3>
-                </div>
-                <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                  <label className="text-sm font-bold text-ink">
-                    <span className="flex items-center gap-1.5"><ListChecks size={15} aria-hidden="true" /> عدد الأسئلة</span>
-                    <input
-                      type="number"
-                      min={3}
-                      max={Math.min(20, available)}
-                      value={count}
-                      onChange={(event) => setCount(Number(event.target.value) || 10)}
-                      className="input mt-1.5 font-semibold"
-                    />
-                    <span className="mt-1 block text-caption font-normal text-ink-muted">
-                      أقصى عدد: {toArabicDigits(Math.min(20, available))}
-                    </span>
-                  </label>
-                  <label className="text-sm font-bold text-ink">
-                    <span className="flex items-center gap-1.5"><Clock3 size={15} aria-hidden="true" /> الوقت</span>
-                    <select
-                      value={minutes === null ? "none" : String(minutes)}
-                      onChange={(event) => setMinutes(event.target.value === "none" ? null : Number(event.target.value))}
-                      className="input mt-1.5 font-semibold"
-                    >
-                      <option value="none">من غير وقت</option>
-                      <option value="5">٥ دقايق</option>
-                      <option value="10">١٠ دقايق</option>
-                      <option value="15">١٥ دقيقة</option>
-                      <option value="20">٢٠ دقيقة</option>
-                      <option value="30">٣٠ دقيقة</option>
-                    </select>
-                  </label>
-                  <label className="text-sm font-bold text-ink">
-                    <span className="flex items-center gap-1.5"><Gauge size={15} aria-hidden="true" /> المستوى</span>
-                    <select
-                      value={difficulty}
-                      onChange={(event) => setDifficulty(event.target.value as "easy" | "medium" | "hard")}
-                      className="input mt-1.5 font-semibold"
-                    >
-                      <option value="easy">سهل</option>
-                      <option value="medium">متوسط</option>
-                      <option value="hard">صعب</option>
-                    </select>
-                  </label>
-                </div>
-                <p className="mt-4 flex items-start gap-2 text-caption leading-6 text-ink-muted">
-                  <LibraryBig size={15} aria-hidden="true" className="mt-1 shrink-0" />
-                  الأسئلة ما بتظهرش ولا بتتحمّل قبل ما تدوس «ابدأ الاختبار»، وترتيبها بيختلف في كل محاولة.
-                </p>
-              </div>
-
-              <aside className="card" aria-label="ملخص الاختبار والبدء">
-                <p className="small muted" style={{ fontWeight: 700 }}>اختبارك الجاي</p>
-                <h3 style={{ fontSize: "1.25rem", fontWeight: 800 }}>{subject}</h3>
-                <div style={{ marginTop: "1rem" }}>
-                  <div className="row-item"><span className="muted">النطاق</span>
-                    <b>{wholeSyllabus ? "المنهج بالكامل" : `${toArabicDigits(picked.size)} فصل`}</b>
-                  </div>
-                  <div className="row-item"><span className="muted">الأسئلة</span>
-                    <b>{toArabicDigits(Math.max(3, Math.min(20, Math.min(count, available || count))))} سؤال</b>
-                  </div>
-                  <div className="row-item"><span className="muted">الوقت</span>
-                    <b>{minutes === null ? "من غير وقت" : `${toArabicDigits(minutes)} دقيقة`}</b>
-                  </div>
-                  <div className="row-item"><span className="muted">المستوى</span>
-                    <b>{difficulty === "easy" ? "سهل" : difficulty === "hard" ? "صعب" : "متوسط"}</b>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void startExam()}
-                  disabled={starting || available < 3}
-                  className="btn teal block" style={{ marginTop: "1.2rem" }}
-                >
-                  {starting ? <Loader2 size={20} className="animate-spin" aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}
-                  {starting ? "بنجهّز الاختبار…" : "ابدأ الاختبار"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStep("chapters")}
-                  className="btn line block" style={{ marginTop: ".5rem" }}
-                >
-                  <ArrowRight size={16} aria-hidden="true" /> رجوع للفصول
-                </button>
-              </aside>
-            </div>
-          )}
-        </section>
-      ) : null}
     </div>
   );
 }

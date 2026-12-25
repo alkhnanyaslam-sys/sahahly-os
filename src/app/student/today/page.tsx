@@ -8,8 +8,9 @@ import ReviewCard from "@/components/students/ReviewCard";
 import { PageShell } from "@/components/student/StudentUI";
 import DemoIcon, { DemoExplorer } from "@/components/student/DemoIcon";
 import { personalizationFor } from "@/lib/student-personalization";
-import { SubjectCard } from "@/components/student/DemoBodies";
-import { DarkToggleButton } from "@/components/student/DemoControls";
+import { DemoSpark, SubjectCard } from "@/components/student/DemoBodies";
+import InstallApp from "@/components/InstallApp";
+import { DarkToggleButton, StudentTourButton } from "@/components/student/DemoControls";
 
 export const metadata: Metadata = { title: "النهاردة" };
 export const dynamic = "force-dynamic";
@@ -121,15 +122,11 @@ export default async function StudentTodayPage() {
     <PageShell>
       {/* x-quick الديمو في «النهاردة» */}
       <div className="x-quick" id="x-student-quick">
-        <Link href="/student/today" className="btn sm" style={{ textDecoration: "none" }}>
-          <DemoIcon name="map" /> جولة تعريفية — ابدأ من هنا
-        </Link>
+        <StudentTourButton />
         <Link href="/student/billing" className="ghost-btn" style={{ textDecoration: "none" }}>
           <DemoIcon name="crown" /> الأسعار
         </Link>
-        <Link href="/student/settings" className="ghost-btn" style={{ textDecoration: "none" }}>
-          <DemoIcon name="download" /> تثبيت كتطبيق
-        </Link>
+        <InstallApp variant="ghost" label="تثبيت كتطبيق" />
         <DarkToggleButton />
       </div>
 
@@ -221,13 +218,13 @@ export default async function StudentTodayPage() {
           </div>
           <div className="day-progress">
             <div className="lbl2">
-              <span>{hasDue ? "ابدأ بمراجعة أخطاءك" : "خطوة صغيرة تصنع فرقًا كبيرًا"}</span>
+              <span>{hasDue ? "0" : "1"} من 3 مهام مكتملة اليوم</span>
               <span>
-                <DemoIcon name="spark" /> كمّل النهاردة
+                <DemoIcon name="spark" /> خطوة صغيرة تصنع فرقًا كبيرًا
               </span>
             </div>
             <div className="bar">
-              <i style={{ width: hasDue ? "33%" : "67%", background: "var(--d-blue)" }} />
+              <i style={{ width: hasDue ? "0%" : "33%", background: "var(--d-blue)" }} />
             </div>
           </div>
         </section>
@@ -353,12 +350,6 @@ export default async function StudentTodayPage() {
           ) : null}
         </section>
       </div>
-
-      {hasDue ? (
-        <div id="review" className="mt" style={{ scrollMarginTop: "5rem" }}>
-          <ReviewCard initialDue={due} />
-        </div>
-      ) : null}
 
       {/* موادي */}
       <div className="sec-title">
@@ -496,17 +487,20 @@ export default async function StudentTodayPage() {
         <div className="metric">
           <span className="k"><DemoIcon name="doc" /> أسئلة حلّيتها</span>
           <div className="v num">{answered.toLocaleString("en-US")}</div>
-          <span className="d muted">في كويزاتك المنتهية</span>
+          <span className="delta">في كويزاتك المنتهية</span>
+          <DemoSpark color="#1457e6" />
         </div>
         <div className="metric">
           <span className="k"><DemoIcon name="target" /> دقة الإجابات</span>
           <div className="v num">{accuracy !== null ? `٪${accuracy}` : "—"}</div>
-          <span className="d muted">{accuracy !== null ? "من كل إجاباتك" : "ابدأ أول كويز"}</span>
+          <span className="delta">{accuracy !== null ? "من كل إجاباتك" : "ابدأ أول كويز"}</span>
+          <DemoSpark color="#0bb39a" />
         </div>
         <div className="metric">
           <span className="k"><DemoIcon name="clock" /> كويزات منتهية</span>
           <div className="v num">{finished.length}</div>
           <span className="d muted">آخر 100 كويز</span>
+          <DemoSpark color="#7b5cff" />
         </div>
         <div className="metric">
           <span className="k"><DemoIcon name="trophy" /> أفضل مادة</span>
@@ -518,8 +512,17 @@ export default async function StudentTodayPage() {
               ? `دقة ٪${Math.round((bestSubject[1].score / bestSubject[1].total) * 100)}`
               : "لسه مفيش نتائج"}
           </span>
+          <DemoSpark color="#f2a93b" />
         </div>
       </div>
+
+      {/* مراجعة الأخطاء المستحقة بعد جسم الديمو كاملًا، عشان تسلسل
+          النهاردة يفضل حرفيًا: hero ← dash-3 ← موادي ← dash-bottom ← metrics */}
+      {hasDue ? (
+        <div id="review" className="mt" style={{ scrollMarginTop: "5rem" }}>
+          <ReviewCard initialDue={due} />
+        </div>
+      ) : null}
     </PageShell>
   );
 }

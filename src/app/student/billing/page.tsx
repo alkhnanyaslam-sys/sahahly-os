@@ -28,10 +28,10 @@ export default async function StudentBillingPage() {
       <PricingQuick />
       <StudentSections variant="bar" />
       <PageHeader
-          icon={ClipboardList} demoIcon="crown"
+          icon={ClipboardList} demoIcon="star"
           tone="blue"
           title="اشتراكي والتفعيل"
-          description={`خطتك الحالية: ${planContext.label} — اختر الخطة المناسبة ليك. الأسعار المعتمدة: مجاني، أو 99 جنيه في الشهر، أو 449 جنيه للترم (180 يوم)، والمعسكر 149 جنيه. التفعيل يدوي على واتساب المنصة، ولو معاك كود برومو من مدرسك اكتبه تحت قبل طلب التفعيل عشان يتحسب لك خصم 20% على أول دفع بس. استرداد الترم: إلغاء خلال 14 يومًا يسترد المدفوع ناقص الشهور المستخدمة بسعر شهري، وبعدها لا استرداد ويكمل الحساب لنهاية الترم.`}
+          description={`خطتك الحالية: ${planContext.label} — اختر الخطة المناسبة ليك.`}
           className="mb-5 mt-5"
         />
       <BillingClient
@@ -49,6 +49,13 @@ export default async function StudentBillingPage() {
           priceSentence: priceSentence("student", null),
         })}
       />
+      <p className="small muted mt">
+        الأسعار المعتمدة: مجاني، أو 99 جنيه في الشهر، أو 449 جنيه للترم (180 يوم)،
+        والمعسكر 149 جنيه. التفعيل يدوي على واتساب المنصة، ولو معاك كود برومو من
+        مدرسك اكتبه عند الدفع عشان يتحسب لك خصم 20% على أول دفع بس. استرداد الترم:
+        إلغاء خلال 14 يومًا يسترد المدفوع ناقص الشهور المستخدمة بسعر شهري، وبعدها
+        لا استرداد ويكمل الحساب لنهاية الترم.
+      </p>
     </PageShell>
   );
 }

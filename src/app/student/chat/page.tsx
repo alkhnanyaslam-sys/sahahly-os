@@ -5,7 +5,6 @@ import { MessagesSquare } from "lucide-react";
 import StudentChatClient from "@/components/student/StudentChatClient";
 import { personalizationFor } from "@/lib/student-personalization";
 import { requireStudent } from "@/lib/student-auth";
-import DemoIcon from "@/components/student/DemoIcon";
 
 export const dynamic = "force-dynamic";
 
@@ -21,32 +20,26 @@ export default async function StudentChatPage() {
 
   return (
     <PageShell>
-      <section className="card mb" id="x-assistant-head">
-        <h3>
-          <DemoIcon name="bot" /> مدرسك المصري في نظملي
-        </h3>
-        <p className="card-sub">
-          {personalization.gradeName ?? "صفك"}
-          {personalization.trackName ? ` — ${personalization.trackName}` : ""} — موادك المفتوحة:{" "}
-          {personalization.subjects.map((s) => s.name).join("، ")}. بيشرح خطوة بخطوة بأمثلة
-          مصرية، ومش بيخلط مناهج ولا بيكشف إجابة اختبار شغال.
-        </p>
-      </section>
-      <StudentSections variant="bar" />
-      <PageHeader
-          icon={MessagesSquare} demoIcon="bot"
-          tone="violet"
-          title="مساعد المذاكرة"
-          description="بيجاوب من بنك الأسئلة الموثّق، ومش بيحل أسئلة امتحان شغال."
-          className="mt-5"
-        />
       <StudentChatClient
+        header={
+          <>
+            <StudentSections variant="bar" />
+            <PageHeader
+              icon={MessagesSquare} demoIcon="bot"
+              tone="violet"
+              title="مساعد المذاكرة"
+              description="بيجاوب من بنك الأسئلة الموثّق، ومش بيحل أسئلة امتحان شغال."
+              className="mt-5"
+            />
+          </>
+        }
         subjects={personalization.subjects.map((s) => s.name)}
         contextLabel={
           personalization.gradeName
             ? `${personalization.gradeName}${personalization.trackName ? ` — ${personalization.trackName}` : ""}`
             : null
         }
+        firstName={student.fullName.trim().split(/\s+/)[0]}
       />
     </PageShell>
   );

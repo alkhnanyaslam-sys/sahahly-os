@@ -25,12 +25,14 @@ export default async function StudentMistakesPage() {
     <PageShell>
       <StudentSections variant="bar" />
       <PageHeader icon={TriangleAlert} demoIcon="target" tone="violet" title="أخطائي"
-        description="كل غلطة هنا فرصة — راجعها وحلّها تاني لحد ما تثبت." className="mt-5" />
+        description="كل غلطة هنا فرصة — راجعها وحلّها تاني لحد ما تثبت." className="mt-5"
+        actions={
+          <Link href="/student/bank" className="btn sm teal" style={{ textDecoration: "none" }}>
+            تدريب على أخطائي
+          </Link>
+        } />
       {due > 0 ? (
-        <section className="card" aria-label="تدريب على أخطائي">
-          <h3>تدريب على أخطائي</h3>
-          <ReviewCard initialDue={due} />
-        </section>
+        <ReviewCard initialDue={due} />
       ) : (
         <EmptyState icon={TriangleAlert} demoIcon="target" tone="teal" title="كل أخطائك متراجعة"
           description="أي سؤال تغلط فيه في كويز جاي هيتحفظ هنا ويرجع لك في ميعاد مراجعته."

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { bidi } from "@/lib/text-dir";
+import DemoIcon from "@/components/student/DemoIcon";
 
 /**
  * واجهة مساعد المذاكرة: رسائل الطالب والردود الموثقة من بنك الأسئلة.
@@ -22,10 +23,15 @@ interface Message {
 export default function StudentChatClient({
   subjects,
   contextLabel,
+  firstName,
+  header,
 }: {
   subjects: string[];
   /** صف الطالب وشعبته: المساعد بيجاوب من مواد المسار ده بس. */
   contextLabel?: string | null;
+  firstName?: string;
+  /** الرجوع + عنوان القسم: بيتحطوا بين بطاقة الرأس وبطاقة الشات زي الديمو. */
+  header?: ReactNode;
 }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -33,7 +39,7 @@ export default function StudentChatClient({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
@@ -86,36 +92,46 @@ export default function StudentChatClient({
   }
 
   return (
-    <section className="card">
-      <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap", alignItems: "center", marginBottom: ".8rem" }}>
-        <label htmlFor="chat-subject" className="label" style={{ margin: 0 }}>
-          المادة
-        </label>
-        <select
-          id="chat-subject"
-          value={subject}
-          onChange={(event) => setSubject(event.target.value)}
-          className="input"
-          style={{ width: "auto", flex: "1 1 160px" }}
-        >
-          <option value="">كل موادي</option>
-          {subjects.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
+    <>
+      {/* x-assistant-head الديمو: بطاقة الرأس ورقائق «اشرحلي» قبل العنوان */}
+      <section className="card mb" id="x-assistant-head">
+        <h3>
+          <DemoIcon name="bot" /> مدرسك المصري في نظملي
+        </h3>
+        <p className="card-sub">
+          {contextLabel ?? "صفك"} — موادك المفتوحة: {subjects.join("، ")}. بيشرح خطوة
+          بخطوة بأمثلة مصرية، ومش بيخلط مناهج ولا بيكشف إجابة اختبار شغال.
+        </p>
+        <div className="x-share" style={{ border: 0, paddingTop: ".6rem", marginTop: 0 }}>
+          {subjects.slice(0, 3).map((name) => (
+            <button
+              key={name}
+              type="button"
+              className="ghost-btn"
+              disabled={busy}
+              onClick={() => void send(`اشرحلي ${name}`)}
+            >
+              اشرحلي {name}
+            </button>
           ))}
-        </select>
-        <span className="small muted">
-          {contextLabel ? `بيجاوبك على قد ${contextLabel} · ` : ""}الإجابات من بنك الأسئلة المتحقق، مش من ذاكرة نموذج.
-        </span>
-      </div>
-
+          <button
+            type="button"
+            className="ghost-btn"
+            disabled={busy}
+            onClick={() => void send("اعملي خطة مذاكرة")}
+          >
+            خطة مذاكرة
+          </button>
+        </div>
+      </section>
+      {header}
+    <section className="card">
       <div ref={listRef} className="chat" id="chat-box" aria-live="polite" style={{ maxHeight: "30rem" }}>
         {messages.length === 0 ? (
           <>
             <div className="msg bot">
-              أهلًا بيك، أنا مساعد المذاكرة. اسألني في أي درس، وهجاوبك من بنك الأسئلة
-              الموثّق بس — ولو مش متأكد هقولك بصراحة.
+              أهلًا يا {firstName ?? "بطل"}، أنا مساعد المذاكرة. اسألني في أي درس، وهجاوبك من بنك
+              الأسئلة الموثّق بس — ولو مش متأكد هقولك بصراحة.
             </div>
           </>
         ) : (
@@ -165,6 +181,23 @@ export default function StudentChatClient({
             {q}
           </button>
         ))}
+        {/* اختيار المادة وظيفي حقيقي: بيقيّد بحث المساعد في بنك المادة */}
+        <label htmlFor="chat-subject" className="sr-only">المادة</label>
+        <select
+          id="chat-subject"
+          value={subject}
+          onChange={(event) => setSubject(event.target.value)}
+          className="chip"
+          style={{ marginInlineStart: "auto" }}
+          aria-label="المادة اللي المساعد يبحث فيها"
+        >
+          <option value="">كل موادي</option>
+          {subjects.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
       </div>
       <form
         onSubmit={(event) => {
@@ -173,37 +206,23 @@ export default function StudentChatClient({
         }}
       >
         <div className="chat-in">
-          <textarea
+          <input
             ref={inputRef}
+            id="chat-input"
             value={input}
             onChange={(event) => setInput(event.target.value.slice(0, MAX_MESSAGE))}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                void send(input);
-              }
-            }}
-            rows={2}
             maxLength={MAX_MESSAGE}
             placeholder="اكتب سؤالك هنا…"
-            aria-label="رسالتك للمساعد"
-            className="input" style={{ flex: 1, resize: "none", lineHeight: 1.75 }}
+            aria-label="سؤالك"
             disabled={busy}
           />
-          <button
-            type="submit"
-            className="btn teal sm"
-            disabled={busy || input.trim().length < 3}
-          >
+          <button type="submit" className="btn" disabled={busy || input.trim().length < 3}>
             {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
             ابعت
           </button>
         </div>
-        <p className="tiny muted" style={{ marginTop: ".4rem" }}>
-          {input.length}/{MAX_MESSAGE} حرف · أثناء اختبار جارٍ المساعد ما بيكشفش إجابات
-          أسئلته.
-        </p>
       </form>
     </section>
+    </>
   );
 }

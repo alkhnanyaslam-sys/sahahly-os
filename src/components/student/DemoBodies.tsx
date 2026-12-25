@@ -235,3 +235,13 @@ export function ResultRing({ percent }: { percent: number }) {
     </div>
   );
 }
+
+/** spark الديمو حرفيًا: خط مقاييس النهاردة 72×30 بنفس المسار. */
+export function DemoSpark({ color }: { color: string }) {
+  return (
+    <svg className="spark" width="72" height="30" viewBox="0 0 72 30" aria-hidden="true">
+      <path d="M2 24 14 18l10 5 12-12 11 6 10-11 13 4" fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M2 24 14 18l10 5 12-12 11 6 10-11 13 4v20H2Z" fill={color} opacity=".12" />
+    </svg>
+  );
+}

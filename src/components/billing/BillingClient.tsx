@@ -211,8 +211,8 @@ export default function BillingClient(props: Props) {
 
   const st = props.audience === "student";
   return (
-    <div className={st ? "grid" : "space-y-5"} style={st ? { gap: "1.2rem" } : undefined}>
-      <section className={st ? "hero-band blue" : "sidebar-navy overflow-hidden rounded-panel text-white"} aria-label="اشتراكك الحالي">
+    <div className={st ? "grid" : "space-y-5"} style={st ? { gap: "1.2rem", display: "flex", flexDirection: "column" } : undefined}>
+      <section className={st ? "hero-band blue" : "sidebar-navy overflow-hidden rounded-panel text-white"} aria-label="اشتراكك الحالي" style={st ? { order: 3 } : undefined}>
         <div className={st ? undefined : "space-y-3 p-5 sm:p-6"}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-lg font-extrabold">
@@ -254,14 +254,14 @@ export default function BillingClient(props: Props) {
       </section>
 
       {props.audience === "student" && promoUsed ? (
-        <SectionCard title="خصم البرومو" subtitle="مرة واحدة على أول دفع بس" icon={TicketPercent} tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
+        <div style={{ order: 2 }}><SectionCard title="خصم البرومو" subtitle="مرة واحدة على أول دفع بس" icon={TicketPercent} tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
           <p className="text-sm leading-7 text-ink-muted">
             خصم برومو المدرس 20٪ بيكون على أول دفع بس، فمش هيتطبق على التجديدات
             أو الدفعات اللي بعد كده. الأسعار المعروضة تحت هي اللي هتدفعها.
           </p>
-        </SectionCard>
+        </SectionCard></div>
       ) : props.audience === "student" ? (
-        <SectionCard title="معاك برومو كود؟" subtitle="اختياري — خصم 20٪ مرة واحدة على أول دفع بس لو مدرسك بعتلك كود" icon={TicketPercent} tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
+        <div style={{ order: 2 }}><SectionCard title="معاك برومو كود؟" subtitle="اختياري — خصم 20٪ مرة واحدة على أول دفع بس لو مدرسك بعتلك كود" icon={TicketPercent} tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
           <label htmlFor="promo-code" className="sr-only">
             برومو كود المدرس (اختياري)
           </label>
@@ -302,20 +302,48 @@ export default function BillingClient(props: Props) {
               واحدة على أول دفع بس، ومش بيتكرر على التجديد.
             </p>
           )}
-        </SectionCard>
+        </SectionCard></div>
       ) : null}
 
-      <section aria-label="الباقات والأسعار" className={st ? "grid g3" : "grid items-stretch gap-3 md:grid-cols-3"}>
+      <section aria-label="الباقات والأسعار" style={st ? { order: 1 } : undefined} className={st ? "grid g3" : "grid items-stretch gap-3 md:grid-cols-3"}>
         {props.plans.map((plan) => (
-          <article key={`${plan.code}-${plan.duration_days}`} style={st ? { textAlign: "center", ...(plan.name === props.currentPlanLabel ? { outline: "2px solid var(--d-teal)", outlineOffset: -2 } : {}) } : undefined} className={st ? "card" : `card card-hover flex flex-col space-y-3 p-5 ${plan.name === props.currentPlanLabel ? "border-[var(--primary)] ring-2 ring-[var(--primary-soft)]" : ""}`}>
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-extrabold text-ink">{plan.name}</h3>
-                {plan.name === props.currentPlanLabel ? <StatusPill tone="blue">باقتك الحالية</StatusPill> : null}
-              </div>
-              {plan.description ? <p className="mt-1 text-sm text-ink-muted">{plan.description}</p> : null}
-            </div>
-            <p className="text-[1.625rem] font-extrabold leading-none tracking-tight tabular-nums text-ink">{planPriceLabel(plan)}</p>
+          <article key={`${plan.code}-${plan.duration_days}`} style={st ? { textAlign: "center", ...(plan.price_amount === 99 ? { border: "2px solid var(--d-blue)" } : {}), ...(plan.name === props.currentPlanLabel ? { outline: "2px solid var(--d-teal)", outlineOffset: -2 } : {}) } : undefined} className={st ? "card" : `card card-hover flex flex-col space-y-3 p-5 ${plan.name === props.currentPlanLabel ? "border-[var(--primary)] ring-2 ring-[var(--primary-soft)]" : ""}`}>
+            {st ? (
+              <>
+                {plan.price_amount === 99 ? (
+                  <span className="pill blue">الأكثر اختيارًا</span>
+                ) : (
+                  <span className="pill grey">خطة</span>
+                )}
+                <h3 style={{ marginTop: ".6rem" }}>{plan.name}</h3>
+                <div className="disp num" style={{ fontSize: "2rem", fontWeight: 800 }}>
+                  {plan.price_amount} <span className="small muted">ج.م</span>
+                </div>
+                <p className="card-sub" style={{ minHeight: "3rem" }}>
+                  {plan.description ??
+                    (plan.price_amount === 0
+                      ? "بنك أسئلة محدود + هدف يومي"
+                      : plan.price_amount === 99
+                        ? "كل الأقسام + بنك كامل + مساعد مذاكرة"
+                        : plan.price_amount === 449
+                          ? "180 يوم نشط + المعسكر + أولوية دعم"
+                          : plan.price_amount === 149
+                            ? "مراجعة نهائية مركزة قبل الامتحان"
+                            : planPriceLabel(plan))}
+                </p>
+              </>
+            ) : (
+              <>
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-base font-extrabold text-ink">{plan.name}</h3>
+                    {plan.name === props.currentPlanLabel ? <StatusPill tone="blue">باقتك الحالية</StatusPill> : null}
+                  </div>
+                  {plan.description ? <p className="mt-1 text-sm text-ink-muted">{plan.description}</p> : null}
+                </div>
+                <p className="text-[1.625rem] font-extrabold leading-none tracking-tight tabular-nums text-ink">{planPriceLabel(plan)}</p>
+              </>
+            )}
             {props.audience === "student" && appliedPromo && plan.price_amount > 0 ? (
               <dl className="space-y-1 rounded-control border border-line bg-surface-raised px-3.5 py-2.5 text-sm">
                 <div className="flex items-center justify-between gap-2">
@@ -352,23 +380,31 @@ export default function BillingClient(props: Props) {
                   type="button"
                   disabled={busyPlan === plan.id}
                   onClick={() => requestActivation(plan)}
-                  className={st ? "btn teal block" : "btn-teal w-full px-4 disabled:opacity-60"}
+                  className={st ? `btn block sm${plan.name === props.currentPlanLabel ? " line" : ""}` : "btn-teal w-full px-4 disabled:opacity-60"}
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden />
-                  {busyPlan === plan.id ? "بيتسجل الطلب…" : "اطلب التفعيل على واتساب"}
+                  {busyPlan === plan.id ? "بيتسجل الطلب…" : plan.name === props.currentPlanLabel && st ? "✓ خطتك الحالية" : st ? "فعّل عبر واتساب" : "اطلب التفعيل على واتساب"}
                 </button>
               ) : plan.price_on_request || plan.price_amount === 0 ? (
                 <a
                   href={props.whatsappFallbackHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={st ? "btn line block" : "btn btn-secondary w-full px-4 font-bold"}
+                  className={st ? "btn line block sm" : "btn btn-secondary w-full px-4 font-bold"}
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden />
                   كلّمنا على واتساب
                 </a>
               ) : (
-                <p className="text-sm text-ink-muted">طلب التفعيل من الموقع بيجهز — كلّمنا على واتساب دلوقتي.</p>
+                <a
+                  href={props.whatsappFallbackHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={st ? "btn block sm" : "btn btn-secondary w-full px-4 font-bold"}
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden />
+                  {st ? "فعّل عبر واتساب" : "كلّمنا على واتساب"}
+                </a>
               )}
             </div>
           </article>
@@ -376,7 +412,7 @@ export default function BillingClient(props: Props) {
       </section>
 
       {showDetails ? (
-        <SectionCard title="بيانات التحويل اليدوي" icon={Landmark} tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
+        <div style={st ? { order: 4 } : undefined}><SectionCard title="بيانات التحويل اليدوي" icon={Landmark} tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
           <p className="text-sm leading-7 text-ink-muted">
             لو اتفقت معانا على واتساب تحوّل بنفسك، دي بيانات الاستلام. ابعت إثبات التحويل على واتساب
             أو ارفعه على طلبك تحت، والإدارة هتأكد وتفعّل.
@@ -389,10 +425,10 @@ export default function BillingClient(props: Props) {
               </div>
             ))}
           </dl>
-        </SectionCard>
+        </SectionCard></div>
       ) : null}
 
-      <SectionCard title="طلبات التفعيل والفواتير" subtitle="كل طلب برقمه وحالته وإثباته" icon={ReceiptText} tone="blue" bodyClassName="p-4 sm:p-5">
+      <div style={st ? { order: 5 } : undefined}><SectionCard title="طلبات التفعيل والفواتير" subtitle="كل طلب برقمه وحالته وإثباته" icon={ReceiptText} tone="blue" bodyClassName="p-4 sm:p-5">
         {props.invoices.length ? (
           <ul className="divide-y divide-line">
             {props.invoices.map((invoice) => (
@@ -444,7 +480,7 @@ export default function BillingClient(props: Props) {
         ) : (
           <EmptyState icon={ReceiptText} tone="blue" title="لسه مفيش طلبات تفعيل على حسابك" body="أول ما تطلب تفعيل باقة، الطلب والفاتورة يظهروا هنا برقمهم وحالتهم." />
         )}
-      </SectionCard>
+      </SectionCard></div>
     </div>
   );
 }

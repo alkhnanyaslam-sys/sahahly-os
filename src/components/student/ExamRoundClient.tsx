@@ -144,7 +144,7 @@ export default function ExamRoundClient({
               </div>
             )}
           </section>
-          <div className="metrics">
+          <div className="metrics mt">
             <div className="metric">
               <span className="k"><DemoIcon name="doc" /> جولات باقية النهاردة</span>
               <div className="v num">{remaining === null ? "∞" : toArabicDigits(remaining)}</div>

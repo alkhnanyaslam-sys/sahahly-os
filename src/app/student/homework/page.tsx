@@ -6,6 +6,7 @@ import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
 import StudentSections from "@/components/student/StudentSections";
 import { EmptyState, PageHeader, PageShell } from "@/components/student/StudentUI";
+import DemoIcon from "@/components/student/DemoIcon";
 
 export const metadata: Metadata = { title: "واجبات المدرس" };
 export const dynamic = "force-dynamic";
@@ -73,7 +74,7 @@ export default async function StudentHomeworkPage() {
                   </Link>
                 ) : (
                   <Link href={`/student/assessments/${item.id}`} className="btn sm" style={{ textDecoration: "none" }}>
-                    ابدأ الواجب
+                    <DemoIcon name="play" /> ابدأ الواجب
                   </Link>
                 )}
               </section>

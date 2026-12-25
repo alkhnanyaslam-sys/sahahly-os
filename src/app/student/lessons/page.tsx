@@ -7,6 +7,7 @@ import { requireStudent } from "@/lib/student-auth";
 import LessonsManager, { type LessonRow } from "@/components/student/LessonsManager";
 import { personalizationFor } from "@/lib/student-personalization";
 import { SubjectCard, SubjectMapNote } from "@/components/student/DemoBodies";
+import DemoIcon from "@/components/student/DemoIcon";
 
 export const metadata: Metadata = { title: "دروسي" };
 export const dynamic = "force-dynamic";
@@ -59,7 +60,7 @@ export default async function StudentLessonsPage() {
               name={name}
               href="/student/bank"
               metaLeft="دروس المادة وتدريبها"
-              pill={<>افتح الدروس</>}
+              pill={<>افتح الدروس <DemoIcon name="arrow" /></>}
             />
           ))}
         </div>
