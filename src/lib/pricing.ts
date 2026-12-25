@@ -31,7 +31,7 @@ export const STUDENT_TIERS: PriceTier[] = [
   { id: "camp", name: "معسكر التفوق", monthly: 149, yearly: null },
 ];
 
-/** أوراق التصحيح الإضافية: 500 ورقة بـ100 ${unit}. */
+/** أوراق التصحيح الإضافية: 500 ورقة بـ149 جنيهًا. */
 export const EXTRA_PAPERS = { papers: 500, price: 149 } as const;
 
 /** باقة ترم الطالب: صلاحيات «المذاكرة الذكية» لترم كامل بسعر مقدم.
