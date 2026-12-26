@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, RotateCcw, Target, XCircle } from "lucide-react";
 import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { formatScore } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import { isolateNotation } from "@/lib/text-dir";
 import { subjectLabel } from "@/lib/utils";
 import { answerProvenance } from "@/lib/answer-provenance";
+import { DemoIcon } from "@/components/DemoIcon";
 
 interface Question {
   id: string;
@@ -129,7 +129,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
     <SectionCard
       title="مراجعة أخطائك"
       subtitle="أسئلة غلطت فيها وراجعة لك في وقتها"
-      icon={Target}
+      icon="target"
       tone="violet"
       action={<StatusPill tone="violet" dot={false}>{formatScore(due)} للمراجعة</StatusPill>}
       bodyClassName="p-4 sm:p-5"
@@ -151,13 +151,13 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
 
       {done ? (
         <EmptyState
-          icon={CheckCircle2}
+          icon="check-circle"
           tone="teal"
           title="خلصت أخطاء النهاردة"
           body="أي سؤال تغلط فيه بعد كده هيرجع لك هنا في وقته."
           action={
             <Link href="/student/quiz/new" className="btn py-2.5">
-              <RotateCcw size={15} aria-hidden="true" />
+              <DemoIcon name="restart" size={15} />
               كويز جديد على درس تاني
             </Link>
           }
@@ -181,7 +181,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
           {isWritten ? (
             <div className="mt-3">
               <p className="alert-warning text-xs leading-6">
-                <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <DemoIcon name="alert" size={14} className="mt-0.5 shrink-0" />
                 {provenance.official
                   ? "سؤال متولّد، راجع الإجابة النموذجية بنفسك. لو فيها خطأ، بلّغنا."
                   : "سؤال متولّد، راجع الإجابة المرجّحة بنفسك. لو فيها خطأ، بلّغنا."}
@@ -205,7 +205,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                   {/* الوسم هنا مش ثنائي: «الإجابة المرجّحة» كانت بتتقال على
                       إجابة من كتاب تجاري وعلى إجابة مولّدة بالحساب، فالاتنين
                       كانوا بيبانوا بنفس السلطة. الوسم بيفرّقهم. */}
-                  <p className="text-xs font-bold text-[var(--primary-hover)]">
+                  <p className="text-xs font-bold text-[var(--d-blue-d)]">
                     {provenance.official ? "نموذج الإجابة" : "الإجابة المرجّحة"}
                   </p>
                   {provenance.badge ? (
@@ -215,7 +215,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                     </p>
                   ) : null}
                   <p
-                    className={`mt-1 whitespace-pre-wrap rounded-control bg-[var(--primary-soft)] px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(question?.model_answer).align}`}
+                    className={`mt-1 whitespace-pre-wrap rounded-control bg-[var(--d-blue-soft)] px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(question?.model_answer).align}`}
                     dir={bidi(question?.model_answer).dir}
                   >
                     {question?.model_answer}
@@ -241,7 +241,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                             className="option text-sm"
                           >
                             {checked ? (
-                              <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                              <DemoIcon name="check-circle" size={16} className="mt-0.5 shrink-0" />
                             ) : (
                               <span className="mt-0.5 size-4 shrink-0 rounded-full border border-line" aria-hidden="true" />
                             )}
@@ -263,13 +263,13 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
 
               {result ? (
                 <div className="explanation mt-3">
-                  <p className={`text-sm font-bold ${result.correct ? "text-success-700" : "text-danger-700"}`}>
+                  <p className={`text-sm font-bold ${result.correct ? "text-[var(--d-green)]" : "text-[var(--d-rose)]"}`}>
                     {result.correct
                       ? "غطيت كل نقاط الإجابة"
                       : `فاتك ${(result.missed_points ?? []).length} نقطة، والسؤال رجع لقائمة المراجعة`}
                   </p>
                   <button type="button" onClick={() => void loadNext()} className="btn mt-3 w-full py-2.5">
-                    <RotateCcw size={15} aria-hidden="true" />
+                    <DemoIcon name="restart" size={15} />
                     السؤال التالي
                   </button>
                 </div>
@@ -292,8 +292,8 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                   className={`option items-center justify-between text-sm ${bidi(option).dir === "ltr" ? "text-left" : "text-right"}`}
                 >
                   <span>{isolateNotation(option)}</span>
-                  {isRight ? <CheckCircle2 size={16} aria-hidden="true" /> : null}
-                  {isChosen && !isRight ? <XCircle size={16} aria-hidden="true" /> : null}
+                  {isRight ? <DemoIcon name="check-circle" size={16} /> : null}
+                  {isChosen && !isRight ? <DemoIcon name="x-circle" size={16} /> : null}
                 </button>
               );
             })}
@@ -302,7 +302,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
 
           {!isWritten && result ? (
             <div className="explanation mt-3">
-              <p className={`text-sm font-bold ${result.correct ? "text-success-700" : "text-danger-700"}`}>
+              <p className={`text-sm font-bold ${result.correct ? "text-[var(--d-green)]" : "text-[var(--d-rose)]"}`}>
                 {result.correct ? "إجابة صحيحة" : "إجابة غير صحيحة"}
               </p>
               {result.explanation ? (
@@ -315,7 +315,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                 onClick={() => void loadNext()}
                 className="btn mt-3 w-full py-2.5"
               >
-                <RotateCcw size={15} aria-hidden="true" />
+                <DemoIcon name="restart" size={15} />
                 السؤال التالي
               </button>
             </div>

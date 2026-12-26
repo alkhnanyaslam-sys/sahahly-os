@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { Landmark } from "lucide-react";
 import { ministryCounts } from "@/lib/ministry-counts";
 import { withTimeout } from "@/lib/perf-cache";
 import MinistryPracticeClient from "@/components/student/MinistryPracticeClient";
@@ -34,9 +33,7 @@ export default async function MinistryPracticePage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader
-          icon={Landmark} demoIcon="landmark"
-          tone="blue"
+      <PageHeader demoIcon="landmark"
           title="تدريب على أسئلة الوزارة"
           description="أسئلة رسمية ومنصات الوزارة، مصنفة بالمادة والفصل."
           className="mt-5"

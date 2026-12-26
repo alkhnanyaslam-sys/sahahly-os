@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, FileText, Info, Quote } from "lucide-react";
 import { bidi, isolateNotation } from "@/lib/text-dir";
 import { toArabicDigits } from "@/lib/utils";
 import PrintButton from "@/components/PrintButton";
 import { kindLabel } from "@/lib/summary-kinds";
+import { DemoIcon } from "@/components/DemoIcon";
 
 /**
  * عرض الملخص: نفس الشكل للطالب والمدرس، والفرق في الأقسام اللي كل واحد بيشوفها.
@@ -220,7 +220,7 @@ export default function SummaryArticle({
       {sourceKind === "topic" ? (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
           <p className="flex items-center gap-2 text-sm font-bold text-amber-900">
-            <Info size={16} aria-hidden="true" />
+            <DemoIcon name="info" size={16} />
             ملخص عام من غير مادة مرفوعة
           </p>
           <p className="mt-1 text-xs leading-6 text-amber-900">
@@ -231,7 +231,7 @@ export default function SummaryArticle({
       ) : (
         <div className="mt-4 rounded-xl border border-line bg-surface-muted px-4 py-3">
           <p className="flex items-center gap-2 text-xs font-semibold text-ink-soft">
-            <FileText size={14} aria-hidden="true" />
+            <DemoIcon name="doc" size={14} />
             المصدر:{" "}
             <span className="font-bold text-ink">
               <Text value={sourceLabel} />
@@ -247,7 +247,7 @@ export default function SummaryArticle({
           ) : null}
           {droppedQuotes > 0 ? (
             <p className="mt-1 flex items-start gap-1.5 text-xs text-amber-800">
-              <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <DemoIcon name="alert" size={13} className="mt-0.5 shrink-0" />
               {toArabicDigits(droppedQuotes)} اقتباس مش موجود في الملف، فاتشال قبل ما يوصلك.
             </p>
           ) : null}
@@ -282,7 +282,7 @@ export default function SummaryArticle({
               </p>
               {section.quote && section.quote_verified ? (
                 <blockquote className="mt-2 flex gap-2 rounded-lg border-r-4 border-blue-300 bg-brand-soft dark:border-navy-700 dark:bg-navy-800 px-3 py-2 text-xs leading-6 text-navy dark:text-blue-100">
-                  <Quote size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <DemoIcon name="quote" size={14} className="mt-0.5 shrink-0" />
                   <span>
                     {sourceKind === "text" ? "من النص اللي لصقته: «" : "من الملف: «"}
                     <Text value={section.quote} />»

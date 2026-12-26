@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MessageCircle, ShieldAlert } from "lucide-react";
 import { activationHref } from "@/lib/wa-link";
 import { priceSentence } from "@/lib/pricing";
+import { DemoIcon } from "@/components/DemoIcon";
 
 export const metadata: Metadata = {
   title: "الحساب موقوف",
@@ -24,7 +24,7 @@ export default function SuspendedPage() {
   return (
     <main className="flex min-h-screen items-center justify-center entry-hero px-4 py-8">
       <section className="card w-full max-w-lg px-6 py-10 text-center">
-        <ShieldAlert size={30} className="mx-auto text-danger-600" aria-hidden="true" />
+        <DemoIcon name="shield" size={30} className="mx-auto text-danger-600" />
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">الحساب موقوف</h1>
         <p className="mt-3 text-sm leading-7 text-ink-soft">
           الوصول للحساب متوقف من إدارة المنصة. كلّمنا على واتساب ونقولك السبب وإزاي يرجع يشتغل.
@@ -35,7 +35,7 @@ export default function SuspendedPage() {
           rel="noopener noreferrer"
           className="btn mt-6 w-full bg-whatsapp px-6 py-3 text-white hover:bg-whatsapp-hover sm:w-auto"
         >
-          <MessageCircle size={16} aria-hidden="true" />
+          <DemoIcon name="message" size={16} />
           كلّمنا على واتساب
         </a>
         <p className="mt-4 text-xs text-ink-muted">

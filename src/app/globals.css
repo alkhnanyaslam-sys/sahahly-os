@@ -10,66 +10,66 @@
   :root {
     color-scheme: light;
 
-    /* الهوية المعتمدة: أبيض دافئ، أزرق كهربائي/ملكي، أخضر مزرق، بنفسجي ناعم، كحلي. */
-    --background: #fbfaf7;
-    --foreground: #0c1a36;
+    /* الهوية المعتمدة (الديمو): نفس قيم BRAND_TOKENS في src/config/palette.ts. */
+    --background: #f6f7fb;
+    --foreground: #0a1e46;
 
     --surface: 255 255 255;
     --surface-2: 255 251 243;
     --surface-muted: 248 246 240;
 
-    --line: 226 232 240;
+    --line: 226 232 244;
     --line-strong: 203 213 225;
 
-    --ink: 12 26 54;
+    --ink: 10 30 70;
     --ink-soft: 51 65 85;
-    --ink-muted: 100 116 139;
+    --ink-muted: 93 109 140;
 
-    --primary: #2563eb;
-    --primary-hover: #1d4ed8;
-    --primary-soft: #eff6ff;
-    --secondary: #0aa88f;
-    --secondary-soft: #f0fdfa;
-    --violet: #7c6ce8;
-    --violet-soft: #f5f3ff;
-    --navy: #0c1a36;
-    --accent: #0aa88f;
-    --primary-line: #bfdbfe;
+    --primary: #1457e6;
+    --primary-hover: #0d43b8;
+    --primary-soft: #e8f0fe;
+    --secondary: #0bb39a;
+    --secondary-soft: #e3f6f1;
+    --violet: #7b5cff;
+    --violet-soft: #efedfd;
+    --navy: #071a42;
+    --accent: #0bb39a;
+    --primary-line: #c9dbff;
     --warm: #fff7e8;
     --amber: #f2a93b;
-    --amber-soft: #fef3d8;
+    --amber-soft: #fdf3e0;
 
     --card-hi: rgba(255, 255, 255, 0.9);
     --shadow-card: 0 1px 2px rgba(12, 26, 54, 0.05), 0 8px 24px -18px rgba(12, 26, 54, 0.18);
     --shadow-raised: 0 2px 4px rgba(12, 26, 54, 0.05), 0 16px 36px -20px rgba(12, 26, 54, 0.28);
     --shadow-pop: 0 12px 32px -12px rgba(12, 26, 54, 0.28);
-    --shadow-accent: 0 4px 0 #1e40af, 0 10px 20px -12px rgba(37, 99, 235, 0.55);
+    --shadow-accent: 0 4px 0 #0d43b8, 0 10px 20px -12px rgba(20, 87, 230, 0.55);
 
-    --dot: rgba(37, 99, 235, 0.14);
+    --dot: rgba(20, 87, 230, 0.14);
 
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-1: 120ms;
     --dur-2: 200ms;
     --dur-3: 320ms;
 
-    --ring: #2563eb;
-    --ring-halo: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    --ring: #1457e6;
+    --ring-halo: 0 0 0 3px rgba(20, 87, 230, 0.2);
 
     --success: #15803d; --success-soft: #f0fdf4;
     --warning: #b45309; --warning-soft: #fffbeb;
     --error: #b91c1c; --error-soft: #fef2f2;
-    --info: #1d4ed8; --info-soft: #eff6ff;
+    --info: #0d43b8; --info-soft: #e8f0fe;
     --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
     --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-16: 64px;
     /* لوحة العلامة والشريط الجانبي: كحلي كامل ثابت في الوضعين. */
-    --panel-ink: #0c1a36;
+    --panel-ink: #071a42;
     --panel-line: rgba(255, 255, 255, 0.1);
   }
 
   :root.dark {
     color-scheme: dark;
 
-    --background: #0a1428;
+    --background: #070f1f;
     --foreground: #edf2fa;
 
     --surface: 13 30 54;
@@ -83,36 +83,36 @@
     --ink-soft: 203 213 225;
     --ink-muted: 160 176 198;
 
-    --primary: #3b82f6;
-    --primary-hover: #93c5fd;
-    --primary-soft: #12294d;
-    --secondary: #3ed6bd;
-    --secondary-soft: #0b2e2a;
-    --violet: #a99cff;
-    --violet-soft: #241a45;
-    --navy: #0c1a36;
-    --accent: #3ed6bd;
-    --primary-line: #1e3a5f;
+    --primary: #2f6df0;
+    --primary-hover: #9dbdff;
+    --primary-soft: #162c57;
+    --secondary: #5eead4;
+    --secondary-soft: #0d2f2a;
+    --violet: #c4b5fd;
+    --violet-soft: #2a2160;
+    --navy: #050d1f;
+    --accent: #5eead4;
+    --primary-line: #2a3d63;
     --warm: #1c2438;
     --amber: #f2a93b;
-    --amber-soft: #3b2d12;
+    --amber-soft: #3a2c10;
 
     --card-hi: rgba(255, 255, 255, 0.06);
     --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.35), 0 16px 34px -26px rgba(0, 0, 0, 0.9);
     --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.4), 0 34px 70px -40px rgba(0, 0, 0, 0.95);
     --shadow-pop: 0 12px 32px -14px rgba(0, 0, 0, 0.75);
-    --shadow-accent: 0 4px 0 #172554, 0 14px 28px -14px rgba(59, 130, 246, 0.65);
+    --shadow-accent: 0 4px 0 #0d2a66, 0 14px 28px -14px rgba(47, 109, 240, 0.65);
 
     --dot: rgba(147, 197, 253, 0.16);
 
-    --ring: #93c5fd;
-    --ring-halo: 0 0 0 3px rgba(147, 197, 253, 0.28);
+    --ring: #9dbdff;
+    --ring-halo: 0 0 0 3px rgba(157, 189, 255, 0.28);
 
     --success: #86efac; --success-soft: #123323;
     --warning: #fcd34d; --warning-soft: #3b2d12;
     --error: #fca5a5; --error-soft: #3b1d24;
-    --info: #93c5fd; --info-soft: #12294d;
-    --panel-ink: #0c1a36;
+    --info: #9dbdff; --info-soft: #162c57;
+    --panel-ink: #050d1f;
     --panel-line: rgba(255, 255, 255, 0.09);
   }
 
@@ -728,7 +728,7 @@
   }
   .btn-accent, .btn-teal {
     @apply btn text-white;
-    background-color: #0aa88f;
+    background-color: #0bb39a;
     box-shadow: 0 4px 0 #077a67, 0 10px 20px -12px rgba(10, 168, 143, 0.55);
   }
   .btn-accent:hover:not(:disabled), .btn-teal:hover:not(:disabled) { background-color: #088a76; }
@@ -1168,7 +1168,7 @@ img, table {
   line-height: 1.3; margin: 0;
 }
 .nz-entry p, .nz-footer p, .nz-splash p { margin: 0; }
-.nz-ic { width: 1.08em; height: 1.08em; vertical-align: -.2em; flex: none; }
+.nz-ic, .ic-svg { width: 1.08em; height: 1.08em; vertical-align: -.2em; flex: none; }
 .nz-num { font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 
 /* أزرار الديمو (.btn بقيم fusion النهائية + .ghost-btn) */
@@ -1641,18 +1641,18 @@ html[data-links="underline"] a { text-decoration: underline; text-underline-offs
 .nz-auth .cmd{text-decoration:none;color:inherit}
 .dark .nz-auth .seg a.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.5)}
 .dark .nz-auth .seg a.on.teacher{color:var(--violet-d)}
-.nz-auth{--bg:#fbfaf7; --surface:#ffffff; --ink:#10203f; --muted:#64748f; --faint:#93a3bb;
-  --line:#e6e9f2; --line2:#eef1f7;
-  --blue:#2563eb; --blue-d:#1d4fc4; --blue-soft:#eaf1fe;
-  --teal:#0aa88f; --teal-d:#07856f; --teal-soft:#e3f6f1;
-  --violet:#7c6ce8; --violet-d:#6353d6; --violet-soft:#efedfd;
+.nz-auth{--bg:#f6f7fb; --surface:#ffffff; --ink:#0a1e46; --muted:#5d6d8c; --faint:#93a3bb;
+  --line:#e2e8f4; --line2:#edf1f8;
+  --blue:#1457e6; --blue-d:#0d43b8; --blue-soft:#e8f0fe;
+  --teal:#0bb39a; --teal-d:#07856f; --teal-soft:#e3f6f1;
+  --violet:#7b5cff; --violet-d:#5f3fe0; --violet-soft:#efedfd;
   --amber:#f2a93b; --amber-soft:#fdf3e0;
   --rose:#ef5d7a; --rose-soft:#fdeef1;
   --green:#22a35c; --green-soft:#e6f5ec;
-  --navy:#0c1a36;
-  --shadow:0 1px 2px rgba(16,32,63,.05),0 8px 24px -12px rgba(16,32,63,.14);
-  --shadow-lg:0 2px 4px rgba(16,32,63,.05),0 24px 48px -20px rgba(16,32,63,.22);
-  --r:18px;}
+  --navy:#071a42;
+  --shadow:0 1px 2px rgba(10,30,70,.04),0 10px 28px -18px rgba(10,30,70,.18);
+  --shadow-lg:0 2px 6px rgba(10,30,70,.05),0 28px 56px -24px rgba(10,30,70,.28);
+  --r:16px;}
 .nz-auth .num{font-variant-numeric:tabular-nums;letter-spacing:.01em}
 .nz-auth .muted{color:var(--muted)}
 .nz-auth .small{font-size:.85rem}
@@ -1733,7 +1733,7 @@ html[data-links="underline"] a { text-decoration: underline; text-underline-offs
 .nz-auth .summary .row:last-child{border:0}
 .nz-auth .open-subjects{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem}
 .nz-auth .open-subjects span{background:var(--green-soft);color:#14663a;font-weight:600;font-size:.85rem;padding:.25rem .75rem;border-radius:99px}
-.nz-auth .ob-visual{border-radius:24px;background:linear-gradient(160deg,#1d4fc4,#2563eb 45%,#0aa88f 130%);color:#fff;padding:1.8rem;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.nz-auth .ob-visual{border-radius:24px;background:linear-gradient(160deg,#0d43b8,#1457e6 45%,#0bb39a 130%);color:#fff;padding:1.8rem;position:relative;overflow:hidden;display:flex;flex-direction:column}
 .nz-auth .ob-visual::after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:rgba(255,255,255,.08);top:-180px;inset-inline-end:-140px}
 .nz-auth .ob-visual::before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;border:36px solid rgba(255,255,255,.07);bottom:-110px;inset-inline-start:-70px}
 .nz-auth .ob-visual h2{font-size:1.55rem;font-weight:800;position:relative;z-index:1}
@@ -2088,7 +2088,7 @@ html[data-links="underline"] a { text-decoration: underline; text-underline-offs
 .nz-auth .x-banner.amber{background:linear-gradient(120deg,#92600d,#f2a93b);color:#3d2803}
 .nz-auth .x-banner.amber .pill{background:rgba(0,0,0,.14);color:#3d2803}
 .nz-auth .x-banner.rose{background:linear-gradient(120deg,#8c1d3a,#ef5d7a)}
-.nz-auth .x-banner.teal{background:linear-gradient(120deg,#065f4d,#0aa88f)}
+.nz-auth .x-banner.teal{background:linear-gradient(120deg,#065f4d,#0bb39a)}
 .nz-auth .google-btn{display:flex;align-items:center;justify-content:center;gap:.65rem;width:100%;padding:.78rem 1rem;border:2px solid var(--line);border-radius:14px;background:#fff;font-weight:700;font-size:1rem;box-shadow:0 3px 0 var(--line);transition:.15s}
 .nz-auth .google-btn:hover{border-color:#c3d4f5;background:#f7faff}
 .nz-auth .google-btn .g{font-family:"Rubik";font-weight:800;font-size:1.25rem;background:linear-gradient(90deg,#4285f4 25%,#ea4335 25% 50%,#fbbc05 50% 75%,#34a853 75%);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -2097,7 +2097,7 @@ html[data-links="underline"] a { text-decoration: underline; text-underline-offs
 .nz-auth .x-faq summary{font-weight:700;cursor:pointer}
 .nz-auth .x-bars{display:flex;align-items:flex-end;gap:.7rem;height:150px;padding-top:1rem}
 .nz-auth .x-bars .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:.35rem;height:100%;justify-content:flex-end}
-.nz-auth .x-bars i{width:100%;max-width:46px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,#0aa88f,#1457e6);display:block}
+.nz-auth .x-bars i{width:100%;max-width:46px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,#0bb39a,#1457e6);display:block}
 .nz-auth .x-bars span{font-size:.78rem;color:var(--muted)}
 .dark .nz-auth .topbar{background:rgba(10,17,32,.92)}
 .dark .nz-auth .modal,.dark .nz-auth .chip,.dark .nz-auth .choice,.dark .nz-auth .role-card,.dark .nz-auth .ghost-btn,.dark .nz-auth .google-btn,.dark .nz-auth .summary{background:var(--surface);color:var(--ink)}
@@ -2352,7 +2352,7 @@ html.dark .nz-bottom-nav .on{color:#bcd4ff;background:#16294f}
 .nz-onav{display:flex;flex-direction:column;gap:.12rem}
 .nz-onav a{display:flex;align-items:center;gap:.6rem;width:100%;text-align:right;padding:.52rem .7rem;border-radius:10px;font-weight:600;color:#d7e3fb;font-size:.93rem}
 .nz-onav a:hover{background:rgba(255,255,255,.08);color:#fff}
-.nz-onav a.on{background:linear-gradient(90deg,#0aa88f,#1457e6);color:#fff}
+.nz-onav a.on{background:linear-gradient(90deg,#0bb39a,#1457e6);color:#fff}
 .nz-onav .nic{width:22px;display:grid;place-items:center;flex:none}
 @media(max-width:980px){.nz-oside{position:static;height:auto;overflow:visible}.nz-onav{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem}.nz-onav a{font-size:.85rem;padding:.5rem .45rem}}
 @media(max-width:699px){.nz-onav{grid-template-columns:repeat(2,1fr)}}
@@ -2422,7 +2422,7 @@ html.dark .nz-owner-login-card .sub{color:#b7c5dd}
 .nz-intro-ctas .nz-btn .nz-ic { width: 1.35em; height: 1.35em; }
 .nz-intro-ctas-row .nz-btn:first-child { background: linear-gradient(135deg, #2f8cff, #1457e6); }
 .nz-intro-ctas-row .nz-btn.nz-violet { background: linear-gradient(135deg, #b7a6ff, #7b5cff); }
-.nz-intro-ctas > .nz-btn { background: linear-gradient(120deg, #0bb39a, #12c2a8 55%, #0aa88f); }
+.nz-intro-ctas > .nz-btn { background: linear-gradient(120deg, #0bb39a, #12c2a8 55%, #0bb39a); }
 .nz-intro-note { font-size: .95rem; margin-top: 1.15rem; }
 @media (max-width: 640px) {
   .nz-intro-ctas .nz-btn { min-height: 3.9rem; font-size: 1.2rem; border-radius: 16px; }
@@ -2656,7 +2656,7 @@ html.dark .nz-owner .nz-x-field input,html.dark .nz-owner .nz-x-field select,htm
 /* أعمدة النمو .x-bars */
 .nz-owner .nz-x-bars{display:flex;align-items:flex-end;gap:.7rem;height:150px;padding-top:1rem}
 .nz-owner .nz-x-bars .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:.35rem;height:100%;justify-content:flex-end}
-.nz-owner .nz-x-bars i{width:100%;max-width:46px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,#0aa88f,#1457e6);display:block}
+.nz-owner .nz-x-bars i{width:100%;max-width:46px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,#0bb39a,#1457e6);display:block}
 .nz-owner .nz-x-bars span{font-size:.78rem;color:var(--x-muted)}
 /* بانر إعلان .x-banner */
 .nz-owner .nz-x-banner{display:flex;gap:.8rem;align-items:flex-start;border-radius:16px;padding:.9rem 1.1rem;margin:0 0 1rem;color:#fff;box-shadow:var(--x-shadow);flex-wrap:wrap}
@@ -2667,7 +2667,7 @@ html.dark .nz-owner .nz-x-field input,html.dark .nz-owner .nz-x-field select,htm
 .nz-owner .nz-x-banner.violet{background:linear-gradient(120deg,#2a1a7a,#7b5cff 60%,#1457e6 140%)}
 .nz-owner .nz-x-banner.amber{background:linear-gradient(120deg,#92600d,#f2a93b);color:#3d2803}
 .nz-owner .nz-x-banner.rose{background:linear-gradient(120deg,#8c1d3a,#ef5d7a)}
-.nz-owner .nz-x-banner.teal{background:linear-gradient(120deg,#065f4d,#0aa88f)}
+.nz-owner .nz-x-banner.teal{background:linear-gradient(120deg,#065f4d,#0bb39a)}
 /* فارغ .empty ومفتاح .switch وشريط تنبيه .warn-strip وحساب .x-acct */
 .nz-owner .nz-x-empty{text-align:center;padding:2.2rem 1rem;color:var(--x-muted)}
 .nz-owner .nz-x-empty .eic{font-size:2.6rem;display:block;margin-bottom:.5rem;color:var(--x-blue)}
@@ -2751,7 +2751,7 @@ html[data-motion="reduce"] .nz-owner .nz-fade-in { animation: none; }
 /* ---- عام/خارجي ---- */
 :root.dark{--line:52 74 110;--line-strong:79 108 152}
 html.dark .tooltip{background-color:#1e2c47;color:#f2f6ff;border:1px solid #3a5480}
-html.dark .btn-primary,html.dark .btn-student{background-color:#2563eb;color:#fff}
+html.dark .btn-primary,html.dark .btn-student{background-color:#1457e6;color:#fff}
 html.dark .btn-primary:hover:not(:disabled),html.dark .btn-student:hover:not(:disabled){background-color:#1d4ed8;color:#fff}
 html.dark .btn-teal,html.dark .btn-accent{background-color:#077a67;color:#fff}
 html.dark .btn-teal:hover:not(:disabled),html.dark .btn-accent:hover:not(:disabled){background-color:#065f4d;color:#fff}
@@ -2759,8 +2759,8 @@ html.dark .btn-danger{background-color:#c22a4a;color:#fff}
 html.dark .btn-danger:hover:not(:disabled){background-color:#a81f3d;color:#fff}
 html.dark .btn-success{background-color:#15803d;color:#fff}
 html.dark .btn-success:hover:not(:disabled){background-color:#166534;color:#fff}
-html.dark .page-btn[aria-current="page"]{background-color:#2563eb;color:#fff!important}
-html.dark .option[data-state="selected"] .option-key{background-color:#2563eb;color:#fff}
+html.dark .page-btn[aria-current="page"]{background-color:#1457e6;color:#fff!important}
+html.dark .option[data-state="selected"] .option-key{background-color:#1457e6;color:#fff}
 html.dark .chip.on.teal{background-color:#077a67;border-color:#077a67;color:#fff}
 html.dark select.input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a9b8d2' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 html.dark .question-figure{background-color:#d7dee9;border-color:#3a5480}
@@ -2785,7 +2785,7 @@ html.dark .nz-mock [style*="background:#fdf3e0"]{background:#3a2c10!important;co
 html.dark .nz-mock [style*="background:#e6f5ec"]{background:#12301f!important;color:#6ee7a8!important}
 html.dark .nz-btn.nz-teal{background:#077a67;color:#fff}
 html.dark .nz-btn.nz-violet{background:#6d4bd8;color:#fff}
-html.dark .nz-chapters button.nz-on,html.dark .nz-chapters a.nz-on{background:#2563eb;color:#fff}
+html.dark .nz-chapters button.nz-on,html.dark .nz-chapters a.nz-on{background:#1457e6;color:#fff}
 
 /* أيقونات مواد باستيل (مصادقة/طالب): خلفية ليلية ناعمة وحرف فاتح من نفس اللون */
 html.dark .sic,html.dark .tic{background:#1c2c4d!important}
@@ -2803,12 +2803,12 @@ html.dark .tic[style*="background:#f2a93b"]{background:#b45309!important;color:#
 /* ---- المصادقة .nz-auth: متغيرات ليلية كاملة (الجذر) ---- */
 .dark .nz-auth{--bg:#070f1f;--surface:#101b31;--surface2:#16243f;--ink:#f2f6ff;--muted:#b7c5dd;--faint:#93a6c4;
 --line:#3a5480;--line2:#22355c;--blue:#2f6df0;--blue-d:#9dbdff;--blue-soft:#162c57;
---teal:#0aa88f;--teal-d:#5eead4;--teal-soft:#0d2f2a;--violet:#7b5cff;--violet-d:#c4b5fd;--violet-soft:#2a2160;
+--teal:#0bb39a;--teal-d:#5eead4;--teal-soft:#0d2f2a;--violet:#7b5cff;--violet-d:#c4b5fd;--violet-soft:#2a2160;
 --amber:#f2a93b;--amber-soft:#3a2c10;--rose:#ef5d7a;--rose-soft:#3d1624;--green:#22a35c;--green-soft:#12301f;
 --navy:#050d1f;--shadow:0 1px 2px rgba(0,0,0,.45),0 10px 28px -16px rgba(0,0,0,.75);
 --shadow-lg:0 2px 6px rgba(0,0,0,.5),0 28px 56px -24px rgba(0,0,0,.85);color:var(--ink)}
 .dark .nz-auth .ob-bg{background:radial-gradient(760px 380px at 92% -80px,rgba(47,109,240,.22),transparent 65%),radial-gradient(680px 360px at 2% 60px,rgba(123,92,255,.18),transparent 65%),radial-gradient(560px 300px at 55% 110%,rgba(11,179,154,.13),transparent 65%),var(--bg)}
-.dark .nz-auth .btn{background:#2563eb;color:#fff}
+.dark .nz-auth .btn{background:#1457e6;color:#fff}
 .dark .nz-auth .btn.teal{background:#077a67;color:#fff}
 .dark .nz-auth .btn.violet{background:#6d4bd8;color:#fff}
 .dark .nz-auth .btn.white{background:#dbeafe;color:#0d43b8}
@@ -2820,7 +2820,7 @@ html.dark .tic[style*="background:#f2a93b"]{background:#b45309!important;color:#
 .dark .nz-auth .warn-strip[data-tone="teal"]{background:#0d2f2a;border-color:#14665a;color:#5eead4}
 
 /* ---- المدرس ---- */
-.nz-teacher{--nz-surface:#ffffff;--nz-ink:#0a1e46;--nz-ink-soft:#334155;--nz-faint:#93a3bb;--nz-green-d:#14663a;--nz-amber-d:#92600d;--nz-rose-d:#b02a45;--nz-amber-btn:#f59e0b}
+.nz-teacher{--nz-surface:#ffffff;--nz-ink:#0a1e46;--nz-ink-soft:#334155;--nz-faint:#93a3bb;--nz-green-d:#14663a;--nz-amber-d:#92600d;--nz-rose-d:#b02a45;--nz-amber-btn:#f2a93b}
 html.dark .nz-teacher{--nz-surface:#131e33;--nz-ink:#f2f6ff;--nz-ink-soft:#c3d2ea;--nz-faint:#93a6c4;
 --nz-line:#3a5480;--nz-line2:#2a3f66;--nz-blue:#8db4ff;--nz-blue-d:#bcd4ff;--nz-teal-d:#5eead4;--nz-violet-d:#c4b5fd;
 --nz-green-d:#6ee7a8;--nz-amber-d:#fcd34d;--nz-rose-d:#fda4af;--nz-amber-btn:#b45309}
@@ -2832,7 +2832,7 @@ html.dark .nz-teacher .btn-primary:hover:not(:disabled),html.dark .nz-owner .btn
 html.dark .nz-teacher .btn-teal,html.dark .nz-owner .btn-teal{background:#077a67;color:#fff}
 html.dark .nz-teacher .btn-teal:hover:not(:disabled),html.dark .nz-owner .btn-teal:hover:not(:disabled){background:#065f4d;color:#fff}
 html.dark .nz-chip.on{background:#1457e6;border-color:#1457e6;color:#fff}
-html.dark .nz-seg-tabs span.on{background:#2563eb;color:#fff}
+html.dark .nz-seg-tabs span.on{background:#1457e6;color:#fff}
 html.dark .nz-page-head h1 svg{color:#8db4ff}
 .nz-copy-link-btn{background:#fff;color:#071a42}
 .nz-copy-link-btn:hover{background:var(--primary-soft)}
@@ -2843,7 +2843,7 @@ html.dark .nz-qr-white{background:#fff!important;border-color:#3a5480}
 .nz-inactive-row{opacity:.6}
 html.dark .nz-inactive-row{opacity:.78}
 .nz-chat-bubble{background:var(--primary)}
-html.dark .nz-chat-bubble{background:#2563eb;color:#fff}
+html.dark .nz-chat-bubble{background:#1457e6;color:#fff}
 html.dark .nz-paper{background-color:#26221a;background-image:repeating-linear-gradient(transparent,transparent 31px,rgba(243,233,207,.14) 32px);border-color:#4a4230;color:#f3e9cf}
 html.dark .nz-att-chart .col.dark i{background:linear-gradient(180deg,#3a5480,#22355c)}
 html.dark .nz-avg-line{border-top-color:#47639c}

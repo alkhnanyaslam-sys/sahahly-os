@@ -3,39 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import {
-  Bell,
-  BookMarked,
-  BookOpenCheck,
-  CalendarRange,
-  ClipboardCheck,
-  ClipboardList,
-  CreditCard,
-  FolderOpen,
-  History,
-  Landmark,
-  LibraryBig,
-  MessagesSquare,
-  NotebookPen,
-  Route,
-  Settings,
-  Sparkles,
-  Sun,
-  TentTree,
-  Timer,
-  TriangleAlert,
-  UserPlus,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 import StudentBack from "@/components/student/StudentBack";
-import type { Tone } from "@/components/student/StudentUI";
 import DemoIcon, { type DemoIconName } from "@/components/student/DemoIcon";
 
 /**
- * أقسام الطالب الـ22 المعتمدة بترتيبها المعتمد، كل قسم بأيقونة خطية
- * ولون من الهوية (أزرق/أخضر مزرق/بنفسجي). نفس التعريف بيغذّي الشريط
+ * أقسام الطالب الـ22 المعتمدة بترتيبها المعتمد، كل قسم بأيقونة الديمو
+ * الحرفية. نفس التعريف بيغذّي الشريط
  * الجانبي الكحلي وشبكة اللوحة وتنقّل الموبايل، فمفيش نسختين بيختلفوا.
  * الترتيب ثابت حرفيًا في الشريط والشبكة والدرج، من غير إعادة تجميع.
  */
@@ -43,42 +17,36 @@ export interface StudentSection {
   href: string;
   label: string;
   hint: string;
-  icon: LucideIcon;
   /** أيقونة الديمو الحرفية من STUDENT_NAV. */
   demoIcon: DemoIconName;
-  tone: Tone;
-  group: "رحلتك" | "التدريب" | "حسابك";
 }
 
 export const STUDENT_SECTIONS: readonly StudentSection[] = [
-  { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك", icon: Sun, demoIcon: "home", tone: "teal", group: "رحلتك" },
-  { href: "/student/lessons", label: "دروسي", hint: "مواعيد دروسك", icon: NotebookPen, demoIcon: "play", tone: "blue", group: "رحلتك" },
-  { href: "/student/material", label: "موادي", hint: "موادك وملفاتك", icon: FolderOpen, demoIcon: "book", tone: "violet", group: "رحلتك" },
-  { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال", icon: LibraryBig, demoIcon: "database", tone: "teal", group: "التدريب" },
-  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق", icon: Sparkles, demoIcon: "bolt", tone: "blue", group: "التدريب" },
-  { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك", icon: Timer, demoIcon: "clipboard", tone: "violet", group: "التدريب" },
-  { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", hint: "إجابة مكتوبة", icon: Landmark, demoIcon: "grad", tone: "blue", group: "التدريب" },
-  { href: "/student/ministry-library", label: "مكتبة الوزارة", hint: "الكتب الرسمية", icon: BookMarked, demoIcon: "landmark", tone: "teal", group: "التدريب" },
-  { href: "/student/mistakes", label: "أخطائي", hint: "راجع غلطاتك", icon: TriangleAlert, demoIcon: "target", tone: "violet", group: "رحلتك" },
-  { href: "/student/results", label: "سجل النتائج", hint: "نتائجك اللي فاتت", icon: History, demoIcon: "bars", tone: "blue", group: "رحلتك" },
-  { href: "/student/summaries", label: "ملخصاتي", hint: "ملخصاتك المحفوظة", icon: BookOpenCheck, demoIcon: "doc", tone: "teal", group: "رحلتك" },
-  { href: "/student/homework", label: "واجبات المدرس", hint: "تكليفات مدرسك", icon: ClipboardCheck, demoIcon: "pen", tone: "violet", group: "رحلتك" },
-  { href: "/student/join-teacher", label: "الانضمام لمدرس", hint: "برابط أو كود الدعوة", icon: UserPlus, demoIcon: "users", tone: "blue", group: "حسابك" },
-  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة", icon: MessagesSquare, demoIcon: "spark", tone: "violet", group: "التدريب" },
-  { href: "/student/study-plan", label: "خطط المذاكرة", hint: "لحد الامتحان", icon: Route, demoIcon: "calendar", tone: "teal", group: "رحلتك" },
-  { href: "/student/review-week", label: "جدول المراجعة", hint: "أسبوعك مقسّم", icon: CalendarRange, demoIcon: "clock", tone: "blue", group: "رحلتك" },
-  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان", icon: TentTree, demoIcon: "flag", tone: "violet", group: "رحلتك" },
-  { href: "/student/notifications", label: "الإشعارات", hint: "آخر التنبيهات", icon: Bell, demoIcon: "bell", tone: "blue", group: "حسابك" },
-  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر", icon: CreditCard, demoIcon: "wallet", tone: "teal", group: "حسابك" },
-  { href: "/student/billing", label: "اشتراكي والتفعيل", hint: "الباقة والتفعيل", icon: ClipboardList, demoIcon: "crown", tone: "violet", group: "حسابك" },
-  { href: "/student/profile", label: "ملفي الدراسي", hint: "بياناتك وصفك", icon: UserRound, demoIcon: "grad", tone: "blue", group: "حسابك" },
-  { href: "/student/settings", label: "الإعدادات", hint: "المظهر والإتاحة والحساب", icon: Settings, demoIcon: "gear", tone: "teal", group: "حسابك" },
+  { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك", demoIcon: "home" },
+  { href: "/student/lessons", label: "دروسي", hint: "مواعيد دروسك", demoIcon: "play" },
+  { href: "/student/material", label: "موادي", hint: "موادك وملفاتك", demoIcon: "book" },
+  { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال", demoIcon: "database" },
+  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق", demoIcon: "bolt" },
+  { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك", demoIcon: "clipboard" },
+  { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", hint: "إجابة مكتوبة", demoIcon: "grad" },
+  { href: "/student/ministry-library", label: "مكتبة الوزارة", hint: "الكتب الرسمية", demoIcon: "landmark" },
+  { href: "/student/mistakes", label: "أخطائي", hint: "راجع غلطاتك", demoIcon: "target" },
+  { href: "/student/results", label: "سجل النتائج", hint: "نتائجك اللي فاتت", demoIcon: "bars" },
+  { href: "/student/summaries", label: "ملخصاتي", hint: "ملخصاتك المحفوظة", demoIcon: "doc" },
+  { href: "/student/homework", label: "واجبات المدرس", hint: "تكليفات مدرسك", demoIcon: "pen" },
+  { href: "/student/join-teacher", label: "الانضمام لمدرس", hint: "برابط أو كود الدعوة", demoIcon: "users" },
+  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة", demoIcon: "spark" },
+  { href: "/student/study-plan", label: "خطط المذاكرة", hint: "لحد الامتحان", demoIcon: "calendar" },
+  { href: "/student/review-week", label: "جدول المراجعة", hint: "أسبوعك مقسّم", demoIcon: "clock" },
+  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان", demoIcon: "flag" },
+  { href: "/student/notifications", label: "الإشعارات", hint: "آخر التنبيهات", demoIcon: "bell" },
+  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر", demoIcon: "wallet" },
+  { href: "/student/billing", label: "اشتراكي والتفعيل", hint: "الباقة والتفعيل", demoIcon: "crown" },
+  { href: "/student/profile", label: "ملفي الدراسي", hint: "بياناتك وصفك", demoIcon: "grad" },
+  { href: "/student/settings", label: "الإعدادات", hint: "المظهر والإتاحة والحساب", demoIcon: "gear" },
 ] as const;
 
-export const SECTION_GROUPS = ["رحلتك", "التدريب", "حسابك"] as const;
 
-/** أيقونات صفحات بره الـ13 (دروس/ملخصات) لنفس لغة الشكل. */
-export const EXTRA_SECTION_ICONS = { lessons: NotebookPen, summaries: BookOpenCheck } as const;
 
 /**
  * مولّد الملخصات جوّه «موادي» مش صندوق لوحده، فصفحات الملخصات

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpenCheck } from "lucide-react";
 import { PageShell } from "@/components/student/StudentUI";
 import DemoIcon from "@/components/student/DemoIcon";
 import { createAdminClient } from "@/lib/supabase/server";

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { emailOnlySchema, firstZodError } from "@/lib/validation";
 import AuthShell, { DemoIcon } from "@/components/AuthShell";
+import { DemoSpinner } from "@/components/DemoIcon";
 
 const LINK_ERRORS: Record<string, string> = {
   expired: "الرابط ده انتهت صلاحيته أو اتستخدم قبل كده. اطلب رابط جديد.",
@@ -120,7 +120,7 @@ function ForgotPasswordForm() {
           <button type="submit" className="btn teal block" disabled={loading}>
             {loading ? (
               <>
-                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                <DemoSpinner size={16} />
                 بيبعت الرابط...
               </>
             ) : (

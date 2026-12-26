@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { firstZodError, signupSchema } from "@/lib/validation";
 import AuthShell, { DemoIcon } from "@/components/AuthShell";
@@ -11,6 +10,7 @@ import RegistrationClosedBanner from "@/components/RegistrationClosedBanner";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import { subjectLabel } from "@/lib/utils";
+import { DemoSpinner } from "@/components/DemoIcon";
 
 /**
  * إنشاء حساب المدرس — شاشة الديمو حرفيًا (خطوة 1 من 5):
@@ -247,7 +247,7 @@ function TeacherSignupInner() {
               >
                 {loading ? (
                   <>
-                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                    <DemoSpinner size={16} />
                     بيجهّز لوحتك…
                   </>
                 ) : (
@@ -345,7 +345,7 @@ function TeacherSignupInner() {
               >
                 {loading ? (
                   <>
-                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                    <DemoSpinner size={16} />
                     بيعمل الحساب وبيبعت الكود…
                   </>
                 ) : (

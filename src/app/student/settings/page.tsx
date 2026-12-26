@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Settings } from "lucide-react";
 import { requireStudent } from "@/lib/student-auth";
 import AccessibilitySettings from "@/components/AccessibilitySettings";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -20,7 +19,7 @@ export default async function StudentSettingsPage() {
       <AccountSecurityCard email={student.email} />
       <SessionCard fullName={student.fullName} email={student.email} />
       <StudentSections variant="bar" />
-      <PageHeader icon={Settings} demoIcon="gear" tone="teal" title="الإعدادات"
+      <PageHeader demoIcon="gear" title="الإعدادات"
         description="تحكم في حسابك وتنبيهاتك." className="mt-5" />
       <SettingsSwitches />
 

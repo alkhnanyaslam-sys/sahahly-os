@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { Route } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { studentPlanFor } from "@/lib/student-plan";
@@ -45,9 +44,7 @@ export default async function StudyPlanPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader
-          icon={Route} demoIcon="calendar"
-          tone="violet"
+      <PageHeader demoIcon="calendar"
           title="خطط المذاكرة"
           description="خطة الأسبوع دي مبنية على تقدمك وموعد امتحانك."
           className="mt-5"

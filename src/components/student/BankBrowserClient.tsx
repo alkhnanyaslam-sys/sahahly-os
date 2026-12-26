@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
-import DemoIcon, { DemoExplorer } from "@/components/student/DemoIcon";
+import DemoIcon, { DemoExplorer, DemoSpinner } from "@/components/student/DemoIcon";
 import { SubjectGlyph, subjectStyle } from "@/components/student/DemoBodies";
 import { toArabicDigits } from "@/lib/utils";
 
@@ -362,7 +361,7 @@ export default function BankBrowserClient({
           )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <button type="button" onClick={() => setStep("subjects")} className="btn line sm">
-              <ArrowRight size={16} aria-hidden="true" /> رجوع للمواد
+              <DemoIcon name="arrow-right" size={16} /> رجوع للمواد
             </button>
             <button
               type="button"
@@ -530,7 +529,7 @@ export default function BankBrowserClient({
                     disabled={starting || available < 3}
                   >
                     {starting ? (
-                      <Loader2 size={20} className="animate-spin" aria-hidden="true" />
+                      <DemoSpinner size={20} />
                     ) : (
                       <DemoIcon name="play" />
                     )}{" "}

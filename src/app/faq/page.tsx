@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, MessageCircle } from "lucide-react";
 import DemoHeader from "@/components/entry/DemoHeader";
 import { whatsappHref } from "@/lib/wa-link";
 import { STUDENT_TERM, egp, priceSentence } from "@/lib/pricing";
+import { DemoIcon } from "@/components/DemoIcon";
 
 export const metadata: Metadata = {
   title: "أسئلة شائعة",
@@ -197,7 +197,7 @@ export default function FaqPage() {
               rel="noopener noreferrer"
               className="btn-secondary"
             >
-              <MessageCircle size={16} aria-hidden="true" />
+              <DemoIcon name="message" size={16} />
               أنا مدرس أو سنتر
             </Link>
             <Link
@@ -206,7 +206,7 @@ export default function FaqPage() {
               rel="noopener noreferrer"
               className="btn-secondary"
             >
-              <MessageCircle size={16} aria-hidden="true" />
+              <DemoIcon name="message" size={16} />
               أنا طالب
             </Link>
           </div>
@@ -214,7 +214,7 @@ export default function FaqPage() {
 
         <p className="mt-8">
           <Link href="/" className="link-quiet min-h-11">
-            <ArrowLeft size={16} aria-hidden="true" />
+            <DemoIcon name="arrow" size={16} />
             رجوع للصفحة الرئيسية
           </Link>
         </p>

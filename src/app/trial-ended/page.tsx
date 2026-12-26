@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarClock, LogIn } from "lucide-react";
 import { siteConfig } from "@/config/site";
+import { DemoIcon } from "@/components/DemoIcon";
 
 export const metadata: Metadata = {
   title: "انتهت فترة التجربة",
@@ -17,7 +17,7 @@ export default function TrialEndedPage() {
     <main className="entry-hero flex min-h-[calc(100vh-10rem)] items-center justify-center px-4 py-16">
       <div className="card w-full max-w-xl p-6 sm:p-8">
         <span className="tile-accent">
-          <CalendarClock size={24} aria-hidden="true" />
+          <DemoIcon name="calendar" size={24} />
         </span>
 
         <h1 className="mt-6 text-2xl font-bold text-ink">انتهت فترة التجربة المجانية</h1>
@@ -41,7 +41,7 @@ export default function TrialEndedPage() {
             فعّل حسابك على واتساب
           </a>
           <Link href="/login" className="btn-secondary w-full px-6 py-3 sm:w-auto">
-            <LogIn size={16} aria-hidden="true" />
+            <DemoIcon name="login" size={16} />
             تسجيل الدخول بحساب آخر
           </Link>
         </div>

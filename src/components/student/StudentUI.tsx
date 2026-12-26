@@ -1,55 +1,13 @@
-import type { CSSProperties, ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import DemoIcon, { type DemoIconName } from "@/components/student/DemoIcon";
+import DemoIcon, { type DemoIconName } from "@/components/DemoIcon";
 
 /**
  * قطع واجهة الطالب منقولة حرفيًا من ديمو v10:
  * page-head / sec-title / card-head / empty / metric / h-ic.
  * البيانات الحقيقية بتيجي من الصفحات زي ما هي؛ الشكل بس هو المنقول.
+ * الأيقونة اسم من أيقونات الديمو بس — مفيش مكوّن أيقونة بيتبعت ويتتجاهل.
  */
-
-export type Tone = "blue" | "teal" | "violet" | "navy";
-
-export const TONE_STYLE: Record<Tone, CSSProperties> = {
-  blue: { backgroundColor: "var(--d-blue-soft)", color: "var(--d-blue)" },
-  teal: { backgroundColor: "var(--d-teal-soft)", color: "var(--d-teal-d)" },
-  violet: { backgroundColor: "var(--d-violet-soft)", color: "var(--d-violet-d)" },
-  navy: { backgroundColor: "var(--d-navy)", color: "#fff" },
-};
-
-export const TONE_SOLID: Record<Tone, CSSProperties> = {
-  blue: { backgroundColor: "var(--d-blue)", color: "#fff" },
-  teal: { backgroundColor: "var(--d-teal)", color: "#fff" },
-  violet: { backgroundColor: "var(--d-violet)", color: "#fff" },
-  navy: { backgroundColor: "var(--d-navy)", color: "#fff" },
-};
-
-/** h-ic الديمو: 42px، radius 12px. */
-export function ToneTile({
-  icon: Icon,
-  demoIcon,
-  tone = "blue",
-  size = "md",
-  className,
-}: {
-  icon?: LucideIcon;
-  demoIcon?: DemoIconName;
-  tone?: Tone;
-  size?: "sm" | "md" | "lg";
-  className?: string;
-}) {
-  const px = size === "lg" ? 42 : size === "sm" ? 36 : 42;
-  return (
-    <span
-      aria-hidden="true"
-      style={{ ...TONE_STYLE[tone], width: px, height: px, borderRadius: 12 }}
-      className={cn("h-ic grid shrink-0 place-items-center", className)}
-    >
-      {demoIcon ? <DemoIcon name={demoIcon} /> : Icon ? <Icon size={22} strokeWidth={1.8} /> : null}
-    </span>
-  );
-}
 
 /**
  * غلاف الصفحة: الديمو بيحط المحتوى مباشرة جوه .main بحشوها الحرفي،
@@ -81,10 +39,7 @@ export function PageHeader({
   actions,
   className,
 }: {
-  icon?: LucideIcon;
   demoIcon?: DemoIconName;
-  tone?: Tone;
-  eyebrow?: string;
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
@@ -110,9 +65,6 @@ export function SectionTitle({
   action,
   className,
 }: {
-  icon?: LucideIcon;
-  demoIcon?: DemoIconName;
-  tone?: Tone;
   title: string;
   hint?: string;
   action?: ReactNode;
@@ -131,16 +83,13 @@ export function SectionTitle({
 
 /** empty الديمو حرفيًا جوه بطاقة. */
 export function EmptyState({
-  icon: Icon,
   demoIcon,
   title,
   description,
   action,
   className,
 }: {
-  icon?: LucideIcon;
   demoIcon?: DemoIconName;
-  tone?: Tone;
   title: string;
   description?: ReactNode;
   action?: ReactNode;
@@ -150,37 +99,12 @@ export function EmptyState({
     <section className={cn("card", className)}>
       <div className="empty">
         <span className="eic" aria-hidden="true">
-          {demoIcon ? <DemoIcon name={demoIcon} /> : Icon ? <Icon size={42} strokeWidth={1.8} /> : null}
+          {demoIcon ? <DemoIcon name={demoIcon} /> : null}
         </span>
         <b style={{ color: "var(--d-ink)" }}>{title}</b>
         {description ? <p className="small" style={{ marginTop: ".35rem" }}>{description}</p> : null}
         {action ? <div style={{ marginTop: "1rem" }}>{action}</div> : null}
       </div>
     </section>
-  );
-}
-
-/** metric الديمو حرفيًا: k + v + d. */
-export function StatCard({
-  demoIcon,
-  label,
-  value,
-  hint,
-}: {
-  icon?: LucideIcon;
-  demoIcon?: DemoIconName;
-  tone?: Tone;
-  label: string;
-  value: ReactNode;
-  hint?: string;
-}) {
-  return (
-    <div className="metric">
-      <span className="k">
-        {demoIcon ? <DemoIcon name={demoIcon} /> : null} {label}
-      </span>
-      <div className="v num">{value}</div>
-      {hint ? <span className="d muted">{hint}</span> : null}
-    </div>
   );
 }

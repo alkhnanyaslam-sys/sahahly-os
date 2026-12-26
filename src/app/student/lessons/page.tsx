@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { NotebookPen } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import LessonsManager, { type LessonRow } from "@/components/student/LessonsManager";
@@ -44,10 +43,7 @@ export default async function StudentLessonsPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader
-        icon={NotebookPen} demoIcon="play"
-        tone="teal"
-        eyebrow="جدولك"
+      <PageHeader demoIcon="play"
         title="دروسي"
         description="كل دروس موادك مرتبة بالفصول — ابدأ من مكان ما وقفت."
         className="mt-5"

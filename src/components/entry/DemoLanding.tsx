@@ -6,7 +6,7 @@ import Footer from "@/components/Footer";
 import InstallApp from "@/components/InstallApp";
 import ServiceStatus from "@/components/entry/ServiceStatus";
 import AccessibilitySettings from "@/components/AccessibilitySettings";
-import { DemoExplorer, DemoIcon } from "@/components/entry/DemoArt";
+import { DemoExplorer, DemoIcon, type DemoIconName } from "@/components/DemoIcon";
 
 /**
  * لاندنج الديمو v10 حرفيًا بترتيبها النهائي بعد طبقات الحقن
@@ -48,7 +48,7 @@ function FeatureList({ items }: { items: typeof STUDENT_ITEMS }) {
       {items.map(([ic, bg, color, title, body]) => (
         <li key={title}>
           <span className="nz-li-ic" style={{ background: bg, color }}>
-            <DemoIcon name={ic} />
+            <DemoIcon name={ic as DemoIconName} />
           </span>
           <span>
             <b>{title}</b>

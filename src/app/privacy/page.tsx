@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import DemoHeader from "@/components/entry/DemoHeader";
+import { DemoIcon } from "@/components/DemoIcon";
 
 export const metadata: Metadata = {
   title: "سياسة الخصوصية",
@@ -121,7 +121,7 @@ export default function PrivacyPage() {
       <DemoHeader skipHref="/#choose" />
       <main className="entry-hero"><div className="legal-shell">
         <Link href="/" className="link-quiet min-h-11">
-          <ArrowLeft size={15} aria-hidden="true" className="rotate-180" />
+          <DemoIcon name="arrow" size={15} className="rotate-180" />
           رجوع للصفحة الرئيسية
         </Link>
 

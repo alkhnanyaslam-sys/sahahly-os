@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
 import Footer from "@/components/Footer";
+import { DemoIcon } from "@/components/DemoIcon";
 
 /**
  * فوتر الديمو الكحلي للصفحات العامة المستقلة (الأسعار/الأسئلة/
@@ -53,7 +53,7 @@ export default function ChromeGate({
       <div className="flex-1">{children}</div>
       {ownerPreview && inPreviewArea ? (
         <Link href="/owner" onClick={() => { try { window.localStorage.removeItem("nz_owner_preview"); } catch {} }} className="btn btn-primary fixed bottom-5 start-5 z-50 shadow-raised">
-          <ShieldCheck size={16} aria-hidden="true" />
+          <DemoIcon name="shield" size={16} />
           رجوع للوحة المالك
         </Link>
       ) : null}

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MessageCircle, TimerOff } from "lucide-react";
 import { getAuthContext } from "@/lib/auth";
 import { activationHref } from "@/lib/wa-link";
 import { EXTRA_PAPERS, TEACHER_TIERS, egp, priceSentence, tierPriceLabel } from "@/lib/pricing";
+import { DemoIcon } from "@/components/DemoIcon";
 
 export const metadata: Metadata = { title: "الاشتراك", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export default async function SubscriptionPage() {
   return (
     <main className="flex min-h-screen items-center justify-center entry-hero px-4 py-8">
       <section className="card w-full max-w-xl px-6 py-10 text-center">
-        <TimerOff size={30} className="mx-auto text-warning-600" aria-hidden="true" />
+        <DemoIcon name="clock" size={30} className="mx-auto text-warning-600" />
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink">اشتراكك محتاج تجديد</h1>
         <p className="mt-3 text-sm leading-7 text-ink-soft">
           {state}. عشان تكمّل شغلك على المنصة — الطلاب، الحضور، التصحيح، المولّدات — جدّد الاشتراك.
@@ -60,7 +60,7 @@ export default async function SubscriptionPage() {
           rel="noopener noreferrer"
           className="btn mt-6 w-full bg-whatsapp px-6 py-3 text-white hover:bg-whatsapp-hover sm:w-auto"
         >
-          <MessageCircle size={18} aria-hidden="true" />
+          <DemoIcon name="message" size={18} />
           اشترك — كلّمنا على واتساب
         </a>
         <p className="mt-5 text-xs text-ink-muted">

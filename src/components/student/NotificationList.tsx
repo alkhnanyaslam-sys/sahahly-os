@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MessageCircle } from "lucide-react";
 import { EmptyState, PageHeader } from "@/components/student/StudentUI";
 import StudentSections from "@/components/student/StudentSections";
 import DemoIcon, { type DemoIconName } from "@/components/student/DemoIcon";
@@ -83,7 +82,6 @@ export default function NotificationList({
       <StudentSections variant="bar" />
       <PageHeader
         demoIcon="bell"
-        tone="blue"
         title="الإشعارات"
         description={unread ? `عندك ${unread} إشعارات جديدة` : "كل الإشعارات مقروءة"}
         className="mt-5"
@@ -96,7 +94,6 @@ export default function NotificationList({
       {shown.length === 0 ? (
         <EmptyState
           demoIcon="bell"
-          tone="blue"
           title={items.length === 0 ? "مفيش إشعارات لحد دلوقتي" : `مفيش إشعارات ${cat} دلوقتي`}
           description="أي رسالة من مدرسك هتظهر هنا."
         />
@@ -131,7 +128,7 @@ export default function NotificationList({
                   <span className="end">
                     {wa ? (
                       <a href={wa} target="_blank" rel="noreferrer" className="mini-btn" style={{ textDecoration: "none" }}>
-                        <MessageCircle size={13} aria-hidden="true" /> افتح
+                        <DemoIcon name="message" size={13} /> افتح
                       </a>
                     ) : (
                       <span className="pill grey">{c}</span>

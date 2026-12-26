@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpenCheck, Loader2, Printer, Sparkles } from "lucide-react";
 import { friendlyClientError } from "@/lib/ai-errors";
+import { DemoIcon, DemoSpinner } from "@/components/DemoIcon";
 
 export default function MaterialSummaryActions({
   materialId,
@@ -78,7 +78,7 @@ export default function MaterialSummaryActions({
           disabled={busy}
           className="btn px-5 py-2.5"
         >
-          {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
+          {busy ? <DemoSpinner size={16} /> : <DemoIcon name="spark" size={16} />}
           {hasSummary ? "اعمل ملخص جديد" : "اعمل الملخص"}
         </button>
         <button
@@ -87,12 +87,12 @@ export default function MaterialSummaryActions({
           disabled={quizBusy}
           className="btn line px-5 py-2.5"
         >
-          {quizBusy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <BookOpenCheck size={16} aria-hidden="true" />}
+          {quizBusy ? <DemoSpinner size={16} /> : <DemoIcon name="book" size={16} />}
           اختبر نفسي على الملف ده
         </button>
         {hasSummary ? (
           <button type="button" onClick={() => window.print()} className="btn line px-5 py-2.5">
-            <Printer size={16} aria-hidden="true" />
+            <DemoIcon name="printer" size={16} />
             اطبع أو احفظ PDF
           </button>
         ) : null}

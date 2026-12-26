@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:bench": "node scripts/bench/run-cases.mjs",
-    "gate:rows": "python3 scripts/gate_rows.py"
+    "gate:rows": "python3 scripts/gate_rows.py",
+    "check:design": "node scripts/check-old-design.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",

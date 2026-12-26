@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Loader2, Send } from "lucide-react";
+import { DemoIcon, DemoSpinner } from "@/components/DemoIcon";
 
 interface Question {
   id: string;
@@ -77,7 +77,7 @@ export default function QuizRunner({
       {submitted && result ? (
         <div className="alert-success flex-col items-stretch">
           <p className="flex items-center gap-2 font-bold">
-            <CheckCircle2 size={16} aria-hidden="true" /> اتسلّم
+            <DemoIcon name="check-circle" size={16} /> اتسلّم
           </p>
           <p className="mt-1 leading-7">
             إجاباتك اتسجلت. الدرجة المبدئية {result.score} من {result.max_score}، والدرجة النهائية بيد المدرس.
@@ -171,7 +171,7 @@ export default function QuizRunner({
               disabled={busy || answeredCount === 0}
               className="btn px-5"
             >
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+              {busy ? <DemoSpinner size={16} /> : <DemoIcon name="send" size={16} />}
               سلّم الإجابات
             </button>
             </div>

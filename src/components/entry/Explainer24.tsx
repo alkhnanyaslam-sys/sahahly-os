@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DemoIcon, DemoLogoMark } from "@/components/entry/DemoArt";
+import { DemoIcon, DemoLogoMark, type DemoIconName } from "@/components/DemoIcon";
+import { subjectStyle } from "@/config/subject-style";
+import { BRAND_TOKENS } from "@/config/palette";
 
 /**
  * مشغل شرح المنصة بصوت عربي (نسخة الديمو الأحدث، y-player):
@@ -84,11 +86,16 @@ function fmt(sec: number) {
 
 function Mock({ kind }: { kind: Scene["mock"] }) {
   if (kind === "student") {
-    const rows: Array<[string, number, string, string]> = [
-      ["الفيزياء", 68, "#2563eb", "atom"],
-      ["الكيمياء", 54, "#0aa88f", "flask"],
-      ["الأحياء", 81, "#22a35c", "dna"],
-    ];
+    const rows = (
+      [
+        ["الفيزياء", 68],
+        ["الكيمياء", 54],
+        ["الأحياء", 81],
+      ] as Array<[string, number]>
+    ).map(([name, pct]) => {
+      const style = subjectStyle(name);
+      return [name, pct, style.color, style.icon] as [string, number, string, DemoIconName];
+    });
     return (
       <div className="nz-mock" aria-hidden="true">
         <div className="nz-ym-head">
@@ -100,7 +107,7 @@ function Mock({ kind }: { kind: Scene["mock"] }) {
         {rows.map(([name, pct, color, ic]) => (
           <div className="nz-ym-row" key={name}>
             <span className="nz-ym-ic" style={{ background: "#eef4ff", color }}>
-              <DemoIcon name={ic} />
+              <DemoIcon name={ic as DemoIconName} />
             </span>
             <span style={{ flex: 1 }}>
               <b>{name}</b>
@@ -123,9 +130,9 @@ function Mock({ kind }: { kind: Scene["mock"] }) {
   }
   if (kind === "teacher") {
     const rows: Array<[string, string, string, string]> = [
-      ["فيزياء — تالتة (أ)", "42 طالب", "#2563eb", "users"],
-      ["حضور النهاردة", "40 حاضر • 2 غايب", "#0aa88f", "qr"],
-      ["تصحيح كتابة اليد", "4 أوراق بانتظارك", "#7c6ce8", "pen"],
+      ["فيزياء — تالتة (أ)", "42 طالب", subjectStyle("الفيزياء").color, "users"],
+      ["حضور النهاردة", "40 حاضر • 2 غايب", BRAND_TOKENS.teal, "qr"],
+      ["تصحيح كتابة اليد", "4 أوراق بانتظارك", BRAND_TOKENS.violet, "pen"],
     ];
     return (
       <div className="nz-mock" aria-hidden="true">
@@ -138,7 +145,7 @@ function Mock({ kind }: { kind: Scene["mock"] }) {
         {rows.map(([name, sub, color, ic]) => (
           <div className="nz-ym-row" key={name}>
             <span className="nz-ym-ic" style={{ background: "#eef4ff", color }}>
-              <DemoIcon name={ic} />
+              <DemoIcon name={ic as DemoIconName} />
             </span>
             <span>
               <b>{name}</b>
@@ -287,7 +294,7 @@ export default function Explainer24() {
         <div className="nz-scene">
           <div>
             <span className="nz-kicker">
-              <DemoIcon name={s.ic} />{` ${s.tag} — مشهد ${scene + 1} من ${SCENES.length}`}
+              <DemoIcon name={s.ic as DemoIconName} />{` ${s.tag} — مشهد ${scene + 1} من ${SCENES.length}`}
             </span>
             <h3>{s.title}</h3>
             <p>{s.body}</p>

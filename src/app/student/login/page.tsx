@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import AuthShell from "@/components/AuthShell";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
 import GoogleAuthButton from "@/components/student/GoogleAuthButton";
+import { DemoSpinner } from "@/components/DemoIcon";
 
 function StudentLoginForm() {
   const router = useRouter();
@@ -219,7 +219,7 @@ function StudentLoginForm() {
           <p
             role="status"
             className="warn-strip"
-            data-tone="teal"
+            data-
           >
             كلمة السر اتغيرت. سجّل دخول بكلمة السر الجديدة.
           </p>
@@ -235,7 +235,7 @@ function StudentLoginForm() {
           <button type="submit" className="btn block" disabled={loading}>
             {loading ? (
               <>
-                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                <DemoSpinner size={16} />
                 بيدخل...
               </>
             ) : (
@@ -277,7 +277,7 @@ export default function StudentLoginPage() {
       <Suspense
         fallback={
           <div aria-busy="true" aria-live="polite" style={{ textAlign: "center", padding: "2rem 0" }}>
-            <Loader2 size={28} className="animate-spin" aria-hidden="true" />
+            <DemoSpinner size={28} />
             <span className="sr-only">بيحمّل نموذج الدخول…</span>
           </div>
         }

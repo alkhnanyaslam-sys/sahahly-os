@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { motion, type Variants } from "framer-motion";
-import { ArrowLeft, Check } from "lucide-react";
 import { whatsappHref } from "@/lib/wa-link";
 import type { Plan } from "@/lib/plans";
+import { DemoIcon } from "@/components/DemoIcon";
 
 const reveal: Variants = {
   hidden: { opacity: 0, y: 16 },
@@ -105,7 +105,7 @@ export default function PricingPlans({
               <ul className="mt-4 flex-1 space-y-2.5">
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2 text-caption leading-7 text-ink-soft">
-                    <Check size={15} aria-hidden="true" className="mt-1 shrink-0 text-primary" />
+                    <DemoIcon name="check" size={15} className="mt-1 shrink-0 text-primary" />
                     <span>{feature}</span>
                   </li>
                 ))}
@@ -124,7 +124,7 @@ export default function PricingPlans({
                 }
               >
                 {plan.cta.label}
-                <ArrowLeft size={16} aria-hidden="true" />
+                <DemoIcon name="arrow" size={16} />
               </Link>
             </motion.article>
           ))}

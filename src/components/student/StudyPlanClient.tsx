@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Loader2 } from "lucide-react";
 import Link from "next/link";
-import DemoIcon from "@/components/student/DemoIcon";
+import DemoIcon, { DemoSpinner } from "@/components/student/DemoIcon";
 
 interface Day {
   date: string;
@@ -58,7 +57,7 @@ export default function StudyPlanClient({
     <div className="grid" style={{ gap: "1rem" }}>
       {error ? (
         <p role="alert" className="alert-error">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" />
           {error}
         </p>
       ) : null}
@@ -115,7 +114,7 @@ export default function StudyPlanClient({
           disabled={busy || subject.trim().length < 2 || !examOn}
           className="btn block" style={{ marginTop: ".8rem" }}
         >
-          {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
+          {busy ? <DemoSpinner size={16} /> : null}
           اعمل الخطة
         </button>
       </section>

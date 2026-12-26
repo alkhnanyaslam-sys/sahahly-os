@@ -12,7 +12,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        /* سلّم العلامة المعتمد: أزرق كهربائي/ملكي. الاسم sky باقٍ لتوافق
+        /* سلّم العلامة المعتمد (الديمو #1457e6). الاسم sky باقٍ لتوافق
            الكلاسات الحالية في كل الصفحات (طالب/مدرس/مالك) فيعيد تلوينها كلها. */
         sky: {
           50: "#EFF6FF",
@@ -21,26 +21,26 @@ const config: Config = {
           300: "#93C5FD",
           400: "#60A5FA",
           500: "#3B82F6",
-          600: "#2563EB",
-          700: "#1D4ED8",
-          800: "#1E40AF",
+          600: "#1457E6",
+          700: "#0D43B8",
+          800: "#0A357F",
           900: "#1E3A8A",
         },
         /* أسماء صريحة للهوية المعتمدة للاستخدام الجديد. */
         brand: {
-          DEFAULT: "#2563EB",
-          deep: "#1D4ED8",
-          soft: "#EFF6FF",
-          teal: "#0AA88F",
-          violet: "#7C6CE8",
+          DEFAULT: "#1457E6",
+          deep: "#0D43B8",
+          soft: "#E8F0FE",
+          teal: "#0BB39A",
+          violet: "#7B5CFF",
           amber: "#F2A93B",
         },
         navy: {
-          DEFAULT: "#0C1A36",
-          700: "#16345E",
-          800: "#10294D",
-          900: "#0C1A36",
-          950: "#071426",
+          DEFAULT: "#071A42",
+          700: "#123A7A",
+          800: "#0A2154",
+          900: "#071A42",
+          950: "#04102E",
         },
         /* الأسطح والأحبار: كلها من متغيّر واحد، فتشتغل في الوضعين بلا استثناءات. */
         surface: {
@@ -82,18 +82,18 @@ const config: Config = {
         },
         /* بوابة المالك: لون واحد لكل دور، مفيش hex جوّه الصفحات. */
         owner: {
-          ink: "#0C1A36",
+          ink: "#0A1E46",
           body: "#475569",
           muted: "#64748B",
-          canvas: "#FBFAF7",
+          canvas: "#F6F7FB",
           line: { DEFAULT: "#E2E8F0", soft: "#EDF2F7", faint: "#F1F5F9", strong: "#CBD5E1" },
           surface: { muted: "#F8FAFC", hover: "#EFF6FF", tint: "#FFFFFF" },
           brand: {
-            DEFAULT: "#2563EB",
-            deep: "#1D4ED8",
-            soft: "#3B82F6",
-            mid: "#1D4ED8",
-            tint: "#EFF6FF",
+            DEFAULT: "#1457E6",
+            deep: "#0D43B8",
+            soft: "#2F6DF0",
+            mid: "#0D43B8",
+            tint: "#E8F0FE",
             "tint-soft": "#F5F9FF",
             line: "#DBEAFE",
             "line-strong": "#BFDBFE",

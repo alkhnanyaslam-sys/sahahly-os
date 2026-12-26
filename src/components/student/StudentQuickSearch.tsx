@@ -2,10 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, BookOpenCheck, NotebookPen, UserRound, type LucideIcon } from "lucide-react";
 import DemoIcon, { type DemoIconName } from "@/components/student/DemoIcon";
 import { STUDENT_SECTIONS } from "@/components/student/StudentSections";
-import type { Tone } from "@/components/student/StudentUI";
 
 /**
  * بحث سريع موسّع (من الديمو): زر في الهيدر واختصار Ctrl+K بيفتحوا
@@ -16,22 +14,20 @@ interface SearchTarget {
   href: string;
   label: string;
   hint: string;
-  icon: LucideIcon;
   demoIcon: DemoIconName;
-  tone: Tone;
 }
 
 const EXTRA_TARGETS: readonly SearchTarget[] = [
-  { href: "/student/lessons", label: "دروسي", hint: "جدول دروسك في الأسبوع", icon: NotebookPen, demoIcon: "play", tone: "teal" },
-  { href: "/student/summaries", label: "ملخصاتي", hint: "ملخصاتك المحفوظة", icon: BookOpenCheck, demoIcon: "doc", tone: "violet" },
-  { href: "/student/summaries/new", label: "ملخص جديد", hint: "لخّص ملف أو نص", icon: BookOpenCheck, demoIcon: "doc", tone: "blue" },
-  { href: "/student/notifications", label: "الإشعارات", hint: "رسائل مدرسك", icon: Bell, demoIcon: "bell", tone: "blue" },
-  { href: "/student/profile", label: "ملفي الدراسي", hint: "بيانات حسابك وكلمة السر", icon: UserRound, demoIcon: "grad", tone: "teal" },
-  { href: "/student/track", label: "صفك وشعبتك", hint: "بيانات الصف المقفولة", icon: UserRound, demoIcon: "grad", tone: "violet" },
+  { href: "/student/lessons", label: "دروسي", hint: "جدول دروسك في الأسبوع", demoIcon: "play" },
+  { href: "/student/summaries", label: "ملخصاتي", hint: "ملخصاتك المحفوظة", demoIcon: "doc" },
+  { href: "/student/summaries/new", label: "ملخص جديد", hint: "لخّص ملف أو نص", demoIcon: "doc" },
+  { href: "/student/notifications", label: "الإشعارات", hint: "رسائل مدرسك", demoIcon: "bell" },
+  { href: "/student/profile", label: "ملفي الدراسي", hint: "بيانات حسابك وكلمة السر", demoIcon: "grad" },
+  { href: "/student/track", label: "صفك وشعبتك", hint: "بيانات الصف المقفولة", demoIcon: "grad" },
 ] as const;
 
 const ALL_TARGETS: readonly SearchTarget[] = [
-  ...STUDENT_SECTIONS.map((s) => ({ href: s.href, label: s.label, hint: s.hint, icon: s.icon, demoIcon: s.demoIcon, tone: s.tone })),
+  ...STUDENT_SECTIONS.map((s) => ({ href: s.href, label: s.label, hint: s.hint, demoIcon: s.demoIcon })),
   ...EXTRA_TARGETS,
 ];
 

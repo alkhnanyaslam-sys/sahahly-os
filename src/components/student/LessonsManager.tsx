@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { DemoIcon, DemoSpinner } from "@/components/DemoIcon";
 
 export interface LessonRow {
   id: string;
@@ -112,10 +112,10 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
                     type="button"
                     onClick={() => remove(lesson.id)}
                     disabled={busy}
-                    className="flex size-11 shrink-0 items-center justify-center rounded-control border border-line text-ink-muted transition-colors hover:border-danger-100 hover:bg-danger-50 hover:text-danger-700"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-control border border-line text-ink-muted transition-colors hover:border-[var(--d-rose-soft)] hover:bg-[var(--d-rose-soft)] hover:text-[var(--d-rose)]"
                     aria-label={`احذف درس ${lesson.subject}`}
                   >
-                    <Trash2 size={16} aria-hidden="true" />
+                    <DemoIcon name="trash" size={16} />
                   </button>
                 </li>
               ))}
@@ -159,7 +159,7 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
           </div>
           <div className="flex items-center gap-2">
             <button type="submit" disabled={busy} className="btn px-4">
-              {busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
+              {busy ? <DemoSpinner size={14} /> : <DemoIcon name="plus" size={14} />}
               احفظ الدرس
             </button>
             <button type="button" onClick={() => setAdding(false)} className="btn line px-4">
@@ -169,7 +169,7 @@ export default function LessonsManager({ initialLessons }: { initialLessons: Les
         </form>
       ) : (
         <button type="button" onClick={() => setAdding(true)} className="btn px-4">
-          <Plus size={14} aria-hidden="true" />
+          <DemoIcon name="plus" size={14} />
           أضف درس
         </button>
       )}

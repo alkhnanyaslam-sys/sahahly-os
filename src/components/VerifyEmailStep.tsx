@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { DemoSpinner } from "@/components/DemoIcon";
 import { DemoIcon } from "@/components/AuthShell";
 import CodeBoxes from "@/components/CodeBoxes";
 import { createClient } from "@/lib/supabase/client";
@@ -195,7 +195,7 @@ export default function VerifyEmailStep({
           <button type="submit" className="btn teal" disabled={loading}>
             {loading ? (
               <>
-                <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                <DemoSpinner size={18} />
                 بنتأكد…
               </>
             ) : (

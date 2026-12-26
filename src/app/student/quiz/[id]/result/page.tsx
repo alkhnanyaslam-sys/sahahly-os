@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CheckCircle2, Medal, Sparkles, XCircle } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatPercentAr, toArabicDigits } from "@/lib/utils";
@@ -250,8 +249,8 @@ export default async function QuizResultPage({
                     {typeof chosen === "string" && chosen.trim() ? chosen : "ما كتبتش إجابة."}
                   </p>
                   {k?.model_answer ? (
-                    <p className="whitespace-pre-wrap rounded-card px-3 py-2 text-ink-soft" style={{ backgroundColor: "var(--primary-soft)" }}>
-                      <strong style={{ color: "var(--primary-hover)" }}>الإجابة المرجّحة: </strong>
+                    <p className="whitespace-pre-wrap rounded-card px-3 py-2 text-ink-soft" style={{ backgroundColor: "var(--d-blue-soft)" }}>
+                      <strong style={{ color: "var(--d-blue-d)" }}>الإجابة المرجّحة: </strong>
                       {k.model_answer}
                     </p>
                   ) : null}

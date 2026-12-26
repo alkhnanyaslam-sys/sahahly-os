@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { AlertCircle, Play, Sparkles } from "lucide-react";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import StudentSections from "@/components/student/StudentSections";
 import DemoIcon from "@/components/student/DemoIcon";
@@ -177,7 +176,7 @@ export default function NewQuizPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader icon={Sparkles} demoIcon="bolt" tone="blue" title="كويز جديد" description="اختبار سريع دلوقتي — اختر مادة وابدأ فورًا." className="mt-5" />
+      <PageHeader demoIcon="bolt" title="كويز جديد" description="اختبار سريع دلوقتي — اختر مادة وابدأ فورًا." className="mt-5" />
       {!loading && available.length ? (
         <div className="grid g3">
           {available.map((item) => {
@@ -357,13 +356,13 @@ export default function NewQuizPage() {
                 role="alert"
                 className="alert-error"
               >
-                <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" />
                 <span>{error}</span>
               </p>
             ) : null}
 
             <button type="submit" disabled={available.length === 0} className="btn teal block">
-              <Play size={19} aria-hidden="true" /> جهّز الكويز
+              <DemoIcon name="play" size={19} /> جهّز الكويز
             </button>
           </form>
         )}

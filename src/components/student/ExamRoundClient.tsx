@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Loader2 } from "lucide-react";
-import DemoIcon from "@/components/student/DemoIcon";
+import DemoIcon, { DemoSpinner } from "@/components/student/DemoIcon";
 import { toArabicDigits } from "@/lib/utils";
 
 interface Question {
@@ -84,7 +83,7 @@ export default function ExamRoundClient({
     <div className="grid" style={{ gap: "1rem" }}>
       {error ? (
         <p role="alert" className="alert-error">
-          <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <DemoIcon name="alert" size={14} className="mt-0.5 shrink-0" />
           {error}
         </p>
       ) : null}
@@ -138,7 +137,7 @@ export default function ExamRoundClient({
                   ))}
                 </select>
                 <button type="button" onClick={start} disabled={busy} className="btn white">
-                  {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
+                  {busy ? <DemoSpinner size={16} /> : null}
                   ابدأ جولة الامتحان <DemoIcon name="flag" />
                 </button>
               </div>
@@ -220,7 +219,7 @@ export default function ExamRoundClient({
             </fieldset>
           ))}
           <button type="button" onClick={submit} disabled={busy} className="btn teal block">
-            {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : null}
+            {busy ? <DemoSpinner size={16} /> : null}
             سلّم الجولة
           </button>
         </div>

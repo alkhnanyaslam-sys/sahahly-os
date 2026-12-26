@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {Loader2} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { firstZodError, loginSchema } from "@/lib/validation";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
+import { DemoSpinner } from "@/components/DemoIcon";
 
 function LoginForm() {
   const router = useRouter();
@@ -216,7 +216,7 @@ function LoginForm() {
           <button type="submit" className="btn block violet" disabled={loading}>
             {loading ? (
               <>
-                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                <DemoSpinner size={16} />
                 بيسجّل الدخول...
               </>
             ) : (

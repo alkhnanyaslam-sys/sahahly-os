@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Send } from "lucide-react";
 import { bidi } from "@/lib/text-dir";
+import { DemoIcon, DemoSpinner } from "@/components/DemoIcon";
 
 /**
  * المدرّس اللي بيقعد مع الطالب بعد الكويز.
@@ -134,7 +134,7 @@ export default function QuizCoach({ quizId, items = [] }: { quizId: string; item
           className="input min-h-11 resize-none leading-7"
         />
         <button type="submit" disabled={busy || !input.trim()} className="btn shrink-0 px-4" aria-label="ابعت السؤال">
-          {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
+          {busy ? <DemoSpinner size={16} /> : <DemoIcon name="send" size={16} />}
         </button>
       </form>
     </section>

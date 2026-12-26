@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, LogOut } from "lucide-react";
-import DemoIcon from "@/components/student/DemoIcon";
+import DemoIcon, { DemoSpinner } from "@/components/student/DemoIcon";
 import { createClient } from "@/lib/supabase/client";
 
 /**
@@ -49,9 +48,9 @@ export default function StudentSignOut({ label = "خروج", variant = "button" 
           className="btn line sm"
         >
           {busy ? (
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            <DemoSpinner size={16} />
           ) : (
-            <LogOut size={16} aria-hidden="true" />
+            <DemoIcon name="logout" size={16} />
           )}
           {label}
         </button>
@@ -82,9 +81,9 @@ export default function StudentSignOut({ label = "خروج", variant = "button" 
                 className="btn block" style={{ background: "var(--d-rose)", boxShadow: "0 8px 18px -8px rgba(239,93,122,.6)" }}
               >
                 {busy ? (
-                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  <DemoSpinner size={16} />
                 ) : (
-                  <LogOut size={16} aria-hidden="true" />
+                  <DemoIcon name="logout" size={16} />
                 )}
                 نعم، اخرج
               </button>

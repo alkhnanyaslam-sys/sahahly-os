@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, FileText } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
@@ -9,6 +8,7 @@ import { bidi } from "@/lib/text-dir";
 import BrandMark from "@/components/BrandMark";
 import { siteConfig } from "@/config/site";
 import MaterialSummaryActions from "@/components/students/MaterialSummaryActions";
+import { DemoIcon } from "@/components/DemoIcon";
 
 export const metadata: Metadata = { title: "ملخص المادة" };
 export const dynamic = "force-dynamic";
@@ -75,7 +75,7 @@ export default async function MaterialSummaryPage({
           {summary?.title || row.file_name}
         </h1>
         <p className="small muted" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: ".4rem" }}>
-          <FileText size={13} aria-hidden="true" />
+          <DemoIcon name="doc" size={13} />
           {row.file_name} · {toArabicDigits(row.page_count ?? 0)} صفحة ·{" "}
           {formatDateTimeAr(row.created_at ?? new Date())}
         </p>
