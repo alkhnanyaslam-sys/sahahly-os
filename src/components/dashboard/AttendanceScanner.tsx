@@ -1,16 +1,7 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import {
-  AlertTriangle,
-  Camera,
-  CameraOff,
-  CheckCircle2,
-  CalendarCheck2,
-  Loader2,
-  QrCode,
-  Wallet,
-} from "lucide-react";
 import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { cn, currentMonthKey, formatNumber } from "@/lib/utils";
 
@@ -295,15 +286,15 @@ export default function AttendanceScanner({
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
-      <SectionCard title="مسح كود الطالب" subtitle="كاميرا الهاتف أو قارئ باركود أو كود يدوي" icon={QrCode} tone="teal" ariaLabel="مسح كود الطالب" bodyClassName="p-4 sm:p-5">
+      <SectionCard title="مسح كود الطالب" subtitle="كاميرا الهاتف أو قارئ باركود أو كود يدوي" icon="qr" tone="teal" ariaLabel="مسح كود الطالب" bodyClassName="p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="session-group" className="label">
+            <label htmlFor="session-group" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
               المجموعة (اختياري)
             </label>
             <select
               id="session-group"
-              className="input"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
               value={groupId}
               onChange={(e) => setGroupId(e.target.value)}
             >
@@ -315,12 +306,12 @@ export default function AttendanceScanner({
               ))}
             </select>
           </div>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft sm:items-end sm:pb-2.5">
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[light-dark(#334155,#c3d2ea)] sm:items-end sm:pb-2.5">
             <input
               type="checkbox"
               checked={isMakeup}
               onChange={(e) => setIsMakeup(e.target.checked)}
-              className="h-4 w-4 accent-[var(--primary)]"
+              className="h-4 w-4 accent-[#1457e6]"
             />
             حصة تعويضية
           </label>
@@ -338,18 +329,18 @@ export default function AttendanceScanner({
               dir="ltr"
               autoComplete="off"
               autoCapitalize="characters"
-              className="input text-center text-lg tracking-widest"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 text-center text-lg tracking-widest"
               placeholder="امسح أو اكتب كود الطالب"
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               disabled={busy}
             />
           </div>
-          <button type="submit" className="btn-primary px-5" disabled={busy || manualCode.trim().length < 3}>
-            {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : "تسجيل"}
+          <button type="submit" className="nz-btn nz-sm px-5" disabled={busy || manualCode.trim().length < 3}>
+            {busy ? <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" /> : "تسجيل"}
           </button>
         </form>
-        <p className="mt-1.5 text-xs text-ink-muted">
+        <p className="mt-1.5 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
           قارئ الباركود يكتب الكود ويضغط Enter تلقائيًا، فاترك المؤشر داخل الخانة.
         </p>
 
@@ -357,29 +348,29 @@ export default function AttendanceScanner({
           <div
             id={SCANNER_ELEMENT_ID}
             className={cn(
-              "overflow-hidden rounded-control border border-line bg-surface-muted",
+              "overflow-hidden rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#edf1f8,#1b2947)]",
               cameraOn ? "block" : "hidden"
             )}
           />
           <button
             type="button"
             onClick={() => (cameraOn ? void stopCamera() : void startCamera())}
-            className="btn-secondary mt-3 w-full"
+            className="nz-ghost-btn mt-3 w-full"
           >
             {cameraOn ? (
               <>
-                <CameraOff size={16} aria-hidden="true" />
+                <DemoIcon name="cameraOff" size={16} aria-hidden="true" />
                 إيقاف الكاميرا
               </>
             ) : (
               <>
-                <Camera size={16} aria-hidden="true" />
+                <DemoIcon name="camera" size={16} aria-hidden="true" />
                 تشغيل كاميرا الهاتف
               </>
             )}
           </button>
           {cameraError ? (
-            <p role="alert" className="alert-error mt-3">
+            <p role="alert" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)] mt-3">
               {cameraError}
             </p>
           ) : null}
@@ -392,58 +383,58 @@ export default function AttendanceScanner({
           role="status"
           aria-live="polite"
           className={cn(
-            "card p-5",
-            outcome?.kind === "paid" && "border-[var(--success)] bg-[var(--success-soft)]",
-            outcome?.kind === "unpaid" && "border-[var(--error)] bg-[var(--error-soft)]",
-            outcome?.kind === "error" && "border-[var(--warning)] bg-[var(--warning-soft)]"
+            "nz-tcard p-5",
+            outcome?.kind === "paid" && "border-[#22a35c] bg-[light-dark(#e6f5ec,#0f2c1c)]",
+            outcome?.kind === "unpaid" && "border-[#ef5d7a] bg-[light-dark(#fdeef1,#3a1622)]",
+            outcome?.kind === "error" && "border-[#f2a93b] bg-[light-dark(#fdf3e0,#3a2c10)]"
           )}
         >
           {!outcome ? (
-            <EmptyState icon={QrCode} tone="teal" title="ستظهر نتيجة آخر مسح هنا" body="امسح كود طالب وهيبان اسمه وحالة اشتراكه على طول." className="py-6" />
+            <EmptyState icon="qr" tone="teal" title="ستظهر نتيجة آخر مسح هنا" body="امسح كود طالب وهيبان اسمه وحالة اشتراكه على طول." className="py-6" />
           ) : (
             <div className="flex items-start gap-3">
               <span
                 className={cn(
                   "flex h-12 w-12 shrink-0 items-center justify-center rounded-full",
-                  outcome.kind === "paid" && "bg-[var(--secondary)] text-white",
-                  outcome.kind === "unpaid" && "bg-[var(--error)] text-white",
-                  outcome.kind === "error" && "bg-[var(--warning)] text-white"
+                  outcome.kind === "paid" && "bg-[#0a8a74] text-white",
+                  outcome.kind === "unpaid" && "bg-[#c22a4a] text-white",
+                  outcome.kind === "error" && "bg-[#b45309] text-white"
                 )}
               >
                 {outcome.kind === "paid" ? (
-                  <CheckCircle2 size={26} aria-hidden="true" />
+                  <DemoIcon name="checkCircle" size={26} aria-hidden="true" />
                 ) : (
-                  <AlertTriangle size={26} aria-hidden="true" />
+                  <DemoIcon name="alert" size={26} aria-hidden="true" />
                 )}
               </span>
               <div className="min-w-0 flex-1">
                 {outcome.studentName ? (
-                  <p className="text-xl font-bold text-ink">{outcome.studentName}</p>
+                  <p className="text-xl font-bold text-[light-dark(#0a1e46,#f2f6ff)]">{outcome.studentName}</p>
                 ) : null}
                 <p
                   className={cn(
                     "text-base font-semibold",
-                    outcome.kind === "paid" && "text-[var(--success)]",
-                    outcome.kind === "unpaid" && "text-[var(--error)]",
-                    outcome.kind === "error" && "text-[var(--warning)]"
+                    outcome.kind === "paid" && "text-[light-dark(#14663a,#7fe3ae)]",
+                    outcome.kind === "unpaid" && "text-[light-dark(#b02a45,#ff9db2)]",
+                    outcome.kind === "error" && "text-[light-dark(#92600d,#f2c169)]"
                   )}
                 >
                   {outcome.message}
                 </p>
                 {outcome.detail ? (
-                  <p className="mt-1 text-sm text-ink-soft">{outcome.detail}</p>
+                  <p className="mt-1 text-sm text-[light-dark(#334155,#c3d2ea)]">{outcome.detail}</p>
                 ) : null}
                 {outcome.kind === "unpaid" && outcome.studentId ? (
                   <button
                     type="button"
                     onClick={handleQuickPay}
                     disabled={payingId === outcome.studentId}
-                    className="btn-danger mt-3"
+                    className="nz-btn nz-sm !bg-[#c22a4a] mt-3"
                   >
                     {payingId === outcome.studentId ? (
-                      <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                      <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" />
                     ) : (
-                      <Wallet size={16} aria-hidden="true" />
+                      <DemoIcon name="wallet" size={16} aria-hidden="true" />
                     )}
                     تسجيل دفع سريع
                   </button>
@@ -455,29 +446,29 @@ export default function AttendanceScanner({
 
         <SectionCard
           title="آخر من سُجّل حضورهم"
-          icon={CalendarCheck2}
+          icon="calendar"
           tone="blue"
           action={<StatusPill tone="blue" dot={false}>اليوم: {formatNumber(todayCount)}</StatusPill>}
         >
           {recent.length > 0 ? (
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-[light-dark(#edf1f8,#1b2947)]">
               {recent.map((item) => (
                 <li key={item.key} className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
-                  <span className="flex min-w-0 items-center gap-2.5 text-sm font-extrabold text-ink">
-                    <AvatarInitials name={item.name} tone="teal" className="size-8" />
+                  <span className="flex min-w-0 items-center gap-2.5 text-sm font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">
+                    <AvatarInitials name={item.name} tone="teal" size={32} />
                     <span className="truncate">{item.name}</span>
                   </span>
                   <span className="flex items-center gap-2">
                     <StatusPill tone={item.paid ? "success" : "danger"}>
                       {item.paid ? "مدفوع" : "غير مدفوع"}
                     </StatusPill>
-                    <span className="text-xs text-ink-muted">{item.time}</span>
+                    <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">{item.time}</span>
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <EmptyState icon={CalendarCheck2} tone="blue" title="لسه ما اتسجّلش حضور في الجلسة دي" />
+            <EmptyState icon="calendar" tone="blue" title="لسه ما اتسجّلش حضور في الجلسة دي" />
           )}
         </SectionCard>
       </section>

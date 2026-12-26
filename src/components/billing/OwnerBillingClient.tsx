@@ -16,7 +16,6 @@ import {
   type PaymentDetails,
 } from "@/lib/billing";
 import { formatDateAr, formatEGP } from "@/lib/utils";
-import { CreditCard, Gift, Landmark, Layers, MessageCircle, ReceiptText } from "lucide-react";
 import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 
 export interface OwnerInvoice extends BillingInvoice {
@@ -93,7 +92,7 @@ export default function OwnerBillingClient(props: Props) {
         <p role="status" className="nz-x-alert info px-3 py-2 text-sm font-semibold">{message}</p>
       ) : null}
 
-      <SectionCard title={`طلبات تفعيل واتساب بانتظار الاعتماد (${props.pending.length})`} subtitle="الاعتماد معناه تأكيد استلام الدفع اليدوي بره الموقع — وساعتها بس الباقة تتفعّل والفاتورة تتسجل مدفوعة" icon={MessageCircle} tone="teal" bodyClassName="space-y-3 p-4 sm:p-5">
+      <SectionCard title={`طلبات تفعيل واتساب بانتظار الاعتماد (${props.pending.length})`} subtitle="الاعتماد معناه تأكيد استلام الدفع اليدوي بره الموقع — وساعتها بس الباقة تتفعّل والفاتورة تتسجل مدفوعة" icon="message" tone="teal" bodyClassName="space-y-3 p-4 sm:p-5">
         {props.pending.length ? (
           <ul className="divide-y nz-x-divide">
             {props.pending.map((invoice) => (
@@ -162,11 +161,11 @@ export default function OwnerBillingClient(props: Props) {
             ))}
           </ul>
         ) : (
-          <EmptyState icon={MessageCircle} tone="teal" title="مفيش طلبات معلّقة دلوقتي" />
+          <EmptyState icon="message" tone="teal" title="مفيش طلبات معلّقة دلوقتي" />
         )}
       </SectionCard>
 
-      <SectionCard title="منح أو تمديد إداري" subtitle="منح مباشر من غير دفع — فاتورة صفر «منح من الإدارة» ومش بيتحسب إيراد أبدًا" icon={Gift} tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
+      <SectionCard title="منح أو تمديد إداري" subtitle="منح مباشر من غير دفع — فاتورة صفر «منح من الإدارة» ومش بيتحسب إيراد أبدًا" icon="gift" tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-end gap-2">
           <label className="space-y-1 text-sm font-bold nz-x-ink">
             النوع
@@ -227,7 +226,7 @@ export default function OwnerBillingClient(props: Props) {
         </div>
       </SectionCard>
 
-      <SectionCard title="الاشتراكات" icon={CreditCard} tone="blue" bodyClassName="space-y-3 p-4 sm:p-5">
+      <SectionCard title="الاشتراكات" icon="card" tone="blue" bodyClassName="space-y-3 p-4 sm:p-5">
         {props.subscriptions.length ? (
           <div className="nz-x-table-wrap">
             <table className="nz-x-table">
@@ -268,11 +267,11 @@ export default function OwnerBillingClient(props: Props) {
             </table>
           </div>
         ) : (
-          <EmptyState icon={CreditCard} tone="blue" title="لسه مفيش اشتراكات مسجلة في نظام الفوترة" />
+          <EmptyState icon="card" tone="blue" title="لسه مفيش اشتراكات مسجلة في نظام الفوترة" />
         )}
       </SectionCard>
 
-      <SectionCard title="الخطط القابلة للإدارة" icon={Layers} tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
+      <SectionCard title="الخطط القابلة للإدارة" icon="layers" tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
         <p className="text-sm leading-7 nz-x-muted">
           السعر والمدة والمزايا والتفعيل من هنا. كود الباقة مربوط بحدود الفرض الحالي
           ({BILLING_CODES.teacher.join(" / ")} للمدرس، {BILLING_CODES.student.join(" / ")} للطالب)
@@ -377,7 +376,7 @@ export default function OwnerBillingClient(props: Props) {
         </ul>
       </SectionCard>
 
-      <SectionCard title="بيانات استلام التحويل اليدوي" subtitle="بتتعرض للمستخدم المسجل بس في صفحة اشتراكه — سيبها فاضية لو الاتفاق كله على واتساب" icon={Landmark} tone="amber" bodyClassName="space-y-3 p-4 sm:p-5">
+      <SectionCard title="بيانات استلام التحويل اليدوي" subtitle="بتتعرض للمستخدم المسجل بس في صفحة اشتراكه — سيبها فاضية لو الاتفاق كله على واتساب" icon="landmark" tone="amber" bodyClassName="space-y-3 p-4 sm:p-5">
         <div className="grid gap-2 sm:grid-cols-2">
           {PAYMENT_DETAIL_FIELDS.map((field) => (
             <label key={field.key} className="space-y-1 text-sm font-bold nz-x-ink">
@@ -402,7 +401,7 @@ export default function OwnerBillingClient(props: Props) {
         </button>
       </SectionCard>
 
-      <SectionCard title="أحدث الفواتير والطلبات" icon={ReceiptText} tone="blue" bodyClassName="space-y-3 p-4 sm:p-5">
+      <SectionCard title="أحدث الفواتير والطلبات" icon="receipt" tone="blue" bodyClassName="space-y-3 p-4 sm:p-5">
         {props.recentInvoices.length ? (
           <div className="nz-x-table-wrap">
             <table className="nz-x-table">
@@ -425,7 +424,7 @@ export default function OwnerBillingClient(props: Props) {
             </table>
           </div>
         ) : (
-          <EmptyState icon={ReceiptText} tone="blue" title="لسه مفيش فواتير مسجلة" />
+          <EmptyState icon="receipt" tone="blue" title="لسه مفيش فواتير مسجلة" />
         )}
       </SectionCard>
     </div>

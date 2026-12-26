@@ -1,5 +1,5 @@
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import Link from "next/link";
-import { FileText, Sparkles } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import AssessmentsManager, {
@@ -87,17 +87,16 @@ export default async function AssessmentsPage() {
     <div className="space-y-5">
       <PageHeader
         icon="doc"
-        tone="blue"
         title="التقييمات"
         subtitle="اختبارات وكويزات مجموعاتك، من بنك الأسئلة أو من عندك."
         actions={
           <>
-            <Link href="/dashboard/bank-paper" className="btn-primary px-4">
-              <FileText size={16} aria-hidden="true" />
+            <Link href="/dashboard/bank-paper" className="nz-btn nz-sm px-4">
+              <DemoIcon name="doc" size={16} aria-hidden="true" />
               اعمل ورقة أسئلة
             </Link>
-            <Link href="/dashboard/exam-generator" className="btn btn-secondary px-4">
-              <Sparkles size={16} aria-hidden="true" />
+            <Link href="/dashboard/exam-generator" className="nz-ghost-btn px-4">
+              <DemoIcon name="spark" size={16} aria-hidden="true" />
               مولّد الامتحانات الموازية
             </Link>
           </>

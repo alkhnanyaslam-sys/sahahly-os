@@ -1,5 +1,5 @@
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import Link from "next/link";
-import { Target, Zap } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import { formatPercentValue, percent } from "@/lib/utils";
@@ -11,7 +11,6 @@ import AnalyticsCharts, {
 import PageHeader from "@/components/dashboard/PageHeader";
 import WhatsAppQueueSender from "@/components/dashboard/WhatsAppQueueSender";
 import { EmptyState, ProgressBar, SectionCard } from "@/components/dashboard/TeacherUI";
-import { Users } from "lucide-react";
 import { currentMonthKey, formatMonthLabel, toArabicDigits } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -52,11 +51,10 @@ export default async function AnalyticsPage({
       <div className="space-y-5">
         <PageHeader
         icon="target"
-        tone="violet"
           title="تحليل نقاط الضعف"
           subtitle="لسه مفيش واجبات أو امتحانات، فأول ما تصحح أول دفعة تظهر هنا."
         />
-        <section className="card">
+        <section className="nz-tcard">
           <EmptyState icon="target" tone="violet" title="لسه مفيش واجبات ولا امتحانات" body="أول ما تصحح أول دفعة وتعتمدها، تحليل نقاط الضعف ومقارنة المجموعات يظهروا هنا." />
         </section>
       </div>
@@ -234,12 +232,11 @@ export default async function AnalyticsPage({
     <div className="space-y-5">
       <PageHeader
         icon="target"
-        tone="violet"
         title="تحليل نقاط الضعف"
         subtitle={`أضعف الفصول عند طلابك بناءً على نتائج التقييمات — التحليل بيحسب الأوراق المعتمدة بس، والسؤال ضعيف لو أكتر من ${formatPercentValue(WEAKNESS_THRESHOLD_PERCENT)} غلطوا فيه.`}
         actions={
           <Link href="/dashboard/bank-paper" className="nz-btn nz-violet nz-sm">
-            <Zap size={15} aria-hidden="true" /> اعمل تقييم علاجي
+            <DemoIcon name="bolt" size={15} aria-hidden="true" /> اعمل تقييم علاجي
           </Link>
         }
       />
@@ -277,8 +274,8 @@ export default async function AnalyticsPage({
         {groupComparison.length === 0 ? (
           <EmptyState icon="users" tone="blue" title="لسه مفيش مجموعات" body="اعمل مجموعة من قسم المجموعات والمقارنة تظهر هنا." />
         ) : (
-          <div className="table-wrap rounded-none border-0">
-            <table className="table-clean tabular-nums">
+          <div className="nz-tbl-wrap" style={{ border: 0, borderRadius: 0, boxShadow: "none" }}>
+            <table className="w-full border-collapse text-sm tabular-nums">
               <thead>
                 <tr>
                   <th scope="col">المجموعة</th>
@@ -291,9 +288,9 @@ export default async function AnalyticsPage({
               <tbody>
                 {groupComparison.map((group) => (
                   <tr key={group.id}>
-                    <td className="font-semibold text-ink">
+                    <td className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">
                       {group.name}
-                      <span className="block text-xs font-normal text-ink-muted">{group.gradeLevel}</span>
+                      <span className="block text-xs font-normal text-[light-dark(#5d6d8c,#a9b8d2)]">{group.gradeLevel}</span>
                     </td>
                     <td>{toArabicDigits(group.students)}</td>
                     <td>
@@ -301,7 +298,7 @@ export default async function AnalyticsPage({
                         "لسه مفيش بيانات"
                       ) : (
                         <span className="block min-w-28">
-                          <span className="font-extrabold text-ink">{formatPercentValue(group.averagePercent)}</span>
+                          <span className="font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{formatPercentValue(group.averagePercent)}</span>
                           <ProgressBar value={group.averagePercent} tone="blue" label={`متوسط درجات ${group.name}`} className="mt-1.5 h-1.5" />
                         </span>
                       )}
@@ -312,8 +309,8 @@ export default async function AnalyticsPage({
                         "لسه مفيش حصص"
                       ) : (
                         <span className="block min-w-28">
-                          <span className="font-extrabold text-ink">{formatPercentValue(group.attendancePercent)}</span>
-                          <span className="text-xs text-ink-muted"> ({toArabicDigits(group.sessions)} تسجيل)</span>
+                          <span className="font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{formatPercentValue(group.attendancePercent)}</span>
+                          <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]"> ({toArabicDigits(group.sessions)} تسجيل)</span>
                           <ProgressBar value={group.attendancePercent} tone="teal" label={`حضور ${group.name}`} className="mt-1.5 h-1.5" />
                         </span>
                       )}

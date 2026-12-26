@@ -1,7 +1,7 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LibraryBig, Loader2, Search, SlidersHorizontal } from "lucide-react";
 import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { toArabicDigits } from "@/lib/utils";
 import { answerProvenance } from "@/lib/answer-provenance";
@@ -110,37 +110,37 @@ export default function BankBrowser() {
 
   return (
     <div className="space-y-5">
-      <SectionCard title="تصفية بنك الأسئلة" subtitle="المادة والدرس ونوع السؤال ومصدر الإجابة" icon={SlidersHorizontal} tone="violet" bodyClassName="space-y-4 p-4 sm:p-5">
+      <SectionCard title="تصفية بنك الأسئلة" subtitle="المادة والدرس ونوع السؤال ومصدر الإجابة" icon="sliders" tone="violet" bodyClassName="space-y-4 p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block text-sm">
-            <span className="label">المادة</span>
-            <select className="input w-full" value={subject} onChange={(e) => { setSubject(e.target.value); setPage(0); }}>
+            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">المادة</span>
+            <select className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full" value={subject} onChange={(e) => { setSubject(e.target.value); setPage(0); }}>
               {SUBJECTS.map((item) => (
                 <option key={item} value={item}>{item}</option>
               ))}
             </select>
           </label>
           <label className="block text-sm">
-            <span className="label">الدرس (اختياري)</span>
+            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الدرس (اختياري)</span>
             <input
-              className="input w-full"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full"
               value={lessonKey}
               onChange={(e) => { setLessonKey(e.target.value); setPage(0); }}
               placeholder="مفتاح الدرس زي ما هو في البنك"
             />
           </label>
           <label className="block text-sm">
-            <span className="label">نوع السؤال</span>
-            <select className="input w-full" value={format} onChange={(e) => { setFormat(e.target.value); setPage(0); }}>
+            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">نوع السؤال</span>
+            <select className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full" value={format} onChange={(e) => { setFormat(e.target.value); setPage(0); }}>
               {FORMATS.map((item) => (
                 <option key={item.value} value={item.value}>{item.label}</option>
               ))}
             </select>
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm text-ink-soft lg:pt-6">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-[light-dark(#334155,#c3d2ea)] lg:pt-6">
             <input
               type="checkbox"
-              className="size-4 accent-[var(--primary)]"
+              className="size-4 accent-[#1457e6]"
               checked={officialOnly}
               onChange={(e) => { setOfficialOnly(e.target.checked); setPage(0); }}
             />
@@ -148,39 +148,39 @@ export default function BankBrowser() {
           </label>
         </div>
         <label className="block text-sm">
-          <span className="mb-1 block text-ink-soft">بحث في نص السؤال (اختياري)</span>
+          <span className="mb-1 block text-[light-dark(#334155,#c3d2ea)]">بحث في نص السؤال (اختياري)</span>
           <input
-            className="input w-full"
+            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(0); }}
             placeholder="كلمة من السؤال"
           />
         </label>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className="btn-secondary px-4 py-2" onClick={clearFilters} disabled={loading}>
+          <button type="button" className="nz-ghost-btn px-4 py-2" onClick={clearFilters} disabled={loading}>
             مسح الفلاتر
           </button>
-          <button type="button" className="btn-primary px-4 py-2" onClick={() => void load()} disabled={loading}>
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+          <button type="button" className="nz-btn nz-sm px-4 py-2" onClick={() => void load()} disabled={loading}>
+            {loading ? <DemoIcon name="loader" className="h-4 w-4 animate-spin" /> : <DemoIcon name="search" className="h-4 w-4" />}
             <span className="mr-2">اعرض الأسئلة</span>
           </button>
           <StatusPill tone="violet" dot={false}>{toArabicDigits(total)} سؤال بالفلتر ده</StatusPill>
         </div>
-        {error && <p role="alert" className="alert-error">{error}</p>}
+        {error && <p role="alert" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]">{error}</p>}
       </SectionCard>
 
-      <SectionCard title="الأسئلة" subtitle="كل سؤال بمصدر إجابته وحالته" icon={LibraryBig} tone="violet">
-        <div className="divide-y divide-line">
+      <SectionCard title="الأسئلة" subtitle="كل سؤال بمصدر إجابته وحالته" icon="book" tone="violet">
+        <div className="divide-y divide-[light-dark(#edf1f8,#1b2947)]">
         {rows.length === 0 && loading && (
           <div className="space-y-3 p-5" aria-busy="true">
-            <div className="skeleton h-11 w-full" />
-            <div className="skeleton h-11 w-5/6" />
-            <div className="skeleton h-11 w-2/3" />
+            <div className="animate-pulse rounded-lg bg-[light-dark(#edf1f8,#1b2947)] h-11 w-full" />
+            <div className="animate-pulse rounded-lg bg-[light-dark(#edf1f8,#1b2947)] h-11 w-5/6" />
+            <div className="animate-pulse rounded-lg bg-[light-dark(#edf1f8,#1b2947)] h-11 w-2/3" />
             <span className="sr-only">بيحمّل الأسئلة…</span>
           </div>
         )}
         {rows.length === 0 && !loading && (
-          <EmptyState icon={LibraryBig} tone="violet" title="مفيش أسئلة بالفلتر ده" body="جرّب مادة تانية أو شيل فلتر الدرس أو وسّع البحث." />
+          <EmptyState icon="book" tone="violet" title="مفيش أسئلة بالفلتر ده" body="جرّب مادة تانية أو شيل فلتر الدرس أو وسّع البحث." />
         )}
         {rows.map((row) => {
           const provenance = answerProvenance({
@@ -190,8 +190,8 @@ export default function BankBrowser() {
             checkStatus: row.check_status,
           });
           return (
-            <article key={row.id} className="space-y-1.5 px-4 py-3.5 transition-colors hover:bg-surface-muted sm:px-5">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+            <article key={row.id} className="space-y-1.5 px-4 py-3.5 transition-colors hover:bg-[light-dark(#f5f8fd,#16243f)] sm:px-5">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
                 <StatusPill
                   tone={
                     provenance.tone === "official"
@@ -236,9 +236,9 @@ export default function BankBrowser() {
                 )}
                 {row.lesson_key && <span>{lessonLabel(row.lesson_key)}</span>}
               </div>
-              <p className="font-semibold leading-8 text-ink">{bidiText(row.question)}</p>
+              <p className="font-semibold leading-8 text-[light-dark(#0a1e46,#f2f6ff)]">{bidiText(row.question)}</p>
               {/* ملاحظة الوزارة داخلية: بتفضل في قاعدة البيانات وبتتخفي عن المدرس، زي قرار المالك 08:50. */}
-                            <p className="text-xs text-ink-muted">{provenance.note}</p>
+                            <p className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">{provenance.note}</p>
             </article>
           );
         })}
@@ -247,13 +247,13 @@ export default function BankBrowser() {
 
       {total > PAGE_SIZE ? (
         <nav className="flex items-center justify-between gap-3" aria-label="صفحات البنك">
-          <button type="button" className="btn-secondary px-4 py-2" disabled={loading || page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>
+          <button type="button" className="nz-ghost-btn px-4 py-2" disabled={loading || page === 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>
             السابق
           </button>
-          <span className="text-sm text-ink-muted">
+          <span className="text-sm text-[light-dark(#5d6d8c,#a9b8d2)]">
             صفحة {toArabicDigits(page + 1)} من {toArabicDigits(Math.max(1, Math.ceil(total / PAGE_SIZE)))}
           </span>
-          <button type="button" className="btn-secondary px-4 py-2" disabled={loading || (page + 1) * PAGE_SIZE >= total} onClick={() => setPage((value) => value + 1)}>
+          <button type="button" className="nz-ghost-btn px-4 py-2" disabled={loading || (page + 1) * PAGE_SIZE >= total} onClick={() => setPage((value) => value + 1)}>
             التالي
           </button>
         </nav>
@@ -261,7 +261,7 @@ export default function BankBrowser() {
 
       {/* إسناد نص التنزيل: شروط مشروع التنزيل بتطلب ذكر المصدر ولينك لـ tanzil.net
           في أي موقع أو تطبيق بيستخدم النص. مكان ظاهر للمدرس، مش تعليق في الكود. */}
-      <p className="text-xs leading-6 text-ink-muted">
+      <p className="text-xs leading-6 text-[light-dark(#5d6d8c,#a9b8d2)]">
         فحص الاقتباسات القرآنية بيقارن بنص{" "}
         <a href="https://tanzil.net" target="_blank" rel="noreferrer noopener" className="underline underline-offset-4">
           مشروع التنزيل (tanzil.net)

@@ -1,19 +1,11 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { countPhrase, STUDENTS } from "@/lib/arabic-count";
 import { REPORT_DOCUMENT, REPORT_SCREEN } from "@/lib/report-copy";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  CalendarDays,
-  CheckCircle2,
-  FileText,
-  Printer,
-  Search,
-  UserRound,
-  UserRoundX,
-} from "lucide-react";
 import type { AttendanceStatus } from "@/types/database";
 import { formatNumber, formatPercentValue, formatShortDate, formatMonthLabel } from "@/lib/utils";
 import FilterBar from "@/components/dashboard/FilterBar";
@@ -89,25 +81,25 @@ export default function StudentReports({
   return (
     <>
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 print:hidden" aria-label="ملخص الشهر">
-        <KpiCard icon={UserRound} tone="blue" label={REPORT_SCREEN.cards.students} value={formatNumber(totals.students)} />
-        <KpiCard icon={CheckCircle2} tone="teal" label={REPORT_SCREEN.cards.present} value={formatNumber(totals.present)} />
-        <KpiCard icon={UserRoundX} tone="danger" label={REPORT_SCREEN.cards.absent} value={formatNumber(totals.absent)} />
-        <KpiCard icon={FileText} tone="violet" label={REPORT_SCREEN.cards.papers} value={formatNumber(totals.papers)} />
+        <KpiCard icon="user" tone="blue" label={REPORT_SCREEN.cards.students} value={formatNumber(totals.students)} />
+        <KpiCard icon="checkCircle" tone="teal" label={REPORT_SCREEN.cards.present} value={formatNumber(totals.present)} />
+        <KpiCard icon="userX" tone="danger" label={REPORT_SCREEN.cards.absent} value={formatNumber(totals.absent)} />
+        <KpiCard icon="doc" tone="violet" label={REPORT_SCREEN.cards.papers} value={formatNumber(totals.papers)} />
       </section>
 
       <div className="print:hidden">
       <SectionCard
         title={REPORT_SCREEN.heading(monthLabel)}
         subtitle={`${REPORT_SCREEN.intro} اليوم اللي مفيش فيه سجل مش بيتحسب غياب.`}
-        icon={FileText}
+        icon="doc"
         tone="teal"
         action={
           <div className="flex items-center gap-3">
-            <p className="text-xs tabular-nums text-ink-muted">
+            <p className="text-xs tabular-nums text-[light-dark(#5d6d8c,#a9b8d2)]">
               {formatNumber(filteredRows.length)} من {countPhrase(rows.length, STUDENTS)} · {currentMonthLabel}
             </p>
-            <button type="button" onClick={() => window.print()} className="btn-secondary no-print shrink-0">
-              <Printer size={16} aria-hidden="true" />
+            <button type="button" onClick={() => window.print()} className="nz-ghost-btn no-print shrink-0">
+              <DemoIcon name="printer" size={16} aria-hidden="true" />
               طباعة التقرير
             </button>
           </div>
@@ -116,13 +108,13 @@ export default function StudentReports({
 
         <FilterBar columns={4} className="no-print">
           <div className="md:col-span-2">
-            <label htmlFor="report-search" className="text-xs font-semibold text-ink-soft">
+            <label htmlFor="report-search" className="text-xs font-semibold text-[light-dark(#334155,#c3d2ea)]">
               بحث
               <span className="search mt-1 block">
-                <Search aria-hidden="true" className="search-icon" />
+                <DemoIcon name="search" aria-hidden="true" className="search-icon" />
                 <input
                   id="report-search"
-                  className="input"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
@@ -132,11 +124,11 @@ export default function StudentReports({
             </label>
           </div>
           <form action="/dashboard/reports" method="get" className="flex items-end gap-2 md:col-span-2">
-            <label htmlFor="report-month" className="flex-1 text-xs font-semibold text-ink-soft">
+            <label htmlFor="report-month" className="flex-1 text-xs font-semibold text-[light-dark(#334155,#c3d2ea)]">
               الشهر
               <select
                 id="report-month"
-                className="input mt-1 w-full"
+                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 mt-1 w-full"
                 name="month"
                 defaultValue={month}
               >
@@ -147,13 +139,13 @@ export default function StudentReports({
                 ))}
               </select>
             </label>
-            <button type="submit" className="btn-secondary shrink-0">اعرض الشهر</button>
+            <button type="submit" className="nz-ghost-btn shrink-0">اعرض الشهر</button>
           </form>
         </FilterBar>
 
         {filteredRows.length ? (
-          <div className="table-wrap rounded-none border-0">
-            <table className="table-clean tabular-nums">
+          <div className="nz-tbl-wrap" style={{ border: 0, borderRadius: 0, boxShadow: "none" }}>
+            <table className="w-full border-collapse text-sm tabular-nums">
               <thead>
                 <tr>
                   <th scope="col">الطالب</th>
@@ -174,25 +166,25 @@ export default function StudentReports({
                         <span className="flex items-center gap-2.5">
                           <AvatarInitials name={row.name} tone="teal" />
                           <span>
-                            <span className="block font-extrabold text-ink">{row.name}</span>
-                            <span dir="ltr" className="block text-right text-xs text-ink-muted">
+                            <span className="block font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{row.name}</span>
+                            <span dir="ltr" className="block text-right text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
                               {row.studentCode}
                               {!row.isActive ? ` · ${REPORT_SCREEN.inactive}` : ""}
                             </span>
                           </span>
                         </span>
                       </td>
-                      <td className="font-extrabold text-[var(--success)]">{formatNumber(row.attendance.present)}</td>
-                      <td className="font-extrabold text-[var(--error)]">{formatNumber(row.attendance.absent)}</td>
+                      <td className="font-extrabold text-[light-dark(#14663a,#7fe3ae)]">{formatNumber(row.attendance.present)}</td>
+                      <td className="font-extrabold text-[light-dark(#b02a45,#ff9db2)]">{formatNumber(row.attendance.absent)}</td>
                       <td>{formatNumber(row.attendance.late)}</td>
                       <td>{formatNumber(row.attendance.makeup_session)}</td>
                       <td>
                         {rate === null ? (
-                          <span className="text-xs text-ink-muted">{REPORT_SCREEN.noRecords}</span>
+                          <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">{REPORT_SCREEN.noRecords}</span>
                         ) : (
                           <span className="flex min-w-28 items-center gap-2">
                             <ProgressBar value={rate} tone={rate >= 75 ? "teal" : rate >= 50 ? "amber" : "danger"} label={`نسبة حضور ${row.name}`} className="h-1.5 w-16" />
-                            <span className="text-xs font-extrabold tabular-nums text-ink-soft">
+                            <span className="text-xs font-extrabold tabular-nums text-[light-dark(#334155,#c3d2ea)]">
                               {formatPercentValue(rate)}
                             </span>
                           </span>
@@ -206,18 +198,18 @@ export default function StudentReports({
                                 href={row.paper.href}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="link-quiet min-h-11"
+                                className="nz-mini-btn min-h-11"
                               >
-                                <FileText size={15} aria-hidden="true" />
+                                <DemoIcon name="doc" size={15} aria-hidden="true" />
                                 <span className="max-w-48 truncate">{row.paper.title}</span>
                               </Link>
                             ) : (
-                              <span className="text-sm font-semibold text-ink-soft">{row.paper.title}</span>
+                              <span className="text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">{row.paper.title}</span>
                             )}
-                            <span className="text-xs text-ink-muted">{formatShortDate(row.paper.submittedAt)}</span>
+                            <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">{formatShortDate(row.paper.submittedAt)}</span>
                           </div>
                         ) : (
-                          <span className="text-xs text-ink-muted">{REPORT_SCREEN.noPaper}</span>
+                          <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">{REPORT_SCREEN.noPaper}</span>
                         )}
                       </td>
                     </tr>
@@ -228,7 +220,7 @@ export default function StudentReports({
           </div>
         ) : (
           <EmptyState
-            icon={CalendarDays}
+            icon="calendar"
             tone="teal"
             title={rows.length ? REPORT_SCREEN.emptyNoMatch : REPORT_SCREEN.emptyNoStudents}
             body={rows.length ? REPORT_SCREEN.emptyNoMatchHint : REPORT_SCREEN.emptyNoStudentsHint}
@@ -239,11 +231,11 @@ export default function StudentReports({
 
       {/* نسخة الورق: مصدرها REPORT_DOCUMENT بالفصحى، ومش بتقرأ من نصوص الشاشة. */}
       <section className="hidden print:block">
-        <header className="mb-4 border-b border-line pb-2">
-          <h1 className="text-xl font-bold text-ink">{REPORT_DOCUMENT.heading(monthLabel)}</h1>
-          <p className="mt-1 text-sm leading-7 text-ink-soft">{REPORT_DOCUMENT.intro}</p>
+        <header className="mb-4 border-b border-[light-dark(#e2e8f4,#263453)] pb-2">
+          <h1 className="text-xl font-bold text-[light-dark(#0a1e46,#f2f6ff)]">{REPORT_DOCUMENT.heading(monthLabel)}</h1>
+          <p className="mt-1 text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">{REPORT_DOCUMENT.intro}</p>
         </header>
-        <table className="table-clean w-full tabular-nums">
+        <table className="w-full border-collapse text-sm w-full tabular-nums">
           <thead>
             <tr>
               <th scope="col">{REPORT_DOCUMENT.table.student}</th>
@@ -261,7 +253,7 @@ export default function StudentReports({
               const rate = attendanceRate(row);
               return (
                 <tr key={`doc-${row.studentId}`}>
-                  <td className="font-semibold text-ink">
+                  <td className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">
                     {row.name}
                     {!row.isActive ? ` — ${REPORT_DOCUMENT.inactive}` : ""}
                   </td>
@@ -281,7 +273,7 @@ export default function StudentReports({
             })}
           </tbody>
         </table>
-        <p className="mt-4 border-t border-line pt-2 text-xs text-ink-muted">{REPORT_DOCUMENT.footer}</p>
+        <p className="mt-4 border-t border-[light-dark(#e2e8f4,#263453)] pt-2 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">{REPORT_DOCUMENT.footer}</p>
       </section>
     </>
   );

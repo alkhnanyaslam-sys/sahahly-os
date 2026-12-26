@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, CreditCard, Landmark, MessageCircle, ReceiptText, TicketPercent } from "lucide-react";
+import { Check, CreditCard, MessageCircle } from "lucide-react";
 import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import {
   INVOICE_STATUS_LABELS,
@@ -258,14 +258,14 @@ export default function BillingClient(props: Props) {
       </section>
 
       {props.audience === "student" && promoUsed ? (
-        <div style={{ order: 2 }}><SectionCard title="خصم البرومو" subtitle="مرة واحدة على أول دفع بس" icon={TicketPercent} tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
+        <div style={{ order: 2 }}><SectionCard title="خصم البرومو" subtitle="مرة واحدة على أول دفع بس" icon="ticket" tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
           <p className="text-sm leading-7 text-ink-muted">
             خصم برومو المدرس 20٪ بيكون على أول دفع بس، فمش هيتطبق على التجديدات
             أو الدفعات اللي بعد كده. الأسعار المعروضة تحت هي اللي هتدفعها.
           </p>
         </SectionCard></div>
       ) : props.audience === "student" ? (
-        <div style={{ order: 2 }}><SectionCard title="معاك برومو كود؟" subtitle="اختياري — خصم 20٪ مرة واحدة على أول دفع بس لو مدرسك بعتلك كود" icon={TicketPercent} tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
+        <div style={{ order: 2 }}><SectionCard title="معاك برومو كود؟" subtitle="اختياري — خصم 20٪ مرة واحدة على أول دفع بس لو مدرسك بعتلك كود" icon="ticket" tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
           <label htmlFor="promo-code" className="sr-only">
             برومو كود المدرس (اختياري)
           </label>
@@ -416,7 +416,7 @@ export default function BillingClient(props: Props) {
       </section>
 
       {showDetails ? (
-        <div style={st ? { order: 4 } : undefined}><SectionCard title="بيانات التحويل اليدوي" icon={Landmark} tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
+        <div style={st ? { order: 4 } : undefined}><SectionCard title="بيانات التحويل اليدوي" icon="landmark" tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
           <p className="text-sm leading-7 text-ink-muted">
             لو اتفقت معانا على واتساب تحوّل بنفسك، دي بيانات الاستلام. ابعت إثبات التحويل على واتساب
             أو ارفعه على طلبك تحت، والإدارة هتأكد وتفعّل.
@@ -432,7 +432,7 @@ export default function BillingClient(props: Props) {
         </SectionCard></div>
       ) : null}
 
-      <div style={st ? { order: 5 } : undefined}><SectionCard title="طلبات التفعيل والفواتير" subtitle="كل طلب برقمه وحالته وإثباته" icon={ReceiptText} tone="blue" bodyClassName="p-4 sm:p-5">
+      <div style={st ? { order: 5 } : undefined}><SectionCard title="طلبات التفعيل والفواتير" subtitle="كل طلب برقمه وحالته وإثباته" icon="receipt" tone="blue" bodyClassName="p-4 sm:p-5">
         {props.invoices.length ? (
           <ul className="divide-y divide-line">
             {props.invoices.map((invoice) => (
@@ -482,7 +482,7 @@ export default function BillingClient(props: Props) {
             ))}
           </ul>
         ) : (
-          <EmptyState icon={ReceiptText} tone="blue" title="لسه مفيش طلبات تفعيل على حسابك" body="أول ما تطلب تفعيل باقة، الطلب والفاتورة يظهروا هنا برقمهم وحالتهم." />
+          <EmptyState icon="receipt" tone="blue" title="لسه مفيش طلبات تفعيل على حسابك" body="أول ما تطلب تفعيل باقة، الطلب والفاتورة يظهروا هنا برقمهم وحالتهم." />
         )}
       </SectionCard></div>
     </div>

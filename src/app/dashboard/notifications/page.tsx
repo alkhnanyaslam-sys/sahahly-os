@@ -1,4 +1,3 @@
-import { Bell } from "lucide-react";
 import { requireAuth } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sentNotifications } from "@/lib/notifications";
@@ -45,7 +44,6 @@ export default async function NotificationsPage() {
     <div className="space-y-5">
       <PageHeader
         icon="bell"
-        tone="amber"
         title="الإشعارات"
         subtitle="إشعاراتك بتوصل لطلابك جوه المنصة أول ما يفتحوا. ولو عايز توصّلهم على واتساب، الرسالة هنا جاهزة للنسخ."
       />

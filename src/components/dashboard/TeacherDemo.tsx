@@ -83,7 +83,7 @@ export function TeacherWaStrip({ number }: { number: string | null }) {
         لأولياء الأمور من رقمك انت.
       </span>
       <span className="sp">
-        <Link href="/dashboard/settings#whatsapp" className="btn-teal px-4 py-2 text-sm">
+        <Link href="/dashboard/settings#whatsapp" className="nz-btn nz-teal nz-sm px-4 py-2 text-sm">
           <DemoIcon name="check" size={16} /> اربط رقمي
         </Link>
       </span>

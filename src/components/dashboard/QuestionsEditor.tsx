@@ -1,8 +1,8 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useState } from "react";
-import { AlertCircle, Check, CheckCircle2, Eye, ListChecks, Loader2, Save } from "lucide-react";
-import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
+import { EmptyState, SectionCard } from "@/components/dashboard/TeacherUI";
 import { toArabicDigits } from "@/lib/utils";
 
 interface ParsedQuestion {
@@ -106,13 +106,13 @@ export default function QuestionsEditor({
 
   return (
     <div className="space-y-5">
-      <SectionCard title="إدخال الأسئلة" subtitle="لصق مباشر أو ملف CSV، ومعاينة قبل الحفظ" icon={ListChecks} tone="blue" bodyClassName="p-4 sm:p-5">
-        <div className="tabs" role="group" aria-label="طريقة إدخال الأسئلة">
+      <SectionCard title="إدخال الأسئلة" subtitle="لصق مباشر أو ملف CSV، ومعاينة قبل الحفظ" icon="listChecks" tone="blue" bodyClassName="p-4 sm:p-5">
+        <div className="nz-seg-tabs overflow-x-auto" role="group" aria-label="طريقة إدخال الأسئلة">
           <button
             type="button"
             aria-pressed={format === "paste"}
             onClick={() => setFormat("paste")}
-            className={format === "paste" ? "tab border-[var(--primary)] font-bold text-[var(--primary-hover)]" : "tab"}
+            className={format === "paste" ? "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-[light-dark(#5d6d8c,#a9b8d2)] border-[#1457e6] font-bold text-[light-dark(#0d43b8,#9dc2ff)]" : "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-[light-dark(#5d6d8c,#a9b8d2)]"}
           >
             لصق الأسئلة
           </button>
@@ -120,17 +120,17 @@ export default function QuestionsEditor({
             type="button"
             aria-pressed={format === "csv"}
             onClick={() => setFormat("csv")}
-            className={format === "csv" ? "tab border-[var(--primary)] font-bold text-[var(--primary-hover)]" : "tab"}
+            className={format === "csv" ? "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-[light-dark(#5d6d8c,#a9b8d2)] border-[#1457e6] font-bold text-[light-dark(#0d43b8,#9dc2ff)]" : "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-[light-dark(#5d6d8c,#a9b8d2)]"}
           >
             ملف CSV
           </button>
-          <label className="btn-secondary ms-auto cursor-pointer">
+          <label className="nz-ghost-btn ms-auto cursor-pointer">
             اختار ملف
             <input type="file" accept=".csv,text/csv,text/plain" onChange={onFile} className="hidden" />
           </label>
         </div>
 
-        <p className="mt-3 text-xs leading-6 text-ink-muted">
+        <p className="mt-3 text-xs leading-6 text-[light-dark(#5d6d8c,#a9b8d2)]">
           {format === "paste" ? (
             <>
               سطر «س:» بيبدأ سؤال جديد، وكل خيار في سطر لوحده (أ) ب) ج) أو -). حط <span className="font-bold">*</span> في
@@ -155,7 +155,7 @@ export default function QuestionsEditor({
           dir={format === "csv" ? "ltr" : "rtl"}
           rows={14}
           placeholder={format === "paste" ? PASTE_SAMPLE : "question,option1,option2,option3,option4,correct,points"}
-          className="input mt-3 w-full font-mono text-sm leading-7"
+          className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 mt-3 w-full font-mono text-sm leading-7"
         />
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -163,33 +163,33 @@ export default function QuestionsEditor({
             type="button"
             onClick={() => void call("preview")}
             disabled={busy !== null}
-            className="btn-secondary px-4 py-2 text-sm"
+            className="nz-ghost-btn px-4 py-2 text-sm"
           >
-            {busy === "preview" ? <Loader2 size={15} className="animate-spin" /> : <Eye size={15} />}
+            {busy === "preview" ? <DemoIcon name="loader" size={15} className="animate-spin" /> : <DemoIcon name="eye" size={15} />}
             اعرض قبل الحفظ
           </button>
           <button
             type="button"
             onClick={() => void call("save")}
             disabled={busy !== null || preview === null || errors.length > 0}
-            className="btn-primary px-4 py-2 text-sm"
+            className="nz-btn nz-sm px-4 py-2 text-sm"
           >
-            {busy === "save" ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+            {busy === "save" ? <DemoIcon name="loader" size={15} className="animate-spin" /> : <DemoIcon name="save" size={15} />}
             احفظ الأسئلة
           </button>
         </div>
 
         {message ? (
-          <p role="status" className="alert-success mt-3">
-            <CheckCircle2 size={16} /> {message}
+          <p role="status" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#bfe6cc,#1d5c3a)] bg-[light-dark(#f0faf3,#0f2417)] text-[light-dark(#14663a,#7fe3ae)] mt-3">
+            <DemoIcon name="checkCircle" size={16} /> {message}
           </p>
         ) : null}
       </SectionCard>
 
       {errors.length > 0 ? (
-        <section role="alert" className="alert-error flex-col p-4">
+        <section role="alert" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)] flex-col p-4">
           <p className="flex items-center gap-2 text-sm font-bold text-danger-700">
-            <AlertCircle size={16} /> مش هنحفظ غير لما كل الأسطر تبقى مفهومة
+            <DemoIcon name="alert" size={16} /> مش هنحفظ غير لما كل الأسطر تبقى مفهومة
           </p>
           <ul className="mt-2 list-inside list-disc space-y-1 text-sm leading-6 text-danger-700">
             {errors.slice(0, 20).map((error) => (
@@ -200,24 +200,24 @@ export default function QuestionsEditor({
       ) : null}
 
       {preview && preview.length > 0 ? (
-        <SectionCard title={`معاينة: ${toArabicDigits(preview.length)} سؤال`} subtitle="لسه ما اتحفظوش — راجعهم وبعدين احفظ" icon={Eye} tone="amber" bodyClassName="p-4 sm:p-5">
+        <SectionCard title={`معاينة: ${toArabicDigits(preview.length)} سؤال`} subtitle="لسه ما اتحفظوش — راجعهم وبعدين احفظ" icon="eye" tone="amber" bodyClassName="p-4 sm:p-5">
           <ol className="space-y-3">
             {preview.map((question, index) => (
-              <li key={index} className="rounded-control border border-line p-3">
-                <p className="text-sm font-semibold text-ink">
+              <li key={index} className="rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] p-3">
+                <p className="text-sm font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">
                   {index + 1}. {question.prompt}
                 </p>
                 <ul className="mt-2 space-y-1 text-sm">
                   {question.options.map((option, optionIndex) => (
                     <li
                       key={optionIndex}
-                      className={`flex items-center gap-1.5 rounded-control px-2.5 py-1.5 ${
+                      className={`flex items-center gap-1.5 rounded-[12px] px-2.5 py-1.5 ${
                         optionIndex === question.correct_index
-                          ? "bg-[var(--success-soft)] font-extrabold text-[var(--success)]"
-                          : "text-ink-soft"
+                          ? "bg-[light-dark(#e6f5ec,#0f2c1c)] font-extrabold text-[light-dark(#14663a,#7fe3ae)]"
+                          : "text-[light-dark(#334155,#c3d2ea)]"
                       }`}
                     >
-                      {optionIndex === question.correct_index ? <Check size={14} aria-hidden="true" /> : null}
+                      {optionIndex === question.correct_index ? <DemoIcon name="check" size={14} aria-hidden="true" /> : null}
                       {option}
                     </li>
                   ))}
@@ -228,18 +228,18 @@ export default function QuestionsEditor({
         </SectionCard>
       ) : null}
 
-      <SectionCard title={`الأسئلة المحفوظة (${toArabicDigits(saved.length)})`} icon={ListChecks} tone="teal">
+      <SectionCard title={`الأسئلة المحفوظة (${toArabicDigits(saved.length)})`} icon="listChecks" tone="teal">
         {saved.length === 0 ? (
-          <EmptyState icon={ListChecks} tone="teal" title="لسه مفيش أسئلة" body="الصق الأسئلة فوق، عاينها، وبعدين احفظها." />
+          <EmptyState icon="listChecks" tone="teal" title="لسه مفيش أسئلة" body="الصق الأسئلة فوق، عاينها، وبعدين احفظها." />
         ) : (
           <ol className="space-y-2 p-4 sm:p-5">
             {saved.map((question) => (
-              <li key={question.id} className="rounded-control border border-line p-3 text-sm">
-                <p className="font-semibold text-ink">
+              <li key={question.id} className="rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] p-3 text-sm">
+                <p className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">
                   {question.position}. {question.prompt}
                 </p>
-                <p className="mt-1.5 flex items-center gap-1.5 font-bold text-[var(--success)]">
-                  <Check size={14} aria-hidden="true" />
+                <p className="mt-1.5 flex items-center gap-1.5 font-bold text-[light-dark(#14663a,#7fe3ae)]">
+                  <DemoIcon name="check" size={14} aria-hidden="true" />
                   الصح: {question.options[question.correct_index] ?? "—"}
                 </p>
               </li>

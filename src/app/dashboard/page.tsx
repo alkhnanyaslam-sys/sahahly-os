@@ -1,8 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, BellRing, ClipboardCheck, FileStack, UserPlus, UserX, Wallet } from "lucide-react";
 import { AvatarInitials, EmptyState, IconTile, ProgressBar, SectionCard, StatusPill, type TeacherTone } from "@/components/dashboard/TeacherUI";
 import CollectionRing from "@/components/dashboard/CollectionRing";
-import type { TrendPoint } from "@/components/dashboard/AttendanceTrend";
 import { DemoMetric, TeacherHomeQuick, TeacherWaStrip } from "@/components/dashboard/TeacherDemo";
 import DemoExplorer from "@/components/dashboard/DemoExplorer";
 import DemoIcon, { type DemoIconName } from "@/components/dashboard/DemoIcon";
@@ -20,6 +18,12 @@ import {
 } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+interface TrendPoint {
+  label: string;
+  present: number;
+  total: number;
+}
 
 export default async function DashboardPage() {
   const auth = await requirePermission("dashboard.view");
@@ -183,7 +187,7 @@ export default async function DashboardPage() {
     ...(canSeeStudents && absencesToday > 0
       ? [{
           href: "/dashboard/attendance",
-          icon: UserX,
+          icon: "userX",
           tone: "danger" as TeacherTone,
           text: `${toArabicDigits(absencesToday)} طالب غايب النهاردة — ابعت تنبيه الغياب لأولياء الأمور من واتسابك.`,
         }]
@@ -191,7 +195,7 @@ export default async function DashboardPage() {
     ...(canSeeStudents && pendingJoinRequests > 0
       ? [{
           href: "/dashboard/join-requests",
-          icon: UserPlus,
+          icon: "userPlus",
           tone: "teal" as TeacherTone,
           text: `${toArabicDigits(pendingJoinRequests)} طلب انضمام مستني قرارك بالموافقة أو الرفض.`,
         }]
@@ -199,7 +203,7 @@ export default async function DashboardPage() {
     ...(canReview && pendingCount > 0
       ? [{
           href: "/dashboard/grading",
-          icon: ClipboardCheck,
+          icon: "clipboard",
           tone: "amber" as TeacherTone,
           text: `${toArabicDigits(pendingCount)} ورقة مصححة مستنية اعتمادك قبل ما توصل لأولياء الأمور.`,
         }]
@@ -207,7 +211,7 @@ export default async function DashboardPage() {
     ...(canSeePayments && owingStudents > 0
       ? [{
           href: "/dashboard/payments",
-          icon: Wallet,
+          icon: "wallet",
           tone: "violet" as TeacherTone,
           text: `${toArabicDigits(owingStudents)} طالب عليهم باقي اشتراك ${formatMonthLabel(month)}.`,
         }]
@@ -215,7 +219,7 @@ export default async function DashboardPage() {
     ...(canSeeAnalytics && averageScore !== null && latestAssessment && latestAssessment.total_marks > 0 && (averageScore / latestAssessment.total_marks) * 100 < 50
       ? [{
           href: "/dashboard/analytics",
-          icon: BellRing,
+          icon: "bellRing",
           tone: "blue" as TeacherTone,
           text: `متوسط «${latestAssessment.title}» أقل من النص — بص على تحليل نقاط الضعف ومقارنة المجموعات.`,
         }]
@@ -331,7 +335,7 @@ export default async function DashboardPage() {
               <h3>حضور هذا الأسبوع</h3>
               <p className="nz-card-sub">عدد الطلاب الحاضرين حسب اليوم</p>
             </div>
-            <span className="nz-seg-tabs" style={{ marginInlineStart: "auto" }}>
+            <span className="nz-seg-nz-seg-tabs overflow-x-auto" style={{ marginInlineStart: "auto" }}>
               <span className="on">هذا الأسبوع</span>
               <span>الشهر السابق</span>
             </span>
@@ -558,36 +562,36 @@ export default async function DashboardPage() {
       {/* وظائف حقيقية قائمة لا يقابلها جسم الديمو: تبقى أسفل الجسم حرفيًا
           حتى لا تُحذف ميزة معتمدة، وتُذكر كفرق صريح في التقرير. */}
       <div className="space-y-5" style={{ marginTop: "1rem" }}>
-        <div className="card w-full px-4 py-3">
+        <div className="nz-tcard w-full px-4 py-3">
           <div className="flex items-center justify-between gap-3">
-            <p className="flex items-center gap-2 text-[0.8125rem] font-bold text-ink-soft">
-              <FileStack size={16} aria-hidden="true" className="text-[var(--primary-hover)]" />
+            <p className="flex items-center gap-2 text-[0.8125rem] font-bold text-[light-dark(#334155,#c3d2ea)]">
+              <DemoIcon name="fileStack" size={16} aria-hidden="true" className="text-[light-dark(#0d43b8,#9dc2ff)]" />
               ورق تصحيح الشهر
             </p>
-            <p className="text-sm font-extrabold tabular-nums text-ink">
+            <p className="text-sm font-extrabold tabular-nums text-[light-dark(#0a1e46,#f2f6ff)]">
               {toArabicDigits(quota.used)}
               {quota.limit === null ? "" : ` / ${toArabicDigits(quota.limit)}`}
             </p>
           </div>
           {quota.limit === null ? (
-            <p className="mt-1.5 text-xs text-ink-muted">باقتك مفتوحة — مفيش حد لعدد الأوراق.</p>
+            <p className="mt-1.5 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">باقتك مفتوحة — مفيش حد لعدد الأوراق.</p>
           ) : (
             <>
               <ProgressBar value={quotaPercent} tone={quotaPercent >= 90 ? "danger" : quotaPercent >= 70 ? "amber" : "blue"} label="استهلاك ورق التصحيح الشهري" className="mt-2.5" />
-              <p className="mt-1.5 text-xs text-ink-muted">على باقة {quota.planLabel}</p>
+              <p className="mt-1.5 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">على باقة {quota.planLabel}</p>
             </>
           )}
         </div>
 
         {alerts.length > 0 ? (
-          <SectionCard title="تنبيهات محتاجة قرارك" subtitle="كل تنبيه بيوديك لصفحته على طول" icon={BellRing} tone="amber">
-            <ul className="divide-y divide-line">
+          <SectionCard title="تنبيهات محتاجة قرارك" subtitle="كل تنبيه بيوديك لصفحته على طول" icon="bellRing" tone="amber">
+            <ul className="divide-y divide-[light-dark(#edf1f8,#1b2947)]">
               {alerts.map((alert) => (
                 <li key={alert.href + alert.text}>
-                  <Link href={alert.href} className="group flex min-h-11 items-center gap-3 px-4 py-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-surface-muted hover:text-ink sm:px-5">
+                  <Link href={alert.href} className="group flex min-h-11 items-center gap-3 px-4 py-3 text-sm font-semibold text-[light-dark(#334155,#c3d2ea)] transition-colors hover:bg-[light-dark(#f5f8fd,#16243f)] hover:text-[light-dark(#0a1e46,#f2f6ff)] sm:px-5">
                     <IconTile icon={alert.icon} tone={alert.tone} size="sm" />
                     <span className="min-w-0 flex-1 leading-7">{alert.text}</span>
-                    <ArrowLeft size={16} aria-hidden="true" className="shrink-0 text-ink-muted transition-transform group-hover:-translate-x-0.5" />
+                    <DemoIcon name="arrow" size={16} aria-hidden="true" className="shrink-0 text-[light-dark(#5d6d8c,#a9b8d2)] transition-transform group-hover:-translate-x-0.5" />
                   </Link>
                 </li>
               ))}
@@ -609,18 +613,18 @@ export default async function DashboardPage() {
           <SectionCard
             title="بانتظار مراجعتك"
             subtitle="أقدم أوراق مصححة بالذكاء الاصطناعي ومستنية اعتمادك"
-            icon={ClipboardCheck}
+            icon="clipboard"
             tone="amber"
             action={
-              <Link href="/dashboard/grading" className="link-quiet min-h-11">
+              <Link href="/dashboard/grading" className="nz-mini-btn min-h-11">
                 عرض الكل
-                <ArrowLeft size={15} aria-hidden="true" />
+                <DemoIcon name="arrow" size={15} aria-hidden="true" />
               </Link>
             }
           >
             {queueRows && queueRows.length > 0 ? (
-              <div className="table-wrap rounded-none border-0">
-                <table className="table-clean tabular-nums">
+              <div className="nz-tbl-wrap" style={{ border: 0, borderRadius: 0, boxShadow: "none" }}>
+                <table className="w-full border-collapse text-sm tabular-nums">
                   <thead>
                     <tr>
                       <th scope="col">الطالب</th>
@@ -634,7 +638,7 @@ export default async function DashboardPage() {
                     {queueRows.map((item) => (
                       <tr key={item.id}>
                         <td>
-                          <span className="flex items-center gap-2.5 font-extrabold text-ink">
+                          <span className="flex items-center gap-2.5 font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">
                             <AvatarInitials name={studentNames.get(item.student_id) ?? "طالب"} />
                             {studentNames.get(item.student_id) ?? "—"}
                           </span>
@@ -645,7 +649,7 @@ export default async function DashboardPage() {
                         </td>
                         <td>{formatDateTimeAr(item.submitted_at)}</td>
                         <td className="text-left">
-                          <Link href={`/dashboard/grading/${item.id}`} className="btn-primary min-h-10 px-3.5 py-1.5 text-[0.8125rem]">
+                          <Link href={`/dashboard/grading/${item.id}`} className="nz-btn nz-sm min-h-10 px-3.5 py-1.5 text-[0.8125rem]">
                             مراجعة
                           </Link>
                         </td>

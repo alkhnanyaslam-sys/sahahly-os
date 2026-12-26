@@ -1,6 +1,6 @@
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowRight } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hasPermission, requirePermission } from "@/lib/auth";
 import { uuidSchema } from "@/lib/validation";
@@ -125,9 +125,9 @@ export default async function GradingReviewPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/dashboard/grading"
-          className="link-quiet min-h-11"
+          className="nz-mini-btn min-h-11"
         >
-          <ArrowRight size={16} aria-hidden="true" />
+          <DemoIcon name="arrowR" size={16} aria-hidden="true" />
           العودة إلى قائمة المراجعة
         </Link>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, Loader2, Send, UserPlus } from "lucide-react";
+import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { IconTile } from "@/components/dashboard/TeacherUI";
 
 export default function JoinForm({ token }: { token: string }) {
@@ -56,7 +56,7 @@ export default function JoinForm({ token }: { token: string }) {
   return (
     <form onSubmit={submit} className="card mt-6 space-y-4 px-5 py-6">
       <div className="flex items-center gap-3">
-        <IconTile icon={UserPlus} tone="teal" size="lg" />
+        <IconTile icon="userPlus" tone="teal" size="lg" />
         <div>
           <h2 className="text-base font-extrabold text-ink">طلب انضمام للمجموعة</h2>
           <p className="text-xs leading-5 text-ink-muted">المدرس بيراجع الطلب ويوافق أو يرفض بسبب</p>

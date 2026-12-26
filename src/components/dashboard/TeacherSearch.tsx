@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { SIDEBAR_ITEMS } from "@/components/dashboard/teacherSections";
 
@@ -96,13 +95,13 @@ export default function TeacherSearch({
     <div
       className={
         compact
-          ? "fixed inset-x-3 top-16 z-50 overflow-hidden rounded-panel border border-line bg-surface shadow-pop"
-          : "absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-panel border border-line bg-surface shadow-pop"
+          ? "fixed inset-x-3 top-16 z-50 overflow-hidden rounded-[18px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] shadow-pop"
+          : "absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-[18px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] shadow-pop"
       }
       role="dialog"
       aria-label="بحث المدرس"
     >
-      <div className="search border-b border-line">
+      <div className="search border-b border-[light-dark(#e2e8f4,#263453)]">
         <DemoIcon name="search" size={18} className="search-icon" />
         <label htmlFor={compact ? "teacher-search-mobile" : "teacher-search"} className="sr-only">
           ابحث في أقسامك وطلابك ومجموعاتك وتقييماتك
@@ -116,7 +115,7 @@ export default function TeacherSearch({
             if (event.key === "Enter" && results[0]) go(results[0].href);
           }}
           placeholder="ابحث عن طالب، مجموعة، تقييم…"
-          className="input rounded-none border-0 py-3 shadow-none focus:shadow-none"
+          className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 rounded-none border-0 py-3 shadow-none focus:shadow-none"
           autoComplete="off"
         />
       </div>
@@ -129,23 +128,23 @@ export default function TeacherSearch({
                 setOpen(false);
                 setQuery("");
               }}
-              className="flex min-h-11 items-center gap-2.5 rounded-control px-3 py-2 text-sm font-semibold text-ink-soft hover:bg-surface-muted hover:text-ink"
+              className="flex min-h-11 items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-semibold text-[light-dark(#334155,#c3d2ea)] hover:bg-[light-dark(#f5f8fd,#16243f)] hover:text-[light-dark(#0a1e46,#f2f6ff)]"
             >
-              <span className="badge-primary shrink-0">{result.kind}</span>
+              <span className="nz-pill2 blue shrink-0">{result.kind}</span>
               <span className="min-w-0 flex-1 truncate">{result.label}</span>
-              {result.hint ? <span className="shrink-0 text-xs text-ink-muted">{result.hint}</span> : null}
+              {result.hint ? <span className="shrink-0 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">{result.hint}</span> : null}
             </Link>
           </li>
         ))}
         {results.length === 0 ? (
-          <li className="px-3 py-4 text-sm text-ink-muted">
+          <li className="px-3 py-4 text-sm text-[light-dark(#5d6d8c,#a9b8d2)]">
             {busy ? "بندور في بياناتك..." : "مفيش نتائج مطابقة — جرّب كلمة تانية."}
           </li>
         ) : null}
       </ul>
       {busy ? (
-        <p className="flex items-center gap-2 border-t border-line px-4 py-2 text-xs text-ink-muted" role="status">
-          <Loader2 size={13} className="animate-spin" aria-hidden="true" /> بندور في طلابك ومجموعاتك وتقييماتك...
+        <p className="flex items-center gap-2 border-t border-[light-dark(#e2e8f4,#263453)] px-4 py-2 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]" role="status">
+          <DemoIcon name="loader" size={13} className="animate-spin" aria-hidden="true" /> بندور في طلابك ومجموعاتك وتقييماتك...
         </p>
       ) : null}
     </div>
@@ -159,7 +158,7 @@ export default function TeacherSearch({
           onClick={() => setOpen((value) => !value)}
           aria-label="بحث"
           aria-expanded={open}
-          className="flex size-11 items-center justify-center rounded-control text-white/85 hover:bg-white/10 hover:text-white"
+          className="flex size-11 items-center justify-center rounded-[12px] text-white/85 hover:bg-white/10 hover:text-white"
         >
           {open ? <DemoIcon name="x" size={19} /> : <DemoIcon name="search" size={19} />}
         </button>
