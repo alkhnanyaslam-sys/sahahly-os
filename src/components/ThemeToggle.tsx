@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DemoIcon } from "@/components/DemoIcon";
+import { Clock, Moon, Sun } from "lucide-react";
+import DemoIcon from "@/components/owner/DemoIcon";
 
 const THEME_CHANGE_EVENT = "nazemly:theme-change";
 
@@ -47,7 +48,7 @@ export default function ThemeToggle({
         aria-pressed={isDark}
         className={`nz-ghost-btn ${className}`}
       >
-        <DemoIcon name="clock" size={17} /> {isDark ? "نهاري" : "ليلي"}
+        <Clock size={17} aria-hidden="true" /> {isDark ? "نهاري" : "ليلي"}
       </button>
     );
   }
@@ -77,7 +78,7 @@ export default function ThemeToggle({
       title={label}
       className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-ink-soft transition-colors duration-200 ease-smooth hover:bg-surface-muted hover:text-ink ${className}`}
     >
-      {isDark ? <DemoIcon name="sun" size={18} /> : <DemoIcon name="moon" size={18} />}
+      {isDark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
       {hideLabel ? <span className="sr-only">{label}</span> : <span>{label}</span>}
     </button>
   );
