@@ -1,4 +1,3 @@
-import { Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireFullAccess, requirePermission } from "@/lib/auth";
@@ -43,7 +42,6 @@ export default async function TeacherSummariesPage() {
     <div className="space-y-5">
       <PageHeader
         icon="spark"
-        tone="violet"
         title="مولد الملخصات"
         subtitle="اعمل ملخص درس جاهز تبعته لطلابك."
       />
@@ -57,23 +55,23 @@ export default async function TeacherSummariesPage() {
         {rows.length === 0 ? (
           <EmptyState icon="spark" tone="violet" title="لسه مفيش ملخصات" body="ابدأ بواحد من المولّد فوق، وهيتحفظ هنا." />
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-[light-dark(#edf1f8,#1b2947)]">
             {rows.map((row) => {
               const dir = bidi(row.topic);
               return (
-                <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-muted sm:px-5">
-                  <IconTile icon={Sparkles} tone="violet" size="sm" />
+                <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[light-dark(#f5f8fd,#16243f)] sm:px-5">
+                  <IconTile icon="spark" tone="violet" size="sm" />
                   <div className="min-w-0 flex-1">
-                    <p className={`font-extrabold text-ink ${dir.align}`} dir={dir.dir}>
+                    <p className={`font-extrabold text-[light-dark(#0a1e46,#f2f6ff)] ${dir.align}`} dir={dir.dir}>
                       {row.topic}
                     </p>
-                    <p className="mt-1 text-xs text-ink-muted">
+                    <p className="mt-1 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
                       {row.subject} · ملخص {kindLabel("advanced")} ·{" "}
                       {row.source_kind === "file" ? "من ملف" : "من نص"} ·{" "}
                       {formatDateTimeAr(row.created_at ?? new Date())}
                     </p>
                   </div>
-                  <Link href={`/dashboard/summaries/${row.id}`} className="btn-secondary">
+                  <Link href={`/dashboard/summaries/${row.id}`} className="nz-ghost-btn">
                     افتح
                   </Link>
                 </li>

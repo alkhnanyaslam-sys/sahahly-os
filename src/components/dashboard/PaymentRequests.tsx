@@ -1,9 +1,9 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileText, Link2, ReceiptText, Send, Wallet, X } from "lucide-react";
 import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
 import { countPhrase, STUDENTS } from "@/lib/arabic-count";
@@ -216,40 +216,40 @@ export default function PaymentRequests({
 
   return (
     <>
-      <SectionCard title={`حالة السداد — ${formatMonthLabel(summary.month)}`} subtitle="أرقام الشهر ده، نفس اللي في الرئيسية" icon={Wallet} tone="violet" ariaLabel="حالة السداد">
+      <SectionCard title={`حالة السداد — ${formatMonthLabel(summary.month)}`} subtitle="أرقام الشهر ده، نفس اللي في الرئيسية" icon="wallet" tone="violet" ariaLabel="حالة السداد">
         <dl className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4 sm:p-5">
-          <div className="rounded-card border border-line bg-surface-raised px-3.5 py-3">
-            <dt className="text-xs font-semibold text-ink-soft">مدفوع بالكامل</dt>
-            <dd className="mt-0.5 text-base font-bold tabular-nums text-ink">
+          <div className="rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-3.5 py-3">
+            <dt className="text-xs font-semibold text-[light-dark(#334155,#c3d2ea)]">مدفوع بالكامل</dt>
+            <dd className="mt-0.5 text-base font-bold tabular-nums text-[light-dark(#0a1e46,#f2f6ff)]">
               {countPhrase(summary.paid, STUDENTS)}
             </dd>
           </div>
-          <div className="rounded-card border border-line bg-surface-raised px-3.5 py-3">
-            <dt className="text-xs font-semibold text-ink-soft">دفع جزء</dt>
-            <dd className="mt-0.5 text-base font-bold tabular-nums text-ink">
+          <div className="rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-3.5 py-3">
+            <dt className="text-xs font-semibold text-[light-dark(#334155,#c3d2ea)]">دفع جزء</dt>
+            <dd className="mt-0.5 text-base font-bold tabular-nums text-[light-dark(#0a1e46,#f2f6ff)]">
               {countPhrase(summary.partial, STUDENTS)}
             </dd>
           </div>
-          <div className="rounded-card border border-line bg-surface-raised px-3.5 py-3">
-            <dt className="text-xs font-semibold text-ink-soft">لسه ما دفعش</dt>
-            <dd className="mt-0.5 text-base font-bold tabular-nums text-ink">
+          <div className="rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-3.5 py-3">
+            <dt className="text-xs font-semibold text-[light-dark(#334155,#c3d2ea)]">لسه ما دفعش</dt>
+            <dd className="mt-0.5 text-base font-bold tabular-nums text-[light-dark(#0a1e46,#f2f6ff)]">
               {countPhrase(summary.unpaid, STUDENTS)}
             </dd>
           </div>
-          <div className="rounded-card border border-line bg-surface-raised px-3.5 py-3">
-            <dt className="text-xs font-semibold text-ink-soft">المحصّل الشهر ده</dt>
-            <dd className="mt-0.5 text-base font-bold tabular-nums text-ink">{formatEGP(summary.total)}</dd>
+          <div className="rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-3.5 py-3">
+            <dt className="text-xs font-semibold text-[light-dark(#334155,#c3d2ea)]">المحصّل الشهر ده</dt>
+            <dd className="mt-0.5 text-base font-bold tabular-nums text-[light-dark(#0a1e46,#f2f6ff)]">{formatEGP(summary.total)}</dd>
           </div>
         </dl>
       </SectionCard>
 
-      <SectionCard title="طلب دفع جديد" subtitle="اختار الطالب والشهر والمبلغ، وابعت الطلب" icon={Send} tone="blue">
+      <SectionCard title="طلب دفع جديد" subtitle="اختار الطالب والشهر والمبلغ، وابعت الطلب" icon="send" tone="blue">
         <form onSubmit={sendRequest} className="grid gap-3 p-4 sm:p-5 md:grid-cols-4">
-          <label htmlFor="request-student" className="text-xs font-semibold text-ink-soft">
+          <label htmlFor="request-student" className="text-xs font-semibold text-[light-dark(#334155,#c3d2ea)]">
             الطالب
             <select
               id="request-student"
-              className="input mt-1 w-full"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 mt-1 w-full"
               value={studentId}
               onChange={(event) => setStudentId(event.target.value)}
             >
@@ -262,11 +262,11 @@ export default function PaymentRequests({
               ))}
             </select>
           </label>
-          <label htmlFor="request-month" className="text-xs font-semibold text-ink-soft">
+          <label htmlFor="request-month" className="text-xs font-semibold text-[light-dark(#334155,#c3d2ea)]">
             الشهر
             <select
               id="request-month"
-              className="input mt-1 w-full"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 mt-1 w-full"
               value={month}
               onChange={(event) => setMonth(event.target.value)}
             >
@@ -277,11 +277,11 @@ export default function PaymentRequests({
               ))}
             </select>
           </label>
-          <label htmlFor="request-amount" className="text-xs font-semibold text-ink-soft">
+          <label htmlFor="request-amount" className="text-xs font-semibold text-[light-dark(#334155,#c3d2ea)]">
             المبلغ (جنيه)
             <input
               id="request-amount"
-              className="input mt-1 w-full text-right"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 mt-1 w-full text-right"
               dir="rtl"
               inputMode="decimal"
               placeholder="مثال: 450"
@@ -289,11 +289,11 @@ export default function PaymentRequests({
               onChange={(event) => setAmount(event.target.value)}
             />
           </label>
-          <label htmlFor="request-note" className="text-xs font-semibold text-ink-soft">
+          <label htmlFor="request-note" className="text-xs font-semibold text-[light-dark(#334155,#c3d2ea)]">
             ملاحظة (اختياري)
             <input
               id="request-note"
-              className="input mt-1 w-full text-right"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 mt-1 w-full text-right"
               dir="rtl"
               placeholder="مثال: الشهر ده فيه حصتين زيادة"
               value={note}
@@ -302,8 +302,8 @@ export default function PaymentRequests({
             />
           </label>
           <div className="md:col-span-4">
-            <button type="submit" className="btn-primary" disabled={busy || !students.length}>
-              <Send size={16} aria-hidden="true" />
+            <button type="submit" className="nz-btn nz-sm" disabled={busy || !students.length}>
+              <DemoIcon name="send" size={16} aria-hidden="true" />
               ابعت طلب الدفع
             </button>
           </div>
@@ -311,20 +311,20 @@ export default function PaymentRequests({
       </SectionCard>
 
       {error ? (
-        <p role="alert" className="alert-error">{error}</p>
+        <p role="alert" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]">{error}</p>
       ) : null}
       {feedback ? (
-        <p role="status" className="alert-success">{feedback}</p>
+        <p role="status" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#bfe6cc,#1d5c3a)] bg-[light-dark(#f0faf3,#0f2417)] text-[light-dark(#14663a,#7fe3ae)]">{feedback}</p>
       ) : null}
 
       <SectionCard
         title="الطلبات"
         subtitle="إثباتات التحويل ومراجعتها وتأكيد الاستلام"
-        icon={ReceiptText}
+        icon="receipt"
         tone="teal"
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold tabular-nums text-ink-muted">
+            <span className="text-xs font-bold tabular-nums text-[light-dark(#5d6d8c,#a9b8d2)]">
               {formatNumber(counts.total)} طلب
             </span>
             <StatusPill tone="amber">{formatNumber(counts.awaiting)} مستني إثبات</StatusPill>
@@ -335,8 +335,8 @@ export default function PaymentRequests({
       >
 
         {rows.length ? (
-          <div className="table-wrap rounded-none border-0">
-            <table className="table-clean tabular-nums">
+          <div className="nz-tbl-wrap" style={{ border: 0, borderRadius: 0, boxShadow: "none" }}>
+            <table className="w-full border-collapse text-sm tabular-nums">
               <thead>
                 <tr>
                   <th scope="col">الطالب</th>
@@ -354,22 +354,22 @@ export default function PaymentRequests({
                   return (
                     <tr key={row.id}>
                       <td>
-                        <span className="flex items-center gap-2.5 font-extrabold text-ink"><AvatarInitials name={row.studentName} tone="violet" className="size-8" />{row.studentName}</span>
-                        <span dir="ltr" className="font-latin block text-right text-xs tracking-wider text-ink-muted">
+                        <span className="flex items-center gap-2.5 font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]"><AvatarInitials name={row.studentName} tone="violet" size={32} />{row.studentName}</span>
+                        <span dir="ltr" className="font-latin block text-right text-xs tracking-wider text-[light-dark(#5d6d8c,#a9b8d2)]">
                           {row.studentCode}
                         </span>
                         {row.note ? (
-                          <span className="mt-1 block text-xs text-ink-muted">{row.note}</span>
+                          <span className="mt-1 block text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">{row.note}</span>
                         ) : null}
                         <details className="mt-1">
-                          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-[var(--primary-hover)]">
+                          <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold text-[light-dark(#0d43b8,#9dc2ff)]">
                             {row.linkedName ? `بوابة الطالب: ${row.linkedName}` : "مش مربوط بحساب بوابة — اربط"}
                           </summary>
                           <div className="mt-1.5 space-y-1.5">
                             {row.linkedName ? (
                               <button
                                 type="button"
-                                className="btn-secondary px-3 text-xs"
+                                className="nz-ghost-btn px-3 text-xs"
                                 disabled={busy}
                                 onClick={() => link(row, null)}
                               >
@@ -384,7 +384,7 @@ export default function PaymentRequests({
                                 }}
                                 className="flex items-center gap-1.5"
                               >
-                                <select name="portal_user_id" className="input min-h-11 w-auto px-2 py-1 text-xs" defaultValue="">
+                                <select name="portal_user_id" className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 min-h-11 w-auto px-2 py-1 text-xs" defaultValue="">
                                   <option value="">اختار حساب البوابة</option>
                                   {accounts.map((account) => (
                                     <option key={account.id} value={account.id}>
@@ -393,8 +393,8 @@ export default function PaymentRequests({
                                     </option>
                                   ))}
                                 </select>
-                                <button type="submit" className="btn-primary px-3 text-xs" disabled={busy}>
-                                  <Link2 size={12} aria-hidden="true" />
+                                <button type="submit" className="nz-btn nz-sm px-3 text-xs" disabled={busy}>
+                                  <DemoIcon name="link" size={12} aria-hidden="true" />
                                   ربط
                                 </button>
                               </form>
@@ -403,11 +403,11 @@ export default function PaymentRequests({
                         </details>
                       </td>
                       <td className="text-sm">{formatMonthLabel(row.month)}</td>
-                      <td className="font-semibold text-ink">{formatEGP(row.amount)}</td>
+                      <td className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">{formatEGP(row.amount)}</td>
                       <td>
                         <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
                         {row.requestedAt ? (
-                          <span className="mt-1 block text-xs text-ink-muted">
+                          <span className="mt-1 block text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
                             اتبعت {formatDateAr(row.requestedAt)}
                           </span>
                         ) : null}
@@ -418,7 +418,7 @@ export default function PaymentRequests({
                           <img
                             src={row.proofUrl}
                             alt={`إثبات تحويل ${row.studentName}`}
-                            className="mb-1.5 h-16 w-16 rounded-control border border-line object-cover"
+                            className="mb-1.5 h-16 w-16 rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] object-cover"
                           />
                         ) : null}
                         {row.proofUrl ? (
@@ -426,16 +426,16 @@ export default function PaymentRequests({
                             href={row.proofUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="link-quiet min-h-11"
+                            className="nz-mini-btn min-h-11"
                           >
-                            <FileText size={14} aria-hidden="true" />
+                            <DemoIcon name="doc" size={14} aria-hidden="true" />
                             افتح الإثبات
                           </a>
                         ) : (
-                          <span className="text-xs text-ink-muted">لسه مرفوع</span>
+                          <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">لسه مرفوع</span>
                         )}
                         {row.proofUploadedAt ? (
-                          <span className="mt-1 block text-xs text-ink-muted">
+                          <span className="mt-1 block text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
                             اترفع {formatDateAr(row.proofUploadedAt)}
                           </span>
                         ) : null}
@@ -457,25 +457,25 @@ export default function PaymentRequests({
                           {state === "settled" ? (
                             <Link
                               href={`/dashboard/payments/${row.id}/receipt`}
-                              className="link-quiet min-h-11"
+                              className="nz-mini-btn min-h-11"
                             >
-                              <FileText size={14} aria-hidden="true" />
+                              <DemoIcon name="doc" size={14} aria-hidden="true" />
                               الإيصال
                             </Link>
                           ) : (
                             <>
                               <button
                                 type="button"
-                                className="btn-primary px-2.5 py-1.5"
+                                className="nz-btn nz-sm px-2.5 py-1.5"
                                 disabled={busy}
                                 onClick={() => decide(row, "settle")}
                               >
-                                <Wallet size={14} aria-hidden="true" />
+                                <DemoIcon name="wallet" size={14} aria-hidden="true" />
                                 الفلوس وصلت
                               </button>
                               <button
                                 type="button"
-                                className="btn-secondary px-2.5 py-1.5"
+                                className="nz-ghost-btn px-2.5 py-1.5"
                                 disabled={busy}
                                 onClick={() => {
                                   setRejectingId(row.id);
@@ -483,17 +483,17 @@ export default function PaymentRequests({
                                 }}
                                 aria-label={`رفض طلب ${row.studentName}`}
                               >
-                                <X size={14} aria-hidden="true" />
+                                <DemoIcon name="x" size={14} aria-hidden="true" />
                                 رفض
                               </button>
                             </>
                           )}
                         </div>
                         {rejectingId === row.id ? (
-                          <div className="mt-2 rounded-card border border-line bg-surface-muted p-2 text-right">
+                          <div className="mt-2 rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#edf1f8,#1b2947)] p-2 text-right">
                             <label
                               htmlFor={`reason-${row.id}`}
-                              className="text-xs font-bold text-ink-soft"
+                              className="text-xs font-bold text-[light-dark(#334155,#c3d2ea)]"
                             >
                               سبب الرفض (الطالب هيشوفه)
                             </label>
@@ -503,13 +503,13 @@ export default function PaymentRequests({
                               onChange={(event) => setRejectReason(event.target.value)}
                               rows={2}
                               maxLength={300}
-                              className="input mt-1"
+                              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 mt-1"
                               placeholder="مثال: الصورة مش واضحة، أو المبلغ أقل من المطلوب"
                             />
                             <div className="mt-1.5 flex items-center justify-end gap-1.5">
                               <button
                                 type="button"
-                                className="btn-secondary px-2.5 py-1.5"
+                                className="nz-ghost-btn px-2.5 py-1.5"
                                 onClick={() => {
                                   setRejectingId(null);
                                   setRejectReason("");
@@ -519,7 +519,7 @@ export default function PaymentRequests({
                               </button>
                               <button
                                 type="button"
-                                className="btn-danger px-2.5 py-1.5"
+                                className="nz-btn nz-sm !bg-[#c22a4a] px-2.5 py-1.5"
                                 disabled={busy || rejectReason.trim().length < 3}
                                 onClick={() => decide(row, "cancel", rejectReason.trim())}
                               >
@@ -542,7 +542,7 @@ export default function PaymentRequests({
           </div>
         ) : (
           <EmptyState
-            icon={ReceiptText}
+            icon="receipt"
             tone="teal"
             title="مفيش طلبات دفع لسه"
             body="ابعت أول طلب من النموذج اللي فوق: الطالب هيشوفه في حسابه ويرفع صورة التحويل، والطلب بيفضل مستني لحد ما تراجع الصورة وتأكّد إن الفلوس وصلت."

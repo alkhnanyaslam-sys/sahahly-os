@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import DemoIcon, { type DemoIconName } from "@/components/dashboard/DemoIcon";
-import type { TeacherTone } from "@/components/dashboard/TeacherUI";
 
 /**
  * رأس صفحة المدرس — نقل حرفي من head() في الديمو v10:
@@ -24,9 +23,7 @@ export default function PageHeader({
   title: string;
   subtitle?: string;
   actions?: ReactNode;
-  eyebrow?: string;
   icon?: DemoIconName;
-  tone?: TeacherTone;
   showBack?: boolean;
 }) {
   return (

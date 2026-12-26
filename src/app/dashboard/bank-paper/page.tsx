@@ -1,4 +1,3 @@
-import { FileText } from "lucide-react";
 import { requireFullAccess, requirePermission } from "@/lib/auth";
 import BankPaper from "@/components/dashboard/BankPaper";
 import PageHeader from "@/components/dashboard/PageHeader";
@@ -14,7 +13,6 @@ export default async function BankPaperPage() {
       <div className="no-print">
         <PageHeader
         icon="doc"
-        tone="blue"
           title="اعمل ورقة أسئلة"
           subtitle="اختار من بنك الأسئلة واطبع ورقة جاهزة لمجموعتك."
         />

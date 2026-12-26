@@ -1,6 +1,6 @@
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ListChecks } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
 import PageHeader from "@/components/dashboard/PageHeader";
@@ -41,31 +41,30 @@ export default async function AssessmentQuestionsPage({
     <div className="space-y-5">
       <PageHeader
         icon="clipboard"
-        tone="blue"
         title="أسئلة الاختبار"
         subtitle={assessment.title as string}
         actions={
-          <Link href="/dashboard/assessments" className="btn-secondary px-4 py-2 text-sm">
-            <ArrowRight size={15} /> رجوع للواجبات
+          <Link href="/dashboard/assessments" className="nz-ghost-btn px-4 py-2 text-sm">
+            <DemoIcon name="arrowR" size={15} /> رجوع للواجبات
           </Link>
         }
       />
 
-      <div className="card flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
-        <span className="text-ink-soft">
+      <div className="nz-tcard flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
+        <span className="text-[light-dark(#334155,#c3d2ea)]">
           شكل الأسئلة:{" "}
-          <span className="font-semibold text-ink">
+          <span className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">
             {assessment.answer_mode === "mcq_essay" ? "اختيار من متعدد + تعليل مكتوب" : "اختيار من متعدد"}
           </span>
         </span>
-        <span className="text-ink-soft">
-          عدد الأسئلة: <span className="font-semibold text-ink">{questions?.length ?? 0}</span>
+        <span className="text-[light-dark(#334155,#c3d2ea)]">
+          عدد الأسئلة: <span className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">{questions?.length ?? 0}</span>
         </span>
-        <span className="text-ink-soft">
-          تسليمات: <span className="font-semibold text-ink">{count ?? 0}</span>
+        <span className="text-[light-dark(#334155,#c3d2ea)]">
+          تسليمات: <span className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">{count ?? 0}</span>
         </span>
         {(count ?? 0) > 0 ? (
-          <Link href={`/dashboard/assessments/${id}/attempts`} className="btn-secondary px-3 py-1.5 text-xs">
+          <Link href={`/dashboard/assessments/${id}/attempts`} className="nz-ghost-btn px-3 py-1.5 text-xs">
             راجع تسليمات الطلبة
           </Link>
         ) : null}

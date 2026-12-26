@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { toArabicDigits } from "@/lib/utils";
@@ -132,11 +131,11 @@ export default function GroupInviteLinks({ cards }: { cards: GroupCardMeta[] }) 
     return (
       <section className="nz-tcard" aria-label="المجموعات">
         <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-          <span className="grid size-12 place-items-center rounded-card" style={{ background: "var(--nz-violet-soft)", color: "var(--nz-violet-d)" }}>
+          <span className="grid size-12 place-items-center rounded-[16px]" style={{ background: "var(--nz-violet-soft)", color: "var(--nz-violet-d)" }}>
             <DemoIcon name="layers" size={22} />
           </span>
-          <p className="mt-1 text-sm font-extrabold text-ink">لسه مفيش مجموعات</p>
-          <p className="max-w-md text-sm leading-7 text-ink-muted">اعمل أول مجموعة من نموذج الإدارة تحت، وبطاقة مشاركتها برابط وQR هتظهر هنا على طول.</p>
+          <p className="mt-1 text-sm font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">لسه مفيش مجموعات</p>
+          <p className="max-w-md text-sm leading-7 text-[light-dark(#5d6d8c,#a9b8d2)]">اعمل أول مجموعة من نموذج الإدارة تحت، وبطاقة مشاركتها برابط وQR هتظهر هنا على طول.</p>
           <a href="#group-name" className="nz-btn nz-violet nz-sm" style={{ marginTop: ".4rem" }}>+ مجموعة جديدة</a>
         </div>
       </section>
@@ -146,10 +145,10 @@ export default function GroupInviteLinks({ cards }: { cards: GroupCardMeta[] }) 
   return (
     <div aria-label="بطاقات المجموعات ومشاركتها">
       {loadError ? (
-        <p className="alert-error mb-3 px-3 py-2 text-sm" role="alert">{loadError}</p>
+        <p className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)] mb-3 px-3 py-2 text-sm" role="alert">{loadError}</p>
       ) : null}
       {!available && groups !== null ? (
-        <p className="alert-warning mb-3 px-3 py-2 text-sm" role="status">
+        <p className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3ddae,#6b5218)] bg-[light-dark(#fff8ec,#2a2110)] text-[light-dark(#92600d,#f2c169)] mb-3 px-3 py-2 text-sm" role="status">
           روابط الانضمام تتفعل بعد تحديث قاعدة البيانات. بطاقات المجموعات وباقي الصفحة شغالة عادي.
         </p>
       ) : null}
@@ -201,39 +200,39 @@ export default function GroupInviteLinks({ cards }: { cards: GroupCardMeta[] }) 
                   ) : null}
                 </p>
                 {groups === null && !loadError ? (
-                  <p className="mt-2 inline-flex items-center gap-2 text-sm text-ink-muted" role="status">
-                    <Loader2 size={15} className="animate-spin" aria-hidden="true" /> بنقرأ رابط الانضمام...
+                  <p className="mt-2 inline-flex items-center gap-2 text-sm text-[light-dark(#5d6d8c,#a9b8d2)]" role="status">
+                    <DemoIcon name="loader" size={15} className="animate-spin" aria-hidden="true" /> بنقرأ رابط الانضمام...
                   </p>
                 ) : group?.invite && link ? (
                   <div className="mt-3 flex flex-wrap items-start gap-4">
                     {qrs[card.id] ? (
-                      <figure className="space-y-2 rounded-card border border-line bg-surface p-2.5 text-center">
+                      <figure className="space-y-2 rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] p-2.5 text-center">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={qrs[card.id]} alt={`QR انضمام مجموعة ${card.name}`} width={120} height={120} className="rounded-control border border-line nz-qr-white p-2" />
-                        <a href={qrs[card.id]} download={`nazemly-join-${group.invite.token}.png`} className="btn btn-secondary min-h-11 px-3">
+                        <img src={qrs[card.id]} alt={`QR انضمام مجموعة ${card.name}`} width={120} height={120} className="rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] nz-qr-white p-2" />
+                        <a href={qrs[card.id]} download={`nazemly-join-${group.invite.token}.png`} className="nz-ghost-btn min-h-11 px-3">
                           <DemoIcon name="download" size={15} /> نزّل QR
                         </a>
                       </figure>
                     ) : null}
                     <div className="min-w-56 flex-1 space-y-2.5">
-                      <code dir="ltr" className="block truncate rounded-control bg-surface-muted px-3 py-2 text-sm text-ink-soft">{link}</code>
-                      <p className="text-sm text-ink-soft">
+                      <code dir="ltr" className="block truncate rounded-[12px] bg-[light-dark(#edf1f8,#1b2947)] px-3 py-2 text-sm text-[light-dark(#334155,#c3d2ea)]">{link}</code>
+                      <p className="text-sm text-[light-dark(#334155,#c3d2ea)]">
                         كود الانضمام:{" "}
-                        <code dir="ltr" className="rounded bg-surface-muted px-2 py-0.5 font-extrabold tracking-wider text-ink">{group.invite.token}</code>
+                        <code dir="ltr" className="rounded bg-[light-dark(#edf1f8,#1b2947)] px-2 py-0.5 font-extrabold tracking-wider text-[light-dark(#0a1e46,#f2f6ff)]">{group.invite.token}</code>
                       </p>
                       <div className="flex flex-wrap gap-2">
-                        <button type="button" className="btn btn-secondary min-h-11 px-3" onClick={() => copy(`link-${card.id}`, link)}>
+                        <button type="button" className="nz-ghost-btn min-h-11 px-3" onClick={() => copy(`link-${card.id}`, link)}>
                           <DemoIcon name="link" size={15} /> {copied === `link-${card.id}` ? "اتنسخ" : "انسخ الرابط"}
                         </button>
-                        <button type="button" className="btn btn-secondary min-h-11 px-3" onClick={() => copy(`code-${card.id}`, group.invite!.token)}>
+                        <button type="button" className="nz-ghost-btn min-h-11 px-3" onClick={() => copy(`code-${card.id}`, group.invite!.token)}>
                           <DemoIcon name="doc" size={15} /> {copied === `code-${card.id}` ? "اتنسخ" : "انسخ الكود"}
                         </button>
-                        <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="btn-teal min-h-11 px-3.5">
+                        <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="nz-btn nz-teal nz-sm min-h-11 px-3.5">
                           <DemoIcon name="send" size={15} /> شارك على واتساب
                         </a>
                         <button
                           type="button"
-                          className="btn btn-secondary min-h-11 px-3"
+                          className="nz-ghost-btn min-h-11 px-3"
                           disabled={busyId === card.id}
                           onClick={() =>
                             act(
@@ -252,7 +251,7 @@ export default function GroupInviteLinks({ cards }: { cards: GroupCardMeta[] }) 
                         </button>
                         <button
                           type="button"
-                          className="btn btn-secondary min-h-11 px-3"
+                          className="nz-ghost-btn min-h-11 px-3"
                           disabled={busyId === card.id}
                           onClick={() =>
                             act(
@@ -300,7 +299,7 @@ export default function GroupInviteLinks({ cards }: { cards: GroupCardMeta[] }) 
         })}
       </div>
       {feedback ? (
-        <p className={`${feedback.kind === "ok" ? "alert-success" : "alert-error"} mt-4 px-3 py-2 text-sm`} role={feedback.kind === "ok" ? "status" : "alert"}>
+        <p className={`${feedback.kind === "ok" ? "flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#bfe6cc,#1d5c3a)] bg-[light-dark(#f0faf3,#0f2417)] text-[light-dark(#14663a,#7fe3ae)]" : "flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]"} mt-4 px-3 py-2 text-sm`} role={feedback.kind === "ok" ? "status" : "alert"}>
           {feedback.text}
         </p>
       ) : null}

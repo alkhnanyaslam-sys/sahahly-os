@@ -1,10 +1,11 @@
-import { IconTile, StatusPill, type TeacherIcon, type TeacherTone } from "@/components/dashboard/TeacherUI";
+import DemoIcon from "@/components/dashboard/DemoIcon";
+import { StatusPill, TONE_SOLID, type TeacherIcon, type TeacherTone } from "@/components/dashboard/TeacherUI";
 
 export type KpiState = "ok" | "wait" | "quiet";
 
 /**
- * بطاقة مؤشر الديمو: بلاطة أيقونة ملوّنة (أزرق/أخضر مزرق/بنفسجي/كهرماني)،
- * الرقم هو البطل بخط عريض وأرقام جدولية، وحبة حالة تحت خط فاصل.
+ * مقياس الديمو حرفيًا (.nz-metric): بلاطة m-ic ملوّنة صلبة، تسمية k،
+ * الرقم v بخط Rubik، شرح d، وحبة حالة — نفس جسم مقاييس الرئيسية.
  */
 export default function KpiCard({
   icon,
@@ -24,15 +25,15 @@ export default function KpiCard({
   tone?: TeacherTone;
 }) {
   return (
-    <article className="card card-hover p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="pt-1 text-[0.8125rem] font-bold leading-5 text-ink-muted">{label}</p>
-        <IconTile icon={icon} tone={tone} />
-      </div>
-      <p className="mt-2 text-[1.75rem] font-extrabold leading-none tracking-tight tabular-nums text-ink">{value}</p>
-      {caption ? <p className="mt-2 text-caption leading-6 text-ink-muted">{caption}</p> : null}
+    <article className="nz-metric" style={{ border: "1px solid light-dark(#e2e8f4,#263453)" }}>
+      <span className="m-ic" style={{ background: TONE_SOLID[tone] }} aria-hidden="true">
+        <DemoIcon name={icon} size={24} />
+      </span>
+      <span className="k">{label}</span>
+      <div className="v tabular-nums">{value}</div>
+      {caption ? <span className="d">{caption}</span> : null}
       {state && stateLabel ? (
-        <div className="mt-3 border-t border-line pt-3">
+        <div className="mt-2">
           <StatusPill tone={state === "ok" ? "success" : state === "wait" ? "amber" : "quiet"}>{stateLabel}</StatusPill>
         </div>
       ) : null}

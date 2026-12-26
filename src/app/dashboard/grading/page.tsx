@@ -113,12 +113,11 @@ export default async function GradingQueuePage({
     <div className="space-y-5">
       <PageHeader
         icon="pen"
-        tone="amber"
         title="تصحيح كتابة اليد"
         subtitle="الذكاء الاصطناعي بيقرأ خط الطالب ويقترح درجة — وانت تعتمد أو تعدّل."
       />
 
-      <nav aria-label="تصفية الأوراق" className="tabs">
+      <nav aria-label="تصفية الأوراق" className="nz-seg-tabs overflow-x-auto">
         {FILTERS.map((item) => {
           const active = item.key === filter;
           return (
@@ -126,7 +125,7 @@ export default async function GradingQueuePage({
               key={item.key}
               href={`/dashboard/grading?status=${item.key}`}
               aria-current={active ? "page" : undefined}
-              className={active ? "tab border-[var(--primary)] font-bold text-[var(--primary-hover)]" : "tab"}
+              className={active ? "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-[light-dark(#5d6d8c,#a9b8d2)] border-[#1457e6] font-bold text-[light-dark(#0d43b8,#9dc2ff)]" : "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-[light-dark(#5d6d8c,#a9b8d2)]"}
             >
               {item.label}
             </Link>
@@ -193,7 +192,7 @@ export default async function GradingQueuePage({
           title={`مفيش أوراق في «${FILTERS.find((item) => item.key === filter)?.label}» دلوقتي`}
           body={`عندك ${formatNumber(otherCounts.all)} ورقة في «الكل»: ${formatNumber(otherCounts.needs_review)} بانتظار المراجعة، و${formatNumber(otherCounts.pending_ai)} بيتصححوا آليًا، و${formatNumber(otherCounts.approved)} معتمدة.`}
           action={
-            <Link href="/dashboard/grading?status=all" className="btn-secondary inline-flex">
+            <Link href="/dashboard/grading?status=all" className="nz-ghost-btn inline-flex">
               افتح «الكل»
             </Link>
           }

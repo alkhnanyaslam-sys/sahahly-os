@@ -1,5 +1,5 @@
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import Link from "next/link";
-import { ArrowLeft, BadgeCheck, CircleAlert, Clock3, FileText, Plus, Wallet } from "lucide-react";
 import KpiCard from "@/components/dashboard/KpiCard";
 import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import PaymentRequests, {
@@ -198,21 +198,20 @@ export default async function PaymentsPage() {
     <div className="space-y-5">
       <PageHeader
         icon="wallet"
-        tone="violet"
         title="المدفوعات والإيصالات"
         subtitle={`مدفوعات طلابك وإيصالاتها — حالة سداد ${formatMonthLabel(month)} وطلبات الدفع وإثباتات التحويل.`}
         actions={
           <Link href="/dashboard/students" className="nz-btn nz-violet nz-sm">
-            <Plus size={15} aria-hidden="true" /> تسجيل دفعة
+            <DemoIcon name="plus" size={15} aria-hidden="true" /> تسجيل دفعة
           </Link>
         }
       />
 
       <section aria-label="مؤشرات سداد الشهر" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard icon={BadgeCheck} tone="teal" label="مدفوع بالكامل" value={toArabicDigits(paidCount)} caption={`من ${toArabicDigits(active.length)} طالب نشط`} state={paidCount === active.length && active.length > 0 ? "ok" : "quiet"} stateLabel={paidCount === active.length && active.length > 0 ? "الشهر اكتمل" : undefined} />
-        <KpiCard icon={Clock3} tone="amber" label="مدفوع جزئي" value={toArabicDigits(partialCount)} caption="دفعوا جزءًا ولسه عليهم باقي" />
-        <KpiCard icon={CircleAlert} tone="danger" label="متأخر" value={toArabicDigits(Math.max(0, unpaid))} caption="لسه ما سجّلوش أي دفعة الشهر ده" state={unpaid > 0 ? "wait" : "ok"} stateLabel={unpaid > 0 ? "محتاجين متابعة" : "مفيش متأخرين"} />
-        <KpiCard icon={Wallet} tone="violet" label="المحصّل الشهر ده" value={formatEGP(collected)} caption="مسجّل فعليًا في حسابك" />
+        <KpiCard icon="badgeCheck" tone="teal" label="مدفوع بالكامل" value={toArabicDigits(paidCount)} caption={`من ${toArabicDigits(active.length)} طالب نشط`} state={paidCount === active.length && active.length > 0 ? "ok" : "quiet"} stateLabel={paidCount === active.length && active.length > 0 ? "الشهر اكتمل" : undefined} />
+        <KpiCard icon="clock" tone="amber" label="مدفوع جزئي" value={toArabicDigits(partialCount)} caption="دفعوا جزءًا ولسه عليهم باقي" />
+        <KpiCard icon="alert" tone="danger" label="متأخر" value={toArabicDigits(Math.max(0, unpaid))} caption="لسه ما سجّلوش أي دفعة الشهر ده" state={unpaid > 0 ? "wait" : "ok"} stateLabel={unpaid > 0 ? "محتاجين متابعة" : "مفيش متأخرين"} />
+        <KpiCard icon="wallet" tone="violet" label="المحصّل الشهر ده" value={formatEGP(collected)} caption="مسجّل فعليًا في حسابك" />
       </section>
 
       <PaymentRequests
@@ -229,19 +228,19 @@ export default async function PaymentsPage() {
       <SectionCard
         title="طلبة الشهر وإيصالاتهم"
         subtitle="حالة سداد كل طالب نشط في الشهر الحالي، والإيصال القابل للطبع لكل دفعة"
-        icon={Wallet}
+        icon="wallet"
         tone="violet"
         action={
-          <Link href="/dashboard/students" className="link-quiet min-h-11">
+          <Link href="/dashboard/students" className="nz-mini-btn min-h-11">
             سجّل دفعة كاش من قسم الطلاب
-            <ArrowLeft size={15} aria-hidden="true" />
+            <DemoIcon name="arrow" size={15} aria-hidden="true" />
           </Link>
         }
         bodyClassName="p-4 sm:p-5"
       >
         {active.length ? (
-          <div className="table-wrap">
-            <table className="table-clean tabular-nums">
+          <div className="nz-tbl-wrap">
+            <table className="w-full border-collapse text-sm tabular-nums">
               <thead>
                 <tr>
                   <th scope="col">الطالب</th>
@@ -258,8 +257,8 @@ export default async function PaymentsPage() {
                   const receipt = paid ?? part;
                   return (
                     <tr key={student.id}>
-                      <td><span className="flex items-center gap-2.5 font-extrabold text-ink"><AvatarInitials name={student.name} tone="violet" />{student.name}</span></td>
-                      <td className="text-ink-muted" dir="ltr">{student.student_code}</td>
+                      <td><span className="flex items-center gap-2.5 font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]"><AvatarInitials name={student.name} tone="violet" />{student.name}</span></td>
+                      <td className="text-[light-dark(#5d6d8c,#a9b8d2)]" dir="ltr">{student.student_code}</td>
                       <td>
                         {paid ? (
                           <StatusPill tone="success">مدفوع</StatusPill>
@@ -269,15 +268,15 @@ export default async function PaymentsPage() {
                           <StatusPill tone="danger">متأخر</StatusPill>
                         )}
                       </td>
-                      <td className="text-ink">{receipt ? formatEGP(receipt.amount) : "—"}</td>
+                      <td className="text-[light-dark(#0a1e46,#f2f6ff)]">{receipt ? formatEGP(receipt.amount) : "—"}</td>
                       <td>
                         {receipt ? (
-                          <Link href={`/dashboard/payments/${receipt.id}/receipt`} className="link-quiet min-h-11">
-                            <FileText size={14} aria-hidden="true" />
+                          <Link href={`/dashboard/payments/${receipt.id}/receipt`} className="nz-mini-btn min-h-11">
+                            <DemoIcon name="doc" size={14} aria-hidden="true" />
                             الإيصال
                           </Link>
                         ) : (
-                          <span className="text-ink-muted">—</span>
+                          <span className="text-[light-dark(#5d6d8c,#a9b8d2)]">—</span>
                         )}
                       </td>
                     </tr>

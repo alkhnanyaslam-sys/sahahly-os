@@ -1,27 +1,33 @@
-import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
 import DemoIcon, { type DemoIconName } from "@/components/dashboard/DemoIcon";
-
-/** أيقونة قسم المدرس: اسم أيقونة الديمو أو مكوّن Lucide قديم. */
-export type TeacherIcon = DemoIconName | LucideIcon;
 import { cn } from "@/lib/utils";
 
 /**
- * بدائيات قسم المدرس الموحّدة (الديمو المعتمد: Duolingo × Stripe).
- * كل صفحة مدرس تبني من هنا: بطاقة قسم بهيدر، بلاطة أيقونة ملوّنة،
- * حبة حالة، حالة فارغة، وشريط تقدّم — بدل ما كل صفحة تخترع شكلها.
- * الألوان من متغيّرات globals.css فقط (تشتغل في الليلي تلقائيًا).
+ * بدائيات المدرس بلغة الديمو المعتمد فقط (nz-tcard / nz-card-head /
+ * nz-pill2 / nz-empty / nz-bar) — لا Lucide ولا بطاقات الشكل القديم.
+ * الأيقونة اسم أيقونة ديمو حصرًا. القيم الاحتياطية بعد var() عشان
+ * المكوّنات المشتركة (فوترة/نمو) بره نطاق .nz-teacher ما تتكسرش،
+ * و light-dark() بنفس قيم الليلي في globals بيحفظ تباين PR #87.
  */
-
+export type TeacherIcon = DemoIconName;
 export type TeacherTone = "blue" | "teal" | "violet" | "amber" | "navy" | "danger";
 
-const TILE: Record<TeacherTone, string> = {
-  blue: "bg-[var(--primary-soft)] text-[var(--primary-hover)]",
-  teal: "bg-[var(--secondary-soft)] text-[var(--secondary)]",
-  violet: "bg-[var(--violet-soft)] text-[var(--violet)]",
-  amber: "bg-[var(--warning-soft)] text-[var(--warning)]",
-  navy: "bg-[var(--navy)] text-white",
-  danger: "bg-[var(--error-soft)] text-[var(--error)]",
+const TILE: Record<TeacherTone, CSSProperties> = {
+  blue: { background: "light-dark(#e8f0fe,#16294f)", color: "light-dark(#0d43b8,#9dc2ff)" },
+  teal: { background: "light-dark(#e3f6f1,#0d2f2a)", color: "light-dark(#06705e,#5eead4)" },
+  violet: { background: "light-dark(#efedfd,#241d4d)", color: "light-dark(#5f3fe0,#c4b5fd)" },
+  amber: { background: "light-dark(#fdf3e0,#3a2c10)", color: "light-dark(#92600d,#f2c169)" },
+  navy: { background: "#0c1a36", color: "#fff" },
+  danger: { background: "light-dark(#fdeef1,#3a1622)", color: "light-dark(#b02a45,#ff9db2)" },
+};
+
+export const TONE_SOLID: Record<TeacherTone, string> = {
+  blue: "#1457e6",
+  teal: "#0bb39a",
+  violet: "#7b5cff",
+  amber: "#f59e0b",
+  navy: "#0c1a36",
+  danger: "#ef5d7a",
 };
 
 export function IconTile({
@@ -35,24 +41,24 @@ export function IconTile({
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const box = size === "sm" ? "size-8 rounded-[0.625rem]" : size === "lg" ? "size-12 rounded-card" : "size-10 rounded-control";
-  const glyph = size === "sm" ? 15 : size === "lg" ? 22 : 18;
+  const box = size === "sm" ? "size-8 rounded-[0.625rem]" : size === "lg" ? "size-12 rounded-[14px]" : "size-10 rounded-[12px]";
+  const glyph = size === "sm" ? 16 : size === "lg" ? 24 : 20;
   return (
-    <span className={cn("flex shrink-0 items-center justify-center", box, TILE[tone], className)} aria-hidden="true">
-      {typeof icon === "string" ? <DemoIcon name={icon} size={glyph} /> : (() => { const Icon = icon; return <Icon size={glyph} strokeWidth={2.2} />; })()}
+    <span className={cn("flex shrink-0 items-center justify-center", box, className)} style={TILE[tone]} aria-hidden="true">
+      <DemoIcon name={icon} size={glyph} />
     </span>
   );
 }
 
-const PILL: Record<TeacherTone | "success" | "quiet", string> = {
-  blue: "bg-[var(--primary-soft)] text-[var(--primary-hover)]",
-  teal: "bg-[var(--secondary-soft)] text-[var(--secondary)]",
-  violet: "bg-[var(--violet-soft)] text-[var(--violet)]",
-  amber: "bg-[var(--warning-soft)] text-[var(--warning)]",
-  navy: "bg-[var(--navy)] text-white",
-  danger: "bg-[var(--error-soft)] text-[var(--error)]",
-  success: "bg-[var(--success-soft)] text-[var(--success)]",
-  quiet: "bg-surface-muted text-ink-muted",
+const PILL: Record<TeacherTone | "success" | "quiet", CSSProperties> = {
+  blue: { background: "light-dark(#e8f0fe,#16294f)", color: "light-dark(#0d43b8,#9dc2ff)" },
+  teal: { background: "light-dark(#e3f6f1,#0d2f2a)", color: "light-dark(#06705e,#5eead4)" },
+  violet: { background: "light-dark(#efedfd,#241d4d)", color: "light-dark(#5f3fe0,#c4b5fd)" },
+  amber: { background: "light-dark(#fdf3e0,#3a2c10)", color: "light-dark(#92600d,#f2c169)" },
+  navy: { background: "#0c1a36", color: "#fff" },
+  danger: { background: "light-dark(#fdeef1,#3a1622)", color: "light-dark(#b02a45,#ff9db2)" },
+  success: { background: "light-dark(#e6f5ec,#0f2c1c)", color: "light-dark(#14663a,#7fe3ae)" },
+  quiet: { background: "light-dark(#edf1f8,#1b2947)", color: "light-dark(#5d6d8c,#a9b8d2)" },
 };
 
 export function StatusPill({
@@ -67,14 +73,14 @@ export function StatusPill({
   className?: string;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-bold", PILL[tone], className)}>
+    <span className={cn("nz-pill2", className)} style={PILL[tone]}>
       {dot ? <span className="size-1.5 rounded-full bg-current" aria-hidden="true" /> : null}
       {children}
     </span>
   );
 }
 
-/** بطاقة قسم بهيدر Stripe: عنوان + سطر شرح + إجراء، ومحتوى تحت خط فاصل. */
+/** بطاقة قسم الديمو: nz-tcard بهيدر nz-card-head وبلاطة h-ic. */
 export function SectionCard({
   title,
   subtitle,
@@ -97,23 +103,36 @@ export function SectionCard({
   ariaLabel?: string;
 }) {
   return (
-    <section aria-label={ariaLabel ?? title} className={cn("card overflow-hidden", className)}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5">
-        <div className="flex min-w-0 items-center gap-3">
-          {icon ? <IconTile icon={icon} tone={tone} size="sm" /> : null}
-          <div className="min-w-0">
-            <h2 className="truncate text-[0.9375rem] font-extrabold leading-6 text-ink">{title}</h2>
-            {subtitle ? <p className="text-xs leading-5 text-ink-muted">{subtitle}</p> : null}
-          </div>
+    <section
+      aria-label={ariaLabel ?? title}
+      className={cn("nz-tcard overflow-hidden", className)}
+      style={{ padding: 0, border: "1px solid light-dark(#e2e8f4,#263453)" }}
+    >
+      <div
+        className="nz-card-head flex-wrap"
+        style={{ padding: "1.15rem 1.2rem .85rem", marginBottom: 0, borderBottom: "1px solid light-dark(#edf1f8,#1b2947)" }}
+      >
+        {icon ? (
+          <span className="h-ic" style={TILE[tone]} aria-hidden="true">
+            <DemoIcon name={icon} size={22} />
+          </span>
+        ) : null}
+        <div className="min-w-0">
+          <h3>{title}</h3>
+          {subtitle ? <p className="nz-card-sub">{subtitle}</p> : null}
         </div>
-        {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
+        {action ? (
+          <div className="flex flex-wrap items-center gap-2" style={{ marginInlineStart: "auto" }}>
+            {action}
+          </div>
+        ) : null}
       </div>
       <div className={bodyClassName}>{children}</div>
     </section>
   );
 }
 
-/** حالة فارغة موحّدة: بلاطة أيقونة + جملة + إجراء اختياري. */
+/** حالة فارغة الديمو: nz-empty بأيقونة كبيرة وجملة وإجراء اختياري. */
 export function EmptyState({
   icon,
   tone = "blue",
@@ -130,16 +149,24 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center gap-2 px-6 py-10 text-center", className)}>
-      <IconTile icon={icon} tone={tone} size="lg" />
-      <p className="mt-1 text-sm font-extrabold text-ink">{title}</p>
-      {body ? <p className="max-w-md text-sm leading-7 text-ink-muted">{body}</p> : null}
-      {action ? <div className="mt-2">{action}</div> : null}
+    <div className={cn("nz-empty", className)}>
+      <span className="eic">
+        <IconTile icon={icon} tone={tone} size="lg" />
+      </span>
+      <p className="text-sm font-extrabold" style={{ color: "inherit" }}>
+        {title}
+      </p>
+      {body ? (
+        <p className="mx-auto mt-1 max-w-md text-sm leading-7" style={{ color: "light-dark(#5d6d8c,#a9b8d2)" }}>
+          {body}
+        </p>
+      ) : null}
+      {action ? <div className="mt-3">{action}</div> : null}
     </div>
   );
 }
 
-/** شريط تقدّم رفيع بلون الهوية (نسبة حقيقية من البيانات، تُقصّ 0–100). */
+/** شريط تقدّم الديمو nz-bar (نسبة حقيقية من البيانات، تُقصّ 0–100). */
 export function ProgressBar({
   value,
   tone = "blue",
@@ -152,16 +179,6 @@ export function ProgressBar({
   className?: string;
 }) {
   const pct = Math.min(100, Math.max(0, Math.round(value)));
-  const fill =
-    tone === "teal"
-      ? "bg-[var(--secondary)]"
-      : tone === "violet"
-        ? "bg-[var(--violet)]"
-        : tone === "amber"
-          ? "bg-[var(--warning)]"
-          : tone === "danger"
-            ? "bg-[var(--error)]"
-            : "bg-[var(--primary)]";
   return (
     <div
       role="progressbar"
@@ -169,20 +186,21 @@ export function ProgressBar({
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
-      className={cn("h-2 w-full overflow-hidden rounded-pill bg-surface-muted", className)}
+      className={cn("nz-bar w-full", className)}
     >
-      <div className={cn("h-full rounded-pill transition-[width] duration-300", fill)} style={{ width: `${pct}%` }} />
+      <i style={{ width: `${pct}%`, background: TONE_SOLID[tone] }} />
     </div>
   );
 }
 
-/** صف أفاتار بحروف الاسم الأولى — بديل صورة، بلا صور خارجية. */
-export function AvatarInitials({ name, tone = "blue", className }: { name: string; tone?: TeacherTone; className?: string }) {
+/** أفاتار حروف بلون الديمو الصلب (nz-stu-av) — بلا صور خارجية. */
+export function AvatarInitials({ name, tone = "blue", size = 34, className }: { name: string; tone?: TeacherTone; size?: number; className?: string }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("") || "؟";
   return (
     <span
       aria-hidden="true"
-      className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold", TILE[tone], className)}
+      className={cn("nz-stu-av", className)}
+      style={{ background: tone === "amber" ? "#b45309" : TONE_SOLID[tone], marginInlineEnd: 0, width: size, height: size, fontSize: size >= 48 ? ".95rem" : undefined }}
     >
       {initials}
     </span>

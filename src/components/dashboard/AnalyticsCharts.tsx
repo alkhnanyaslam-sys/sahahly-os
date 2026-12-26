@@ -1,5 +1,6 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { countPhrase, PAPERS, STUDENTS } from "@/lib/arabic-count";
 
 import { useRouter } from "next/navigation";
@@ -15,7 +16,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AlertTriangle, BarChart3, Target } from "lucide-react";
 import { EmptyState, ProgressBar, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { formatNumber, formatPercentValue } from "@/lib/utils";
 
@@ -51,9 +51,9 @@ interface AnalyticsChartsProps {
 }
 
 // ألوان الهوية المعتمدة من متغيّرات globals — تشتغل في الليلي تلقائيًا.
-const PRIMARY = "var(--primary)";
-const VIOLET = "var(--violet)";
-const TEAL = "var(--secondary)";
+const PRIMARY = "#1457e6";
+const VIOLET = "#7b5cff";
+const TEAL = "#0bb39a";
 const GRID = "rgb(var(--line))";
 const AXIS = "rgb(var(--ink-muted))";
 const TOOLTIP_STYLE = {
@@ -171,7 +171,7 @@ export default function AnalyticsCharts({
       <SectionCard
         title="متوسط الدرجات في الواجبات"
         subtitle="متوسط درجات الأوراق اللي اعتمدتها، كنسبة من الدرجة الكلية لكل واجب أو امتحان."
-        icon={BarChart3}
+        icon="bars"
         tone="blue"
         ariaLabel="متوسط الدرجات"
         bodyClassName="p-4 sm:p-5"
@@ -217,14 +217,14 @@ export default function AnalyticsCharts({
             </ResponsiveContainer>
           </div>
         ) : (
-          <EmptyState icon={BarChart3} tone="blue" title="لسه مفيش أوراق معتمدة" body="أول ما تعتمد ورقة، متوسط الدرجات يظهر هنا." />
+          <EmptyState icon="bars" tone="blue" title="لسه مفيش أوراق معتمدة" body="أول ما تعتمد ورقة، متوسط الدرجات يظهر هنا." />
         )}
       </SectionCard>
 
       <SectionCard
         title={`نقاط الضعف في: ${selectedTitle}`}
         subtitle={`محسوبة على ${countPhrase(approvedCount, PAPERS)} اعتمدتها.`}
-        icon={Target}
+        icon="target"
         tone="violet"
         ariaLabel="نقاط الضعف"
         bodyClassName="p-4 sm:p-5"
@@ -235,7 +235,7 @@ export default function AnalyticsCharts({
             </label>
             <select
               id="analytics-assessment"
-              className="input"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
               value={selectedId}
               onChange={(e) =>
                 router.push(`/dashboard/analytics?assessment=${encodeURIComponent(e.target.value)}`)
@@ -251,11 +251,11 @@ export default function AnalyticsCharts({
         }
       >
         {approvedCount === 0 ? (
-          <EmptyState icon={Target} tone="violet" title="لسه مفيش أوراق معتمدة للواجب ده" body="اعتمد أول ورقة والتحليل يتحسب عليها على طول." />
+          <EmptyState icon="target" tone="violet" title="لسه مفيش أوراق معتمدة للواجب ده" body="اعتمد أول ورقة والتحليل يتحسب عليها على طول." />
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
             <div>
-              <h3 className="mb-3 text-[0.9375rem] font-extrabold text-ink">أضعف الدروس (نسبة الغلط)</h3>
+              <h3 className="mb-3 text-[0.9375rem] font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">أضعف الدروس (نسبة الغلط)</h3>
               {topicData.length > 0 ? (
                 <div dir="ltr" className="h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%">
@@ -298,32 +298,32 @@ export default function AnalyticsCharts({
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <EmptyState icon={Target} tone="teal" title={`مفيش دروس عدّت نسبة الغلط ${formatPercentValue(50)}`} />
+                <EmptyState icon="target" tone="teal" title={`مفيش دروس عدّت نسبة الغلط ${formatPercentValue(50)}`} />
               )}
             </div>
 
             <div>
-              <h3 className="mb-3 text-[0.9375rem] font-extrabold text-ink">أسئلة غلط فيها أكتر من {formatPercentValue(50)}</h3>
+              <h3 className="mb-3 text-[0.9375rem] font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">أسئلة غلط فيها أكتر من {formatPercentValue(50)}</h3>
               {weakQuestions.length > 0 ? (
                 <ul className="space-y-2">
                   {weakQuestions.map((question) => (
                     <li
                       key={question.question_number}
-                      className="flex items-start gap-3 rounded-card border border-line bg-surface px-3.5 py-3"
+                      className="flex items-start gap-3 rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-3.5 py-3"
                     >
-                      <AlertTriangle
+                      <DemoIcon name="alert"
                         size={18}
-                        className="mt-0.5 shrink-0 text-[var(--warning)]"
+                        className="mt-0.5 shrink-0 text-[light-dark(#92600d,#f2c169)]"
                         aria-hidden="true"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="font-bold text-ink">
+                        <p className="font-bold text-[light-dark(#0a1e46,#f2f6ff)]">
                           السؤال {formatNumber(question.question_number)}
                           {question.topic ? (
-                            <span className="font-semibold text-ink-soft"> · {question.topic}</span>
+                            <span className="font-semibold text-[light-dark(#334155,#c3d2ea)]"> · {question.topic}</span>
                           ) : null}
                         </p>
-                        <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+                        <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-[light-dark(#334155,#c3d2ea)]">
                           <span>
                             {question.total === 1
                               ? "غلط فيه الطالب الوحيد"
@@ -339,7 +339,7 @@ export default function AnalyticsCharts({
                   ))}
                 </ul>
               ) : (
-                <EmptyState icon={Target} tone="teal" title={`مفيش أسئلة عدّت نسبة الغلط ${formatPercentValue(50)}`} />
+                <EmptyState icon="target" tone="teal" title={`مفيش أسئلة عدّت نسبة الغلط ${formatPercentValue(50)}`} />
               )}
             </div>
           </div>

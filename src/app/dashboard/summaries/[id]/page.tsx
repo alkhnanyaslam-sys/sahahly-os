@@ -1,7 +1,7 @@
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, NotebookPen } from "lucide-react";
 import { EmptyState, IconTile, StatusPill } from "@/components/dashboard/TeacherUI";
 import { requirePermission } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -46,15 +46,15 @@ export default async function TeacherSummaryPage({ params }: { params: Promise<{
   return (
     <div className="mx-auto w-full max-w-4xl print:max-w-none print:px-0">
       <div className="no-print">
-        <Link href="/dashboard/summaries" className="link-quiet min-h-11">
-          <ArrowRight size={15} aria-hidden="true" />
+        <Link href="/dashboard/summaries" className="nz-mini-btn min-h-11">
+          <DemoIcon name="arrowR" size={15} aria-hidden="true" />
           رجوع لمولد الملخصات
         </Link>
-        <div className="card mt-2 flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-5">
-          <IconTile icon={NotebookPen} tone="violet" size="lg" />
+        <div className="nz-tcard mt-2 flex flex-wrap items-center gap-3 px-4 py-3.5 sm:px-5">
+          <IconTile icon="notebook" tone="violet" size="lg" />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-extrabold text-ink">{row.topic}</h1>
-            <p className="text-xs leading-5 text-ink-muted">
+            <h1 className="truncate text-lg font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{row.topic}</h1>
+            <p className="text-xs leading-5 text-[light-dark(#5d6d8c,#a9b8d2)]">
               {row.subject} · {formatDateTimeAr(row.created_at ?? new Date())}
             </p>
           </div>
@@ -77,14 +77,14 @@ export default async function TeacherSummaryPage({ params }: { params: Promise<{
             shortSource={row.source_short}
           />
         ) : (
-          <section className="card">
+          <section className="nz-tcard">
             <EmptyState
-              icon={NotebookPen}
+              icon="notebook"
               tone="danger"
               title="الملخص ده محفوظ بشكل مش مفهوم"
               body="مش هنعرض محتوى مش متأكدين منه. جرّب تعمل ملخص جديد من نفس المصدر."
               action={
-                <Link href="/dashboard/summaries" className="btn-primary">
+                <Link href="/dashboard/summaries" className="nz-btn nz-sm">
                   ملخص جديد
                 </Link>
               }

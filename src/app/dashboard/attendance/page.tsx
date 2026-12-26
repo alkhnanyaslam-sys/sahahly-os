@@ -142,7 +142,6 @@ export default async function AttendancePage() {
       <TeacherWaStrip number={waResult.data?.whatsapp_number ?? null} />
       <PageHeader
         icon="check"
-        tone="teal"
         title="الحضور"
         subtitle={`${options[0] ? `مجموعة ${options[0].name} — ` : ""}النهاردة ${formatDateAr(new Date())} • المعروض ${toArabicDigits(attStudents.length)} طالب نشط.`}
         actions={

@@ -1,26 +1,11 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { countPhrase, SUBMISSIONS } from "@/lib/arabic-count";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  AlertCircle,
-  Check,
-  CheckCircle2,
-  ClipboardList,
-  Copy,
-  Link2,
-  FileText,
-  ListChecks,
-  Loader2,
-  Paperclip,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
 import { EmptyState, IconTile, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { createClient } from "@/lib/supabase/client";
 import { cn, formatDateTimeAr, toArabicDigits } from "@/lib/utils";
@@ -168,17 +153,17 @@ function Modal({
       aria-modal="true"
       aria-label={title}
     >
-      <button type="button" aria-label="إغلاق" className="absolute inset-0 bg-ink/40" onClick={onClose} />
+      <button type="button" aria-label="إغلاق" className="absolute inset-0 bg-[#0a1e46]/40" onClick={onClose} />
       <div className="modal relative max-h-[90vh] overflow-y-auto p-0">
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-lg font-extrabold text-ink">{title}</h2>
+        <div className="flex items-center justify-between border-b border-[light-dark(#e2e8f4,#263453)] px-5 py-4">
+          <h2 className="text-lg font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-muted"
+            className="flex size-11 items-center justify-center rounded-[12px] text-[light-dark(#5d6d8c,#a9b8d2)] hover:bg-[light-dark(#f5f8fd,#16243f)]"
           >
-            <X size={18} aria-hidden="true" />
+            <DemoIcon name="x" size={18} aria-hidden="true" />
           </button>
         </div>
         <div className="p-5">{children}</div>
@@ -384,30 +369,30 @@ export default function AssessmentsManager({
         <p
           role={feedback.kind === "error" ? "alert" : "status"}
           className={cn(
-            feedback.kind === "error" ? "alert-error" : "alert-success"
+            feedback.kind === "error" ? "flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]" : "flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#bfe6cc,#1d5c3a)] bg-[light-dark(#f0faf3,#0f2417)] text-[light-dark(#14663a,#7fe3ae)]"
           )}
         >
           {feedback.kind === "error" ? (
-            <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           ) : (
-            <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <DemoIcon name="checkCircle" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           )}
           <span className="flex-1">{feedback.text}</span>
           <button
             type="button"
             onClick={() => setFeedback(null)}
             aria-label="إخفاء الرسالة"
-            className="-m-2 flex size-11 shrink-0 items-center justify-center rounded-control opacity-70 hover:opacity-100"
+            className="-m-2 flex size-11 shrink-0 items-center justify-center rounded-[12px] opacity-70 hover:opacity-100"
           >
-            <X size={16} aria-hidden="true" />
+            <DemoIcon name="x" size={16} aria-hidden="true" />
           </button>
         </p>
       ) : null}
 
-      <section className="sidebar-navy flex flex-wrap items-center justify-between gap-3 rounded-panel px-5 py-4 text-white" aria-label="رابط التسليم">
+      <section className="bg-[linear-gradient(120deg,#0a2154,#1457e6_75%,#0bb39a_140%)] flex flex-wrap items-center justify-between gap-3 rounded-[18px] px-5 py-4 text-white" aria-label="رابط التسليم">
         <div className="flex items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-[var(--primary)] text-white shadow-[0_4px_0_#1e40af]" aria-hidden="true">
-            <Link2 size={20} />
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#1457e6] text-white shadow-[0_4px_0_#1e40af]" aria-hidden="true">
+            <DemoIcon name="link" size={20} />
           </span>
           <div>
             <h2 className="text-base font-extrabold">رابط بوابة تسليم الطلاب</h2>
@@ -418,10 +403,10 @@ export default function AssessmentsManager({
         </div>
         <button
           type="button"
-          className="nz-copy-link-btn inline-flex min-h-11 items-center gap-2 rounded-control px-4 py-2 text-sm font-extrabold transition-colors"
+          className="nz-copy-link-btn inline-flex min-h-11 items-center gap-2 rounded-[12px] px-4 py-2 text-sm font-extrabold transition-colors"
           onClick={() => void copySubmitLink()}
         >
-          {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+          {copied ? <DemoIcon name="check" size={16} aria-hidden="true" /> : <DemoIcon name="copy" size={16} aria-hidden="true" />}
           {copied ? "اتنسخ" : "انسخ رابط التسليم"}
         </button>
       </section>
@@ -429,20 +414,20 @@ export default function AssessmentsManager({
       <SectionCard
         title={`التقييمات (${toArabicDigits(assessments.length)})`}
         subtitle="نموذج الإجابة والتسليمات والمواعيد في جدول واحد"
-        icon={ClipboardList}
+        icon="clipboard"
         tone="blue"
         ariaLabel="قائمة الواجبات"
         action={
-          <button type="button" className="btn-primary px-3.5 py-2" onClick={openCreate}>
-            <Plus size={16} aria-hidden="true" />
+          <button type="button" className="nz-btn nz-sm px-3.5 py-2" onClick={openCreate}>
+            <DemoIcon name="plus" size={16} aria-hidden="true" />
             واجب جديد
           </button>
         }
       >
 
         {assessments.length > 0 ? (
-          <div className="table-wrap rounded-none border-0">
-            <table className="table-clean tabular-nums">
+          <div className="nz-tbl-wrap" style={{ border: 0, borderRadius: 0, boxShadow: "none" }}>
+            <table className="w-full border-collapse text-sm tabular-nums">
               <thead>
                 <tr>
                   <th scope="col">العنوان</th>
@@ -461,7 +446,7 @@ export default function AssessmentsManager({
                     assessment.deadline !== null && new Date(assessment.deadline).getTime() < now;
                   return (
                     <tr key={assessment.id}>
-                      <td><span className="flex items-center gap-2.5 font-extrabold text-ink"><IconTile icon={ClipboardList} tone="blue" size="sm" />{assessment.title}</span></td>
+                      <td><span className="flex items-center gap-2.5 font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]"><IconTile icon="clipboard" tone="blue" size="sm" />{assessment.title}</span></td>
                       <td>
                         <StatusPill tone="blue" dot={false}>{TYPE_LABELS[assessment.type]}</StatusPill>
                       </td>
@@ -486,8 +471,8 @@ export default function AssessmentsManager({
                           // سطر واحد: عنصرين فوق بعض كانوا بيعملوا صف طويل ومزدحم
                           // في عمود ضيق، والقارئ محتاج يعرف حالة النموذج في نظرة.
                           <span className="inline-flex flex-wrap items-center gap-1.5 whitespace-nowrap">
-                            <span className="inline-flex items-center gap-1 text-xs text-ink-soft">
-                              <FileText size={14} className="text-[var(--primary)]" aria-hidden="true" />
+                            <span className="inline-flex items-center gap-1 text-xs text-[light-dark(#334155,#c3d2ea)]">
+                              <DemoIcon name="doc" size={14} className="text-[light-dark(#1457e6,#8db4ff)]" aria-hidden="true" />
                               مرفوع
                             </span>
                             <StatusPill tone={assessment.has_rubric ? "success" : "amber"}>
@@ -495,7 +480,7 @@ export default function AssessmentsManager({
                             </StatusPill>
                           </span>
                         ) : (
-                          <span className="text-xs text-ink-muted">غير مرفوع</span>
+                          <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">غير مرفوع</span>
                         )}
                       </td>
                       <td>{toArabicDigits(assessment.submissions_count)}</td>
@@ -503,23 +488,23 @@ export default function AssessmentsManager({
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
                             href={`/dashboard/assessments/${assessment.id}/questions`}
-                            className="flex size-11 items-center justify-center rounded-control border border-line text-ink-soft hover:bg-surface-muted"
+                            className="flex size-11 items-center justify-center rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] text-[light-dark(#334155,#c3d2ea)] hover:bg-[light-dark(#f5f8fd,#16243f)]"
                             title="أسئلة الاختبار على الشاشة"
                             aria-label={`أسئلة ${assessment.title}`}
                           >
-                            <ListChecks size={14} aria-hidden="true" />
+                            <DemoIcon name="listChecks" size={14} aria-hidden="true" />
                           </Link>
                           <button
                             type="button"
-                            className="flex size-11 items-center justify-center rounded-control border border-line text-ink-soft hover:bg-surface-muted"
+                            className="flex size-11 items-center justify-center rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] text-[light-dark(#334155,#c3d2ea)] hover:bg-[light-dark(#f5f8fd,#16243f)]"
                             onClick={() => openEdit(assessment)}
                             aria-label={`تعديل ${assessment.title}`}
                           >
-                            <Pencil size={14} aria-hidden="true" />
+                            <DemoIcon name="pen" size={14} aria-hidden="true" />
                           </button>
                           <button
                             type="button"
-                            className="flex size-11 items-center justify-center rounded-control border border-line text-ink-muted hover:bg-danger-50 hover:text-danger-700 disabled:opacity-40"
+                            className="flex size-11 items-center justify-center rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] text-[light-dark(#5d6d8c,#a9b8d2)] hover:bg-danger-50 hover:text-danger-700 disabled:opacity-40"
                             onClick={() => void deleteAssessment(assessment)}
                             disabled={busy}
                             title={
@@ -529,7 +514,7 @@ export default function AssessmentsManager({
                             }
                             aria-label={`حذف ${assessment.title}`}
                           >
-                            <Trash2 size={14} aria-hidden="true" />
+                            <DemoIcon name="trash" size={14} aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -540,7 +525,7 @@ export default function AssessmentsManager({
             </table>
           </div>
         ) : (
-          <EmptyState icon={ClipboardList} tone="blue" title="لسه مفيش واجبات" body="اعمل أول واجب وارفع نموذج إجابته، وشارك رابط التسليم مع طلابك." />
+          <EmptyState icon="clipboard" tone="blue" title="لسه مفيش واجبات" body="اعمل أول واجب وارفع نموذج إجابته، وشارك رابط التسليم مع طلابك." />
         )}
       </SectionCard>
 
@@ -548,12 +533,12 @@ export default function AssessmentsManager({
         <Modal title={form.id ? "تعديل الواجب" : "واجب جديد"} onClose={closeModal}>
           <form onSubmit={submitForm} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="assessment-title" className="label">
+              <label htmlFor="assessment-title" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                 العنوان
               </label>
               <input
                 id="assessment-title"
-                className="input"
+                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                 placeholder="مثال: واجب الباب الأول - التفاضل"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -564,12 +549,12 @@ export default function AssessmentsManager({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="assessment-type" className="label">
+                <label htmlFor="assessment-type" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                   النوع
                 </label>
                 <select
                   id="assessment-type"
-                  className="input"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                   value={form.type}
                   onChange={(e) => setForm({ ...form, type: e.target.value as AssessmentType })}
                   disabled={busy}
@@ -582,7 +567,7 @@ export default function AssessmentsManager({
                 </select>
               </div>
               <div>
-                <label htmlFor="assessment-marks" className="label">
+                <label htmlFor="assessment-marks" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                   الدرجة الكلية
                 </label>
                 <input
@@ -590,7 +575,7 @@ export default function AssessmentsManager({
                   type="text"
                   inputMode="decimal"
                   dir="ltr"
-                  className="input text-left"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 text-left"
                   placeholder="20"
                   value={form.total_marks}
                   onChange={(e) => setForm({ ...form, total_marks: e.target.value })}
@@ -599,12 +584,12 @@ export default function AssessmentsManager({
                 />
               </div>
               <div>
-                <label htmlFor="assessment-answer-mode" className="label">
+                <label htmlFor="assessment-answer-mode" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                   شكل الأسئلة
                 </label>
                 <select
                   id="assessment-answer-mode"
-                  className="input"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                   value={form.answer_mode}
                   onChange={(e) =>
                     setForm({ ...form, answer_mode: e.target.value as "mcq" | "mcq_essay" })
@@ -617,7 +602,7 @@ export default function AssessmentsManager({
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-caption leading-6 text-ink-muted">
+                <p className="mt-1 text-xs leading-6 text-[light-dark(#5d6d8c,#a9b8d2)]">
                   {form.answer_mode === "mcq_essay"
                     ? "الطالب هيشوف خانة يكتب فيها إجابة السؤال المقالي على الكيبورد وقت التسليم، والإجابة بتوصلك لتصححها بنفسك — مفيش تصحيح آلي للمقالي."
                     : "الطالب هيسلّم اختيار من متعدد بس."}
@@ -627,12 +612,12 @@ export default function AssessmentsManager({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="assessment-group" className="label">
+                <label htmlFor="assessment-group" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                   المجموعة
                 </label>
                 <select
                   id="assessment-group"
-                  className="input"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                   value={form.group_id}
                   onChange={(e) => setForm({ ...form, group_id: e.target.value })}
                   disabled={busy}
@@ -646,14 +631,14 @@ export default function AssessmentsManager({
                 </select>
               </div>
               <div>
-                <label htmlFor="assessment-deadline" className="label">
+                <label htmlFor="assessment-deadline" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                   الموعد النهائي (اختياري)
                 </label>
                 <input
                   id="assessment-deadline"
                   type="datetime-local"
                   dir="ltr"
-                  className="input text-left"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 text-left"
                   value={form.deadline}
                   onChange={(e) => setForm({ ...form, deadline: e.target.value })}
                   disabled={busy}
@@ -662,7 +647,7 @@ export default function AssessmentsManager({
             </div>
 
             <div>
-              <span className="label">نموذج الإجابة (صورة أو PDF)</span>
+              <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">نموذج الإجابة (صورة أو PDF)</span>
               <input
                 ref={schemeInputRef}
                 type="file"
@@ -673,9 +658,9 @@ export default function AssessmentsManager({
               />
 
               {form.new_scheme_file ? (
-                <div className="flex items-center gap-3 rounded-control border border-line bg-surface px-3 py-2">
-                  <FileText size={18} className="shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                  <span dir="ltr" className="min-w-0 flex-1 truncate text-left text-sm text-ink">
+                <div className="flex items-center gap-3 rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-3 py-2">
+                  <DemoIcon name="doc" size={18} className="shrink-0 text-[light-dark(#1457e6,#8db4ff)]" aria-hidden="true" />
+                  <span dir="ltr" className="min-w-0 flex-1 truncate text-left text-sm text-[light-dark(#0a1e46,#f2f6ff)]">
                     {form.new_scheme_file.name}
                   </span>
                   <button
@@ -683,18 +668,18 @@ export default function AssessmentsManager({
                     onClick={() => setForm({ ...form, new_scheme_file: null })}
                     disabled={busy}
                     aria-label="إلغاء الملف الجديد"
-                    className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-danger-50 hover:text-danger-700"
+                    className="flex size-11 items-center justify-center rounded-[12px] text-[light-dark(#5d6d8c,#a9b8d2)] hover:bg-danger-50 hover:text-danger-700"
                   >
-                    <X size={16} aria-hidden="true" />
+                    <DemoIcon name="x" size={16} aria-hidden="true" />
                   </button>
                 </div>
               ) : form.existing_scheme && !form.remove_scheme ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-control border border-line bg-surface px-3 py-2">
-                  <FileText size={18} className="shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                  <span className="flex-1 text-sm text-ink-soft">يوجد نموذج إجابة مرفوع.</span>
+                <div className="flex flex-wrap items-center gap-2 rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-3 py-2">
+                  <DemoIcon name="doc" size={18} className="shrink-0 text-[light-dark(#1457e6,#8db4ff)]" aria-hidden="true" />
+                  <span className="flex-1 text-sm text-[light-dark(#334155,#c3d2ea)]">يوجد نموذج إجابة مرفوع.</span>
                   <button
                     type="button"
-                    className="btn-secondary px-2.5 py-1.5"
+                    className="nz-ghost-btn px-2.5 py-1.5"
                     onClick={() => schemeInputRef.current?.click()}
                     disabled={busy}
                   >
@@ -702,7 +687,7 @@ export default function AssessmentsManager({
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary px-2.5 py-1.5 text-danger-700"
+                    className="nz-ghost-btn px-2.5 py-1.5 text-danger-700"
                     onClick={() => setForm({ ...form, remove_scheme: true })}
                     disabled={busy}
                   >
@@ -714,13 +699,13 @@ export default function AssessmentsManager({
                   type="button"
                   onClick={() => schemeInputRef.current?.click()}
                   disabled={busy}
-                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-dashed border-line-strong bg-surface-raised px-4 py-4 text-sm font-semibold text-ink-soft hover:border-[var(--primary)] hover:text-[var(--primary-hover)]"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[12px] border border-dashed border-[light-dark(#cbd6ea,#3a5480)] bg-[light-dark(#ffffff,#131e33)] px-4 py-4 text-sm font-semibold text-[light-dark(#334155,#c3d2ea)] hover:border-[#1457e6] hover:text-[light-dark(#0d43b8,#9dc2ff)]"
                 >
-                  <Paperclip size={16} aria-hidden="true" />
+                  <DemoIcon name="paperclip" size={16} aria-hidden="true" />
                   {form.remove_scheme ? "اختار نموذج جديد (أو احفظ عشان تشيله)" : "ارفع نموذج الإجابة"}
                 </button>
               )}
-              <p className="mt-1.5 text-xs text-ink-muted">
+              <p className="mt-1.5 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
                 نموذج الإجابة إلزامي. من غيره مفيش تصحيح آلي، والواجب مش هينشر.
               </p>
             </div>
@@ -728,25 +713,25 @@ export default function AssessmentsManager({
             {modalError ? (
               <p
                 role="alert"
-                className="alert-error"
+                className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]"
               >
-                <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{modalError}</span>
               </p>
             ) : null}
 
             <div className="flex gap-2">
-              <button type="submit" className="btn-primary flex-1 py-2.5" disabled={busy}>
+              <button type="submit" className="nz-btn nz-sm flex-1 py-2.5" disabled={busy}>
                 {busy ? (
                   <>
-                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                    <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" />
                     بيتحفظ...
                   </>
                 ) : (
                   "حفظ"
                 )}
               </button>
-              <button type="button" className="btn-secondary px-5" onClick={closeModal} disabled={busy}>
+              <button type="button" className="nz-ghost-btn px-5" onClick={closeModal} disabled={busy}>
                 إلغاء
               </button>
             </div>

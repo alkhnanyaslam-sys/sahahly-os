@@ -1,8 +1,8 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, GraduationCap } from "lucide-react";
 import { toArabicDigits } from "@/lib/utils";
 
 export interface AttGroup {
@@ -136,7 +136,7 @@ export default function AttendanceDemo({
       </div>
 
       {error ? (
-        <p role="alert" className="mb-3 rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+        <p role="alert" className="mb-3 rounded-[14px] border-[1.5px] border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] px-4 py-3 text-sm font-semibold text-[light-dark(#b02a45,#ff9db2)]">
           {error}
         </p>
       ) : null}
@@ -150,7 +150,7 @@ export default function AttendanceDemo({
                   className="ric"
                   style={{ background: "var(--nz-violet-soft)", width: 38, height: 38, borderRadius: "50%", color: "var(--nz-violet-d)" }}
                 >
-                  <GraduationCap size={19} aria-hidden="true" />
+                  <DemoIcon name="grad" size={19} aria-hidden="true" />
                 </span>
                 <div>
                   <b>{s.name}</b>
@@ -207,7 +207,7 @@ export default function AttendanceDemo({
             history.map((h) => (
               <div key={h.dateLabel} className="nz-row-item">
                 <span className="ric" style={{ background: "var(--nz-teal-soft)", color: "var(--nz-teal-d)" }}>
-                  <CalendarDays size={19} aria-hidden="true" />
+                  <DemoIcon name="calendar" size={19} aria-hidden="true" />
                 </span>
                 <div>
                   <b>حضور اليوم</b>

@@ -1,8 +1,8 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Landmark, Save } from "lucide-react";
 import { SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 
 async function readError(response: Response, fallback: string): Promise<string> {
@@ -56,15 +56,15 @@ export default function PaymentDetailsForm({
     <SectionCard
       title="بيانات التحويل"
       subtitle="الرقم بيظهر للطالب في صفحة مدفوعاته بس مع اسم المحفظة عشان يحوّل ويبعت إثبات التحويل — ولو فاضي، الصفحة بتقوله يكلّمك"
-      icon={Landmark}
+      icon="landmark"
       tone="violet"
     >
       <form onSubmit={save} className="grid gap-3 p-4 sm:p-5 md:grid-cols-2">
-        <label htmlFor="payment-number" className="label text-xs">
+        <label htmlFor="payment-number" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)] text-xs">
           رقم التحويل
           <input
             id="payment-number"
-            className="input mt-1 w-full font-latin text-left"
+            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 mt-1 w-full font-latin text-left"
             dir="ltr"
             inputMode="tel"
             placeholder="01xxxxxxxxx"
@@ -72,11 +72,11 @@ export default function PaymentDetailsForm({
             onChange={(event) => setNumber(event.target.value)}
           />
         </label>
-        <label htmlFor="payment-wallet" className="label text-xs">
+        <label htmlFor="payment-wallet" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)] text-xs">
           اسم المحفظة أو الخدمة
           <input
             id="payment-wallet"
-            className="input mt-1 w-full text-right"
+            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 mt-1 w-full text-right"
             dir="rtl"
             placeholder="مثال: فودافون كاش / إنستاباي"
             value={wallet}
@@ -85,14 +85,14 @@ export default function PaymentDetailsForm({
           />
         </label>
         <div className="md:col-span-2 flex items-center gap-3">
-          <button type="submit" className="btn-primary" disabled={busy}>
-            <Save size={16} aria-hidden="true" />
+          <button type="submit" className="nz-btn nz-sm" disabled={busy}>
+            <DemoIcon name="save" size={16} aria-hidden="true" />
             احفظ
           </button>
           {saved ? <span role="status"><StatusPill tone="success">اتحفظ</StatusPill></span> : null}
         </div>
       </form>
-      {error ? <p role="alert" className="alert-error mx-5 mb-4">{error}</p> : null}
+      {error ? <p role="alert" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)] mx-5 mb-4">{error}</p> : null}
     </SectionCard>
   );
 }
