@@ -184,7 +184,7 @@ export default function ServiceStatus({
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <a
                   className="nz-ghost-btn"
-                  href="https://wa.me/201016295024"
+                  href="https://wa.me/201064138526"
                   target="_blank"
                   rel="noopener noreferrer"
                 >

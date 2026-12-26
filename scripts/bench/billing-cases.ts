@@ -77,7 +77,7 @@ const href = activationRequestHref({
 });
 const decoded = decodeURIComponent(href);
 check("whatsapp href has invoice + plan + email",
-  href.startsWith("https://wa.me/201016295024?text=") &&
+  href.startsWith("https://wa.me/201064138526?text=") &&
   decoded.includes("INV-2026-000001") &&
   decoded.includes("المذاكرة الذكية") &&
   decoded.includes("student@example.com"));

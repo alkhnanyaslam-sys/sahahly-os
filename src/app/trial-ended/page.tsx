@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const WHATSAPP = `https://wa.me/201016295024?text=${encodeURIComponent(
+const WHATSAPP = `https://wa.me/201064138526?text=${encodeURIComponent(
   "السلام عليكم، حسابي على NAZEMLY OS انتهت فترة تجربته وعايز أفعّله."
 )}`;
 

@@ -19,7 +19,7 @@ import { SUPPORT_HOURS_TEXT, SUPPORT_REPLY_TEXT } from "@/lib/support-hours";
  */
 export const BRAND_TAGLINE = "نظّم واطمن";
 export const SUPPORT_EMAIL = "nazmleyy.os@gmail.com";
-export const SUPPORT_WHATSAPP = "https://wa.me/201016295024";
+export const SUPPORT_WHATSAPP = "https://wa.me/201064138526";
 
 function SocialLink({
   name,
@@ -178,7 +178,7 @@ export default function Footer({
             href={SUPPORT_WHATSAPP}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="واتساب إسلام 01016295024"
+            aria-label="واتساب إسلام 01064138526"
             title="واتساب إسلام"
           >
             Eslam
