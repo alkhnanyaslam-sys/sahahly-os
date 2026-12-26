@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Lock } from "lucide-react";
+import DemoIcon from "@/components/owner/DemoIcon";
 import BrandMark from "@/components/BrandMark";
 import ThemeToggle from "@/components/ThemeToggle";
 import { OwnerLoginForm } from "./owner-login-form";
@@ -25,7 +25,7 @@ export default function OwnerLoginPage() {
           </span>
         </div>
         <h1 id="owner-login-title">
-          <Lock size={24} aria-hidden="true" /> دخول المالك
+          <DemoIcon name="lock" size={24} /> دخول المالك
         </h1>
         <p className="sub">
           صفحة دخول منفصلة لإدارة المنصة. التحقق بيتم على السيرفر، ولا تملك صلاحية
@@ -33,10 +33,10 @@ export default function OwnerLoginPage() {
         </p>
         <OwnerLoginForm />
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link href="/" className="btn btn-secondary flex-1">
+          <Link href="/" className="nz-x-ghost flex-1">
             الرجوع للمنصة
           </Link>
-          <ThemeToggle className="btn btn-secondary flex-1" />
+          <ThemeToggle variant="owner" className="flex-1" />
         </div>
       </section>
     </main>

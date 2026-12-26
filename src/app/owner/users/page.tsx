@@ -42,10 +42,10 @@ export default async function OwnerUsersPage({
       </section>
       <FilterForm action="/owner/users">
         <Field label="بحث بالاسم أو الهاتف">
-          <input name="q" defaultValue={sp.q ?? ""} className="input" placeholder="اسم أو رقم هاتف…" />
+          <input name="q" defaultValue={sp.q ?? ""} className="nz-x-input" placeholder="اسم أو رقم هاتف…" />
         </Field>
         <Field label="النوع">
-          <select name="type" defaultValue={filters.type} className="input">
+          <select name="type" defaultValue={filters.type} className="nz-x-input">
             <option value="all">الكل</option>
             <option value="teacher">مدرسون</option>
             <option value="platform">طلاب منصة</option>
@@ -53,7 +53,7 @@ export default async function OwnerUsersPage({
           </select>
         </Field>
         <Field label="الحالة">
-          <select name="status" defaultValue={filters.status} className="input">
+          <select name="status" defaultValue={filters.status} className="nz-x-input">
             <option value="all">الكل</option>
             <option value="active">نشط</option>
             <option value="trial">تجريبي (مدرسون)</option>
@@ -63,27 +63,27 @@ export default async function OwnerUsersPage({
           </select>
         </Field>
         <Field label="الترتيب">
-          <select name="sort" defaultValue={filters.sort} className="input">
+          <select name="sort" defaultValue={filters.sort} className="nz-x-input">
             <option value="newest">الأحدث أولًا</option>
             <option value="oldest">الأقدم أولًا</option>
             <option value="name">بالاسم</option>
           </select>
         </Field>
         <Field label="من تاريخ">
-          <input name="from" type="date" defaultValue={filters.from} className="input" />
+          <input name="from" type="date" defaultValue={filters.from} className="nz-x-input" />
         </Field>
         <Field label="إلى تاريخ">
-          <input name="to" type="date" defaultValue={filters.to} className="input" />
+          <input name="to" type="date" defaultValue={filters.to} className="nz-x-input" />
         </Field>
       </FilterForm>
       {capped ? (
-        <p className="alert alert-warning text-sm">
+        <p className="nz-x-alert warning text-sm">
           النتائج كبيرة: العرض والتصدير بيغطوا أول 1,000 من كل نوع بعد الفلترة — ضيّق الفلاتر للوصول للباقي. الإجمالي المعروض من القاعدة فعلي.
         </p>
       ) : null}
       {rows.length ? (
         <>
-          <p className="text-sm text-ink-muted">الإجمالي بعد الفلترة: <strong className="text-ink tabular-nums">{total.toLocaleString("en-US")}</strong></p>
+          <p className="text-sm nz-x-muted">الإجمالي بعد الفلترة: <strong className="nz-x-ink tabular-nums">{total.toLocaleString("en-US")}</strong></p>
           <UsersTable rows={rows} exportQuery={exportQuery} />
           <Pagination basePath="/owner/users" page={page} pages={pageCount(total, pageSize)} searchParams={sp} />
         </>

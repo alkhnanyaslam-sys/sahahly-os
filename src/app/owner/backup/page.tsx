@@ -64,14 +64,14 @@ export default async function OwnerBackupPage() {
       </section>
 
       {error ? (
-        <div className="alert alert-warning" role="alert">
+        <div className="nz-x-alert warning" role="alert">
           مقدرناش نقرا مخزن النسخ دلوقتي — ممكن الباكت لسه ما اتعملش (بيتعمل مع أول تشغيل) أو التخزين مشغول.
         </div>
       ) : null}
 
       <section className="nz-x-card nz-x-mb" aria-label="إجراءات النسخ">
         <h3>آلية النسخ الحالية</h3>
-        <ul className="list-disc space-y-1 ps-5 text-sm leading-7 text-ink-soft">
+        <ul className="list-disc space-y-1 ps-5 text-sm leading-7 nz-x-soft">
           <li>الجرد حي من قاعدة البيانات نفسها (كل جداول public بما فيها <bdi>question_bank</bdi> وجداول التقييمات والمصادر والابتلاع)، فأي جدول جديد يدخل تلقائيًا بدل قائمة ثابتة تنسى.</li>
           <li>القراءة مجزأة: صفحة 500 صف بترتيب المفتاح الأساسي وتهدئة بين الصفحات، وكل جزء مضغوط (gzip) ببصمة sha256 في manifest — مفيش مسح كامل دفعة واحدة ولا تحميل في الذاكرة.</li>
           <li>كل استدعاء ميزانية ~45 ثانية؛ الواجهة تكرر لحد الاكتمال وتقدر توقف وتستأنف، والكرون اليومي (01:30 UTC) يبدأ/يستأنف تقدّمًا واحدًا وينبّه بالإيميل لو وقف على خطأ.</li>
@@ -80,7 +80,7 @@ export default async function OwnerBackupPage() {
           <li>الاحتفاظ بآخر 14 نسخة مجزأة مكتملة؛ غير المكتملة لا تُمس عشان تفضل قابلة للاستئناف.</li>
         </ul>
         <BackupActions />
-        <div className="alert alert-warning" role="note">
+        <div className="nz-x-alert warning" role="note">
           <span>
             <strong>حدود النسخة بصراحة:</strong> تشمل كل جداول public الحية وقت الجرد، لكنها مش لقطة
             لحظية واحدة (جدول بيتكتب أثناء النسخ ممكن يبان بصفوف أحدث من جدول قبله)، ومش بتشمل
@@ -96,7 +96,7 @@ export default async function OwnerBackupPage() {
             جداول أحدث نسخة ({latestRun.runId}) — {latestRun.scope === "full" ? "شاملة" : "محددة النطاق"} · {latestRun.inventorySource === "rpc" ? "جرد حي" : "قائمة احتياطية"}
           </h3>
           <div className="overflow-x-auto">
-            <table className="table-clean min-w-[640px]">
+            <table className="nz-x-table min-w-[640px]">
               <thead>
                 <tr>
                   <th scope="col">الجدول</th>
@@ -125,7 +125,7 @@ export default async function OwnerBackupPage() {
             </table>
           </div>
           {manifests.length > 1 ? (
-            <p className="text-xs text-ink-muted">
+            <p className="text-xs nz-x-muted">
               نسخ سابقة: {manifests.slice(1).map((item) => `${item.runId} (${item.status}، ${formatNumber(manifestTotals(item).rows)} صف)`).join("، ")}
             </p>
           ) : null}
@@ -138,7 +138,7 @@ export default async function OwnerBackupPage() {
           <EmptyState title="مفيش نسخ محفوظة لسه" description="شغّل نسخة دلوقتي من الزرار اللي فوق أو استنى الجدولة اليومية." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="table-clean min-w-[560px]">
+            <table className="nz-x-table min-w-[560px]">
               <thead>
                 <tr>
                   <th scope="col">الملف</th>
@@ -163,22 +163,22 @@ export default async function OwnerBackupPage() {
       <section className="nz-x-card nz-x-mb" aria-label="تصدير الكيانات">
         <div>
           <h3>تصدير كيانات آمن (CSV)</h3>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-sm nz-x-muted">
             أعمدة صريحة آمنة بس — من غير هواتف ولا أسرار ولا كلمات سر — وكل تصدير بيتسجل في سجل النشاط. حد أقصى 5000 صف لكل ملف.
           </p>
         </div>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {EXPORTS.map((item) => (
-            <li key={item.entity} className="rounded-xl border border-line bg-surface p-4">
-              <p className="font-bold text-ink">{item.label}</p>
-              <p className="mb-3 mt-1 text-xs text-ink-muted">{item.note}</p>
+            <li key={item.entity} className="rounded-xl border nz-x-line nz-x-bg-surface p-4">
+              <p className="font-bold nz-x-ink">{item.label}</p>
+              <p className="mb-3 mt-1 text-xs nz-x-muted">{item.note}</p>
               <ExportButton url={`/api/owner/backup?entity=${item.entity}`} label="تصدير CSV" fallbackName={item.filename} />
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="alert alert-info" role="note" aria-label="الاستعادة والاستيراد">
+      <section className="nz-x-alert info" role="note" aria-label="الاستعادة والاستيراد">
         <span>
           <strong>الاستعادة والاستيراد:</strong> مفيش زرار استعادة هنا عن قصد. استرجاع نسخة فوق بيانات شغالة إجراء مدمر
           محتاج موافقة صريحة من المالك وتنفيذ خارجي مدروس (فك الملف وإعادة إدخال الجداول بترتيب العلاقات،

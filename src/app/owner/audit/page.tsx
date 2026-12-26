@@ -70,16 +70,16 @@ export default async function OwnerAuditPage({ searchParams }: { searchParams: P
 
       <FilterForm action="/owner/audit">
         <Field label="بحث (إجراء أو معرّف كيان)">
-          <input className="input" name="q" defaultValue={q} />
+          <input className="nz-x-input" name="q" defaultValue={q} />
         </Field>
         <Field label="الإجراء">
-          <input className="input" name="action" defaultValue={action} placeholder="مثال: owner.settings" dir="ltr" />
+          <input className="nz-x-input" name="action" defaultValue={action} placeholder="مثال: owner.settings" dir="ltr" />
         </Field>
         <Field label="نوع الكيان">
-          <input className="input" name="entity" defaultValue={entity} placeholder="مثال: assessment" dir="ltr" />
+          <input className="nz-x-input" name="entity" defaultValue={entity} placeholder="مثال: assessment" dir="ltr" />
         </Field>
         <Field label="النتيجة">
-          <select className="input" name="outcome" defaultValue={outcome}>
+          <select className="nz-x-input" name="outcome" defaultValue={outcome}>
             <option value="">الكل</option>
             {Object.entries(OUTCOME_LABELS).map(([key, label]) => (
               <option key={key} value={key}>{label}</option>
@@ -87,15 +87,15 @@ export default async function OwnerAuditPage({ searchParams }: { searchParams: P
           </select>
         </Field>
         <Field label="من تاريخ">
-          <input className="input" type="date" name="from" defaultValue={params.from ?? ""} />
+          <input className="nz-x-input" type="date" name="from" defaultValue={params.from ?? ""} />
         </Field>
         <Field label="إلى تاريخ">
-          <input className="input" type="date" name="to" defaultValue={params.to ?? ""} />
+          <input className="nz-x-input" type="date" name="to" defaultValue={params.to ?? ""} />
         </Field>
       </FilterForm>
 
-      {error ? <div className="alert alert-error" role="alert">مقدرناش نقرا سجل النشاط دلوقتي.</div> : null}
-      <p className="text-sm text-ink-muted">إجمالي المطابق للفلاتر: {formatNumber(count ?? 0)}</p>
+      {error ? <div className="nz-x-alert error" role="alert">مقدرناش نقرا سجل النشاط دلوقتي.</div> : null}
+      <p className="text-sm nz-x-muted">إجمالي المطابق للفلاتر: {formatNumber(count ?? 0)}</p>
 
       <OwnerCard>
         <OwnerRows
@@ -111,7 +111,7 @@ export default async function OwnerAuditPage({ searchParams }: { searchParams: P
             actions: row.details && Object.keys(row.details as Record<string, unknown>).length > 0 ? (
               <details>
                 <summary className="nz-x-ghost" style={{ cursor: "pointer" }}>عرض التفاصيل</summary>
-                <pre dir="ltr" className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-surface-muted p-2 text-left font-mono text-[11px] text-ink-soft">
+                <pre dir="ltr" className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg nz-x-bg-muted p-2 text-left font-mono text-[11px] nz-x-soft">
                   {JSON.stringify(row.details, null, 2)}
                 </pre>
               </details>

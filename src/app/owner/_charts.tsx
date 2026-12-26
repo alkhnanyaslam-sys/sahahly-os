@@ -16,33 +16,33 @@ import {
 import { formatNumber } from "@/lib/utils";
 import type { SeriesPoint } from "./_data";
 
-/** رسوم مركز تحكم المالك — recharts بألوان العلامة، RTL-safe. */
+/** رسوم مركز تحكم المالك — recharts بألوان الديمو المعتمد، RTL-safe. */
 
 export type ChartSeries = { key: string; label: string; color: string };
 
-// لوحة الهوية المعتمدة: أزرق كهربائي، أخضر مزرق، بنفسجي ناعم، كحلي، ودرجاتها.
-const BRAND = "#3B82F6";
-const TEAL = "#14B8A6";
-const VIOLET = "#8B7CF0";
-const AMBER = "#F2A93B";
-const NAVY = "#64748B";
-const BLUE_SOFT = "#60A5FA";
+// لوحة الديمو المعتمد حرفيًا: --blue/--teal/--violet/--amber/--navy.
+const BRAND = "#1457e6";
+const TEAL = "#0bb39a";
+const VIOLET = "#7b5cff";
+const AMBER = "#f2a93b";
+const NAVY = "#071a42";
+const BLUE_SOFT = "#6ea8ff";
 
-export const CHART_COLORS = [BRAND, TEAL, VIOLET, AMBER, NAVY, BLUE_SOFT, "#38BDF8", "#34D399"];
+export const CHART_COLORS = [BRAND, TEAL, VIOLET, AMBER, NAVY, BLUE_SOFT, "#0aa88f", "#ef5d7a"];
 
 function tooltipStyle() {
   return {
-    backgroundColor: "rgb(var(--surface))",
-    border: "1px solid rgb(var(--line))",
+    backgroundColor: "var(--x-surface)",
+    border: "1px solid var(--x-line)",
     borderRadius: 10,
-    color: "rgb(var(--ink))",
+    color: "var(--x-ink)",
     fontSize: 13,
   } as const;
 }
 
 const axisProps = {
-  tick: { fill: "rgb(var(--ink-muted))", fontSize: 12 },
-  axisLine: { stroke: "rgb(var(--line))" },
+  tick: { fill: "var(--x-muted)", fontSize: 12 },
+  axisLine: { stroke: "var(--x-line)" },
   tickLine: false as const,
 };
 
@@ -60,7 +60,7 @@ export function TimeSeriesChart({
   if (data.length === 0) return null;
   const common = (
     <>
-      <CartesianGrid stroke="rgb(var(--line))" strokeDasharray="3 3" vertical={false} />
+      <CartesianGrid stroke="var(--x-line)" strokeDasharray="3 3" vertical={false} />
       <XAxis dataKey="label" {...axisProps} minTickGap={24} reversed />
       <YAxis {...axisProps} orientation="right" allowDecimals={false} width={44} />
       <Tooltip
@@ -118,7 +118,7 @@ export function DistributionChart({
     <div dir="ltr" style={{ height: chartHeight }} className="w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
-          <CartesianGrid stroke="rgb(var(--line))" strokeDasharray="3 3" horizontal={false} />
+          <CartesianGrid stroke="var(--x-line)" strokeDasharray="3 3" horizontal={false} />
           <XAxis type="number" {...axisProps} allowDecimals={false} reversed />
           <YAxis
             type="category"
@@ -126,7 +126,7 @@ export function DistributionChart({
             {...axisProps}
             orientation="right"
             width={110}
-            tick={{ fill: "rgb(var(--ink-soft))", fontSize: 12 }}
+            tick={{ fill: "var(--x-soft)", fontSize: 12 }}
           />
           <Tooltip
             contentStyle={tooltipStyle()}

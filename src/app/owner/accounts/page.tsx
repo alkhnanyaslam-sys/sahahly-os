@@ -55,7 +55,7 @@ export default async function OwnerAccountsPage() {
       <SectionTabs active="/owner/accounts" items={[{ href: "/owner/billing", label: "تفعيل واتساب" }, { href: "/owner/payments", label: "المدفوعات" }, { href: "/owner/accounts", label: "الحسابات والتفعيل" }]} />
       <section>
         <h1 className="title">الحسابات والتفعيل</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-muted">
+        <p className="mt-2 max-w-2xl text-sm leading-6 nz-x-muted">
           كل المدرسين والطلاب في مكان واحد. فعّل شهر أو 3 شهور، مدّد، أو أوقف. التفعيل بيكتب
           تاريخ انتهاء على الحساب، والاشتراك نفسه بيتفق عليه على واتساب.
         </p>

@@ -2257,15 +2257,15 @@ html.dark .nz-teacher,html.dark .nz-owner{
   --shadow-raised:0 24px 48px -20px rgba(0,0,0,.7);
 }
 /* بطاقات وأزرار وجداول الديمو داخل النطاقين */
-.nz-teacher .card,.nz-owner .card{border-radius:16px}
-.nz-teacher .btn,.nz-owner .btn{border-radius:11px}
-.nz-teacher .btn-primary,.nz-owner .btn-primary{background:#1457e6;box-shadow:0 8px 18px -8px rgba(20,87,230,.55)}
-.nz-teacher .btn-primary:active:not(:disabled),.nz-owner .btn-primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 3px 8px -4px rgba(20,87,230,.5)}
-.nz-teacher .btn-teal,.nz-owner .btn-teal{background:#0bb39a;box-shadow:0 8px 18px -8px rgba(11,179,154,.6)}
-.nz-teacher .btn-teal:active:not(:disabled),.nz-owner .btn-teal:active:not(:disabled){transform:translateY(1px)}
+.nz-teacher .card{border-radius:16px}
+.nz-teacher .btn{border-radius:11px}
+.nz-teacher .btn-primary{background:#1457e6;box-shadow:0 8px 18px -8px rgba(20,87,230,.55)}
+.nz-teacher .btn-primary:active:not(:disabled){transform:translateY(1px);box-shadow:0 3px 8px -4px rgba(20,87,230,.5)}
+.nz-teacher .btn-teal{background:#0bb39a;box-shadow:0 8px 18px -8px rgba(11,179,154,.6)}
+.nz-teacher .btn-teal:active:not(:disabled){transform:translateY(1px)}
 .nz-teacher table,.nz-owner table{font-size:.94rem}
-.nz-teacher .table-clean th,.nz-owner .table-clean th{color:#5d6d8c;font-size:.8rem;font-weight:700}
-html.dark .nz-teacher .table-clean th,html.dark .nz-owner .table-clean th{color:#a9b8d2}
+.nz-teacher .table-clean th{color:#5d6d8c;font-size:.8rem;font-weight:700}
+html.dark .nz-teacher .table-clean th{color:#a9b8d2}
 
 /* ---- شعار الديمو logo-lock ---- */
 .nz-logo-lock{display:flex;align-items:center;gap:.6rem;color:#fff}
@@ -2359,16 +2359,15 @@ html.dark .nz-bottom-nav .on{color:#bcd4ff;background:#16294f}
 html.dark .nz-side,html.dark .nz-oside{background:linear-gradient(180deg,#030b1e 0%,#071633 55%,#0a2154 100%)}
 /* دخول المالك المنفصل (.owner-login-* حرفيًا) */
 .nz-owner-login-wrap{min-height:100dvh;display:grid;place-items:center;padding:1.2rem;background:radial-gradient(760px 380px at 88% -60px,rgba(20,87,230,.28),transparent 65%),radial-gradient(640px 340px at 4% 110%,rgba(11,179,154,.2),transparent 65%),linear-gradient(160deg,#04102e,#0a2154 58%,#0d3577);color:#fff}
-.nz-owner-login-card{width:min(460px,100%);background:rgb(var(--surface));color:rgb(var(--ink));border:1px solid rgb(var(--line));border-radius:24px;box-shadow:0 2px 6px rgba(10,30,70,.05),0 28px 56px -24px rgba(10,30,70,.28);padding:1.7rem}
+.nz-owner-login-card{width:min(460px,100%);background:var(--x-surface);color:var(--x-ink);border:1px solid var(--x-line);border-radius:24px;box-shadow:0 2px 6px rgba(10,30,70,.05),0 28px 56px -24px rgba(10,30,70,.28);padding:1.7rem}
 .nz-owner-login-card .nz-logo-lock{justify-content:center;margin-bottom:1rem;color:#071a42}
 html.dark .nz-owner-login-card .nz-logo-lock{color:#f2f6ff}
 .nz-owner-login-card .nz-logo-lock .lt span{color:#1457e6}
-.nz-owner-login-card h1{font-size:1.55rem;font-weight:800;text-align:center;display:flex;align-items:center;justify-content:center;gap:.5rem}
+.nz-owner-login-card h1{font-family:var(--font-rubik),"IBM Plex Sans Arabic",sans-serif;font-size:1.55rem;font-weight:800;text-align:center;display:flex;align-items:center;justify-content:center;gap:.5rem}
 .nz-owner-login-card .sub{text-align:center;color:#5d6d8c;margin:.35rem 0 1.3rem}
 html.dark .nz-owner-login-card .sub{color:#b7c5dd}
 @media(max-width:699px){.nz-owner-login-card{padding:1.25rem}}
 .nz-teacher .sidebar-navy{background:linear-gradient(180deg,#06163d 0%,#0a2154 55%,#0b2a63 100%)}
-.nz-owner .sidebar-navy{background:linear-gradient(180deg,#04102e,#0a2154 55%,#123a7a)}
 
 /* ترتيب أزرار اللاندنج وفوتر أربع خانات (اختيار إسلام 2026-12-24):
    المهم فوق بس، والباقي تحت في الفوتر، بلا تكرار. */
@@ -2688,38 +2687,164 @@ html.dark .nz-owner .nz-x-panel{border-color:#2c4470;background:#101b31}
 .nz-owner .nz-x-card td{padding:.65rem .4rem;border-bottom:1px solid var(--x-line2);vertical-align:middle}
 .nz-owner .nz-x-card tr:last-child td{border-bottom:0}
 
-/* تحويل كلاسات الجسم القديمة داخل المالك لقيم الديمو حرفيًا
-   (بدل طبقة التصميم الداخلي القديمة؛ خارج .nz-owner لا يتغير شيء) */
-.nz-owner .card{background:var(--x-surface);border:1px solid var(--x-line);border-radius:16px;box-shadow:var(--x-shadow);color:var(--x-ink)}
-.nz-owner .card h2{font-size:1.02rem;font-weight:700}
-.nz-owner .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font-weight:700;border-radius:11px;padding:.68rem 1.35rem;transition:.15s;min-height:44px;background:var(--x-blue);color:#fff;box-shadow:0 8px 18px -8px rgba(20,87,230,.55);border:0}
-.nz-owner .btn:hover{filter:brightness(1.06)}
-.nz-owner .btn:active{transform:translateY(1px)}
-.nz-owner .btn-primary{background:var(--x-blue);color:#fff}
-.nz-owner .btn-teal{background:var(--x-teal);color:#fff;box-shadow:0 8px 18px -8px rgba(11,179,154,.6)}
-.nz-owner .btn-secondary,.nz-owner .btn-ghost,.nz-owner .btn-outline{background:var(--x-surface);color:var(--x-ink);border:1px solid var(--x-line);box-shadow:none;font-weight:600;font-size:.9rem;padding:.4rem .85rem;border-radius:10px;min-height:40px}
-.nz-owner .btn-secondary:hover,.nz-owner .btn-ghost:hover,.nz-owner .btn-outline:hover{border-color:#cbd6ea;background:#f7faff;filter:none}
-html.dark .nz-owner .btn-secondary:hover,html.dark .nz-owner .btn-ghost:hover{background:#16294f}
-.nz-owner .btn-danger{background:#ef5d7a;color:#fff;box-shadow:0 8px 18px -8px rgba(239,93,122,.6)}
-.nz-owner .badge{display:inline-flex;align-items:center;gap:.3rem;font-size:.76rem;font-weight:700;padding:.16rem .6rem;border-radius:99px;white-space:nowrap;border:0}
-.nz-owner .badge-success{background:var(--x-green-soft);color:#14663a}
-.nz-owner .badge-warning{background:var(--x-amber-soft);color:#92600d}
-.nz-owner .badge-danger{background:var(--x-rose-soft);color:#b02a45}
-.nz-owner .badge-quiet{background:var(--x-line2);color:var(--x-muted)}
-html.dark .nz-owner .badge-success{color:#7ee2a8}html.dark .nz-owner .badge-warning{color:#f5c66b}html.dark .nz-owner .badge-danger{color:#fda4af}
-.nz-owner .empty-state{text-align:center;padding:2.2rem 1rem;color:var(--x-muted)}
-.nz-owner .alert,.nz-owner .alert-warning,.nz-owner .alert-error,.nz-owner .alert-success{border-radius:12px;padding:.65rem .9rem;font-weight:600;font-size:.9rem;line-height:1.7;border:1px solid var(--x-line)}
-.nz-owner .alert-warning{background:var(--x-amber-soft);border-color:#f3ddae;color:#7a5208}
-.nz-owner .alert-error{background:var(--x-rose-soft);border-color:#f6cdd6;color:#b02a45}
-.nz-owner .alert-success{background:var(--x-green-soft);border-color:#bfe6cc;color:#14663a}
-html.dark .nz-owner .alert-warning{color:#f5c66b}html.dark .nz-owner .alert-error{color:#fda4af}html.dark .nz-owner .alert-success{color:#7ee2a8}
-.nz-owner .input,.nz-owner select.input,.nz-owner textarea.input{width:100%;padding:.72rem .95rem;border:1.5px solid var(--x-line);border-radius:11px;background:#fcfdff;color:var(--x-ink)}
-html.dark .nz-owner .input{background:#0e1830}
-.nz-owner .input:focus{outline:0;border-color:var(--x-blue);box-shadow:0 0 0 4px var(--x-blue-soft)}
-.nz-owner .label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.3rem;color:var(--x-ink)}
+/* ============================================================
+   تنظيف الشكل القديم من نطاق المالك — 2026-12-26
+   كلاسات الجسم القديمة اتشالت من مارك أب المالك بالاسم وحلّت
+   محلها لغة الديمو nz-x-*؛ وطبقة إعادة التلوين القديمة
+   (.nz-owner .card/.btn/.input/.alert/.badge...) اتحذفت.
+   التوكنز القديمة الموروثة من الجذر بتتعاد كتابتها هنا بقيم
+   الديمو المعتمد حتى لا يرسم أي مكوّن مشترك داخل المالك
+   بألوان الشكل القديم. خارج .nz-owner لا يتغير شيء.
+   ============================================================ */
+.nz-owner{
+  --background:#f6f7fb; --foreground:#0a1e46;
+  --surface:255 255 255; --surface-2:252 253 255; --surface-muted:246 247 251;
+  --line:226 232 244; --line-strong:203 214 234;
+  --ink:10 30 70; --ink-soft:61 79 115; --ink-muted:93 109 140;
+  --primary:#1457e6; --primary-hover:#0d43b8; --primary-soft:#e8f0fe; --primary-line:#c3d4f5;
+  --secondary:#0bb39a; --secondary-soft:#e3f6f1; --accent:#0bb39a;
+  --violet:#7b5cff; --violet-soft:#efedfd; --navy:#071a42;
+  --amber:#f2a93b; --amber-soft:#fdf3e0; --warm:#fdf3e0;
+  --ring:#1457e6; --ring-halo:0 0 0 4px #e8f0fe;
+  --success:#14663a; --success-soft:#e6f6ec;
+  --warning:#92600d; --warning-soft:#fdf3e0;
+  --error:#b02a45; --error-soft:#fdeef1;
+  --info:#0d43b8; --info-soft:#e8f0fe;
+  --dot:rgba(20,87,230,.14); --panel-ink:#071a42; --panel-line:rgba(255,255,255,.12);
+  --x-blue-solid:#1457e6; --x-teal-solid:#0bb39a; --x-violet-solid:#7b5cff;
+  --x-soft:#3d4f73; --x-rose:#b02a45; --x-green:#14663a; --x-amber-d:#92600d;
+  --x-hover:#f7faff; --x-field-bg:#fcfdff;
+}
+html.dark .nz-owner{
+  --background:#0a1120; --foreground:#e9effc;
+  --surface:19 30 51; --surface-2:16 27 49; --surface-muted:16 27 49;
+  --line:38 52 83; --line-strong:71 99 156;
+  --ink:233 239 252; --ink-soft:195 210 234; --ink-muted:169 184 210;
+  --primary-soft:#16294f; --primary-line:#2c4470;
+  --ring:#8db4ff; --ring-halo:0 0 0 4px #16294f;
+  --success:#7ee2a8; --success-soft:#12301f;
+  --warning:#f5c66b; --warning-soft:#3a2c10;
+  --error:#fda4af; --error-soft:#3a1622;
+  --info:#bcd4ff; --info-soft:#16294f;
+  --dot:rgba(141,180,255,.16); --warm:#3a2c10;
+  --x-soft:#c3d2ea; --x-rose:#fda4af; --x-green:#7ee2a8; --x-amber-d:#f5c66b;
+  --x-hover:#16294f; --x-field-bg:#0e1830;
+}
+/* نصوص وأسطح وحدود الديمو */
+.nz-owner .nz-x-ink{color:var(--x-ink)}
+.nz-owner .nz-x-soft{color:var(--x-soft)}
+.nz-owner .nz-x-muted{color:var(--x-muted)}
+.nz-owner .nz-x-blue{color:var(--x-blue)}
+.nz-owner .nz-x-blue-d{color:var(--x-blue-d)}
+.nz-owner .nz-x-teal-d{color:var(--x-teal-d)}
+.nz-owner .nz-x-violet{color:var(--x-violet)}
+.nz-owner .nz-x-rose{color:var(--x-rose)}
+.nz-owner .nz-x-green{color:var(--x-green)}
+.nz-owner .nz-x-amber-d{color:var(--x-amber-d)}
+.nz-owner .nz-x-bg-surface{background:var(--x-surface)}
+.nz-owner .nz-x-bg-muted{background:#f6f7fb}
+html.dark .nz-owner .nz-x-bg-muted{background:#101b31}
+.nz-owner .nz-x-bg-blue{background:var(--x-blue-solid)}
+.nz-owner .nz-x-bg-blue-d{background:#0d43b8}
+.nz-owner .nz-x-bg-teal{background:var(--x-teal-solid)}
+.nz-owner .nz-x-bg-violet{background:var(--x-violet-solid)}
+.nz-owner .nz-x-bg-navy{background:#071a42}
+.nz-owner .nz-x-bg-blue-soft{background:var(--x-blue-soft)}
+.nz-owner .nz-x-bg-teal-soft{background:var(--x-teal-soft)}
+.nz-owner .nz-x-bg-violet-soft{background:var(--x-violet-soft)}
+.nz-owner .nz-x-bg-amber-soft{background:var(--x-amber-soft)}
+.nz-owner .nz-x-bg-rose-soft{background:var(--x-rose-soft)}
+.nz-owner .nz-x-bg-green-soft{background:var(--x-green-soft)}
+.nz-owner .nz-x-bg-green{background:#15803d}
+.nz-owner .nz-x-bg-rose{background:#ef5d7a}
+.nz-owner .nz-x-bg-amber{background:var(--x-amber)}
+.nz-owner .nz-x-line{border-color:var(--x-line)}
+.nz-owner .nz-x-line-strong{border-color:#cbd6ea}
+html.dark .nz-owner .nz-x-line-strong{border-color:#47639c}
+.nz-owner .nz-x-line-blue{border-color:#c3d4f5}
+html.dark .nz-owner .nz-x-line-blue{border-color:#2c4470}
+.nz-owner .nz-x-line-green{border-color:#bfe6cc}
+html.dark .nz-owner .nz-x-line-green{border-color:#1d5c3a}
+.nz-owner .nz-x-divide>:not([hidden])~:not([hidden]){border-color:var(--x-line2)}
+.nz-owner .nz-x-placeholder::placeholder{color:var(--x-muted)}
+.nz-owner .nz-x-hover-rose-soft:hover{background:var(--x-rose-soft)}
+.nz-owner .nz-x-hover-green-soft:hover{background:var(--x-green-soft)}
+.nz-owner .nz-x-hover-blue-d:hover{color:var(--x-blue-d)}
+.nz-owner .nz-x-hover-rose:hover{color:var(--x-rose)}
+.nz-owner .nz-x-hover-green:hover{color:var(--x-green)}
+.nz-owner .nz-x-hover-surface:hover{background:var(--x-hover)}
+.nz-owner .nz-x-shadow-card{box-shadow:var(--x-shadow)}
+.nz-owner .nz-x-shadow-raised{box-shadow:0 2px 6px rgba(10,30,70,.05),0 28px 56px -24px rgba(10,30,70,.28)}
+.nz-owner .nz-x-overlay{background:rgba(7,26,66,.6)}
+.nz-owner .nz-x-link{color:var(--x-muted);font-weight:600}
+.nz-owner .nz-x-link:hover{color:var(--x-blue-d)}
+.nz-owner .nz-x-tile{display:grid;place-items:center;width:2.5rem;height:2.5rem;flex:none;border-radius:12px;border:1px solid var(--x-line);background:var(--x-blue-soft);color:var(--x-blue-d)}
+/* أزرار إضافية بلغة الديمو */
+.nz-owner .nz-x-btn.green{background:#15803d;box-shadow:0 8px 18px -8px rgba(21,128,61,.6)}
+.nz-owner .nz-x-btn.rose{background:#ef5d7a;box-shadow:0 8px 18px -8px rgba(239,93,122,.6)}
+html.dark .nz-owner .nz-x-btn.green{background:#15803d;color:#fff}
+html.dark .nz-owner .nz-x-btn.rose{background:#c22a4a;color:#fff}
+/* حقول الديمو .x-form .field خارج الشبكة */
+.nz-owner .nz-x-input{width:100%;padding:.72rem .95rem;border:1.5px solid var(--x-line);border-radius:11px;background:var(--x-field-bg);color:var(--x-ink);transition:.15s}
+.nz-owner .nz-x-input::placeholder{color:var(--x-muted)}
+.nz-owner .nz-x-input:focus{outline:0;border-color:var(--x-blue);box-shadow:0 0 0 4px var(--x-blue-soft)}
+.nz-owner .nz-x-input:disabled{background:#f6f7fb;color:var(--x-muted)}
+html.dark .nz-owner .nz-x-input:disabled{background:#101b31}
+select.nz-x-input{appearance:none;padding-inline-end:2.25rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235d6d8c' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left .75rem center;background-size:14px 14px}
+html.dark select.nz-x-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a9b8d2' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+.nz-owner .nz-x-label{display:block;font-weight:600;font-size:.9rem;margin-bottom:.3rem;color:var(--x-ink)}
+/* تنبيهات الديمو .warn-strip وأخواتها */
+.nz-owner .nz-x-alert{display:flex;align-items:flex-start;gap:.5rem;border-radius:12px;padding:.65rem .9rem;font-weight:600;font-size:.9rem;line-height:1.7;border:1px solid var(--x-line);background:var(--x-surface);color:var(--x-ink)}
+.nz-owner .nz-x-alert.warning{background:var(--x-amber-soft);border-color:#f3ddae;color:#7a5208}
+.nz-owner .nz-x-alert.error{background:var(--x-rose-soft);border-color:#f6cdd6;color:#b02a45}
+.nz-owner .nz-x-alert.success{background:var(--x-green-soft);border-color:#bfe6cc;color:#14663a}
+.nz-owner .nz-x-alert.info{background:var(--x-blue-soft);border-color:#c3d4f5;color:var(--x-blue-d)}
+html.dark .nz-owner .nz-x-alert.warning{color:#f5c66b;border-color:#6b5218}
+html.dark .nz-owner .nz-x-alert.error{color:#fda4af;border-color:#7a2440}
+html.dark .nz-owner .nz-x-alert.success{color:#7ee2a8;border-color:#1d5c3a}
+html.dark .nz-owner .nz-x-alert.info{border-color:#2c4470}
+.nz-owner .nz-x-skeleton{border-radius:10px;background:var(--x-line2);animation:nz-x-pulse 1.4s ease-in-out infinite}
+@keyframes nz-x-pulse{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.nz-owner .nz-x-skeleton{animation:none}}
+/* جداول الديمو */
+.nz-owner .nz-x-table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.nz-owner .nz-x-table{width:100%;border-collapse:collapse;font-size:.94rem;color:var(--x-ink)}
+.nz-owner .nz-x-table th{color:var(--x-muted);font-size:.8rem;font-weight:700;text-align:right;padding:.55rem .4rem;border-bottom:1px solid var(--x-line)}
+.nz-owner .nz-x-table td{padding:.65rem .4rem;border-bottom:1px solid var(--x-line2);vertical-align:middle}
+.nz-owner .nz-x-table tbody tr{transition:background-color .15s}
+.nz-owner .nz-x-table tbody tr:hover{background:var(--x-hover)}
 .nz-owner table{font-size:.94rem}
 .nz-owner th{color:var(--x-muted);font-size:.8rem;font-weight:700}
-.nz-owner .tab{border-radius:10px}
+/* تبويبات الديمو */
+.nz-owner .nz-x-tabs{display:flex;gap:.55rem;flex-wrap:wrap;margin:0 0 1rem}
+.nz-owner .nz-x-tab{border:1px solid var(--x-line);background:var(--x-surface);color:var(--x-ink);border-radius:10px;padding:.4rem .85rem;font-weight:600;font-size:.9rem;display:inline-flex;gap:.45rem;align-items:center;transition:.15s;min-height:40px}
+.nz-owner .nz-x-tab:hover{border-color:#cbd6ea;background:var(--x-hover)}
+.nz-owner .nz-x-tab.on{background:var(--x-blue-solid);border-color:var(--x-blue-solid);color:#fff}
+/* بحث الديمو الشامل وموداله (.search-modal في المرجع) */
+.nz-owner .nz-x-search-overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;background:rgba(7,26,66,.6);padding:1rem;padding-top:10vh}
+.nz-owner .nz-x-search-panel{width:100%;max-width:36rem;overflow:hidden;background:var(--x-surface);color:var(--x-ink);border:1px solid var(--x-line);border-radius:16px;box-shadow:0 2px 6px rgba(10,30,70,.05),0 28px 56px -24px rgba(10,30,70,.28)}
+.nz-owner .nz-x-search-head{display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--x-line);padding:0 1rem}
+.nz-owner .nz-x-search-head svg{color:var(--x-muted)}
+.nz-owner .nz-x-search-input{height:3rem;width:100%;background:transparent;border:0;outline:0;font-size:.95rem;color:var(--x-ink)}
+.nz-owner .nz-x-search-input::placeholder{color:var(--x-muted)}
+.nz-owner .nz-x-search-body{max-height:55vh;overflow-y:auto;padding:.5rem}
+.nz-owner .nz-x-search-note{padding:1.5rem .75rem;text-align:center;font-size:.9rem;color:var(--x-muted)}
+.nz-owner .nz-x-search-group{margin-bottom:.5rem}
+.nz-owner .nz-x-search-group h3{padding:.5rem .75rem .25rem;font-size:.78rem;font-weight:800;color:var(--x-muted)}
+.nz-owner .nz-x-search-row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:.75rem;border-radius:10px;padding:.55rem .75rem;text-align:right;font-size:.92rem;color:var(--x-soft);transition:background-color .15s}
+.nz-owner .nz-x-search-row.on{background:var(--x-blue-soft);color:var(--x-ink)}
+.nz-owner .nz-x-search-row b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nz-owner .nz-x-search-row .sub{display:block;font-size:.8rem;color:var(--x-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nz-owner .nz-x-search-foot{border-top:1px solid var(--x-line);padding:.5rem 1rem;font-size:.78rem;color:var(--x-muted)}
+.nz-owner .nz-x-searchbox{position:relative;display:block}
+.nz-owner .nz-x-searchbox .nz-x-input{padding-inline-start:2.5rem}
+.nz-owner .nz-x-searchbox-icon{pointer-events:none;position:absolute;top:50%;inset-inline-start:.875rem;transform:translateY(-50%);color:var(--x-muted)}
+/* قائمة الديمو المنسدلة */
+.nz-owner .nz-x-menu{position:absolute;z-index:60;min-width:13rem;border-radius:16px;border:1px solid var(--x-line);background:var(--x-surface);color:var(--x-ink);box-shadow:0 2px 6px rgba(10,30,70,.05),0 28px 56px -24px rgba(10,30,70,.28);padding:.4rem}
+.nz-owner .nz-x-menu p{padding:.5rem .75rem;font-size:.78rem;font-weight:800;color:var(--x-muted)}
+.nz-owner .nz-x-menu-item{display:flex;min-height:44px;width:100%;align-items:center;gap:.5rem;border-radius:10px;padding:0 .75rem;text-align:right;font-size:.9rem;font-weight:600;color:var(--x-soft)}
+.nz-owner .nz-x-menu-item:hover{background:var(--x-hover);color:var(--x-ink)}
+.nz-owner .nz-x-side-error{margin-top:.5rem;border-radius:10px;background:rgba(239,93,122,.16);padding:.5rem .75rem;font-size:.8rem;font-weight:700;color:#ffd7de}
 
 /* دخول أقسام المدرس — أنيميشن الديمو حرفيًا (.fade-in: rise .35s) */
 .nz-teacher .nz-fade-in { animation: rise .35s cubic-bezier(.3,.9,.4,1); }
@@ -2827,10 +2952,10 @@ html.dark .nz-teacher{--nz-surface:#131e33;--nz-ink:#f2f6ff;--nz-ink-soft:#c3d2e
 html.dark .nz-teacher .nz-btn,html.dark .nz-owner .nz-btn{background:#1457e6;color:#fff}
 html.dark .nz-teacher .nz-btn.nz-teal,html.dark .nz-owner .nz-btn.nz-teal{background:#077a67;color:#fff}
 html.dark .nz-teacher .nz-btn.nz-violet,html.dark .nz-owner .nz-btn.nz-violet{background:#6d4bd8;color:#fff}
-html.dark .nz-teacher .btn-primary,html.dark .nz-owner .btn-primary{background:#1457e6;color:#fff}
-html.dark .nz-teacher .btn-primary:hover:not(:disabled),html.dark .nz-owner .btn-primary:hover:not(:disabled){background:#0d43b8;color:#fff}
-html.dark .nz-teacher .btn-teal,html.dark .nz-owner .btn-teal{background:#077a67;color:#fff}
-html.dark .nz-teacher .btn-teal:hover:not(:disabled),html.dark .nz-owner .btn-teal:hover:not(:disabled){background:#065f4d;color:#fff}
+html.dark .nz-teacher .btn-primary{background:#1457e6;color:#fff}
+html.dark .nz-teacher .btn-primary:hover:not(:disabled){background:#0d43b8;color:#fff}
+html.dark .nz-teacher .btn-teal{background:#077a67;color:#fff}
+html.dark .nz-teacher .btn-teal:hover:not(:disabled){background:#065f4d;color:#fff}
 html.dark .nz-chip.on{background:#1457e6;border-color:#1457e6;color:#fff}
 html.dark .nz-seg-tabs span.on{background:#2563eb;color:#fff}
 html.dark .nz-page-head h1 svg{color:#8db4ff}
@@ -2859,11 +2984,7 @@ html.dark .nz-owner .nz-x-btn{background:#1457e6;color:#fff}
 html.dark .nz-owner .nz-x-btn.teal{background:#077a67;color:#fff}
 html.dark .nz-owner .nz-x-btn.violet{background:#6d4bd8;color:#fff}
 html.dark .nz-owner .nz-x-btn.amber{background:#f2a93b;color:#5c3d05}
-html.dark .nz-owner .nz-x-btn:disabled,html.dark .nz-owner .btn:disabled{opacity:.65}
-html.dark .nz-owner .btn{background:#1457e6;color:#fff}
-.nz-owner .btn-success{background:#15803d;color:#fff}
-.nz-owner .btn-success:hover{filter:brightness(1.08)}
-html.dark .nz-owner .btn-danger{background:#c22a4a;color:#fff}
+html.dark .nz-owner .nz-x-btn:disabled{opacity:.65}
 html.dark .nz-owner .nz-x-banner.teal{background:linear-gradient(120deg,#04473a,#077a67)}
 html.dark .nz-owner .nz-x-banner.rose{background:linear-gradient(120deg,#6d1430,#c22a4a)}
 html.dark .nz-owner .nz-x-banner.violet{background:linear-gradient(120deg,#241463,#6d4bd8 60%,#1457e6 140%)}
@@ -2872,22 +2993,15 @@ html.dark .nz-owner .nz-x-switch{background:#334155}
 html.dark .nz-owner .nz-x-switch::after{background:#cbd5e1}
 html.dark .nz-owner .nz-x-switch.on{background:#0a7a66}
 html.dark .nz-owner .nz-x-switch.on::after{background:#fff}
-html.dark .nz-owner .alert-warning{border-color:#6b5218}
-html.dark .nz-owner .alert-error{border-color:#7a2440}
-html.dark .nz-owner .alert-success{border-color:#1d5c3a}
-html.dark .nz-owner .nz-x-ghost:hover,html.dark .nz-owner .btn-secondary:hover,html.dark .nz-owner .btn-ghost:hover,html.dark .nz-owner .btn-outline:hover{border-color:#47639c;background:#16294f;color:#f2f6ff}
-.nz-owner .input{background-color:#fcfdff}
-html.dark .nz-owner .input{background-color:#0e1830}
-.nz-owner select.input{appearance:none;padding-inline-end:2.25rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2369716a' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left .75rem center}
-html.dark .nz-owner select.input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a9b8d2' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+html.dark .nz-owner .nz-x-ghost:hover{border-color:#47639c;background:#16294f;color:#f2f6ff}
 .nz-owner .nz-x-field select{appearance:none;padding-inline-end:2.25rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2369716a' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left .75rem center}
 html.dark .nz-owner .nz-x-field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a9b8d2' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 html.dark .nz-owner .nz-x-filter::placeholder,html.dark .nz-owner .nz-x-field input::placeholder,html.dark .nz-owner .nz-x-field textarea::placeholder{color:#8fa3c2}
 html.dark .nz-side-user .avatar{background:linear-gradient(140deg,#b45309,#c22a4a);color:#fff}
 .nz-count-badge{background:#ef5d7a}
 html.dark .nz-count-badge{background:#c22a4a;color:#fff}
-.nz-ink-swatch{background:#0c1a36}
-html.dark .nz-ink-swatch{background:#0c1a36;border:1px solid #47639c}
+.nz-ink-swatch{background:#0a1e46}
+html.dark .nz-ink-swatch{background:#0a1e46;border:1px solid #47639c}
 html.dark .nz-owner-login-card .nz-logo-lock .lt span{color:#8fd8ff}
 html.dark .nz-top-chip>svg{color:#8db4ff}
 
@@ -2896,6 +3010,4 @@ html.dark .nz-top-chip>svg{color:#8db4ff}
 html.dark .print-sheet,html.dark .print-sheet *{color:#0c1a36!important;background-color:#fff!important;border-color:#d8dee9!important}
 html.dark .nz-paper{background:#fffdf4!important;color:#3d3418!important;border-color:#f0e6c8!important}
 }
-html.dark .nz-owner .btn-success{background:#15803d;color:#fff}
-html.dark .nz-owner .btn-success:hover{background:#166534;color:#fff}
-.nz-owner select.input,.nz-owner .nz-x-field select{background-repeat:no-repeat!important;background-size:14px 14px}
+.nz-owner .nz-x-field select,select.nz-x-input{background-repeat:no-repeat!important;background-size:14px 14px}

@@ -3,33 +3,14 @@ import DemoIcon, { type DemoIconName } from "@/components/owner/DemoIcon";
 import { formatNumber } from "@/lib/utils";
 
 /**
- * عناصر واجهة المالك منقولة حرفيًا من الديمو المعتمد
- * (xOwnerHead / .card / .x-metric / .empty / .pill / .x-form في index.html).
- * التصميم الداخلي القديم (بلاطات أيقونات وشارات) اتحذف من هنا بالاسم.
+ * مكتبة واجهة المالك بلغة الديمو المعتمد حرفيًا
+ * (.card / .x-metric / .empty / .pill / .x-form في index.html)
+ * بكلاسات nz-x-* فقط — مفيش كلاس ولا توكن من الشكل القديم.
+ * PageHead الميت اتحذف بالاسم (2026-12-26)؛ رأس الصفحة هو
+ * OwnerHead في app/owner/_demo.tsx.
  */
 
 export type OwnerTone = "brand" | "teal" | "violet" | "navy";
-
-export function PageHead({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: string;
-  eyebrow?: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="nz-page-head">
-      <div className="min-w-0">
-        <h1>{title}</h1>
-        {description ? <p>{description}</p> : null}
-      </div>
-      {children ? <div className="sp">{children}</div> : null}
-    </div>
-  );
-}
 
 /** .x-metric في الديمو: تسمية + قيمة Rubik كبيرة + تفصيل. */
 export function Stat({

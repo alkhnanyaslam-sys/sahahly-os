@@ -97,13 +97,13 @@ export default function EntitlementsTable({
   return (
     <div className="space-y-3">
       {error ? (
-        <p role="alert" className="alert-error">
+        <p role="alert" className="nz-x-alert error">
           {error}
         </p>
       ) : null}
 
-      <div className="table-wrap">
-        <table className="table-clean tabular-nums">
+      <div className="nz-x-table-wrap">
+        <table className="nz-x-table tabular-nums">
           <thead>
             <tr>
               <th scope="col">الحساب</th>
@@ -122,28 +122,28 @@ export default function EntitlementsTable({
               const state = entitlementState(row);
               const tone =
                 state.key === "active"
-                  ? "badge-success"
+                  ? "nz-x-pill green"
                   : state.key === "expired" || state.key === "stopped"
-                    ? "badge-danger"
-                    : "badge-quiet";
+                    ? "nz-x-pill rose"
+                    : "nz-x-pill grey";
               return (
                 <tr key={key}>
                   <td className="px-4 py-3">
-                    <span className="font-bold text-ink">{account.name}</span>
+                    <span className="font-bold nz-x-ink">{account.name}</span>
                     {account.detail ? (
-                      <span className="mt-0.5 block text-xs text-ink-muted">{account.detail}</span>
+                      <span className="mt-0.5 block text-xs nz-x-muted">{account.detail}</span>
                     ) : null}
                   </td>
-                  <td className="px-4 py-3 text-xs font-semibold text-ink-soft">
+                  <td className="px-4 py-3 text-xs font-semibold nz-x-soft">
                     {account.kind === "teacher" ? "مدرس" : "طالب"}
                   </td>
-                  <td className="px-4 py-3 text-xs text-ink-muted">{formatDateAr(account.createdAt)}</td>
+                  <td className="px-4 py-3 text-xs nz-x-muted">{formatDateAr(account.createdAt)}</td>
                   <td className="px-4 py-3">
                     <span className={tone}>
                       {state.label}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-xs text-ink-soft">
+                  <td className="px-4 py-3 text-xs nz-x-soft">
                     {row?.ends_at ? formatDateAr(row.ends_at) : "—"}
                   </td>
                   <td className="px-4 py-3">
@@ -153,14 +153,14 @@ export default function EntitlementsTable({
                       onClick={() => toggleFullAccess(account, row?.full_access === true)}
                       className={
                         row?.full_access
-                          ? "btn-secondary px-3 text-xs text-success-700 hover:bg-danger-50 hover:text-danger-700"
-                          : "btn-secondary px-3 text-xs"
+                          ? "nz-x-ghost px-3 text-xs nz-x-green nz-x-hover-rose-soft nz-x-hover-rose"
+                          : "nz-x-ghost px-3 text-xs"
                       }
                     >
                       {row?.full_access ? "شغال — الغِه" : "امنح وصول كامل"}
                     </button>
                     {row?.full_access ? (
-                      <span className="mt-1 block text-[10px] text-ink-muted">
+                      <span className="mt-1 block text-[10px] nz-x-muted">
                         {row?.granted_by ? `منحه: ${row.granted_by}` : "ممنوح"}
                         {row?.updated_at ? ` · ${formatDateAr(row.updated_at)}` : ""}
                       </span>
@@ -176,10 +176,10 @@ export default function EntitlementsTable({
                           onClick={() => act(account, action)}
                           className={
                             action === "stop"
-                              ? "btn-secondary px-3 text-xs text-danger-700 hover:bg-danger-50"
+                              ? "nz-x-ghost px-3 text-xs nz-x-rose nz-x-hover-rose-soft"
                               : action === "month"
-                                ? "btn-primary px-3 text-xs"
-                                : "btn-secondary px-3 text-xs"
+                                ? "nz-x-btn px-3 text-xs"
+                                : "nz-x-ghost px-3 text-xs"
                           }
                         >
                           {busy === key ? <DemoIcon name="refresh" size={11} className="animate-spin" /> : null}
@@ -194,7 +194,7 @@ export default function EntitlementsTable({
             {accounts.length === 0 ? (
               <tr>
                 <td colSpan={7}>
-                  <div className="empty-state border-0 bg-transparent py-10">
+                  <div className="nz-x-empty border-0 bg-transparent py-10">
                     <p className="text-sm font-semibold">مفيش حسابات لسه.</p>
                   </div>
                 </td>

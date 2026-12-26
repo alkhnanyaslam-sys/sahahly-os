@@ -49,8 +49,8 @@ export function CopyAssessmentButton({ id, title }: { id: string; title: string 
         {busy ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="doc" size={16} />}
         نسخ التقييم
       </button>
-      {message ? <span role="status" className="text-xs font-bold text-success-700">{message}</span> : null}
-      {error ? <span role="alert" className="text-xs font-bold text-danger-700">{error}</span> : null}
+      {message ? <span role="status" className="text-xs font-bold nz-x-green">{message}</span> : null}
+      {error ? <span role="alert" className="text-xs font-bold nz-x-rose">{error}</span> : null}
     </span>
   );
 }
@@ -283,7 +283,7 @@ export function QuizBuilder() {
 
   return (
     <div className="space-y-4">
-      <div className="alert alert-info" role="note">
+      <div className="nz-x-alert info" role="note">
         <span>
           اختر أسئلة من البنك، عاينها، وبعدين احفظها مسودة باسم المالك أو صدّرها CSV/JSON.
           اختبار المالك مش مرتبط بمدرس ولا مجموعة، فمش بيظهر لأي مدرس أو طالب.
@@ -291,24 +291,24 @@ export function QuizBuilder() {
           أسئلة الصور/الأشكال ما بتتحفظش هنا من غير صورتها.
         </span>
       </div>
-      {message ? <div className="alert alert-success" role="status">{message}</div> : null}
+      {message ? <div className="nz-x-alert success" role="status">{message}</div> : null}
 
-      <div className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="nz-x-card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="block">
-          <span className="label">بحث في نص السؤال</span>
-          <input className="input" value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} placeholder="كلمة من السؤال" />
+          <span className="nz-x-label">بحث في نص السؤال</span>
+          <input className="nz-x-input" value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} placeholder="كلمة من السؤال" />
         </label>
         <label className="block">
-          <span className="label">المادة</span>
-          <input className="input" value={filters.subject} onChange={(e) => setFilters({ ...filters, subject: e.target.value })} placeholder="مثال: الفيزياء" />
+          <span className="nz-x-label">المادة</span>
+          <input className="nz-x-input" value={filters.subject} onChange={(e) => setFilters({ ...filters, subject: e.target.value })} placeholder="مثال: الفيزياء" />
         </label>
         <label className="block">
-          <span className="label">الموضوع</span>
-          <input className="input" value={filters.topic} onChange={(e) => setFilters({ ...filters, topic: e.target.value })} />
+          <span className="nz-x-label">الموضوع</span>
+          <input className="nz-x-input" value={filters.topic} onChange={(e) => setFilters({ ...filters, topic: e.target.value })} />
         </label>
         <label className="block">
-          <span className="label">النوع</span>
-          <select className="input" value={filters.format} onChange={(e) => setFilters({ ...filters, format: e.target.value })}>
+          <span className="nz-x-label">النوع</span>
+          <select className="nz-x-input" value={filters.format} onChange={(e) => setFilters({ ...filters, format: e.target.value })}>
             <option value="">الكل</option>
             <option value="mcq">اختيار من متعدد</option>
             <option value="short_answer">إجابة قصيرة</option>
@@ -324,19 +324,19 @@ export function QuizBuilder() {
         </div>
       </div>
 
-      {error ? <div className="alert alert-error" role="alert">{error}</div> : null}
+      {error ? <div className="nz-x-alert error" role="alert">{error}</div> : null}
 
       {results !== null ? (
         <section className="nz-x-card" aria-label="نتائج البحث في البنك">
-          <h2 className="font-extrabold text-ink">نتائج البحث ({formatNumber(results.length)} — حد أقصى 30 في المرة)</h2>
+          <h2 className="font-extrabold nz-x-ink">نتائج البحث ({formatNumber(results.length)} — حد أقصى 30 في المرة)</h2>
           {results.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-muted">مفيش أسئلة مطابقة. وسّع الفلاتر وجرّب تاني.</p>
+            <p className="mt-2 text-sm nz-x-muted">مفيش أسئلة مطابقة. وسّع الفلاتر وجرّب تاني.</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {results.map((question) => (
-                <li key={question.id} className="rounded-xl border border-line bg-surface p-3">
+                <li key={question.id} className="rounded-xl border nz-x-line nz-x-bg-surface p-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="max-w-3xl text-sm leading-7 text-ink">{question.question}</p>
+                    <p className="max-w-3xl text-sm leading-7 nz-x-ink">{question.question}</p>
                     <button
                       type="button"
                       className="nz-x-ghost"
@@ -347,17 +347,17 @@ export function QuizBuilder() {
                       {selectedIds.has(question.id) ? "مضاف" : "إضافة"}
                     </button>
                   </div>
-                  <p className="mt-1 text-xs text-ink-muted">
+                  <p className="mt-1 text-xs nz-x-muted">
                     {question.subject ?? "—"} · {question.topic ?? "بدون موضوع"} · {question.format ?? "—"} · حالة الإجابة: {question.answer_status ?? "—"}
                     {question.source_book ? ` · المصدر: ${question.source_book}` : ""}
                   </p>
                   {!PRINTABLE.includes(question.answer_status ?? "") ? (
-                    <p className="mt-1 text-xs font-bold text-warning-700">
+                    <p className="mt-1 text-xs font-bold nz-x-amber-d">
                       تنبيه: حالة الإجابة دي مش من الحالات المسموح بخدمتها للطالب، فالسؤال محجوز عن الخدمة حاليًا، ونشر اختبار فيه هيقف.
                     </p>
                   ) : null}
                   {question.has_figure || question.needs_figure ? (
-                    <p className="mt-1 text-xs font-bold text-warning-700">
+                    <p className="mt-1 text-xs font-bold nz-x-amber-d">
                       سؤال بصورة/شكل — الحفظ في اختبار المالك هيرفضه من غير صورته.
                     </p>
                   ) : null}
@@ -371,30 +371,30 @@ export function QuizBuilder() {
       <section className="nz-x-card" aria-label="معاينة الاختبار المختار">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-extrabold text-ink">الاختبار المختار ({formatNumber(selected.length)} سؤال)</h2>
+            <h2 className="font-extrabold nz-x-ink">الاختبار المختار ({formatNumber(selected.length)} سؤال)</h2>
             {heldCount > 0 ? (
-              <p className="mt-1 text-xs font-bold text-warning-700">
+              <p className="mt-1 text-xs font-bold nz-x-amber-d">
                 فيهم {formatNumber(heldCount)} سؤال حالته مش مسموح بخدمتها للطالب — يتحفظ مسودة للمالك بس، والنشر هيقف.
               </p>
             ) : null}
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <label className="block min-w-56">
-              <span className="label">عنوان الاختبار</span>
-              <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="اختبار فيزياء — الفصل الأول" />
+              <span className="nz-x-label">عنوان الاختبار</span>
+              <input className="nz-x-input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="اختبار فيزياء — الفصل الأول" />
             </label>
             <label className="block">
-              <span className="label">النوع</span>
-              <select className="input" value={quizType} onChange={(e) => setQuizType(e.target.value as typeof quizType)}>
+              <span className="nz-x-label">النوع</span>
+              <select className="nz-x-input" value={quizType} onChange={(e) => setQuizType(e.target.value as typeof quizType)}>
                 <option value="quiz">كويز</option>
                 <option value="homework">واجب</option>
                 <option value="mock_exam">امتحان تجريبي</option>
               </select>
             </label>
             <label className="block w-28">
-              <span className="label">درجة السؤال</span>
+              <span className="nz-x-label">درجة السؤال</span>
               <input
-                className="input"
+                className="nz-x-input"
                 type="number"
                 min={0.25}
                 max={100}
@@ -406,11 +406,11 @@ export function QuizBuilder() {
           </div>
         </div>
         {selected.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-muted">لسه مفيش أسئلة مختارة. ابحث فوق وضيف.</p>
+          <p className="mt-3 text-sm nz-x-muted">لسه مفيش أسئلة مختارة. ابحث فوق وضيف.</p>
         ) : (
           <ol className="mt-3 list-decimal space-y-3 ps-5">
             {selected.map((question) => (
-              <li key={question.id} className="text-sm leading-7 text-ink">
+              <li key={question.id} className="text-sm leading-7 nz-x-ink">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <span className="max-w-3xl">{question.question}</span>
                   <button
@@ -423,16 +423,16 @@ export function QuizBuilder() {
                   </button>
                 </div>
                 {Array.isArray(question.options) && question.options.length > 0 ? (
-                  <ul className="mt-1 grid gap-1 text-ink-soft sm:grid-cols-2">
+                  <ul className="mt-1 grid gap-1 nz-x-soft sm:grid-cols-2">
                     {question.options.map((option, index) => (
-                      <li key={index} className={index === question.correct_index ? "font-bold text-success-700" : ""}>
+                      <li key={index} className={index === question.correct_index ? "font-bold nz-x-green" : ""}>
                         {formatNumber(index + 1)}. {option}
-                        {index === question.correct_index ? <DemoIcon name="check" size={14} className="ms-1 inline text-brand-teal" /> : null}
+                        {index === question.correct_index ? <DemoIcon name="check" size={14} className="ms-1 inline nz-x-teal-d" /> : null}
                       </li>
                     ))}
                   </ul>
                 ) : null}
-                {question.explanation ? <p className="mt-1 text-xs text-ink-muted">الشرح: {question.explanation}</p> : null}
+                {question.explanation ? <p className="mt-1 text-xs nz-x-muted">الشرح: {question.explanation}</p> : null}
               </li>
             ))}
           </ol>
@@ -453,21 +453,21 @@ export function QuizBuilder() {
         </div>
       </section>
 
-      <section className="card space-y-3 p-4" aria-label="اختبارات المالك المحفوظة">
-        <h2 className="font-extrabold text-ink">اختباراتي المحفوظة باسم المالك</h2>
-        {savedError ? <div className="alert alert-warning" role="alert">{savedError}</div> : null}
+      <section className="nz-x-card space-y-3 p-4" aria-label="اختبارات المالك المحفوظة">
+        <h2 className="font-extrabold nz-x-ink">اختباراتي المحفوظة باسم المالك</h2>
+        {savedError ? <div className="nz-x-alert warning" role="alert">{savedError}</div> : null}
         {saved === null ? (
-          <p className="text-sm text-ink-muted">بنقرأ اختباراتك…</p>
+          <p className="text-sm nz-x-muted">بنقرأ اختباراتك…</p>
         ) : saved.length === 0 && !savedError ? (
-          <p className="text-sm text-ink-muted">لسه مفيش اختبارات محفوظة باسمك. اختر أسئلة فوق واحفظ أول مسودة.</p>
+          <p className="text-sm nz-x-muted">لسه مفيش اختبارات محفوظة باسمك. اختر أسئلة فوق واحفظ أول مسودة.</p>
         ) : (
           <ul className="space-y-3">
             {saved.map((quiz) => (
-              <li key={quiz.id} className="rounded-xl border border-line bg-surface p-3">
+              <li key={quiz.id} className="rounded-xl border nz-x-line nz-x-bg-surface p-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="font-bold text-ink">{quiz.title}</p>
-                    <p className="mt-1 text-xs text-ink-muted">
+                    <p className="font-bold nz-x-ink">{quiz.title}</p>
+                    <p className="mt-1 text-xs nz-x-muted">
                       {quiz.archived_at
                         ? "مؤرشف (حذف منطقي)"
                         : quiz.owner_status === "published"
@@ -505,19 +505,19 @@ export function QuizBuilder() {
           </ul>
         )}
         {preview ? (
-          <div className="rounded-xl border border-line p-4" aria-label="معاينة اختبار محفوظ">
-            <h3 className="font-extrabold text-ink">معاينة: {preview.quiz.title}</h3>
+          <div className="rounded-xl border nz-x-line p-4" aria-label="معاينة اختبار محفوظ">
+            <h3 className="font-extrabold nz-x-ink">معاينة: {preview.quiz.title}</h3>
             <ol className="mt-2 list-decimal space-y-3 ps-5">
               {preview.questions.map((question) => (
-                <li key={question.id} className="text-sm leading-7 text-ink">
+                <li key={question.id} className="text-sm leading-7 nz-x-ink">
                   {question.prompt}
-                  <span className="text-xs text-ink-muted"> ({formatNumber(Number(question.points ?? 0))} درجة)</span>
+                  <span className="text-xs nz-x-muted"> ({formatNumber(Number(question.points ?? 0))} درجة)</span>
                   {Array.isArray(question.options) && question.options.length > 0 ? (
-                    <ul className="mt-1 grid gap-1 text-ink-soft sm:grid-cols-2">
+                    <ul className="mt-1 grid gap-1 nz-x-soft sm:grid-cols-2">
                       {question.options.map((option, index) => (
-                        <li key={index} className={index === question.correct_index ? "font-bold text-success-700" : ""}>
+                        <li key={index} className={index === question.correct_index ? "font-bold nz-x-green" : ""}>
                           {formatNumber(index + 1)}. {option}
-                          {index === question.correct_index ? <DemoIcon name="check" size={14} className="ms-1 inline text-brand-teal" /> : null}
+                          {index === question.correct_index ? <DemoIcon name="check" size={14} className="ms-1 inline nz-x-teal-d" /> : null}
                         </li>
                       ))}
                     </ul>

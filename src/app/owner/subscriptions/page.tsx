@@ -110,14 +110,14 @@ export default async function OwnerSubscriptionsPage({
 
       <FilterForm action="/owner/subscriptions">
         <Field label="نوع الحساب">
-          <select name="kind" defaultValue={sp.kind ?? ""} className="input">
+          <select name="kind" defaultValue={sp.kind ?? ""} className="nz-x-input">
             <option value="">الكل</option>
             <option value="teacher">مدرسون</option>
             <option value="student">طلاب سناتر</option>
           </select>
         </Field>
         <Field label="الحالة">
-          <select name="state" defaultValue={sp.state ?? ""} className="input">
+          <select name="state" defaultValue={sp.state ?? ""} className="nz-x-input">
             <option value="">الكل</option>
             <option value="active">نشط</option>
             <option value="expired">منتهي</option>
@@ -147,14 +147,14 @@ export default async function OwnerSubscriptionsPage({
       {entitlements.length ? <Pagination basePath="/owner/subscriptions" page={page} pages={pageCount(entResult.count ?? entitlements.length, pageSize)} searchParams={sp} /> : null}
 
       <OwnerCard title="الفوترة وتفعيل واتساب">
-        <p className="text-sm leading-6 text-ink-muted">
+        <p className="text-sm leading-6 nz-x-muted">
           قرار المنصة النهائي: مفيش بوابة دفع. كل التفعيلات عن طريق واتساب — الطلب بيتسجل في
           النظام، والدفع اليدوي بيتسجل بس لما تأكد استلامه وتعتمد من{" "}
-          <Link href="/owner/billing" className="font-bold text-brand-deep dark:text-blue-300 hover:underline">صفحة الفوترة</Link>
+          <Link href="/owner/billing" className="font-bold nz-x-blue-d hover:underline">صفحة الفوترة</Link>
           ، وساعتها الباقة بتتفعّل فعليًا (billing_plans / billing_subscriptions / billing_invoices).
           جدولا plans وsubscriptions القديمين فيهما{" "}
-          <strong className="text-ink tabular-nums">{plansDb}</strong> و
-          <strong className="text-ink tabular-nums">{subsDb}</strong> صف ولسه مش موصولين بالكود.
+          <strong className="nz-x-ink tabular-nums">{plansDb}</strong> و
+          <strong className="nz-x-ink tabular-nums">{subsDb}</strong> صف ولسه مش موصولين بالكود.
         </p>
       </OwnerCard>
     </main>

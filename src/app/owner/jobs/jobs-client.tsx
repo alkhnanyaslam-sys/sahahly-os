@@ -45,15 +45,15 @@ export function CleanupDryRun() {
         {busy ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="play" size={16} />}
         تشغيل تقرير التنظيف (بدون حذف)
       </button>
-      {error ? <div className="alert alert-error" role="alert">{error}</div> : null}
+      {error ? <div className="nz-x-alert error" role="alert">{error}</div> : null}
       {report ? (
-        <div className="space-y-2 text-sm leading-7 text-ink-soft">
+        <div className="space-y-2 text-sm leading-7 nz-x-soft">
           <p>
             اتفحص {formatNumber(report.scanned_approved_submissions ?? 0)} تسليم معتمد · مؤهل للحذف مستقبلًا{" "}
             {formatNumber(report.candidates_count ?? 0)} ملف ({formatNumber(Math.round((report.candidates_bytes ?? 0) / 1024))} كيلوبايت) ·
             مستبعد {formatNumber(report.skipped_count ?? 0)} · مدة الاحتفاظ {formatNumber(report.retention_days ?? 90)} يوم.
           </p>
-          <p className="font-bold text-ink">{report.note}</p>
+          <p className="font-bold nz-x-ink">{report.note}</p>
           {(report.candidates ?? []).length > 0 ? (
             <ul className="list-disc space-y-1 ps-5">
               {(report.candidates ?? []).slice(0, 10).map((candidate, index) => (
@@ -65,7 +65,7 @@ export function CleanupDryRun() {
           ) : null}
           {(report.skipped_reasons ?? []).length > 0 ? (
             <details>
-              <summary className="cursor-pointer font-bold text-ink">أسباب الاستبعاد (أول 20)</summary>
+              <summary className="cursor-pointer font-bold nz-x-ink">أسباب الاستبعاد (أول 20)</summary>
               <ul className="mt-1 list-disc space-y-1 ps-5">
                 {(report.skipped_reasons ?? []).map((item, index) => (
                   <li key={index}>{item.reason}</li>

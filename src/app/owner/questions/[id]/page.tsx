@@ -75,7 +75,7 @@ export default async function OwnerQuestionDetailPage({
     return (
       <div className="space-y-5">
         <OwnerHead title="تفاصيل السؤال" />
-        <p role="alert" className="alert-error">
+        <p role="alert" className="nz-x-alert error">
           تعذّرت قراءة السؤال — القاعدة مشغولة غالبًا. أعد التحميل.
         </p>
       </div>
@@ -110,7 +110,7 @@ export default async function OwnerQuestionDetailPage({
         </Link>
       </>} />
 
-      <section className="card flex flex-wrap items-center gap-2 p-4 text-sm" aria-label="بيانات السؤال الوصفية">
+      <section className="nz-x-card flex flex-wrap items-center gap-2 p-4 text-sm" aria-label="بيانات السؤال الوصفية">
         <Tone tone="quiet">المعرّف: <span dir="ltr">{row.id}</span></Tone>
         <Tone tone={row.row_state && row.row_state !== "ready" ? "danger" : "success"}>
           حالة الصف: {row.row_state ?? "ready (افتراضي)"}
@@ -131,14 +131,14 @@ export default async function OwnerQuestionDetailPage({
             علم جودة: {flag}
           </Tone>
         ))}
-        <span className="text-ink-muted">
+        <span className="nz-x-muted">
           أُضيف {row.created_at ? formatDateAr(row.created_at) : "—"}
           {row.updated_at ? ` · آخر تعديل ${formatDateAr(row.updated_at)}` : ""}
         </span>
       </section>
 
       {row.row_state && row.row_state !== "ready" ? (
-        <p className="alert-warning">
+        <p className="nz-x-alert warning">
           حالة الصف «{row.row_state}» توقف هذا السؤال عن الخدمة حتى لو كانت حالة إجابته منشورة.
           التحرير هنا لا يغيّر حالة الصف حتى لا يدهس تأكيدًا قائمًا.
         </p>

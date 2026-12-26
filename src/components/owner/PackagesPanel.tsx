@@ -82,29 +82,29 @@ export default function PackagesPanel() {
 
   return (
     <section className="nz-x-card nz-x-mb">
-      <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
+      <h2 className="flex items-center gap-2 text-lg font-extrabold nz-x-ink">
         <DemoIcon name="bolt" size={18} />
         الباقات
       </h2>
-      <p className="mt-1 max-w-2xl text-sm leading-6 text-ink-muted">
+      <p className="mt-1 max-w-2xl text-sm leading-6 nz-x-muted">
         كل باقة بتتقفل من هنا. الباقة المقفولة بتختفي من صفحة الأسعار وبتترفض في التطبيق، والحساب اللي
         عليه وصول كامل بيفضل شغال.
       </p>
 
       {error ? (
-        <p role="alert" className="alert-error mt-3">
+        <p role="alert" className="nz-x-alert error mt-3">
           {error}
         </p>
       ) : null}
-      {saved ? <p role="status" className="alert-success mt-3">{saved}</p> : null}
+      {saved ? <p role="status" className="nz-x-alert success mt-3">{saved}</p> : null}
 
       {state === null ? (
-        <div className="mt-4 space-y-2" aria-busy="true"><div className="skeleton h-11 w-full" /><div className="skeleton h-11 w-full" /><span className="sr-only">بيتحمّل حالة الباقات…</span></div>
+        <div className="mt-4 space-y-2" aria-busy="true"><div className="nz-x-skeleton h-11 w-full" /><div className="nz-x-skeleton h-11 w-full" /><span className="sr-only">بيتحمّل حالة الباقات…</span></div>
       ) : (
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
           {state.map((group) => (
             <div key={group.kind}>
-              <h3 className="text-xs font-bold text-ink-soft">
+              <h3 className="text-xs font-bold nz-x-soft">
                 {group.kind === "teacher" ? "باقات المدرس" : "باقات الطالب"}
               </h3>
               <ul className="mt-2 space-y-2">
@@ -113,9 +113,9 @@ export default function PackagesPanel() {
                   return (
                     <li
                       key={key}
-                      className="flex items-center justify-between gap-3 rounded-control border border-line px-3 py-2"
+                      className="flex items-center justify-between gap-3 rounded-[11px] border nz-x-line px-3 py-2"
                     >
-                      <span className="text-sm font-semibold text-ink">
+                      <span className="text-sm font-semibold nz-x-ink">
                         {LABELS[group.kind]?.[pkg.id] ?? pkg.id}
                       </span>
                       <button
@@ -125,8 +125,8 @@ export default function PackagesPanel() {
                         aria-pressed={pkg.enabled}
                         className={
                           pkg.enabled
-                            ? "btn-secondary px-3 text-xs text-success-700 hover:bg-danger-50 hover:text-danger-700"
-                            : "btn-secondary px-3 text-xs text-danger-700 hover:bg-success-50 hover:text-success-700"
+                            ? "nz-x-ghost px-3 text-xs nz-x-green nz-x-hover-rose-soft nz-x-hover-rose"
+                            : "nz-x-ghost px-3 text-xs nz-x-rose nz-x-hover-green-soft nz-x-hover-green"
                         }
                       >
                         {busy === key ? <DemoIcon name="refresh" size={12} className="animate-spin" /> : null}

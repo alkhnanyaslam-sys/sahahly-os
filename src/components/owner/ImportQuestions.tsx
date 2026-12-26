@@ -118,16 +118,16 @@ export function ImportQuestions() {
 
   return (
     <details className="nz-x-card">
-      <summary className="cursor-pointer font-extrabold text-ink">
+      <summary className="cursor-pointer font-extrabold nz-x-ink">
         استيراد أسئلة CSV / JSON
       </summary>
       <div className="mt-3 space-y-3">
-        <p className="text-sm leading-6 text-ink-muted">
+        <p className="text-sm leading-6 nz-x-muted">
           الأعمدة: <span dir="ltr">subject, topic, question, options, correct_index, explanation, source_book, format, language</span>{" "}
           — الاختيارات مفصولة بـ | أو أعمدة option_a إلى option_d. كل المستورد يدخل محجوزًا
           للمراجعة (held)، والمكرر بنفس النص يُرفض.
         </p>
-        <label className="btn btn-secondary cursor-pointer">
+        <label className="nz-x-ghost cursor-pointer">
           <DemoIcon name="bot" size={16} />
           اختيار ملف
           <input
@@ -142,11 +142,11 @@ export function ImportQuestions() {
         </label>
         {rows.length > 0 ? (
           <>
-            <p className="text-sm font-bold text-ink">
+            <p className="text-sm font-bold nz-x-ink">
               {fileName}: {formatNumber(rows.length)} صف — معاينة أول {formatNumber(Math.min(5, rows.length))}
             </p>
             <div className="overflow-x-auto">
-              <table className="table-clean min-w-[700px]">
+              <table className="nz-x-table min-w-[700px]">
                 <thead>
                   <tr>
                     <th>#</th>
@@ -191,14 +191,14 @@ export function ImportQuestions() {
           </>
         ) : null}
         {summary ? (
-          <p className="text-sm font-bold text-ink">
+          <p className="text-sm font-bold nz-x-ink">
             الإجمالي {formatNumber(summary.total)} · صالح {formatNumber(summary.valid)} · أُدخل{" "}
             {formatNumber(summary.inserted)} · مكرر {formatNumber(summary.duplicates)} · غير صالح{" "}
             {formatNumber(summary.invalid)}
           </p>
         ) : null}
         {problems.length > 0 ? (
-          <ul className="max-h-48 space-y-1 overflow-y-auto text-sm text-danger-700">
+          <ul className="max-h-48 space-y-1 overflow-y-auto text-sm nz-x-rose">
             {problems.slice(0, 50).map((problem) => (
               <li key={problem.index}>
                 صف {formatNumber(problem.index + 1)}: {(problem.errors ?? []).join("؛ ")}
@@ -207,7 +207,7 @@ export function ImportQuestions() {
           </ul>
         ) : null}
         {message ? (
-          <p role="alert" className={message.kind === "success" ? "alert-success" : "alert-error"}>
+          <p role="alert" className={message.kind === "success" ? "nz-x-alert success" : "nz-x-alert error"}>
             {message.text}
           </p>
         ) : null}

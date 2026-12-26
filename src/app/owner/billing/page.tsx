@@ -159,7 +159,7 @@ export default async function OwnerBillingPage() {
       </>} />
 
       {!tablesReady ? (
-        <p className="alert-warning px-4 py-3 text-sm font-semibold">
+        <p className="nz-x-alert warning px-4 py-3 text-sm font-semibold">
           جداول الفوترة (billing_*) لسه ما اتطبقتش على قاعدة البيانات — طبّق ترحيل
           052_billing.sql وبعدين حدّث الصفحة. الخطط المعروضة تحت من أسعار الكود الحالية.
         </p>
@@ -187,28 +187,28 @@ export default async function OwnerBillingPage() {
 
       <section className="nz-x-card nz-x-mb">
         <h3>سجل الطلبات والتفعيلات (آخر 30)</h3>
-        <p className="text-sm text-ink-muted">
+        <p className="text-sm nz-x-muted">
           كل طلب واعتماد ورفض ومنح وإلغاء بيتسجل هنا وفي سجل تدقيق المالك.
         </p>
         {events.length ? (
-          <ul className="divide-y divide-line text-sm">
+          <ul className="divide-y nz-x-divide text-sm">
             {events.map((event) => (
               <li key={event.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <span className="font-semibold text-ink">
+                <span className="font-semibold nz-x-ink">
                   {EVENT_LABELS[event.action] ?? event.action}
                   {event.details?.invoice_number ? (
-                    <span className="tabular-nums text-ink-muted"> · {String(event.details.invoice_number)}</span>
+                    <span className="tabular-nums nz-x-muted"> · {String(event.details.invoice_number)}</span>
                   ) : null}
                   {event.audience ? (
-                    <span className="text-ink-muted"> · {event.audience === "teacher" ? "مدرس" : "طالب"}</span>
+                    <span className="nz-x-muted"> · {event.audience === "teacher" ? "مدرس" : "طالب"}</span>
                   ) : null}
                 </span>
-                <span className="text-ink-muted">{formatDateAr(event.created_at)}</span>
+                <span className="nz-x-muted">{formatDateAr(event.created_at)}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-muted">لسه مفيش أحداث فوترة مسجلة.</p>
+          <p className="text-sm nz-x-muted">لسه مفيش أحداث فوترة مسجلة.</p>
         )}
       </section>
     </main>

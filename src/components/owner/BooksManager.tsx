@@ -239,13 +239,13 @@ export default function BooksManager({
     await refresh();
   }
 
-  const inputClass = "input";
-  const labelClass = "label text-xs";
+  const inputClass = "nz-x-input";
+  const labelClass = "nz-x-label text-xs";
 
   return (
     <div className="space-y-6">
       <form onSubmit={upload} className="nz-x-card nz-x-mb">
-        <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
+        <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold nz-x-ink">
           <DemoIcon name="upload" size={18} /> ارفع كتابًا خارجيًا
         </h2>
 
@@ -259,7 +259,7 @@ export default function BooksManager({
             className={inputClass}
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           />
-          <p className="mt-1 text-xs font-semibold text-ink-soft">
+          <p className="mt-1 text-xs font-semibold nz-x-soft">
             ارفع الملف وخلاص: المنصة بتقرا أول صفحاته وتحدد المادة والصف والناشر ونوع الكتاب،
             وبتفهرسه على طول. الملف بيتخزن في مخزن خاص، مش في الكود.
           </p>
@@ -291,11 +291,11 @@ export default function BooksManager({
             />
           </div>
         </div>
-        <p className="alert-info mt-2 text-xs">
+        <p className="nz-x-alert info mt-2 text-xs">
           الكتاب مش بيتفعّل غير لما المصدر والإثبات يتكتبوا. الكتاب المفعّل هو اللي الموديل بيسحب منه في الكويزات والملخصات ونماذج الامتحانات.
         </p>
 
-        <label className="mt-4 flex min-h-11 items-center gap-2 text-xs font-bold text-ink-soft">
+        <label className="mt-4 flex min-h-11 items-center gap-2 text-xs font-bold nz-x-soft">
           <input type="checkbox" className="size-4 accent-brand" checked={manual} onChange={(e) => setManual(e.target.checked)} />
           هحدد التصنيف بنفسي بدل التعرّف التلقائي
         </label>
@@ -349,56 +349,56 @@ export default function BooksManager({
           <button
             type="submit"
             disabled={busy}
-            className="btn-primary"
+            className="nz-x-btn"
           >
             {busy ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="upload" size={16} />}
             {busy ? "شغال…" : "ارفع وفهرس"}
           </button>
-          {step ? <span className="text-xs font-bold text-ink-soft">{step}</span> : null}
+          {step ? <span className="text-xs font-bold nz-x-soft">{step}</span> : null}
         </div>
 
         {error ? (
-          <p role="alert" className="alert-error mt-3">
+          <p role="alert" className="nz-x-alert error mt-3">
             <DemoIcon name="x" size={16} className="mt-0.5 shrink-0" /> {error}
           </p>
         ) : null}
         {done ? (
-          <p role="status" className="alert-success mt-3">
+          <p role="status" className="nz-x-alert success mt-3">
             <DemoIcon name="check" size={16} className="mt-0.5 shrink-0" /> {done}
           </p>
         ) : null}
         {detected ? (
-          <p className="alert-info mt-2 text-xs">
+          <p className="nz-x-alert info mt-2 text-xs">
             {detectionLine(detected)} لو غلط، اضغط «صحّح» في صف الكتاب.
           </p>
         ) : null}
       </form>
 
       <div className="nz-x-card nz-x-mb">
-        <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
+        <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold nz-x-ink">
           <DemoIcon name="book" size={18} /> الكتب ({books.filter((b) => b.status === "indexed").length} مفهرس من {books.length})
         </h2>
 
         {books.length === 0 ? (
-          <div className="empty-state"><p className="text-sm font-semibold">مفيش كتب لسه.</p><p className="max-w-md text-sm leading-7">أول كتاب ترفعه هو اللي بيفتح المرجع للنموذج.</p></div>
+          <div className="nz-x-empty"><p className="text-sm font-semibold">مفيش كتب لسه.</p><p className="max-w-md text-sm leading-7">أول كتاب ترفعه هو اللي بيفتح المرجع للنموذج.</p></div>
         ) : (
           <div className="space-y-3">
             {books.map((book) => (
-              <div key={book.id} className="rounded-card border border-line p-3">
+              <div key={book.id} className="rounded-2xl border nz-x-line p-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-extrabold text-ink">{book.title}</p>
-                    <p className="mt-1 text-xs font-semibold text-ink-soft">
+                    <p className="truncate text-sm font-extrabold nz-x-ink">{book.title}</p>
+                    <p className="mt-1 text-xs font-semibold nz-x-soft">
                       {book.grade_label} · {book.subject_label} · {book.publisher} · {book.book_type}
                     </p>
-                    <p className="mt-1 text-xs tabular-nums text-ink-soft">
+                    <p className="mt-1 text-xs tabular-nums nz-x-soft">
                       {book.page_count ?? "—"} صفحة · {book.chunk_count} تقطيع · {formatSize(book.byte_size)}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={
-                        book.active ? "badge-success" : "badge-quiet"
+                        book.active ? "nz-x-pill green" : "nz-x-pill grey"
                       }
                       title={book.origin_note ?? "مفيش مصدر مسجل"}
                     >
@@ -407,10 +407,10 @@ export default function BooksManager({
                     <span
                       className={
                         book.status === "indexed"
-                          ? "badge-success"
+                          ? "nz-x-pill green"
                           : book.status === "failed"
-                            ? "badge-danger"
-                            : "badge-warning"
+                            ? "nz-x-pill rose"
+                            : "nz-x-pill amber"
                       }
                       title={book.index_note ?? undefined}
                     >
@@ -419,14 +419,14 @@ export default function BooksManager({
                     <button
                       type="button"
                       onClick={() => (editing === book.id ? setEditing(null) : startEdit(book))}
-                      className="btn-secondary px-3 text-xs"
+                      className="nz-x-ghost px-3 text-xs"
                     >
                       <DemoIcon name="pen" size={13} /> صحّح
                     </button>
                     <button
                       type="button"
                       onClick={() => remove(book)}
-                      className="btn-secondary px-3 text-xs text-danger-700 hover:bg-danger-50"
+                      className="nz-x-ghost px-3 text-xs nz-x-rose nz-x-hover-rose-soft"
                     >
                       <DemoIcon name="x" size={13} /> حذف
                     </button>
@@ -434,7 +434,7 @@ export default function BooksManager({
                 </div>
 
                 {editing === book.id ? (
-                  <div className="mt-3 grid gap-3 border-t border-line/60 pt-3 sm:grid-cols-2 lg:grid-cols-5">
+                  <div className="mt-3 grid gap-3 border-t nz-x-line pt-3 sm:grid-cols-2 lg:grid-cols-5">
                     <select
                       className={inputClass}
                       aria-label="المرحلة" value={draft.stageId}
@@ -496,7 +496,7 @@ export default function BooksManager({
                       <button
                         type="button"
                         onClick={() => saveEdit(book)}
-                        className="btn-primary shrink-0 px-3 text-xs"
+                        className="nz-x-btn shrink-0 px-3 text-xs"
                       >
                         احفظ
                       </button>

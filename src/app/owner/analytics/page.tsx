@@ -200,13 +200,13 @@ export default async function OwnerAnalyticsPage({
         sub={`نشاط ونتائج وتوزيعات حقيقية — الفترة الحالية: ${range.label} (${formatDateAr(range.from)} إلى ${formatDateAr(new Date(range.to.getTime() - 1))}).`}
       />
 
-      <nav aria-label="فترات جاهزة" className="tabs flex flex-wrap gap-1">
+      <nav aria-label="فترات جاهزة" className="nz-x-quick">
         {RANGE_OPTIONS.map((option) => (
           <Link
             key={option.key}
             href={`/owner/analytics?range=${option.key}&grain=${grain}`}
             aria-current={range.key === option.key ? "page" : undefined}
-            className={`tab btn ${range.key === option.key ? "btn-primary" : "btn-secondary"}`}
+            className={range.key === option.key ? "nz-x-btn sm" : "nz-x-ghost"}
           >
             {option.label}
           </Link>
@@ -216,13 +216,13 @@ export default async function OwnerAnalyticsPage({
       <FilterForm action="/owner/analytics">
         <input type="hidden" name="range" value="custom" />
         <Field label="من تاريخ">
-          <input type="date" name="from" defaultValue={fromValue} className="input" required />
+          <input type="date" name="from" defaultValue={fromValue} className="nz-x-input" required />
         </Field>
         <Field label="إلى تاريخ (شامل)">
-          <input type="date" name="to" defaultValue={toValue} className="input" required />
+          <input type="date" name="to" defaultValue={toValue} className="nz-x-input" required />
         </Field>
         <Field label="حبيبات النشاط">
-          <select name="grain" defaultValue={grain} className="input">
+          <select name="grain" defaultValue={grain} className="nz-x-input">
             <option value="day">يوميًا</option>
             <option value="week">أسبوعيًا</option>
             <option value="month">شهريًا</option>
@@ -278,7 +278,7 @@ export default async function OwnerAnalyticsPage({
       </section>
 
       {truncated ? (
-        <p role="status" className="alert alert-warning">
+        <p role="status" className="nz-x-alert warning">
           بعض الرسوم مبنية على أول {formatNumber(10000)} سجل (سقف حماية لقاعدة البيانات) —
           العدّادات العلوية كاملة، والتوزيعات قد لا تشمل ما بعد السقف.
         </p>
@@ -287,7 +287,7 @@ export default async function OwnerAnalyticsPage({
       <section className="grid gap-4 xl:grid-cols-2">
         <article className="nz-x-card nz-x-mb">
           <h3>النشاط {GRAIN_LABELS[grain]}</h3>
-          <p className="mb-3 text-sm text-ink-muted">اختبارات بدأت مقابل تسجيلات جديدة (مدرسون + طلاب منصة).</p>
+          <p className="mb-3 text-sm nz-x-muted">اختبارات بدأت مقابل تسجيلات جديدة (مدرسون + طلاب منصة).</p>
           {quizCreatedStamps.error && teacherStamps.error && profileStamps.error ? (
             <EmptyState title="تعذّر تحميل بيانات النشاط" description="جرّب تحديث الصفحة بعد شوية." />
           ) : (
@@ -303,7 +303,7 @@ export default async function OwnerAnalyticsPage({
 
         <article className="nz-x-card nz-x-mb">
           <h3>اختبارات مكتملة {GRAIN_LABELS[grain]}</h3>
-          <p className="mb-3 text-sm text-ink-muted">جلسات سلّمها الطلاب فعلًا في الفترة.</p>
+          <p className="mb-3 text-sm nz-x-muted">جلسات سلّمها الطلاب فعلًا في الفترة.</p>
           {submittedRows.error ? (
             <EmptyState title="تعذّر تحميل النتائج" description="جرّب تحديث الصفحة بعد شوية." />
           ) : submittedRows.rows.length === 0 ? (
@@ -321,7 +321,7 @@ export default async function OwnerAnalyticsPage({
       <section className="grid gap-4 xl:grid-cols-2">
         <article className="nz-x-card nz-x-mb">
           <h3>توزيع طلاب المنصة على المراحل</h3>
-          <p className="mb-3 text-sm text-ink-muted">
+          <p className="mb-3 text-sm nz-x-muted">
             كل ملفات الطلاب الحالية ({formatNumber(stageRows.rows.length)} ملف
             {stageRows.truncated ? " — أول سقف الحماية فقط" : ""}).
           </p>
@@ -336,7 +336,7 @@ export default async function OwnerAnalyticsPage({
 
         <article className="nz-x-card nz-x-mb">
           <h3>مواد الاختبارات المكتملة</h3>
-          <p className="mb-3 text-sm text-ink-muted">أكبر 10 مواد في الفترة حسب الجلسات المسلّمة.</p>
+          <p className="mb-3 text-sm nz-x-muted">أكبر 10 مواد في الفترة حسب الجلسات المسلّمة.</p>
           {quizSubjectData.length === 0 ? (
             <EmptyState title="لا نتائج في الفترة" description="التوزيع بيظهر أول ما تتسلّم اختبارات." />
           ) : (
@@ -350,9 +350,9 @@ export default async function OwnerAnalyticsPage({
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
               <h3>أسئلة البنك الجاهزة بالمواد</h3>
-              <p className="text-sm text-ink-muted">من كاش ملخص البنك — أكبر 10 مواد.</p>
+              <p className="text-sm nz-x-muted">من كاش ملخص البنك — أكبر 10 مواد.</p>
             </div>
-            <Link href="/owner/subjects" className="btn btn-ghost shrink-0">كل المواد</Link>
+            <Link href="/owner/subjects" className="nz-x-ghost shrink-0">كل المواد</Link>
           </div>
           {subjectsCache.error || subjectsCache.rows.length === 0 ? (
             <EmptyState
@@ -371,11 +371,11 @@ export default async function OwnerAnalyticsPage({
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
               <h3>مدفوعات السناتر بالشهر</h3>
-              <p className="text-sm text-ink-muted">
+              <p className="text-sm nz-x-muted">
                 ما سجّله المدرسون من مدفوعات طلابهم (مدفوع/جزئي) — دي مش إيرادات المنصة.
               </p>
             </div>
-            <Link href="/owner/payments" className="btn btn-ghost shrink-0">المدفوعات</Link>
+            <Link href="/owner/payments" className="nz-x-ghost shrink-0">المدفوعات</Link>
           </div>
           {paymentRows.error ? (
             <EmptyState title="تعذّر تحميل المدفوعات" description="جدول المدفوعات غير متاح حاليًا." />
@@ -387,8 +387,8 @@ export default async function OwnerAnalyticsPage({
           ) : (
             <>
               <DistributionChart data={paymentData} valueLabel="جنيه مسجل" />
-              <div className="table-wrap mt-4 overflow-x-auto">
-                <table className="table-clean w-full text-sm">
+              <div className="nz-x-table-wrap mt-4 overflow-x-auto">
+                <table className="nz-x-table w-full text-sm">
                   <thead>
                     <tr><th>الشهر</th><th>المسجل</th></tr>
                   </thead>

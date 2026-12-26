@@ -74,7 +74,7 @@ function SubjectRow({ subject }: { subject: SubjectPanelRow }) {
     <tr>
       <td className="min-w-48">
         <input
-          className="input"
+          className="nz-x-input"
           aria-label="اسم المادة"
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -82,7 +82,7 @@ function SubjectRow({ subject }: { subject: SubjectPanelRow }) {
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <Link
             href={`/owner/questions?subject=${encodeURIComponent(subject.name)}`}
-            className="text-xs font-bold text-brand-deep dark:text-blue-300"
+            className="text-xs font-bold nz-x-blue-d"
           >
             أسئلة المادة
           </Link>
@@ -91,7 +91,7 @@ function SubjectRow({ subject }: { subject: SubjectPanelRow }) {
       </td>
       <td>
         <select
-          className="input min-w-32"
+          className="nz-x-input min-w-32"
           aria-label="لغة المادة"
           value={language}
           onChange={(event) => setLanguage(event.target.value)}
@@ -110,7 +110,7 @@ function SubjectRow({ subject }: { subject: SubjectPanelRow }) {
         {subject.gradeLabels.length > 0 ? subject.gradeLabels.join(" · ") : "بلا ربط صفوف"}
       </td>
       <td>
-        <label className="flex items-center gap-2 font-semibold text-ink">
+        <label className="flex items-center gap-2 font-semibold nz-x-ink">
           <input
             type="checkbox"
             checked={isActive}
@@ -121,7 +121,7 @@ function SubjectRow({ subject }: { subject: SubjectPanelRow }) {
       </td>
       <td>
         <input
-          className="input w-24"
+          className="nz-x-input w-24"
           type="number"
           min={0}
           aria-label="ترتيب المادة"
@@ -138,7 +138,7 @@ function SubjectRow({ subject }: { subject: SubjectPanelRow }) {
           <p
             role="alert"
             className={`mt-2 text-xs font-bold ${
-              message.kind === "success" ? "text-success-700" : "text-danger-700"
+              message.kind === "success" ? "nz-x-green" : "nz-x-rose"
             }`}
           >
             {message.text}
@@ -151,8 +151,8 @@ function SubjectRow({ subject }: { subject: SubjectPanelRow }) {
 
 export function SubjectsPanel({ subjects }: { subjects: SubjectPanelRow[] }) {
   return (
-    <div className="card overflow-x-auto">
-      <table className="table-clean min-w-[980px]">
+    <div className="nz-x-card overflow-x-auto">
+      <table className="nz-x-table min-w-[980px]">
         <thead>
           <tr>
             <th>المادة</th>
