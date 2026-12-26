@@ -147,10 +147,10 @@ export default async function OwnerSubjectsPage({
 
       <FilterForm action="/owner/subjects">
         <Field label="بحث في اسم المادة">
-          <input className="input" name="q" defaultValue={q} />
+          <input className="nz-x-input" name="q" defaultValue={q} />
         </Field>
         <Field label="التفعيل">
-          <select className="input" name="active" defaultValue={active}>
+          <select className="nz-x-input" name="active" defaultValue={active}>
             <option value="">الكل</option>
             <option value="1">مفعّلة فقط</option>
             <option value="0">موقوفة فقط</option>
@@ -158,13 +158,13 @@ export default async function OwnerSubjectsPage({
         </Field>
       </FilterForm>
 
-      <p className="alert-info">
+      <p className="nz-x-alert info">
         عدد الأسئلة من bank_subjects_cache (القابلة للتصحيح) وليس إجمالي البنك الخام.
         إعادة تسمية مادة لا تنقل أسئلتها المرتبطة بالاسم نصيًا — ستُحذَّر قبل الحفظ.
       </p>
 
       {subjects.error ? (
-        <p role="alert" className="alert-error">تعذّرت قراءة المواد. أعد التحميل.</p>
+        <p role="alert" className="nz-x-alert error">تعذّرت قراءة المواد. أعد التحميل.</p>
       ) : panelRows.length === 0 ? (
         <EmptyState title="لا مواد مطابقة" description="غيّر فلاتر البحث." />
       ) : (
@@ -174,12 +174,12 @@ export default async function OwnerSubjectsPage({
       <section className="nz-x-card nz-x-mb" aria-label="شجرة التعليم">
         <h3>الأنظمة والمراحل والصفوف والشعب</h3>
         {systemRows.length === 0 ? (
-          <p className="text-sm text-ink-muted">لا أنظمة تعليم مقروءة.</p>
+          <p className="text-sm nz-x-muted">لا أنظمة تعليم مقروءة.</p>
         ) : (
           (systemRows as { id: string; country: string; name: string; is_active: boolean }[]).map(
             (system) => (
               <div key={system.id} className="space-y-2">
-                <p className="font-bold text-ink">
+                <p className="font-bold nz-x-ink">
                   {system.country} — {system.name}{" "}
                   <Tone tone={system.is_active ? "success" : "quiet"}>
                     {system.is_active ? "نشط" : "موقوف"}
@@ -188,8 +188,8 @@ export default async function OwnerSubjectsPage({
                 {(stageRows as { id: string; system_id: string; name: string }[])
                   .filter((stage) => stage.system_id === system.id)
                   .map((stage) => (
-                    <div key={stage.id} className="rounded-lg border border-line p-3">
-                      <p className="font-bold text-ink">{stage.name}</p>
+                    <div key={stage.id} className="rounded-lg border nz-x-line p-3">
+                      <p className="font-bold nz-x-ink">{stage.name}</p>
                       <ul className="mt-2 flex flex-wrap gap-2">
                         {(gradeRows as { id: string; stage_id: string; name: string; has_tracks: boolean }[])
                           .filter((grade) => grade.stage_id === stage.id)

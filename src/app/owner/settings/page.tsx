@@ -22,17 +22,17 @@ const TABS = [
 ] as const;
 
 const SWATCHES = [
-  { label: "أزرق كهربائي", className: "bg-brand" },
-  { label: "كحلي", className: "bg-navy" },
-  { label: "أخضر مزرق", className: "bg-brand-teal" },
-  { label: "بنفسجي ناعم", className: "bg-brand-violet" },
-  { label: "أزرق ملكي غامق", className: "bg-brand-deep" },
-  { label: "أزرق فاتح", className: "bg-brand-soft dark:bg-blue-900" },
-  { label: "نجاح", className: "bg-success-600" },
-  { label: "تحذير", className: "bg-warning-600" },
-  { label: "خطر", className: "bg-danger-600" },
-  { label: "سطح", className: "bg-surface border border-line" },
-  { label: "سطح مرتفع", className: "bg-surface-raised border border-line" },
+  { label: "أزرق كهربائي", className: "nz-x-bg-blue" },
+  { label: "كحلي", className: "nz-x-bg-navy" },
+  { label: "أخضر مزرق", className: "nz-x-bg-teal" },
+  { label: "بنفسجي ناعم", className: "nz-x-bg-violet" },
+  { label: "أزرق ملكي غامق", className: "nz-x-bg-blue-d" },
+  { label: "أزرق فاتح", className: "nz-x-bg-blue-soft" },
+  { label: "نجاح", className: "nz-x-bg-green" },
+  { label: "تحذير", className: "nz-x-bg-amber" },
+  { label: "خطر", className: "nz-x-bg-rose" },
+  { label: "سطح", className: "nz-x-bg-surface border nz-x-line" },
+  { label: "سطح مرتفع", className: "nz-x-bg-surface border nz-x-line" },
   { label: "حبر", className: "nz-ink-swatch" },
 ] as const;
 
@@ -89,7 +89,7 @@ export default async function OwnerSettingsPage({
       {tab === "general" ? (
         <div className="space-y-4">
           {error ? (
-            <div className="alert alert-error" role="alert">مقدرناش نقرا إعدادات المنصة دلوقتي.</div>
+            <div className="nz-x-alert error" role="alert">مقدرناش نقرا إعدادات المنصة دلوقتي.</div>
           ) : null}
 
           <section className="nz-x-card" aria-label="إعدادات المنصة">
@@ -99,11 +99,11 @@ export default async function OwnerSettingsPage({
               canWrite={actor.role === "owner"}
             />
             {settings?.updated_at ? (
-              <p className="text-xs text-ink-muted">آخر تحديث لصف الإعدادات: {formatDateTimeAr(settings.updated_at)}</p>
+              <p className="text-xs nz-x-muted">آخر تحديث لصف الإعدادات: {formatDateTimeAr(settings.updated_at)}</p>
             ) : null}
           </section>
 
-          <section className="alert alert-warning" role="alert" aria-label="تحذير التحقق متعدد العوامل">
+          <section className="nz-x-alert warning" role="alert" aria-label="تحذير التحقق متعدد العوامل">
             <DemoIcon name="shield" size={20} className="mt-1 shrink-0" />
             <span>
               <strong>تحذير MFA:</strong> علم <bdi>require_owner_mfa</bdi> حاليًا{" "}
@@ -117,7 +117,7 @@ export default async function OwnerSettingsPage({
 
       {tab === "packages" ? (
         <div className="space-y-4">
-          <p className="text-sm text-ink-muted">
+          <p className="text-sm nz-x-muted">
             تشغيل وإيقاف الباقات مؤثر فعليًا: الباقة المقفولة بتختفي من صفحة الأسعار وبتترفض عند تنفيذ الفعل.
             نفس اللوحة موجودة أيضًا في صفحة الحسابات.
           </p>
@@ -128,32 +128,32 @@ export default async function OwnerSettingsPage({
       {tab === "appearance" ? (
         <div className="space-y-4">
           <OwnerCard title="هوية المنصة الحالية">
-            <p className="text-sm text-ink-muted">
-              الألوان دي من توكنز التصميم الحالية (sky + أسطح وحبر بيتبدلوا مع الوضع الليلي). المعاينة للعرض بس —
+            <p className="text-sm nz-x-muted">
+              الألوان دي هي توكنز الديمو المعتمد نفسها (أزرق #1457e6 وكحلي وأخضر مزرق وبنفسجي، وأسطح وحبر بيتبدلوا مع الوضع الليلي). المعاينة للعرض بس —
               تغيير الهوية بيتم في الكود، ومفيش إعداد لون محفوظ في قاعدة البيانات نغيّره من هنا.
             </p>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {SWATCHES.map((swatch) => (
                 <li key={swatch.label} className="space-y-1">
                   <span className={`block h-14 rounded-xl ${swatch.className}`} aria-hidden="true" />
-                  <span className="block text-xs font-bold text-ink-soft">{swatch.label}</span>
+                  <span className="block text-xs font-bold nz-x-soft">{swatch.label}</span>
                 </li>
               ))}
             </ul>
             <div className="flex flex-wrap gap-2" aria-label="معاينة عناصر">
               <span className="nz-x-btn sm">زر أساسي</span>
               <span className="nz-x-ghost">زر ثانوي</span>
-              <span className="badge border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">شارة</span>
-              <span className="badge badge-success">نجاح</span>
-              <span className="badge badge-warning">تحذير</span>
-              <span className="badge badge-danger">خطر</span>
+              <span className="nz-x-pill blue">شارة</span>
+              <span className="nz-x-pill green">نجاح</span>
+              <span className="nz-x-pill amber">تحذير</span>
+              <span className="nz-x-pill rose">خطر</span>
             </div>
           </OwnerCard>
           <OwnerCard title="الوضع النهاري / الليلي">
-            <p className="text-sm text-ink-muted">
+            <p className="text-sm nz-x-muted">
               بيتحفظ في كوكي على جهازك ({formatNumber(365)} يوم) وبيطبق على المنصة كلها في المتصفح ده.
             </p>
-            <ThemeToggle />
+            <ThemeToggle variant="owner" />
           </OwnerCard>
         </div>
       ) : null}

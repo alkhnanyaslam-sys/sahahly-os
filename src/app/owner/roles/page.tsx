@@ -92,7 +92,7 @@ export default async function OwnerRolesPage() {
       />
 
       {migrationMissing ? (
-        <div className="alert alert-error" role="alert">
+        <div className="nz-x-alert error" role="alert">
           ترحيل الأدوار الإدارية لسه ما اتطبقش على قاعدة البيانات، فالتعيين
           متوقف. المالك شغال بصلاحياته الكاملة زي ما هو لحد ما الترحيل يتطبق.
         </div>
@@ -106,19 +106,19 @@ export default async function OwnerRolesPage() {
           <section className="nz-x-card nz-x-mb" aria-label="الطاقم الإداري الحالي">
             <h3>الطاقم الإداري الحالي</h3>
             {rows.length === 0 ? (
-              <p className="text-sm text-ink-muted">مفيش طاقم إداري مسجل لسه.</p>
+              <p className="text-sm nz-x-muted">مفيش طاقم إداري مسجل لسه.</p>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y nz-x-divide">
                 {rows.map((row) => (
                   <li
                     key={row.userId}
                     className="flex flex-wrap items-center justify-between gap-3 py-3"
                   >
                     <div className="min-w-0">
-                      <p className="font-bold text-ink" dir="ltr">
+                      <p className="font-bold nz-x-ink" dir="ltr">
                         {row.email}
                       </p>
-                      <p className="text-xs text-ink-muted">
+                      <p className="text-xs nz-x-muted">
                         {row.isOwner
                           ? "مالك المنصة — صلاحيات كاملة"
                           : row.role
@@ -144,25 +144,25 @@ export default async function OwnerRolesPage() {
         <h3>مصفوفة الصلاحيات</h3>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {ASSIGNABLE_ADMIN_ROLES.map((role) => (
-            <article key={role} className="rounded-xl border border-line p-4">
-              <h3 className="font-extrabold text-ink">{ADMIN_ROLE_LABELS[role]}</h3>
-              <p className="mt-1 text-xs leading-6 text-ink-muted">
+            <article key={role} className="rounded-xl border nz-x-line p-4">
+              <h3 className="font-extrabold nz-x-ink">{ADMIN_ROLE_LABELS[role]}</h3>
+              <p className="mt-1 text-xs leading-6 nz-x-muted">
                 {ADMIN_ROLE_DESCRIPTIONS[role]}
               </p>
               <ul className="mt-2 flex flex-wrap gap-1">
                 {ALL_ADMIN_SCOPES.filter((scope) =>
                   ROLE_SCOPES[role].includes(scope)
                 ).map((scope) => (
-                  <li key={scope} className="badge border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
+                  <li key={scope} className="nz-x-line-blue nz-x-bg-blue-soft nz-x-blue-d">
                     {SCOPE_LABELS[scope]}
                   </li>
                 ))}
               </ul>
             </article>
           ))}
-          <article className="rounded-xl border border-line p-4">
-            <h3 className="font-extrabold text-ink">{ADMIN_ROLE_LABELS.owner}</h3>
-            <p className="mt-1 text-xs leading-6 text-ink-muted">
+          <article className="rounded-xl border nz-x-line p-4">
+            <h3 className="font-extrabold nz-x-ink">{ADMIN_ROLE_LABELS.owner}</h3>
+            <p className="mt-1 text-xs leading-6 nz-x-muted">
               كل النطاقات، ومنها وحده تغيير إعدادات المنصة وتعيين الأدوار.
               هوية المالك مربوطة ببريده المقيد وعضويته، ومش قابلة للتعيين أو التعطيل من هنا.
             </p>

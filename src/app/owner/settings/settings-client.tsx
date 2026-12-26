@@ -144,7 +144,7 @@ export function PlatformSettingsForm({
   return (
     <div className="space-y-5">
       {!canWrite ? (
-        <div className="alert alert-warning" role="note">
+        <div className="nz-x-alert warning" role="note">
           دورك الإداري يقدر يشوف الإعدادات بس. تغييرها للمالك فقط.
         </div>
       ) : null}
@@ -153,43 +153,43 @@ export function PlatformSettingsForm({
         <div className="nz-x-form">
           <div className="nz-x-field"><label>اسم المنصة</label>
             <input
-              className="input"
+              className="nz-x-input"
               value={draft.platformName}
               maxLength={60}
               onChange={(e) => setDraft({ ...draft, platformName: e.target.value })}
             />
-            <span className="mt-1 block text-xs text-ink-muted">
+            <span className="mt-1 block text-xs nz-x-muted">
               بيظهر في عنوان المتصفح والتذييل وصفحة الصيانة.
             </span>
           </div>
           <div className="nz-x-field"><label>العملة (كود ISO)</label>
             <input
-              className="input tabular-nums"
+              className="nz-x-input tabular-nums"
               value={draft.currency}
               maxLength={3}
               dir="ltr"
               onChange={(e) => setDraft({ ...draft, currency: e.target.value.toUpperCase() })}
             />
-            <span className="mt-1 block text-xs text-ink-muted">
+            <span className="mt-1 block text-xs nz-x-muted">
               وحدة الأسعار المعروضة. الأرقام نفسها مش بتتحوّل بسعر صرف.
             </span>
           </div>
           <div className="nz-x-field"><label>أيام التجربة المجانية</label>
             <input
-              className="input tabular-nums"
+              className="nz-x-input tabular-nums"
               type="number"
               min={0}
               max={90}
               value={draft.trialDays}
               onChange={(e) => setDraft({ ...draft, trialDays: e.target.value })}
             />
-            <span className="mt-1 block text-xs text-ink-muted">
+            <span className="mt-1 block text-xs nz-x-muted">
               للمدرس من يوم تسجيله، وللطالب محسوبة من تاريخ إنشاء حسابه.
             </span>
           </div>
           <div className="nz-x-field"><label>مدة جلسة بوابة الإدارة (بالدقائق)</label>
             <input
-              className="input tabular-nums"
+              className="nz-x-input tabular-nums"
               type="number"
               min={5}
               max={720}
@@ -197,7 +197,7 @@ export function PlatformSettingsForm({
               value={draft.idleMinutes}
               onChange={(e) => setDraft({ ...draft, idleMinutes: e.target.value })}
             />
-            <span className="mt-1 block text-xs text-ink-muted">
+            <span className="mt-1 block text-xs nz-x-muted">
               بتطبق على جلسات الدخول الجاية. الحد الأقصى 12 ساعة.
             </span>
           </div>
@@ -269,7 +269,7 @@ export function PlatformSettingsForm({
 
         <div className="nz-x-field full"><label>رسالة الصيانة</label>
           <textarea
-            className="input min-h-20"
+            className="nz-x-input min-h-20"
             value={draft.maintenanceMessage}
             maxLength={300}
             onChange={(e) => setDraft({ ...draft, maintenanceMessage: e.target.value })}
@@ -278,10 +278,10 @@ export function PlatformSettingsForm({
       </fieldset>
 
       <section className="nz-x-card" aria-label="معاينة قبل الحفظ">
-        <h3 className="flex items-center gap-2 font-extrabold text-ink">
+        <h3 className="flex items-center gap-2 font-extrabold nz-x-ink">
           <DemoIcon name="eye" size={18} /> معاينة قبل الحفظ
         </h3>
-        <ul className="space-y-1 text-sm leading-7 text-ink-soft">
+        <ul className="space-y-1 text-sm leading-7 nz-x-soft">
           <li>
             عنوان المتصفح: <bdi>{draft.platformName.trim() || initial.platformName} | نظام المدرس والسنتر والطالب</bdi>
           </li>
@@ -303,7 +303,7 @@ export function PlatformSettingsForm({
           </li>
         </ul>
         {changes.length > 0 ? (
-          <div className="alert alert-warning" role="note">
+          <div className="nz-x-alert warning" role="note">
             <strong>اللي هيتغير فعلًا:</strong>
             <ul className="mt-1 list-inside list-disc">
               {changes.map((change) => (
@@ -312,7 +312,7 @@ export function PlatformSettingsForm({
             </ul>
           </div>
         ) : (
-          <p className="text-sm text-ink-muted">مفيش تغييرات لسه عن القيم الحالية.</p>
+          <p className="text-sm nz-x-muted">مفيش تغييرات لسه عن القيم الحالية.</p>
         )}
       </section>
 
@@ -335,7 +335,7 @@ export function PlatformSettingsForm({
       ) : null}
 
       {canWrite && confirming ? (
-        <section className="alert alert-warning space-y-3" role="alertdialog" aria-label="تأكيد حفظ الإعدادات">
+        <section className="nz-x-alert warning space-y-3" role="alertdialog" aria-label="تأكيد حفظ الإعدادات">
           <p className="flex items-start gap-2 font-bold">
             <DemoIcon name="help" size={18} className="mt-1 shrink-0" />
             تأكيد: التغييرات اللي فوق هتتسجل وتسري فورًا وتتسجل في سجل النشاط باسمك.
@@ -380,8 +380,8 @@ export function PlatformSettingsForm({
         </section>
       ) : null}
 
-      {message ? <div className="alert alert-success" role="status">{message}</div> : null}
-      {error ? <div className="alert alert-error" role="alert">{error}</div> : null}
+      {message ? <div className="nz-x-alert success" role="status">{message}</div> : null}
+      {error ? <div className="nz-x-alert error" role="alert">{error}</div> : null}
     </div>
   );
 }

@@ -90,10 +90,10 @@ async function PlatformTab({
     <div className="space-y-6">
       <FilterForm action="/owner/students">
         <Field label="بحث بالاسم أو واتساب">
-          <input name="q" defaultValue={sp.q ?? ""} className="input" placeholder="ابحث…" />
+          <input name="q" defaultValue={sp.q ?? ""} className="nz-x-input" placeholder="ابحث…" />
         </Field>
         <Field label="الباقة">
-          <select name="plan" defaultValue={sp.plan ?? ""} className="input">
+          <select name="plan" defaultValue={sp.plan ?? ""} className="nz-x-input">
             <option value="">الكل</option>
             <option value="free">الباقة المجانية</option>
             <option value="smart">المذاكرة الذكية</option>
@@ -101,13 +101,13 @@ async function PlatformTab({
           </select>
         </Field>
         <Field label="المرحلة">
-          <select name="stage" defaultValue={sp.stage ?? ""} className="input">
+          <select name="stage" defaultValue={sp.stage ?? ""} className="nz-x-input">
             <option value="">الكل</option>
             {stages.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </Field>
         <Field label="لغة الدراسة">
-          <select name="language" defaultValue={sp.language ?? ""} className="input">
+          <select name="language" defaultValue={sp.language ?? ""} className="nz-x-input">
             <option value="">الكل</option>
             <option value="ar">العربية</option>
             <option value="en">الإنجليزية</option>
@@ -116,7 +116,7 @@ async function PlatformTab({
           </select>
         </Field>
         <Field label="الترتيب">
-          <select name="sort" defaultValue={sp.sort ?? "newest"} className="input">
+          <select name="sort" defaultValue={sp.sort ?? "newest"} className="nz-x-input">
             <option value="newest">الأحدث أولًا</option>
             <option value="oldest">الأقدم أولًا</option>
             <option value="name">بالاسم</option>
@@ -158,17 +158,17 @@ async function CenterTab({
       <FilterForm action="/owner/students">
         <input type="hidden" name="tab" value="center" />
         <Field label="بحث بالاسم أو الهاتف أو الكود">
-          <input name="q" defaultValue={sp.q ?? ""} className="input" placeholder="ابحث…" />
+          <input name="q" defaultValue={sp.q ?? ""} className="nz-x-input" placeholder="ابحث…" />
         </Field>
         <Field label="الحالة">
-          <select name="status" defaultValue={sp.status ?? ""} className="input">
+          <select name="status" defaultValue={sp.status ?? ""} className="nz-x-input">
             <option value="">الكل</option>
             <option value="active">نشط</option>
             <option value="inactive">موقوف</option>
           </select>
         </Field>
         <Field label="الترتيب">
-          <select name="sort" defaultValue={sp.sort ?? "newest"} className="input">
+          <select name="sort" defaultValue={sp.sort ?? "newest"} className="nz-x-input">
             <option value="newest">الأحدث أولًا</option>
             <option value="oldest">الأقدم أولًا</option>
           </select>

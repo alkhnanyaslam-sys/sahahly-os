@@ -83,7 +83,7 @@ export default async function OwnerBooksPage({
         title="الكتب والمصادر"
         sub="لا يُنشر مصدر تجاري إلا بترخيص مكتوب يسمي الكتاب والناشر وحق النشر الرقمي."
       />
-      <nav className="tabs flex flex-wrap gap-2" aria-label="أقسام الكتب والمصادر">
+      <nav className="nz-x-quick" aria-label="أقسام الكتب والمصادر">
         {TABS.map((item) => (
           <Link
             key={item.key}
@@ -104,7 +104,7 @@ export default async function OwnerBooksPage({
 
 async function SourcesTab({ admin }: { admin: Admin }) {
   const { rows, error } = await loadSourceBooks(admin);
-  if (error) return <p role="alert" className="alert-error">{error}</p>;
+  if (error) return <p role="alert" className="nz-x-alert error">{error}</p>;
   if (rows.length === 0)
     return <EmptyState title="لا مصادر مسجلة" description="سجل source_books فارغ." />;
   const counts = await sourceQuestionCounts(admin, rows.map((row) => row.name));
@@ -160,31 +160,31 @@ async function LibraryTab({
       <FilterForm action="/owner/books">
         <input type="hidden" name="tab" value="library" />
         <Field label="بحث في العنوان">
-          <input className="input" name="q" defaultValue={q} />
+          <input className="nz-x-input" name="q" defaultValue={q} />
         </Field>
         <Field label="المادة تحتوي">
-          <input className="input" name="subject" defaultValue={subject} />
+          <input className="nz-x-input" name="subject" defaultValue={subject} />
         </Field>
         <Field label="المرحلة تحتوي">
-          <input className="input" name="stage" defaultValue={stage} placeholder="ثانوي" />
+          <input className="nz-x-input" name="stage" defaultValue={stage} placeholder="ثانوي" />
         </Field>
         <Field label="الصف يحتوي">
-          <input className="input" name="grade" defaultValue={grade} />
+          <input className="nz-x-input" name="grade" defaultValue={grade} />
         </Field>
       </FilterForm>
       {error ? (
-        <p role="alert" className="alert-error">تعذّرت قراءة مكتبة الكتب الرسمية. أعد التحميل.</p>
+        <p role="alert" className="nz-x-alert error">تعذّرت قراءة مكتبة الكتب الرسمية. أعد التحميل.</p>
       ) : rows.length === 0 ? (
         <EmptyState title="لا كتب مطابقة" description="غيّر فلاتر البحث." />
       ) : (
         <>
-          <p className="text-sm font-semibold text-ink-muted">
+          <p className="text-sm font-semibold nz-x-muted">
             {total === null
               ? `عرض ${formatNumber(rows.length)} كتاب`
               : `الإجمالي تقريبًا: ${formatNumber(total)} كتاب`}
           </p>
           <div className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }}>
-            <table className="table-clean min-w-[860px]">
+            <table className="nz-x-table min-w-[860px]">
               <thead>
                 <tr>
                   <th>الكتاب</th>
@@ -197,11 +197,11 @@ async function LibraryTab({
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <td className="max-w-md font-semibold text-ink">{row.title}</td>
+                    <td className="max-w-md font-semibold nz-x-ink">{row.title}</td>
                     <td>
                       {row.subject ?? "—"}
                       {row.subject_variant ? (
-                        <span className="text-ink-muted"> · {row.subject_variant}</span>
+                        <span className="nz-x-muted"> · {row.subject_variant}</span>
                       ) : null}
                     </td>
                     <td>
@@ -215,7 +215,7 @@ async function LibraryTab({
                           فتح الأصلي <DemoIcon name="link" size={15} />
                         </a>
                       ) : (
-                        <span className="text-ink-muted">بلا رابط</span>
+                        <span className="nz-x-muted">بلا رابط</span>
                       )}
                     </td>
                   </tr>
@@ -265,7 +265,7 @@ async function ExternalTab({ admin }: { admin: Admin }) {
 
   return (
     <div className="space-y-4">
-      <p className="max-w-3xl text-sm leading-6 text-ink-muted">
+      <p className="max-w-3xl text-sm leading-6 nz-x-muted">
         الكتاب الخارجي مرجع أسلوب ومستوى للنموذج وقت التوليد، مش بنك أسئلة: الأسئلة بتتولد من
         المنهج، والكتاب بيحدد الصعوبة والتغطية وشكل السؤال. مفيش نقل حرفي لأسئلة الكتاب.
       </p>

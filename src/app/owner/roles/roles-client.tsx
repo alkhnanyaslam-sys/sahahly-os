@@ -61,9 +61,9 @@ export function AssignRoleForm() {
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-[1fr_220px_auto] sm:items-end">
         <label className="block">
-          <span className="label">بريد الحساب المسجل</span>
+          <span className="nz-x-label">بريد الحساب المسجل</span>
           <input
-            className="input"
+            className="nz-x-input"
             type="email"
             dir="ltr"
             placeholder="name@example.com"
@@ -72,9 +72,9 @@ export function AssignRoleForm() {
           />
         </label>
         <label className="block">
-          <span className="label">الدور الإداري</span>
+          <span className="nz-x-label">الدور الإداري</span>
           <select
-            className="input"
+            className="nz-x-input"
             value={role}
             onChange={(e) => setRole(e.target.value as AssignableAdminRole)}
           >
@@ -94,12 +94,12 @@ export function AssignRoleForm() {
           تعيين الدور
         </button>
       </div>
-      <p className="text-xs leading-6 text-ink-muted">
+      <p className="text-xs leading-6 nz-x-muted">
         {ADMIN_ROLE_DESCRIPTIONS[role]} التعيين بيشتغل فورًا وبيتسجل في سجل
         النشاط، والدخول من صفحة بوابة الإدارة بنفس حساب المنصة.
       </p>
-      {message ? <div className="alert alert-success" role="status">{message}</div> : null}
-      {error ? <div className="alert alert-error" role="alert">{error}</div> : null}
+      {message ? <div className="nz-x-alert success" role="status">{message}</div> : null}
+      {error ? <div className="nz-x-alert error" role="alert">{error}</div> : null}
     </div>
   );
 }
@@ -110,7 +110,7 @@ export function StaffRowActions({ row }: { row: StaffRow }) {
   const [error, setError] = useState<string | null>(null);
 
   if (row.isOwner) {
-    return <span className="badge border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">المالك — لا يُعدَّل</span>;
+    return <span className="nz-x-line-blue nz-x-bg-blue-soft nz-x-blue-d">المالك — لا يُعدَّل</span>;
   }
 
   async function patch(body: Record<string, unknown>) {
@@ -137,7 +137,7 @@ export function StaffRowActions({ row }: { row: StaffRow }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <select
-        className="input max-w-52"
+        className="nz-x-input max-w-52"
         aria-label={`دور ${row.email}`}
         value={row.role ?? "reviewer"}
         disabled={busy}
@@ -163,7 +163,7 @@ export function StaffRowActions({ row }: { row: StaffRow }) {
         {row.isActive ? "تعطيل فوري" : "تفعيل"}
       </button>
       {error ? (
-        <span className="text-xs font-bold text-danger-600" role="alert">
+        <span className="text-xs font-bold nz-x-rose" role="alert">
           {error}
         </span>
       ) : null}

@@ -50,13 +50,13 @@ export default function GrantForm({
   return (
     <div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <label className="block"><span className="label">نوع الحساب</span>
-          <select className="input" value={kind} onChange={(e) => { setKind(e.target.value as "teacher" | "student"); setLabel(""); }}>
+        <label className="block"><span className="nz-x-label">نوع الحساب</span>
+          <select className="nz-x-input" value={kind} onChange={(e) => { setKind(e.target.value as "teacher" | "student"); setLabel(""); }}>
             <option value="teacher">مدرس</option>
             <option value="student">طالب سنتر</option>
           </select></label>
-        <label className="block sm:col-span-2"><span className="label">الحساب</span>
-          <input className="input" list="grant-accounts" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="اكتب الاسم واختر من القائمة…" />
+        <label className="block sm:col-span-2"><span className="nz-x-label">الحساب</span>
+          <input className="nz-x-input" list="grant-accounts" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="اكتب الاسم واختر من القائمة…" />
           <datalist id="grant-accounts">
             {options.map((a) => <option key={a.id} value={a.name} />)}
           </datalist></label>
@@ -65,10 +65,10 @@ export default function GrantForm({
         <button type="button" disabled={busy} className="nz-x-btn sm" onClick={() => void act("month")}>منح شهر</button>
         <button type="button" disabled={busy} className="nz-x-ghost" onClick={() => void act("quarter")}>منح 3 شهور</button>
         {busy ? <DemoIcon name="refresh" className="h-5 w-5 animate-spin" /> : null}
-        <span className="text-xs text-ink-muted">طالب المنصة باقته بتتغير من صفحة تفاصيله (student_profiles.plan).</span>
+        <span className="text-xs nz-x-muted">طالب المنصة باقته بتتغير من صفحة تفاصيله (student_profiles.plan).</span>
       </div>
-      {error ? <p className="alert alert-error mt-3 text-sm">{error}</p> : null}
-      {done ? <p className="alert alert-success mt-3 text-sm">{done}</p> : null}
+      {error ? <p className="nz-x-alert error mt-3 text-sm">{error}</p> : null}
+      {done ? <p className="nz-x-alert success mt-3 text-sm">{done}</p> : null}
     </div>
   );
 }

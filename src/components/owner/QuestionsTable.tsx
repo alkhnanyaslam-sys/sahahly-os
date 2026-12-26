@@ -109,14 +109,14 @@ export function QuestionsTable({ rows }: { rows: QuestionListRow[] }) {
 
   return (
     <div className="space-y-3">
-      <div className="card flex flex-wrap items-end gap-3 p-4">
-        <p className="text-sm font-bold text-ink">
+      <div className="nz-x-card flex flex-wrap items-end gap-3 p-4">
+        <p className="text-sm font-bold nz-x-ink">
           المحدد: {formatNumber(selected.size)} سؤال
         </p>
         <label className="block min-w-52 flex-1">
-          <span className="label">سبب الحجز (إلزامي للحجز)</span>
+          <span className="nz-x-label">سبب الحجز (إلزامي للحجز)</span>
           <input
-            className="input"
+            className="nz-x-input"
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             placeholder="مثال: شك في مفتاح الإجابة بانتظار التحقق"
@@ -132,9 +132,9 @@ export function QuestionsTable({ rows }: { rows: QuestionListRow[] }) {
           حجز المحدد
         </button>
         <label className="block">
-          <span className="label">حالة النشر عند إلغاء الحجز</span>
+          <span className="nz-x-label">حالة النشر عند إلغاء الحجز</span>
           <select
-            className="input"
+            className="nz-x-input"
             value={targetStatus}
             onChange={(event) => setTargetStatus(event.target.value)}
           >
@@ -147,7 +147,7 @@ export function QuestionsTable({ rows }: { rows: QuestionListRow[] }) {
         </label>
         <button
           type="button"
-          className="btn btn-success"
+          className="nz-x-btn green"
           disabled={busy || selected.size === 0}
           onClick={() => runBulk("unhold")}
         >
@@ -157,13 +157,13 @@ export function QuestionsTable({ rows }: { rows: QuestionListRow[] }) {
       </div>
 
       {message ? (
-        <p role="alert" className={message.kind === "success" ? "alert-success" : "alert-error"}>
+        <p role="alert" className={message.kind === "success" ? "nz-x-alert success" : "nz-x-alert error"}>
           {message.text}
         </p>
       ) : null}
 
-      <div className="card overflow-x-auto">
-        <table className="table-clean min-w-[900px]">
+      <div className="nz-x-card overflow-x-auto">
+        <table className="nz-x-table min-w-[900px]">
           <thead>
             <tr>
               <th>
@@ -201,22 +201,22 @@ export function QuestionsTable({ rows }: { rows: QuestionListRow[] }) {
                 <td className="max-w-md">
                   <Link
                     href={`/owner/questions/${row.id}`}
-                    className="font-semibold text-ink hover:text-brand-deep dark:hover:text-blue-300"
+                    className="font-semibold nz-x-ink nz-x-hover-blue-d"
                   >
                     {(row.question ?? "—").slice(0, 160)}
                     {(row.question ?? "").length > 160 ? "…" : ""}
                   </Link>
                   {row.answer_status === "held" && row.hold_reason ? (
-                    <p className="mt-1 text-xs text-warning-700">سبب الحجز: {row.hold_reason}</p>
+                    <p className="mt-1 text-xs nz-x-amber-d">سبب الحجز: {row.hold_reason}</p>
                   ) : null}
                 </td>
                 <td>
-                  <p className="font-semibold text-ink">{row.subject ?? "—"}</p>
-                  <p className="text-xs text-ink-muted">{row.topic ?? "غير مصنّف"}</p>
+                  <p className="font-semibold nz-x-ink">{row.subject ?? "—"}</p>
+                  <p className="text-xs nz-x-muted">{row.topic ?? "غير مصنّف"}</p>
                 </td>
                 <td>
                   {FORMAT_LABELS[row.format ?? ""] ?? row.format ?? "—"}
-                  <span className="text-ink-muted">
+                  <span className="nz-x-muted">
                     {" · "}
                     {LANGUAGE_LABELS[row.language ?? ""] ?? row.language ?? "—"}
                   </span>
@@ -235,7 +235,7 @@ export function QuestionsTable({ rows }: { rows: QuestionListRow[] }) {
                       <Tone tone="danger">مطلوبة وغائبة</Tone>
                     )
                   ) : (
-                    <span className="text-ink-muted">—</span>
+                    <span className="nz-x-muted">—</span>
                   )}
                 </td>
                 <td className="whitespace-nowrap text-xs">

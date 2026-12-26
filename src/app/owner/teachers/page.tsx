@@ -56,10 +56,10 @@ export default async function OwnerTeachersPage({
       </section>
       <FilterForm action="/owner/teachers">
         <Field label="بحث بالاسم أو الهاتف أو المادة">
-          <input name="q" defaultValue={sp.q ?? ""} className="input" placeholder="ابحث…" />
+          <input name="q" defaultValue={sp.q ?? ""} className="nz-x-input" placeholder="ابحث…" />
         </Field>
         <Field label="الباقة">
-          <select name="plan" defaultValue={sp.plan ?? ""} className="input">
+          <select name="plan" defaultValue={sp.plan ?? ""} className="nz-x-input">
             <option value="">الكل</option>
             <option value="starter">البداية</option>
             <option value="pro">الاحتراف</option>
@@ -67,7 +67,7 @@ export default async function OwnerTeachersPage({
           </select>
         </Field>
         <Field label="حالة الاشتراك">
-          <select name="status" defaultValue={sp.status ?? ""} className="input">
+          <select name="status" defaultValue={sp.status ?? ""} className="nz-x-input">
             <option value="">الكل</option>
             <option value="active">نشط</option>
             <option value="trial">تجريبي</option>
@@ -76,7 +76,7 @@ export default async function OwnerTeachersPage({
           </select>
         </Field>
         <Field label="الترتيب">
-          <select name="sort" defaultValue={sp.sort ?? "newest"} className="input">
+          <select name="sort" defaultValue={sp.sort ?? "newest"} className="nz-x-input">
             <option value="newest">الأحدث أولًا</option>
             <option value="oldest">الأقدم أولًا</option>
             <option value="name">بالاسم</option>

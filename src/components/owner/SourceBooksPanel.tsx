@@ -79,11 +79,11 @@ function SourceBookRow({ book }: { book: SourceBookPanelRow }) {
       <td className="max-w-56">
         <Link
           href={`/owner/questions?source_book=${encodeURIComponent(book.name)}`}
-          className="font-bold text-ink hover:text-brand-deep dark:hover:text-blue-300"
+          className="font-bold nz-x-ink nz-x-hover-blue-d"
         >
           {book.name}
         </Link>
-        <p className="mt-1 text-xs text-ink-muted">النوع: {book.kind ?? "—"}</p>
+        <p className="mt-1 text-xs nz-x-muted">النوع: {book.kind ?? "—"}</p>
         {book.documentedAllowed ? (
           <Tone tone="success">موثّق مسموح للطالب</Tone>
         ) : (
@@ -95,7 +95,7 @@ function SourceBookRow({ book }: { book: SourceBookPanelRow }) {
       </td>
       <td>
         <select
-          className="input min-w-36"
+          className="nz-x-input min-w-36"
           aria-label={`حالة ترخيص ${book.name}`}
           value={licenseStatus}
           onChange={(event) => setLicenseStatus(event.target.value)}
@@ -108,13 +108,13 @@ function SourceBookRow({ book }: { book: SourceBookPanelRow }) {
         </select>
         {book.license_status &&
         !(LICENSE_STATUSES as readonly string[]).includes(book.license_status) ? (
-          <p className="mt-1 text-xs text-warning-700">
+          <p className="mt-1 text-xs nz-x-amber-d">
             القيمة الحالية: {LICENSE_LABELS[book.license_status] ?? book.license_status}
           </p>
         ) : null}
       </td>
       <td>
-        <label className="flex items-center gap-2 font-semibold text-ink">
+        <label className="flex items-center gap-2 font-semibold nz-x-ink">
           <input
             type="checkbox"
             checked={serving}
@@ -125,7 +125,7 @@ function SourceBookRow({ book }: { book: SourceBookPanelRow }) {
       </td>
       <td className="min-w-56">
         <textarea
-          className="input min-h-16"
+          className="nz-x-input min-h-16"
           aria-label={`ملاحظة ترخيص ${book.name}`}
           value={licenseNote}
           onChange={(event) => setLicenseNote(event.target.value)}
@@ -141,7 +141,7 @@ function SourceBookRow({ book }: { book: SourceBookPanelRow }) {
           <p
             role="alert"
             className={`mt-2 text-xs font-bold ${
-              message.kind === "success" ? "text-success-700" : "text-danger-700"
+              message.kind === "success" ? "nz-x-green" : "nz-x-rose"
             }`}
           >
             {message.text}
@@ -155,13 +155,13 @@ function SourceBookRow({ book }: { book: SourceBookPanelRow }) {
 export function SourceBooksPanel({ books }: { books: SourceBookPanelRow[] }) {
   return (
     <div className="space-y-3">
-      <p className="alert-warning">
+      <p className="nz-x-alert warning">
         تنبيه: تشغيل <span dir="ltr">serving</span> وحده لا يفتح كتابًا تجاريًا للطالب العادي.
         الخدمة للطالب تشترط ترخيصًا موثّقًا في السجل (وزاري/داخلي/مرخّص)، وبوابة الكتب
         (BOOKS_GATE) فوق الكل ولا تُغيَّر من هنا. إقفال serving يقفل المصدر على الجميع فورًا.
       </p>
-      <div className="card overflow-x-auto">
-        <table className="table-clean min-w-[980px]">
+      <div className="nz-x-card overflow-x-auto">
+        <table className="nz-x-table min-w-[980px]">
           <thead>
             <tr>
               <th>المصدر</th>

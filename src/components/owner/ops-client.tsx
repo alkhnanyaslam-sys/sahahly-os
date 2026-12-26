@@ -56,7 +56,7 @@ export function ExportButton({
         {busy ? <DemoIcon name="refresh" size={16} className="animate-spin" /> : <DemoIcon name="download" size={16} />}
         {label}
       </button>
-      {error ? <span role="alert" className="text-xs font-bold text-danger-700">{error}</span> : null}
+      {error ? <span role="alert" className="text-xs font-bold nz-x-rose">{error}</span> : null}
     </span>
   );
 }

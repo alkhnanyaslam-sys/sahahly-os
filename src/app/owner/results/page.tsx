@@ -186,10 +186,10 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
 
       <FilterForm action="/owner/results">
         <Field label="المادة">
-          <input className="input" name="subject" defaultValue={subject} placeholder="بحث بالمادة" />
+          <input className="nz-x-input" name="subject" defaultValue={subject} placeholder="بحث بالمادة" />
         </Field>
         <Field label="النوع">
-          <select className="input" name="kind" defaultValue={kind}>
+          <select className="nz-x-input" name="kind" defaultValue={kind}>
             <option value="all">الكل</option>
             <option value="quiz">كويزات الطلاب</option>
             <option value="round">جولات الامتحان</option>
@@ -197,7 +197,7 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
           </select>
         </Field>
         <Field label="الفترة">
-          <select className="input" name="period" defaultValue={period.key === "custom" ? "30" : period.key}>
+          <select className="nz-x-input" name="period" defaultValue={period.key === "custom" ? "30" : period.key}>
             <option value="7">آخر 7 أيام</option>
             <option value="30">آخر 30 يوم</option>
             <option value="90">آخر 90 يوم</option>
@@ -205,16 +205,16 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
           </select>
         </Field>
         <Field label="من تاريخ (اختياري)">
-          <input className="input" type="date" name="from" defaultValue={params.from ?? ""} />
+          <input className="nz-x-input" type="date" name="from" defaultValue={params.from ?? ""} />
         </Field>
         <Field label="إلى تاريخ (اختياري)">
-          <input className="input" type="date" name="to" defaultValue={params.to ?? ""} />
+          <input className="nz-x-input" type="date" name="to" defaultValue={params.to ?? ""} />
         </Field>
       </FilterForm>
       {subject && kind !== "quiz" && kind !== "round" ? (
-        <p className="text-xs text-ink-muted">ملحوظة: محاولات التقييمات مالهاش مادة مباشرة في السكيما، ففلتر المادة بيطبق على الكويزات والجولات بس.</p>
+        <p className="text-xs nz-x-muted">ملحوظة: محاولات التقييمات مالهاش مادة مباشرة في السكيما، ففلتر المادة بيطبق على الكويزات والجولات بس.</p>
       ) : null}
-      {loadError ? <div className="alert alert-error" role="alert">بعض النتائج مقدرناش نقراها دلوقتي — الأرقام المعروضة من اللي اتقرأ بس.</div> : null}
+      {loadError ? <div className="nz-x-alert error" role="alert">بعض النتائج مقدرناش نقراها دلوقتي — الأرقام المعروضة من اللي اتقرأ بس.</div> : null}
 
       <section className="nz-x-metrics" aria-label="ملخص النتائج">
         <Stat label="نتائج مكتملة ضمن الفلاتر" value={results.length} detail="من أحدث 1000 لكل نوع" />
@@ -225,7 +225,7 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
       <section className="nz-x-card nz-x-mb" aria-label="توزيع الدرجات">
         <h3>توزيع الدرجات</h3>
         {percents.length === 0 ? (
-          <p className="mt-2 text-sm text-ink-muted">مفيش نتائج مكتملة ضمن الفلاتر دي.</p>
+          <p className="mt-2 text-sm nz-x-muted">مفيش نتائج مكتملة ضمن الفلاتر دي.</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {BUCKETS.map((bucket) => {
@@ -233,11 +233,11 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
               const share = Math.round((count / percents.length) * 100);
               return (
                 <li key={bucket.label} className="grid grid-cols-[110px_1fr_90px] items-center gap-3 text-sm">
-                  <span className="font-bold text-ink">{bucket.label}</span>
-                  <span className="h-3 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
-                    <span className="block h-full rounded-full bg-brand" style={{ width: `${share}%` }} />
+                  <span className="font-bold nz-x-ink">{bucket.label}</span>
+                  <span className="h-3 overflow-hidden rounded-full nz-x-bg-muted" aria-hidden="true">
+                    <span className="block h-full rounded-full nz-x-bg-blue" style={{ width: `${share}%` }} />
                   </span>
-                  <span className="tabular-nums text-ink-muted">{formatNumber(count)} ({formatPercentAr(share)})</span>
+                  <span className="tabular-nums nz-x-muted">{formatNumber(count)} ({formatPercentAr(share)})</span>
                 </li>
               );
             })}
@@ -248,17 +248,17 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
       <section className="grid gap-4 lg:grid-cols-2" aria-label="أكثر مواضع الأخطاء">
         <div className="nz-x-card nz-x-mb">
           <h3>أكثر المواد أخطاءً</h3>
-          <p className="mt-1 text-xs text-ink-muted">تجميع من أحدث 2000 صف أخطاء (مرتبة بالأكثر تكرارًا) — مش مسح كامل للجدول.</p>
+          <p className="mt-1 text-xs nz-x-muted">تجميع من أحدث 2000 صف أخطاء (مرتبة بالأكثر تكرارًا) — مش مسح كامل للجدول.</p>
           {mistakesError ? (
-            <p className="mt-2 text-sm text-danger-700">مقدرناش نقرا سجل الأخطاء.</p>
+            <p className="mt-2 text-sm nz-x-rose">مقدرناش نقرا سجل الأخطاء.</p>
           ) : topSubjects.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-muted">مفيش أخطاء مسجلة مطابقة.</p>
+            <p className="mt-2 text-sm nz-x-muted">مفيش أخطاء مسجلة مطابقة.</p>
           ) : (
             <ul className="mt-3 space-y-2 text-sm">
               {topSubjects.map(([name, entry]) => (
-                <li key={name} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2">
-                  <span className="font-bold text-ink">{name}</span>
-                  <span className="tabular-nums text-ink-muted">
+                <li key={name} className="flex flex-wrap justify-between gap-2 border-b nz-x-line pb-2">
+                  <span className="font-bold nz-x-ink">{name}</span>
+                  <span className="tabular-nums nz-x-muted">
                     غلط {formatNumber(entry.wrong)} · صح بعدها {formatNumber(entry.right)} · {formatNumber(entry.rows)} سؤال
                   </span>
                 </li>
@@ -268,15 +268,15 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
         </div>
         <div className="nz-x-card nz-x-mb">
           <h3>أكثر الموضوعات أخطاءً</h3>
-          <p className="mt-1 text-xs text-ink-muted">نفس التجميع المحدود، على مستوى الموضوع داخل المادة.</p>
+          <p className="mt-1 text-xs nz-x-muted">نفس التجميع المحدود، على مستوى الموضوع داخل المادة.</p>
           {topTopics.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-muted">مفيش موضوعات مسجلة في الأخطاء المطابقة.</p>
+            <p className="mt-2 text-sm nz-x-muted">مفيش موضوعات مسجلة في الأخطاء المطابقة.</p>
           ) : (
             <ul className="mt-3 space-y-2 text-sm">
               {topTopics.map(([name, entry]) => (
-                <li key={name} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2">
-                  <span className="font-bold text-ink">{name}</span>
-                  <span className="tabular-nums text-ink-muted">
+                <li key={name} className="flex flex-wrap justify-between gap-2 border-b nz-x-line pb-2">
+                  <span className="font-bold nz-x-ink">{name}</span>
+                  <span className="tabular-nums nz-x-muted">
                     غلط {formatNumber(entry.wrong)} · صح بعدها {formatNumber(entry.right)}
                   </span>
                 </li>
@@ -287,12 +287,12 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
       </section>
 
       <section aria-label="أحدث النتائج">
-        <h3 className="mb-3 font-extrabold text-ink">أحدث النتائج (أول 100)</h3>
+        <h3 className="mb-3 font-extrabold nz-x-ink">أحدث النتائج (أول 100)</h3>
         {results.length === 0 ? (
           <EmptyState title="مفيش نتائج مكتملة ضمن الفلاتر" description="وسّع الفترة أو امسح فلتر المادة." />
         ) : (
           <div className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }}>
-            <table className="table-clean min-w-[760px]">
+            <table className="nz-x-table min-w-[760px]">
               <thead>
                 <tr>
                   <th scope="col">النوع</th>
@@ -308,7 +308,7 @@ export default async function OwnerResultsPage({ searchParams }: { searchParams:
                   <tr key={`${row.kind}-${row.at}-${index}`}>
                     <td>{row.kind}</td>
                     <td>{row.userId ? (names.get(row.userId) ?? "طالب") : "طالب"}</td>
-                    <td className="font-bold text-ink">{row.subject}</td>
+                    <td className="font-bold nz-x-ink">{row.subject}</td>
                     <td className="tabular-nums">
                       {row.score !== null ? `${formatNumber(row.score)} / ${formatNumber(row.total ?? 0)}` : "—"}
                     </td>

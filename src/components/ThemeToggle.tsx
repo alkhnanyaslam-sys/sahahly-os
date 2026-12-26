@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Clock, Moon, Sun } from "lucide-react";
+import DemoIcon from "@/components/owner/DemoIcon";
 
 const THEME_CHANGE_EVENT = "nazemly:theme-change";
 
@@ -16,8 +17,9 @@ export default function ThemeToggle({
 }: {
   className?: string;
   hideLabel?: boolean;
-  /** demo: زر هيدر الديمو حرفيًا — أيقونة ساعة + «ليلي/نهاري». */
-  variant?: "default" | "demo";
+  /** demo: زر هيدر الديمو حرفيًا — أيقونة ساعة + «ليلي/نهاري».
+   *  owner: لغة ديمو المالك nz-x-* وأيقونة الديمو، بلا كلاسات الشكل القديم. */
+  variant?: "default" | "demo" | "owner";
 }) {
   const [isDark, setIsDark] = useState(false);
 
@@ -47,6 +49,22 @@ export default function ThemeToggle({
         className={`nz-ghost-btn ${className}`}
       >
         <Clock size={17} aria-hidden="true" /> {isDark ? "نهاري" : "ليلي"}
+      </button>
+    );
+  }
+
+  if (variant === "owner") {
+    return (
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={label}
+        aria-pressed={isDark}
+        title={label}
+        className={`${hideLabel ? "nz-icon-btn" : "nz-x-ghost"} ${className}`}
+      >
+        <DemoIcon name="clock" size={18} />
+        {hideLabel ? <span className="sr-only">{label}</span> : <span>{isDark ? "نهاري" : "ليلي"}</span>}
       </button>
     );
   }

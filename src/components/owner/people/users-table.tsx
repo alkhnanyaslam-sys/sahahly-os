@@ -42,8 +42,8 @@ export default function UsersTable({
           </button>
         ) : null}
       </div>
-      <div className="card table-wrap">
-        <table className="table-clean">
+      <div className="nz-x-card nz-x-table-wrap">
+        <table className="nz-x-table">
           <thead>
             <tr>
               <th>
@@ -76,10 +76,10 @@ export default function UsersTable({
                     onChange={() => toggle(row.key)}
                   />
                 </td>
-                <td className="font-bold text-ink">{row.name}</td>
+                <td className="font-bold nz-x-ink">{row.name}</td>
                 <td><Tone tone="brand">{PERSON_TYPE_LABELS[row.type]}</Tone></td>
                 <td dir="ltr" className="text-left tabular-nums">{row.phone ?? "—"}</td>
-                <td className="text-ink-muted">{row.detail ?? "—"}</td>
+                <td className="nz-x-muted">{row.detail ?? "—"}</td>
                 <td><Tone tone={row.statusTone}>{row.statusLabel}</Tone></td>
                 <td className="tabular-nums">{formatDateAr(row.createdAt)}</td>
                 <td>

@@ -151,15 +151,15 @@ export default async function OwnerStudentDetailPage({
 
       <section className="grid gap-6 lg:grid-cols-2">
         <article className="nz-x-card nz-x-mb">
-          <h2 className="text-lg font-extrabold text-ink">بيانات الحساب والباقة</h2>
+          <h2 className="text-lg font-extrabold nz-x-ink">بيانات الحساب والباقة</h2>
           <dl className="grid grid-cols-2 gap-3 text-sm">
-            <div><dt className="text-ink-muted">البريد</dt><dd dir="ltr" className="text-left font-bold">{email ?? "غير متاح"}</dd></div>
-            <div><dt className="text-ink-muted">واتساب</dt><dd dir="ltr" className="text-left font-bold tabular-nums">{profile.whatsapp ?? "—"}</dd></div>
-            <div><dt className="text-ink-muted">النظام / المرحلة / الصف / الشعبة</dt><dd className="font-bold">{studyPath || "غير محدد بعد"}</dd></div>
-            <div><dt className="text-ink-muted">لغة الدراسة</dt><dd className="font-bold">{LANGUAGE_LABELS[profile.study_language ?? ""] ?? profile.study_language ?? "—"}</dd></div>
+            <div><dt className="nz-x-muted">البريد</dt><dd dir="ltr" className="text-left font-bold">{email ?? "غير متاح"}</dd></div>
+            <div><dt className="nz-x-muted">واتساب</dt><dd dir="ltr" className="text-left font-bold tabular-nums">{profile.whatsapp ?? "—"}</dd></div>
+            <div><dt className="nz-x-muted">النظام / المرحلة / الصف / الشعبة</dt><dd className="font-bold">{studyPath || "غير محدد بعد"}</dd></div>
+            <div><dt className="nz-x-muted">لغة الدراسة</dt><dd className="font-bold">{LANGUAGE_LABELS[profile.study_language ?? ""] ?? profile.study_language ?? "—"}</dd></div>
           </dl>
           {centerLink ? (
-            <p className="alert alert-info text-sm">
+            <p className="nz-x-alert info text-sm">
               الحساب مربوط أيضًا بطالب سنتر ({centerLink.name}) عند{" "}
               <Link href={`/owner/teachers/${centerLink.teacher_id}`} className="font-bold underline">مدرسه</Link>.
             </p>
@@ -190,40 +190,40 @@ export default async function OwnerStudentDetailPage({
             academicYears={yearOptions}
             yearTermAvailable={yearTermAvailable}
           />
-          <p className="text-xs leading-5 text-ink-muted">
+          <p className="text-xs leading-5 nz-x-muted">
             تغيير الباقة هنا بيكتب student_profiles.plan مباشرة — وهو العمود اللي حدود الطالب بتتقرا منه فعليًا،
             بخلاف استحقاقات طلاب السناتر في account_entitlements.
           </p>
         </article>
 
         <article className="nz-x-card nz-x-mb">
-          <h2 className="text-lg font-extrabold text-ink">ملاحظات إدارية</h2>
+          <h2 className="text-lg font-extrabold nz-x-ink">ملاحظات إدارية</h2>
           <AdminNoteForm url={`/api/owner/students/${profile.user_id}`} entityLabel="الطالب" />
           {notes.length ? (
             <ul className="space-y-2 text-sm">
               {notes.map((n) => (
-                <li key={n.id} className="rounded-lg bg-surface-muted p-3">
-                  <span className="font-bold text-ink">{n.details?.note ?? n.action}</span>
-                  <span className="block text-xs text-ink-muted">{n.action} · {formatDateAr(n.created_at)}</span>
+                <li key={n.id} className="rounded-lg nz-x-bg-muted p-3">
+                  <span className="font-bold nz-x-ink">{n.details?.note ?? n.action}</span>
+                  <span className="block text-xs nz-x-muted">{n.action} · {formatDateAr(n.created_at)}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-ink-muted">مفيش ملاحظات أو إجراءات مسجلة على الحساب ده لسه.</p>
+            <p className="text-sm nz-x-muted">مفيش ملاحظات أو إجراءات مسجلة على الحساب ده لسه.</p>
           )}
         </article>
       </section>
 
       <article className="nz-x-card nz-x-mb">
-        <h2 className="mb-3 text-lg font-extrabold text-ink">أحدث الكويزات ونتائجها</h2>
+        <h2 className="mb-3 text-lg font-extrabold nz-x-ink">أحدث الكويزات ونتائجها</h2>
         {quizzes.length ? (
-          <div className="table-wrap">
-            <table className="table-clean">
+          <div className="nz-x-table-wrap">
+            <table className="nz-x-table">
               <thead><tr><th>المادة</th><th>الحالة</th><th>الأسئلة</th><th>النتيجة</th><th>التاريخ</th></tr></thead>
               <tbody>
                 {quizzes.map((q) => (
                   <tr key={q.id}>
-                    <td className="font-bold text-ink">{q.subject ?? "—"}</td>
+                    <td className="font-bold nz-x-ink">{q.subject ?? "—"}</td>
                     <td><Tone tone={q.status === "submitted" ? "success" : q.status === "failed" ? "danger" : "quiet"}>{QUIZ_STATUS[q.status] ?? q.status}</Tone></td>
                     <td className="tabular-nums">{q.num_questions ?? "—"}</td>
                     <td className="tabular-nums">
@@ -238,7 +238,7 @@ export default async function OwnerStudentDetailPage({
             </table>
           </div>
         ) : (
-          <p className="text-sm text-ink-muted">الطالب لسه ما عملش أي كويز.</p>
+          <p className="text-sm nz-x-muted">الطالب لسه ما عملش أي كويز.</p>
         )}
       </article>
     </main>
