@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { BadgePercent, Banknote, CircleDollarSign, Clock3, HandCoins, MessageCircle, Moon, Percent, ReceiptText, TrendingUp, UserPlus, UserRound, Users } from "lucide-react";
 import { AvatarInitials, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth";
@@ -61,19 +60,20 @@ export default async function SettingsPage() {
       : [null, null];
   const growthCards = growthStats
     ? [
-        { label: "طالب سجل من رابطك", value: String(growthStats.attributed), icon: Users, tone: "blue" as TeacherTone },
-        { label: "طلب اشتراك بكودك", value: String(growthStats.requests), icon: UserPlus, tone: "teal" as TeacherTone },
-        { label: "اشتراك مدفوع ومعتمد", value: String(growthStats.paid), icon: BadgePercent, tone: "violet" as TeacherTone },
-        { label: "تحويل مسجل ← مدفوع", icon: Percent, tone: "amber" as TeacherTone, value: `${conversionPercent(growthStats.paid, growthStats.attributed)}%` },
-        { label: "إيراد طلابك المدفوع", value: formatEGP(growthStats.revenue), icon: CircleDollarSign, tone: "blue" as TeacherTone },
-        { label: "عمولة بانتظار الاعتماد", value: formatEGP(growthStats.commissionPending), icon: Clock3, tone: "amber" as TeacherTone },
-        { label: "عمولة معتمدة", value: formatEGP(growthStats.commissionApproved), icon: ReceiptText, tone: "teal" as TeacherTone },
-        { label: "عمولة اتصرفت", value: formatEGP(growthStats.commissionPaid), icon: HandCoins, tone: "violet" as TeacherTone },
+        { label: "طالب سجل من رابطك", value: String(growthStats.attributed), icon: "users", tone: "blue" as TeacherTone },
+        { label: "طلب اشتراك بكودك", value: String(growthStats.requests), icon: "userPlus", tone: "teal" as TeacherTone },
+        { label: "اشتراك مدفوع ومعتمد", value: String(growthStats.paid), icon: "badgePercent", tone: "violet" as TeacherTone },
+        { label: "تحويل مسجل ← مدفوع", icon: "percent", tone: "amber" as TeacherTone, value: `${conversionPercent(growthStats.paid, growthStats.attributed)}%` },
+        { label: "إيراد طلابك المدفوع", value: formatEGP(growthStats.revenue), icon: "coin", tone: "blue" as TeacherTone },
+        { label: "عمولة بانتظار الاعتماد", value: formatEGP(growthStats.commissionPending), icon: "clock", tone: "amber" as TeacherTone },
+        { label: "عمولة معتمدة", value: formatEGP(growthStats.commissionApproved), icon: "receipt", tone: "teal" as TeacherTone },
+        { label: "عمولة اتصرفت", value: formatEGP(growthStats.commissionPaid), icon: "coins", tone: "violet" as TeacherTone },
       ]
     : [];
 
   return (
     <div className="space-y-5">
+      <PageHeader icon="gear" title="الإعدادات" subtitle="تحكم في حسابك وتنبيهاتك." />
 
       {/* ترتيب الديمو: حسابي والأمان، جلسة الجهاز والتثبيت، واتساب المدرس،
           مفاتيح الإعدادات، بيانات الحساب، ثم البرومو وبقية الأقسام الحقيقية. */}
@@ -119,31 +119,24 @@ export default async function SettingsPage() {
       {auth.role === "owner" ? (
         <TeacherWhatsAppSettings teacherName={displayName} />
       ) : (
-        <SectionCard title="واتساب المدرس — رقمي الخاص" icon={MessageCircle} tone="teal" bodyClassName="p-4 sm:p-5">
-          <p className="text-sm leading-7 text-ink-soft">
+        <SectionCard title="واتساب المدرس — رقمي الخاص" icon="message" tone="teal" bodyClassName="p-4 sm:p-5">
+          <p className="text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
             رقم واتساب المدرس بيتربط ويتغيّر من حساب المدرس نفسه بس — حسابك الحالي مساعد، فالإعداد ده مقفول عليك.
             الرسائل الجاهزة بتتفتح في واتساب المدرس وهو اللي يبعتها بنفسه، واحدًا تلو الآخر.
           </p>
         </SectionCard>
       )}
 
-      <PageHeader
-        icon="gear"
-        tone="navy"
-        title="الإعدادات"
-        subtitle="تحكم في حسابك وتنبيهاتك."
-      />
-
       <SectionCard
         title="رقم المنصة للدعم والتفعيل"
         subtitle="منفصل تمامًا عن رقم واتسابك الخاص"
-        icon={MessageCircle}
+        icon="message"
         tone="amber"
         bodyClassName="space-y-3 p-4 sm:p-5"
       >
-        <p className="text-sm leading-7 text-ink-soft">
+        <p className="text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
           تفعيل اشتراكك ودعم المنصة على رقم{" "}
-          <strong className="tabular-nums text-ink" dir="ltr">
+          <strong className="tabular-nums text-[light-dark(#0a1e46,#f2f6ff)]" dir="ltr">
             01016295024
           </strong>{" "}
           بس. نتائج طلابك وتقاريرهم وغيابهم بتروح من رقمك إنت، ومش بتتبعت من رقم المنصة أبدًا.
@@ -152,7 +145,7 @@ export default async function SettingsPage() {
           href="https://wa.me/201016295024?text=%D8%A3%D9%87%D9%84%D9%8B%D8%A7%D8%8C%20%D8%A3%D9%86%D8%A7%20%D9%85%D8%AF%D8%B1%D8%B3%20%D8%B9%D9%84%D9%89%20%D9%86%D8%B8%D9%85%D9%84%D9%8A%20%D9%88%D9%85%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9."
           target="_blank"
           rel="noopener noreferrer"
-          className="btn-teal px-4"
+          className="nz-btn nz-teal nz-sm px-4"
         >
           <DemoIcon name="send" size={16} />
           كلّم دعم المنصة على واتساب
@@ -161,34 +154,34 @@ export default async function SettingsPage() {
 
       <TeacherSettingsSwitches />
 
-      <SectionCard title="بيانات الحساب" subtitle="البيانات اللي طلابك بيشوفوها عنك" icon={UserRound} tone="blue" bodyClassName="p-4 sm:p-5">
+      <SectionCard title="بيانات الحساب" subtitle="البيانات اللي طلابك بيشوفوها عنك" icon="user" tone="blue" bodyClassName="p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <AvatarInitials name={displayName} className="size-12 text-sm" />
+          <AvatarInitials name={displayName} size={48} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-extrabold text-ink">{displayName}</p>
-            <p className="truncate text-sm text-ink-muted">{teacher?.subject ?? "مدرس على نظملي"}</p>
+            <p className="truncate text-base font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{displayName}</p>
+            <p className="truncate text-sm text-[light-dark(#5d6d8c,#a9b8d2)]">{teacher?.subject ?? "مدرس على نظملي"}</p>
           </div>
           <StatusPill tone="blue">{ROLE_LABELS[auth.role] ?? auth.role}</StatusPill>
         </div>
-        <dl className="space-y-3 border-t border-line pt-4 text-sm">
+        <dl className="space-y-3 border-t border-[light-dark(#e2e8f4,#263453)] pt-4 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <dt className="text-ink-muted">الاسم</dt>
-            <dd className="font-semibold text-ink">{teacher?.name ?? "—"}</dd>
+            <dt className="text-[light-dark(#5d6d8c,#a9b8d2)]">الاسم</dt>
+            <dd className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">{teacher?.name ?? "—"}</dd>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <dt className="text-ink-muted">المادة</dt>
-            <dd className="font-semibold text-ink">{teacher?.subject ?? "—"}</dd>
+            <dt className="text-[light-dark(#5d6d8c,#a9b8d2)]">المادة</dt>
+            <dd className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">{teacher?.subject ?? "—"}</dd>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <dt className="text-ink-muted">رقم الهاتف</dt>
-            <dd className="font-semibold text-ink" dir="ltr">
+            <dt className="text-[light-dark(#5d6d8c,#a9b8d2)]">رقم الهاتف</dt>
+            <dd className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]" dir="ltr">
               {teacher?.phone ?? "—"}
             </dd>
           </div>
           {auth.email ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <dt className="text-ink-muted">إيميل الدخول</dt>
-              <dd className="font-semibold text-ink" dir="ltr">
+              <dt className="text-[light-dark(#5d6d8c,#a9b8d2)]">إيميل الدخول</dt>
+              <dd className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]" dir="ltr">
                 {auth.email}
               </dd>
             </div>
@@ -206,8 +199,8 @@ export default async function SettingsPage() {
               teacherName={displayName}
             />
           ) : (
-            <SectionCard title="كودك ورابط طلابك" icon={TrendingUp} tone="teal" bodyClassName="p-4 sm:p-5">
-              <p className="text-sm leading-7 text-ink-soft">
+            <SectionCard title="كودك ورابط طلابك" icon="chart" tone="teal" bodyClassName="p-4 sm:p-5">
+              <p className="text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
                 كودك الخاص لسه بيجهز لحسابك. حدّث الصفحة بعد شوية، ولو فضل مش ظاهر كلّم
                 دعم المنصة على واتساب.
               </p>
@@ -220,7 +213,7 @@ export default async function SettingsPage() {
               ))}
             </section>
           ) : null}
-          <p className="text-sm leading-7 text-ink-muted">
+          <p className="text-sm leading-7 text-[light-dark(#5d6d8c,#a9b8d2)]">
             طالبك بياخد خصم 20٪ مرة واحدة بس على أول دفع، وإنت عمولتك 25٪ من المبلغ اللي الطالب دفعه فعلًا بعد الخصم، مرة واحدة بس في العمر لكل طالب، وفقط لو أول دفعة للطالب كانت
             ببرومو كودك واعتمدتها الإدارة فعليًا. مفيش عمولة على التجديدات أو الدفعات
             اللي بعد كده، ولا لو الطالب دفع أول مرة من غير كودك. صرف العمولات بيتم
@@ -231,23 +224,23 @@ export default async function SettingsPage() {
 
       {auth.role === "owner" ? <AssistantsManager assistants={assistants} /> : null}
 
-      <SectionCard title="تحصيل الاشتراك" subtitle="كاش أو تحويل بإثبات، والتسجيل من المنصة" icon={Banknote} tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
-        <p className="text-sm leading-7 text-ink-soft">
+      <SectionCard title="تحصيل الاشتراك" subtitle="كاش أو تحويل بإثبات، والتسجيل من المنصة" icon="banknote" tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
+        <p className="text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
           اشتراك الطالب بيتحصّل كاش في الإيد وبيتسجل من قسم الطلاب، أو بطلب دفع وتحويل وإثبات
           بتراجعه بنفسك. الإيصالات وطلبات الدفع وبيانات التحويل كلها في المدفوعات والإيصالات.
         </p>
-        <Link href="/dashboard/payments" className="link-quiet min-h-11">
+        <Link href="/dashboard/payments" className="nz-mini-btn min-h-11">
           افتح المدفوعات والإيصالات
           <DemoIcon name="arrow" size={15} />
         </Link>
       </SectionCard>
 
-      <SectionCard title="المظهر والإتاحة" subtitle="ليلي كامل وإعدادات إتاحة محفوظة على جهازك" icon={Moon} tone="blue" bodyClassName="space-y-3 p-4 sm:p-5">
+      <SectionCard title="المظهر والإتاحة" subtitle="ليلي كامل وإعدادات إتاحة محفوظة على جهازك" icon="moon" tone="blue" bodyClassName="space-y-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
           <ThemeToggle />
           <AccessibilitySettings hideLabel={false} />
         </div>
-        <p className="text-sm leading-7 text-ink-muted">
+        <p className="text-sm leading-7 text-[light-dark(#5d6d8c,#a9b8d2)]">
           الوضع الليلي بيقلب اللوحة كلها، وإعدادات الإتاحة بتتحكم في حجم الخط والتباين وتقليل
           الحركة وبتتطبق على كل شاشات نظملي.
         </p>

@@ -63,6 +63,53 @@ const PATHS: Record<string, ReactNode> = {
   menu: <><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></>,
   arrow: <><path d="M19 12H6M11 6.5 5.5 12l5.5 5.5"/></>,
   restart: <><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.2 3.8v4.4h4.4"/></>,
+  /* أيقونات بلغة الديمو نفسها (stroke 1.8) للمفاهيم اللي كانت Lucide
+     في أقسام المدرس الحقيقية أسفل أجسام الديمو — لا Lucide بعد اليوم. */
+  loader: <><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5"/><path d="M20.5 3.8v4.4h-4.4"/></>,
+  message: <><path d="M20 5.5H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3.5L7 20.5l4.2-4H20a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1Z" transform="translate(-.5 -.5) scale(.96)"/><path d="M8 10h8M8 13.2h5"/></>,
+  alert: <><path d="M12 4 21 19.5H3Z"/><path d="M12 10v4.2"/><circle cx="12" cy="17" r="1.1" fill="currentColor" stroke="none"/></>,
+  checkCircle: <><circle cx="12" cy="12" r="8.7"/><path d="m8.3 12.4 2.6 2.6 5-5.4"/></>,
+  copy: <><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5.5 15h-1A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v1"/></>,
+  trash: <><path d="M4.5 6h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6a1.2 1.2 0 0 1 1.2 1.2V6"/><path d="M6.2 6l.9 13a2 2 0 0 0 2 1.8h5.8a2 2 0 0 0 2-1.8l.9-13"/><path d="M10 10.5v6M14 10.5v6"/></>,
+  printer: <><path d="M7 8V3.8h10V8"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 13.5h10V20H7Z"/><circle cx="17.2" cy="11" r="1" fill="currentColor" stroke="none"/></>,
+  user: <><circle cx="12" cy="8.2" r="3.8"/><path d="M4.8 20.2c.8-3.6 3.6-5.4 7.2-5.4s6.4 1.8 7.2 5.4"/></>,
+  userPlus: <><circle cx="10" cy="8.2" r="3.6"/><path d="M3.5 20c.7-3.3 3.2-5 6.5-5 1.5 0 2.9.3 4 1"/><path d="M18.5 15v6M15.5 18h6"/></>,
+  userX: <><circle cx="10" cy="8.2" r="3.6"/><path d="M3.5 20c.7-3.3 3.2-5 6.5-5 1.5 0 2.9.3 4 1"/><path d="m16 15.5 5 5M21 15.5l-5 5"/></>,
+  listChecks: <><path d="m3.8 6.5 1.7 1.7 3-3.2M3.8 12.5l1.7 1.7 3-3.2M3.8 18.5l1.7 1.7 3-3.2"/><path d="M12 6.5h8.5M12 12.5h8.5M12 18.5h8.5"/></>,
+  notebook: <><path d="M6 3.8h12.5A1.5 1.5 0 0 1 20 5.3v13.4a1.5 1.5 0 0 1-1.5 1.5H6Z"/><path d="M6 3.8v16.4M9.5 8.5h6M9.5 12h6"/><path d="m15.8 16.2 3-3 1.8 1.8-3 3-2.3.5Z"/></>,
+  receipt: <><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20Z"/><path d="M9.3 8h5.4M9.3 11.5h5.4M9.3 15h3.4"/></>,
+  percent: <><path d="M18.5 5.5 5.5 18.5"/><circle cx="7.5" cy="7.5" r="2.8"/><circle cx="16.5" cy="16.5" r="2.8"/></>,
+  badgePercent: <><path d="M12 3.6 14 5l2.4-.4.9 2.3 2.3.9-.4 2.4 1.4 2-1.4 2 .4 2.4-2.3.9-.9 2.3L14 19l-2 1.4L10 19l-2.4.4-.9-2.3-2.3-.9.4-2.4-1.4-2 1.4-2-.4-2.4 2.3-.9.9-2.3L10 5Z"/><path d="m15 9-6 6"/><circle cx="9.6" cy="9.6" r="1.1"/><circle cx="14.4" cy="14.4" r="1.1"/></>,
+  badgeCheck: <><path d="M12 3.6 14 5l2.4-.4.9 2.3 2.3.9-.4 2.4 1.4 2-1.4 2 .4 2.4-2.3.9-.9 2.3L14 19l-2 1.4L10 19l-2.4.4-.9-2.3-2.3-.9.4-2.4-1.4-2 1.4-2-.4-2.4 2.3-.9.9-2.3L10 5Z"/><path d="m8.8 12.3 2.3 2.3 4.2-4.6"/></>,
+  coins: <><circle cx="9" cy="9" r="5.5"/><path d="M9 6.2v5.6M7.4 7.6h2.4a1.4 1.4 0 0 1 0 2.8H7.6a1.4 1.4 0 0 0 0 2.8h2.6"/><path d="M15.8 5.6a5.5 5.5 0 1 1-1.4 10.6"/></>,
+  coin: <><circle cx="12" cy="12" r="8.7"/><path d="M12 6.8v10.4M9.6 9h3.6a1.8 1.8 0 0 1 0 3.6H9.8a1.8 1.8 0 0 0 0 3.6h3.8"/></>,
+  banknote: <><rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6.2 9.7h.01M17.8 14.3h.01"/></>,
+  card: <><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M6.5 15h4"/></>,
+  ticket: <><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.2a2.3 2.3 0 0 0 0 4.6V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.2a2.3 2.3 0 0 0 0-4.6Z"/><path d="M14 6v2M14 11v2M14 16v2"/></>,
+  save: <><path d="M5 4.5h11L20 8.5v11H5Z"/><path d="M8 4.5v5h8v-5M8 20.5v-6h8v6"/></>,
+  wrench: <><path d="M14.8 6.2a4.2 4.2 0 0 1 5.4-4L17.6 4.8l1.6 2.7 3-.6a4.2 4.2 0 0 1-5.6 4.4L8 20.2a2 2 0 0 1-2.8-2.8l8.9-8.6a4.2 4.2 0 0 1 .7-2.6Z"/></>,
+  bellRing: <><path d="M6.5 16.5v-5a5.5 5.5 0 0 1 11 0v5l1.4 2.8H5.1Z"/><path d="M10.2 21a2 2 0 0 0 3.6 0M4 4.5a7 7 0 0 0-1 3M20 4.5a7 7 0 0 1 1 3"/></>,
+  bellPlus: <><path d="M6 16.5v-5a6 6 0 0 1 9.8-4.6"/><path d="M6 16.5 4.4 19.5h11"/><path d="M10 21a2.2 2.2 0 0 0 3.8.8"/><path d="M18.5 3.8v5M16 6.3h5"/></>,
+  moon: <><path d="M19.5 14.8A8.3 8.3 0 1 1 9.2 4.5a6.8 6.8 0 0 0 10.3 10.3Z"/></>,
+  paperclip: <><path d="m19.5 12.3-7.8 7.8a4.6 4.6 0 0 1-6.5-6.5l7.6-7.6a3.1 3.1 0 0 1 4.4 4.4l-7.4 7.4a1.6 1.6 0 0 1-2.2-2.2l6.8-6.8"/></>,
+  camera: <><path d="M4 8.5h3l1.8-2.7h6.4L17 8.5h3a1 1 0 0 1 1 1V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.4"/></>,
+  cameraOff: <><path d="m4 4 16 16"/><path d="M9.5 5.8h5.7L17 8.5h3a1 1 0 0 1 1 1V18a2 2 0 0 1-2 2H8.5M4 8.5h3l1.3-1.9M3 10v8a2 2 0 0 0 2 2h1"/><path d="M9.8 11.2a3.4 3.4 0 0 0 4.6 4.6"/></>,
+  image: <><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="m5 17.5 4.5-4 3.2 2.8 2.8-2.3 3.5 3"/></>,
+  minus: <><path d="M5 12h14"/></>,
+  plusCircle: <><circle cx="12" cy="12" r="8.7"/><path d="M12 8.5v7M8.5 12h7"/></>,
+  chevronL: <><path d="m14.5 5.5-6 6.5 6 6.5"/></>,
+  chevronR: <><path d="m9.5 5.5 6 6.5-6 6.5"/></>,
+  arrowR: <><path d="M5 12h13M13 6.5l5.5 5.5L13 17.5"/></>,
+  external: <><path d="M14 4.5h5.5V10M19.3 4.7 11 13"/><path d="M19 14v5a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V7A1.5 1.5 0 0 1 5.5 5.5H10"/></>,
+  history: <><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.2 20.2v-4.4h4.4"/><path d="M12 8v4.2l3 1.8"/></>,
+  logout: <><path d="M14 4.5H7A2.5 2.5 0 0 0 4.5 7v10A2.5 2.5 0 0 0 7 19.5h7"/><path d="M10.5 12h10M17 8l3.5 4L17 16"/></>,
+  share: <><circle cx="6" cy="12" r="2.8"/><circle cx="17.5" cy="5.5" r="2.8"/><circle cx="17.5" cy="18.5" r="2.8"/><path d="m8.5 10.8 6.6-3.9M8.5 13.2l6.6 3.9"/></>,
+  unlink: <><path d="m9 15 6-6"/><path d="M11 6.5 12.8 4.7a4.2 4.2 0 0 1 6 6L17 12.5M13 17.5l-1.8 1.8a4.2 4.2 0 0 1-6-6L7 11.5"/><path d="m4 4 2 2M18 18l2 2"/></>,
+  skip: <><path d="M6 5.5v13l8-6.5Z"/><path d="M17.5 5.5v13"/></>,
+  fileStack: <><path d="M8 4.5h8L19.5 8v11.5H8Z"/><path d="M16 4.5V8h3.5"/><path d="M5.5 7.5H4v12h11.5v-1.5"/></>,
+  sheet: <><path d="M7 3.5h6.5L18 8v12.5H7Z"/><path d="M13.5 3.5V8H18"/><path d="M9.8 12.5h5M9.8 16h5M12.3 12.5V20"/></>,
+  cursor: <><path d="M5 5.5v13M5 12h.01"/><rect x="8.5" y="5" width="12" height="14" rx="2.5"/><path d="M12 9.5v5M9.8 12h4.4"/></>,
+  gift: <><rect x="4" y="10" width="16" height="4" rx="1"/><path d="M6 14v6.5h12V14M12 10v10.5"/><path d="M12 10a2.8 2.8 0 1 1 2.8-2.8c0 1.8-2.8 2.8-2.8 2.8Zm0 0a2.8 2.8 0 1 0-2.8-2.8C9.2 9 12 10 12 10Z"/></>,
 };
 
 export type DemoIconName = keyof typeof PATHS;
@@ -75,6 +122,7 @@ export default function DemoIcon({
   name: DemoIconName;
   size?: number;
   className?: string;
+  "aria-hidden"?: boolean | "true" | "false";
 }) {
   return (
     <svg

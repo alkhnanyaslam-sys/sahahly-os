@@ -1,8 +1,8 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, UserPlus, X } from "lucide-react";
 import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { toArabicDigits } from "@/lib/utils";
 import { formatDateTimeAr } from "@/lib/utils";
@@ -61,9 +61,9 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
 
   if (!initialRequests.length) {
     return (
-      <section className="card">
+      <section className="nz-tcard">
         <EmptyState
-          icon={UserPlus}
+          icon="userPlus"
           tone="teal"
           title="مفيش طلبات تقديم لسه"
           body="ابعت رابط أو QR أو كود المجموعة للطلاب، وطلباتهم هتوصل هنا لقرارك بالقبول أو الرفض بسبب."
@@ -76,24 +76,24 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
     <SectionCard
       title="طلبات الانضمام"
       subtitle={pendingCount > 0 ? `${toArabicDigits(pendingCount)} طلب مستني قرارك` : "كل الطلبات اتحسمت"}
-      icon={UserPlus}
+      icon="userPlus"
       tone="teal"
       bodyClassName="space-y-3 p-4 sm:p-5"
     >
       {error ? (
-        <p role="alert" className="alert-error">
+        <p role="alert" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]">
           {error}
         </p>
       ) : null}
 
       {initialRequests.map((row) => (
-        <article key={row.id} className="rounded-card border border-line bg-surface-raised px-4 py-4">
+        <article key={row.id} className="rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-4 py-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <AvatarInitials name={row.full_name} tone="teal" />
               <div className="min-w-0">
-              <h2 className="text-sm font-extrabold text-ink">{row.full_name}</h2>
-              <p className="mt-1 text-xs leading-6 text-ink-muted">
+              <h2 className="text-sm font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{row.full_name}</h2>
+              <p className="mt-1 text-xs leading-6 text-[light-dark(#5d6d8c,#a9b8d2)]">
                 ولي الأمر: <span dir="ltr" className="font-latin">{row.parent_phone}</span>
                 {row.student_phone ? (
                   <>
@@ -102,8 +102,8 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
                 ) : null}
                 {row.grade ? ` · ${row.grade}` : ""}
               </p>
-              <p className="mt-0.5 text-xs text-ink-muted">وصل {formatDateTimeAr(row.created_at)}</p>
-              {row.note ? <p className="mt-1.5 text-xs leading-6 text-ink-soft">{row.note}</p> : null}
+              <p className="mt-0.5 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">وصل {formatDateTimeAr(row.created_at)}</p>
+              {row.note ? <p className="mt-1.5 text-xs leading-6 text-[light-dark(#334155,#c3d2ea)]">{row.note}</p> : null}
               </div>
             </div>
             <StatusPill tone={row.status === "approved" ? "success" : row.status === "rejected" ? "danger" : "amber"}>
@@ -116,30 +116,30 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className="btn-teal"
+                  className="nz-btn nz-teal nz-sm"
                   disabled={busy === row.id}
                   onClick={() => decide(row.id, "approve")}
                 >
-                  {busy === row.id ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Check size={14} aria-hidden="true" />}
+                  {busy === row.id ? <DemoIcon name="loader" size={14} className="animate-spin" aria-hidden="true" /> : <DemoIcon name="check" size={14} aria-hidden="true" />}
                   اقبل وضيفه
                 </button>
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="nz-ghost-btn"
                   disabled={busy === row.id}
                   onClick={() => {
                     setRejectingId(row.id);
                     setReason("");
                   }}
                 >
-                  <X size={14} aria-hidden="true" />
+                  <DemoIcon name="x" size={14} aria-hidden="true" />
                   ارفض
                 </button>
               </div>
 
               {rejectingId === row.id ? (
-                <div className="mt-2 rounded-card border border-line bg-surface-muted p-2">
-                  <label htmlFor={`join-reason-${row.id}`} className="label text-xs">
+                <div className="mt-2 rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#edf1f8,#1b2947)] p-2">
+                  <label htmlFor={`join-reason-${row.id}`} className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)] text-xs">
                     سبب الرفض
                   </label>
                   <textarea
@@ -148,16 +148,16 @@ export default function JoinRequests({ initialRequests }: { initialRequests: Joi
                     onChange={(event) => setReason(event.target.value)}
                     rows={2}
                     maxLength={300}
-                    className="input"
+                    className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                     placeholder="مثال: المجموعة كاملة، أو الأرقام مش مظبوطة"
                   />
                   <div className="mt-1.5 flex items-center justify-end gap-1.5">
-                    <button type="button" className="btn-secondary" onClick={() => setRejectingId(null)}>
+                    <button type="button" className="nz-ghost-btn" onClick={() => setRejectingId(null)}>
                       تراجع
                     </button>
                     <button
                       type="button"
-                      className="btn-danger"
+                      className="nz-btn nz-sm !bg-[#c22a4a]"
                       disabled={busy === row.id || reason.trim().length < 3}
                       onClick={() => decide(row.id, "reject", reason.trim())}
                     >

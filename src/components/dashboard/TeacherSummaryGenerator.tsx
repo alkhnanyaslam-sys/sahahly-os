@@ -1,8 +1,8 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, FileUp, Link2, Loader2, NotebookPen, Sparkles, TextCursorInput } from "lucide-react";
 import { SectionCard } from "@/components/dashboard/TeacherUI";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyClientError } from "@/lib/ai-errors";
@@ -151,19 +151,19 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
     <SectionCard
       title="ملخص متقدم"
       subtitle="دقيق ومبني على المادة نفسها: تعريفات بصيغتها، قوانين بشروطها، أمثلة محلولة، وأخطاء الطلاب وسببها — ولازم مصدر"
-      icon={NotebookPen}
+      icon="notebook"
       tone="violet"
       bodyClassName="p-4 sm:p-5"
     >
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="summary-topic" className="label">
+          <label htmlFor="summary-topic" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
             الموضوع
           </label>
           <input
             id="summary-topic"
-            className="input"
+            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
             value={topic}
             onChange={(event) => setTopic(event.target.value)}
             maxLength={200}
@@ -171,12 +171,12 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
           />
         </div>
         <div>
-          <label htmlFor="summary-subject" className="label">
+          <label htmlFor="summary-subject" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
             المادة
           </label>
           <input
             id="summary-subject"
-            className="input"
+            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
             value={subject}
             onChange={(event) => setSubject(event.target.value)}
             maxLength={100}
@@ -185,25 +185,24 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
       </div>
 
       <fieldset className="mt-4">
-        <legend className="label">المصدر</legend>
-        <div className="tabs" role="group" aria-label="مصدر الملخص">
+        <legend className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">المصدر</legend>
+        <div className="nz-seg-tabs overflow-x-auto" role="group" aria-label="مصدر الملخص">
           {(
             [
-              { id: "platform" as Mode, label: "من ملفاتك", icon: Link2 },
-              { id: "text" as Mode, label: "نص", icon: TextCursorInput },
-              { id: "upload" as Mode, label: "ملف جديد", icon: FileUp },
+              { id: "platform" as Mode, label: "من ملفاتك", icon: "link" },
+              { id: "text" as Mode, label: "نص", icon: "cursor" },
+              { id: "upload" as Mode, label: "ملف جديد", icon: "upload" },
             ] as const
           ).map((option) => {
-            const Icon = option.icon;
             return (
               <button
                 key={option.id}
                 type="button"
                 aria-pressed={mode === option.id}
                 onClick={() => setMode(option.id)}
-                className={mode === option.id ? "tab border-[var(--primary)] font-bold text-[var(--primary-hover)]" : "tab"}
+                className={mode === option.id ? "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-[light-dark(#5d6d8c,#a9b8d2)] border-[#1457e6] font-bold text-[light-dark(#0d43b8,#9dc2ff)]" : "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-[light-dark(#5d6d8c,#a9b8d2)]"}
               >
-                <Icon size={15} aria-hidden="true" />
+                <DemoIcon name={option.icon} size={15} aria-hidden="true" />
                 {option.label}
               </button>
             );
@@ -213,12 +212,12 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
         {mode === "platform" ? (
           <div className="mt-3">
             {noPlatformFiles ? (
-              <p className="alert-info text-xs leading-6">
+              <p className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#c3d4f5,#35507f)] bg-[light-dark(#f5f9ff,#101b31)] text-[light-dark(#0d43b8,#9dc2ff)] text-xs leading-6">
                 مفيش ملفات على المنصة بعد. ارفع ملفًا من «ملف جديد»، أو الزق نصًا.
               </p>
             ) : (
               <select
-                className="input"
+                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                 value={sourcePath}
                 onChange={(event) => setSourcePath(event.target.value)}
                 aria-label="ملف من ملفاتك"
@@ -249,14 +248,14 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
         {mode === "text" ? (
           <div className="mt-3">
             <textarea
-              className="input min-h-32"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 min-h-32"
               value={sourceText}
               onChange={(event) => setSourceText(event.target.value)}
               maxLength={20000}
               placeholder="الزق نص الدرس أو نموذج الإجابة"
               aria-label="نص المادة"
             />
-            <p className="mt-1 text-xs text-ink-muted">حتى 20 ألف حرف.</p>
+            <p className="mt-1 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">حتى 20 ألف حرف.</p>
           </div>
         ) : null}
 
@@ -272,9 +271,9 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="btn-secondary w-full justify-center py-3"
+              className="nz-ghost-btn w-full justify-center py-3"
             >
-              <FileUp size={16} aria-hidden="true" />
+              <DemoIcon name="upload" size={16} aria-hidden="true" />
               {file ? file.name : "اختار ملفًا (PDF أو صورة)"}
             </button>
           </div>
@@ -284,15 +283,15 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
       {error ? (
         <p
           role="alert"
-          className="mt-3 alert-error"
+          className="mt-3 flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]"
         >
-          <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </p>
       ) : null}
 
-      <button type="button" onClick={() => void handleGenerate()} disabled={loading} className="btn-primary mt-4 w-full py-3">
-        {loading ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Sparkles size={18} aria-hidden="true" />}
+      <button type="button" onClick={() => void handleGenerate()} disabled={loading} className="nz-btn nz-sm mt-4 w-full py-3">
+        {loading ? <DemoIcon name="loader" size={18} className="animate-spin" aria-hidden="true" /> : <DemoIcon name="spark" size={18} aria-hidden="true" />}
         {stage === "upload" ? "بيرفع الملف..." : stage === "generate" ? "بنجهّز الملخص (ممكن ياخد دقيقة)..." : "جهّز الملخص"}
       </button>
     </SectionCard>

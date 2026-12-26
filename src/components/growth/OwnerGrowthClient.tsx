@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { HandCoins } from "lucide-react";
 import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { formatEGP } from "@/lib/utils";
 
@@ -49,14 +48,14 @@ export default function OwnerGrowthClient({ commissions }: { commissions: Commis
 
   if (!commissions.length) {
     return (
-      <SectionCard title="عمولات المدرسين" icon={HandCoins} tone="teal">
-        <EmptyState icon={HandCoins} tone="teal" title="لسه مفيش عمولات" body="أول عمولة هتظهر بعد اعتماد دفع طالب جاي بكود مدرس." />
+      <SectionCard title="عمولات المدرسين" icon="coins" tone="teal">
+        <EmptyState icon="coins" tone="teal" title="لسه مفيش عمولات" body="أول عمولة هتظهر بعد اعتماد دفع طالب جاي بكود مدرس." />
       </SectionCard>
     );
   }
 
   return (
-    <SectionCard title="عمولات المدرسين" subtitle="اعتماد وصرف عمولات أكواد المدرسين" icon={HandCoins} tone="teal" bodyClassName="space-y-3 p-4 sm:p-5">
+    <SectionCard title="عمولات المدرسين" subtitle="اعتماد وصرف عمولات أكواد المدرسين" icon="coins" tone="teal" bodyClassName="space-y-3 p-4 sm:p-5">
       {error ? <p role="alert" className="alert-warning px-3 py-2 text-sm font-semibold">{error}</p> : null}
       <ul className="divide-y divide-line">
         {commissions.map((row) => (

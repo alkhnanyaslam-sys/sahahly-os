@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { TrendingUp } from "lucide-react";
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { requirePermission } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -52,7 +51,6 @@ export default async function TeacherGrowthPage() {
       </div>
       <PageHeader
         icon="chart"
-        tone="violet"
         title="الاشتراك والنمو"
         subtitle="خطتك، رابط الإحالة، وعمولاتك."
       />

@@ -1,7 +1,7 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useEffect, useRef, useState } from "react";
-import { Loader2, MessageCircle, Send, X } from "lucide-react";
 
 interface ChatMessage {
   role: "teacher" | "assistant";
@@ -76,7 +76,7 @@ export default function TeacherChat() {
         title="مساعد المدرس"
         className="no-print fixed bottom-[5.4rem] end-[1.2rem] z-[110] grid size-[60px] place-items-center rounded-full border-[3px] border-white bg-[linear-gradient(140deg,#7b5cff,#1457e6_60%,#0bb39a)] text-white shadow-[0_14px_30px_-10px_rgba(20,87,230,.65)] lg:bottom-[1.2rem]"
       >
-        <MessageCircle size={28} aria-hidden="true" />
+        <DemoIcon name="message" size={28} aria-hidden="true" />
       </button>
     );
   }
@@ -84,11 +84,11 @@ export default function TeacherChat() {
   return (
     <section
       aria-label="مساعد المدرس"
-      className="no-print fixed bottom-[9.6rem] end-[1.2rem] z-[115] flex h-[min(620px,calc(100dvh-8rem))] w-[min(410px,calc(100vw-1.4rem))] flex-col overflow-hidden rounded-[22px] border border-line bg-surface shadow-raised lg:bottom-[5.6rem]"
+      className="no-print fixed bottom-[9.6rem] end-[1.2rem] z-[115] flex h-[min(620px,calc(100dvh-8rem))] w-[min(410px,calc(100vw-1.4rem))] flex-col overflow-hidden rounded-[22px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] shadow-[0_18px_44px_-16px_rgba(10,30,70,.35)] lg:bottom-[5.6rem]"
     >
       <header className="flex items-start gap-[0.7rem] bg-[linear-gradient(120deg,#2a1a7a,#1457e6_60%,#0bb39a)] px-4 py-[0.85rem] text-white">
         <span className="grid size-[42px] shrink-0 place-items-center rounded-full bg-white/20" aria-hidden="true">
-          <MessageCircle size={22} />
+          <DemoIcon name="message" size={22} />
         </span>
         <div className="min-w-0">
           <h2 className="font-extrabold leading-[1.3]">مساعد المدرس — نظملي</h2>
@@ -100,7 +100,7 @@ export default function TeacherChat() {
           aria-label="اقفل المساعد"
           className="ms-auto grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-white/[0.14] text-white"
         >
-          <X size={18} aria-hidden="true" />
+          <DemoIcon name="x" size={18} aria-hidden="true" />
         </button>
       </header>
 
@@ -110,22 +110,22 @@ export default function TeacherChat() {
             key={index}
             className={
               message.role === "teacher"
-                ? "nz-chat-bubble mr-auto w-fit max-w-[85%] rounded-panel rounded-bl-control px-3.5 py-2.5 text-sm font-semibold leading-7 text-white"
-                : "ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-panel rounded-br-control bg-surface-muted px-3.5 py-2.5 text-sm leading-7 text-ink"
+                ? "nz-chat-bubble mr-auto w-fit max-w-[85%] rounded-[18px] rounded-bl-[12px] px-3.5 py-2.5 text-sm font-semibold leading-7 text-white"
+                : "ml-auto w-fit max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-br-[12px] bg-[light-dark(#edf1f8,#1b2947)] px-3.5 py-2.5 text-sm leading-7 text-[light-dark(#0a1e46,#f2f6ff)]"
             }
           >
             {message.text}
           </div>
         ))}
         {busy ? (
-          <p className="inline-flex items-center gap-2 text-sm text-ink-muted" role="status">
-            <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+          <p className="inline-flex items-center gap-2 text-sm text-[light-dark(#5d6d8c,#a9b8d2)]" role="status">
+            <DemoIcon name="loader" size={15} className="animate-spin" aria-hidden="true" />
             بيبص على بياناتك...
           </p>
         ) : null}
       </div>
 
-      <div className="space-y-2 border-t border-line px-4 py-3">
+      <div className="space-y-2 border-t border-[light-dark(#e2e8f4,#263453)] px-4 py-3">
         <div className="flex flex-wrap gap-1.5">
           {SUGGESTIONS.map((suggestion) => (
             <button
@@ -133,7 +133,7 @@ export default function TeacherChat() {
               type="button"
               disabled={busy}
               onClick={() => ask(suggestion)}
-              className="min-h-9 rounded-pill border border-line px-3 py-1.5 text-xs font-bold text-ink-soft transition-colors hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] hover:text-[var(--primary-hover)] disabled:opacity-50"
+              className="min-h-9 rounded-full border border-[light-dark(#e2e8f4,#263453)] px-3 py-1.5 text-xs font-bold text-[light-dark(#334155,#c3d2ea)] transition-colors hover:border-[#1457e6] hover:bg-[light-dark(#e8f0fe,#16294f)] hover:text-[light-dark(#0d43b8,#9dc2ff)] disabled:opacity-50"
             >
               {suggestion}
             </button>
@@ -156,16 +156,16 @@ export default function TeacherChat() {
             rows={2}
             maxLength={500}
             placeholder="اسأل عن طلابك أو مجموعاتك…"
-            className="input min-w-0 flex-1 resize-none"
+            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 min-w-0 flex-1 resize-none"
           />
           <button
             type="button"
             onClick={() => void ask(input)}
             disabled={busy || !input.trim()}
             aria-label="ابعت السؤال"
-            className="btn-primary min-h-11 shrink-0 px-3.5"
+            className="nz-btn nz-sm min-h-11 shrink-0 px-3.5"
           >
-            <Send size={16} aria-hidden="true" className="-scale-x-100" />
+            <DemoIcon name="send" size={16} aria-hidden="true" className="-scale-x-100" />
           </button>
         </div>
       </div>

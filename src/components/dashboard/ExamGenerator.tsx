@@ -1,20 +1,9 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useRef, useState } from "react";
 import { PRINT_TOKENS } from "@/config/palette";
 import { formatExamCheckLine, statsFromQuestions } from "@/lib/exam-check-line";
-import {
-  AlertCircle,
-  BookOpen,
-  FileStack,
-  FileText,
-  ImagePlus,
-  Loader2,
-  Printer,
-  RotateCcw,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
 import { SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { createClient } from "@/lib/supabase/client";
 import { cn, formatNumber } from "@/lib/utils";
@@ -597,22 +586,22 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
 
   return (
     <div className="space-y-5">
-      <SectionCard title="الامتحان الأصلي" subtitle="اكتب نص الامتحان، أو ارفع صورة/ملف PDF له، أو استخدم الاثنين معًا" icon={BookOpen} tone="amber" ariaLabel="مصدر الامتحان" bodyClassName="p-4 sm:p-5">
+      <SectionCard title="الامتحان الأصلي" subtitle="اكتب نص الامتحان، أو ارفع صورة/ملف PDF له، أو استخدم الاثنين معًا" icon="book" tone="amber" ariaLabel="مصدر الامتحان" bodyClassName="p-4 sm:p-5">
         <div className="space-y-4">
           <div>
-            <label htmlFor="exam-source-text" className="label">
+            <label htmlFor="exam-source-text" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
               نص الامتحان
             </label>
             <textarea
               id="exam-source-text"
               rows={7}
-              className="input resize-y"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 resize-y"
               placeholder="الصق أسئلة الامتحان هنا مع درجة كل سؤال..."
               value={sourceText}
               onChange={(e) => setSourceText(e.target.value)}
               disabled={loading}
             />
-            <p className="mt-1 text-xs text-ink-muted">
+            <p className="mt-1 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
               <span dir="ltr">
                 {formatNumber(sourceText.length)} / {formatNumber(MAX_TEXT_LENGTH)}
               </span>{" "}
@@ -621,7 +610,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
           </div>
 
           <div>
-            <span className="label">صورة أو ملف الامتحان (اختياري)</span>
+            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">صورة أو ملف الامتحان (اختياري)</span>
             <input
               ref={fileInputRef}
               type="file"
@@ -631,9 +620,9 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               disabled={loading}
             />
             {file ? (
-              <div className="flex items-center gap-3 rounded-control border border-line bg-surface px-3 py-2">
-                <FileText size={18} className="shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                <span dir="ltr" className="min-w-0 flex-1 truncate text-left text-sm text-ink">
+              <div className="flex items-center gap-3 rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-3 py-2">
+                <DemoIcon name="doc" size={18} className="shrink-0 text-[light-dark(#1457e6,#8db4ff)]" aria-hidden="true" />
+                <span dir="ltr" className="min-w-0 flex-1 truncate text-left text-sm text-[light-dark(#0a1e46,#f2f6ff)]">
                   {file.name}
                 </span>
                 <button
@@ -641,9 +630,9 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                   onClick={() => setFile(null)}
                   disabled={loading}
                   aria-label="حذف الملف"
-                  className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-danger-50 hover:text-danger-700"
+                  className="flex size-11 items-center justify-center rounded-[12px] text-[light-dark(#5d6d8c,#a9b8d2)] hover:bg-danger-50 hover:text-danger-700"
                 >
-                  <Trash2 size={16} aria-hidden="true" />
+                  <DemoIcon name="trash" size={16} aria-hidden="true" />
                 </button>
               </div>
             ) : (
@@ -651,14 +640,14 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={loading}
-                className="flex w-full flex-col items-center justify-center gap-2 rounded-control border border-dashed border-line-strong bg-surface-raised px-4 py-6 text-ink-soft transition-colors hover:border-[var(--primary)] hover:text-[var(--primary-hover)]"
+                className="flex w-full flex-col items-center justify-center gap-2 rounded-[12px] border border-dashed border-[light-dark(#cbd6ea,#3a5480)] bg-[light-dark(#ffffff,#131e33)] px-4 py-6 text-[light-dark(#334155,#c3d2ea)] transition-colors hover:border-[#1457e6] hover:text-[light-dark(#0d43b8,#9dc2ff)]"
               >
-                <ImagePlus size={26} aria-hidden="true" />
+                <DemoIcon name="image" size={26} aria-hidden="true" />
                 <span className="text-sm font-semibold">دوس ترفع صورة أو PDF</span>
-                <span className="text-xs text-ink-muted">JPG / PNG / WEBP / PDF — حتى 10 ميجابايت</span>
+                <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">JPG / PNG / WEBP / PDF — حتى 10 ميجابايت</span>
                 {/* الورقة الطويلة بتاخد وقت أطول من سقف الطلب: 9 أسئلة قيست على
                     105 ثانية، فاللي أطول بيتقّسم قبل الرفع بدل ما يستنى ويقع. */}
-                <span className="text-xs font-semibold text-ink-muted">
+                <span className="text-xs font-semibold text-[light-dark(#5d6d8c,#a9b8d2)]">
                   الورقة لحد 9 أسئلة في المرة. لو أطول، قسّمها على جزئين وارفع كل جزء لوحده.
                 </span>
               </button>
@@ -668,17 +657,17 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
           {error ? (
             <div
               role="alert"
-              className="alert-error"
+              className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]"
             >
-              <AlertCircle size={16} className="shrink-0" aria-hidden="true" />
+              <DemoIcon name="alert" size={16} className="shrink-0" aria-hidden="true" />
               <span className="flex-1">{error}</span>
               <button
                 type="button"
                 onClick={() => void handleGenerate()}
                 disabled={loading}
-                className="btn-secondary shrink-0 px-2.5 py-1.5 text-xs"
+                className="nz-ghost-btn shrink-0 px-2.5 py-1.5 text-xs"
               >
-                <RotateCcw size={14} aria-hidden="true" />
+                <DemoIcon name="restart" size={14} aria-hidden="true" />
                 جرّب تاني
               </button>
             </div>
@@ -688,11 +677,11 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
             type="button"
             onClick={() => void handleGenerate()}
             disabled={loading}
-            className="btn-primary w-full py-3 sm:w-auto sm:px-8"
+            className="nz-btn nz-sm w-full py-3 sm:w-auto sm:px-8"
           >
             {loading ? (
               <>
-                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" />
                 {stage === "upload"
                   ? "بيرفع الملف..."
                   : stage === "verify"
@@ -701,7 +690,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               </>
             ) : (
               <>
-                <Sparkles size={16} aria-hidden="true" />
+                <DemoIcon name="spark" size={16} aria-hidden="true" />
                 توليد 3 نماذج موازية
               </>
             )}
@@ -713,21 +702,21 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
         <SectionCard
           title={exams.title || "النماذج الموازية"}
           subtitle="راجع الأسئلة والإجابات جيدًا قبل الطباعة، فالنماذج مولَّدة آليًا"
-          icon={FileStack}
+          icon="fileStack"
           tone="blue"
           ariaLabel="النماذج الناتجة"
           action={
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className="btn-secondary px-3 py-2" onClick={() => handlePrint("exams")}>
-                <Printer size={16} aria-hidden="true" />
+              <button type="button" className="nz-ghost-btn px-3 py-2" onClick={() => handlePrint("exams")}>
+                <DemoIcon name="printer" size={16} aria-hidden="true" />
                 طباعة الأسئلة
               </button>
-              <button type="button" className="btn-secondary px-3 py-2" onClick={() => handlePrint("answers")}>
-                <Printer size={16} aria-hidden="true" />
+              <button type="button" className="nz-ghost-btn px-3 py-2" onClick={() => handlePrint("answers")}>
+                <DemoIcon name="printer" size={16} aria-hidden="true" />
                 طباعة الإجابات
               </button>
-              <button type="button" className="btn-primary px-3 py-2" onClick={() => handlePrint("all")}>
-                <Printer size={16} aria-hidden="true" />
+              <button type="button" className="nz-btn nz-sm px-3 py-2" onClick={() => handlePrint("all")}>
+                <DemoIcon name="printer" size={16} aria-hidden="true" />
                 طباعة الكل
               </button>
             </div>
@@ -737,15 +726,15 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
           {exams.coverage_note?.trim() ? (
             <p
               role="status"
-              className="alert-warning rounded-none border-x-0 px-5"
+              className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3ddae,#6b5218)] bg-[light-dark(#fff8ec,#2a2110)] text-[light-dark(#92600d,#f2c169)] rounded-none border-x-0 px-5"
             >
-              <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>{exams.coverage_note}</span>
             </p>
           ) : null}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-            <div role="tablist" aria-label="النماذج" className="tabs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[light-dark(#e2e8f4,#263453)] px-5 py-3">
+            <div role="tablist" aria-label="النماذج" className="nz-seg-tabs overflow-x-auto">
               {exams.models.map((model, index) => (
                 <button
                   key={`${model.label}-${index}`}
@@ -753,18 +742,18 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                   role="tab"
                   aria-selected={index === activeIndex}
                   onClick={() => setActiveIndex(index)}
-                  className="tab"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-[light-dark(#5d6d8c,#a9b8d2)]"
                 >
                   نموذج {model.label}
                 </button>
               ))}
             </div>
-            <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft">
+            <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
               <input
                 type="checkbox"
                 checked={showAnswers}
                 onChange={(e) => setShowAnswers(e.target.checked)}
-                className="h-4 w-4 accent-[var(--primary)]"
+                className="h-4 w-4 accent-[#1457e6]"
               />
               إظهار الإجابات
             </label>
@@ -772,8 +761,8 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
 
           <div className="space-y-4 p-5">
             {headerParts.length ? (
-              <p className="rounded-control border border-line bg-surface-muted px-3 py-2 text-sm text-ink-soft">
-                <span className="font-semibold text-ink">ترويسة الورقة: </span>
+              <p className="rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#edf1f8,#1b2947)] px-3 py-2 text-sm text-[light-dark(#334155,#c3d2ea)]">
+                <span className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">ترويسة الورقة: </span>
                 {headerParts.join(" · ")}
               </p>
             ) : null}
@@ -781,7 +770,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
             {flagged.length ? (
               <div
                 role="alert"
-                className="alert-error flex-col"
+                className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)] flex-col"
               >
                 <p className="font-semibold">
                   {flagged.length === 1
@@ -799,7 +788,7 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
             ) : null}
 
             {exams ? (
-              <p className="text-xs text-ink-muted">
+              <p className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
                 {formatExamCheckLine(
                   statsFromQuestions(
                     exams.models.flatMap((model) => model.questions),
@@ -809,14 +798,14 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               </p>
             ) : null}
 
-            <p className="text-sm font-semibold text-ink-soft">
+            <p className="text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
               الدرجة الكلية للنموذج: {formatNumber(totalMarks(printableQuestions(activeModel)))}
             </p>
 
             {/* الأسئلة اللي الفحص ما قدرش يتحقق منها بتفضل في الورقة (مش مثبت إنها
                 غلط)، فالسطر بيقول للمدرس بصراحة إنها محتاجة عينه قبل الطباعة. */}
             {activeModel.questions.some((question) => question.check_status === "unchecked") ? (
-              <p className="alert-warning text-xs leading-6">
+              <p className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3ddae,#6b5218)] bg-[light-dark(#fff8ec,#2a2110)] text-[light-dark(#92600d,#f2c169)] text-xs leading-6">
                 فيه أسئلة في النموذج ده الفحص الحسابي ما قدرش يتحقق من أرقامها، وهي مطبوعة
                 بدرجاتها. راجعها قبل ما تطبع.
               </p>
@@ -826,12 +815,12 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
               <article
                 key={question.number}
                 className={cn(
-                  "rounded-control border bg-surface p-4",
-                  question.check_status === "needs_review" ? "border-danger-100" : "border-line"
+                  "rounded-[12px] border bg-[light-dark(#ffffff,#131e33)] p-4",
+                  question.check_status === "needs_review" ? "border-danger-100" : "border-[light-dark(#e2e8f4,#263453)]"
                 )}
               >
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-bold text-[var(--primary-hover)]">
+                  <h3 className="font-bold text-[light-dark(#0d43b8,#9dc2ff)]">
                     السؤال {formatNumber(question.number)}
                   </h3>
                   <span className="flex items-center gap-2">
@@ -850,10 +839,10 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                     <StatusPill tone="blue" dot={false}>{formatNumber(question.marks)} درجة</StatusPill>
                   </span>
                 </div>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-ink [unicode-bidi:plaintext]">{superscript(question.text)}</p>
+                <p className="mt-2 whitespace-pre-wrap text-sm text-[light-dark(#0a1e46,#f2f6ff)] [unicode-bidi:plaintext]">{superscript(question.text)}</p>
 
                 {question.figure_note ? (
-                  <p className="mt-2 rounded-control bg-surface-muted px-3 py-2 text-xs leading-6 text-ink-soft">
+                  <p className="mt-2 rounded-[12px] bg-[light-dark(#edf1f8,#1b2947)] px-3 py-2 text-xs leading-6 text-[light-dark(#334155,#c3d2ea)]">
                     شكل: {question.figure_note}
                   </p>
                 ) : null}
@@ -863,12 +852,12 @@ export default function ExamGenerator({ teacherId }: ExamGeneratorProps) {
                 {null}
 
                 {showAnswers ? (
-                  <div className="alert-success mt-3 flex-col">
+                  <div className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#bfe6cc,#1d5c3a)] bg-[light-dark(#f0faf3,#0f2417)] text-[light-dark(#14663a,#7fe3ae)] mt-3 flex-col">
                     <p className="whitespace-pre-wrap text-success-700 [unicode-bidi:plaintext]">
                       <strong>الإجابة:</strong> {superscript(question.answer)}
                     </p>
                     {question.solution_steps.trim() ? (
-                      <div className="whitespace-pre-wrap text-ink-soft">
+                      <div className="whitespace-pre-wrap text-[light-dark(#334155,#c3d2ea)]">
                         <strong>خطوات الحل:</strong>
                         {splitSteps(question.solution_steps).map((line, index) => (
                             <div

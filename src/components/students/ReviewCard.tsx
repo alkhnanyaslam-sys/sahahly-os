@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, RotateCcw, Target, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { formatScore } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
@@ -129,7 +129,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
     <SectionCard
       title="مراجعة أخطائك"
       subtitle="أسئلة غلطت فيها وراجعة لك في وقتها"
-      icon={Target}
+      icon="target"
       tone="violet"
       action={<StatusPill tone="violet" dot={false}>{formatScore(due)} للمراجعة</StatusPill>}
       bodyClassName="p-4 sm:p-5"
@@ -151,7 +151,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
 
       {done ? (
         <EmptyState
-          icon={CheckCircle2}
+          icon="checkCircle"
           tone="teal"
           title="خلصت أخطاء النهاردة"
           body="أي سؤال تغلط فيه بعد كده هيرجع لك هنا في وقته."
