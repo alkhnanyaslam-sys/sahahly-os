@@ -175,7 +175,7 @@ check("webhook: الرسائل الواردة (الطالب بيبعت الكو�
           {
             value: {
               messages: [
-                { id: "wamid.IN1", from: "201016295024", type: "text", timestamp: "1766300000", text: { body: "كود المسابقة: 483920" } },
+                { id: "wamid.IN1", from: "201064138526", type: "text", timestamp: "1766300000", text: { body: "كود المسابقة: 483920" } },
                 { id: "wamid.IN2", from: "201000000000", type: "image", timestamp: "1766300001" },
               ],
             },
@@ -186,7 +186,7 @@ check("webhook: الرسائل الواردة (الطالب بيبعت الكو�
   };
   const messages = parseInboundMessages(payload);
   assert.equal(messages.length, 2);
-  assert.equal(messages[0]?.from, "201016295024");
+  assert.equal(messages[0]?.from, "201064138526");
   assert.equal(messages[0]?.text, "كود المسابقة: 483920");
   // رسالة مش نص بترجع null ومش بتفشل — اللي فوق بيتعامل معاها بأمان.
   assert.equal(messages[1]?.text, null);

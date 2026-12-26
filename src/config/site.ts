@@ -54,8 +54,8 @@ export const siteConfig: SiteConfig = {
       },
       {
         platform: "whatsapp",
-        label: "WhatsApp: 01016295024",
-        href: "https://wa.me/201016295024",
+        label: "WhatsApp: 01064138526",
+        href: "https://wa.me/201064138526",
       },
     ],
   },

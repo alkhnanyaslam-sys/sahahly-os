@@ -1,5 +1,5 @@
 /** رابط واتساب جاهز للزائر: رقم المنتج ورسالة تُعرّف المرسل. لا يجمع بيانات ولا يدفع. */
-export const WHATSAPP_NUMBER = "201016295024";
+export const WHATSAPP_NUMBER = "201064138526";
 
 export const WHATSAPP_MESSAGES = {
   teacher: "السلام عليكم، أنا مدرس/صاحب سنتر وعايز أعرف أكتر عن NAZEMLY OS والاشتراك.",
