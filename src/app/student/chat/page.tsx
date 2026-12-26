@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { MessagesSquare } from "lucide-react";
 import StudentChatClient from "@/components/student/StudentChatClient";
 import { personalizationFor } from "@/lib/student-personalization";
 import { requireStudent } from "@/lib/student-auth";
@@ -24,9 +23,7 @@ export default async function StudentChatPage() {
         header={
           <>
             <StudentSections variant="bar" />
-            <PageHeader
-              icon={MessagesSquare} demoIcon="bot"
-              tone="violet"
+            <PageHeader demoIcon="bot"
               title="مساعد المذاكرة"
               description="بيجاوب من بنك الأسئلة الموثّق، ومش بيحل أسئلة امتحان شغال."
               className="mt-5"

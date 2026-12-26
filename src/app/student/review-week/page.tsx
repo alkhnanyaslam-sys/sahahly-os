@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { CalendarRange } from "lucide-react";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
@@ -39,9 +38,7 @@ export default async function ReviewWeekPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader
-          icon={CalendarRange} demoIcon="refresh"
-          tone="blue"
+      <PageHeader demoIcon="refresh"
           title="جدول المراجعة"
           description="مراجعة متباعدة ذكية: بنفكرك بالدرس قبل ما تنساه."
           className="mt-5"

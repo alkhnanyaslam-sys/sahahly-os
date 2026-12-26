@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { DemoIcon, DemoSpinner } from "@/components/DemoIcon";
 
 /**
  * تعيين/تغيير كلمة السر من الحساب: اللي دخل بـGoogle يقدر يعيّن
@@ -110,20 +110,20 @@ export default function AccountPasswordForm({ email }: { email: string | null })
       </div>
       {error ? (
         <p role="alert" className="alert-error">
-          <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </p>
       ) : null}
       {done ? (
         <p role="status" className="alert-success">
-          <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <DemoIcon name="check-circle" size={16} className="mt-0.5 shrink-0" />
           <span>كلمة السر اتحفظت. تقدر تدخل بيها مع بريدك المسجل من أي جهاز.</span>
         </p>
       ) : null}
       <button type="submit" className="btn-primary min-h-11 px-6" disabled={busy}>
         {busy ? (
           <>
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            <DemoSpinner size={16} />
             بيحفظ…
           </>
         ) : (

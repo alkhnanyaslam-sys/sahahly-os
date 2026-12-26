@@ -6,7 +6,6 @@ import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
 import MaterialUpload from "@/components/students/MaterialUpload";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { FolderOpen } from "lucide-react";
 import { studentPlanFor } from "@/lib/student-plan";
 import { personalizationFor } from "@/lib/student-personalization";
 import { MissingSubjectCard, SubjectCard, SubjectMapNote } from "@/components/student/DemoBodies";
@@ -49,9 +48,7 @@ export default async function MaterialPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader
-          icon={FolderOpen} demoIcon="book"
-          tone="blue"
+      <PageHeader demoIcon="book"
           title="موادي"
           description={`كل مواد${personalization?.gradeName ? ` ${personalization.gradeName}` : ""}${personalization?.trackName ? ` — ${personalization.trackName}` : ""} مفتوحة تلقائيًا، من غير اختيار ولا تفعيل إضافي. اضغط أي مادة عشان تشوف دروسها.`}
           className="mt-5"

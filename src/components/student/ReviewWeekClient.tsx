@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Loader2 } from "lucide-react";
 import { toArabicDigits } from "@/lib/utils";
 import Link from "next/link";
+import { DemoIcon, DemoSpinner } from "@/components/DemoIcon";
 
 export interface Section {
   key: string;
@@ -127,9 +127,9 @@ export default function ReviewWeekClient({ days }: { days: { day: number; label:
                             className="ghost-btn"
                           >
                             {busy === section.key ? (
-                              <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                              <DemoSpinner size={14} />
                             ) : (
-                              <Check size={14} aria-hidden="true" />
+                              <DemoIcon name="check" size={14} />
                             )}
                             {section.done ? "تم" : "علّم"}
                           </button>

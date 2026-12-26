@@ -4,12 +4,12 @@ import { countPhrase, FILES } from "@/lib/arabic-count";
 
 import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import {AlertCircle, CheckCircle2, FileText, ImagePlus, Loader2, Trash2, UploadCloud} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { siteConfig } from "@/config/site";
 import ThemeToggle from "@/components/ThemeToggle";
 import { cn, formatDateTimeAr } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
+import { DemoIcon, DemoSpinner } from "@/components/DemoIcon";
 
 interface AvailableAssessment {
   id: string;
@@ -355,9 +355,7 @@ export default function SubmitPage() {
     <main className="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-xl flex-col px-4 py-8 sm:py-12">
       <div className="flex items-center justify-between gap-2">
         <Link href="/" className="flex min-h-11 items-center gap-2 text-brand-deep dark:text-blue-300">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-navy text-white">
-            <BrandMark className="h-[22px] w-[22px]" />
-          </span>
+          <BrandMark className="h-10 w-10 shrink-0" />
           <span dir="ltr" lang="en" className="font-latin text-xl font-bold">
             {siteConfig.name}
           </span>
@@ -401,7 +399,7 @@ export default function SubmitPage() {
             <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
               {loading ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  <DemoSpinner size={16} />
                   بيتأكد...
                 </>
               ) : (
@@ -544,7 +542,7 @@ export default function SubmitPage() {
                     disabled={uploading}
                     className="flex min-h-11 w-full flex-col items-center justify-center gap-2 rounded-panel border border-dashed border-line-strong bg-surface px-4 py-8 text-brand-deep dark:text-blue-300 transition-colors hover:border-blue-300 dark:border-blue-800 hover:bg-brand-soft dark:hover:bg-blue-950"
                   >
-                    <ImagePlus size={28} aria-hidden="true" />
+                    <DemoIcon name="image" size={28} />
                     <span className="text-sm font-semibold">دوس تصوّر أو تختار ملفات</span>
                     <span className="text-xs text-ink-muted">
                       JPG / PNG / WEBP / PDF — حتى 10 ميجابايت للملف
@@ -558,7 +556,7 @@ export default function SubmitPage() {
                           key={`${file.name}-${index}`}
                           className="flex min-h-11 items-center gap-3 rounded-control border border-line bg-surface px-3 py-2"
                         >
-                          <FileText size={18} className="shrink-0 text-brand dark:text-blue-400" aria-hidden="true" />
+                          <DemoIcon name="doc" size={18} className="shrink-0 text-brand dark:text-blue-400" />
                           <span className="min-w-0 flex-1">
                             <span dir="ltr" className="block truncate text-left text-sm text-ink">
                               {file.name}
@@ -572,7 +570,7 @@ export default function SubmitPage() {
                             aria-label={`حذف ${file.name}`}
                             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-muted transition-colors hover:bg-danger-50 hover:text-danger-600"
                           >
-                            <Trash2 size={16} aria-hidden="true" />
+                            <DemoIcon name="trash" size={16} />
                           </button>
                         </li>
                       ))}
@@ -605,12 +603,12 @@ export default function SubmitPage() {
                 >
                   {uploading ? (
                     <>
-                      <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                      <DemoSpinner size={16} />
                       بيبعت...
                     </>
                   ) : (
                     <>
-                      <UploadCloud size={18} aria-hidden="true" />
+                      <DemoIcon name="upload-cloud" size={18} />
                       تسليم الحل
                     </>
                   )}
@@ -634,7 +632,7 @@ export default function SubmitPage() {
         {step === "done" ? (
           <div className="py-4 text-center" role="status">
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-pill bg-success-50 text-success-700">
-              <CheckCircle2 size={36} aria-hidden="true" />
+              <DemoIcon name="check-circle" size={36} />
             </span>
             <h2 className="mt-4 text-xl font-bold text-ink">وصلنا حلك</h2>
             <p className="mt-2 text-sm text-ink-soft">
@@ -656,7 +654,7 @@ function ErrorBox({ message }: { message: string }) {
       role="alert"
       className="alert-error"
     >
-      <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+      <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" />
       <span>{message}</span>
     </p>
   );

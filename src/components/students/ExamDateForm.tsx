@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, Loader2, Trash2 } from "lucide-react";
 import { toArabicDigits } from "@/lib/utils";
 import { subjectLabel } from "@/lib/utils";
+import { DemoIcon, DemoSpinner } from "@/components/DemoIcon";
 
 interface ExamRow {
   subject: string;
@@ -134,7 +134,7 @@ export default function ExamDateForm({
           </select>
         </fieldset>
         <button type="button" onClick={() => void save()} disabled={saving} className="btn px-5 py-2.5">
-          {saving ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <CalendarPlus size={16} aria-hidden="true" />}
+          {saving ? <DemoSpinner size={16} /> : <DemoIcon name="calendar-plus" size={16} />}
           احفظ الموعد
         </button>
       </div>
@@ -150,16 +150,16 @@ export default function ExamDateForm({
           {exams.map((row) => (
             <li
               key={`${subjectLabel(row.subject)}-${row.exam_on}`}
-              className="badge bg-[var(--primary-soft)] text-[var(--primary-hover)] min-h-11 gap-1 pe-1 ps-3 tabular-nums"
+              className="badge bg-[var(--d-blue-soft)] text-[var(--d-blue-d)] min-h-11 gap-1 pe-1 ps-3 tabular-nums"
             >
               {subjectLabel(row.subject)} · {row.exam_on}
               <button
                 type="button"
                 onClick={() => void remove(row)}
                 aria-label={`حذف موعد ${subjectLabel(row.subject)}`}
-                className="flex size-11 items-center justify-center rounded-full text-[var(--primary-hover)] hover:text-danger-700"
+                className="flex size-11 items-center justify-center rounded-full text-[var(--d-blue-d)] hover:text-[var(--d-rose)]"
               >
-                <Trash2 size={15} aria-hidden="true" />
+                <DemoIcon name="trash" size={15} />
               </button>
             </li>
           ))}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Home, LayoutDashboard, SearchX } from "lucide-react";
+import { DemoIcon } from "@/components/DemoIcon";
 
 export const metadata = {
   title: "الصفحة مش موجودة",
@@ -9,7 +9,7 @@ export default function NotFound() {
   return (
     <main className="entry-hero mx-auto flex min-h-[calc(100vh-12rem)] w-full max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
       <span className="icon-tile !size-16 !rounded-panel">
-        <SearchX size={30} aria-hidden="true" />
+        <DemoIcon name="search" size={30} />
       </span>
       <p dir="ltr" lang="en" className="font-latin mt-6 text-sm font-bold tracking-[0.3em] text-primary">
         404
@@ -23,11 +23,11 @@ export default function NotFound() {
       </p>
       <div className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
         <Link href="/" className="btn-primary w-full px-6 py-3 sm:w-auto">
-          <Home size={16} aria-hidden="true" />
+          <DemoIcon name="home" size={16} />
           الصفحة الرئيسية
         </Link>
         <Link href="/dashboard" className="btn-secondary w-full px-6 py-3 sm:w-auto">
-          <LayoutDashboard size={16} aria-hidden="true" />
+          <DemoIcon name="layers" size={16} />
           لوحة التحكم
         </Link>
       </div>

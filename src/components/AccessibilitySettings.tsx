@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Accessibility, Contrast, Eye, PersonStanding, Type, X } from "lucide-react";
+import { DemoIcon } from "@/components/DemoIcon";
 
 /**
  * إعدادات إتاحة محفوظة محليًا وتُطبق فعليًا على <html>:
@@ -158,7 +158,7 @@ export default function AccessibilitySettings({
             setOpen(true);
           }}
         >
-          <Eye size={17} aria-hidden="true" /> إمكانية الوصول
+          <DemoIcon name="eye" size={17} /> إمكانية الوصول
         </button>
         {open ? (
           <div
@@ -173,7 +173,7 @@ export default function AccessibilitySettings({
               onClick={(event) => event.stopPropagation()}
             >
               <h3 className="flex items-center gap-2 text-lg font-extrabold">
-                <Eye size={20} aria-hidden="true" /> إمكانية الوصول
+                <DemoIcon name="eye" size={20} /> إمكانية الوصول
               </h3>
               <p className="mt-2 leading-[1.85] text-ink-muted">
                 ظبط العرض على راحتك. التفضيلات بتتحفظ على نفس الجهاز والمتصفح،
@@ -285,7 +285,7 @@ export default function AccessibilitySettings({
         title="إعدادات الإتاحة"
         className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface px-3 text-sm font-semibold text-ink-soft transition-colors duration-200 ease-smooth hover:bg-surface-muted hover:text-ink ${className}`}
       >
-        <Accessibility size={18} aria-hidden="true" />
+        <DemoIcon name="accessibility" size={18} />
         {hideLabel ? <span className="sr-only">إعدادات الإتاحة</span> : <span>الإتاحة</span>}
       </button>
 
@@ -303,12 +303,12 @@ export default function AccessibilitySettings({
               aria-label="إغلاق إعدادات الإتاحة"
               className="flex size-11 items-center justify-center rounded-control text-ink-soft hover:bg-surface-muted hover:text-ink"
             >
-              <X size={17} aria-hidden="true" />
+              <DemoIcon name="x" size={17} />
             </button>
           </div>
 
           <p className="mt-3 flex items-center gap-1.5 text-caption font-bold text-ink-soft">
-            <Type size={15} aria-hidden="true" /> حجم الخط
+            <DemoIcon name="type" size={15} /> حجم الخط
           </p>
           <div className="mt-1.5 flex gap-1.5" role="group" aria-label="حجم الخط">
             {(
@@ -331,7 +331,7 @@ export default function AccessibilitySettings({
           </div>
 
           <p className="mt-4 flex items-center gap-1.5 text-caption font-bold text-ink-soft">
-            <Contrast size={15} aria-hidden="true" /> التباين
+            <DemoIcon name="contrast" size={15} /> التباين
           </p>
           <div className="mt-1.5 flex gap-1.5" role="group" aria-label="التباين">
             <button
@@ -353,7 +353,7 @@ export default function AccessibilitySettings({
           </div>
 
           <p className="mt-4 flex items-center gap-1.5 text-caption font-bold text-ink-soft">
-            <PersonStanding size={15} aria-hidden="true" /> الحركة
+            <DemoIcon name="accessibility" size={15} /> الحركة
           </p>
           <div className="mt-1.5 flex gap-1.5" role="group" aria-label="الحركة">
             <button

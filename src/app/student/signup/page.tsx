@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import AuthShell, { DemoIcon } from "@/components/AuthShell";
 import VerifyEmailStep from "@/components/VerifyEmailStep";
 import RegistrationClosedBanner from "@/components/RegistrationClosedBanner";
 import GoogleAuthButton from "@/components/student/GoogleAuthButton";
+import { DemoSpinner } from "@/components/DemoIcon";
 
 /**
  * إنشاء حساب الطالب — شاشة الديمو حرفيًا (خطوة 1 من 5):
@@ -222,7 +222,7 @@ export default function StudentSignupPage() {
               >
                 {submitting ? (
                   <>
-                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                    <DemoSpinner size={16} />
                     بيعمل الحساب وبيبعت الكود…
                   </>
                 ) : (

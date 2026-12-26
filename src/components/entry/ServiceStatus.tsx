@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Activity, TriangleAlert } from "lucide-react";
 import {
   SUPPORT_HOURS_TEXT,
   SUPPORT_REPLY_TEXT,
   isSupportOpenNow,
 } from "@/lib/support-hours";
+import { DemoIcon } from "@/components/DemoIcon";
 
 type Status =
   | { state: "loading" }
@@ -229,9 +229,9 @@ export default function ServiceStatus({
       className={`inline-flex min-h-11 items-center gap-2 rounded-pill border border-line bg-surface px-3.5 text-caption font-bold ${tone} ${compact ? "" : "shadow-[0_4px_0_rgb(var(--line-strong))]"}`}
     >
       {status.state === "error" || (status.state === "ok" && status.maintenanceMode) ? (
-        <TriangleAlert size={15} aria-hidden="true" />
+        <DemoIcon name="alert" size={15} />
       ) : (
-        <Activity size={15} aria-hidden="true" />
+        <DemoIcon name="activity" size={15} />
       )}
       حالة الخدمة: {label}
     </p>

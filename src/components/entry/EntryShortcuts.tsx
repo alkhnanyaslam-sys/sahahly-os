@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { DemoIcon } from "@/components/entry/DemoArt";
+import { DemoIcon, type DemoIconName } from "@/components/DemoIcon";
 import { PLAY_EXPLAINER_EVENT } from "@/components/entry/Explainer24";
 
 /**
@@ -95,7 +95,7 @@ export default function EntryShortcuts() {
                 className="flex min-h-11 items-center gap-2 rounded-[11px] px-3 font-semibold hover:bg-surface-muted"
                 onClick={() => setSearchOpen(false)}
               >
-                <DemoIcon name={d.ic} /> {d.label}
+                <DemoIcon name={d.ic as DemoIconName} /> {d.label}
               </Link>
             </li>
           ))}

@@ -6,7 +6,6 @@ import { activationHref } from "@/lib/wa-link";
 import { priceSentence } from "@/lib/pricing";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { ClipboardList } from "lucide-react";
 import BillingClient from "@/components/billing/BillingClient";
 import { PricingQuick } from "@/components/student/DemoBodies";
 
@@ -27,9 +26,7 @@ export default async function StudentBillingPage() {
     <PageShell>
       <PricingQuick />
       <StudentSections variant="bar" />
-      <PageHeader
-          icon={ClipboardList} demoIcon="star"
-          tone="blue"
+      <PageHeader demoIcon="star"
           title="اشتراكي والتفعيل"
           description={`خطتك الحالية: ${planContext.label} — اختر الخطة المناسبة ليك.`}
           className="mb-5 mt-5"

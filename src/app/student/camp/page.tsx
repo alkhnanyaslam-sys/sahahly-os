@@ -7,7 +7,6 @@ import { buildCampPlan, type CampTopic } from "@/lib/camp";
 import ExamDateForm from "@/components/students/ExamDateForm";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { TentTree } from "lucide-react";
 import { subjectLabel } from "@/lib/utils";
 import DemoIcon from "@/components/student/DemoIcon";
 
@@ -87,9 +86,7 @@ export default async function CampPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader
-          icon={TentTree} demoIcon="tent"
-          tone="teal"
+      <PageHeader demoIcon="tent"
           title="المعسكر"
           description="مراجعة نهائية مركزة قبل الامتحان، يوم بيوم."
           className="mt-5"

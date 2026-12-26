@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Link2 } from "lucide-react";
+import { DemoIcon } from "@/components/DemoIcon";
 
 /** الانضمام لمدرس: الصق رابط الدعوة أو كوده، ونروح لصفحة الانضمام الحقيقية. */
 export default function JoinTeacherForm() {
@@ -24,7 +24,7 @@ export default function JoinTeacherForm() {
         placeholder="https://…/join/…" className="input text-left" autoComplete="off" />
       {error ? <p role="alert" className="field-error">{error}</p> : null}
       <button type="button" onClick={submit} className="btn mt-4 w-full px-5">
-        <Link2 size={17} aria-hidden="true" /> افتح دعوة المدرس
+        <DemoIcon name="link" size={17} /> افتح دعوة المدرس
       </button>
     </div>
   );

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
-import BrandMark from "@/components/BrandMark";
 import BrandLockup from "@/components/BrandLockup";
 import JoinForm from "@/components/join/JoinForm";
 
@@ -54,10 +53,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
     <main className="min-h-screen bg-surface-muted">
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-16 max-w-page items-center gap-2 px-4 sm:px-6">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-navy text-white">
-            <BrandMark className="h-[20px] w-[20px]" />
-          </span>
-          <BrandLockup />
+          <BrandLockup dark />
         </div>
       </header>
 

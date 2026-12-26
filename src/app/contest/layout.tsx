@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Trophy } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
 import { getContestContext } from "@/lib/contest/auth";
+import { DemoIcon } from "@/components/DemoIcon";
 
 export const metadata: Metadata = {
   title: {
@@ -30,9 +30,7 @@ export default async function ContestLayout({
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
         <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <Link href="/contest" className="flex min-h-11 items-center gap-2.5 text-ink">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-navy text-white">
-              <BrandMark className="h-6 w-6" />
-            </span>
+            <BrandMark className="h-10 w-10 shrink-0" />
             <span>
               <span className="block text-sm font-extrabold tracking-tight sm:text-base">مسابقة نظملي</span>
               <span className="block text-[11px] font-semibold text-ink-muted">شارك مذكراتك واكسب نقاطًا</span>
@@ -82,7 +80,7 @@ export default async function ContestLayout({
       <main className="mx-auto w-full max-w-5xl px-4 pb-24 pt-8 sm:px-6">{children}</main>
       <footer className="bg-navy py-8 text-center text-xs leading-6 text-blue-100/80">
         <p className="flex items-center justify-center gap-2 font-extrabold text-white">
-          <Trophy size={15} className="text-brand-teal" aria-hidden="true" />
+          <DemoIcon name="trophy" size={15} className="text-brand-teal" />
           مسابقة نظملي
         </p>
         <p className="mt-1">المحتوى المرفوع ملك صاحبه، ولا يُنشر لغيره بلا موافقة.</p>

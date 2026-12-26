@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { History } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr, subjectLabel, toArabicDigits } from "@/lib/utils";
@@ -30,7 +29,7 @@ export default async function StudentResultsPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader icon={History} demoIcon="bars" tone="blue" title="سجل النتائج"
+      <PageHeader demoIcon="bars" title="سجل النتائج"
         description="كل الكويزات وجولات الامتحان اللي خلصتها." className="mt-5" />
       {list.length ? (
         <div className="tbl-wrap">
@@ -69,7 +68,7 @@ export default async function StudentResultsPage() {
           </table>
         </div>
       ) : (
-        <EmptyState icon={History} demoIcon="bars" tone="teal" title="لسه مفيش نتائج"
+        <EmptyState demoIcon="bars" title="لسه مفيش نتائج"
           description="ابدأ أول كويز ونتيجته هتظهر هنا."
           action={<Link href="/student/quiz/new" className="btn" style={{ textDecoration: "none" }}>ابدأ أول كويز</Link>} />
       )}

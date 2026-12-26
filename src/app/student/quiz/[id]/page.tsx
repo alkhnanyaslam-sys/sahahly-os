@@ -5,25 +5,12 @@ import { countPhrase, QUESTIONS } from "@/lib/arabic-count";
 import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  AlertCircle,
-  CheckCircle2,
-  FileText,
-  Flag,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Loader2,
-  Medal,
-  Sparkles,
-  XCircle,
-} from "lucide-react";
 import { cn, formatPercentAr, toArabicDigits } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import { isolateNotation } from "@/lib/text-dir";
 import ShareAchievement from "@/components/student/ShareAchievement";
 import { ResultRing } from "@/components/student/DemoBodies";
-import DemoIcon from "@/components/student/DemoIcon";
+import DemoIcon, { DemoSpinner } from "@/components/student/DemoIcon";
 
 interface Question {
   id: number;
@@ -368,7 +355,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
     return (
       <main style={{ maxWidth: 820, margin: "0 auto", textAlign: "center", paddingTop: "2rem" }}>
         <p role="alert" className="alert-error justify-center text-start">
-          <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </p>
         <Link href="/student/today" className="btn" style={{ marginTop: "1.2rem", textDecoration: "none" }}>
@@ -456,11 +443,11 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
               >
                 <div className="flex items-start gap-2.5">
                   {r.format && r.format !== "mcq" ? (
-                    <FileText size={20} className="mt-1 shrink-0 text-ink-muted" aria-hidden="true" />
+                    <DemoIcon name="doc" size={20} className="mt-1 shrink-0 text-ink-muted" />
                   ) : r.is_correct ? (
-                    <CheckCircle2 size={20} className="mt-1 shrink-0 text-success-600" aria-hidden="true" />
+                    <DemoIcon name="check-circle" size={20} className="mt-1 shrink-0 text-[var(--d-green)]" />
                   ) : (
-                    <XCircle size={20} className="mt-1 shrink-0 text-danger-600" aria-hidden="true" />
+                    <DemoIcon name="x-circle" size={20} className="mt-1 shrink-0 text-[var(--d-rose)]" />
                   )}
                   <p style={{ fontWeight: 600, wordBreak: "break-word" }}>
                     <span className="text-ink-muted">{toArabicDigits(i + 1)}. </span>
@@ -508,7 +495,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                               )}
                             >
                               {checked ? (
-                                <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                                <DemoIcon name="check-circle" size={16} className="mt-0.5 shrink-0" />
                               ) : (
                                 <span className="mt-0.5 size-4 shrink-0 rounded-full border border-line" aria-hidden="true" />
                               )}
@@ -531,9 +518,9 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                       type="button"
                       onClick={() => void saveSelfMark(q.id, (r.scoring_points ?? []).length, true)}
                       disabled={flaggedMarks[String(q.id)]}
-                      className="tap mt-1 gap-1.5 text-xs font-semibold text-ink-muted hover:text-danger-700"
+                      className="tap mt-1 gap-1.5 text-xs font-semibold text-ink-muted hover:text-[var(--d-rose)]"
                     >
-                      <Flag size={13} aria-hidden="true" />
+                      <DemoIcon name="flag" size={13} />
                       {flaggedMarks[String(q.id)]
                         ? "وصلنا البلاغ"
                         : officialAnswer
@@ -586,7 +573,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                   </p>
                 ) : null}
                 {r.chosen === null && (!r.format || r.format === "mcq") ? (
-                  <p className="mt-2 text-xs font-semibold text-warning-700">ما جاوبتش على السؤال ده.</p>
+                  <p className="mt-2 text-xs font-semibold warn-text">ما جاوبتش على السؤال ده.</p>
                 ) : null}
                 {r.explanation ? (
                   <div className="explanation mt-4">
@@ -630,7 +617,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
         </div>
         <div className="sp">
           <span className={`pill ${urgent ? "rose" : "amber"} num`} role="timer" aria-label="الوقت الباقي">
-            <Clock size={16} aria-hidden="true" /> {remaining === null ? "من غير وقت" : formatClock(remaining)}
+            <DemoIcon name="clock" size={16} /> {remaining === null ? "من غير وقت" : formatClock(remaining)}
           </span>
         </div>
       </div>
@@ -649,7 +636,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           </div>
           {remaining !== null ? (
             <span className={`pill ${urgent ? "rose" : "amber"} num`}>
-              <Clock size={14} aria-hidden="true" /> {formatClock(remaining)}
+              <DemoIcon name="clock" size={14} /> {formatClock(remaining)}
             </span>
           ) : null}
         </div>
@@ -718,7 +705,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           disabled={index === 0}
           className="btn line px-4"
         >
-          <ChevronRight size={16} aria-hidden="true" />
+          <DemoIcon name="chevron-right" size={16} />
           السابق
         </button>
 
@@ -729,7 +716,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             className="btn px-5"
           >
             التالي
-            <ChevronLeft size={16} aria-hidden="true" />
+            <DemoIcon name="chevron-left" size={16} />
           </button>
         ) : (
           <button
@@ -747,9 +734,9 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             className="btn px-5"
           >
             {submitting ? (
-              <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+              <DemoSpinner size={16} />
             ) : (
-              <CheckCircle2 size={16} aria-hidden="true" />
+              <DemoIcon name="check-circle" size={16} />
             )}
             تسليم الكويز
           </button>
@@ -796,7 +783,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                 }}
                 className="btn block"
               >
-                <CheckCircle2 size={16} aria-hidden="true" />
+                <DemoIcon name="check-circle" size={16} />
                 سلّم زي ما هو
               </button>
               <button

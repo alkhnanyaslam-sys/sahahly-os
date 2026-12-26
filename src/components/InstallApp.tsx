@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Download, Laptop, Share, Smartphone } from "lucide-react";
+import { DemoIcon } from "@/components/DemoIcon";
 
 /**
  * «ثبّت نظملي على الشاشة الرئيسية»: زر تثبيت تلقائي لما المتصفح يوفر
@@ -17,7 +17,7 @@ const STEPS = [
   {
     id: "android",
     label: "أندرويد",
-    icon: Smartphone,
+    icon: "phone" as const,
     steps: [
       "افتح نظملي في متصفح كروم على موبايلك.",
       "اضغط قائمة النقاط الثلاث ⋮ فوق الشاشة.",
@@ -28,7 +28,7 @@ const STEPS = [
   {
     id: "iphone",
     label: "آيفون / آيباد",
-    icon: Share,
+    icon: "share" as const,
     steps: [
       "افتح نظملي في متصفح سفاري على آيفون أو آيباد.",
       "اضغط زر المشاركة أسفل الشاشة.",
@@ -39,7 +39,7 @@ const STEPS = [
   {
     id: "desktop",
     label: "كمبيوتر",
-    icon: Laptop,
+    icon: "laptop" as const,
     steps: [
       "افتح نظملي في كروم أو إيدج على الكمبيوتر.",
       "اضغط أيقونة التثبيت في شريط العنوان، أو قائمة المتصفح.",
@@ -156,7 +156,7 @@ export default function InstallApp({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="flex items-center gap-2 text-base font-extrabold text-ink">
-            <Download size={18} aria-hidden="true" className="text-primary" />
+            <DemoIcon name="download" size={18} className="text-primary" />
             ثبّت نظملي على الشاشة الرئيسية
           </h3>
           <p className="mt-1 text-caption leading-7 text-ink-soft">
@@ -165,11 +165,11 @@ export default function InstallApp({
         </div>
         {installed ? (
           <span className="badge-accent min-h-11 px-3">
-            <CheckCircle2 size={15} aria-hidden="true" /> مثبت على جهازك
+            <DemoIcon name="check-circle" size={15} /> مثبت على جهازك
           </span>
         ) : (
           <button type="button" onClick={install} className="btn-primary shrink-0 px-5">
-            <Download size={16} aria-hidden="true" />
+            <DemoIcon name="download" size={16} />
             {deferred ? "ثبّت نظملي دلوقتي" : "طريقة التثبيت"}
           </button>
         )}
@@ -193,7 +193,7 @@ export default function InstallApp({
                 onClick={() => setTab(item.id)}
                 className="tab"
               >
-                <item.icon size={15} aria-hidden="true" />
+                <DemoIcon name={item.icon} size={15} />
                 {item.label}
               </button>
             ))}
@@ -229,7 +229,7 @@ export default function InstallApp({
             void install().then((done) => { if (!done) setOpen(true); });
           }}
         >
-          <Download size={17} aria-hidden="true" /> {label}
+          <DemoIcon name="download" size={17} /> {label}
         </button>
         {open ? (
           <div
@@ -244,14 +244,14 @@ export default function InstallApp({
               onClick={(event) => event.stopPropagation()}
             >
               <h3 className="flex items-center gap-2 text-lg font-extrabold">
-                <Download size={20} aria-hidden="true" /> ثبّت نظملي على الشاشة الرئيسية
+                <DemoIcon name="download" size={20} /> ثبّت نظملي على الشاشة الرئيسية
               </h3>
               <p className="mt-2 leading-[1.85] text-ink-muted">
                 افتح نظملي بضغطة واحدة زي أي تطبيق، وجلستك المحفوظة هتدخّلك مباشرة للوحتك.
               </p>
               {installed ? (
                 <p className="mt-4 rounded-[13px] border border-emerald-300 bg-emerald-50 px-4 py-3 font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-                  <CheckCircle2 size={16} aria-hidden="true" className="inline" />{" "}
+                  <DemoIcon name="check-circle" size={16} className="inline" />{" "}
                   <b>نظملي مثبّتة بالفعل</b> على الجهاز ده أو شغالة كتطبيق مستقل.
                 </p>
               ) : null}
@@ -262,7 +262,7 @@ export default function InstallApp({
                   style={{ marginTop: "1rem" }}
                   onClick={() => void install()}
                 >
-                  <Download size={17} aria-hidden="true" /> ثبّت دلوقتي من المتصفح
+                  <DemoIcon name="download" size={17} /> ثبّت دلوقتي من المتصفح
                 </button>
               ) : null}
               {message ? (

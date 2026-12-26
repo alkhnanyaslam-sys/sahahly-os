@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { UserPlus } from "lucide-react";
 import { requireStudent } from "@/lib/student-auth";
 import JoinTeacherForm from "@/components/student/JoinTeacherForm";
 import StudentSections from "@/components/student/StudentSections";
@@ -26,7 +25,7 @@ export default async function StudentJoinTeacherPage() {
         </a>
       </div>
       <StudentSections variant="bar" />
-      <PageHeader icon={UserPlus} demoIcon="users" tone="blue" title="الانضمام لمدرس"
+      <PageHeader demoIcon="users" title="الانضمام لمدرس"
         description="المدرس بيشارك معاك رابط دعوة مجموعته — الصقه هنا واطلب الانضمام، وهو يوافق من عنده." className="mt-5" />
       <section className="card mb" id="join-form" aria-label="رابط الدعوة">
         <h3>عندك رابط دعوة؟</h3>

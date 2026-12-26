@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { firstZodError, newPasswordSchema } from "@/lib/validation";
 import AuthShell, { DemoIcon } from "@/components/AuthShell";
+import { DemoSpinner } from "@/components/DemoIcon";
 
 type Stage = "checking" | "ready" | "no-session";
 
@@ -174,7 +174,7 @@ export default function ResetPasswordPage() {
           className="muted small"
           role="status"
         >
-          <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+          <DemoSpinner size={16} />
           بيتأكد من الرابط...
         </p>
       ) : null}
@@ -234,7 +234,7 @@ export default function ResetPasswordPage() {
             <button type="submit" className="btn" disabled={loading}>
               {loading ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  <DemoSpinner size={16} />
                   بيتحفظ...
                 </>
               ) : (

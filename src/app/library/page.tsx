@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookOpen, ExternalLink } from "lucide-react";
 import BrandMark from "@/components/BrandMark";
 import { getStudentContext } from "@/lib/student-auth";
 import { toArabicDigits } from "@/lib/utils";
@@ -12,6 +11,7 @@ import {
   libraryTree,
   stageForGrade,
 } from "@/lib/library";
+import { DemoIcon } from "@/components/DemoIcon";
 
 export const metadata: Metadata = { title: "مكتبة الكتب الرسمية" };
 export const dynamic = "force-dynamic";
@@ -53,9 +53,7 @@ export default async function LibraryPage({
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
       <header>
         <span className="flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-control bg-navy">
-            <BrandMark className="h-6 w-6" />
-          </span>
+          <BrandMark className="h-10 w-10 shrink-0" />
           <span className="text-xs font-extrabold tracking-wide text-brand dark:text-blue-400">نظملي</span>
         </span>
         <h1 className="title mt-1">مكتبة الكتب الرسمية</h1>
@@ -129,7 +127,7 @@ export default async function LibraryPage({
               >
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-sm font-bold text-ink">
-                    <BookOpen size={16} className="text-brand-deep dark:text-blue-300" aria-hidden="true" />
+                    <DemoIcon name="book" size={16} className="text-brand-deep dark:text-blue-300" />
                     {gradeName(stage.label, grade.label)}
                   </span>
                   <span className="text-xs font-semibold text-ink-muted">
@@ -156,7 +154,7 @@ export default async function LibraryPage({
                                   {TERM_LABELS["Term1"]} · كتاب الطالب
                                 </span>
                               </span>
-                              <ExternalLink size={15} className="shrink-0 text-ink-muted" aria-hidden="true" />
+                              <DemoIcon name="external" size={15} className="shrink-0 text-ink-muted" />
                             </a>
                           </li>
                         ))}

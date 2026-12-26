@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
 import { bidi } from "@/lib/text-dir";
-import DemoIcon from "@/components/student/DemoIcon";
+import DemoIcon, { DemoSpinner } from "@/components/student/DemoIcon";
 
 /**
  * واجهة مساعد المذاكرة: رسائل الطالب والردود الموثقة من بنك الأسئلة.
@@ -164,7 +163,7 @@ export default function StudentChatClient({
         )}
         {busy ? (
           <div className="msg bot" role="status" aria-label="المساعد بيبحث في بنك الأسئلة">
-            <Loader2 size={16} className="animate-spin" aria-hidden /> ببحث في بنك الأسئلة…
+            <DemoSpinner size={16} aria-hidden /> ببحث في بنك الأسئلة…
           </div>
         ) : null}
       </div>
@@ -217,7 +216,7 @@ export default function StudentChatClient({
             disabled={busy}
           />
           <button type="submit" className="btn" disabled={busy || input.trim().length < 3}>
-            {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
+            {busy ? <DemoSpinner size={16} aria-hidden /> : null}
             ابعت
           </button>
         </div>

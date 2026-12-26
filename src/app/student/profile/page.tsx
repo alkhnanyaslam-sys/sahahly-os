@@ -5,7 +5,6 @@ import { personalizationFor } from "@/lib/student-personalization";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import DemoIcon from "@/components/student/DemoIcon";
-import { UserRound } from "lucide-react";
 import StudentPasswordForm from "@/components/student/StudentPasswordForm";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import { AccountSecurityCard, SessionCard, SubjectCard, SubjectMapNote } from "@/components/student/DemoBodies";
@@ -49,9 +48,7 @@ export default async function StudentProfilePage() {
       <AccountSecurityCard email={student.email} />
       <SessionCard fullName={student.fullName} email={student.email} />
       <StudentSections variant="bar" />
-      <PageHeader
-          icon={UserRound} demoIcon="grad"
-          tone="teal"
+      <PageHeader demoIcon="grad"
           title="ملفي الدراسي"
           description="بياناتك الدراسية المؤكدة عند إنشاء الحساب — للعرض فقط."
           className="mt-5"

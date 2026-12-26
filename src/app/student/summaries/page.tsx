@@ -7,7 +7,6 @@ import { countSentence, formatDateTimeAr } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { BookOpenCheck } from "lucide-react";
 import { SUMMARY_KINDS, STUDENT_SUMMARY_KINDS, kindLabel } from "@/lib/summary-kinds";
 
 export const metadata: Metadata = { title: "ملخصاتي" };
@@ -39,7 +38,7 @@ export default async function SummariesPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader icon={BookOpenCheck} demoIcon="doc" tone="violet" title="ملخصاتي"
+      <PageHeader demoIcon="doc" title="ملخصاتي"
         description="ملخصاتك المحفوظة، واعمل ملخص جديد من أي درس." className="mt-5"
         actions={
           <Link href="/student/summaries/new" className="btn sm teal" style={{ textDecoration: "none" }}>

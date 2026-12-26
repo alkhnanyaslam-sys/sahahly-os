@@ -32,9 +32,7 @@ export default function ReferralLandingPage() {
 
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-4 px-4 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-panel bg-navy">
-        <BrandMark className="h-8 w-8" />
-      </span>
+      <BrandMark className="h-14 w-14 shrink-0" />
       <p className="text-base font-extrabold text-ink">بنجهّز حسابك في نظملي…</p>
       <span className="spinner" role="status" aria-label="جارٍ التحويل" />
     </main>

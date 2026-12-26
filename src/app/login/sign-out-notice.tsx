@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { DemoIcon, DemoSpinner } from "@/components/DemoIcon";
 
 /** جلسة قائمة لحساب غير مدرس: نوضّح ونعطي مخرجًا بدل ما نلفّ المستخدم. */
 export default function SignOutNotice({ email }: { email: string }) {
@@ -32,7 +32,7 @@ export default function SignOutNotice({ email }: { email: string }) {
         disabled={busy}
         className="btn line block" style={{ marginTop: ".7rem" }}
       >
-        {busy ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <LogOut size={15} aria-hidden="true" />}
+        {busy ? <DemoSpinner size={15} /> : <DemoIcon name="logout" size={15} />}
         اخرج من الحساب الحالي
       </button>
     </div>

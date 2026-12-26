@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { BookMarked } from "lucide-react";
 import { requireStudent } from "@/lib/student-auth";
 import { toArabicDigits } from "@/lib/utils";
 import { withTimeout } from "@/lib/perf-cache";
@@ -28,11 +27,11 @@ export default async function StudentMinistryLibraryPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader icon={BookMarked} demoIcon="landmark" tone="teal" title="مكتبة الوزارة"
+      <PageHeader demoIcon="landmark" title="مكتبة الوزارة"
         description={`كتب ونماذج وأسئلة رسمية لموادك${own ? ` — ${own.stage}` : ""}. اضغط أي كتاب وهيتفتح الملف الرسمي نفسه.`}
         className="mt-5" />
       {tree.total === 0 ? (
-        <EmptyState icon={BookMarked} demoIcon="landmark" tone="violet" title="مقدرناش نقرا قايمة الكتب دلوقتي"
+        <EmptyState demoIcon="landmark" title="مقدرناش نقرا قايمة الكتب دلوقتي"
           description="حدّث الصفحة وجرّب تاني بعد شوية." />
       ) : (
         <div className="grid" style={{ gap: "1.2rem" }}>

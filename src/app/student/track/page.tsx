@@ -6,7 +6,6 @@ import { signupOptions } from "@/lib/signup-options";
 import { WHATSAPP_NUMBER } from "@/lib/wa-link";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { Lock } from "lucide-react";
 import DemoIcon from "@/components/student/DemoIcon";
 
 export const dynamic = "force-dynamic";
@@ -85,9 +84,7 @@ export default async function TrackPage() {
   return (
     <PageShell width="focus">
       <StudentSections variant="bar" />
-      <PageHeader
-          icon={Lock} demoIcon="lock"
-          tone="violet"
+      <PageHeader demoIcon="lock"
           title="صفك وشعبتك"
           description="دي البيانات اللي أكّدتها في التأهيل، وموادك في نظملي مبنية عليها."
           className="mt-5"

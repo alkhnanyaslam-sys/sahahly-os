@@ -1,17 +1,32 @@
 /**
- * لوحة ألوان واحدة للمنتج.
+ * مصدر ألوان هوية نظملي الوحيد (الديمو المعتمد — Fusion identity).
  *
- * الأقسام الستة للطالب تُقرأ كعائلة واحدة: نفس التشبّع ونفس الإضاءة، والفرق في الدرجة بس.
- * كل قسم عنده أربع درجات: strong (الأيقونة والخط)، deep (النص الغامق)، mid (الحدود)، tint (الخلفية).
- * أي لون جديد في المنتج يتعرّف هنا، مش في المكوّن.
+ * أي لون هوية في المنتج ييجي من هنا أو من توكنات CSS المطابقة له
+ * في globals.css (--nz-*) وstudent-exact.css (--d-*)، مش hex جديد
+ * جوّه مكوّن. الشعار والأيقونات والطباعة بيقرأوا نفس القيم.
  */
-export const SECTION_PALETTE = {
-  amber: { strong: "#B8701E", deep: "#8C5617", mid: "#F5CFA3", tint: "#FEF5EC" },
-  rose: { strong: "#B81E2B", deep: "#8C1721", mid: "#F5A3AA", tint: "#FEECED" },
-  cyan: { strong: "#1E85B8", deep: "#17658C", mid: "#A3DAF5", tint: "#ECF8FE" },
-  emerald: { strong: "#1EB885", deep: "#178C65", mid: "#A3F5DA", tint: "#ECFEF8" },
-  violet: { strong: "#921EB8", deep: "#6F178C", mid: "#E0A3F5", tint: "#F9ECFE" },
-  indigo: { strong: "#1E45B8", deep: "#17348C", mid: "#A3B8F5", tint: "#ECF0FE" },
+export const BRAND_TOKENS = {
+  blue: "#1457e6",
+  blueDeep: "#0d43b8",
+  blueSoft: "#e8f0fe",
+  logoFrom: "#2f7bff",
+  teal: "#0bb39a",
+  tealDeep: "#07856f",
+  tealSoft: "#e3f6f1",
+  violet: "#7b5cff",
+  violetDeep: "#5f3fe0",
+  violetSoft: "#efedfd",
+  amber: "#f2a93b",
+  amberSoft: "#fdf3e0",
+  rose: "#ef5d7a",
+  roseSoft: "#fdeef1",
+  green: "#22a35c",
+  greenSoft: "#e6f5ec",
+  navy: "#071a42",
+  ink: "#0a1e46",
+  muted: "#5d6d8c",
+  bg: "#f6f7fb",
+  line: "#e2e8f4",
 } as const;
 
 /**
@@ -20,12 +35,12 @@ export const SECTION_PALETTE = {
  * القيم دي هي المصدر الوحيد، وبتتحقن في CSS الورقة وقت الطباعة.
  */
 export const PRINT_TOKENS = {
-  ink: "#0c1a36",
+  ink: BRAND_TOKENS.ink,
   body: "#334155",
   muted: "#64748b",
   faint: "#94a3b8",
-  brand: "#2563eb",
-  brandDeep: "#1d4ed8",
+  brand: BRAND_TOKENS.blue,
+  brandDeep: BRAND_TOKENS.blueDeep,
   danger: "#b91c1c",
   line: "#cbd5e1",
 } as const;

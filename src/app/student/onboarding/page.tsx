@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import AuthShell, { DemoIcon, subjectDef } from "@/components/AuthShell";
 import { createClient } from "@/lib/supabase/client";
+import { DemoSpinner } from "@/components/DemoIcon";
+import { BRAND_TOKENS } from "@/config/palette";
 
 /**
  * تأهيل الطالب — خطوات الديمو 3/4/5 حرفيًا:
@@ -60,9 +61,9 @@ const COUNTRIES = [
 ];
 
 const GRADE_CARDS = [
-  { level: 1, icon: "book", title: "أولى ثانوي", sub: "بداية الرحلة", color: "#f59e0b" },
-  { level: 2, icon: "flask", title: "تانية ثانوي", sub: "بناء الأساس", color: "#7b5cff" },
-  { level: 3, icon: "grad", title: "تالتة ثانوي", sub: "سنة الحسم", color: "#1457e6" },
+  { level: 1, icon: "book", title: "أولى ثانوي", sub: "بداية الرحلة", color: BRAND_TOKENS.amber },
+  { level: 2, icon: "flask", title: "تانية ثانوي", sub: "بناء الأساس", color: BRAND_TOKENS.violet },
+  { level: 3, icon: "grad", title: "تالتة ثانوي", sub: "سنة الحسم", color: BRAND_TOKENS.blue },
 ] as const;
 
 const GRADE_WORDS: Record<number, string[]> = {
@@ -305,7 +306,7 @@ export default function StudentOnboardingPage() {
     >
       {loading ? (
         <div aria-busy="true" aria-live="polite" style={{ padding: "2rem 0", textAlign: "center" }}>
-          <Loader2 size={28} className="animate-spin" aria-hidden="true" />
+          <DemoSpinner size={28} />
           <p className="small muted" style={{ marginTop: ".7rem" }}>
             بيتحمّل خيارات الصفوف…
           </p>
@@ -510,7 +511,7 @@ export default function StudentOnboardingPage() {
               </div>
             </>
           ) : (
-            <p className="warn-strip" data-tone="teal">
+            <p className="warn-strip" data->
               صفك مالوش شعب، فكل مواد الصف هتفتح لك على طول.
             </p>
           )}
@@ -681,7 +682,7 @@ export default function StudentOnboardingPage() {
             >
               {submitting ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  <DemoSpinner size={16} />
                   بيجهّز موادك…
                 </>
               ) : (

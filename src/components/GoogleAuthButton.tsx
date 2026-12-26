@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { DemoSpinner } from "@/components/DemoIcon";
 
 /**
  * زر Google بسيط بشكل الديمو (google-btn + حرف G المتدرج):
@@ -55,7 +55,7 @@ export default function GoogleAuthButton({
     <div>
       <button type="button" onClick={() => void start()} disabled={busy} className="google-btn">
         {busy ? (
-          <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+          <DemoSpinner size={18} />
         ) : (
           <span className="g">G</span>
         )}

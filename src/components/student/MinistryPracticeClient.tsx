@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Loader2, PenLine, TriangleAlert } from "lucide-react";
 import { toArabicDigits } from "@/lib/utils";
 import { MathText } from "@/lib/latex";
-import DemoIcon from "@/components/student/DemoIcon";
+import DemoIcon, { DemoSpinner } from "@/components/student/DemoIcon";
 import { SubjectGlyph, subjectStyle } from "@/components/student/DemoBodies";
 
 interface PracticeQuestion {
@@ -157,14 +156,14 @@ export default function MinistryPracticeClient({
           className="btn"
           style={{ marginTop: ".8rem" }}
         >
-          {busy ? <Loader2 size={16} className="animate-spin" /> : <PenLine size={16} />}
+          {busy ? <DemoSpinner size={16} /> : <DemoIcon name="pen" size={16} />}
           ابدأ تدريب {subject}
         </button>
       </section>
 
       {error ? (
         <p role="alert" className="alert-warning">
-          <TriangleAlert size={16} className="mt-1 shrink-0" />
+          <DemoIcon name="alert" size={16} className="mt-1 shrink-0" />
           {error}
         </p>
       ) : null}
@@ -258,16 +257,16 @@ className="question-figure"
                 <p className="leading-8">مفيش إجابة مرجّحة متاحة للسؤال ده.</p>
               )}
               {reveal.disputed ? (
-                <p className="mt-2 flex items-start gap-2 leading-8 text-warning-700">
-                  <TriangleAlert size={16} className="mt-1.5 shrink-0" />
+                <p className="mt-2 flex items-start gap-2 leading-8 warn-text">
+                  <DemoIcon name="alert" size={16} className="mt-1.5 shrink-0" />
                   <span>
                     إجابة السؤال ده عليها خلاف، والسؤال محتاج مراجعة مدرس قبل ما تعتمد على الإجابة اللي فوق.
                     {/* ملاحظة الخلاف الخام بتفضل في صف السؤال للمدرس، مش بتتعرض للطالب. */}
                   </span>
                 </p>
               ) : reveal.agreed ? (
-                <p className="mt-2 flex items-start gap-2 leading-8 text-success-700">
-                  <CheckCircle2 size={16} className="mt-1.5 shrink-0" />
+                <p className="mt-2 flex items-start gap-2 leading-8 text-[var(--d-green)]">
+                  <DemoIcon name="check-circle" size={16} className="mt-1.5 shrink-0" />
                   <span>موديلين من عيلتين مختلفتين اتفقوا على الإجابة دي.</span>
                 </p>
               ) : null}
@@ -290,7 +289,7 @@ className="question-figure"
                 disabled={busy}
                 className="btn px-4"
               >
-                {busy ? <Loader2 size={16} className="animate-spin" /> : null}
+                {busy ? <DemoSpinner size={16} /> : null}
                 سجّل إجابتي وشوف الإجابة المرجّحة
               </button>
             )}

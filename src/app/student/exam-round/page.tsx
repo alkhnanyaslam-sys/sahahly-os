@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { Timer } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { studentPlanFor } from "@/lib/student-plan";
@@ -44,9 +43,7 @@ export default async function ExamRoundPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader
-          icon={Timer} demoIcon="trophy"
-          tone="violet"
+      <PageHeader demoIcon="trophy"
           title="جولة امتحان"
           description="محاكاة كاملة للامتحان: زمن حقيقي، أسئلة مخلوطة، ونتيجة فورية."
           className="mt-5"

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClipboardCheck } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
@@ -48,7 +47,7 @@ export default async function StudentHomeworkPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader icon={ClipboardCheck} demoIcon="clipboard" tone="violet" title="واجبات واختبارات المدرس"
+      <PageHeader demoIcon="clipboard" title="واجبات واختبارات المدرس"
         description="اللي مدرسينك بعتوه ليك — سلّم قبل الموعد." className="mt-5" />
       {items.length ? (
         <div className="grid" style={{ gap: ".9rem" }}>
@@ -82,7 +81,7 @@ export default async function StudentHomeworkPage() {
           })}
         </div>
       ) : (
-        <EmptyState icon={ClipboardCheck} demoIcon="clipboard" tone="blue" title="مفيش واجبات دلوقتي"
+        <EmptyState demoIcon="clipboard" title="مفيش واجبات دلوقتي"
           description={roster?.group_id
             ? "أول ما مدرسك يبعت تكليف لمجموعتك هيظهر هنا."
             : "حسابك مش مربوط بمجموعة عند مدرس لسه. انضم لمدرسك برابط الدعوة وهتظهر واجباته هنا."}

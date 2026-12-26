@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ClipboardList, Medal } from "lucide-react";
 import { PageShell } from "@/components/student/StudentUI";
 import DemoIcon from "@/components/student/DemoIcon";
 import { createAdminClient } from "@/lib/supabase/server";

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
@@ -11,7 +10,6 @@ import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import { studentDraft } from "@/lib/whatsapp-link";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { CreditCard } from "lucide-react";
 import { subscriptionPriceSentence, trialSentence, trialState } from "@/lib/student-trial";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import DemoIcon from "@/components/student/DemoIcon";
@@ -128,9 +126,7 @@ export default async function StudentPaymentsPage() {
     <PageShell>
       <PricingQuick />
       <StudentSections variant="bar" />
-      <PageHeader
-          icon={CreditCard} demoIcon="wallet"
-          tone="teal"
+      <PageHeader demoIcon="wallet"
           title="المدفوعات"
           description="سجل فواتيرك ومدفوعاتك."
           className="mt-5"
@@ -213,7 +209,7 @@ export default async function StudentPaymentsPage() {
           rel="noopener noreferrer"
           className="btn teal" style={{ marginTop: ".8rem", textDecoration: "none" }}
         >
-          <MessageCircle size={16} aria-hidden="true" />
+          <DemoIcon name="message" size={16} />
           اشترك — كلّمنا على واتساب
         </a>
       </section>
@@ -288,7 +284,7 @@ export default async function StudentPaymentsPage() {
                       rel="noopener noreferrer"
                       className="btn teal" style={{ marginTop: ".8rem", textDecoration: "none" }}
                     >
-                      <MessageCircle size={16} aria-hidden="true" />
+                      <DemoIcon name="message" size={16} />
                       اشترك — كلّمنا على واتساب
                     </a>
                   </div>

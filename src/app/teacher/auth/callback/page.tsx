@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import AuthShell, { DemoIcon } from "@/components/AuthShell";
+import { DemoSpinner } from "@/components/DemoIcon";
 
 /**
  * ردّ دخول Google للمدرس: اختيار الحساب في Google وبس — تبادل
@@ -116,7 +116,7 @@ function CallbackInner() {
     >
       {phase === "loading" ? (
         <div style={{ padding: "2rem 0", textAlign: "center" }} role="status" aria-live="polite">
-          <Loader2 size={28} className="animate-spin" aria-hidden="true" />
+          <DemoSpinner size={28} />
           <p className="small muted" style={{ marginTop: ".7rem" }}>
             بنكمّل دخول Google وبنجهّز حساب المدرس…
           </p>
@@ -192,7 +192,7 @@ function CallbackInner() {
               <button type="submit" className="btn block violet" disabled={busy}>
                 {busy ? (
                   <>
-                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                    <DemoSpinner size={16} />
                     بيعمل الحساب وبيبعت الكود…
                   </>
                 ) : (
@@ -204,7 +204,7 @@ function CallbackInner() {
         </>
       ) : (
         <div style={{ padding: "2rem 0", textAlign: "center" }} role="status" aria-live="polite">
-          <Loader2 size={28} className="animate-spin" aria-hidden="true" />
+          <DemoSpinner size={28} />
           <p className="small muted" style={{ marginTop: ".7rem" }}>
             بنفتح لوحتك…
           </p>
@@ -221,7 +221,7 @@ export default function TeacherGoogleCallbackPage() {
         <main className="nz-auth" aria-busy="true">
           <div className="ob-bg">
             <div className="ob-wrap" style={{ textAlign: "center", paddingTop: "4rem" }}>
-              <Loader2 size={28} className="animate-spin" aria-hidden="true" />
+              <DemoSpinner size={28} />
               <span className="sr-only">بيحمّل…</span>
             </div>
           </div>

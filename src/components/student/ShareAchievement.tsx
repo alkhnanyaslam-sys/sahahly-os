@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Share2 } from "lucide-react";
+import { DemoIcon } from "@/components/DemoIcon";
 
 /**
  * مشاركة الإنجاز (من الديمو): زر بيشارك نتيجة الطالب الحقيقية بنص
@@ -53,7 +53,7 @@ export default function ShareAchievement({ text, variant = "default" }: { text: 
   }
   return (
     <button type="button" onClick={() => void share()} className="btn teal px-5" aria-live="polite">
-      {copied ? <Check size={17} aria-hidden="true" /> : <Share2 size={17} aria-hidden="true" />}
+      {copied ? <DemoIcon name="check" size={17} /> : <DemoIcon name="share" size={17} />}
       {copied ? "اتنسخ إنجازك" : "شارك إنجازك"}
     </button>
   );

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Loader2, Upload } from "lucide-react";
 import { friendlyClientError } from "@/lib/ai-errors";
 import { PDF_PAGE_CAP, countPdfPages, pdfPageCapMessage } from "@/lib/pdf-pages";
+import { DemoIcon, DemoSpinner } from "@/components/DemoIcon";
 
 export default function MaterialUpload({ pageCap = PDF_PAGE_CAP, planLabel }: { pageCap?: number; planLabel?: string }) {
   const router = useRouter();
@@ -70,7 +70,7 @@ export default function MaterialUpload({ pageCap = PDF_PAGE_CAP, planLabel }: { 
   return (
     <div>
       <label className="btn w-full cursor-pointer py-3">
-        {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Upload size={16} aria-hidden="true" />}
+        {busy ? <DemoSpinner size={16} /> : <DemoIcon name="upload" size={16} />}
         {busy ? "بيتقرا..." : "اختار ملف PDF أو صورة من الكتاب"}
         <input
           type="file"
@@ -101,7 +101,7 @@ export default function MaterialUpload({ pageCap = PDF_PAGE_CAP, planLabel }: { 
       {ok ? <p role="status" className="alert-success mt-2 text-xs">{ok}</p> : null}
       {error ? (
         <p role="alert" className="alert-error mt-2 text-xs leading-6">
-          <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <DemoIcon name="alert" size={14} className="mt-0.5 shrink-0" />
           {error}
         </p>
       ) : null}

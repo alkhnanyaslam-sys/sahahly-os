@@ -3,8 +3,8 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle } from "lucide-react";
 import { SUMMARY_KINDS, STUDENT_SUMMARY_KINDS, type StudentSummaryKind } from "@/lib/summary-kinds";
+import { DemoIcon } from "@/components/DemoIcon";
 
 export interface MaterialOption {
   id: string;
@@ -218,7 +218,7 @@ export default function SummaryGeneratorForm({
           role="alert"
           className="alert-error"
         >
-          <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" />
           <span>
             {error}
             {paymentNeeded ? (
