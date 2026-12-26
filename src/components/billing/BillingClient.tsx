@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check, CreditCard, MessageCircle } from "lucide-react";
 import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import {
   INVOICE_STATUS_LABELS,
@@ -20,7 +21,6 @@ import {
 } from "@/lib/billing";
 import { formatDateAr, formatEGP } from "@/lib/utils";
 import { FREE_PLAN_SENTENCE, visibleActivationPlans } from "@/lib/free-plan-core";
-import { DemoIcon } from "@/components/DemoIcon";
 
 interface Props {
   audience: "teacher" | "student";
@@ -219,7 +219,7 @@ export default function BillingClient(props: Props) {
         <div className={st ? undefined : "space-y-3 p-5 sm:p-6"}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-lg font-extrabold">
-              <DemoIcon name="card" size={20} />
+              <CreditCard size={20} aria-hidden="true" />
               اشتراكك الحالي
             </h2>
             {subStatus !== "none" ? (
@@ -372,7 +372,7 @@ export default function BillingClient(props: Props) {
               <ul className="space-y-1.5 text-sm text-ink-soft" style={st ? { display: "inline-block", textAlign: "start" } : undefined}>
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2">
-                    <DemoIcon name="check" size={16} className="mt-1 shrink-0 text-[var(--secondary)]" />
+                    <Check size={16} aria-hidden="true" className="mt-1 shrink-0 text-[var(--secondary)]" />
                     <span className="leading-6">{feature}</span>
                   </li>
                 ))}
@@ -386,7 +386,7 @@ export default function BillingClient(props: Props) {
                   onClick={() => requestActivation(plan)}
                   className={st ? `btn block sm${plan.name === props.currentPlanLabel ? " line" : ""}` : "btn-teal w-full px-4 disabled:opacity-60"}
                 >
-                  <DemoIcon name="message" className="h-4 w-4" aria-hidden />
+                  <MessageCircle className="h-4 w-4" aria-hidden />
                   {busyPlan === plan.id ? "بيتسجل الطلب…" : plan.name === props.currentPlanLabel && st ? "✓ خطتك الحالية" : st ? "فعّل عبر واتساب" : "اطلب التفعيل على واتساب"}
                 </button>
               ) : plan.price_on_request || plan.price_amount === 0 ? (
@@ -396,7 +396,7 @@ export default function BillingClient(props: Props) {
                   rel="noopener noreferrer"
                   className={st ? "btn line block sm" : "btn btn-secondary w-full px-4 font-bold"}
                 >
-                  <DemoIcon name="message" className="h-4 w-4" aria-hidden />
+                  <MessageCircle className="h-4 w-4" aria-hidden />
                   كلّمنا على واتساب
                 </a>
               ) : (
@@ -406,7 +406,7 @@ export default function BillingClient(props: Props) {
                   rel="noopener noreferrer"
                   className={st ? "btn block sm" : "btn btn-secondary w-full px-4 font-bold"}
                 >
-                  <DemoIcon name="message" className="h-4 w-4" aria-hidden />
+                  <MessageCircle className="h-4 w-4" aria-hidden />
                   {st ? "فعّل عبر واتساب" : "كلّمنا على واتساب"}
                 </a>
               )}
@@ -432,7 +432,7 @@ export default function BillingClient(props: Props) {
         </SectionCard></div>
       ) : null}
 
-      <div style={st ? { order: 5 } : undefined}><SectionCard title="طلبات التفعيل والفواتير" subtitle="كل طلب برقمه وحالته وإثباته" icon="doc" tone="blue" bodyClassName="p-4 sm:p-5">
+      <div style={st ? { order: 5 } : undefined}><SectionCard title="طلبات التفعيل والفواتير" subtitle="كل طلب برقمه وحالته وإثباته" icon="receipt" tone="blue" bodyClassName="p-4 sm:p-5">
         {props.invoices.length ? (
           <ul className="divide-y divide-line">
             {props.invoices.map((invoice) => (
@@ -482,7 +482,7 @@ export default function BillingClient(props: Props) {
             ))}
           </ul>
         ) : (
-          <EmptyState icon="doc" tone="blue" title="لسه مفيش طلبات تفعيل على حسابك" body="أول ما تطلب تفعيل باقة، الطلب والفاتورة يظهروا هنا برقمهم وحالتهم." />
+          <EmptyState icon="receipt" tone="blue" title="لسه مفيش طلبات تفعيل على حسابك" body="أول ما تطلب تفعيل باقة، الطلب والفاتورة يظهروا هنا برقمهم وحالتهم." />
         )}
       </SectionCard></div>
     </div>
