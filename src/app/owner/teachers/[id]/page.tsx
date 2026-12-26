@@ -127,12 +127,12 @@ export default async function OwnerTeacherDetailPage({
 
       <section className="grid gap-6 lg:grid-cols-2">
         <article className="nz-x-card nz-x-mb">
-          <h2 className="text-lg font-extrabold text-ink">بيانات الحساب</h2>
+          <h2 className="text-lg font-extrabold nz-x-ink">بيانات الحساب</h2>
           <dl className="grid grid-cols-2 gap-3 text-sm">
-            <div><dt className="text-ink-muted">البريد</dt><dd dir="ltr" className="text-left font-bold">{email ?? "غير متاح"}</dd></div>
-            <div><dt className="text-ink-muted">الهاتف</dt><dd dir="ltr" className="text-left font-bold tabular-nums">{teacher.phone ?? "—"}</dd></div>
-            <div><dt className="text-ink-muted">نهاية التجربة</dt><dd className="font-bold">{teacher.trial_ends_at ? formatDateAr(teacher.trial_ends_at) : "—"}</dd></div>
-            <div><dt className="text-ink-muted">المعرف</dt><dd dir="ltr" className="break-all text-left text-xs">{teacher.id}</dd></div>
+            <div><dt className="nz-x-muted">البريد</dt><dd dir="ltr" className="text-left font-bold">{email ?? "غير متاح"}</dd></div>
+            <div><dt className="nz-x-muted">الهاتف</dt><dd dir="ltr" className="text-left font-bold tabular-nums">{teacher.phone ?? "—"}</dd></div>
+            <div><dt className="nz-x-muted">نهاية التجربة</dt><dd className="font-bold">{teacher.trial_ends_at ? formatDateAr(teacher.trial_ends_at) : "—"}</dd></div>
+            <div><dt className="nz-x-muted">المعرف</dt><dd dir="ltr" className="break-all text-left text-xs">{teacher.id}</dd></div>
           </dl>
           <TeacherEditForm
             id={teacher.id}
@@ -146,9 +146,9 @@ export default async function OwnerTeacherDetailPage({
         </article>
 
         <article className="nz-x-card nz-x-mb">
-          <h2 className="text-lg font-extrabold text-ink">التفعيل والاستحقاق</h2>
-          <p className="text-sm text-ink-muted">
-            الحالة: <strong className="text-ink">{state.label}</strong>
+          <h2 className="text-lg font-extrabold nz-x-ink">التفعيل والاستحقاق</h2>
+          <p className="text-sm nz-x-muted">
+            الحالة: <strong className="nz-x-ink">{state.label}</strong>
             {entitlement?.ends_at ? <> · ينتهي {formatDateAr(entitlement.ends_at)}</> : null}
             {entitlement?.full_access ? <> · <Tone tone="brand">وصول كامل</Tone></> : null}
           </p>
@@ -158,53 +158,53 @@ export default async function OwnerTeacherDetailPage({
             fullAccess={entitlement?.full_access === true}
             stopped={entitlement?.status === "stopped"}
           />
-          <hr className="border-line" />
+          <hr className="nz-x-line" />
           <AdminNoteForm url={`/api/owner/teachers/${teacher.id}`} entityLabel="المدرس" />
           {notes.length ? (
             <ul className="space-y-2 text-sm">
               {notes.map((n) => (
-                <li key={n.id} className="rounded-lg bg-surface-muted p-3">
-                  <span className="font-bold text-ink">{n.details?.note ?? n.action}</span>
-                  <span className="block text-xs text-ink-muted">{n.action} · {formatDateAr(n.created_at)}</span>
+                <li key={n.id} className="rounded-lg nz-x-bg-muted p-3">
+                  <span className="font-bold nz-x-ink">{n.details?.note ?? n.action}</span>
+                  <span className="block text-xs nz-x-muted">{n.action} · {formatDateAr(n.created_at)}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-ink-muted">مفيش ملاحظات أو إجراءات مسجلة على الحساب ده لسه.</p>
+            <p className="text-sm nz-x-muted">مفيش ملاحظات أو إجراءات مسجلة على الحساب ده لسه.</p>
           )}
         </article>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-3">
         <article className="nz-x-card nz-x-mb">
-          <h2 className="mb-3 text-lg font-extrabold text-ink">أحدث طلابه</h2>
+          <h2 className="mb-3 text-lg font-extrabold nz-x-ink">أحدث طلابه</h2>
           {students.length ? (
             <ul className="space-y-2 text-sm">
               {students.map((s) => (
                 <li key={s.id} className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-ink">{s.name}</span>
+                  <span className="font-bold nz-x-ink">{s.name}</span>
                   <Tone tone={s.is_active ? "success" : "quiet"}>{s.is_active ? "نشط" : "موقوف"}</Tone>
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-ink-muted">لسه مفيش طلاب.</p>}
-          <Link href={`/owner/students?tab=center&q=${encodeURIComponent(teacher.name)}`} className="btn btn-ghost mt-3">كل طلاب السناتر</Link>
+          ) : <p className="text-sm nz-x-muted">لسه مفيش طلاب.</p>}
+          <Link href={`/owner/students?tab=center&q=${encodeURIComponent(teacher.name)}`} className="nz-x-ghost mt-3">كل طلاب السناتر</Link>
         </article>
         <article className="nz-x-card nz-x-mb">
-          <h2 className="mb-3 text-lg font-extrabold text-ink">المجموعات</h2>
+          <h2 className="mb-3 text-lg font-extrabold nz-x-ink">المجموعات</h2>
           {groups.length ? (
             <ul className="space-y-2 text-sm">
               {groups.map((g) => (
                 <li key={g.id} className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-ink">{g.name}</span>
-                  <span className="text-ink-muted">{g.grade_level ?? ""}</span>
+                  <span className="font-bold nz-x-ink">{g.name}</span>
+                  <span className="nz-x-muted">{g.grade_level ?? ""}</span>
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-ink-muted">لسه مفيش مجموعات.</p>}
+          ) : <p className="text-sm nz-x-muted">لسه مفيش مجموعات.</p>}
         </article>
         <article className="nz-x-card nz-x-mb">
-          <h2 className="mb-3 text-lg font-extrabold text-ink">أحدث مدفوعات طلابه</h2>
+          <h2 className="mb-3 text-lg font-extrabold nz-x-ink">أحدث مدفوعات طلابه</h2>
           {payments.length ? (
             <ul className="space-y-2 text-sm">
               {payments.map((p) => (
@@ -216,8 +216,8 @@ export default async function OwnerTeacherDetailPage({
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-ink-muted">مفيش مدفوعات مسجلة.</p>}
-          <Link href={`/owner/payments?teacher=${teacher.id}`} className="btn btn-ghost mt-3">كل مدفوعاته</Link>
+          ) : <p className="text-sm nz-x-muted">مفيش مدفوعات مسجلة.</p>}
+          <Link href={`/owner/payments?teacher=${teacher.id}`} className="nz-x-ghost mt-3">كل مدفوعاته</Link>
         </article>
       </section>
     </main>

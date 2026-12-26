@@ -165,7 +165,7 @@ export default async function OwnerJobsPage() {
           <div>
             <h3>استيراد الأسئلة (Ingestion)</h3>
             {ingestionSettings ? (
-              <p className="mt-1 text-sm text-ink-muted">
+              <p className="mt-1 text-sm nz-x-muted">
                 الحالة: {ingestionSettings.enabled ? "مفعّل" : "مش مفعّل"}
                 {ingestionSettings.paused ? " · متوقف مؤقتًا" : ""} · كل {formatNumber(Number(ingestionSettings.interval_minutes ?? 0))} دقيقة ·
                 آخر مسح {ingestionSettings.last_scan_at ? formatDateTimeAr(String(ingestionSettings.last_scan_at)) : "—"} ·
@@ -177,7 +177,7 @@ export default async function OwnerJobsPage() {
         </div>
 
         {ingestionUnavailable ? (
-          <div className="alert alert-warning" role="alert">
+          <div className="nz-x-alert warning" role="alert">
             جداول الاستيراد مش متاحة للقراءة دلوقتي (ممكن الـmigration لسه ما اتطبقتش أو القاعدة مشغولة). مفيش أرقام بديلة معروضة.
           </div>
         ) : (
@@ -196,12 +196,12 @@ export default async function OwnerJobsPage() {
             </div>
 
             <div>
-              <h3 className="font-extrabold text-ink">أحدث المهام</h3>
+              <h3 className="font-extrabold nz-x-ink">أحدث المهام</h3>
               {jobs.length === 0 ? (
-                <p className="mt-1 text-sm text-ink-muted">مفيش مهام مسجلة لسه.</p>
+                <p className="mt-1 text-sm nz-x-muted">مفيش مهام مسجلة لسه.</p>
               ) : (
                 <div className="mt-2 overflow-x-auto">
-                  <table className="table-clean min-w-[820px]">
+                  <table className="nz-x-table min-w-[820px]">
                     <thead>
                       <tr>
                         <th scope="col">المرحلة</th>
@@ -219,7 +219,7 @@ export default async function OwnerJobsPage() {
                           <td><Tone tone={statusTone(String(job.status))}>{String(job.status)}</Tone></td>
                           <td className="tabular-nums">{formatNumber(Number(job.attempts ?? 0))}</td>
                           <td className="text-xs" dir="ltr">{progressText(job.progress)}</td>
-                          <td className="max-w-xs text-xs text-danger-700">{job.error ? String(job.error) : "—"}</td>
+                          <td className="max-w-xs text-xs nz-x-rose">{job.error ? String(job.error) : "—"}</td>
                           <td className="whitespace-nowrap">{job.updated_at ? formatDateTimeAr(String(job.updated_at)) : "—"}</td>
                         </tr>
                       ))}
@@ -230,31 +230,31 @@ export default async function OwnerJobsPage() {
             </div>
 
             <div>
-              <h3 className="font-extrabold text-ink">ملفات محتاجة انتباه (فشل/مراجعة/جزئي)</h3>
+              <h3 className="font-extrabold nz-x-ink">ملفات محتاجة انتباه (فشل/مراجعة/جزئي)</h3>
               {files.length === 0 ? (
-                <p className="mt-1 text-sm text-ink-muted">مفيش ملفات في الحالات دي.</p>
+                <p className="mt-1 text-sm nz-x-muted">مفيش ملفات في الحالات دي.</p>
               ) : (
                 <ul className="mt-2 space-y-2 text-sm">
                   {files.map((file) => (
-                    <li key={String(file.id)} className="rounded-xl border border-line bg-surface p-3">
+                    <li key={String(file.id)} className="rounded-xl border nz-x-line nz-x-bg-surface p-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-ink">{String(file.name ?? "ملف")}</span>
+                        <span className="font-bold nz-x-ink">{String(file.name ?? "ملف")}</span>
                         <Tone tone={statusTone(String(file.status))}>{String(file.status)}</Tone>
-                        <span className="text-xs text-ink-muted">الحقوق: {String(file.rights_status ?? "—")}</span>
+                        <span className="text-xs nz-x-muted">الحقوق: {String(file.rights_status ?? "—")}</span>
                       </div>
-                      <p className="mt-1 text-xs text-ink-muted">
+                      <p className="mt-1 text-xs nz-x-muted">
                         مستخرج {formatNumber(Number(file.questions_extracted ?? 0))} · منشور {formatNumber(Number(file.questions_published ?? 0))} ·
                         محجوز {formatNumber(Number(file.questions_held ?? 0))} · محاولات {formatNumber(Number(file.attempts ?? 0))} ·
                         آخر تحديث {file.updated_at ? formatDateTimeAr(String(file.updated_at)) : "—"}
                       </p>
-                      {file.last_error ? <p className="mt-1 text-xs text-danger-700">{String(file.last_error)}</p> : null}
+                      {file.last_error ? <p className="mt-1 text-xs nz-x-rose">{String(file.last_error)}</p> : null}
                     </li>
                   ))}
                 </ul>
               )}
-              <p className="mt-2 text-xs text-ink-muted">
+              <p className="mt-2 text-xs nz-x-muted">
                 مفيش زر إيقاف مهمة شغالة هنا لأن النظام مش بيدعم إيقاف مهمة فردية بأمان؛ الإيقاف المؤقت العام وإعادة المحاولة من{" "}
-                <Link className="font-bold text-brand-deep dark:text-blue-300 underline" href="/owner/ingestion">صفحة الاستيراد</Link>.
+                <Link className="font-bold nz-x-blue-d underline" href="/owner/ingestion">صفحة الاستيراد</Link>.
               </p>
             </div>
           </>
@@ -264,12 +264,12 @@ export default async function OwnerJobsPage() {
       <section className="nz-x-card nz-x-mb" aria-label="سجل مزودي الذكاء الاصطناعي">
         <h3>مزوّدو الذكاء الاصطناعي (ai_provider_log)</h3>
         {aiLog.error ? (
-          <div className="alert alert-warning" role="alert">سجل مزوّدي الذكاء الاصطناعي مش متاح للقراءة دلوقتي.</div>
+          <div className="nz-x-alert warning" role="alert">سجل مزوّدي الذكاء الاصطناعي مش متاح للقراءة دلوقتي.</div>
         ) : aiRows.length === 0 ? (
           <EmptyState title="مفيش طلبات AI مسجلة" description="السجل بيتملى مع أول طلب توليد أو تصحيح." />
         ) : (
           <>
-            <p className="text-sm text-ink-muted">
+            <p className="text-sm nz-x-muted">
               ملخص أحدث {formatNumber(aiRows.length)} طلب:{" "}
               {[...aiByOutcome.entries()].map(([outcome, count]) => `${outcome}: ${formatNumber(count)}`).join(" · ")}
             </p>
@@ -282,7 +282,7 @@ export default async function OwnerJobsPage() {
             </div>
             {aiFailures.length > 0 ? (
               <div className="overflow-x-auto">
-                <table className="table-clean min-w-[680px]">
+                <table className="nz-x-table min-w-[680px]">
                   <thead>
                     <tr>
                       <th scope="col">الميزة</th>
@@ -304,7 +304,7 @@ export default async function OwnerJobsPage() {
                 </table>
               </div>
             ) : (
-              <p className="text-sm text-success-700">مفيش فشل في أحدث الطلبات المعروضة.</p>
+              <p className="text-sm nz-x-green">مفيش فشل في أحدث الطلبات المعروضة.</p>
             )}
           </>
         )}
@@ -313,7 +313,7 @@ export default async function OwnerJobsPage() {
       <section className="grid gap-4 lg:grid-cols-2" aria-label="الكاشات والملخصات">
         <div className="nz-x-card nz-x-mb">
           <h3>كاشات أعداد البنك</h3>
-          <ul className="space-y-2 text-sm text-ink-soft">
+          <ul className="space-y-2 text-sm nz-x-soft">
             <li>
               كاش مواد البنك: {bank.error ? "مش متاح للقراءة" : `${formatNumber(bank.subjects)} مادة · مجموع ${formatNumber(bank.total)} سؤال · آخر حساب ${bank.latest ? formatDateTimeAr(bank.latest) : "—"}`}
             </li>
@@ -321,11 +321,11 @@ export default async function OwnerJobsPage() {
               كاش أعداد الوزارة: {ministry.error ? "مش متاح للقراءة" : `${formatNumber(ministry.subjects)} مادة · مجموع ${formatNumber(ministry.total)} سؤال · آخر حساب ${ministry.latest ? formatDateTimeAr(ministry.latest) : "—"}`}
             </li>
           </ul>
-          <p className="text-xs text-ink-muted">بيتحدّثوا بمهمة counts اليومية المجدولة، ولو الكاش فاضي الكود بيرجع لمسح مباشر محدود.</p>
+          <p className="text-xs nz-x-muted">بيتحدّثوا بمهمة counts اليومية المجدولة، ولو الكاش فاضي الكود بيرجع لمسح مباشر محدود.</p>
         </div>
         <div className="nz-x-card nz-x-mb">
           <h3>الملخصات المحفوظة</h3>
-          <ul className="space-y-2 text-sm text-ink-soft">
+          <ul className="space-y-2 text-sm nz-x-soft">
             <li>
               ملخصات الطلاب: {studentSummaries.error ? "مش متاحة" : `${formatNumber(studentSummaries.count ?? 0)} ملخص · أحدث واحد ${studentSummaries.data?.[0]?.created_at ? formatDateTimeAr(studentSummaries.data[0].created_at) : "—"}`}
             </li>
@@ -333,14 +333,14 @@ export default async function OwnerJobsPage() {
               ملخصات المدرسين: {teacherSummaries.error ? "مش متاحة" : `${formatNumber(teacherSummaries.count ?? 0)} ملخص · أحدث واحد ${teacherSummaries.data?.[0]?.created_at ? formatDateTimeAr(teacherSummaries.data[0].created_at) : "—"}`}
             </li>
           </ul>
-          <p className="text-xs text-ink-muted">كل توليد بيتحفظ بصف مستقل؛ مفيش كاش ملخصات منفصل بتاريخ تحديث غير تاريخ إنشاء كل ملخص.</p>
+          <p className="text-xs nz-x-muted">كل توليد بيتحفظ بصف مستقل؛ مفيش كاش ملخصات منفصل بتاريخ تحديث غير تاريخ إنشاء كل ملخص.</p>
         </div>
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="nz-x-card nz-x-mb" aria-label="تنظيف الأوراق">
           <h3>تنظيف صور الأوراق القديمة</h3>
-          <p className="text-sm text-ink-muted">
+          <p className="text-sm nz-x-muted">
             تقرير قراءة فقط: بيحسب الأوراق المعتمدة من أكثر من 90 يوم وعليها درجات مسجلة. مفيش أي حذف بيحصل من هنا.
           </p>
           <CleanupDryRun />
@@ -349,13 +349,13 @@ export default async function OwnerJobsPage() {
           <h3>المهام المجدولة (Vercel Cron)</h3>
           <ul className="space-y-2 text-sm">
             {CRONS.map((cron) => (
-              <li key={cron.path} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2">
-                <span className="text-ink-soft">{cron.label}</span>
-                <span className="tabular-nums text-ink-muted">{cron.schedule}</span>
+              <li key={cron.path} className="flex flex-wrap justify-between gap-2 border-b nz-x-line pb-2">
+                <span className="nz-x-soft">{cron.label}</span>
+                <span className="tabular-nums nz-x-muted">{cron.schedule}</span>
               </li>
             ))}
           </ul>
-          <p className="text-xs text-ink-muted">الجدولة من vercel.json. حالة آخر تشغيل لكل مهمة بتظهر في لوحة Vercel، ومفيش سجل تشغيل محفوظ في القاعدة نعرضه هنا بصدق.</p>
+          <p className="text-xs nz-x-muted">الجدولة من vercel.json. حالة آخر تشغيل لكل مهمة بتظهر في لوحة Vercel، ومفيش سجل تشغيل محفوظ في القاعدة نعرضه هنا بصدق.</p>
         </div>
       </section>
     </main>

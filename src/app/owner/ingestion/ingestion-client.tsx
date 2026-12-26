@@ -356,22 +356,22 @@ const RIGHTS_LABELS: Record<string, string> = {
 
 function statusBadgeClass(status: string): string {
   if (["completed", "done", "processed", "succeeded", "partially_completed"].includes(status))
-    return "badge-success";
+    return "nz-x-pill green";
   if (["failed", "error"].includes(status))
-    return "badge-danger";
+    return "nz-x-pill rose";
   if (["needs_review", "held", "paused"].includes(status))
-    return "badge-warning";
+    return "nz-x-pill amber";
   if (["processing", "running", "in_progress", "extracting", "solving", "validating"].includes(status))
-    return "badge border-blue-200 bg-brand-soft text-brand-deep dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200";
-  return "badge-quiet";
+    return "nz-x-line-blue nz-x-bg-blue-soft nz-x-blue-d";
+  return "nz-x-pill grey";
 }
 
 function rightsBadgeClass(rights: string): string {
   if (["official", "ministry", "internal", "licensed"].includes(rights))
-    return "badge-success";
+    return "nz-x-pill green";
   if (["blocked", "held"].includes(rights))
-    return "badge-danger";
-  return "badge-warning";
+    return "nz-x-pill rose";
+  return "nz-x-pill amber";
 }
 
 function isReviewFile(file: IngestionFile): boolean {
@@ -394,7 +394,7 @@ function CounterCard({ label, value, detail }: { label: string; value: number | 
       <p className="stat-value mt-2">
         {value === null ? "—" : formatNumber(value)}
       </p>
-      <p className="mt-1 text-xs text-ink-muted">{detail}</p>
+      <p className="mt-1 text-xs nz-x-muted">{detail}</p>
     </article>
   );
 }
@@ -554,8 +554,8 @@ export function IngestionClient() {
   }
 
   const actionsDisabled = busyAction !== null || state.kind === "loading" || state.kind === "blocked";
-  const actionButtonClass = "btn-secondary";
-  const primaryButtonClass = "btn-primary";
+  const actionButtonClass = "nz-x-ghost";
+  const primaryButtonClass = "nz-x-btn";
 
   return (
     <main className="space-y-4">
@@ -583,9 +583,9 @@ export function IngestionClient() {
 
       {state.kind === "loading" ? (
         <div role="status" aria-busy="true" className="nz-x-card nz-x-mb">
-          <div className="skeleton h-5 w-56" />
-          <div className="skeleton h-11 w-full" />
-          <div className="skeleton h-11 w-2/3" />
+          <div className="nz-x-skeleton h-5 w-56" />
+          <div className="nz-x-skeleton h-11 w-full" />
+          <div className="nz-x-skeleton h-11 w-2/3" />
           <span className="sr-only">بيتحمّل حالة الاستيراد من السيرفر…</span>
         </div>
       ) : null}
@@ -593,7 +593,7 @@ export function IngestionClient() {
       {state.kind === "blocked" ? (
         <div
           role="alert"
-          className="alert-warning flex-col px-5 py-4 leading-7"
+          className="nz-x-alert warning flex-col px-5 py-4 leading-7"
         >
           <p className="flex items-center gap-2 font-extrabold">
             <DemoIcon name="shield" size={18} />
@@ -610,7 +610,7 @@ export function IngestionClient() {
       {state.kind === "error" ? (
         <div
           role="alert"
-          className="alert-error flex-col px-5 py-4 leading-7"
+          className="nz-x-alert error flex-col px-5 py-4 leading-7"
         >
           <p className="flex items-center gap-2 font-extrabold">
             <DemoIcon name="help" size={18} />
@@ -630,27 +630,27 @@ export function IngestionClient() {
         <section aria-label="إعدادات Google Drive" className="nz-x-card nz-x-mb">
           <p className="flex items-center gap-2 font-extrabold">
             {configReport.configured ? (
-              <DemoIcon name="check" size={18} className="text-success-700" />
+              <DemoIcon name="check" size={18} className="nz-x-green" />
             ) : (
-              <DemoIcon name="x" size={18} className="text-danger-700" />
+              <DemoIcon name="x" size={18} className="nz-x-rose" />
             )}
             إعداد Google Drive — {configReport.configured ? "مهيأ" : "غير مهيأ"}
           </p>
-          <p className="mt-1 text-sm leading-6 text-ink-muted">{configReport.summary}</p>
+          <p className="mt-1 text-sm leading-6 nz-x-muted">{configReport.summary}</p>
           <ul className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
             {configReport.items.map((item) => (
               <li key={item.name} className="flex items-start gap-2">
-                <span aria-hidden="true" className={item.present ? "mt-0.5 shrink-0 text-brand-teal" : "mt-0.5 shrink-0 text-danger-600"}>{item.present ? <DemoIcon name="check" size={15} /> : <DemoIcon name="x" size={15} />}</span>
+                <span aria-hidden="true" className={item.present ? "mt-0.5 shrink-0 nz-x-teal-d" : "mt-0.5 shrink-0 nz-x-rose"}>{item.present ? <DemoIcon name="check" size={15} /> : <DemoIcon name="x" size={15} />}</span>
                 <span>
                   <code dir="ltr" className="font-bold">{item.name}</code>
-                  <span className="text-ink-muted">
+                  <span className="nz-x-muted">
                     {" "}— {item.present ? "مضبوط" : item.required ? "ناقص (مطلوب)" : "مش مضبوط (اختياري/بديل)"}. {item.hint}
                   </span>
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs leading-5 text-ink-muted">
+          <p className="mt-3 text-xs leading-5 nz-x-muted">
             الخطوات الدقيقة بالمصري في <code dir="ltr">docs/google-drive-setup-ar.md</code> — الأسرار
             بتتحط في Vercel Environment Variables بس، وممنوع لصقها في الشات. بعد ضبطها: Redeploy،
             ثم «اختبار الاتصال»، ثم Scan Now، ثم اختبار ملف رسمي صغير dry-run، وبعده إدخال staging،
@@ -816,13 +816,13 @@ export function IngestionClient() {
           </button>
         </div>
         {actionMessage ? (
-          <p role="status" className="alert-success mt-3">
+          <p role="status" className="nz-x-alert success mt-3">
             <DemoIcon name="check" size={16} />
             {actionMessage}
           </p>
         ) : null}
         {actionError ? (
-          <p role="alert" className="alert-error mt-3">
+          <p role="alert" className="nz-x-alert error mt-3">
             <DemoIcon name="help" size={16} />
             {actionError}
           </p>
@@ -834,49 +834,49 @@ export function IngestionClient() {
           {/* حالة الاتصال والمراقبة */}
           <section aria-label="حالة الاتصال والمراقبة" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <article className="nz-x-card nz-x-mb">
-              <p className="flex items-center gap-2 text-sm font-bold text-ink-muted">
+              <p className="flex items-center gap-2 text-sm font-bold nz-x-muted">
                 {snapshot.driveConnected ? (
-                  <DemoIcon name="upload" size={17} className="text-success-700" />
+                  <DemoIcon name="upload" size={17} className="nz-x-green" />
                 ) : (
-                  <DemoIcon name="x" size={17} className="text-danger-700" />
+                  <DemoIcon name="x" size={17} className="nz-x-rose" />
                 )}
                 اتصال Google Drive
               </p>
-              <p className="mt-3 text-xl font-extrabold tabular-nums text-ink">
+              <p className="mt-3 text-xl font-extrabold tabular-nums nz-x-ink">
                 {snapshot.driveConnected === null
                   ? "غير متاح من الـ API"
                   : snapshot.driveConnected
                     ? "مهيأ للاتصال"
                     : "غير مهيأ"}
               </p>
-              <p className="mt-1 break-all text-xs text-ink-muted">
+              <p className="mt-1 break-all text-xs nz-x-muted">
                 {snapshot.driveDetail ?? "حسب إعدادات السيرفر بصلاحية قراءة فقط — نجاح الفحص الفعلي بيبان في آخر فحص والسجل"}
               </p>
             </article>
             <article className="nz-x-card nz-x-mb">
-              <p className="text-sm font-bold text-ink-muted">المراقبة والمعالجة</p>
-              <p className="mt-3 text-xl font-extrabold tabular-nums text-ink">
+              <p className="text-sm font-bold nz-x-muted">المراقبة والمعالجة</p>
+              <p className="mt-3 text-xl font-extrabold tabular-nums nz-x-ink">
                 {snapshot.paused === null ? "غير متاح من الـ API" : snapshot.paused ? "متوقفة مؤقتًا" : "شغالة"}
               </p>
-              <p className="mt-1 text-xs text-ink-muted">فحص تلقائي يومي 04:00 UTC عبر Vercel Cron (Hobby)</p>
+              <p className="mt-1 text-xs nz-x-muted">فحص تلقائي يومي 04:00 UTC عبر Vercel Cron (Hobby)</p>
             </article>
             <article className="nz-x-card nz-x-mb">
-              <p className="text-sm font-bold text-ink-muted">آخر فحص</p>
-              <p className="mt-3 text-xl font-extrabold tabular-nums text-ink">
+              <p className="text-sm font-bold nz-x-muted">آخر فحص</p>
+              <p className="mt-3 text-xl font-extrabold tabular-nums nz-x-ink">
                 {snapshot.lastScanAt ? formatDateTimeAr(snapshot.lastScanAt) : "لسه مفيش فحص مسجل"}
               </p>
-              <p className="mt-1 text-xs text-ink-muted">بتوقيت القاهرة</p>
+              <p className="mt-1 text-xs nz-x-muted">بتوقيت القاهرة</p>
             </article>
             <article className="nz-x-card nz-x-mb">
-              <p className="text-sm font-bold text-ink-muted">الفحص القادم</p>
-              <p className="mt-3 text-xl font-extrabold tabular-nums text-ink">
+              <p className="text-sm font-bold nz-x-muted">الفحص القادم</p>
+              <p className="mt-3 text-xl font-extrabold tabular-nums nz-x-ink">
                 {snapshot.paused
                   ? "متوقف لحد الاستئناف"
                   : snapshot.nextScanAt
                     ? formatDateTimeAr(snapshot.nextScanAt)
                     : "مع تشغيل الـcron اليومي القادم"}
               </p>
-              <p className="mt-1 text-xs text-ink-muted">
+              <p className="mt-1 text-xs nz-x-muted">
                 {snapshot.nextScanAt ? "بتوقيت القاهرة" : "حسب جدولة الـcron اليومية — الـ API ما رجّعش وقتًا محددًا"}
               </p>
             </article>
@@ -897,7 +897,7 @@ export function IngestionClient() {
               <CounterCard label="تحتاج مراجعة" value={snapshot.stats.needsReview} detail="حقوق أو إجابات غير محسومة" />
             </div>
             {snapshot.statsDerivedFromFiles ? (
-              <p className="mt-3 text-xs font-semibold text-ink-muted">
+              <p className="mt-3 text-xs font-semibold nz-x-muted">
                 ملحوظة: الـ API ما رجّعش إحصاءات مجمّعة، فالعدّادات دي محسوبة من قائمة الملفات
                 المعروضة تحت، وإجابات المصدر/AI غير متاحة في الرد الحالي.
               </p>
@@ -908,17 +908,17 @@ export function IngestionClient() {
           <section
             ref={filesRef}
             aria-label="ملفات الاستيراد"
-            className="card scroll-mt-6 overflow-hidden"
+            className="nz-x-card scroll-mt-6 overflow-hidden"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-              <h2 className="text-lg font-extrabold text-ink">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b nz-x-line px-5 py-4">
+              <h2 className="text-lg font-extrabold nz-x-ink">
                 {viewFilter === "extracted"
                   ? "ملفات فيها أسئلة مستخرجة"
                   : viewFilter === "review"
                     ? "ملفات بانتظار المراجعة"
                     : "الملفات"}
               </h2>
-              <div className="tabs" role="group" aria-label="تصفية الملفات">
+              <div className="nz-x-tabs" role="group" aria-label="تصفية الملفات">
                 {(
                   [
                     ["all", "الكل"],
@@ -931,7 +931,7 @@ export function IngestionClient() {
                     type="button"
                     aria-pressed={viewFilter === value}
                     onClick={() => setViewFilter(value)}
-                    className={viewFilter === value ? "tab border-brand font-bold text-brand-deep dark:text-blue-300" : "tab"}
+                    className={viewFilter === value ? "nz-x-tab on" : "nz-x-tab"}
                   >
                     {label}
                   </button>
@@ -939,7 +939,7 @@ export function IngestionClient() {
               </div>
             </div>
             {viewFilter === "review" ? (
-              <p className="alert-warning rounded-none border-x-0 px-5 leading-6">
+              <p className="nz-x-alert warning rounded-none border-x-0 px-5 leading-6">
                 دي الملفات المحجوزة أو اللي فيها أسئلة بانتظار المراجعة
                 {snapshot.stats.needsReview !== null
                   ? ` — إجمالي الأسئلة بانتظار المراجعة: ${formatNumber(snapshot.stats.needsReview)}.`
@@ -949,7 +949,7 @@ export function IngestionClient() {
               </p>
             ) : null}
             {visibleFiles.length === 0 ? (
-              <div className="empty-state m-4">
+              <div className="nz-x-empty m-4">
                 <p className="max-w-md text-sm font-semibold leading-7">
                   {snapshot.files.length === 0
                     ? "لسه مفيش ملفات مكتشفة. شغّل Scan Now أو استنى الفحص الساعي بعد توصيل Drive."
@@ -957,8 +957,8 @@ export function IngestionClient() {
                 </p>
               </div>
             ) : (
-              <div className="table-wrap rounded-none border-0">
-                <table className="table-clean tabular-nums">
+              <div className="nz-x-table-wrap rounded-none border-0">
+                <table className="nz-x-table tabular-nums">
                   <caption className="sr-only">ملفات Drive وحالة معالجتها وحقوقها وتقدّمها</caption>
                   <thead>
                     <tr>
@@ -974,12 +974,12 @@ export function IngestionClient() {
                     {visibleFiles.map((file) => (
                       <tr key={file.id} className="align-top">
                         <td className="max-w-[280px] px-5 py-3.5">
-                          <p className="break-words font-bold text-ink">{file.name}</p>
+                          <p className="break-words font-bold nz-x-ink">{file.name}</p>
                           {file.subject ? (
-                            <p className="mt-0.5 text-xs text-ink-muted">{file.subject}</p>
+                            <p className="mt-0.5 text-xs nz-x-muted">{file.subject}</p>
                           ) : null}
                           {file.error ? (
-                            <p className="mt-1 break-words text-xs font-semibold leading-5 text-danger-700">
+                            <p className="mt-1 break-words text-xs font-semibold leading-5 nz-x-rose">
                               {file.error}
                             </p>
                           ) : null}
@@ -989,7 +989,7 @@ export function IngestionClient() {
                         </td>
                         <td className="min-w-[150px] px-3 py-3.5">
                           {file.progressPercent === null ? (
-                            <span className="text-ink-muted">—</span>
+                            <span className="nz-x-muted">—</span>
                           ) : (
                             <>
                               <div
@@ -1005,14 +1005,14 @@ export function IngestionClient() {
                                   style={{ width: `${file.progressPercent}%` }}
                                 />
                               </div>
-                              <p className="mt-1 text-xs font-semibold text-ink-muted">
+                              <p className="mt-1 text-xs font-semibold nz-x-muted">
                                 {formatNumber(file.progressPercent)}%
                                 {file.progressLabel ? ` — ${file.progressLabel}` : ""}
                               </p>
                             </>
                           )}
                         </td>
-                        <td className="px-3 py-3.5 text-ink-soft">
+                        <td className="px-3 py-3.5 nz-x-soft">
                           {file.extracted === null && file.inserted === null && file.duplicates === null ? (
                             "—"
                           ) : (
@@ -1036,7 +1036,7 @@ export function IngestionClient() {
                             className={rightsBadgeClass(file.rights)}
                           />
                         </td>
-                        <td className="whitespace-nowrap px-5 py-3.5 text-ink-soft">
+                        <td className="whitespace-nowrap px-5 py-3.5 nz-x-soft">
                           {file.updatedAt ? formatDateTimeAr(file.updatedAt) : "—"}
                         </td>
                       </tr>
@@ -1051,23 +1051,23 @@ export function IngestionClient() {
           <section
             ref={logsRef}
             aria-label="سجل الاستيراد والأخطاء"
-            className="card scroll-mt-6 overflow-hidden"
+            className="nz-x-card scroll-mt-6 overflow-hidden"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-              <h2 className="text-lg font-extrabold text-ink">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b nz-x-line px-5 py-4">
+              <h2 className="text-lg font-extrabold nz-x-ink">
                 السجل والأخطاء
                 {errorLogCount > 0 ? (
-                  <span className="ms-2 text-sm font-bold text-danger-700">
+                  <span className="ms-2 text-sm font-bold nz-x-rose">
                     ({formatNumber(errorLogCount)} خطأ)
                   </span>
                 ) : null}
               </h2>
-              <div className="tabs" role="group" aria-label="تصفية السجل">
+              <div className="nz-x-tabs" role="group" aria-label="تصفية السجل">
                 <button
                   type="button"
                   aria-pressed={!errorsOnly}
                   onClick={() => setErrorsOnly(false)}
-                  className={!errorsOnly ? "tab border-brand font-bold text-brand-deep dark:text-blue-300" : "tab"}
+                  className={!errorsOnly ? "nz-x-tab on" : "nz-x-tab"}
                 >
                   الكل
                 </button>
@@ -1075,14 +1075,14 @@ export function IngestionClient() {
                   type="button"
                   aria-pressed={errorsOnly}
                   onClick={() => setErrorsOnly(true)}
-                  className={errorsOnly ? "tab border-brand font-bold text-brand-deep dark:text-blue-300" : "tab"}
+                  className={errorsOnly ? "nz-x-tab on" : "nz-x-tab"}
                 >
                   الأخطاء والتحذيرات بس
                 </button>
               </div>
             </div>
             {visibleLogs.length === 0 ? (
-              <div className="empty-state m-4">
+              <div className="nz-x-empty m-4">
                 <p className="max-w-md text-sm font-semibold leading-7">
                   {snapshot.logs.length === 0
                     ? "لسه مفيش أحداث مسجلة في سجل الاستيراد."
@@ -1090,7 +1090,7 @@ export function IngestionClient() {
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="divide-y nz-x-divide">
                 {visibleLogs.map((log) => (
                   <li key={log.id} className="flex flex-wrap items-start gap-3 px-5 py-3.5 text-sm">
                     <Badge
@@ -1103,19 +1103,19 @@ export function IngestionClient() {
                       }
                       className={
                         ["error", "failure", "failed"].includes(log.level)
-                          ? "badge-danger"
+                          ? "nz-x-pill rose"
                           : ["warn", "warning"].includes(log.level)
-                            ? "badge-warning"
-                            : "badge-quiet"
+                            ? "nz-x-pill amber"
+                            : "nz-x-pill grey"
                       }
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="break-words leading-6 text-ink">{log.message}</p>
+                      <p className="break-words leading-6 nz-x-ink">{log.message}</p>
                       {log.fileName ? (
-                        <p className="mt-0.5 break-words text-xs text-ink-muted">{log.fileName}</p>
+                        <p className="mt-0.5 break-words text-xs nz-x-muted">{log.fileName}</p>
                       ) : null}
                     </div>
-                    <span className="whitespace-nowrap text-xs font-semibold text-ink-muted">
+                    <span className="whitespace-nowrap text-xs font-semibold nz-x-muted">
                       {log.createdAt ? formatDateTimeAr(log.createdAt) : "—"}
                     </span>
                   </li>

@@ -129,7 +129,7 @@ export function QuestionForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="المادة *">
             <input
-              className="input"
+              className="nz-x-input"
               list="owner-subjects"
               value={form.subject}
               onChange={(event) => set("subject", event.target.value)}
@@ -142,14 +142,14 @@ export function QuestionForm({
           </Field>
           <Field label="الموضوع / الفصل *">
             <input
-              className="input"
+              className="nz-x-input"
               value={form.topic}
               onChange={(event) => set("topic", event.target.value)}
             />
           </Field>
           <Field label="النوع">
             <select
-              className="input"
+              className="nz-x-input"
               value={form.format}
               onChange={(event) => setFormat(event.target.value)}
             >
@@ -162,7 +162,7 @@ export function QuestionForm({
           </Field>
           <Field label="اللغة">
             <select
-              className="input"
+              className="nz-x-input"
               value={form.language}
               onChange={(event) => set("language", event.target.value)}
             >
@@ -175,7 +175,7 @@ export function QuestionForm({
           </Field>
           <Field label="المستوى">
             <input
-              className="input"
+              className="nz-x-input"
               value={form.level}
               onChange={(event) => set("level", event.target.value)}
               placeholder="مثال: متوسط"
@@ -183,7 +183,7 @@ export function QuestionForm({
           </Field>
           <Field label="المرحلة">
             <input
-              className="input"
+              className="nz-x-input"
               value={form.stage}
               onChange={(event) => set("stage", event.target.value)}
               placeholder="مثال: الثانوية العامة"
@@ -193,7 +193,7 @@ export function QuestionForm({
 
         <Field label="نص السؤال * (المعادلات بين $...$)">
           <textarea
-            className="input min-h-28"
+            className="nz-x-input min-h-28"
             dir="auto"
             value={form.question}
             onChange={(event) => set("question", event.target.value)}
@@ -202,7 +202,7 @@ export function QuestionForm({
 
         {form.format === "mcq" || form.format === "true_false" ? (
           <fieldset className="space-y-2">
-            <legend className="label">الاختيارات — علّم الصحيح *</legend>
+            <legend className="nz-x-label">الاختيارات — علّم الصحيح *</legend>
             {form.options.map((option, index) => (
               <label key={index} className="flex items-center gap-2">
                 <input
@@ -212,9 +212,9 @@ export function QuestionForm({
                   onChange={() => set("correctIndex", index)}
                   aria-label={`الاختيار ${LETTERS[index]} هو الصحيح`}
                 />
-                <span className="w-6 font-extrabold text-ink">{LETTERS[index]}</span>
+                <span className="w-6 font-extrabold nz-x-ink">{LETTERS[index]}</span>
                 <input
-                  className="input flex-1"
+                  className="nz-x-input flex-1"
                   dir="auto"
                   value={option}
                   onChange={(event) => {
@@ -229,7 +229,7 @@ export function QuestionForm({
         ) : (
           <Field label="الإجابة النموذجية">
             <textarea
-              className="input min-h-24"
+              className="nz-x-input min-h-24"
               dir="auto"
               value={form.modelAnswer}
               onChange={(event) => set("modelAnswer", event.target.value)}
@@ -240,7 +240,7 @@ export function QuestionForm({
         {(form.format === "mcq" || form.format === "true_false") && (
           <Field label="إجابة نموذجية مكتوبة (اختياري)">
             <textarea
-              className="input min-h-16"
+              className="nz-x-input min-h-16"
               dir="auto"
               value={form.modelAnswer}
               onChange={(event) => set("modelAnswer", event.target.value)}
@@ -250,7 +250,7 @@ export function QuestionForm({
 
         <Field label="شرح الإجابة * للنشر">
           <textarea
-            className="input min-h-24"
+            className="nz-x-input min-h-24"
             dir="auto"
             value={form.explanation}
             onChange={(event) => set("explanation", event.target.value)}
@@ -260,7 +260,7 @@ export function QuestionForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="مصدر الكتاب (source_book)">
             <input
-              className="input"
+              className="nz-x-input"
               list="owner-source-books"
               value={form.sourceBook}
               onChange={(event) => set("sourceBook", event.target.value)}
@@ -274,7 +274,7 @@ export function QuestionForm({
           </Field>
           <Field label="حالة الإجابة / النشر">
             <select
-              className="input"
+              className="nz-x-input"
               value={form.answerStatus}
               onChange={(event) => set("answerStatus", event.target.value)}
             >
@@ -291,7 +291,7 @@ export function QuestionForm({
         {form.answerStatus === "held" ? (
           <Field label="سبب الحجز *">
             <input
-              className="input"
+              className="nz-x-input"
               value={form.holdReason}
               onChange={(event) => set("holdReason", event.target.value)}
               placeholder="مثال: بانتظار مراجعة المفتاح"
@@ -300,21 +300,21 @@ export function QuestionForm({
         ) : null}
 
         {publishable ? (
-          <p className="alert-warning">
+          <p className="nz-x-alert warning">
             النشر اختيار صريح: لن يُحفظ منشورًا إلا إن كان مصدره موثّقًا مسموحًا
             (وزاري/داخلي/مرخّص). المصدر التجاري غير الموثّق يفضل محجوزًا.
           </p>
         ) : null}
 
         {errors.length > 0 ? (
-          <ul className="space-y-1 text-sm font-semibold text-danger-700">
+          <ul className="space-y-1 text-sm font-semibold nz-x-rose">
             {errors.map((error) => (
               <li key={error}>{error}</li>
             ))}
           </ul>
         ) : null}
         {message ? (
-          <p role="alert" className={message.kind === "success" ? "alert-success" : "alert-error"}>
+          <p role="alert" className={message.kind === "success" ? "nz-x-alert success" : "nz-x-alert error"}>
             {message.text}
           </p>
         ) : null}
@@ -330,12 +330,12 @@ export function QuestionForm({
         </div>
       </section>
 
-      <section className="card h-fit space-y-4 p-5" aria-label="معاينة كطالب">
+      <section className="nz-x-card h-fit space-y-4 p-5" aria-label="معاينة كطالب">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 font-extrabold text-ink">
+          <h2 className="flex items-center gap-2 font-extrabold nz-x-ink">
             <DemoIcon name="eye" size={18} /> معاينة كطالب
           </h2>
-          <label className="flex items-center gap-2 text-sm font-semibold text-ink-muted">
+          <label className="flex items-center gap-2 text-sm font-semibold nz-x-muted">
             <input
               type="checkbox"
               checked={showAnswer}
@@ -351,7 +351,7 @@ export function QuestionForm({
             {ANSWER_STATUS_LABELS[form.answerStatus] ?? form.answerStatus}
           </Tone>
         </div>
-        <div dir="auto" className="text-lg font-bold leading-9 text-ink">
+        <div dir="auto" className="text-lg font-bold leading-9 nz-x-ink">
           <MathText text={form.question || "نص السؤال هيظهر هنا…"} />
         </div>
         {figureUrls.map((url) => (
@@ -360,7 +360,7 @@ export function QuestionForm({
             key={url}
             src={url}
             alt="شكل السؤال"
-            className="question-figure max-h-96 w-auto rounded-lg border border-line"
+            className="question-figure max-h-96 w-auto rounded-lg border nz-x-line"
           />
         ))}
         {(form.format === "mcq" || form.format === "true_false") && (
@@ -370,8 +370,8 @@ export function QuestionForm({
                 key={index}
                 className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${
                   showAnswer && form.correctIndex === index
-                    ? "border-success-600 bg-success-50 font-bold text-success-700"
-                    : "border-line text-ink"
+                    ? "nz-x-line-green nz-x-bg-green-soft font-bold nz-x-green"
+                    : "nz-x-line nz-x-ink"
                 }`}
               >
                 <span className="font-extrabold">{LETTERS[index]}</span>
@@ -383,17 +383,17 @@ export function QuestionForm({
           </ol>
         )}
         {showAnswer && form.modelAnswer.trim() ? (
-          <div className="rounded-lg border border-line bg-surface p-3">
-            <p className="text-sm font-extrabold text-ink">الإجابة النموذجية</p>
-            <div dir="auto" className="mt-1 leading-7 text-ink-soft">
+          <div className="rounded-lg border nz-x-line nz-x-bg-surface p-3">
+            <p className="text-sm font-extrabold nz-x-ink">الإجابة النموذجية</p>
+            <div dir="auto" className="mt-1 leading-7 nz-x-soft">
               <MathText text={form.modelAnswer} />
             </div>
           </div>
         ) : null}
         {showAnswer && form.explanation.trim() ? (
-          <div className="rounded-lg border border-blue-200 dark:border-blue-900 bg-brand-soft dark:bg-blue-950 p-3">
-            <p className="text-sm font-extrabold text-blue-800 dark:text-blue-200">الشرح</p>
-            <div dir="auto" className="mt-1 leading-7 text-ink-soft">
+          <div className="rounded-lg border nz-x-line-blue nz-x-bg-blue-soft p-3">
+            <p className="text-sm font-extrabold nz-x-blue-d">الشرح</p>
+            <div dir="auto" className="mt-1 leading-7 nz-x-soft">
               <MathText text={form.explanation} />
             </div>
           </div>

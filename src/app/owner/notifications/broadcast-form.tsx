@@ -142,7 +142,7 @@ export function BroadcastForm({
       >
         <div className="nz-x-field full"><label>عنوان الإعلان</label>
           <input
-            className="input"
+            className="nz-x-input"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             maxLength={160}
@@ -152,7 +152,7 @@ export function BroadcastForm({
         </div>
         <div className="nz-x-field full"><label>نص الإعلان</label>
           <textarea
-            className="input min-h-28"
+            className="nz-x-input min-h-28"
             value={body}
             onChange={(event) => setBody(event.target.value)}
             maxLength={4000}
@@ -164,7 +164,7 @@ export function BroadcastForm({
           <div className="nz-x-field">
             <label>الجمهور</label>
             <select
-              className="input"
+              className="nz-x-input"
               value={audienceScope}
               onChange={(event) => setAudienceScope(event.target.value as AudienceScope)}
             >
@@ -187,7 +187,7 @@ export function BroadcastForm({
           {audienceScope === "plan" ? (
             <div className="nz-x-field">
               <label>الخطة المستهدفة</label>
-              <select className="input" value={planId} onChange={(event) => setPlanId(event.target.value)} required>
+              <select className="nz-x-input" value={planId} onChange={(event) => setPlanId(event.target.value)} required>
                 <option value="">اختار خطة…</option>
                 {plans.map((plan) => (
                   <option key={plan.id} value={plan.id}>{plan.name}</option>
@@ -197,7 +197,7 @@ export function BroadcastForm({
           ) : audienceScope === "system" ? (
             <div className="nz-x-field">
               <label>النظام المستهدف</label>
-              <select className="input" value={systemId} onChange={(event) => setSystemId(event.target.value)} required>
+              <select className="nz-x-input" value={systemId} onChange={(event) => setSystemId(event.target.value)} required>
                 <option value="">اختار نظامًا…</option>
                 {systems.map((row) => (
                   <option key={row.id} value={row.id}>{row.name}</option>
@@ -207,7 +207,7 @@ export function BroadcastForm({
           ) : audienceScope === "grade" ? (
             <div className="nz-x-field">
               <label>الصف المستهدف</label>
-              <select className="input" value={gradeId} onChange={(event) => setGradeId(event.target.value)} required>
+              <select className="nz-x-input" value={gradeId} onChange={(event) => setGradeId(event.target.value)} required>
                 <option value="">اختار صفًا…</option>
                 {grades.map((row) => (
                   <option key={row.id} value={row.id}>{row.name}</option>
@@ -217,7 +217,7 @@ export function BroadcastForm({
           ) : audienceScope === "track" ? (
             <div className="nz-x-field">
               <label>الشعبة المستهدفة</label>
-              <select className="input" value={trackId} onChange={(event) => setTrackId(event.target.value)} required>
+              <select className="nz-x-input" value={trackId} onChange={(event) => setTrackId(event.target.value)} required>
                 <option value="">اختار شعبة…</option>
                 {tracks.map((row) => (
                   <option key={row.id} value={row.id}>{row.name}</option>
@@ -228,7 +228,7 @@ export function BroadcastForm({
             <div className="nz-x-field">
               <label>قناة التسليم</label>
               <select
-                className="input"
+                className="nz-x-input"
                 value={deliveryChannel}
                 onChange={(event) => setDeliveryChannel(event.target.value as typeof deliveryChannel)}
               >
@@ -240,7 +240,7 @@ export function BroadcastForm({
           )}
         </>
         {!targetingAvailable ? (
-          <p className="alert alert-warning full">
+          <p className="nz-x-alert warning full">
             استهداف الطلاب فقط/المدرسين فقط/نظام/صف/شعبة محتاج migration 057 مطبّقة في قاعدة
             البيانات؛ لحد ما تتطبق المتاح هنا هو الكل أو خطة محددة، ومفيش إعلان هيتحفظ باستهداف
             مش مدعوم.
@@ -250,7 +250,7 @@ export function BroadcastForm({
           <div className="nz-x-field">
             <label>قناة التسليم</label>
             <select
-              className="input"
+              className="nz-x-input"
               value={deliveryChannel}
               onChange={(event) => setDeliveryChannel(event.target.value as typeof deliveryChannel)}
             >
@@ -263,24 +263,24 @@ export function BroadcastForm({
         <>
           <div className="nz-x-field">
             <label>يبدأ في (اختياري — الافتراضي دلوقتي)</label>
-            <input type="datetime-local" className="input" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+            <input type="datetime-local" className="nz-x-input" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
           </div>
           <div className="nz-x-field">
             <label>ينتهي في (اختياري)</label>
-            <input type="datetime-local" className="input" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+            <input type="datetime-local" className="nz-x-input" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
           </div>
         </>
 
         {deliveryChannel !== "dashboard" ? (
-          <p className="alert alert-info full">
+          <p className="nz-x-alert info full">
             قناة واتساب بتتسجل على الإعلان، لكن الإرسال الفعلي على واتساب مش بيحصل تلقائيًا من هنا.
           </p>
         ) : null}
-        {error ? <p role="alert" className="alert alert-error full">{error}</p> : null}
-        {success ? <p role="status" className="alert alert-success full">{success}</p> : null}
+        {error ? <p role="alert" className="nz-x-alert error full">{error}</p> : null}
+        {success ? <p role="status" className="nz-x-alert success full">{success}</p> : null}
 
         {confirming ? (
-          <div className="alert alert-warning full space-y-3">
+          <div className="nz-x-alert warning full space-y-3">
             <p className="font-bold">راجع المعاينة جنبك — هتنشر الإعلان ده لـ{audienceLabel} عبر {CHANNEL_LABELS[deliveryChannel]}؟</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="nz-x-btn teal" disabled={busy !== null} onClick={() => submit("published")}>
@@ -379,7 +379,7 @@ export function BroadcastActions({
           {busy === "archived" ? "بيأرشف…" : "أرشفة"}
         </button>
       ) : null}
-      {error ? <span role="alert" className="text-xs font-bold text-danger-700">{error}</span> : null}
+      {error ? <span role="alert" className="text-xs font-bold nz-x-rose">{error}</span> : null}
     </span>
   );
 }

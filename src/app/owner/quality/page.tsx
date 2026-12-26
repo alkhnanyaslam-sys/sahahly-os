@@ -282,7 +282,7 @@ export default async function OwnerQualityPage() {
       </div>
 
       <section className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }} aria-label="مشكلات الجودة">
-        <table className="table-clean min-w-[860px]">
+        <table className="nz-x-table min-w-[860px]">
           <thead>
             <tr>
               <th>المشكلة</th>
@@ -296,18 +296,18 @@ export default async function OwnerQualityPage() {
             {issues.map((issue) => (
               <tr key={issue.key}>
                 <td>
-                  <p className="font-bold text-ink">{issue.title}</p>
-                  <p className="mt-1 max-w-md text-xs leading-5 text-ink-muted">
+                  <p className="font-bold nz-x-ink">{issue.title}</p>
+                  <p className="mt-1 max-w-md text-xs leading-5 nz-x-muted">
                     {issue.description}
                   </p>
                 </td>
                 <td>
                   <Tone tone={priorityTone(issue.priority)}>{issue.priority}</Tone>
                 </td>
-                <td className="text-lg font-extrabold tabular-nums text-ink">
+                <td className="text-lg font-extrabold tabular-nums nz-x-ink">
                   {issue.count === null ? "غير متاح" : formatNumber(issue.count)}
                 </td>
-                <td className="text-xs text-ink-muted">{issue.countNote}</td>
+                <td className="text-xs nz-x-muted">{issue.countNote}</td>
                 <td>
                   <Link href={issue.href} className="nz-x-ghost">
                     فتح القائمة <DemoIcon name="arrow" size={15} />
@@ -321,23 +321,23 @@ export default async function OwnerQualityPage() {
 
       <section className="nz-x-card nz-x-mb" aria-label="أسباب الحجز">
         <h3>المحجوزة بأسبابها</h3>
-        <p className="mt-1 text-sm text-ink-muted">
+        <p className="mt-1 text-sm nz-x-muted">
           تجميع من عيّنة محدودة ({formatNumber(heldSampleSize)} صف محجوز كحد أقصى 3,000)
           حمايةً للقاعدة — إن تجاوز المحجوز العيّنة فالأعداد جزئية.
         </p>
         {topReasons.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-muted">لا أسباب حجز مقروءة حاليًا.</p>
+          <p className="mt-3 text-sm nz-x-muted">لا أسباب حجز مقروءة حاليًا.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-line">
+          <ul className="mt-3 divide-y nz-x-divide">
             {topReasons.map(([reason, count]) => (
               <li key={reason} className="flex items-center justify-between gap-3 py-2">
                 <Link
                   href={`/owner/questions?answer_status=held&hold_reason=${encodeURIComponent(reason)}`}
-                  className="font-semibold text-ink hover:text-brand-deep dark:hover:text-blue-300"
+                  className="font-semibold nz-x-ink nz-x-hover-blue-d"
                 >
                   {reason}
                 </Link>
-                <span className="font-extrabold tabular-nums text-ink">
+                <span className="font-extrabold tabular-nums nz-x-ink">
                   {formatNumber(count)}
                 </span>
               </li>

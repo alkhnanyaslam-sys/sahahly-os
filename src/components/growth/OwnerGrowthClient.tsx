@@ -57,18 +57,18 @@ export default function OwnerGrowthClient({ commissions }: { commissions: Commis
 
   return (
     <SectionCard title="عمولات المدرسين" subtitle="اعتماد وصرف عمولات أكواد المدرسين" icon={HandCoins} tone="teal" bodyClassName="space-y-3 p-4 sm:p-5">
-      {error ? <p role="alert" className="alert-warning px-3 py-2 text-sm font-semibold">{error}</p> : null}
-      <ul className="divide-y divide-line">
+      {error ? <p role="alert" className="nz-x-alert warning px-3 py-2 text-sm font-semibold">{error}</p> : null}
+      <ul className="divide-y nz-x-divide">
         {commissions.map((row) => (
           <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
             <div className="flex items-center gap-3">
               <AvatarInitials name={row.teacherName} tone="teal" />
               <div>
-              <p className="font-extrabold text-ink">
+              <p className="font-extrabold nz-x-ink">
                 {row.teacherName}
-                {row.referralCode ? <span dir="ltr" className="ms-2 text-ink-muted">{row.referralCode}</span> : null}
+                {row.referralCode ? <span dir="ltr" className="ms-2 nz-x-muted">{row.referralCode}</span> : null}
               </p>
-              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-ink-muted">
+              <p className="mt-0.5 flex flex-wrap items-center gap-2 nz-x-muted">
                 <span>دفع الطالب {formatEGP(row.paidAmount)} · عمولة {formatEGP(row.commissionAmount)}</span>
                 <StatusPill tone={row.status === "paid" ? "success" : row.status === "approved" ? "blue" : row.status === "cancelled" ? "danger" : "amber"}>
                   {STATUS_LABELS[row.status] ?? row.status}
@@ -78,17 +78,17 @@ export default function OwnerGrowthClient({ commissions }: { commissions: Commis
             </div>
             <div className="flex gap-2">
               {row.status === "pending" ? (
-                <button type="button" disabled={busy === row.id} onClick={() => act(row.id, "approve")} className="btn btn-secondary px-3">
+                <button type="button" disabled={busy === row.id} onClick={() => act(row.id, "approve")} className="nz-x-ghost px-3">
                   اعتمد
                 </button>
               ) : null}
               {row.status === "approved" ? (
-                <button type="button" disabled={busy === row.id} onClick={() => act(row.id, "mark_paid")} className="btn btn-secondary px-3">
+                <button type="button" disabled={busy === row.id} onClick={() => act(row.id, "mark_paid")} className="nz-x-ghost px-3">
                   علّم كاتصرفت
                 </button>
               ) : null}
               {row.status === "pending" || row.status === "approved" ? (
-                <button type="button" disabled={busy === row.id} onClick={() => act(row.id, "cancel")} className="btn btn-ghost px-3">
+                <button type="button" disabled={busy === row.id} onClick={() => act(row.id, "cancel")} className="nz-x-ghost px-3">
                   إلغاء
                 </button>
               ) : null}

@@ -193,7 +193,7 @@ export default async function OwnerDashboardPage({
     <main className="space-y-4">
       <SectionTabs active="/owner" items={[{ href: "/owner", label: "نظرة عامة" }, { href: "/owner/analytics", label: "التحليلات" }]} />
       {params.denied ? (
-        <div className="alert alert-warning" role="alert">
+        <div className="nz-x-alert warning" role="alert">
           الصفحة اللي طلبتها مش ضمن صلاحيات دورك الإداري، فحوّلناك للنظرة العامة.
         </div>
       ) : null}
@@ -224,7 +224,7 @@ export default async function OwnerDashboardPage({
           <DemoIcon name="spark" size={18} /> إعلان في المنصة
         </Link>
         <OwnerTourButton />
-        <ThemeToggle variant="demo" className="nz-x-ghost" />
+        <ThemeToggle variant="owner" />
         {quickActions.map(({ href, label, icon }) => (
           <Link key={href} href={href} className="nz-x-ghost">
             <DemoIcon name={icon} size={16} />
@@ -367,7 +367,7 @@ export default async function OwnerDashboardPage({
       </section>
 
       {truncated ? (
-        <p role="status" className="alert alert-warning">
+        <p role="status" className="nz-x-alert warning">
           الرسوم مبنية على أول {formatNumber(10000)} سجل في الفترة (سقف حماية لقاعدة البيانات) —
           العدّادات العلوية كاملة، لكن توزيع الرسم قد لا يشمل ما بعد السقف.
         </p>
@@ -417,7 +417,7 @@ export default async function OwnerDashboardPage({
           description="من كاش ملخص البنك — أكبر 10 مواد."
           icon="book"
           tone="violet"
-          action={<Link href="/owner/subjects" className="btn btn-ghost shrink-0">كل المواد</Link>}
+          action={<Link href="/owner/subjects" className="nz-x-ghost shrink-0">كل المواد</Link>}
         >
           {subjectsCache.error || subjectsCache.rows.length === 0 ? (
             <EmptyState
@@ -437,25 +437,28 @@ export default async function OwnerDashboardPage({
           description="من سجل تدقيق المالك."
           icon="doc"
           tone="navy"
-          action={<Link href="/owner/audit" className="btn btn-ghost shrink-0">السجل كاملًا</Link>}
+          action={<Link href="/owner/audit" className="nz-x-ghost shrink-0">السجل كاملًا</Link>}
         >
           {auditRows.length === 0 ? (
             <EmptyState title="لا يوجد نشاط إداري مسجل بعد" />
           ) : (
-            <ul className="divide-y divide-line">
-              {auditRows.map((row) => (
-                <li key={row.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm">
-                  <span className="font-bold text-ink" dir="ltr">{row.action}</span>
-                  <Tone tone="quiet">{row.entity_type}</Tone>
-                  {row.outcome ? (
-                    <Tone tone={row.outcome === "success" ? "success" : row.outcome === "blocked" ? "danger" : "warning"}>
-                      {row.outcome === "success" ? "نجح" : row.outcome === "blocked" ? "محجوب" : "فشل"}
-                    </Tone>
-                  ) : null}
-                  <span className="ms-auto text-xs text-ink-muted">{formatDateTimeAr(row.created_at)}</span>
-                </li>
-              ))}
-            </ul>
+            <OwnerRows
+              rows={auditRows.map((row) => ({
+                key: row.id,
+                title: <span dir="ltr">{row.action}</span>,
+                meta: formatDateTimeAr(row.created_at),
+                actions: (
+                  <>
+                    <Tone tone="quiet">{row.entity_type}</Tone>
+                    {row.outcome ? (
+                      <Tone tone={row.outcome === "success" ? "success" : row.outcome === "blocked" ? "danger" : "warning"}>
+                        {row.outcome === "success" ? "نجح" : row.outcome === "blocked" ? "محجوب" : "فشل"}
+                      </Tone>
+                    ) : null}
+                  </>
+                ),
+              }))}
+            />
           )}
         </SectionCard>
       </section>
@@ -465,22 +468,19 @@ export default async function OwnerDashboardPage({
           title="أحدث المدرسين"
           icon="users"
           tone="brand"
-          action={<Link href="/owner/teachers" className="btn btn-ghost shrink-0">الكل</Link>}
+          action={<Link href="/owner/teachers" className="nz-x-ghost shrink-0">الكل</Link>}
         >
           {(latestTeachers.data ?? []).length === 0 ? (
             <EmptyState title="لا يوجد مدرسون بعد" />
           ) : (
-            <ul className="divide-y divide-line text-sm">
-              {(latestTeachers.data as { id: string; name: string; subject: string | null; created_at: string }[]).map((row) => (
-                <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <span className="min-w-0">
-                    <span className="block truncate font-bold text-ink">{row.name}</span>
-                    <span className="block truncate text-xs text-ink-muted">{row.subject ?? "—"}</span>
-                  </span>
-                  <span className="shrink-0 text-xs text-ink-muted">{formatDateAr(row.created_at)}</span>
-                </li>
-              ))}
-            </ul>
+            <OwnerRows
+              rows={(latestTeachers.data as { id: string; name: string; subject: string | null; created_at: string }[]).map((row) => ({
+                key: row.id,
+                title: row.name,
+                meta: row.subject ?? "—",
+                actions: <span className="text-xs nz-x-muted">{formatDateAr(row.created_at)}</span>,
+              }))}
+            />
           )}
         </SectionCard>
 
@@ -488,22 +488,19 @@ export default async function OwnerDashboardPage({
           title="أحدث طلاب المنصة"
           icon="grad"
           tone="teal"
-          action={<Link href="/owner/students" className="btn btn-ghost shrink-0">الكل</Link>}
+          action={<Link href="/owner/students" className="nz-x-ghost shrink-0">الكل</Link>}
         >
           {(latestProfiles.data ?? []).length === 0 ? (
             <EmptyState title="لا يوجد طلاب منصة بعد" />
           ) : (
-            <ul className="divide-y divide-line text-sm">
-              {(latestProfiles.data as { user_id: string; full_name: string; country: string | null; created_at: string }[]).map((row) => (
-                <li key={row.user_id} className="flex items-center justify-between gap-3 py-2.5">
-                  <span className="min-w-0">
-                    <span className="block truncate font-bold text-ink">{row.full_name}</span>
-                    <span className="block truncate text-xs text-ink-muted">{row.country ?? "—"}</span>
-                  </span>
-                  <span className="shrink-0 text-xs text-ink-muted">{formatDateAr(row.created_at)}</span>
-                </li>
-              ))}
-            </ul>
+            <OwnerRows
+              rows={(latestProfiles.data as { user_id: string; full_name: string; country: string | null; created_at: string }[]).map((row) => ({
+                key: row.user_id,
+                title: row.full_name,
+                meta: row.country ?? "—",
+                actions: <span className="text-xs nz-x-muted">{formatDateAr(row.created_at)}</span>,
+              }))}
+            />
           )}
         </SectionCard>
 
@@ -511,26 +508,22 @@ export default async function OwnerDashboardPage({
           title="أحدث الاختبارات"
           icon="clipboard"
           tone="violet"
-          action={<Link href="/owner/quizzes" className="btn btn-ghost shrink-0">الكل</Link>}
+          action={<Link href="/owner/quizzes" className="nz-x-ghost shrink-0">الكل</Link>}
         >
           {(latestQuizzes.data ?? []).length === 0 ? (
             <EmptyState title="لا توجد اختبارات بعد" />
           ) : (
-            <ul className="divide-y divide-line text-sm">
-              {(latestQuizzes.data as { id: string; subject: string; status: string; score: number | null; num_questions: number; created_at: string }[]).map((row) => (
-                <li key={row.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <span className="min-w-0">
-                    <span className="block truncate font-bold text-ink">{row.subject}</span>
-                    <span className="block text-xs text-ink-muted">
-                      {row.status === "submitted"
-                        ? `مكتمل · الدرجة ${row.score === null ? "—" : formatNumber(row.score)} من ${formatNumber(row.num_questions)} سؤال`
-                        : row.status}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-xs text-ink-muted">{formatDateAr(row.created_at)}</span>
-                </li>
-              ))}
-            </ul>
+            <OwnerRows
+              rows={(latestQuizzes.data as { id: string; subject: string; status: string; score: number | null; num_questions: number; created_at: string }[]).map((row) => ({
+                key: row.id,
+                title: row.subject,
+                meta:
+                  row.status === "submitted"
+                    ? `مكتمل · الدرجة ${row.score === null ? "—" : formatNumber(row.score)} من ${formatNumber(row.num_questions)} سؤال`
+                    : row.status,
+                actions: <span className="text-xs nz-x-muted">{formatDateAr(row.created_at)}</span>,
+              }))}
+            />
           )}
         </SectionCard>
       </section>

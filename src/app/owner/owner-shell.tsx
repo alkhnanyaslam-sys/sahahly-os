@@ -5,6 +5,7 @@ import DemoIcon, { type DemoIconName } from "@/components/owner/DemoIcon";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import ThemeToggle from "@/components/ThemeToggle";
+import BrandMark from "@/components/BrandMark";
 import { formatNumber } from "@/lib/utils";
 
 /**
@@ -126,18 +127,18 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-navy/60 p-4 pt-[10vh]"
+      className="nz-x-search-overlay"
       role="dialog"
       aria-modal="true"
       aria-label="البحث الشامل"
       onClick={onClose}
     >
       <div
-        className="card w-full max-w-xl overflow-hidden p-0 shadow-raised"
+        className="nz-x-search-panel"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center gap-2 border-b border-line px-4">
-          <DemoIcon name="search" size={18} className="shrink-0 text-ink-muted" />
+        <div className="nz-x-search-head">
+          <DemoIcon name="search" size={18} className="shrink-0" />
           <input
             ref={inputRef}
             value={query}
@@ -155,34 +156,34 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
               if (event.key === "Enter" && flat[highlight]) go(flat[highlight]);
             }}
             placeholder="ابحث عن مستخدم، سؤال، كتاب، مادة، اختبار…"
-            className="search h-12 w-full bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted"
+            className="nz-x-search-input"
             aria-label="بحث شامل"
           />
-          <button type="button" onClick={onClose} className="btn btn-ghost shrink-0 px-2" aria-label="إغلاق البحث">
+          <button type="button" onClick={onClose} className="nz-x-ghost shrink-0 px-2" aria-label="إغلاق البحث">
             <DemoIcon name="x" size={16} />
           </button>
         </div>
-        <div className="max-h-[55vh] overflow-y-auto p-2">
+        <div className="nz-x-search-body">
           {query.trim().length < 2 ? (
-            <p className="px-3 py-6 text-center text-sm text-ink-muted">
+            <p className="nz-x-search-note">
               اكتب حرفين على الأقل للبحث في المستخدمين والأسئلة والكتب والمواد والاختبارات.
             </p>
           ) : state === "loading" ? (
             <div className="space-y-2 p-2" aria-label="جارٍ البحث">
-              <div className="skeleton h-10 w-full" />
-              <div className="skeleton h-10 w-full" />
-              <div className="skeleton h-10 w-2/3" />
+              <div className="nz-x-skeleton h-10 w-full" />
+              <div className="nz-x-skeleton h-10 w-full" />
+              <div className="nz-x-skeleton h-10 w-2/3" />
             </div>
           ) : state === "error" ? (
-            <p role="alert" className="alert alert-error m-2">تعذّر تنفيذ البحث دلوقتي. جرّب تاني بعد شوية.</p>
+            <p role="alert" className="nz-x-alert error m-2">تعذّر تنفيذ البحث دلوقتي. جرّب تاني بعد شوية.</p>
           ) : flat.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-ink-muted">
+            <p className="nz-x-search-note">
               مفيش نتائج مطابقة لـ «{query.trim()}».
             </p>
           ) : (
             groups.map((group) => (
-              <section key={group.key} className="mb-2">
-                <h3 className="px-3 pb-1 pt-2 text-xs font-extrabold text-ink-muted">{group.label}</h3>
+              <section key={group.key} className="nz-x-search-group">
+                <h3>{group.label}</h3>
                 <ul>
                   {group.items.map((item) => {
                     flatIndex += 1;
@@ -193,17 +194,15 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
                           type="button"
                           onMouseEnter={() => setHighlight(index)}
                           onClick={() => go(item)}
-                          className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-start text-sm transition-colors ${
-                            index === highlight ? "bg-brand-soft text-ink dark:bg-blue-950" : "text-ink-soft"
-                          }`}
+                          className={`nz-x-search-row${index === highlight ? " on" : ""}`}
                         >
                           <span className="min-w-0">
-                            <span className="block truncate font-bold">{item.title}</span>
+                            <b>{item.title}</b>
                             {item.subtitle ? (
-                              <span className="block truncate text-xs text-ink-muted">{item.subtitle}</span>
+                              <span className="sub">{item.subtitle}</span>
                             ) : null}
                           </span>
-                          <DemoIcon name="arrow" size={15} className="shrink-0 text-ink-muted" />
+                          <DemoIcon name="arrow" size={15} className="shrink-0" />
                         </button>
                       </li>
                     );
@@ -213,7 +212,7 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
             ))
           )}
         </div>
-        <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">
+        <p className="nz-x-search-foot">
           الأسهم للتنقل، Enter للفتح، Esc للإغلاق.
         </p>
       </div>
@@ -293,7 +292,7 @@ export function OwnerShell({
 
   if (isLoginPage) {
     return (
-      <div dir="rtl" className="nz-owner min-h-screen text-ink">
+      <div dir="rtl" className="nz-owner min-h-screen nz-x-ink">
         {children}
       </div>
     );
@@ -303,22 +302,11 @@ export function OwnerShell({
   const sidebar = (
     <aside className="nz-oside w-full shrink-0 lg:w-[262px]">
       <Link href="/owner" className="nz-logo-lock" aria-label="مركز تحكم المالك">
-        {/* logoLock(false) من الديمو حرفيًا: logoMark(46) مربع متدرج وحرف N أبيض ونقطة كهرمانية */}
-        <svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true" className="shrink-0">
-          <defs>
-            <linearGradient id="nz-owner-lgm" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#2f7bff" />
-              <stop offset=".55" stopColor="#1457e6" />
-              <stop offset="1" stopColor="#0bb39a" />
-            </linearGradient>
-          </defs>
-          <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#nz-owner-lgm)" />
-          <path d="M20 46V19l24 27V19" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="47" cy="15" r="4.5" fill="#f2a93b" />
-        </svg>
+        {/* الشعار الرسمي نفسه كما في شريط المدرس ودخول المالك — هوية واحدة */}
+        <BrandMark className="h-[38px] w-[38px] shrink-0" />
         <span className="lt">
           <b>نظملي</b>
-          <span dir="ltr" lang="en">NAZEMLY OS</span>
+          <span dir="ltr" lang="en">NAZEMLY</span>
         </span>
       </Link>
       <span className="nz-role-tag">
@@ -334,7 +322,7 @@ export function OwnerShell({
               </span>
               {label}
               {href.startsWith("/owner/notifications?view=notifications") && pendingCount !== null && pendingCount > 0 ? (
-                <span className="badge nz-count-badge ms-auto grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold text-white">
+                <span className="nz-count-badge ms-auto grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold text-white">
                   {formatNumber(pendingCount)}
                 </span>
               ) : null}
@@ -356,7 +344,7 @@ export function OwnerShell({
         {isSigningOut ? "بيخرج…" : "تسجيل خروج المالك"}
       </button>
       {signOutError ? (
-        <p role="alert" className="mt-2 rounded-[10px] bg-[#ef5d7a]/15 px-3 py-2 text-xs font-bold text-[#ffd7de]">
+        <p role="alert" className="nz-x-side-error">
           {signOutError}
         </p>
       ) : null}
@@ -364,7 +352,7 @@ export function OwnerShell({
   );
 
   return (
-    <div dir="rtl" className="nz-owner min-h-screen text-ink">
+    <div dir="rtl" className="nz-owner min-h-screen nz-x-ink">
       <div className="flex min-h-screen flex-col lg:flex-row">
         {sidebar}
         <main className="nz-omain min-w-0 flex-1">
@@ -392,7 +380,7 @@ export function OwnerShell({
               <DemoIcon name="spark" size={16} />
               إعلان
             </Link>
-            <ThemeToggle hideLabel className="nz-icon-btn border-transparent bg-transparent px-0" />
+            <ThemeToggle variant="owner" hideLabel />
             <div className="relative shrink-0">
               <button
                 type="button"
@@ -405,15 +393,15 @@ export function OwnerShell({
                 <DemoIcon name="eye" size={20} />
               </button>
               {accountOpen ? (
-                <div role="menu" className="dropdown end-0 top-full z-50 mt-2" onMouseLeave={() => setAccountOpen(false)}>
-                  <p className="px-3 py-2 text-xs font-extrabold text-ink-muted">المعاينة وتبديل الحساب</p>
-                  <Link role="menuitem" href="/student" className="dropdown-item" onClick={() => { try { window.localStorage.setItem("nz_owner_preview", "1"); } catch {} }}>
+                <div role="menu" className="nz-x-menu end-0 top-full mt-2" onMouseLeave={() => setAccountOpen(false)}>
+                  <p>المعاينة وتبديل الحساب</p>
+                  <Link role="menuitem" href="/student" className="nz-x-menu-item" onClick={() => { try { window.localStorage.setItem("nz_owner_preview", "1"); } catch {} }}>
                     <DemoIcon name="eye" size={16} /> معاينة كطالب
                   </Link>
-                  <Link role="menuitem" href="/dashboard" className="dropdown-item" onClick={() => { try { window.localStorage.setItem("nz_owner_preview", "1"); } catch {} }}>
+                  <Link role="menuitem" href="/dashboard" className="nz-x-menu-item" onClick={() => { try { window.localStorage.setItem("nz_owner_preview", "1"); } catch {} }}>
                     <DemoIcon name="eye" size={16} /> معاينة كمدرس
                   </Link>
-                  <Link role="menuitem" href="/login" className="dropdown-item">
+                  <Link role="menuitem" href="/login" className="nz-x-menu-item">
                     <DemoIcon name="refresh" size={16} /> تبديل الحساب
                   </Link>
                 </div>

@@ -25,7 +25,7 @@ export default async function OwnerCurriculumPage() {
     </section>
     {curricula.error ? <EmptyState title="ترحيل المناهج لم يُطبق بعد" description="طبّق migration 055 عند هدوء قاعدة البيانات، ثم حدّث الصفحة. لا بيانات وهمية معروضة." /> :
     rows.length===0 ? <EmptyState title="لا مناهج مزروعة بعد" description="الهيكل جاهز؛ ازرع منهجًا من API المالك بحالة مسودة ثم انشره بعد الاعتماد الرسمي." /> :
-    <section className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }}><table className="table-clean w-full text-sm"><thead><tr><th>المنهج</th><th>الحالة</th><th>الإصدار</th><th>المصدر</th></tr></thead>
-    <tbody>{rows.map(r=><tr key={r.id}><td>{r.name}</td><td>{r.status==="published"?"منشور":r.status==="draft"?"مسودة":"مؤرشف"}</td><td>{r.version}</td><td>{r.source_url?<a className="link-quiet" href={r.source_url} target="_blank" rel="noreferrer">مصدر رسمي</a>:(r.source_note??"—")}</td></tr>)}</tbody></table></section>}
+    <section className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }}><table className="nz-x-table w-full text-sm"><thead><tr><th>المنهج</th><th>الحالة</th><th>الإصدار</th><th>المصدر</th></tr></thead>
+    <tbody>{rows.map(r=><tr key={r.id}><td>{r.name}</td><td>{r.status==="published"?"منشور":r.status==="draft"?"مسودة":"مؤرشف"}</td><td>{r.version}</td><td>{r.source_url?<a className="nz-x-link" href={r.source_url} target="_blank" rel="noreferrer">مصدر رسمي</a>:(r.source_note??"—")}</td></tr>)}</tbody></table></section>}
   </div>);
 }

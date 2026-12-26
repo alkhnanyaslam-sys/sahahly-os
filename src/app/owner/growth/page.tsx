@@ -64,7 +64,7 @@ export default async function OwnerGrowthPage() {
       />
       {!growth.ready ? (
         <section className="nz-x-card nz-x-mb">
-          <p className="text-sm text-ink-soft">
+          <p className="text-sm nz-x-soft">
             جداول النمو لسه مش متاحة على قاعدة البيانات — طبّق ترحيل 053 وحدّث الصفحة.
           </p>
         </section>
@@ -83,7 +83,7 @@ export default async function OwnerGrowthPage() {
         <h3>عمولات المدرسين</h3>
         <OwnerGrowthClient commissions={commissions} />
       </section>
-      <p className="text-sm leading-7 text-ink-muted">
+      <p className="text-sm leading-7 nz-x-muted">
         قواعد القرار من استراتيجية المبيعات: التوسع عند تحويل مسجل لمدفوع 6% على الأقل وتكلفة
         جلب طالب مدفوع لا تتجاوز 233 جنيهًا، وإيقاف أي قناة تتجاوز الحد باستمرار.
       </p>

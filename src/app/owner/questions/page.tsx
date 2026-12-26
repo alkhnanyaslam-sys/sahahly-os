@@ -134,10 +134,10 @@ export default async function OwnerQuestionsPage({
 
       <FilterForm action="/owner/questions">
         <Field label="بحث نصي في السؤال">
-          <input className="input" name="q" defaultValue={filters.q} placeholder="جزء من نص السؤال…" />
+          <input className="nz-x-input" name="q" defaultValue={filters.q} placeholder="جزء من نص السؤال…" />
         </Field>
         <Field label="المادة">
-          <select className="input" name="subject" defaultValue={filters.subject}>
+          <select className="nz-x-input" name="subject" defaultValue={filters.subject}>
             <option value="">كل المواد</option>
             {subjectOptions.map((option) => (
               <option key={option.subject} value={option.subject}>
@@ -151,10 +151,10 @@ export default async function OwnerQuestionsPage({
           </select>
         </Field>
         <Field label="الموضوع يحتوي">
-          <input className="input" name="topic" defaultValue={filters.topic} />
+          <input className="nz-x-input" name="topic" defaultValue={filters.topic} />
         </Field>
         <Field label="مصدر الكتاب">
-          <select className="input" name="source_book" defaultValue={filters.sourceBook}>
+          <select className="nz-x-input" name="source_book" defaultValue={filters.sourceBook}>
             <option value="">كل المصادر</option>
             {sourceBooks.rows.map((book) => (
               <option key={book.name} value={book.name}>
@@ -164,7 +164,7 @@ export default async function OwnerQuestionsPage({
           </select>
         </Field>
         <Field label="حالة الإجابة">
-          <select className="input" name="answer_status" defaultValue={filters.answerStatus}>
+          <select className="nz-x-input" name="answer_status" defaultValue={filters.answerStatus}>
             <option value="">كل الحالات</option>
             {ANSWER_STATUSES.map((status) => (
               <option key={status} value={status}>
@@ -174,7 +174,7 @@ export default async function OwnerQuestionsPage({
           </select>
         </Field>
         <Field label="النوع">
-          <select className="input" name="format" defaultValue={filters.format}>
+          <select className="nz-x-input" name="format" defaultValue={filters.format}>
             <option value="">كل الأنواع</option>
             {QUESTION_FORMATS.map((format) => (
               <option key={format} value={format}>
@@ -184,7 +184,7 @@ export default async function OwnerQuestionsPage({
           </select>
         </Field>
         <Field label="اللغة">
-          <select className="input" name="language" defaultValue={filters.language}>
+          <select className="nz-x-input" name="language" defaultValue={filters.language}>
             <option value="">كل اللغات</option>
             {LANGUAGES.map((language) => (
               <option key={language} value={language}>
@@ -194,14 +194,14 @@ export default async function OwnerQuestionsPage({
           </select>
         </Field>
         <Field label="يحتاج صورة">
-          <select className="input" name="needs_figure" defaultValue={filters.needsFigure}>
+          <select className="nz-x-input" name="needs_figure" defaultValue={filters.needsFigure}>
             <option value="">الكل</option>
             <option value="1">يحتاج صورة</option>
             <option value="0">لا يحتاج</option>
           </select>
         </Field>
         <Field label="مشكلة جودة">
-          <select className="input" name="issue" defaultValue={filters.issue}>
+          <select className="nz-x-input" name="issue" defaultValue={filters.issue}>
             <option value="">بلا فلتر جودة</option>
             {Object.entries(ISSUE_LABELS).map(([issue, label]) => (
               <option key={issue} value={issue}>
@@ -211,10 +211,10 @@ export default async function OwnerQuestionsPage({
           </select>
         </Field>
         <Field label="سبب الحجز (مطابق)">
-          <input className="input" name="hold_reason" defaultValue={filters.holdReason} />
+          <input className="nz-x-input" name="hold_reason" defaultValue={filters.holdReason} />
         </Field>
         <Field label="الترتيب">
-          <select className="input" name="sort" defaultValue={filters.sort}>
+          <select className="nz-x-input" name="sort" defaultValue={filters.sort}>
             <option value="newest">الأحدث أولًا</option>
             <option value="oldest">الأقدم أولًا</option>
             <option value="updated">آخر تعديل</option>
@@ -222,7 +222,7 @@ export default async function OwnerQuestionsPage({
           </select>
         </Field>
         <Field label="حجم الصفحة">
-          <select className="input" name="pageSize" defaultValue={String(pageSize)}>
+          <select className="nz-x-input" name="pageSize" defaultValue={String(pageSize)}>
             {[10, 25, 50, 100].map((size) => (
               <option key={size} value={size}>
                 {formatNumber(size)}
@@ -235,7 +235,7 @@ export default async function OwnerQuestionsPage({
       <ImportQuestions />
 
       {error ? (
-        <p role="alert" className="alert-error">
+        <p role="alert" className="nz-x-alert error">
           {issueUnavailable
             ? "قائمة الاختيارات المكررة (v_duplicate_option_rows) غير متاحة في هذه البيئة."
             : "تعذّرت قراءة الأسئلة — القاعدة مشغولة غالبًا. جرّب تضييق الفلاتر أو إعادة التحميل."}
@@ -244,7 +244,7 @@ export default async function OwnerQuestionsPage({
         <EmptyState title="لا أسئلة مطابقة" description="غيّر الفلاتر أو امسحها لعرض البنك." />
       ) : (
         <>
-          <p className="text-sm font-semibold text-ink-muted">
+          <p className="text-sm font-semibold nz-x-muted">
             {total === null
               ? `عرض ${formatNumber(rows.length)} سؤال في هذه الصفحة`
               : `${indexed ? "الإجمالي المطابق" : "الإجمالي المطابق تقريبًا"}: ${formatNumber(total)} سؤال`}

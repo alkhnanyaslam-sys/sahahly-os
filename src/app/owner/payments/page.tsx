@@ -66,10 +66,10 @@ export default async function OwnerPaymentsPage({
 
       {monthTotals.length ? (
         <article className="nz-x-card nz-x-mb">
-          <h3 className="mb-3 text-lg font-extrabold text-ink">المدفوع شهريًا (حسب الفلاتر)</h3>
+          <h3 className="mb-3 text-lg font-extrabold nz-x-ink">المدفوع شهريًا (حسب الفلاتر)</h3>
           <div className="flex flex-wrap gap-2">
             {monthTotals.map(([month, amount]) => (
-              <span key={month} className="badge badge-quiet tabular-nums">
+              <span key={month} className="nz-x-pill grey tabular-nums">
                 {month}: {formatMoney(amount, currency)}
               </span>
             ))}
@@ -79,10 +79,10 @@ export default async function OwnerPaymentsPage({
 
       <FilterForm action="/owner/payments">
         <Field label="الشهر">
-          <input name="month" type="month" defaultValue={sp.month ?? ""} className="input" />
+          <input name="month" type="month" defaultValue={sp.month ?? ""} className="nz-x-input" />
         </Field>
         <Field label="الحالة">
-          <select name="status" defaultValue={sp.status ?? ""} className="input">
+          <select name="status" defaultValue={sp.status ?? ""} className="nz-x-input">
             <option value="">الكل</option>
             <option value="paid">مدفوع</option>
             <option value="partial">جزئي</option>
@@ -90,7 +90,7 @@ export default async function OwnerPaymentsPage({
           </select>
         </Field>
         <Field label="المدرس">
-          <select name="teacher" defaultValue={sp.teacher ?? ""} className="input">
+          <select name="teacher" defaultValue={sp.teacher ?? ""} className="nz-x-input">
             <option value="">الكل</option>
             {teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
@@ -99,17 +99,17 @@ export default async function OwnerPaymentsPage({
 
       {rows.length ? (
         <>
-          <div className="card table-wrap">
-            <table className="table-clean">
+          <div className="nz-x-card nz-x-table-wrap">
+            <table className="nz-x-table">
               <thead>
                 <tr><th>الشهر</th><th>المدرس</th><th>الطالب</th><th>المبلغ</th><th>الحالة</th><th>تاريخ الدفع</th></tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <td className="tabular-nums font-bold text-ink">{row.month}</td>
+                    <td className="tabular-nums font-bold nz-x-ink">{row.month}</td>
                     <td>
-                      <Link href={`/owner/teachers/${row.teacher_id}`} className="font-bold text-brand-deep dark:text-blue-300 hover:underline">
+                      <Link href={`/owner/teachers/${row.teacher_id}`} className="font-bold nz-x-blue-d hover:underline">
                         {teacherNames.get(row.teacher_id) ?? "مدرس"}
                       </Link>
                     </td>
@@ -126,7 +126,7 @@ export default async function OwnerPaymentsPage({
               </tbody>
             </table>
           </div>
-          <p className="text-sm text-ink-muted">بيعرض {formatNumber(rows.length)} من {formatNumber(result.count ?? rows.length)} سجل.</p>
+          <p className="text-sm nz-x-muted">بيعرض {formatNumber(rows.length)} من {formatNumber(result.count ?? rows.length)} سجل.</p>
           <Pagination basePath="/owner/payments" page={page} pages={pageCount(result.count ?? rows.length, pageSize)} searchParams={sp} />
         </>
       ) : (

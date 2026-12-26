@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Loader2, Lock, Mail } from "lucide-react";
+import DemoIcon from "@/components/owner/DemoIcon";
 
 export function OwnerLoginForm() {
   const router = useRouter();
@@ -55,7 +55,7 @@ export function OwnerLoginForm() {
       <div>
         <label
           htmlFor="owner-email"
-          className="label"
+          className="nz-x-label"
         >
           البريد الإلكتروني
         </label>
@@ -69,12 +69,12 @@ export function OwnerLoginForm() {
             onChange={(e) => setEmail(e.target.value)}
             disabled={loading}
             placeholder="name@example.com"
-            className="input pe-11 text-left"
+            className="nz-x-input ps-11 text-left"
           />
-          <Mail
+          <DemoIcon
+            name="mail"
             size={18}
-            aria-hidden="true"
-            className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-ink-muted"
+            className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 nz-x-muted"
           />
         </div>
       </div>
@@ -82,7 +82,7 @@ export function OwnerLoginForm() {
       <div>
         <label
           htmlFor="owner-password"
-          className="label"
+          className="nz-x-label"
         >
           كلمة السر
         </label>
@@ -96,12 +96,12 @@ export function OwnerLoginForm() {
             onChange={(e) => setPassword(e.target.value)}
             disabled={loading}
             placeholder="••••••••"
-            className="input pe-11 text-left"
+            className="nz-x-input ps-11 text-left"
           />
-          <Lock
+          <DemoIcon
+            name="lock"
             size={18}
-            aria-hidden="true"
-            className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-ink-muted"
+            className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 nz-x-muted"
           />
         </div>
       </div>
@@ -109,9 +109,9 @@ export function OwnerLoginForm() {
       {error ? (
         <p
           role="alert"
-          className="alert-error"
+          className="nz-x-alert error"
         >
-          <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <DemoIcon name="help" size={16} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </p>
       ) : null}
@@ -119,16 +119,16 @@ export function OwnerLoginForm() {
       <button
         type="submit"
         disabled={loading}
-        className="btn-primary w-full"
+        className="nz-x-btn w-full"
       >
         {loading ? (
           <>
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            <DemoIcon name="refresh" size={16} className="animate-spin" />
             بيتأكد...
           </>
         ) : (
           <>
-            <Lock size={17} aria-hidden="true" />
+            <DemoIcon name="lock" size={17} />
             دخول لوحة التحكم
           </>
         )}

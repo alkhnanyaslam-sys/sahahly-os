@@ -125,8 +125,8 @@ export function BackupActions() {
           </button>
         ) : null}
       </div>
-      {message ? <div className="alert alert-success" role="status">{message}</div> : null}
-      {error ? <div className="alert alert-error" role="alert">{error}</div> : null}
+      {message ? <div className="nz-x-alert success" role="status">{message}</div> : null}
+      {error ? <div className="nz-x-alert error" role="alert">{error}</div> : null}
     </div>
   );
 }

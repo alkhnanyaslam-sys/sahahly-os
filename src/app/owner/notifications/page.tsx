@@ -226,7 +226,7 @@ export default async function OwnerNotificationsPage({
       <div className="nz-x-grid nz-x-g-main">
         <OwnerCard title={view === "announcements" ? "إنشاء / تعديل الإعلان" : "إنشاء إشعار"}>
           {broadcasts.error ? (
-            <p role="alert" className="alert alert-warning">
+            <p role="alert" className="nz-x-alert warning">
               جدول الإعلانات (broadcasts) غير متاح في قاعدة البيانات الحالية — غالبًا migration 003
               لسه ما اتطبقتش. النموذج هيشتغل أول ما الجدول يبقى موجود، ومفيش حاجة هتتحفظ قبل كده.
             </p>

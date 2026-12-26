@@ -44,8 +44,8 @@ function useAction() {
 }
 
 function Feedback({ error, done }: { error: string | null; done: string | null }) {
-  if (error) return <p className="alert alert-error mt-3 text-sm">{error}</p>;
-  if (done) return <p className="alert alert-success mt-3 text-sm">{done}</p>;
+  if (error) return <p className="nz-x-alert error mt-3 text-sm">{error}</p>;
+  if (done) return <p className="nz-x-alert success mt-3 text-sm">{done}</p>;
   return null;
 }
 
@@ -136,20 +136,20 @@ export function TeacherEditForm({
           void run(() => send(`/api/owner/teachers/${id}`, "PATCH", { action: "update", ...form }), "تم حفظ بيانات المدرس.");
         }}
       >
-        <label className="block"><span className="label">الاسم</span>
-          <input className="input" value={form.name} onChange={set("name")} required maxLength={120} /></label>
-        <label className="block"><span className="label">المادة</span>
-          <input className="input" value={form.subject} onChange={set("subject")} maxLength={80} /></label>
-        <label className="block"><span className="label">الهاتف</span>
-          <input className="input" dir="ltr" value={form.phone} onChange={set("phone")} maxLength={20} /></label>
-        <label className="block"><span className="label">الباقة</span>
-          <select className="input" value={form.plan} onChange={set("plan")}>
+        <label className="block"><span className="nz-x-label">الاسم</span>
+          <input className="nz-x-input" value={form.name} onChange={set("name")} required maxLength={120} /></label>
+        <label className="block"><span className="nz-x-label">المادة</span>
+          <input className="nz-x-input" value={form.subject} onChange={set("subject")} maxLength={80} /></label>
+        <label className="block"><span className="nz-x-label">الهاتف</span>
+          <input className="nz-x-input" dir="ltr" value={form.phone} onChange={set("phone")} maxLength={20} /></label>
+        <label className="block"><span className="nz-x-label">الباقة</span>
+          <select className="nz-x-input" value={form.plan} onChange={set("plan")}>
             <option value="starter">البداية</option>
             <option value="pro">الاحتراف</option>
             <option value="center">السنتر والمؤسسات</option>
           </select></label>
-        <label className="block"><span className="label">حالة الاشتراك</span>
-          <select className="input" value={form.subscriptionStatus} onChange={set("subscriptionStatus")}>
+        <label className="block"><span className="nz-x-label">حالة الاشتراك</span>
+          <select className="nz-x-input" value={form.subscriptionStatus} onChange={set("subscriptionStatus")}>
             <option value="trial">تجريبي</option>
             <option value="active">نشط</option>
             <option value="expired">منتهي</option>
@@ -222,23 +222,23 @@ export function StudentEditForm({
           );
         }}
       >
-        <label className="block"><span className="label">الاسم</span>
-          <input className="input" value={form.fullName} onChange={set("fullName")} required maxLength={120} /></label>
-        <label className="block"><span className="label">واتساب</span>
-          <input className="input" dir="ltr" value={form.whatsapp} onChange={set("whatsapp")} maxLength={20} /></label>
-        <label className="block"><span className="label">العمر</span>
-          <input className="input" type="number" min={5} max={99} value={form.age} onChange={set("age")} /></label>
-        <label className="block"><span className="label">الدولة</span>
-          <input className="input" value={form.country} onChange={set("country")} maxLength={60} /></label>
-        <label className="block"><span className="label">لغة الدراسة</span>
-          <select className="input" value={form.studyLanguage} onChange={set("studyLanguage")}>
+        <label className="block"><span className="nz-x-label">الاسم</span>
+          <input className="nz-x-input" value={form.fullName} onChange={set("fullName")} required maxLength={120} /></label>
+        <label className="block"><span className="nz-x-label">واتساب</span>
+          <input className="nz-x-input" dir="ltr" value={form.whatsapp} onChange={set("whatsapp")} maxLength={20} /></label>
+        <label className="block"><span className="nz-x-label">العمر</span>
+          <input className="nz-x-input" type="number" min={5} max={99} value={form.age} onChange={set("age")} /></label>
+        <label className="block"><span className="nz-x-label">الدولة</span>
+          <input className="nz-x-input" value={form.country} onChange={set("country")} maxLength={60} /></label>
+        <label className="block"><span className="nz-x-label">لغة الدراسة</span>
+          <select className="nz-x-input" value={form.studyLanguage} onChange={set("studyLanguage")}>
             <option value="ar">العربية</option>
             <option value="en">الإنجليزية</option>
             <option value="fr">الفرنسية</option>
             <option value="de">الألمانية</option>
           </select></label>
-        <label className="block"><span className="label">الباقة (student_profiles.plan)</span>
-          <select className="input" value={form.plan} onChange={set("plan")}>
+        <label className="block"><span className="nz-x-label">الباقة (student_profiles.plan)</span>
+          <select className="nz-x-input" value={form.plan} onChange={set("plan")}>
             <option value="free">الباقة المجانية</option>
             <option value="smart">المذاكرة الذكية</option>
             <option value="camp">معسكر التفوق</option>
@@ -269,8 +269,8 @@ export function AdminNoteForm({ url, entityLabel }: { url: string; entityLabel: 
           }, `تم تسجيل الملاحظة على ${entityLabel}.`);
         }}
       >
-        <label className="block min-w-64 flex-1"><span className="label">ملاحظة إدارية</span>
-          <input className="input" value={note} onChange={(e) => setNote(e.target.value)} required maxLength={500} placeholder="اكتب ملاحظة تتسجل في سجل التدقيق…" /></label>
+        <label className="block min-w-64 flex-1"><span className="nz-x-label">ملاحظة إدارية</span>
+          <input className="nz-x-input" value={note} onChange={(e) => setNote(e.target.value)} required maxLength={500} placeholder="اكتب ملاحظة تتسجل في سجل التدقيق…" /></label>
         <button type="submit" disabled={busy || !note.trim()} className="nz-x-ghost">تسجيل</button>
       </form>
       <Feedback error={error} done={done} />
@@ -297,7 +297,7 @@ export function CenterStudentToggle({ id, name, isActive }: { id: string; name: 
       >
         {isActive ? "إيقاف" : "تفعيل"}
       </button>
-      {error ? <span className="text-xs font-bold text-danger-700">{error}</span> : null}
+      {error ? <span className="text-xs font-bold nz-x-rose">{error}</span> : null}
     </span>
   );
 }

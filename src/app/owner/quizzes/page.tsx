@@ -101,10 +101,10 @@ async function SessionsTab({ params }: { params: Params }) {
       <FilterForm action="/owner/quizzes">
         <input type="hidden" name="tab" value="sessions" />
         <Field label="المادة">
-          <input className="input" name="subject" defaultValue={subject} placeholder="بحث بالمادة" />
+          <input className="nz-x-input" name="subject" defaultValue={subject} placeholder="بحث بالمادة" />
         </Field>
         <Field label="الحالة">
-          <select className="input" name="status" defaultValue={status}>
+          <select className="nz-x-input" name="status" defaultValue={status}>
             <option value="">كل الحالات</option>
             {Object.entries(QUIZ_STATUS_LABELS).filter(([key]) => key !== "finished").map(([key, label]) => (
               <option key={key} value={key}>{label}</option>
@@ -112,7 +112,7 @@ async function SessionsTab({ params }: { params: Params }) {
           </select>
         </Field>
         <Field label="المصدر">
-          <select className="input" name="source" defaultValue={source}>
+          <select className="nz-x-input" name="source" defaultValue={source}>
             <option value="">كل المصادر</option>
             {Object.entries(QUIZ_SOURCE_LABELS).map(([key, label]) => (
               <option key={key} value={key}>{label}</option>
@@ -121,14 +121,14 @@ async function SessionsTab({ params }: { params: Params }) {
         </Field>
       </FilterForm>
 
-      {error ? <div className="alert alert-error" role="alert">مقدرناش نقرا كويزات الطلاب دلوقتي.</div> : null}
-      <p className="text-sm text-ink-muted">إجمالي المطابق للفلاتر: {formatNumber(count ?? 0)}</p>
+      {error ? <div className="nz-x-alert error" role="alert">مقدرناش نقرا كويزات الطلاب دلوقتي.</div> : null}
+      <p className="text-sm nz-x-muted">إجمالي المطابق للفلاتر: {formatNumber(count ?? 0)}</p>
 
       {rows.length === 0 && !error ? (
         <EmptyState title="مفيش كويزات مطابقة" description="جرّب توسّع الفلاتر." />
       ) : (
         <div className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }}>
-          <table className="table-clean min-w-[820px]">
+          <table className="nz-x-table min-w-[820px]">
             <thead>
               <tr>
                 <th scope="col">الطالب</th>
@@ -145,8 +145,8 @@ async function SessionsTab({ params }: { params: Params }) {
                 <tr key={String(row.id)}>
                   <td>{names.get(String(row.user_id)) ?? "طالب"}</td>
                   <td>
-                    <span className="font-bold text-ink">{String(row.subject ?? "—")}</span>
-                    {row.topic ? <span className="block text-xs text-ink-muted">{String(row.topic)}</span> : null}
+                    <span className="font-bold nz-x-ink">{String(row.subject ?? "—")}</span>
+                    {row.topic ? <span className="block text-xs nz-x-muted">{String(row.topic)}</span> : null}
                   </td>
                   <td><Tone tone={statusTone(String(row.status))}>{QUIZ_STATUS_LABELS[String(row.status)] ?? String(row.status)}</Tone></td>
                   <td>{QUIZ_SOURCE_LABELS[String(row.source)] ?? String(row.source ?? "—")}</td>
@@ -171,45 +171,45 @@ async function SessionsTab({ params }: { params: Params }) {
             تفاصيل كويز {String(detail.subject ?? "")}
             {detail.topic ? ` — ${String(detail.topic)}` : ""}
           </h3>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1 text-sm nz-x-muted">
             الحالة: {QUIZ_STATUS_LABELS[String(detail.status)] ?? String(detail.status)} · المصدر: {QUIZ_SOURCE_LABELS[String(detail.source)] ?? "—"} ·
             جاوب {formatNumber(answered)} من {formatNumber(Number(detail.num_questions ?? detailQuestions.length))} سؤال
             ({formatPercentAr(pct(answered, Number(detail.num_questions ?? detailQuestions.length)))})
             {typeof detail.score === "number" ? ` · الدرجة ${formatNumber(detail.score)}` : ""}
           </p>
           {detailQuestions.length === 0 ? (
-            <p className="mt-3 text-sm text-ink-muted">الأسئلة مش محفوظة في الجلسة دي (ممكن تكون لسه بتتولّد أو فشلت).</p>
+            <p className="mt-3 text-sm nz-x-muted">الأسئلة مش محفوظة في الجلسة دي (ممكن تكون لسه بتتولّد أو فشلت).</p>
           ) : (
             <ol className="mt-4 list-decimal space-y-4 ps-5">
               {detailQuestions.map((question, index) => {
                 const chosen = detailAnswers[String(question.id ?? index + 1)];
                 const options = Array.isArray(question.options) ? (question.options as string[]) : [];
                 return (
-                  <li key={index} className="text-sm leading-7 text-ink">
+                  <li key={index} className="text-sm leading-7 nz-x-ink">
                     <p>{String(question.question ?? question.prompt ?? "سؤال بدون نص")}</p>
                     {options.length > 0 ? (
-                      <ul className="mt-1 grid gap-1 text-ink-soft sm:grid-cols-2">
+                      <ul className="mt-1 grid gap-1 nz-x-soft sm:grid-cols-2">
                         {options.map((option, optionIndex) => (
-                          <li key={optionIndex} className={chosen === optionIndex ? "font-bold text-brand-deep dark:text-blue-300" : ""}>
+                          <li key={optionIndex} className={chosen === optionIndex ? "font-bold nz-x-blue-d" : ""}>
                             {formatNumber(optionIndex + 1)}. {option}
                             {chosen === optionIndex ? " ← اختيار الطالب" : ""}
                           </li>
                         ))}
                       </ul>
                     ) : chosen !== undefined ? (
-                      <p className="mt-1 text-ink-soft">إجابة الطالب: {String(chosen)}</p>
+                      <p className="mt-1 nz-x-soft">إجابة الطالب: {String(chosen)}</p>
                     ) : (
-                      <p className="mt-1 text-ink-muted">من غير إجابة.</p>
+                      <p className="mt-1 nz-x-muted">من غير إجابة.</p>
                     )}
                   </li>
                 );
               })}
             </ol>
           )}
-          <p className="mt-3 text-xs text-ink-muted">مفاتيح الإجابة الصحيحة محفوظة منفصلة ومش بتتعرض هنا.</p>
+          <p className="mt-3 text-xs nz-x-muted">مفاتيح الإجابة الصحيحة محفوظة منفصلة ومش بتتعرض هنا.</p>
         </section>
       ) : detailId ? (
-        <div className="alert alert-warning" role="alert">الكويز المطلوب مش موجود.</div>
+        <div className="nz-x-alert warning" role="alert">الكويز المطلوب مش موجود.</div>
       ) : null}
     </div>
   );
@@ -320,10 +320,10 @@ async function AssessmentsTab({ params }: { params: Params }) {
       <FilterForm action="/owner/quizzes">
         <input type="hidden" name="tab" value="assessments" />
         <Field label="بحث بالعنوان">
-          <input className="input" name="q" defaultValue={q} />
+          <input className="nz-x-input" name="q" defaultValue={q} />
         </Field>
         <Field label="النوع">
-          <select className="input" name="type" defaultValue={type}>
+          <select className="nz-x-input" name="type" defaultValue={type}>
             <option value="">كل الأنواع</option>
             {Object.entries(ASSESSMENT_TYPE_LABELS).map(([key, label]) => (
               <option key={key} value={key}>{label}</option>
@@ -331,7 +331,7 @@ async function AssessmentsTab({ params }: { params: Params }) {
           </select>
         </Field>
         <Field label="الأرشفة">
-          <select className="input" name="archived" defaultValue={archived}>
+          <select className="nz-x-input" name="archived" defaultValue={archived}>
             <option value="">الكل</option>
             <option value="no">نشط</option>
             <option value="yes">مؤرشف</option>
@@ -339,14 +339,14 @@ async function AssessmentsTab({ params }: { params: Params }) {
         </Field>
       </FilterForm>
 
-      {error ? <div className="alert alert-error" role="alert">مقدرناش نقرا التقييمات دلوقتي.</div> : null}
-      <p className="text-sm text-ink-muted">إجمالي المطابق للفلاتر: {formatNumber(count ?? 0)} (أعداد المحاولات/الأسئلة محسوبة من أحدث 2000 صف مرتبط بالصفحة دي)</p>
+      {error ? <div className="nz-x-alert error" role="alert">مقدرناش نقرا التقييمات دلوقتي.</div> : null}
+      <p className="text-sm nz-x-muted">إجمالي المطابق للفلاتر: {formatNumber(count ?? 0)} (أعداد المحاولات/الأسئلة محسوبة من أحدث 2000 صف مرتبط بالصفحة دي)</p>
 
       {rows.length === 0 && !error ? (
         <EmptyState title="مفيش تقييمات مطابقة" />
       ) : (
         <div className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }}>
-          <table className="table-clean min-w-[900px]">
+          <table className="nz-x-table min-w-[900px]">
             <thead>
               <tr>
                 <th scope="col">العنوان</th>
@@ -367,8 +367,8 @@ async function AssessmentsTab({ params }: { params: Params }) {
                 return (
                   <tr key={id}>
                     <td>
-                      <span className="font-bold text-ink">{String(row.title ?? "—")}</span>
-                      <span className="block text-xs text-ink-muted">
+                      <span className="font-bold nz-x-ink">{String(row.title ?? "—")}</span>
+                      <span className="block text-xs nz-x-muted">
                         الدرجة الكلية {formatNumber(Number(row.total_marks ?? 0))}
                         {row.deadline ? ` · الموعد ${formatDateTimeAr(String(row.deadline))}` : ""}
                       </span>
@@ -412,30 +412,30 @@ async function AssessmentsTab({ params }: { params: Params }) {
         <section className="nz-x-card nz-x-mb" aria-label="تفاصيل التقييم">
           <div>
             <h3>{String(detail.title ?? "")}</h3>
-            <p className="mt-1 text-sm text-ink-muted">
+            <p className="mt-1 text-sm nz-x-muted">
               {ASSESSMENT_TYPE_LABELS[String(detail.type)] ?? String(detail.type)} · الدرجة الكلية {formatNumber(Number(detail.total_marks ?? 0))} ·
               {detail.archived_at ? " مؤرشف" : " نشط"} · محاولات إلكترونية {formatNumber(detailAttempts.length)}
               {detailAvg !== null ? ` · متوسطها ${formatPercentAr(detailAvg)}` : ""} · تسليمات ورقية {formatNumber(detailSubmissions.length)}
             </p>
           </div>
           <div>
-            <h3 className="font-extrabold text-ink">الأسئلة الإلكترونية المرتبطة ({formatNumber(detailQuestions.length)})</h3>
+            <h3 className="font-extrabold nz-x-ink">الأسئلة الإلكترونية المرتبطة ({formatNumber(detailQuestions.length)})</h3>
             {detailQuestions.length === 0 ? (
-              <p className="mt-1 text-sm text-ink-muted">مفيش أسئلة إلكترونية مرتبطة — التقييم ده ورقي/تصحيح ذكي على الأغلب.</p>
+              <p className="mt-1 text-sm nz-x-muted">مفيش أسئلة إلكترونية مرتبطة — التقييم ده ورقي/تصحيح ذكي على الأغلب.</p>
             ) : (
               <ol className="mt-2 list-decimal space-y-3 ps-5">
                 {detailQuestions.map((question) => {
                   const options = Array.isArray(question.options) ? (question.options as string[]) : [];
                   return (
-                    <li key={String(question.id)} className="text-sm leading-7 text-ink">
+                    <li key={String(question.id)} className="text-sm leading-7 nz-x-ink">
                       {String(question.prompt ?? "")}
-                      <span className="text-xs text-ink-muted"> ({formatNumber(Number(question.points ?? 0))} درجة)</span>
+                      <span className="text-xs nz-x-muted"> ({formatNumber(Number(question.points ?? 0))} درجة)</span>
                       {options.length > 0 ? (
-                        <ul className="mt-1 grid gap-1 text-ink-soft sm:grid-cols-2">
+                        <ul className="mt-1 grid gap-1 nz-x-soft sm:grid-cols-2">
                           {options.map((option, index) => (
-                            <li key={index} className={index === Number(question.correct_index) ? "font-bold text-success-700" : ""}>
+                            <li key={index} className={index === Number(question.correct_index) ? "font-bold nz-x-green" : ""}>
                               {formatNumber(index + 1)}. {option}
-                              {index === Number(question.correct_index) ? <DemoIcon name="check" size={14} className="ms-1 inline text-brand-teal" /> : null}
+                              {index === Number(question.correct_index) ? <DemoIcon name="check" size={14} className="ms-1 inline nz-x-teal-d" /> : null}
                             </li>
                           ))}
                         </ul>
@@ -448,11 +448,11 @@ async function AssessmentsTab({ params }: { params: Params }) {
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <div>
-              <h3 className="font-extrabold text-ink">أحدث المحاولات الإلكترونية</h3>
+              <h3 className="font-extrabold nz-x-ink">أحدث المحاولات الإلكترونية</h3>
               {detailAttempts.length === 0 ? (
-                <p className="mt-1 text-sm text-ink-muted">مفيش محاولات لسه.</p>
+                <p className="mt-1 text-sm nz-x-muted">مفيش محاولات لسه.</p>
               ) : (
-                <ul className="mt-2 space-y-1 text-sm text-ink-soft">
+                <ul className="mt-2 space-y-1 text-sm nz-x-soft">
                   {detailAttempts.slice(0, 20).map((attempt) => (
                     <li key={String(attempt.id)}>
                       {detailStudentNames.get(String(attempt.student_id)) ?? "طالب"} — {formatNumber(Number(attempt.score ?? 0))}/
@@ -464,11 +464,11 @@ async function AssessmentsTab({ params }: { params: Params }) {
               )}
             </div>
             <div>
-              <h3 className="font-extrabold text-ink">أحدث التسليمات الورقية</h3>
+              <h3 className="font-extrabold nz-x-ink">أحدث التسليمات الورقية</h3>
               {detailSubmissions.length === 0 ? (
-                <p className="mt-1 text-sm text-ink-muted">مفيش تسليمات ورقية.</p>
+                <p className="mt-1 text-sm nz-x-muted">مفيش تسليمات ورقية.</p>
               ) : (
-                <ul className="mt-2 space-y-1 text-sm text-ink-soft">
+                <ul className="mt-2 space-y-1 text-sm nz-x-soft">
                   {detailSubmissions.slice(0, 20).map((submission) => (
                     <li key={String(submission.id)}>
                       {SUBMISSION_STATUS_LABELS[String(submission.status)] ?? String(submission.status)} · درجة نهائية{" "}
@@ -487,7 +487,7 @@ async function AssessmentsTab({ params }: { params: Params }) {
           </div>
         </section>
       ) : detailId ? (
-        <div className="alert alert-warning" role="alert">التقييم المطلوب مش موجود.</div>
+        <div className="nz-x-alert warning" role="alert">التقييم المطلوب مش موجود.</div>
       ) : null}
     </div>
   );
@@ -517,23 +517,23 @@ async function RoundsTab({ params }: { params: Params }) {
       <FilterForm action="/owner/quizzes">
         <input type="hidden" name="tab" value="rounds" />
         <Field label="المادة">
-          <input className="input" name="subject" defaultValue={subject} />
+          <input className="nz-x-input" name="subject" defaultValue={subject} />
         </Field>
         <Field label="الحالة">
-          <select className="input" name="status" defaultValue={status}>
+          <select className="nz-x-input" name="status" defaultValue={status}>
             <option value="">الكل</option>
             <option value="in_progress">جارية</option>
             <option value="finished">خلصت</option>
           </select>
         </Field>
       </FilterForm>
-      {error ? <div className="alert alert-error" role="alert">مقدرناش نقرا جولات الامتحان دلوقتي.</div> : null}
-      <p className="text-sm text-ink-muted">إجمالي المطابق للفلاتر: {formatNumber(count ?? 0)}</p>
+      {error ? <div className="nz-x-alert error" role="alert">مقدرناش نقرا جولات الامتحان دلوقتي.</div> : null}
+      <p className="text-sm nz-x-muted">إجمالي المطابق للفلاتر: {formatNumber(count ?? 0)}</p>
       {rows.length === 0 && !error ? (
         <EmptyState title="مفيش جولات مطابقة" />
       ) : (
         <div className="nz-x-card nz-x-mb" style={{ overflowX: "auto" }}>
-          <table className="table-clean min-w-[720px]">
+          <table className="nz-x-table min-w-[720px]">
             <thead>
               <tr>
                 <th scope="col">الطالب</th>
@@ -548,7 +548,7 @@ async function RoundsTab({ params }: { params: Params }) {
               {rows.map((row) => (
                 <tr key={String(row.id)}>
                   <td>{names.get(String(row.user_id)) ?? "طالب"}</td>
-                  <td className="font-bold text-ink">{String(row.subject ?? "—")}</td>
+                  <td className="font-bold nz-x-ink">{String(row.subject ?? "—")}</td>
                   <td><Tone tone={statusTone(String(row.status))}>{QUIZ_STATUS_LABELS[String(row.status)] ?? String(row.status)}</Tone></td>
                   <td className="tabular-nums">
                     {typeof row.score === "number"

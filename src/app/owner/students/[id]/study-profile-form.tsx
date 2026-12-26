@@ -114,16 +114,16 @@ export function StudyProfileForm({
     }
   }
 
-  const selectClass = "input w-full";
+  const selectClass = "nz-x-input w-full";
   return (
     <section aria-label="الملف الدراسي" className="space-y-3">
-      <h3 className="flex items-center gap-2 text-base font-extrabold text-ink">
+      <h3 className="flex items-center gap-2 text-base font-extrabold nz-x-ink">
         <DemoIcon name="grad" size={18} />
         الملف الدراسي (تعديل المالك فقط)
       </h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="label">النظام</span>
+          <span className="nz-x-label">النظام</span>
           <select
             className={selectClass}
             value={value.systemId ?? ""}
@@ -144,7 +144,7 @@ export function StudyProfileForm({
           </select>
         </label>
         <label className="block">
-          <span className="label">المرحلة</span>
+          <span className="nz-x-label">المرحلة</span>
           <select
             className={selectClass}
             value={value.stageId ?? ""}
@@ -159,7 +159,7 @@ export function StudyProfileForm({
           </select>
         </label>
         <label className="block">
-          <span className="label">الصف</span>
+          <span className="nz-x-label">الصف</span>
           <select
             className={selectClass}
             value={value.gradeId ?? ""}
@@ -174,7 +174,7 @@ export function StudyProfileForm({
           </select>
         </label>
         <label className="block">
-          <span className="label">الشعبة</span>
+          <span className="nz-x-label">الشعبة</span>
           <select
             className={selectClass}
             value={value.trackId ?? ""}
@@ -194,7 +194,7 @@ export function StudyProfileForm({
           </select>
         </label>
         <label className="block">
-          <span className="label">السنة الدراسية</span>
+          <span className="nz-x-label">السنة الدراسية</span>
           <select
             className={selectClass}
             value={value.academicYearId ?? ""}
@@ -210,7 +210,7 @@ export function StudyProfileForm({
           </select>
         </label>
         <label className="block">
-          <span className="label">الترم</span>
+          <span className="nz-x-label">الترم</span>
           <select
             className={selectClass}
             value={value.currentTerm ?? ""}
@@ -231,19 +231,19 @@ export function StudyProfileForm({
       </div>
 
       {!yearTermAvailable ? (
-        <p className="alert alert-warning text-sm">
+        <p className="nz-x-alert warning text-sm">
           السنة/الترم معطّلين حاليًا: أعمدتهما محتاجة migration 055 ثم 057 مطبّقة في قاعدة
           البيانات. النظام/المرحلة/الصف/الشعبة قابلين للتعديل دلوقتي.
         </p>
       ) : null}
-      {error ? <p role="alert" className="alert alert-error">{error}</p> : null}
-      {success ? <p role="status" className="alert alert-success">{success}</p> : null}
+      {error ? <p role="alert" className="nz-x-alert error">{error}</p> : null}
+      {success ? <p role="status" className="nz-x-alert success">{success}</p> : null}
 
       {confirming ? (
-        <div className="alert alert-warning space-y-3">
+        <div className="nz-x-alert warning space-y-3">
           <p className="font-bold">تأكيد تغيير الملف الدراسي — راجع قبل/بعد:</p>
           <div className="overflow-x-auto">
-            <table className="table-clean w-full text-sm">
+            <table className="nz-x-table w-full text-sm">
               <thead>
                 <tr><th>البند</th><th>قبل</th><th>بعد</th></tr>
               </thead>
