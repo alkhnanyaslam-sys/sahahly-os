@@ -89,22 +89,22 @@ export default function OwnerBillingClient(props: Props) {
   return (
     <div className="space-y-5">
       {message ? (
-        <p role="status" className="alert-info px-3 py-2 text-sm font-semibold">{message}</p>
+        <p role="status" className="nz-x-alert info px-3 py-2 text-sm font-semibold">{message}</p>
       ) : null}
 
       <SectionCard title={`طلبات تفعيل واتساب بانتظار الاعتماد (${props.pending.length})`} subtitle="الاعتماد معناه تأكيد استلام الدفع اليدوي بره الموقع — وساعتها بس الباقة تتفعّل والفاتورة تتسجل مدفوعة" icon="message" tone="teal" bodyClassName="space-y-3 p-4 sm:p-5">
         {props.pending.length ? (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y nz-x-divide">
             {props.pending.map((invoice) => (
               <li key={invoice.id} className="space-y-2 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-ink">
+                  <span className="font-bold nz-x-ink">
                     {invoice.subject_name} ({invoice.audience === "teacher" ? "مدرس" : "طالب"}) ·{" "}
                     {invoice.plan_name} · {formatEGP(invoice.amount)}
                   </span>
-                  <span className="tabular-nums text-ink-muted">{invoice.invoice_number}</span>
+                  <span className="tabular-nums nz-x-muted">{invoice.invoice_number}</span>
                 </div>
-                <p className="text-ink-muted">
+                <p className="nz-x-muted">
                   {METHOD_LABELS[invoice.method] ?? invoice.method} · اتسجل {formatDateAr(invoice.created_at)}
                   {invoice.payer_reference ? ` · مرجع الدافع: ${invoice.payer_reference}` : null}
                   {invoice.transfer_reference ? ` · رقم العملية: ${invoice.transfer_reference}` : null}
@@ -112,14 +112,14 @@ export default function OwnerBillingClient(props: Props) {
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   {invoice.proof_url ? (
-                    <a href={invoice.proof_url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary px-3 text-sm">
+                    <a href={invoice.proof_url} target="_blank" rel="noopener noreferrer" className="nz-x-ghost px-3 text-sm">
                       شوف إثبات التحويل
                     </a>
                   ) : (
-                    <span className="text-ink-muted">مفيش إثبات مرفوع — التأكيد من محادثة واتساب.</span>
+                    <span className="nz-x-muted">مفيش إثبات مرفوع — التأكيد من محادثة واتساب.</span>
                   )}
                   <input
-                    className="input max-w-xs"
+                    className="nz-x-input max-w-xs"
                     placeholder="ملاحظة (اختياري)"
                     value={notes[invoice.id] ?? ""}
                     onChange={(event) => setNotes({ ...notes, [invoice.id]: event.target.value })}
@@ -127,7 +127,7 @@ export default function OwnerBillingClient(props: Props) {
                   <button
                     type="button"
                     disabled={busy === invoice.id}
-                    className="btn btn-primary px-4 disabled:opacity-60"
+                    className="nz-x-btn px-4 disabled:opacity-60"
                     onClick={() => {
                       if (window.confirm(`تأكيد استلام ${formatEGP(invoice.amount)} وتفعيل ${invoice.plan_name} لـ${invoice.subject_name}؟`)) {
                         void run(
@@ -143,7 +143,7 @@ export default function OwnerBillingClient(props: Props) {
                   <button
                     type="button"
                     disabled={busy === invoice.id}
-                    className="btn btn-ghost px-3 disabled:opacity-60"
+                    className="nz-x-ghost px-3 disabled:opacity-60"
                     onClick={() => {
                       if (window.confirm("ترفض طلب التفعيل ده؟")) {
                         void run(
@@ -167,10 +167,10 @@ export default function OwnerBillingClient(props: Props) {
 
       <SectionCard title="منح أو تمديد إداري" subtitle="منح مباشر من غير دفع — فاتورة صفر «منح من الإدارة» ومش بيتحسب إيراد أبدًا" icon="gift" tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-end gap-2">
-          <label className="space-y-1 text-sm font-bold text-ink">
+          <label className="space-y-1 text-sm font-bold nz-x-ink">
             النوع
             <select
-              className="input"
+              className="nz-x-input"
               value={grantAudience}
               onChange={(event) => {
                 setGrantAudience(event.target.value as "teacher" | "student");
@@ -182,18 +182,18 @@ export default function OwnerBillingClient(props: Props) {
               <option value="teacher">مدرس</option>
             </select>
           </label>
-          <label className="space-y-1 text-sm font-bold text-ink">
+          <label className="space-y-1 text-sm font-bold nz-x-ink">
             الحساب
-            <select className="input" value={grantSubject} onChange={(event) => setGrantSubject(event.target.value)}>
+            <select className="nz-x-input" value={grantSubject} onChange={(event) => setGrantSubject(event.target.value)}>
               <option value="">اختار حساب…</option>
               {grantAccounts.map((account) => (
                 <option key={account.id} value={account.id}>{account.name}</option>
               ))}
             </select>
           </label>
-          <label className="space-y-1 text-sm font-bold text-ink">
+          <label className="space-y-1 text-sm font-bold nz-x-ink">
             الخطة
-            <select className="input" value={grantPlan} onChange={(event) => setGrantPlan(event.target.value)}>
+            <select className="nz-x-input" value={grantPlan} onChange={(event) => setGrantPlan(event.target.value)}>
               <option value="">اختار خطة…</option>
               {grantPlans.map((plan) => (
                 <option key={plan.id} value={plan.id ?? ""}>
@@ -205,7 +205,7 @@ export default function OwnerBillingClient(props: Props) {
           <button
             type="button"
             disabled={!grantSubject || !grantPlan || busy === "grant"}
-            className="btn btn-primary px-4 disabled:opacity-60"
+            className="nz-x-btn px-4 disabled:opacity-60"
             onClick={() =>
               void run(
                 "grant",
@@ -228,8 +228,8 @@ export default function OwnerBillingClient(props: Props) {
 
       <SectionCard title="الاشتراكات" icon="card" tone="blue" bodyClassName="space-y-3 p-4 sm:p-5">
         {props.subscriptions.length ? (
-          <div className="table-wrap">
-            <table className="table-clean">
+          <div className="nz-x-table-wrap">
+            <table className="nz-x-table">
               <thead>
                 <tr><th>الحساب</th><th>النوع</th><th>الباقة</th><th>الحالة</th><th>ينتهي في</th><th>المصدر</th><th>إجراء</th></tr>
               </thead>
@@ -238,7 +238,7 @@ export default function OwnerBillingClient(props: Props) {
                   const status = effectiveSubscriptionStatus(sub);
                   return (
                     <tr key={sub.id}>
-                      <td className="font-bold text-ink">{sub.subject_name}</td>
+                      <td className="font-bold nz-x-ink">{sub.subject_name}</td>
                       <td>{sub.audience === "teacher" ? "مدرس" : "طالب"}</td>
                       <td>{sub.plan_code}</td>
                       <td>{status === "none" ? "—" : <StatusPill tone={status === "active" ? "success" : "amber"}>{SUBSCRIPTION_STATUS_LABELS[status]}</StatusPill>}</td>
@@ -249,7 +249,7 @@ export default function OwnerBillingClient(props: Props) {
                           <button
                             type="button"
                             disabled={busy === sub.id}
-                            className="btn btn-ghost px-3 text-sm disabled:opacity-60"
+                            className="nz-x-ghost px-3 text-sm disabled:opacity-60"
                             onClick={() => {
                               if (window.confirm(`إلغاء اشتراك ${sub.subject_name} فورًا ووقف الاستحقاق؟`)) {
                                 void run(sub.id, { action: "cancel_subscription", subscription_id: sub.id }, "اتلغى الاشتراك.");
@@ -272,53 +272,53 @@ export default function OwnerBillingClient(props: Props) {
       </SectionCard>
 
       <SectionCard title="الخطط القابلة للإدارة" icon="layers" tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
-        <p className="text-sm leading-7 text-ink-muted">
+        <p className="text-sm leading-7 nz-x-muted">
           السعر والمدة والمزايا والتفعيل من هنا. كود الباقة مربوط بحدود الفرض الحالي
           ({BILLING_CODES.teacher.join(" / ")} للمدرس، {BILLING_CODES.student.join(" / ")} للطالب)
           فالحدود ما بتتكسرش، وتقدر تعمل مدد مختلفة لنفس الكود.
         </p>
-        <ul className="divide-y divide-line">
+        <ul className="divide-y nz-x-divide">
           {props.plans.map((plan) => {
             const key = plan.id ?? `${plan.audience}-${plan.code}-${plan.duration_days}`;
             const editing = editingPlan === key;
             return (
               <li key={key} className="space-y-2 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-ink">
+                  <span className="font-bold nz-x-ink">
                     {plan.name} ({plan.audience === "teacher" ? "مدرس" : "طالب"} · {plan.code})
                   </span>
-                  <span className="text-ink-muted">
+                  <span className="nz-x-muted">
                     {planPriceLabel(plan)} · {plan.is_active ? "شغالة" : "مقفولة"}
                   </span>
                 </div>
                 {editing ? (
                   <div className="grid gap-2 sm:grid-cols-3">
-                    <label className="space-y-1 font-bold text-ink">
+                    <label className="space-y-1 font-bold nz-x-ink">
                       الاسم
-                      <input className="input" value={planDraft.name ?? plan.name}
+                      <input className="nz-x-input" value={planDraft.name ?? plan.name}
                         onChange={(e) => setPlanDraft({ ...planDraft, name: e.target.value })} />
                     </label>
-                    <label className="space-y-1 font-bold text-ink">
+                    <label className="space-y-1 font-bold nz-x-ink">
                       السعر (جنيه)
-                      <input className="input" type="number" min="0" value={planDraft.price ?? String(plan.price_amount)}
+                      <input className="nz-x-input" type="number" min="0" value={planDraft.price ?? String(plan.price_amount)}
                         onChange={(e) => setPlanDraft({ ...planDraft, price: e.target.value })} />
                     </label>
-                    <label className="space-y-1 font-bold text-ink">
+                    <label className="space-y-1 font-bold nz-x-ink">
                       المدة (يوم)
-                      <input className="input" type="number" min="1" max="1095" value={planDraft.days ?? String(plan.duration_days)}
+                      <input className="nz-x-input" type="number" min="1" max="1095" value={planDraft.days ?? String(plan.duration_days)}
                         onChange={(e) => setPlanDraft({ ...planDraft, days: e.target.value })} />
                     </label>
-                    <label className="space-y-1 font-bold text-ink sm:col-span-3">
+                    <label className="space-y-1 font-bold nz-x-ink sm:col-span-3">
                       المزايا (سطر لكل ميزة)
-                      <textarea className="input" rows={3} value={planDraft.features ?? plan.features.join("\n")}
+                      <textarea className="nz-x-input" rows={3} value={planDraft.features ?? plan.features.join("\n")}
                         onChange={(e) => setPlanDraft({ ...planDraft, features: e.target.value })} />
                     </label>
-                    <label className="flex items-center gap-2 font-bold text-ink">
+                    <label className="flex items-center gap-2 font-bold nz-x-ink">
                       <input type="checkbox" checked={(planDraft.active ?? String(plan.is_active)) === "true"}
                         onChange={(e) => setPlanDraft({ ...planDraft, active: String(e.target.checked) })} />
                       شغالة
                     </label>
-                    <label className="flex items-center gap-2 font-bold text-ink">
+                    <label className="flex items-center gap-2 font-bold nz-x-ink">
                       <input type="checkbox" checked={(planDraft.onRequest ?? String(plan.price_on_request)) === "true"}
                         onChange={(e) => setPlanDraft({ ...planDraft, onRequest: String(e.target.checked) })} />
                       السعر بالاتفاق
@@ -327,7 +327,7 @@ export default function OwnerBillingClient(props: Props) {
                       <button
                         type="button"
                         disabled={busy === key}
-                        className="btn btn-primary px-4 disabled:opacity-60"
+                        className="nz-x-btn px-4 disabled:opacity-60"
                         onClick={() =>
                           void run(
                             key,
@@ -353,7 +353,7 @@ export default function OwnerBillingClient(props: Props) {
                       >
                         حفظ
                       </button>
-                      <button type="button" className="btn btn-ghost px-3" onClick={() => setEditingPlan(null)}>
+                      <button type="button" className="nz-x-ghost px-3" onClick={() => setEditingPlan(null)}>
                         إلغاء
                       </button>
                     </div>
@@ -361,7 +361,7 @@ export default function OwnerBillingClient(props: Props) {
                 ) : (
                   <button
                     type="button"
-                    className="btn btn-secondary px-3 text-sm"
+                    className="nz-x-ghost px-3 text-sm"
                     onClick={() => {
                       setEditingPlan(key);
                       setPlanDraft({});
@@ -379,10 +379,10 @@ export default function OwnerBillingClient(props: Props) {
       <SectionCard title="بيانات استلام التحويل اليدوي" subtitle="بتتعرض للمستخدم المسجل بس في صفحة اشتراكه — سيبها فاضية لو الاتفاق كله على واتساب" icon="landmark" tone="amber" bodyClassName="space-y-3 p-4 sm:p-5">
         <div className="grid gap-2 sm:grid-cols-2">
           {PAYMENT_DETAIL_FIELDS.map((field) => (
-            <label key={field.key} className="space-y-1 text-sm font-bold text-ink">
+            <label key={field.key} className="space-y-1 text-sm font-bold nz-x-ink">
               {field.label}
               <input
-                className="input"
+                className="nz-x-input"
                 value={details[field.key] ?? ""}
                 onChange={(event) => setDetails({ ...details, [field.key]: event.target.value })}
               />
@@ -392,7 +392,7 @@ export default function OwnerBillingClient(props: Props) {
         <button
           type="button"
           disabled={busy === "details"}
-          className="btn btn-primary px-4 disabled:opacity-60"
+          className="nz-x-btn px-4 disabled:opacity-60"
           onClick={() =>
             void run("details", { action: "save_payment_details", details }, "اتحفظت بيانات الاستلام.")
           }
@@ -403,15 +403,15 @@ export default function OwnerBillingClient(props: Props) {
 
       <SectionCard title="أحدث الفواتير والطلبات" icon="receipt" tone="blue" bodyClassName="space-y-3 p-4 sm:p-5">
         {props.recentInvoices.length ? (
-          <div className="table-wrap">
-            <table className="table-clean">
+          <div className="nz-x-table-wrap">
+            <table className="nz-x-table">
               <thead>
                 <tr><th>الرقم</th><th>الحساب</th><th>الخطة</th><th>المبلغ</th><th>الحالة</th><th>الطريقة</th><th>التاريخ</th></tr>
               </thead>
               <tbody>
                 {props.recentInvoices.map((invoice) => (
                   <tr key={invoice.id}>
-                    <td className="tabular-nums font-bold text-ink">{invoice.invoice_number}</td>
+                    <td className="tabular-nums font-bold nz-x-ink">{invoice.invoice_number}</td>
                     <td>{invoice.subject_name}</td>
                     <td>{invoice.plan_name}</td>
                     <td className="tabular-nums">{invoice.amount > 0 ? formatEGP(invoice.amount) : "—"}</td>
