@@ -1,24 +1,10 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import { gradeDraft } from "@/lib/whatsapp-link";
-import {
-  AlertCircle,
-  Check,
-  CheckCircle2,
-  ClipboardCheck,
-  FileText,
-  Minus,
-  NotebookPen,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Loader2,
-  Send,
-} from "lucide-react";
 import { cn, formatNumber, formatScore } from "@/lib/utils";
 import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import type { BoundingBox, SubmissionStatus } from "@/types/database";
@@ -266,9 +252,9 @@ export default function GradingWorkspace({
 
   return (
     <div className="space-y-4">
-      <header className="sidebar-navy flex flex-wrap items-center justify-between gap-4 rounded-panel px-5 py-4 text-white">
+      <header className="bg-[linear-gradient(120deg,#0a2154,#1457e6_75%,#0bb39a_140%)] flex flex-wrap items-center justify-between gap-4 rounded-[18px] px-5 py-4 text-white">
         <div className="flex items-center gap-3">
-          <AvatarInitials name={studentName} tone="teal" className="size-12 text-sm" />
+          <AvatarInitials name={studentName} tone="teal" size={48} />
           <div>
           <h1 className="text-xl font-extrabold">{studentName}</h1>
           <p className="mt-0.5 text-sm text-white/65">
@@ -299,14 +285,14 @@ export default function GradingWorkspace({
       {essayAnswer ? (
         <SectionCard
           title="إجابة السؤال المقالي"
-          icon={NotebookPen}
+          icon="notebook"
           tone="amber"
           ariaLabel="إجابة السؤال المقالي"
           action={<StatusPill tone="amber">تصحيح يدوي</StatusPill>}
           bodyClassName="p-4 sm:p-5"
         >
-          <p className="whitespace-pre-wrap rounded-card border border-line bg-surface-raised p-4 text-sm leading-8 text-ink-soft">{essayAnswer}</p>
-          <p className="mt-2 text-caption leading-6 text-ink-muted">
+          <p className="whitespace-pre-wrap rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] p-4 text-sm leading-8 text-[light-dark(#334155,#c3d2ea)]">{essayAnswer}</p>
+          <p className="mt-2 text-xs leading-6 text-[light-dark(#5d6d8c,#a9b8d2)]">
             الإجابة دي مكتوبة على الكيبورد، والتصحيح الآلي مابيلمسهاش. الدرجة بتتحدد منك إنت.
           </p>
         </SectionCard>
@@ -317,7 +303,7 @@ export default function GradingWorkspace({
         <SectionCard
           title="ورقة الطالب"
           subtitle="خط يد الطالب كما سلّمه — اضغط أي سؤال مظلّل لمراجعته"
-          icon={FileText}
+          icon="doc"
           tone="blue"
           ariaLabel="ورقة الطالب"
           action={
@@ -330,9 +316,9 @@ export default function GradingWorkspace({
                   aria-label="الصفحة السابقة"
                   className="page-btn"
                 >
-                  <ChevronRight size={16} aria-hidden="true" />
+                  <DemoIcon name="chevronR" size={16} aria-hidden="true" />
                 </button>
-                <span className="px-1 text-sm font-semibold tabular-nums text-ink-soft">
+                <span className="px-1 text-sm font-semibold tabular-nums text-[light-dark(#334155,#c3d2ea)]">
                   {formatNumber(pageIndex + 1)} / {formatNumber(pages.length)}
                 </span>
                 <button
@@ -342,20 +328,20 @@ export default function GradingWorkspace({
                   aria-label="الصفحة التالية"
                   className="page-btn"
                 >
-                  <ChevronLeft size={16} aria-hidden="true" />
+                  <DemoIcon name="chevronL" size={16} aria-hidden="true" />
                 </button>
               </div>
             ) : null
           }
         >
-          <div className="max-h-[75vh] overflow-auto bg-surface-muted p-3">
+          <div className="max-h-[75vh] overflow-auto bg-[light-dark(#edf1f8,#1b2947)] p-3">
             {!currentPage ? (
-              <EmptyState icon={FileText} tone="blue" title="مفيش صور تتعرض" body="الورقة دي مفيهاش صفحات مرفوعة قابلة للعرض." />
+              <EmptyState icon="doc" tone="blue" title="مفيش صور تتعرض" body="الورقة دي مفيهاش صفحات مرفوعة قابلة للعرض." />
             ) : currentPage.kind === "pdf" ? (
               <iframe
                 src={currentPage.url}
                 title="ملف PDF للطالب"
-                className="nz-qr-white h-[70vh] w-full rounded-control border border-line"
+                className="nz-qr-white h-[70vh] w-full rounded-[12px] border border-[light-dark(#e2e8f4,#263453)]"
               />
             ) : (
               <div dir="ltr" className="relative mx-auto w-full max-w-2xl">
@@ -365,7 +351,7 @@ export default function GradingWorkspace({
                   alt={`صفحة ${pageIndex + 1} من ورقة الطالب`}
                   decoding="async"
                   fetchPriority="high"
-                  className="nz-qr-white block h-auto w-full rounded-control border border-line"
+                  className="nz-qr-white block h-auto w-full rounded-[12px] border border-[light-dark(#e2e8f4,#263453)]"
                 />
                 {pageGrades.map((grade) => {
                   if (!grade.bounding_box) return null;
@@ -380,9 +366,9 @@ export default function GradingWorkspace({
                       onClick={() => setActiveQuestion(grade.question_number)}
                       aria-label={`السؤال ${formatNumber(grade.question_number)}`}
                       className={cn(
-                        "absolute rounded-control border-2 transition-shadow",
+                        "absolute rounded-[12px] border-2 transition-shadow",
                         color.box,
-                        isActive ? "ring-2 ring-[var(--primary)]" : ""
+                        isActive ? "ring-2 ring-[#1457e6]" : ""
                       )}
                       style={{
                         top: `${ymin / 10}%`,
@@ -393,12 +379,12 @@ export default function GradingWorkspace({
                     >
                       <span
                         className={cn(
-                          "absolute -top-3 left-1 rounded-control px-1.5 py-0.5 text-xs font-bold",
+                          "absolute -top-3 left-1 rounded-[12px] px-1.5 py-0.5 text-xs font-bold",
                           color.chip
                         )}
                       >
                         <span className="inline-flex items-center gap-0.5">
-                          {awarded >= grade.max_mark ? <Check size={12} aria-hidden="true" /> : awarded <= 0 ? <X size={12} aria-hidden="true" /> : <Minus size={12} aria-hidden="true" />}
+                          {awarded >= grade.max_mark ? <DemoIcon name="check" size={12} aria-hidden="true" /> : awarded <= 0 ? <DemoIcon name="x" size={12} aria-hidden="true" /> : <DemoIcon name="minus" size={12} aria-hidden="true" />}
                           {formatScore(awarded)}/{formatNumber(grade.max_mark)}
                         </span>
                       </span>
@@ -414,7 +400,7 @@ export default function GradingWorkspace({
         <SectionCard
           title={readOnly ? "درجات الأسئلة" : "راجع الدرجات وعدّلها"}
           subtitle="درجة كل سؤال وتعليقه — اعتمادك قبل ما توصل لولي الأمر"
-          icon={ClipboardCheck}
+          icon="clipboard"
           tone="amber"
           ariaLabel="درجات الأسئلة"
           className="flex flex-col"
@@ -422,7 +408,7 @@ export default function GradingWorkspace({
 
           <div className="max-h-[60vh] flex-1 space-y-3 overflow-y-auto p-4">
             {grades.length === 0 ? (
-              <EmptyState icon={ClipboardCheck} tone="amber" title="مفيش أسئلة مستخرجة من الورقة دي" />
+              <EmptyState icon="clipboard" tone="amber" title="مفيش أسئلة مستخرجة من الورقة دي" />
             ) : (
               grades.map((grade) => (
                 <QuestionGradeCard
@@ -440,9 +426,9 @@ export default function GradingWorkspace({
             )}
           </div>
 
-          <div className="space-y-3 border-t border-line p-4">
+          <div className="space-y-3 border-t border-[light-dark(#e2e8f4,#263453)] p-4">
             <div>
-              <label htmlFor="feedback-summary" className="label">
+              <label htmlFor="feedback-summary" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                 ملخص الأداء (يصل لولي الأمر)
               </label>
               <textarea
@@ -451,22 +437,22 @@ export default function GradingWorkspace({
                 value={summary}
                 disabled={readOnly || submitting}
                 onChange={(e) => setSummary(e.target.value)}
-                className="input resize-none text-sm"
+                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 resize-none text-sm"
               />
             </div>
 
             {error ? (
               <p
                 role="alert"
-                className="alert-error"
+                className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]"
               >
-                <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{error}</span>
               </p>
             ) : null}
 
-            <div className="space-y-2 rounded-control border border-line bg-surface-muted px-3 py-2">
-              <p className="text-xs font-semibold text-ink-soft">
+            <div className="space-y-2 rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#edf1f8,#1b2947)] px-3 py-2">
+              <p className="text-xs font-semibold text-[light-dark(#334155,#c3d2ea)]">
                 ابعت النتيجة بنفسك من واتسابك (الموقع مابيبعتش حاجة لوحده):
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -492,9 +478,9 @@ export default function GradingWorkspace({
             {notice ? (
               <p
                 role="status"
-                className="alert-success"
+                className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#bfe6cc,#1d5c3a)] bg-[light-dark(#f0faf3,#0f2417)] text-[light-dark(#14663a,#7fe3ae)]"
               >
-                <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <DemoIcon name="checkCircle" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>{notice}</span>
               </p>
             ) : null}
@@ -505,16 +491,16 @@ export default function GradingWorkspace({
                   type="button"
                   onClick={handleApprove}
                   disabled={submitting || grades.length === 0 || hasInvalid}
-                  className="btn-teal w-full py-3"
+                  className="nz-btn nz-teal nz-sm w-full py-3"
                 >
                   {submitting ? (
                     <>
-                      <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                      <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" />
                       بيعتمد ويطلّع الملف...
                     </>
                   ) : (
                     <>
-                      <Send size={16} aria-hidden="true" />
+                      <DemoIcon name="send" size={16} aria-hidden="true" />
                       اعتماد النتيجة
                     </>
                   )}
@@ -525,9 +511,9 @@ export default function GradingWorkspace({
                 href={gradedPdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-secondary w-full py-3"
+                className="nz-ghost-btn w-full py-3"
               >
-                <Download size={16} aria-hidden="true" />
+                <DemoIcon name="download" size={16} aria-hidden="true" />
                 تحميل ملف PDF بعد التصحيح
               </a>
             ) : null}
@@ -566,8 +552,8 @@ const QuestionGradeCard = memo(function QuestionGradeCard({
     <article
       onClick={() => onActivate(grade.question_number, grade.page_index)}
       className={cn(
-        "rounded-card border p-3 transition-colors",
-        isActive ? "border-[var(--primary)] bg-[var(--primary-soft)]" : "border-line bg-surface"
+        "rounded-[16px] border p-3 transition-colors",
+        isActive ? "border-[#1457e6] bg-[light-dark(#e8f0fe,#16294f)]" : "border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)]"
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -576,12 +562,12 @@ const QuestionGradeCard = memo(function QuestionGradeCard({
             type="button"
             onClick={() => onActivate(grade.question_number, grade.page_index)}
             aria-pressed={isActive}
-            className="flex min-h-11 items-center rounded-control text-start font-bold text-ink hover:text-[var(--primary-hover)]"
+            className="flex min-h-11 items-center rounded-[12px] text-start font-bold text-[light-dark(#0a1e46,#f2f6ff)] hover:text-[light-dark(#0d43b8,#9dc2ff)]"
           >
             السؤال {grade.question_number}
           </button>
           {grade.topic_tag ? (
-            <p className="text-xs text-ink-muted">{grade.topic_tag}</p>
+            <p className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">{grade.topic_tag}</p>
           ) : null}
         </div>
         <div className="flex items-center gap-2">
@@ -609,18 +595,18 @@ const QuestionGradeCard = memo(function QuestionGradeCard({
             }
             aria-invalid={invalid}
             className={cn(
-              "input min-h-11 w-16 px-2 py-1.5 text-center tabular-nums",
+              "w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 min-h-11 w-16 px-2 py-1.5 text-center tabular-nums",
               invalid ? "border-danger-600 focus:border-danger-600" : ""
             )}
           />
-          <span className="text-sm font-semibold text-ink-muted" dir="ltr">/ {formatNumber(grade.max_mark)}</span>
+          <span className="text-sm font-semibold text-[light-dark(#5d6d8c,#a9b8d2)]" dir="ltr">/ {formatNumber(grade.max_mark)}</span>
         </div>
       </div>
 
       <div className="mt-3">
         <label
           htmlFor={`comment-${grade.question_number}`}
-          className="mb-1 block text-xs font-semibold text-ink-muted"
+          className="mb-1 block text-xs font-semibold text-[light-dark(#5d6d8c,#a9b8d2)]"
         >
           التعليق
         </label>
@@ -633,7 +619,7 @@ const QuestionGradeCard = memo(function QuestionGradeCard({
             onEdit(grade.question_number, { comment: event.target.value })
           }
           placeholder={readOnly ? "—" : "أضف تعليقًا عربيًا للطالب (اختياري)"}
-          className="input resize-none text-sm"
+          className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 resize-none text-sm"
         />
       </div>
     </article>

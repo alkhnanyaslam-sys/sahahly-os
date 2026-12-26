@@ -1,8 +1,8 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, LogOut, RefreshCcw, ShieldCheck, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { SectionCard } from "@/components/dashboard/TeacherUI";
 
@@ -45,34 +45,34 @@ export default function TeacherSignOut({ userName }: { userName: string }) {
     <SectionCard
       title="الجلسة وتسجيل الخروج"
       subtitle="جلستك دائمة على الجهاز ده لحد ما تخرج بنفسك"
-      icon={ShieldCheck}
+      icon="shield"
       tone="navy"
       bodyClassName="space-y-4 p-4 sm:p-5"
     >
-      <p className="text-sm leading-7 text-ink-soft">
-        إنت داخل دلوقتي بحساب <strong className="text-ink">{userName}</strong>. الجلسة بتفضل شغالة
+      <p className="text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
+        إنت داخل دلوقتي بحساب <strong className="text-[light-dark(#0a1e46,#f2f6ff)]">{userName}</strong>. الجلسة بتفضل شغالة
         على الجهاز ده ومش هتطلب دخول كل مرة. لو الجهاز مش بتاعك، اخرج قبل ما تسيبه.
       </p>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className="btn btn-secondary px-4"
+          className="nz-ghost-btn px-4"
           onClick={() => setConfirming("switch")}
         >
-          <RefreshCcw size={16} aria-hidden="true" />
+          <DemoIcon name="restart" size={16} aria-hidden="true" />
           تبديل الحساب
         </button>
         <button
           type="button"
-          className="btn-danger px-4 shadow-[0_4px_0_#7f1d1d] transition-transform active:translate-y-1 active:shadow-none"
+          className="nz-btn nz-sm !bg-[#c22a4a] px-4 shadow-[0_4px_0_#7f1d1d] transition-transform active:translate-y-1 active:shadow-none"
           onClick={() => setConfirming("logout")}
         >
-          <LogOut size={16} aria-hidden="true" />
+          <DemoIcon name="logout" size={16} aria-hidden="true" />
           تسجيل الخروج
         </button>
       </div>
       {error ? (
-        <p role="alert" className="alert-error">
+        <p role="alert" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]">
           {error}
         </p>
       ) : null}
@@ -82,16 +82,16 @@ export default function TeacherSignOut({ userName }: { userName: string }) {
           <button
             type="button"
             aria-label="إلغاء"
-            className="absolute inset-0 bg-[var(--navy)]/60"
+            className="absolute inset-0 bg-[#0c1a36]/60"
             onClick={() => !busy && setConfirming(null)}
           />
           <div className="modal relative">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-lg font-extrabold text-ink">
+                <h2 className="text-lg font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">
                   {confirming === "logout" ? "تخرج من نظملي؟" : "تبدّل الحساب؟"}
                 </h2>
-                <p className="mt-1.5 text-sm leading-7 text-ink-muted">
+                <p className="mt-1.5 text-sm leading-7 text-[light-dark(#5d6d8c,#a9b8d2)]">
                   {confirming === "logout"
                     ? "هننهي جلستك على الجهاز ده ونرجعك للصفحة الرئيسية. بياناتك وطلابك محفوظين زي ما هما."
                     : "هننهي جلسة الحساب الحالي ونفتح تسجيل الدخول عشان تدخل بحساب تاني."}
@@ -102,9 +102,9 @@ export default function TeacherSignOut({ userName }: { userName: string }) {
                 disabled={busy}
                 onClick={() => setConfirming(null)}
                 aria-label="إلغاء"
-                className="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-surface-muted hover:text-ink disabled:opacity-50"
+                className="flex size-11 shrink-0 items-center justify-center rounded-[12px] text-[light-dark(#5d6d8c,#a9b8d2)] hover:bg-[light-dark(#f5f8fd,#16243f)] hover:text-[light-dark(#0a1e46,#f2f6ff)] disabled:opacity-50"
               >
-                <X size={18} aria-hidden="true" />
+                <DemoIcon name="x" size={18} aria-hidden="true" />
               </button>
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
@@ -112,16 +112,16 @@ export default function TeacherSignOut({ userName }: { userName: string }) {
                 type="button"
                 disabled={busy}
                 onClick={() => void finish(confirming)}
-                className="btn-danger flex-1 px-4 shadow-[0_4px_0_#7f1d1d] transition-transform active:translate-y-1 active:shadow-none disabled:opacity-60"
+                className="nz-btn nz-sm !bg-[#c22a4a] flex-1 px-4 shadow-[0_4px_0_#7f1d1d] transition-transform active:translate-y-1 active:shadow-none disabled:opacity-60"
               >
-                {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <LogOut size={16} aria-hidden="true" />}
+                {busy ? <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" /> : <DemoIcon name="logout" size={16} aria-hidden="true" />}
                 {busy ? "بيخرج..." : confirming === "logout" ? "أيوه، اخرج" : "أيوه، بدّل الحساب"}
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => setConfirming(null)}
-                className="btn btn-secondary flex-1 px-4"
+                className="nz-ghost-btn flex-1 px-4"
               >
                 لا، خليك داخل
               </button>

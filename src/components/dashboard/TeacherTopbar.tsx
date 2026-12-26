@@ -39,7 +39,7 @@ export default function TeacherTopbar({
       </span>
       <TeacherSearch permissions={permissions} />
       {canAssessments ? (
-        <Link href="/dashboard/assessments" className="btn btn-primary min-h-0 px-5 py-2 text-[0.9rem]">
+        <Link href="/dashboard/assessments" className="nz-btn nz-sm min-h-0 px-5 py-2 text-[0.9rem]">
           <DemoIcon name="plus" size={17} />
           إجراء سريع
         </Link>

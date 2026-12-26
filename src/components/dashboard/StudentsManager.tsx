@@ -1,11 +1,11 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { countPhrase, STUDENTS } from "@/lib/arabic-count";
 import { PRINT_TOKENS } from "@/config/palette";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, Pencil, Plus, Printer, Search, Trash2, UserX, Wallet, X, Users } from "lucide-react";
 import { cn, formatEGP, formatMonthLabel, toArabicDigits } from "@/lib/utils";
 import type { PaymentStatus } from "@/types/database";
 import KpiCard from "@/components/dashboard/KpiCard";
@@ -233,17 +233,17 @@ function Modal({
 }) {
   return (
     <div className="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label={title}>
-      <button type="button" aria-label="إغلاق" className="absolute inset-0 bg-ink/40" onClick={onClose} />
+      <button type="button" aria-label="إغلاق" className="absolute inset-0 bg-[#0a1e46]/40" onClick={onClose} />
       <div className="modal relative max-h-[90vh] overflow-y-auto p-0">
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-lg font-extrabold text-ink">{title}</h2>
+        <div className="flex items-center justify-between border-b border-[light-dark(#e2e8f4,#263453)] px-5 py-4">
+          <h2 className="text-lg font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-muted"
+            className="flex size-11 items-center justify-center rounded-[12px] text-[light-dark(#5d6d8c,#a9b8d2)] hover:bg-[light-dark(#f5f8fd,#16243f)]"
           >
-            <X size={18} aria-hidden="true" />
+            <DemoIcon name="x" size={18} aria-hidden="true" />
           </button>
         </div>
         <div className="p-5">{children}</div>
@@ -697,22 +697,22 @@ export default function StudentsManager({
         <p
           role={feedback.kind === "error" ? "alert" : "status"}
           className={cn(
-            feedback.kind === "error" ? "alert-error" : "alert-success"
+            feedback.kind === "error" ? "flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]" : "flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#bfe6cc,#1d5c3a)] bg-[light-dark(#f0faf3,#0f2417)] text-[light-dark(#14663a,#7fe3ae)]"
           )}
         >
           {feedback.kind === "error" ? (
-            <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           ) : (
-            <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <DemoIcon name="checkCircle" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           )}
           <span className="flex-1">{feedback.text}</span>
           <button
             type="button"
             onClick={() => setFeedback(null)}
             aria-label="إخفاء الرسالة"
-            className="-m-2 flex size-11 shrink-0 items-center justify-center rounded-control text-current opacity-70 hover:opacity-100"
+            className="-m-2 flex size-11 shrink-0 items-center justify-center rounded-[12px] text-current opacity-70 hover:opacity-100"
           >
-            <X size={16} aria-hidden="true" />
+            <DemoIcon name="x" size={16} aria-hidden="true" />
           </button>
         </p>
       ) : null}
@@ -720,14 +720,14 @@ export default function StudentsManager({
       {focus === "students" ? (
       <section aria-label="ملخص" className="grid gap-3 sm:grid-cols-3">
         <KpiCard
-          icon={Users}
+          icon="users"
           tone="blue"
           label="الطلاب النشطون"
           value={toArabicDigits(summary.active)}
           caption={`من ${countPhrase(students.length, STUDENTS)} مسجّل`}
         />
         <KpiCard
-          icon={Wallet}
+          icon="wallet"
           tone="violet"
           label={`مسدّدو اشتراك ${formatMonthLabel(month)}`}
           value={toArabicDigits(summary.paid)}
@@ -738,7 +738,7 @@ export default function StudentsManager({
           }
         />
         <KpiCard
-          icon={AlertCircle}
+          icon="alert"
           tone="amber"
           label="عليهم باقي"
           value={toArabicDigits(summary.unpaid)}
@@ -753,33 +753,33 @@ export default function StudentsManager({
       <SectionCard
         title="المجموعات"
         subtitle="مجموعاتك بمواعيدها وعدد طلابها وبطاقات QR"
-        icon={Users}
+        icon="users"
         tone="blue"
         ariaLabel="المجموعات"
         action={
           <button
             type="button"
-            className="btn-primary px-3.5 py-2"
+            className="nz-btn nz-sm px-3.5 py-2"
             onClick={() => {
               setModalError(null);
               setGroupForm({ ...EMPTY_GROUP });
             }}
           >
-            <Plus size={16} aria-hidden="true" />
+            <DemoIcon name="plus" size={16} aria-hidden="true" />
             مجموعة جديدة
           </button>
         }
       >
 
         {groups.length > 0 ? (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-[light-dark(#edf1f8,#1b2947)]">
             {groups.map((group) => (
-              <li key={group.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-surface-muted sm:px-5">
+              <li key={group.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[light-dark(#f5f8fd,#16243f)] sm:px-5">
                 <div className="flex min-w-0 items-center gap-3">
-                  <IconTile icon={Users} tone="blue" size="sm" />
+                  <IconTile icon="users" tone="blue" size="sm" />
                   <div className="min-w-0">
-                    <p className="truncate font-extrabold text-ink">{group.name}</p>
-                    <p className="text-xs leading-5 text-ink-muted">
+                    <p className="truncate font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{group.name}</p>
+                    <p className="text-xs leading-5 text-[light-dark(#5d6d8c,#a9b8d2)]">
                       {group.grade_level}
                       {group.schedule_info ? ` · ${group.schedule_info}` : ""}
                     </p>
@@ -791,20 +791,20 @@ export default function StudentsManager({
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    className="btn-secondary px-3 py-1.5"
+                    className="nz-ghost-btn px-3 py-1.5"
                     onClick={() => void printGroupCards(group)}
                     disabled={printingGroupId === group.id}
                   >
                     {printingGroupId === group.id ? (
-                      <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                      <DemoIcon name="loader" size={14} className="animate-spin" aria-hidden="true" />
                     ) : (
-                      <Printer size={14} aria-hidden="true" />
+                      <DemoIcon name="printer" size={14} aria-hidden="true" />
                     )}
                     طباعة بطاقات QR
                   </button>
                   <button
                     type="button"
-                    className="btn-secondary px-3 py-1.5"
+                    className="nz-ghost-btn px-3 py-1.5"
                     onClick={() => {
                       setModalError(null);
                       setGroupForm({
@@ -818,24 +818,24 @@ export default function StudentsManager({
                     }}
                     aria-label={`تعديل ${group.name}`}
                   >
-                    <Pencil size={14} aria-hidden="true" />
+                    <DemoIcon name="pen" size={14} aria-hidden="true" />
                     تعديل
                   </button>
                   <button
                     type="button"
-                    className="flex size-11 items-center justify-center rounded-control border border-line text-ink-muted hover:bg-danger-50 hover:text-danger-700"
+                    className="flex size-11 items-center justify-center rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] text-[light-dark(#5d6d8c,#a9b8d2)] hover:bg-danger-50 hover:text-danger-700"
                     onClick={() => void deleteGroup(group)}
                     disabled={busy}
                     aria-label={`حذف ${group.name}`}
                   >
-                    <Trash2 size={16} aria-hidden="true" />
+                    <DemoIcon name="trash" size={16} aria-hidden="true" />
                   </button>
                 </div>
               </li>
             ))}
           </ul>
         ) : (
-          <EmptyState icon={Users} tone="blue" title="لم تضف أي مجموعة بعد" body="ابدأ بإنشاء مجموعتك الأولى، وبعدها ضيف طلابها أو شارك رابط انضمامها." />
+          <EmptyState icon="users" tone="blue" title="لم تضف أي مجموعة بعد" body="ابدأ بإنشاء مجموعتك الأولى، وبعدها ضيف طلابها أو شارك رابط انضمامها." />
         )}
       </SectionCard>
       ) : null}
@@ -844,7 +844,7 @@ export default function StudentsManager({
       <SectionCard
         title="الطلاب"
         subtitle="إضافة يدوية أو استيراد Excel/CSV، وحضور واشتراك كل طالب"
-        icon={Users}
+        icon="users"
         tone="teal"
         ariaLabel="الطلاب"
         action={
@@ -858,22 +858,22 @@ export default function StudentsManager({
             />
             <button
               type="button"
-              className="btn-secondary px-3 py-2"
+              className="nz-ghost-btn px-3 py-2"
               onClick={() => importInputRef.current?.click()}
               disabled={busy}
             >
-              <FileSpreadsheet size={16} aria-hidden="true" />
+              <DemoIcon name="sheet" size={16} aria-hidden="true" />
               استيراد من Excel / CSV
             </button>
             <button
               type="button"
-              className="btn-primary px-3 py-2"
+              className="nz-btn nz-sm px-3 py-2"
               onClick={() => {
                 setModalError(null);
                 setStudentForm({ ...EMPTY_STUDENT, group_id: groups[0]?.id ?? "" });
               }}
             >
-              <Plus size={16} aria-hidden="true" />
+              <DemoIcon name="plus" size={16} aria-hidden="true" />
               طالب جديد
             </button>
           </div>
@@ -884,11 +884,11 @@ export default function StudentsManager({
             <label htmlFor="student-search" className="sr-only">
               بحث
             </label>
-            <Search className="search-icon" aria-hidden="true" />
+            <DemoIcon name="search" className="search-icon" aria-hidden="true" />
             <input
               id="student-search"
               type="search"
-              className="input"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
               placeholder="ابحث بالاسم أو الكود أو رقم الهاتف"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -900,7 +900,7 @@ export default function StudentsManager({
             </label>
             <select
               id="group-filter"
-              className="input"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value)}
             >
@@ -919,7 +919,7 @@ export default function StudentsManager({
             </label>
             <select
               id="payment-filter"
-              className="input"
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
               value={paymentFilter}
               onChange={(e) => setPaymentFilter(e.target.value as "all" | PaymentStatus)}
             >
@@ -929,20 +929,20 @@ export default function StudentsManager({
               <option value="unpaid">غير مدفوع</option>
             </select>
           </div>
-          <label className="flex min-h-11 items-center gap-2 text-sm text-ink-soft md:col-span-4">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-[light-dark(#334155,#c3d2ea)] md:col-span-4">
             <input
               type="checkbox"
               checked={showInactive}
               onChange={(e) => setShowInactive(e.target.checked)}
-              className="h-4 w-4 accent-[var(--primary)]"
+              className="h-4 w-4 accent-[#1457e6]"
             />
             إظهار الطلاب الموقوفين
           </label>
         </FilterBar>
 
         {filtered.length > 0 ? (
-          <div className="table-wrap rounded-none border-0">
-            <table className="table-clean tabular-nums">
+          <div className="nz-tbl-wrap" style={{ border: 0, borderRadius: 0, boxShadow: "none" }}>
+            <table className="w-full border-collapse text-sm tabular-nums">
               <thead>
                 <tr>
                   <th scope="col">الطالب</th>
@@ -962,8 +962,8 @@ export default function StudentsManager({
                         <div className="flex items-center gap-2.5">
                           <AvatarInitials name={student.name} />
                           <div className="min-w-0">
-                            <span className="block font-extrabold text-ink">{student.name}</span>
-                            <span dir="ltr" className="font-latin text-xs tracking-wider text-ink-muted">
+                            <span className="block font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{student.name}</span>
+                            <span dir="ltr" className="font-latin text-xs tracking-wider text-[light-dark(#5d6d8c,#a9b8d2)]">
                               {student.student_code}
                             </span>
                           </div>
@@ -983,19 +983,19 @@ export default function StudentsManager({
                         ) : student.attendance_today === "late" ? (
                           <StatusPill tone="amber">متأخر</StatusPill>
                         ) : (
-                          <span className="text-xs text-ink-muted">لسه</span>
+                          <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">لسه</span>
                         )}
                       </td>
                       <td>
                         <StatusPill tone={payment.tone}>{payment.label}</StatusPill>
                         {student.payment_amount > 0 ? (
-                          <span className="mt-1 block text-xs text-ink-muted">
+                          <span className="mt-1 block text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
                             {formatEGP(student.payment_amount)}
                           </span>
                         ) : null}
                       </td>
                       <td>
-                        <span dir="ltr" className="font-latin text-[0.8125rem] tabular-nums text-ink-soft">
+                        <span dir="ltr" className="font-latin text-[0.8125rem] tabular-nums text-[light-dark(#334155,#c3d2ea)]">
                           {student.parent_phone || "—"}
                         </span>
                       </td>
@@ -1004,7 +1004,7 @@ export default function StudentsManager({
                           {canManagePayments && student.is_active ? (
                             <button
                               type="button"
-                              className="btn-secondary px-2.5 py-1.5"
+                              className="nz-ghost-btn px-2.5 py-1.5"
                               onClick={() => {
                                 setModalError(null);
                                 setPaymentForm({
@@ -1015,7 +1015,7 @@ export default function StudentsManager({
                               }}
                               aria-label={`تسجيل دفع ${student.name}`}
                             >
-                              <Wallet size={14} aria-hidden="true" />
+                              <DemoIcon name="wallet" size={14} aria-hidden="true" />
                               دفع
                             </button>
                           ) : null}
@@ -1026,7 +1026,7 @@ export default function StudentsManager({
                           />
                           <button
                             type="button"
-                            className="flex size-11 items-center justify-center rounded-control border border-line text-ink-soft hover:bg-surface-muted"
+                            className="flex size-11 items-center justify-center rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] text-[light-dark(#334155,#c3d2ea)] hover:bg-[light-dark(#f5f8fd,#16243f)]"
                             onClick={() => {
                               setModalError(null);
                               setStudentForm({
@@ -1041,17 +1041,17 @@ export default function StudentsManager({
                             }}
                             aria-label={`تعديل ${student.name}`}
                           >
-                            <Pencil size={14} aria-hidden="true" />
+                            <DemoIcon name="pen" size={14} aria-hidden="true" />
                           </button>
                           {student.is_active ? (
                             <button
                               type="button"
-                              className="flex size-11 items-center justify-center rounded-control border border-line text-ink-muted hover:bg-danger-50 hover:text-danger-700"
+                              className="flex size-11 items-center justify-center rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] text-[light-dark(#5d6d8c,#a9b8d2)] hover:bg-danger-50 hover:text-danger-700"
                               onClick={() => void deactivateStudent(student)}
                               disabled={busy}
                               aria-label={`إيقاف ${student.name}`}
                             >
-                              <UserX size={14} aria-hidden="true" />
+                              <DemoIcon name="userX" size={14} aria-hidden="true" />
                             </button>
                           ) : null}
                         </div>
@@ -1064,7 +1064,7 @@ export default function StudentsManager({
           </div>
         ) : (
           <EmptyState
-            icon={Users}
+            icon="users"
             tone="teal"
             title={students.length === 0 ? "لسه مفيش طلاب" : "مفيش نتائج مطابقة للبحث"}
             body={students.length === 0 ? "ضيف طالب يدويًا أو استورد قائمتك من Excel/CSV، وهيظهروا هنا بحضورهم واشتراكهم." : "جرّب اسم أو كود أو رقم تاني، أو غيّر الفلاتر."}
@@ -1077,12 +1077,12 @@ export default function StudentsManager({
         <Modal title={groupForm.id ? "تعديل المجموعة" : "مجموعة جديدة"} onClose={closeModals}>
           <form onSubmit={submitGroup} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="group-name" className="label">
+              <label htmlFor="group-name" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                 اسم المجموعة
               </label>
               <input
                 id="group-name"
-                className="input"
+                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                 placeholder="مثال: مجموعة السبت والثلاثاء"
                 value={groupForm.name}
                 onChange={(e) => setGroupForm({ ...groupForm, name: e.target.value })}
@@ -1091,12 +1091,12 @@ export default function StudentsManager({
               />
             </div>
             <div>
-              <label htmlFor="group-grade" className="label">
+              <label htmlFor="group-grade" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                 المرحلة الدراسية
               </label>
               <input
                 id="group-grade"
-                className="input"
+                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                 placeholder="مثال: الصف الثالث الثانوي"
                 value={groupForm.grade_level}
                 onChange={(e) => setGroupForm({ ...groupForm, grade_level: e.target.value })}
@@ -1105,12 +1105,12 @@ export default function StudentsManager({
               />
             </div>
             <div>
-              <label htmlFor="group-schedule" className="label">
+              <label htmlFor="group-schedule" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                 المواعيد (اختياري)
               </label>
               <input
                 id="group-schedule"
-                className="input"
+                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                 placeholder="مثال: السبت والثلاثاء 5 مساءً"
                 value={groupForm.schedule_info}
                 onChange={(e) => setGroupForm({ ...groupForm, schedule_info: e.target.value })}
@@ -1119,12 +1119,12 @@ export default function StudentsManager({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="group-weekday" className="label">
+                <label htmlFor="group-weekday" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                   يوم المجموعة (اختياري)
                 </label>
                 <select
                   id="group-weekday"
-                  className="input"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                   value={groupForm.weekday}
                   onChange={(e) => setGroupForm({ ...groupForm, weekday: e.target.value })}
                   disabled={busy}
@@ -1140,14 +1140,14 @@ export default function StudentsManager({
                 </select>
               </div>
               <div>
-                <label htmlFor="group-starts" className="label">
+                <label htmlFor="group-starts" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                   وقت البداية (اختياري)
                 </label>
                 <input
                   id="group-starts"
                   type="time"
                   dir="ltr"
-                  className="input"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                   value={groupForm.starts_at}
                   onChange={(e) => setGroupForm({ ...groupForm, starts_at: e.target.value })}
                   disabled={busy}
@@ -1156,10 +1156,10 @@ export default function StudentsManager({
             </div>
             {modalError ? <ModalError message={modalError} /> : null}
             <div className="flex gap-2">
-              <button type="submit" className="btn-primary flex-1 py-2.5" disabled={busy}>
-                {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : "حفظ"}
+              <button type="submit" className="nz-btn nz-sm flex-1 py-2.5" disabled={busy}>
+                {busy ? <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" /> : "حفظ"}
               </button>
-              <button type="button" className="btn-secondary px-5" onClick={closeModals} disabled={busy}>
+              <button type="button" className="nz-ghost-btn px-5" onClick={closeModals} disabled={busy}>
                 إلغاء
               </button>
             </div>
@@ -1171,12 +1171,12 @@ export default function StudentsManager({
         <Modal title={studentForm.id ? "تعديل بيانات الطالب" : "طالب جديد"} onClose={closeModals}>
           <form onSubmit={submitStudent} className="space-y-4" noValidate>
             <div>
-              <label htmlFor="student-name" className="label">
+              <label htmlFor="student-name" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                 اسم الطالب
               </label>
               <input
                 id="student-name"
-                className="input"
+                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                 value={studentForm.name}
                 onChange={(e) => setStudentForm({ ...studentForm, name: e.target.value })}
                 disabled={busy}
@@ -1185,14 +1185,14 @@ export default function StudentsManager({
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="student-parent" className="label">
+                <label htmlFor="student-parent" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                   هاتف ولي الأمر
                 </label>
                 <input
                   id="student-parent"
                   type="tel"
                   dir="ltr"
-                  className="input text-left"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 text-left"
                   placeholder="01012345678"
                   value={studentForm.parent_phone}
                   onChange={(e) => setStudentForm({ ...studentForm, parent_phone: e.target.value })}
@@ -1201,14 +1201,14 @@ export default function StudentsManager({
                 />
               </div>
               <div>
-                <label htmlFor="student-phone" className="label">
+                <label htmlFor="student-phone" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                   هاتف الطالب (اختياري)
                 </label>
                 <input
                   id="student-phone"
                   type="tel"
                   dir="ltr"
-                  className="input text-left"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 text-left"
                   placeholder="01012345678"
                   value={studentForm.student_phone}
                   onChange={(e) => setStudentForm({ ...studentForm, student_phone: e.target.value })}
@@ -1218,12 +1218,12 @@ export default function StudentsManager({
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="student-group" className="label">
+                <label htmlFor="student-group" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                   المجموعة
                 </label>
                 <select
                   id="student-group"
-                  className="input"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                   value={studentForm.group_id}
                   onChange={(e) => setStudentForm({ ...studentForm, group_id: e.target.value })}
                   disabled={busy}
@@ -1237,13 +1237,13 @@ export default function StudentsManager({
                 </select>
               </div>
               <div>
-                <label htmlFor="student-code-input" className="label">
+                <label htmlFor="student-code-input" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                   كود الطالب
                 </label>
                 <input
                   id="student-code-input"
                   dir="ltr"
-                  className="input text-left"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 text-left"
                   placeholder="يُولَّد تلقائيًا إن تُرك فارغًا"
                   value={studentForm.student_code}
                   onChange={(e) => setStudentForm({ ...studentForm, student_code: e.target.value })}
@@ -1252,23 +1252,23 @@ export default function StudentsManager({
               </div>
             </div>
             {studentForm.id ? (
-              <label className="flex min-h-11 items-center gap-2 text-sm text-ink-soft">
+              <label className="flex min-h-11 items-center gap-2 text-sm text-[light-dark(#334155,#c3d2ea)]">
                 <input
                   type="checkbox"
                   checked={studentForm.is_active}
                   onChange={(e) => setStudentForm({ ...studentForm, is_active: e.target.checked })}
                   disabled={busy}
-                  className="h-4 w-4 accent-[var(--primary)]"
+                  className="h-4 w-4 accent-[#1457e6]"
                 />
                 الطالب نشط
               </label>
             ) : null}
             {modalError ? <ModalError message={modalError} /> : null}
             <div className="flex gap-2">
-              <button type="submit" className="btn-primary flex-1 py-2.5" disabled={busy}>
-                {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : "حفظ"}
+              <button type="submit" className="nz-btn nz-sm flex-1 py-2.5" disabled={busy}>
+                {busy ? <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" /> : "حفظ"}
               </button>
-              <button type="button" className="btn-secondary px-5" onClick={closeModals} disabled={busy}>
+              <button type="button" className="nz-ghost-btn px-5" onClick={closeModals} disabled={busy}>
                 إلغاء
               </button>
             </div>
@@ -1279,14 +1279,14 @@ export default function StudentsManager({
       {paymentForm ? (
         <Modal title={`اشتراك ${paymentForm.student.name}`} onClose={closeModals}>
           <form onSubmit={submitPayment} className="space-y-4" noValidate>
-            <p className="text-sm text-ink-muted">شهر {formatMonthLabel(month)}</p>
+            <p className="text-sm text-[light-dark(#5d6d8c,#a9b8d2)]">شهر {formatMonthLabel(month)}</p>
             <div>
-              <label htmlFor="payment-status" className="label">
+              <label htmlFor="payment-status" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                 الحالة
               </label>
               <select
                 id="payment-status"
-                className="input"
+                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                 value={paymentForm.status}
                 onChange={(e) =>
                   setPaymentForm({ ...paymentForm, status: e.target.value as PaymentStatus })
@@ -1300,7 +1300,7 @@ export default function StudentsManager({
             </div>
             {paymentForm.status !== "unpaid" ? (
               <div>
-                <label htmlFor="payment-amount" className="label">
+                <label htmlFor="payment-amount" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                   المبلغ المسدد (جنيه)
                 </label>
                 <input
@@ -1308,7 +1308,7 @@ export default function StudentsManager({
                   type="text"
                   inputMode="decimal"
                   dir="ltr"
-                  className="input text-left"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 text-left"
                   value={paymentForm.amount}
                   onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
                   disabled={busy}
@@ -1317,10 +1317,10 @@ export default function StudentsManager({
             ) : null}
             {modalError ? <ModalError message={modalError} /> : null}
             <div className="flex gap-2">
-              <button type="submit" className="btn-primary flex-1 py-2.5" disabled={busy}>
-                {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : "حفظ"}
+              <button type="submit" className="nz-btn nz-sm flex-1 py-2.5" disabled={busy}>
+                {busy ? <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" /> : "حفظ"}
               </button>
-              <button type="button" className="btn-secondary px-5" onClick={closeModals} disabled={busy}>
+              <button type="button" className="nz-ghost-btn px-5" onClick={closeModals} disabled={busy}>
                 إلغاء
               </button>
             </div>
@@ -1331,13 +1331,13 @@ export default function StudentsManager({
       {importState ? (
         <Modal title="استيراد الطلاب" onClose={closeModals}>
           <div className="space-y-4">
-            <p className="text-sm text-ink-soft">
+            <p className="text-sm text-[light-dark(#334155,#c3d2ea)]">
               الملف <span dir="ltr" className="font-latin font-semibold">{importState.fileName}</span> يحتوي على{" "}
               <strong>{toArabicDigits(importState.rows.length)}</strong> صف.
             </p>
 
-            <div className="table-wrap max-h-48 overflow-auto rounded-control">
-              <table className="table-clean tabular-nums">
+            <div className="nz-tbl-wrap max-h-48 overflow-auto rounded-[12px]">
+              <table className="w-full border-collapse text-sm tabular-nums">
                 <thead>
                   <tr>
                     <th scope="col">الاسم</th>
@@ -1361,18 +1361,18 @@ export default function StudentsManager({
               </table>
             </div>
             {importState.rows.length > 5 ? (
-              <p className="text-xs text-ink-muted">
+              <p className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
                 معاينة لأول 5 صفوف من {toArabicDigits(importState.rows.length)}.
               </p>
             ) : null}
 
             <div>
-              <label htmlFor="import-group" className="label">
+              <label htmlFor="import-group" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
                 مجموعة افتراضية للصفوف اللي ملهاش عمود مجموعة
               </label>
               <select
                 id="import-group"
-                className="input"
+                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
                 value={importState.defaultGroupId}
                 onChange={(e) => setImportState({ ...importState, defaultGroupId: e.target.value })}
                 disabled={busy}
@@ -1386,7 +1386,7 @@ export default function StudentsManager({
               </select>
             </div>
 
-            <p className="alert-info text-xs">
+            <p className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#c3d4f5,#35507f)] bg-[light-dark(#f5f9ff,#101b31)] text-[light-dark(#0d43b8,#9dc2ff)] text-xs">
               الأعمدة المعروفة: الاسم، رقم ولي الأمر، رقم الطالب، كود الطالب، المجموعة. الكود يُولَّد
               تلقائيًا إن كان فارغًا.
             </p>
@@ -1396,20 +1396,20 @@ export default function StudentsManager({
             <div className="flex gap-2">
               <button
                 type="button"
-                className="btn-primary flex-1 py-2.5"
+                className="nz-btn nz-sm flex-1 py-2.5"
                 onClick={() => void confirmImport()}
                 disabled={busy}
               >
                 {busy ? (
                   <>
-                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                    <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" />
                     بيستورد...
                   </>
                 ) : (
                   "تأكيد الاستيراد"
                 )}
               </button>
-              <button type="button" className="btn-secondary px-5" onClick={closeModals} disabled={busy}>
+              <button type="button" className="nz-ghost-btn px-5" onClick={closeModals} disabled={busy}>
                 إلغاء
               </button>
             </div>
@@ -1421,19 +1421,19 @@ export default function StudentsManager({
         <Modal title="نتيجة الاستيراد" onClose={closeModals}>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-control border border-success-100 bg-success-50 p-3 text-center">
+              <div className="rounded-[12px] border border-success-100 bg-success-50 p-3 text-center">
                 <p className="text-2xl font-bold text-success-700">{toArabicDigits(importResult.imported)}</p>
                 <p className="text-xs font-semibold text-success-700">تم استيرادهم</p>
               </div>
-              <div className="rounded-control border border-danger-100 bg-danger-50 p-3 text-center">
+              <div className="rounded-[12px] border border-danger-100 bg-danger-50 p-3 text-center">
                 <p className="text-2xl font-bold text-danger-700">{toArabicDigits(importResult.failed)}</p>
                 <p className="text-xs font-semibold text-danger-700">مش راضيين يتستوردوا</p>
               </div>
             </div>
 
             {importResult.errors.length > 0 ? (
-              <div className="table-wrap max-h-56 overflow-auto rounded-control">
-                <table className="table-clean tabular-nums">
+              <div className="nz-tbl-wrap max-h-56 overflow-auto rounded-[12px]">
+                <table className="w-full border-collapse text-sm tabular-nums">
                   <thead>
                     <tr>
                       <th scope="col">الصف</th>
@@ -1452,7 +1452,7 @@ export default function StudentsManager({
               </div>
             ) : null}
 
-            <button type="button" className="btn-primary w-full py-2.5" onClick={closeModals}>
+            <button type="button" className="nz-btn nz-sm w-full py-2.5" onClick={closeModals}>
               تم
             </button>
           </div>
@@ -1466,9 +1466,9 @@ function ModalError({ message }: { message: string }) {
   return (
     <p
       role="alert"
-      className="alert-error"
+      className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]"
     >
-      <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+      <DemoIcon name="alert" size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
       <span>{message}</span>
     </p>
   );

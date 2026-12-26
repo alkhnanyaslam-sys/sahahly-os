@@ -128,7 +128,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
       {open ? (
         <div className="no-print fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-label="قائمة المدرس">
           <button type="button" aria-label="إغلاق القائمة" className="absolute inset-0 bg-[#071a42]/60" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 right-0 w-72 max-w-[86%] shadow-pop">
+          <aside className="absolute inset-y-0 right-0 w-72 max-w-[86%] shadow-[0_18px_44px_-16px_rgba(10,30,70,.45)]">
             <button type="button" onClick={() => setOpen(false)} aria-label="إغلاق القائمة" className="nz-icon-btn absolute left-2 top-3 z-10 text-[#cfe0ff]">
               <DemoIcon name="x" size={18} />
             </button>

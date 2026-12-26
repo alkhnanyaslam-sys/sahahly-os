@@ -1,8 +1,8 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, ShieldCheck, Trash2, UsersRound } from "lucide-react";
 import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 
 export interface AssistantRow {
@@ -82,27 +82,27 @@ export default function AssistantsManager({ assistants }: { assistants: Assistan
     <SectionCard
       title="المساعدون وصلاحياتهم"
       subtitle="كل مساعد يدخل بإيميله، ودوره يحدد الأقسام اللي يقدر يوصلها فعليًا في الخادم"
-      icon={ShieldCheck}
+      icon="shield"
       tone="violet"
       bodyClassName="space-y-5 p-4 sm:p-5"
     >
       <div className="grid gap-3 md:grid-cols-3">
         {(Object.keys(ROLE_LABELS) as AssistantRow["role"][]).map((key) => (
-          <article key={key} className="rounded-card border border-line bg-surface-raised px-4 py-3.5">
-            <h3 className="text-sm font-extrabold text-ink">{ROLE_LABELS[key]}</h3>
-            <p className="mt-1 text-[0.8125rem] leading-6 text-ink-muted">{ROLE_PERMISSIONS[key]}</p>
+          <article key={key} className="rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-4 py-3.5">
+            <h3 className="text-sm font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{ROLE_LABELS[key]}</h3>
+            <p className="mt-1 text-[0.8125rem] leading-6 text-[light-dark(#5d6d8c,#a9b8d2)]">{ROLE_PERMISSIONS[key]}</p>
           </article>
         ))}
       </div>
 
       {assistants.length ? (
-        <ul className="divide-y divide-line rounded-card border border-line">
+        <ul className="divide-y divide-[light-dark(#edf1f8,#1b2947)] rounded-[16px] border border-[light-dark(#e2e8f4,#263453)]">
           {assistants.map((assistant) => (
             <li key={assistant.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <AvatarInitials name={assistant.name} tone="violet" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-extrabold text-ink">{assistant.name}</span>
-                <span className="block truncate text-xs text-ink-muted" dir="ltr">
+                <span className="block truncate text-sm font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{assistant.name}</span>
+                <span className="block truncate text-xs text-[light-dark(#5d6d8c,#a9b8d2)]" dir="ltr">
                   {assistant.email}
                 </span>
               </span>
@@ -112,7 +112,7 @@ export default function AssistantsManager({ assistants }: { assistants: Assistan
               </label>
               <select
                 id={`assistant-role-${assistant.id}`}
-                className="input w-auto min-w-40"
+                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-auto min-w-40"
                 value={assistant.role}
                 disabled={busy !== null}
                 onChange={(event) =>
@@ -134,7 +134,7 @@ export default function AssistantsManager({ assistants }: { assistants: Assistan
                 type="button"
                 disabled={busy !== null}
                 aria-label={`إلغاء وصول ${assistant.name}`}
-                className="flex size-11 items-center justify-center rounded-control border border-line text-ink-muted transition-colors hover:bg-danger-50 hover:text-danger-700 disabled:opacity-50"
+                className="flex size-11 items-center justify-center rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] text-[light-dark(#5d6d8c,#a9b8d2)] transition-colors hover:bg-danger-50 hover:text-danger-700 disabled:opacity-50"
                 onClick={() => {
                   if (window.confirm(`تلغي وصول ${assistant.name} للوحة؟`)) {
                     void call("DELETE", { id: assistant.id }, assistant.id, "اتلغى وصول المساعد.");
@@ -142,9 +142,9 @@ export default function AssistantsManager({ assistants }: { assistants: Assistan
                 }}
               >
                 {busy === assistant.id ? (
-                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" />
                 ) : (
-                  <Trash2 size={16} aria-hidden="true" />
+                  <DemoIcon name="trash" size={16} aria-hidden="true" />
                 )}
               </button>
             </li>
@@ -152,18 +152,18 @@ export default function AssistantsManager({ assistants }: { assistants: Assistan
         </ul>
       ) : (
         <EmptyState
-          icon={UsersRound}
+          icon="users"
           tone="violet"
           title="لسه مفيش مساعدين على حسابك"
           body="ضيف مساعدك بإيميله وحدد دوره، وهيشوف الأقسام المسموحة لدوره بس."
         />
       )}
 
-      <form onSubmit={add} className="grid gap-3 border-t border-line pt-5 md:grid-cols-[1fr_1fr_auto_auto] md:items-end">
+      <form onSubmit={add} className="grid gap-3 border-t border-[light-dark(#e2e8f4,#263453)] pt-5 md:grid-cols-[1fr_1fr_auto_auto] md:items-end">
         <label className="block">
-          <span className="label">اسم المساعد</span>
+          <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">اسم المساعد</span>
           <input
-            className="input w-full"
+            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full"
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="اسم المساعد"
@@ -173,9 +173,9 @@ export default function AssistantsManager({ assistants }: { assistants: Assistan
           />
         </label>
         <label className="block">
-          <span className="label">إيميل دخوله</span>
+          <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">إيميل دخوله</span>
           <input
-            className="input w-full text-left"
+            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full text-left"
             dir="ltr"
             type="email"
             value={email}
@@ -186,9 +186,9 @@ export default function AssistantsManager({ assistants }: { assistants: Assistan
           />
         </label>
         <label className="block">
-          <span className="label">الدور</span>
+          <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الدور</span>
           <select
-            className="input w-full min-w-44"
+            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full min-w-44"
             value={role}
             onChange={(event) => setRole(event.target.value as AssistantRow["role"])}
           >
@@ -199,23 +199,23 @@ export default function AssistantsManager({ assistants }: { assistants: Assistan
             ))}
           </select>
         </label>
-        <button type="submit" className="btn-primary px-4" disabled={busy !== null}>
+        <button type="submit" className="nz-btn nz-sm px-4" disabled={busy !== null}>
           {busy === "add" ? (
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+            <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" />
           ) : (
-            <Plus size={16} aria-hidden="true" />
+            <DemoIcon name="plus" size={16} aria-hidden="true" />
           )}
           ضيف مساعد
         </button>
       </form>
 
       {error ? (
-        <p role="alert" className="alert-error">
+        <p role="alert" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]">
           {error}
         </p>
       ) : null}
       {feedback ? (
-        <p role="status" className="alert-success">
+        <p role="status" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#bfe6cc,#1d5c3a)] bg-[light-dark(#f0faf3,#0f2417)] text-[light-dark(#14663a,#7fe3ae)]">
           {feedback}
         </p>
       ) : null}

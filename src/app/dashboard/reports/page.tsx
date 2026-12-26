@@ -213,7 +213,6 @@ export default async function StudentReportsPage({
       <TeacherWaStrip number={waResult.data?.whatsapp_number ?? null} />
       <PageHeader
         icon="bars"
-        tone="teal"
         title="التقارير"
         subtitle="أداء الطلاب والمجموعات — حضور كل طالب الشهر ده ونسبة حضوره وآخر ورقة سلّمها."
         actions={

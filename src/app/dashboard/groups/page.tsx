@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { UserPlus } from "lucide-react";
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hasPermission, requirePermission } from "@/lib/auth";
@@ -127,17 +126,16 @@ export default async function GroupsPage() {
 
       <PageHeader
         icon="users"
-        tone="blue"
         title="المجموعات"
         subtitle="نظّم طلابك في مجموعات حسب الصف والمادة."
         actions={
           <>
           <a href="#group-name" className="nz-btn nz-violet nz-sm">+ مجموعة جديدة</a>
-          <Link href="/dashboard/join-requests" className="btn-primary px-4">
-            <UserPlus size={16} aria-hidden="true" />
+          <Link href="/dashboard/join-requests" className="nz-btn nz-sm px-4">
+            <DemoIcon name="userPlus" size={16} aria-hidden="true" />
             طلبات الانضمام
             {pendingJoin > 0 ? (
-              <span className="inline-flex min-w-6 items-center justify-center rounded-pill bg-[var(--amber)] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#0c1a36]">
+              <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-[var(--amber)] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#0c1a36]">
                 {toArabicDigits(pendingJoin)}
               </span>
             ) : null}
@@ -171,9 +169,9 @@ export default async function GroupsPage() {
         focus="groups"
       />
 
-      <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+      <p className="flex flex-wrap items-center gap-2 text-sm text-[light-dark(#5d6d8c,#a9b8d2)]">
         الطالب اللي يبعت من رابط مجموعة بيظهر في طلبات الانضمام، وموافقتك بتعمله صف طالب بكود.
-        <Link href="/dashboard/join-requests" className="link-quiet min-h-11">
+        <Link href="/dashboard/join-requests" className="nz-mini-btn min-h-11">
           راجع الطلبات
           <DemoIcon name="arrow" size={15} />
         </Link>

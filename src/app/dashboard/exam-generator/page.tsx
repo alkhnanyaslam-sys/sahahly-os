@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, Wrench } from "lucide-react";
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { IconTile, StatusPill } from "@/components/dashboard/TeacherUI";
 import Link from "next/link";
 import { requireFullAccess, requirePermission } from "@/lib/auth";
@@ -22,37 +22,36 @@ export default async function ExamGeneratorPage() {
     <div className="space-y-5">
       <PageHeader
         icon="book"
-        tone="amber"
         title="مولّد الامتحانات الموازية"
         subtitle="المولّد ده متوقف حاليًا. البديل الشغال هو «اعمل ورقة أسئلة»."
       />
 
       {AI_EXAM_GENERATOR.enabled ? null : (
-        <section className="card max-w-3xl p-5 sm:p-6">
+        <section className="nz-tcard max-w-3xl p-5 sm:p-6">
           <div className="flex items-center gap-3">
-            <IconTile icon={Wrench} tone="amber" size="lg" />
+            <IconTile icon="wrench" tone="amber" size="lg" />
             <StatusPill tone="amber">تحت الصيانة — حالة حقيقية</StatusPill>
           </div>
 
-          <h2 className="mt-3 text-lg font-extrabold leading-8 text-ink">
+          <h2 className="mt-3 text-lg font-extrabold leading-8 text-[light-dark(#0a1e46,#f2f6ff)]">
             توليد نماذج موازية من نص امتحان متوقف مؤقتًا
           </h2>
 
-          <p className="mt-2 text-body leading-7 text-ink-muted">
+          <p className="mt-2 text-[0.9375rem] leading-7 text-[light-dark(#5d6d8c,#a9b8d2)]">
             الصفحة دي كانت بتاخد نص امتحان أو صورته وتطلّع منه ٣ نماذج موازية (أ، ب، ج) بالذكاء
             الاصطناعي. مش هنشغّلها تاني قبل ما نركّب موديل يطلّع أسئلة على مستوى الورقة اللي بتوصل
             للطالب. لحد ساعتها أي طلب على المولّد بيرجع «تحت الصيانة».
           </p>
 
-          <p className="mt-4 text-body leading-7 text-ink-muted">
-            <strong className="text-ink">البديل الشغال: «اعمل ورقة أسئلة».</strong> بتختار المادة
+          <p className="mt-4 text-[0.9375rem] leading-7 text-[light-dark(#5d6d8c,#a9b8d2)]">
+            <strong className="text-[light-dark(#0a1e46,#f2f6ff)]">البديل الشغال: «اعمل ورقة أسئلة».</strong> بتختار المادة
             والدرس ونوع الأسئلة والعدد والدرجة، والأسئلة بتيجي من بنك الأسئلة بإجابتها ومصدرها، ولو
             العدد مش كفاية المنصة بتقول كده بدل ما تألّف سؤال.
           </p>
 
-          <Link href="/dashboard/bank-paper" className="btn-primary mt-5">
+          <Link href="/dashboard/bank-paper" className="nz-btn nz-sm mt-5">
             اعمل ورقة أسئلة
-            <ArrowLeft size={16} aria-hidden="true" />
+            <DemoIcon name="arrow" size={16} aria-hidden="true" />
           </Link>
         </section>
       )}

@@ -1,7 +1,7 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useMemo, useState } from "react";
-import { Check, MessageCircle, SkipForward } from "lucide-react";
 import { whatsappUrl } from "@/lib/whatsapp-link";
 import { toArabicDigits } from "@/lib/utils";
 import { AvatarInitials, EmptyState, ProgressBar, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
@@ -59,8 +59,8 @@ export default function WhatsAppQueueSender({
 
   if (total === 0) {
     return (
-      <SectionCard title={title} icon={MessageCircle} tone="teal" ariaLabel={title}>
-        <EmptyState icon={MessageCircle} tone="teal" title={emptyText} />
+      <SectionCard title={title} icon="message" tone="teal" ariaLabel={title}>
+        <EmptyState icon="message" tone="teal" title={emptyText} />
       </SectionCard>
     );
   }
@@ -69,7 +69,7 @@ export default function WhatsAppQueueSender({
     <SectionCard
       title={title}
       subtitle="واحدًا تلو الآخر من واتسابك إنت — المنصة ما بتبعتش حاجة لوحدها أبدًا"
-      icon={MessageCircle}
+      icon="message"
       tone="teal"
       ariaLabel={title}
       action={
@@ -87,7 +87,7 @@ export default function WhatsAppQueueSender({
       }
       bodyClassName="p-4 sm:p-5"
     >
-      <p className="text-sm leading-7 text-ink-soft">
+      <p className="text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
         الرسائل بتتفتح واحدة واحدة في واتسابك على محادثة ولي الأمر، وإنت اللي بتضغط إرسال،
         وتقدر تتخطى أي حد وتكمل.
       </p>
@@ -95,33 +95,33 @@ export default function WhatsAppQueueSender({
       {!started ? (
         <button
           type="button"
-          className="btn-teal mt-4 min-h-11 px-4"
+          className="nz-btn nz-teal nz-sm mt-4 min-h-11 px-4"
           onClick={() => setStarted(true)}
         >
-          <MessageCircle size={16} aria-hidden="true" />
+          <DemoIcon name="message" size={16} aria-hidden="true" />
           ابدأ الإرسال ({toArabicDigits(total)})
         </button>
       ) : done ? (
         <div className="mt-4 space-y-3">
-          <p className="alert-success px-3 py-2 text-sm" role="status">
+          <p className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#bfe6cc,#1d5c3a)] bg-[light-dark(#f0faf3,#0f2417)] text-[light-dark(#14663a,#7fe3ae)] px-3 py-2 text-sm" role="status">
             خلصت القائمة: فتحت {toArabicDigits(sent)} محادثة
             {skipped > 0 ? ` وتخطيت ${toArabicDigits(skipped)}` : ""} من {toArabicDigits(total)}.
           </p>
-          <button type="button" className="btn btn-secondary min-h-11 px-4" onClick={restart}>
+          <button type="button" className="nz-ghost-btn min-h-11 px-4" onClick={restart}>
             ابدأ من الأول
           </button>
         </div>
       ) : current ? (
         <div className="mt-4 space-y-3">
           <ProgressBar value={(index / total) * 100} tone="teal" label="تقدم الإرسال" />
-          <p className="flex items-center gap-2.5 text-sm text-ink">
+          <p className="flex items-center gap-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)]">
             <AvatarInitials name={current.studentName} tone="teal" />
             <span>
               اللي جاي: <strong className="font-extrabold">{current.studentName}</strong>
-              <span className="block text-xs text-ink-muted">الرسالة هتروح لولي أمره على واتسابك</span>
+              <span className="block text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">الرسالة هتروح لولي أمره على واتسابك</span>
             </span>
           </p>
-          <pre className="whitespace-pre-wrap rounded-card border border-line bg-surface-raised p-4 text-sm leading-7 text-ink-soft">
+          <pre className="whitespace-pre-wrap rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] p-4 text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
             {current.message}
           </pre>
           <div className="flex flex-wrap items-center gap-2">
@@ -131,9 +131,9 @@ export default function WhatsAppQueueSender({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => advance("sent")}
-                className="btn-teal min-h-11 px-4"
+                className="nz-btn nz-teal nz-sm min-h-11 px-4"
               >
-                <MessageCircle size={16} aria-hidden="true" />
+                <DemoIcon name="message" size={16} aria-hidden="true" />
                 افتح واتساب ولي أمر {current.studentName}
               </a>
             ) : (
@@ -143,14 +143,14 @@ export default function WhatsAppQueueSender({
             )}
             <button
               type="button"
-              className="btn btn-secondary min-h-11 px-4"
+              className="nz-ghost-btn min-h-11 px-4"
               onClick={() => advance("skipped")}
             >
-              <SkipForward size={16} aria-hidden="true" />
+              <DemoIcon name="skip" size={16} aria-hidden="true" />
               تخطي
             </button>
-            <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
-              <Check size={14} aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
+              <DemoIcon name="check" size={14} aria-hidden="true" />
               اتفتح {toArabicDigits(sent)} · اتخطى {toArabicDigits(skipped)}
             </span>
           </div>

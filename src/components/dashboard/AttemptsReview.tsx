@@ -1,7 +1,7 @@
 "use client";
 
+import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useCallback, useEffect, useState } from "react";
-import { Check, CheckCircle2, ClipboardCheck, Loader2, RefreshCw, X } from "lucide-react";
 import { AvatarInitials, EmptyState, StatusPill } from "@/components/dashboard/TeacherUI";
 import { toArabicDigits } from "@/lib/utils";
 
@@ -98,9 +98,9 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
 
   if (loading) {
     return (
-      <div className="card space-y-3 p-5" aria-busy="true">
-        <div className="skeleton h-5 w-40" />
-        <div className="skeleton h-11 w-full" />
+      <div className="nz-tcard space-y-3 p-5" aria-busy="true">
+        <div className="animate-pulse rounded-lg bg-[light-dark(#edf1f8,#1b2947)] h-5 w-40" />
+        <div className="animate-pulse rounded-lg bg-[light-dark(#edf1f8,#1b2947)] h-11 w-full" />
         <span className="sr-only">بنقرأ التسليمات…</span>
       </div>
     );
@@ -109,18 +109,18 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-bold tabular-nums text-ink-soft">{toArabicDigits(rows.length)} تسليم</p>
-        <button type="button" onClick={() => void load()} className="btn-secondary px-3 py-1.5 text-xs">
-          <RefreshCw size={14} /> حدّث
+        <p className="text-sm font-bold tabular-nums text-[light-dark(#334155,#c3d2ea)]">{toArabicDigits(rows.length)} تسليم</p>
+        <button type="button" onClick={() => void load()} className="nz-ghost-btn px-3 py-1.5 text-xs">
+          <DemoIcon name="refresh" size={14} /> حدّث
         </button>
       </div>
 
       {error ? (
-        <p role="alert" className="alert-error">{error}</p>
+        <p role="alert" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]">{error}</p>
       ) : null}
 
       {rows.length === 0 ? (
-        <section className="card"><EmptyState icon={ClipboardCheck} tone="teal" title="لسه محدش سلّم" body="أول تسليم يوصل هيظهر هنا بدرجته وتفاصيل إجاباته." /></section>
+        <section className="nz-tcard"><EmptyState icon="clipboard" tone="teal" title="لسه محدش سلّم" body="أول تسليم يوصل هيظهر هنا بدرجته وتفاصيل إجاباته." /></section>
       ) : null}
 
       {rows.map((attempt) => {
@@ -129,13 +129,13 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
           note: attempt.teacher_note ?? "",
         };
         return (
-          <section key={attempt.id} className="card p-5">
+          <section key={attempt.id} className="nz-tcard p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 <AvatarInitials name={attempt.student_name} tone="teal" />
                 <div>
-                <p className="text-sm font-extrabold text-ink">{attempt.student_name}</p>
-                <p className="mt-1 text-xs text-ink-muted">
+                <p className="text-sm font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{attempt.student_name}</p>
+                <p className="mt-1 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
                   {new Date(attempt.submitted_at).toLocaleString("ar-EG")} ·{" "}
                   {attempt.status === "approved" ? "الدرجة معتمدة" : "مستني المراجعة"}
                 </p>
@@ -152,7 +152,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
             </div>
 
             {needsJustify && attempt.justify_text ? (
-              <div className="alert-warning mt-3 flex-col">
+              <div className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3ddae,#6b5218)] bg-[light-dark(#fff8ec,#2a2110)] text-[light-dark(#92600d,#f2c169)] mt-3 flex-col">
                 <p className="text-xs font-bold text-warning-700">تعليل الطالب — تصحيح يدوي</p>
                 <p className="mt-1 whitespace-pre-wrap text-sm leading-7 text-warning-700">
                   {attempt.justify_text}
@@ -162,15 +162,15 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
 
             <ol className="mt-3 space-y-2">
               {attempt.detail.map((row) => (
-                <li key={row.question_id} className={`rounded-card border p-3.5 text-sm ${row.correct ? "border-line bg-surface" : "border-[var(--error)]/40 bg-[var(--error-soft)]/50"}`}>
-                  <p className="font-semibold text-ink">
+                <li key={row.question_id} className={`rounded-[16px] border p-3.5 text-sm ${row.correct ? "border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)]" : "border-[#ef5d7a]/40 bg-[light-dark(#fdeef1,#3a1622)]/50"}`}>
+                  <p className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">
                     {row.position}. {row.prompt}
                   </p>
-                  <p className="mt-1 text-ink-soft">
+                  <p className="mt-1 text-[light-dark(#334155,#c3d2ea)]">
                     اختار: {row.chosen === null ? "ماسابش إجابة" : row.options[row.chosen] ?? "—"}
                   </p>
-                  <p className={`mt-1 flex items-center gap-1.5 font-bold ${row.correct ? "text-[var(--success)]" : "text-[var(--error)]"}`}>
-                    {row.correct ? <Check size={15} aria-hidden="true" /> : <X size={15} aria-hidden="true" />}
+                  <p className={`mt-1 flex items-center gap-1.5 font-bold ${row.correct ? "text-[light-dark(#14663a,#7fe3ae)]" : "text-[light-dark(#b02a45,#ff9db2)]"}`}>
+                    {row.correct ? <DemoIcon name="check" size={15} aria-hidden="true" /> : <DemoIcon name="x" size={15} aria-hidden="true" />}
                     الصح: {row.options[row.correct_index] ?? "—"}
                   </p>
                 </li>
@@ -179,7 +179,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
 
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <div>
-                <label className="label text-xs" htmlFor={`score-${attempt.id}`}>
+                <label className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)] text-xs" htmlFor={`score-${attempt.id}`}>
                   الدرجة
                 </label>
                 <input
@@ -194,11 +194,11 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
                       [attempt.id]: { ...edit, score: event.target.value },
                     }))
                   }
-                  className="input w-24 tabular-nums"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-24 tabular-nums"
                 />
               </div>
               <div className="min-w-[220px] flex-1">
-                <label className="label text-xs" htmlFor={`note-${attempt.id}`}>
+                <label className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)] text-xs" htmlFor={`note-${attempt.id}`}>
                   ملاحظة للطالب (اختياري)
                 </label>
                 <input
@@ -211,19 +211,19 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
                       [attempt.id]: { ...edit, note: event.target.value },
                     }))
                   }
-                  className="input w-full"
+                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => void save(attempt, true)}
                 disabled={busyId === attempt.id}
-                className="btn-teal px-4 py-2 text-sm"
+                className="nz-btn nz-teal nz-sm px-4 py-2 text-sm"
               >
                 {busyId === attempt.id ? (
-                  <Loader2 size={15} className="animate-spin" />
+                  <DemoIcon name="loader" size={15} className="animate-spin" />
                 ) : (
-                  <CheckCircle2 size={15} />
+                  <DemoIcon name="checkCircle" size={15} />
                 )}
                 اعتمد الدرجة
               </button>
