@@ -360,6 +360,8 @@ export function QuestionForm({
             key={url}
             src={url}
             alt="شكل السؤال"
+            loading="lazy"
+            decoding="async"
             className="question-figure max-h-96 w-auto rounded-lg border nz-x-line"
           />
         ))}

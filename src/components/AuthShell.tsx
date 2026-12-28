@@ -293,6 +293,7 @@ export default function AuthShell({
                   }
                   width={1000}
                   height={teacher ? 856 : 851}
+                  decoding="async"
                   style={{
                     display: "block",
                     width: "100%",

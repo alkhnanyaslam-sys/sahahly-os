@@ -283,6 +283,8 @@ export default function TeacherWhatsAppSettings({ teacherName }: { teacherName: 
                     alt={`QR واتساب ${teacherName}`}
                     width={180}
                     height={180}
+                    loading="lazy"
+                    decoding="async"
                     className="rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] nz-qr-white p-2"
                   />
                   <figcaption className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
