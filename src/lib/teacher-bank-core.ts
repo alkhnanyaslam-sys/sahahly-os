@@ -483,10 +483,24 @@ export function matchFreeTextToPartials(
     }
   }
 
+  // لو النص سمّى درسًا بعينه («التفاضل والنهايات») المطابقة على جزء
+  // الدرس بس، وإلا اسم الباب يجر كل دروسه. الباب وحده («الوراثة»)
+  // يفضل يجيب دروس الباب كلها للدمج.
+  const lessonTokensOf = (label: string) =>
+    new Set(tokensOf(label.split(" — ").slice(1).join(" ")));
+  const hasLessonHit = partials.some((partial) =>
+    [...lessonTokensOf(partial.label)].some((token) => wanted.has(token))
+  );
   const scored: { id: string; label: string; score: number }[] = [];
   for (const partial of partials) {
-    const labelTokens = new Set(tokensOf(partial.label));
-    const aliasTokens = new Set((partial.aliases ?? []).flatMap((alias) => tokensOf(alias)));
+    const labelTokens = hasLessonHit
+      ? lessonTokensOf(partial.label)
+      : new Set(tokensOf(partial.label));
+    const aliasTokens = new Set(
+      (partial.aliases ?? []).flatMap((alias) =>
+        hasLessonHit ? [...lessonTokensOf(alias)] : tokensOf(alias)
+      )
+    );
     let score = 0;
     for (const token of wanted) {
       if (labelTokens.has(token)) score += token.length >= 4 ? 3 : 2;

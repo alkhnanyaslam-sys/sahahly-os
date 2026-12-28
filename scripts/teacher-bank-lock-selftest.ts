@@ -251,6 +251,19 @@ const mathMatch = matchFreeTextToPartials(
   "الرياضيات"
 );
 check("نص حر رياضيات يطابق جزئيتين للدمج", mathMatch.matched.length === 2);
+const precise = matchFreeTextToPartials(
+  "عاوز اختبار على التفاضل والنهايات مع بعض",
+  [
+    ...mathPartials,
+    { id: "x1", label: "التفاضل والتكامل — الاشتقاق", count: 10, aliases: [], lessonKeys: [], topics: [] },
+    { id: "x2", label: "التفاضل والتكامل — الاتصال", count: 10, aliases: [], lessonKeys: [], topics: [] },
+  ],
+  "الرياضيات"
+);
+check(
+  "تسمية درس بعينه لا تجر كل دروس الباب",
+  precise.matched.length === 1 && precise.matched[0].label.endsWith("النهايات")
+);
 
 if (failures > 0) {
   console.error(`teacher-bank-lock selftest: ${failures} failure(s)`);
