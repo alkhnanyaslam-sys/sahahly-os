@@ -45,8 +45,8 @@ export default async function OwnerSubscriptionsPage({
       countTable("account_entitlements", (q) => q.eq("full_access", true)),
       countTable("plans"),
       countTable("subscriptions"),
-      table("teachers").select("id, name").order("name").limit(500).abortSignal(ownerTimeout()),
-      table("students").select("id, name").order("name").limit(500).abortSignal(ownerTimeout()),
+      table("teachers").select("id, name, phone").order("name").limit(500).abortSignal(ownerTimeout()),
+      table("students").select("id, name, student_phone, parent_phone, student_code").order("name").limit(500).abortSignal(ownerTimeout()),
     ]);
 
   const entitlements = (entResult.data ?? []) as EntitlementRow[];
@@ -54,9 +54,15 @@ export default async function OwnerSubscriptionsPage({
     namesFor("teachers", entitlements.filter((e) => e.kind === "teacher").map((e) => e.subject_id)),
     namesFor("students", entitlements.filter((e) => e.kind === "student").map((e) => e.subject_id)),
   ]);
+  // detail مميّز يفرّق الأسماء المتكررة في نموذج المنح (الاختيار بالمعرّف).
   const accounts = [
-    ...((teachersRes.data ?? []) as { id: string; name: string }[]).map((t) => ({ id: t.id, kind: "teacher" as const, name: t.name })),
-    ...((studentsRes.data ?? []) as { id: string; name: string }[]).map((s) => ({ id: s.id, kind: "student" as const, name: s.name })),
+    ...((teachersRes.data ?? []) as { id: string; name: string; phone: string | null }[]).map((t) => ({
+      id: t.id, kind: "teacher" as const, name: t.name, detail: t.phone,
+    })),
+    ...((studentsRes.data ?? []) as { id: string; name: string; student_phone: string | null; parent_phone: string | null; student_code: string | null }[]).map((s) => ({
+      id: s.id, kind: "student" as const, name: s.name,
+      detail: [s.student_phone ?? s.parent_phone, s.student_code ? `كود ${s.student_code}` : null].filter(Boolean).join(" • ") || null,
+    })),
   ];
   const exportQuery = new URLSearchParams(
     Object.entries(sp).filter(([k, v]) => v && k !== "page") as [string, string][]
