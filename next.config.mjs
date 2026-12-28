@@ -19,18 +19,48 @@ const nextConfig = {
     ],
   },
   async headers() {
+    // CSP (فحص أمن 2026-12-28): لا سكربتات/موارد خارجية غير مصرحة.
+    // 'unsafe-inline' للسكربت لازم لسكربتات Next المضمّنة (RSC/الثيم/JSON-LD)
+    // بدون nonce (الـnonce يفرض رندر ديناميكي ويكسر الستاتيك)؛ الحماية هنا
+    // منع أي مصدر خارجي. الخطوط مستضافة ذاتيًا (next/font)، والصور/الملفات
+    // من Supabase Storage، واتصال المتصفح بـSupabase (https+wss) فقط.
+    const isDev = process.env.NODE_ENV === "development";
+    const csp = [
+      "default-src 'self'",
+      `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https://*.supabase.co",
+      "media-src 'self' blob: https://*.supabase.co",
+      "font-src 'self' data:",
+      `connect-src 'self' https://*.supabase.co wss://*.supabase.co${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
+      "frame-src 'self' blob: https://*.supabase.co",
+      "frame-ancestors 'none'",
+      "worker-src 'self' blob:",
+      "manifest-src 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      ...(isDev ? [] : ["upgrade-insecure-requests"]),
+    ].join("; ");
     return [
       {
         source: "/(.*)",
         headers: [
+          { key: "Content-Security-Policy", value: csp },
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Strict-Transport-Security", value: "max-age=63072000" },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains",
+          },
           {
             key: "Permissions-Policy",
-            value: "camera=(self), microphone=(), geolocation=()",
+            value:
+              "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), midi=(), display-capture=()",
           },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
         ],
       },
     ];

@@ -44,6 +44,11 @@ export async function createClient() {
     requireEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
     {
       global: { fetch: timedFetch },
+      cookieOptions: {
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+      },
       cookies: {
         getAll() {
           return cookieStore.getAll();
