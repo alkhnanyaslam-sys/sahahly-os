@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { firstZodError } from "@/lib/validation";
 import { ApiAuthError, requireApiAdminScope, type AdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
@@ -124,7 +125,7 @@ export async function POST(request: Request) {
   }
   const parsed = createSchema.safeParse(body);
   if (!parsed.success) {
-    return ownerJson({ error: parsed.error.issues[0]?.message ?? "البيانات مش مظبوطة." }, 400);
+    return ownerJson({ error: firstZodError(parsed.error) }, 400);
   }
   const input = parsed.data;
   const admin = createAdminClient();
@@ -222,7 +223,7 @@ export async function PATCH(request: Request) {
   }
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success) {
-    return ownerJson({ error: parsed.error.issues[0]?.message ?? "البيانات مش مظبوطة." }, 400);
+    return ownerJson({ error: firstZodError(parsed.error) }, 400);
   }
 
   const admin = createAdminClient();

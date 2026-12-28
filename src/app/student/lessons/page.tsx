@@ -68,7 +68,20 @@ export default async function StudentLessonsPage() {
           <p className="small muted">مواعيد دروسك عند مدرسينك، باليوم والوقت.</p>
         </div>
       </div>
-      <LessonsManager initialLessons={(lessons as LessonRow[]).sort((a, b) => a.weekday - b.weekday)} />
+      {studentRow ? (
+        <LessonsManager initialLessons={(lessons as LessonRow[]).sort((a, b) => a.weekday - b.weekday)} />
+      ) : (
+        <section className="card px-4 py-4">
+          <h2 className="text-sm font-extrabold text-ink">جدول الدروس بيظهر بعد ربطك بمدرس</h2>
+          <p className="mt-1 text-xs leading-6 text-ink-muted">
+            مواعيد الدروس بتتسجل على صفك عند مدرسك. انضم لمدرسك الأول، وبعد الربط هتقدر
+            تضيف دروسك وترتب جدولك من هنا.
+          </p>
+          <a href="/student/join-teacher" className="mt-3 inline-block text-sm font-extrabold text-ink underline">
+            انضم لمدرس
+          </a>
+        </section>
+      )}
     </PageShell>
   );
 }
