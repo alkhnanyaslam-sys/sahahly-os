@@ -16,6 +16,12 @@ export const runtime = "nodejs";
 
 const TABLE = "group_invites";
 
+// عمر رابط الانضمام الجديد: 90 يومًا من إنشائه/تجديده، وبعدها يقف
+// لوحده والمدرس يعمل رابطًا جديدًا. الروابط القديمة اللي بلا تاريخ
+// انتهاء ما بتتكسرش فجأة — بتفضل شغالة لحد ما المدرس يجدّد بنفسه،
+// وساعتها كل القديم بيبطل فورًا (تحذير صريح في الواجهة قبل التجديد).
+const INVITE_TTL_DAYS = 90;
+
 const createSchema = z.object({ group_id: z.string().uuid() });
 const toggleSchema = z.object({ group_id: z.string().uuid(), is_open: z.boolean() });
 
@@ -110,7 +116,12 @@ export async function GET() {
   });
 }
 
-/** إنشاء رابط انضمام أو تجديده (التجديد بيبطل الرابط القديم). */
+/**
+ * إنشاء رابط انضمام أو تجديده.
+ * التجديد بيبطل **كل** الروابط القديمة للمجموعة، مش أحدث صف بس:
+ * لو فيه صفوف مكررة من سباق إنشاء قديم، توكناتها كانت بتفضل شغالة
+ * بعد التجديد لأن صفحة الانضمام بتدور بالتوكن في أي صف.
+ */
 export async function POST(request: Request) {
   const { auth, response } = await authorize();
   if (!auth) return response;
@@ -131,13 +142,13 @@ export async function POST(request: Request) {
   if (!group) return Response.json({ error: "المجموعة دي مش موجودة في حسابك." }, { status: 404 });
 
   const token = newToken();
-  const { data: existing, error: readError } = await invitesTable()
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + INVITE_TTL_DAYS * 86_400_000).toISOString();
+  const { data: existingRows, error: readError } = await invitesTable()
     .select("id")
     .eq("teacher_id", auth.teacherId)
     .eq("group_id", parsed.data.group_id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .order("created_at", { ascending: false });
   if (readError) {
     if (isMissingTable(readError)) {
       return Response.json({ available: false, message: "يتفعل بعد تحديث قاعدة البيانات." }, { status: 503 });
@@ -145,16 +156,37 @@ export async function POST(request: Request) {
     return Response.json({ error: "مقدرناش نعمل الرابط. جرّب تاني." }, { status: 500 });
   }
 
-  const result = existing
+  const rows = (existingRows ?? []) as Array<{ id: string }>;
+  const latest = rows[0] ?? null;
+
+  if (latest && rows.length > 1) {
+    // إبطال كل الصفوف الأقدم أولًا: قفل + انتهاء فوري، فتوكناتها
+    // تموت حتى لو خطوة تحديث الصف الأحدث فشلت بعدها (ساعتها الرابط
+    // الحالي يفضل شغال والمدرس يعيد التجديد).
+    const { error: revokeError } = await invitesTable()
+      .update({ is_open: false, expires_at: now.toISOString() })
+      .eq("teacher_id", auth.teacherId)
+      .eq("group_id", parsed.data.group_id)
+      .neq("id", latest.id);
+    if (revokeError) {
+      if (isMissingTable(revokeError)) {
+        return Response.json({ available: false, message: "يتفعل بعد تحديث قاعدة البيانات." }, { status: 503 });
+      }
+      return Response.json({ error: "مقدرناش نبطل الروابط القديمة. جرّب تاني." }, { status: 500 });
+    }
+  }
+
+  const result = latest
     ? await invitesTable()
-        .update({ token, is_open: true, expires_at: null })
-        .eq("id", existing.id)
+        .update({ token, is_open: true, expires_at: expiresAt })
+        .eq("id", latest.id)
         .eq("teacher_id", auth.teacherId)
     : await invitesTable().insert({
         teacher_id: auth.teacherId,
         group_id: parsed.data.group_id,
         token,
         is_open: true,
+        expires_at: expiresAt,
       });
 
   if (result.error) {
@@ -163,7 +195,14 @@ export async function POST(request: Request) {
     }
     return Response.json({ error: "مقدرناش نعمل الرابط. جرّب تاني." }, { status: 500 });
   }
-  return Response.json({ available: true, groupId: parsed.data.group_id, token, isOpen: true });
+  return Response.json({
+    available: true,
+    groupId: parsed.data.group_id,
+    token,
+    isOpen: true,
+    expiresAt,
+    revokedOldLinks: Math.max(0, rows.length - 1),
+  });
 }
 
 /** فتح/قفل التقديم على مجموعة من غير تغيير الرابط. */

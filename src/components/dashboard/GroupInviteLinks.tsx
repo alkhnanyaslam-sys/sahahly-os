@@ -220,6 +220,11 @@ export default function GroupInviteLinks({ cards }: { cards: GroupCardMeta[] }) 
                         كود الانضمام:{" "}
                         <code dir="ltr" className="rounded bg-[light-dark(#edf1f8,#1b2947)] px-2 py-0.5 font-extrabold tracking-wider text-[light-dark(#0a1e46,#f2f6ff)]">{group.invite.token}</code>
                       </p>
+                      <p className="text-sm leading-6 text-[light-dark(#5d6d8c,#a9b8d2)]">
+                        {group.invite.expiresAt
+                          ? `الرابط ده صالح لحد ${new Date(group.invite.expiresAt).toLocaleDateString("ar-EG")}، وبعدها هيقف لوحده وتعمل رابط جديد.`
+                          : "ده رابط قديم من غير تاريخ انتهاء. لو جدّدته، الرابط الجديد هيكون صالح ٩٠ يوم وكل الروابط القديمة هتبطل فورًا."}
+                      </p>
                       <div className="flex flex-wrap gap-2">
                         <button type="button" className="nz-ghost-btn min-h-11 px-3" onClick={() => copy(`link-${card.id}`, link)}>
                           <DemoIcon name="link" size={15} /> {copied === `link-${card.id}` ? "اتنسخ" : "انسخ الرابط"}
@@ -253,8 +258,15 @@ export default function GroupInviteLinks({ cards }: { cards: GroupCardMeta[] }) 
                           type="button"
                           className="nz-ghost-btn min-h-11 px-3"
                           disabled={busyId === card.id}
-                          onClick={() =>
-                            act(
+                          onClick={() => {
+                            if (
+                              !window.confirm(
+                                "تجديد الرابط هيبطل كل الروابط وأكواد QR القديمة للمجموعة دي فورًا، وأي طالب معاه الرابط القديم مش هيقدر يقدّم بيه. الرابط الجديد هيكون صالح ٩٠ يوم. أكمل التجديد؟"
+                              )
+                            ) {
+                              return;
+                            }
+                            void act(
                               card.id,
                               () =>
                                 fetch("/api/groups/invite", {
@@ -262,9 +274,9 @@ export default function GroupInviteLinks({ cards }: { cards: GroupCardMeta[] }) 
                                   headers: { "Content-Type": "application/json" },
                                   body: JSON.stringify({ group_id: card.id }),
                                 }),
-                              "اتعمل رابط جديد والرابط القديم بطل يشتغل."
-                            )
-                          }
+                              "اتعمل رابط جديد صالح ٩٠ يوم، وكل الروابط القديمة بطلت تشتغل."
+                            );
+                          }}
                         >
                           <DemoIcon name="refresh" size={15} /> رابط جديد
                         </button>
