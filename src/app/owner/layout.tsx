@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { OwnerShell } from "./owner-shell";
 import { getPlatformAdmin } from "@/lib/auth";
 import { ADMIN_ROLE_LABELS } from "@/lib/admin-roles";
+import OwnerChat from "@/components/owner/OwnerChat";
 
 export const metadata: Metadata = {
   title: {
@@ -29,6 +30,7 @@ export default async function OwnerLayout({
       roleLabel={admin ? ADMIN_ROLE_LABELS[admin.role] : undefined}
     >
       {children}
+      {admin ? <OwnerChat /> : null}
     </OwnerShell>
   );
 }

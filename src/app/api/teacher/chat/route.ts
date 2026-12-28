@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, hasPermission, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
 import { currentMonthKey, formatEGP, formatMonthLabel, todayKey } from "@/lib/utils";
+import { ensureTeacherCode, teacherGrowthStats } from "@/lib/growth-server";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -34,6 +35,11 @@ interface TeacherFacts {
   owingStudents: number | null;
   pendingJoinRequests: number | null;
   latestAssessment: { title: string; averagePercent: number | null; graded: number } | null;
+  promo: { code: string; discountPercent: number; commissionPercent: number; attributed: number; paid: number; commissionDue: number; commissionPaid: number } | null;
+  plan: { name: string; status: string | null; trialEndsAt: string | null } | null;
+  topAbsentees: { name: string; absences: number }[] | null;
+  upcomingAssessments: { title: string; deadline: string }[] | null;
+  groupAverages: { name: string; averagePercent: number; graded: number }[] | null;
 }
 
 async function collectFacts(
@@ -47,11 +53,13 @@ async function collectFacts(
   const canStudents = hasPermission(role, "students.manage");
   const canPayments = hasPermission(role, "payments.manage");
   const canGrading = hasPermission(role, "grading.review");
+  const canBilling = hasPermission(role, "billing.manage");
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
 
-  const [studentsResult, groupsResult, attendanceResult, assessmentsResult, paymentsResult, joinResult] =
+  const [studentsResult, groupsResult, attendanceResult, assessmentsResult, paymentsResult, joinResult, absencesResult, teacherResult, promoResult] =
     await Promise.all([
       canStudents
-        ? admin.from("students").select("id, group_id").eq("teacher_id", teacherId).eq("is_active", true).limit(5000)
+        ? admin.from("students").select("id, name, group_id").eq("teacher_id", teacherId).eq("is_active", true).limit(5000)
         : Promise.resolve({ data: null }),
       canStudents
         ? admin.from("groups").select("id, name").eq("teacher_id", teacherId).order("name")
@@ -61,7 +69,7 @@ async function collectFacts(
         : Promise.resolve({ data: null }),
       admin
         .from("assessments")
-        .select("id, title, total_marks, created_at")
+        .select("id, title, total_marks, created_at, deadline, group_id")
         .eq("teacher_id", teacherId)
         .order("created_at", { ascending: false })
         .limit(50),
@@ -75,6 +83,25 @@ async function collectFacts(
             .eq("teacher_id", teacherId)
             .eq("status", "pending")
         : Promise.resolve({ count: null }),
+      canStudents
+        ? admin
+            .from("attendance")
+            .select("student_id")
+            .eq("teacher_id", teacherId)
+            .eq("status", "absent")
+            .gte("session_date", thirtyDaysAgo)
+            .limit(5000)
+        : Promise.resolve({ data: null }),
+      canBilling
+        ? // eslint-disable-next-line
+          (admin.from("teachers") as any)
+            .select("plan, subscription_status, trial_ends_at")
+            .eq("id", teacherId)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      canBilling
+        ? Promise.all([ensureTeacherCode(teacherId), teacherGrowthStats(teacherId)])
+        : Promise.resolve(null),
     ]);
 
   const students = studentsResult.data ?? null;
@@ -136,6 +163,90 @@ async function collectFacts(
     owingStudents = students.filter((row) => !fullyPaid.has(row.id)).length;
   }
 
+  // غياب متكرر آخر 30 يوم: عدّ لكل طالب من سجلات المدرس نفسه.
+  let topAbsentees: TeacherFacts["topAbsentees"] = null;
+  if (absencesResult.data && students) {
+    const nameById = new Map(students.map((row) => [row.id as string, row.name as string]));
+    const counts = new Map<string, number>();
+    for (const row of absencesResult.data as { student_id: string }[]) {
+      counts.set(row.student_id, (counts.get(row.student_id) ?? 0) + 1);
+    }
+    topAbsentees = [...counts.entries()]
+      .filter(([id]) => nameById.has(id))
+      .map(([id, absences]) => ({ name: nameById.get(id)!, absences }))
+      .sort((a, b) => b.absences - a.absences)
+      .slice(0, 5);
+  }
+
+  const upcomingAssessments = assessments
+    .filter((row) => row.deadline && String(row.deadline).slice(0, 10) >= today)
+    .map((row) => ({ title: row.title as string, deadline: String(row.deadline).slice(0, 10) }))
+    .sort((a, b) => a.deadline.localeCompare(b.deadline))
+    .slice(0, 5);
+
+  // متوسط كل مجموعة من الأوراق المعتمدة لتقييمات المدرس (آخر 50 تقييمًا).
+  let groupAverages: TeacherFacts["groupAverages"] = null;
+  if (groupsResult.data && assessmentIds.length > 0) {
+    const { data: gradedRows } = await admin
+      .from("submissions")
+      .select("assessment_id, final_score")
+      .in("assessment_id", assessmentIds)
+      .in("status", ["approved", "sent_to_parent"])
+      .limit(5000);
+    const assessmentById = new Map(assessments.map((row) => [row.id as string, row]));
+    const byGroup = new Map<string, { sum: number; graded: number }>();
+    for (const row of (gradedRows ?? []) as { assessment_id: string; final_score: number | null }[]) {
+      const assessment = assessmentById.get(row.assessment_id);
+      const total = Number(assessment?.total_marks) || 0;
+      if (!assessment?.group_id || total <= 0 || typeof row.final_score !== "number") continue;
+      const entry = byGroup.get(assessment.group_id as string) ?? { sum: 0, graded: 0 };
+      entry.sum += (row.final_score / total) * 100;
+      entry.graded += 1;
+      byGroup.set(assessment.group_id as string, entry);
+    }
+    groupAverages = groupsResult.data
+      .filter((group) => byGroup.has(group.id as string))
+      .map((group) => {
+        const entry = byGroup.get(group.id as string)!;
+        return {
+          name: group.name as string,
+          averagePercent: Math.round(entry.sum / entry.graded),
+          graded: entry.graded,
+        };
+      })
+      .sort((a, b) => b.averagePercent - a.averagePercent);
+  } else if (groupsResult.data) {
+    groupAverages = [];
+  }
+
+  const promoCode = promoResult?.[0] ?? null;
+  const growth = promoResult?.[1] ?? null;
+  const promo: TeacherFacts["promo"] =
+    promoCode && growth
+      ? {
+          code: promoCode.code,
+          discountPercent: promoCode.student_discount_percent,
+          commissionPercent: promoCode.teacher_commission_percent,
+          attributed: growth.attributed,
+          paid: growth.paid,
+          commissionDue: growth.commissionPending + growth.commissionApproved,
+          commissionPaid: growth.commissionPaid,
+        }
+      : null;
+
+  const teacherRow = teacherResult.data as {
+    plan: string | null;
+    subscription_status: string | null;
+    trial_ends_at: string | null;
+  } | null;
+  const plan: TeacherFacts["plan"] = teacherRow
+    ? {
+        name: teacherRow.plan ?? "starter",
+        status: teacherRow.subscription_status,
+        trialEndsAt: teacherRow.trial_ends_at ? String(teacherRow.trial_ends_at).slice(0, 10) : null,
+      }
+    : null;
+
   return {
     teacherName,
     activeStudents: students ? students.length : null,
@@ -148,6 +259,11 @@ async function collectFacts(
     owingStudents,
     pendingJoinRequests: joinResult.count ?? null,
     latestAssessment,
+    promo,
+    plan,
+    topAbsentees,
+    upcomingAssessments,
+    groupAverages,
   };
 }
 
@@ -181,6 +297,37 @@ function factsText(facts: TeacherFacts): string {
         : `آخر واجب/امتحان: «${latest.title}» متوسطه ${latest.averagePercent}% من ${latest.graded} ورقة معتمدة`
     );
   }
+  if (facts.topAbsentees) {
+    lines.push(
+      facts.topAbsentees.length
+        ? `أكتر غياب آخر 30 يوم: ${facts.topAbsentees.map((s) => `${s.name} (${s.absences} مرة)`).join("، ")}`
+        : "أكتر غياب آخر 30 يوم: مفيش غياب مسجل"
+    );
+  }
+  if (facts.upcomingAssessments) {
+    lines.push(
+      facts.upcomingAssessments.length
+        ? `تقييمات جاية بمواعيد تسليم: ${facts.upcomingAssessments.map((a) => `«${a.title}» آخره ${a.deadline}`).join("، ")}`
+        : "تقييمات جاية بمواعيد تسليم: مفيش"
+    );
+  }
+  if (facts.groupAverages) {
+    lines.push(
+      facts.groupAverages.length
+        ? `متوسط المجموعات من الأوراق المعتمدة: ${facts.groupAverages.map((g) => `${g.name} ${g.averagePercent}% (${g.graded} ورقة)`).join("، ")}`
+        : "متوسط المجموعات: لسه مفيش أوراق معتمدة كفاية"
+    );
+  }
+  if (facts.promo) {
+    lines.push(
+      `كود البرومو الخاص بالمدرس: ${facts.promo.code} (خصم طالب ${facts.promo.discountPercent}% أول مرة، عمولة مدرس ${facts.promo.commissionPercent}% بعد الخصم أول مرة). طلاب جُم بالكود: ${facts.promo.attributed}، دفعوا: ${facts.promo.paid}. عمولات مستحقة: ${formatEGP(facts.promo.commissionDue)}، واتدفع قبل كده: ${formatEGP(facts.promo.commissionPaid)}`
+    );
+  }
+  if (facts.plan) {
+    lines.push(
+      `خطة المدرس على نظملي: ${facts.plan.name}${facts.plan.status ? `، حالة الاشتراك: ${facts.plan.status}` : ""}${facts.plan.trialEndsAt ? `، نهاية التجربة: ${facts.plan.trialEndsAt}` : ""}`
+    );
+  }
   return lines.join("\n");
 }
 
@@ -189,6 +336,32 @@ function deterministicReply(message: string, facts: TeacherFacts): string {
   const text = message.replace(/[؟?!.،]/g, " ");
   const has = (...words: string[]) => words.some((word) => text.includes(word));
 
+  if (has("برومو", "عمول", "كودي", "إحالة", "احالة")) {
+    if (!facts.promo) return "بيانات البرومو والعمولات مش متاحة لصلاحيتك. كودك وعمولاتك في إعداداتك الشخصية قسم «البرومو والعمولات».";
+    return `كود البرومو بتاعك: ${facts.promo.code} — الطالب بياخد خصم ${facts.promo.discountPercent}% أول مرة بس، وإنت عمولة ${facts.promo.commissionPercent}% بعد الخصم على أول دفعة بس. جالك بالكود ${facts.promo.attributed} طالب، دفع منهم ${facts.promo.paid}. عمولاتك المستحقة ${formatEGP(facts.promo.commissionDue)}، واللي اتدفع قبل كده ${formatEGP(facts.promo.commissionPaid)}. التفاصيل في إعداداتك الشخصية قسم «البرومو والعمولات».`;
+  }
+  if (has("خطتي", "اشتراكي", "باقتي")) {
+    if (!facts.plan) return "بيانات خطتك مش متاحة لصلاحيتك. تفاصيل الاشتراك في صفحة «الاشتراك والنمو».";
+    return `خطتك الحالية على نظملي: ${facts.plan.name}${facts.plan.status ? ` وحالة اشتراكك: ${facts.plan.status}` : ""}${facts.plan.trialEndsAt ? ` وتجربتك بتخلص ${facts.plan.trialEndsAt}` : ""}. التفاصيل والتجديد في صفحة «الاشتراك والنمو».`;
+  }
+  if (has("غاب كتير", "بيغيب", "غياب متكرر", "أكتر غياب")) {
+    if (!facts.topAbsentees) return "بيانات الحضور مش متاحة لصلاحيتك.";
+    return facts.topAbsentees.length
+      ? `أكتر طلاب غيابًا آخر 30 يوم: ${facts.topAbsentees.map((s) => `${s.name} (${s.absences} مرة)`).join("، ")}.`
+      : "مفيش غياب مسجل عندك آخر 30 يوم.";
+  }
+  if (has("جاية", "جايه", "القادمة", "مواعيد التسليم")) {
+    if (!facts.upcomingAssessments) return "بيانات التقييمات مش متاحة دلوقتي.";
+    return facts.upcomingAssessments.length
+      ? `التقييمات الجاية: ${facts.upcomingAssessments.map((a) => `«${a.title}» آخر تسليم ${a.deadline}`).join("، ")}.`
+      : "مفيش تقييمات جاية بمواعيد تسليم مسجلة.";
+  }
+  if (has("أقوى مجموعة", "اقوى مجموعة", "متوسط المجموعات", "مقارنة المجموعات")) {
+    if (!facts.groupAverages) return "بيانات المجموعات مش متاحة لصلاحيتك.";
+    return facts.groupAverages.length
+      ? `متوسط كل مجموعة من الأوراق المعتمدة: ${facts.groupAverages.map((g) => `${g.name} ${g.averagePercent}% (${g.graded} ورقة)`).join("، ")}. الأقوى دلوقتي «${facts.groupAverages[0]!.name}».`
+      : "لسه مفيش أوراق معتمدة كفاية عشان أقارن المجموعات.";
+  }
   if (has("غياب", "غايب", "حضور", "حاضر")) {
     if (facts.absencesToday === null) return "بيانات الحضور مش متاحة لصلاحيتك. صفحة الحضور والغياب فيها التفاصيل.";
     return `النهاردة مسجل حضور ${facts.presentToday ?? 0} وغياب ${facts.absencesToday}. تقدر تبعت تنبيه الغياب لأولياء الأمور من صفحة الحضور والغياب، واحدًا تلو الآخر من واتسابك.`;
@@ -226,7 +399,7 @@ function deterministicReply(message: string, facts: TeacherFacts): string {
     if (facts.activeStudents === null) return "بيانات الطلاب مش متاحة لصلاحيتك.";
     return `عندك ${facts.activeStudents} طالب نشط${facts.groups ? ` في ${facts.groups.length} مجموعة` : ""}.`;
   }
-  return `أقدر أجاوبك من بياناتك الحقيقية عن الطلاب والمجموعات والحضور والغياب والتصحيح والمدفوعات وطلبات الانضمام ومتوسط آخر امتحان. اسألني عن أي واحدة من دول.\n${factsText(facts)}`;
+  return `أقدر أجاوبك من بياناتك الحقيقية عن الطلاب والمجموعات والحضور والغياب والتصحيح والمدفوعات وطلبات الانضمام ومتوسط آخر امتحان وكود البرومو والعمولات وخطتك والتقييمات الجاية. اسألني عن أي واحدة من دول.\n${factsText(facts)}`;
 }
 
 async function modelReply(message: string, facts: TeacherFacts): Promise<string | null> {
@@ -248,7 +421,19 @@ async function modelReply(message: string, facts: TeacherFacts): Promise<string 
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 12000)),
     ]);
     const cleaned = text.trim();
-    return cleaned.length >= 2 && cleaned.length <= 2000 ? cleaned : null;
+    if (cleaned.length < 2 || cleaned.length > 2000) return null;
+    // أي رقم في رد النموذج لازم يكون موجودًا في الحقائق المحسوبة،
+    // وإلا الرد الحتمي هو اللي يطلع — مفيش رقم مخترع يعدي.
+    const normalizeDigits = (value: string) =>
+      value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+    const factNumbers = new Set(
+      (normalizeDigits(factsText(facts)).match(/\d+(?:\.\d+)?/g) ?? []).map((n) =>
+        String(Number(n))
+      )
+    );
+    const replyNumbers = normalizeDigits(cleaned).match(/\d+(?:\.\d+)?/g) ?? [];
+    if (replyNumbers.some((n) => !factNumbers.has(String(Number(n))))) return null;
+    return cleaned;
   } catch {
     return null; // النموذج وقع/اتأخر: الرد الحتمي من البيانات بيكفي.
   }

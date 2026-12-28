@@ -10,6 +10,7 @@ import { PRINTABLE_ANSWER_STATUSES, contentLanguageOf } from "@/lib/student-trac
 import { personalizationFor, type Personalization } from "@/lib/student-personalization";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { coachReply } from "@/lib/gemini";
+import { studentPlanFor } from "@/lib/student-plan";
 import {
   buildSimplifyPrompt,
   chatKeywords,
@@ -47,6 +48,7 @@ import {
 
 export type ChatOutcome =
   | "grounded"
+  | "account"
   | "not_found"
   | "active_quiz"
   | "out_of_track"
@@ -196,6 +198,129 @@ async function simplify(row: ChatBankRow, message: string): Promise<string | nul
   }
 }
 
+/**
+ * أسئلة الطالب عن حسابه وأقسامه (مواده/مساره/لغته/نتائجه/أخطاؤه/
+ * خطة مذاكرته/اشتراكه): رد حتمي من بياناته هو بس، كل استعلام مقيّد
+ * بـ user_id صاحب الجلسة. بيرجع null لو السؤال مش من النوع ده فيكمل
+ * مسار بنك الأسئلة العادي. مفيش نموذج هنا — أرقام من القاعدة بس.
+ */
+async function accountReply(
+  userId: string,
+  message: string,
+  personalization: Personalization,
+  subjects: string[]
+): Promise<string | null> {
+  const text = message.replace(/[؟?!.،]/g, " ");
+  const has = (...words: string[]) => words.some((w) => text.includes(w));
+  const admin = createAdminClient();
+
+  if (has("أخطائي", "غلطاتي", "أخطاء محتاجة مراجعة", "غلطات محتاجة")) {
+    const [dueResult, totalResult] = await Promise.all([
+      admin
+        .from("student_mistakes")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .lte("last_seen_at", new Date().toISOString())
+        .abortSignal(AbortSignal.timeout(5000)),
+      admin
+        .from("student_mistakes")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .abortSignal(AbortSignal.timeout(5000)),
+    ]);
+    if (dueResult.error || totalResult.error) throw new Error("student chat: mistakes query failed");
+    const due = dueResult.count ?? 0;
+    const total = totalResult.count ?? 0;
+    return total === 0
+      ? "لسه مفيش أخطاء محفوظة عندك في قسم «أخطائي». أي سؤال تغلط فيه في كويز جاي هيتحفظ هناك ويرجع لك في ميعاد مراجعته."
+      : `عندك ${total} غلطة محفوظة في قسم «أخطائي»، منها ${due} مستحقة للمراجعة دلوقتي. ادخل قسم «أخطائي» وراجعها وحلّها تاني لحد ما تثبت.`;
+  }
+
+  if (has("نتائجي", "نتيجتي", "درجاتي", "آخر كويز", "نتائج الكويز", "متوسطي")) {
+    const { data, error } = await admin
+      .from("quiz_sessions")
+      .select("subject, topic, score, num_questions, created_at")
+      .eq("user_id", userId)
+      .eq("status", "submitted")
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .abortSignal(AbortSignal.timeout(5000));
+    if (error) throw new Error("student chat: results query failed");
+    const rows = (data ?? []).filter(
+      (r) => typeof r.score === "number" && r.num_questions
+    );
+    if (rows.length === 0) {
+      return "لسه مفيش نتائج كويزات مسلّمة عندك. ابدأ أول كويز من «بنك الأسئلة» ونتيجته هتظهر في «سجل النتائج» وهقدر ألخصهالك هنا.";
+    }
+    const pcts = rows.map((r) => Math.round(((r.score as number) / (r.num_questions as number)) * 100));
+    const average = Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length);
+    const latest = rows
+      .slice(0, 5)
+      .map((r, i) => `• ${r.subject ?? "كويز"}${r.topic ? ` — ${r.topic}` : ""}: ${r.score}/${r.num_questions} (${pcts[i]}٪)`)
+      .join("\n");
+    return `آخر نتائجك المسلّمة (متوسط آخر ${rows.length} كويز: ${average}٪):\n${latest}\nالتفاصيل الكاملة في قسم «سجل النتائج».`;
+  }
+
+  if (has("خطة المذاكرة", "خطط المذاكرة", "خطة مذاكرة", "خطط متبقية", "خطط باقية")) {
+    const plan = await studentPlanFor(userId);
+    const since = new Date();
+    if (plan.plan !== "free") {
+      since.setUTCDate(1);
+      since.setUTCHours(0, 0, 0, 0);
+    } else {
+      since.setTime(0);
+    }
+    const { count, error } = await admin
+      .from("study_plans")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .gte("created_at", since.toISOString())
+      .abortSignal(AbortSignal.timeout(5000));
+    if (error) throw new Error("student chat: study plans query failed");
+    const used = count ?? 0;
+    const limit = plan.limits.studyPlansPerMonth;
+    return limit === null
+      ? `خطط المذاكرة على باقتك «${plan.label}» بلا حد شهري، وعملت ${used} خطة لحد دلوقتي. اعمل خطة جديدة من قسم «خطط المذاكرة».`
+      : `على باقتك «${plan.label}» ليك ${limit} ${limit === 1 ? "خطة مذاكرة" : "خطط مذاكرة"} ${plan.plan === "free" ? "عند التسجيل" : "في الشهر"}، استخدمت ${used} ومتبقي لك ${Math.max(0, limit - used)}. اعمل خطتك من قسم «خطط المذاكرة».`;
+  }
+
+  if (has("اشتراكي", "باقتي", "حدود خطتي", "خطة الاشتراك", "الاشتراك الحالي", "باقة الاشتراك")) {
+    const plan = await studentPlanFor(userId);
+    const l = plan.limits;
+    const perDay = (v: number | null) => (v === null ? "بلا حد" : `${v} في اليوم`);
+    return [
+      `باقتك الحالية: «${plan.label}».`,
+      `كويزات بنك الأسئلة: ${perDay(l.bankQuizzesPerDay)}، وكل كويز لحد ${l.questionsPerQuiz} سؤال.`,
+      `جولات أسئلة الامتحان: ${perDay(l.examRoundsPerDay)}.`,
+      `خطط المذاكرة: ${l.studyPlansPerMonth === null ? "بلا حد" : `${l.studyPlansPerMonth} ${plan.plan === "free" ? "عند التسجيل" : "في الشهر"}`}.`,
+      "تفاصيل الباقات والتفعيل في قسم «الاشتراك» عندك.",
+    ].join("\n");
+  }
+
+  if (has("موادي", "مساري", "شعبتي", "صفي", "لغة دراستي", "لغتي", "بياناتي الدراسية", "مواد شعبت")) {
+    const { data: profile } = await admin
+      .from("student_profiles")
+      .select("study_language")
+      .eq("user_id", userId)
+      .abortSignal(AbortSignal.timeout(5000))
+      .maybeSingle<{ study_language: string | null }>();
+    const language =
+      profile?.study_language === "en"
+        ? "الإنجليزية"
+        : profile?.study_language === "ar"
+          ? "العربية"
+          : profile?.study_language ?? "مش مسجلة";
+    return [
+      `صفك: ${personalization.gradeName ?? "مش مسجل"}${personalization.trackName ? ` — شعبة ${personalization.trackName}` : ""}.`,
+      `لغة دراستك المسجلة: ${language}، وأسئلة البنك بتجيلك بيها (مادة اللغة نفسها استثناء طبيعي).`,
+      `موادك: ${subjects.join("، ")}.`,
+      "أنا بجاوبك من مواد مسارك دي بس، ومن بنك الأسئلة الموثق فقط.",
+    ].join("\n");
+  }
+
+  return null;
+}
+
 export async function answerStudentChat(input: {
   userId: string;
   email: string | null;
@@ -245,6 +370,19 @@ export async function answerStudentChat(input: {
         "ركّز في المطلوب من السؤال، واستبعد الاختيارات اللي بتناقض القاعدة، وسلّم وبعدين تعالى نشرحه سوا بالتفصيل من بنك الأسئلة.",
       ].join("\n\n"),
       grounded: false,
+      simplified: false,
+      source: null,
+      subjects,
+    };
+  }
+
+  // سؤال عن حسابه وأقسامه: رد حتمي من بياناته هو قبل بحث البنك.
+  const account = await accountReply(input.userId, input.message, personalization, subjects);
+  if (account) {
+    return {
+      outcome: "account",
+      reply: account,
+      grounded: true,
       simplified: false,
       source: null,
       subjects,
