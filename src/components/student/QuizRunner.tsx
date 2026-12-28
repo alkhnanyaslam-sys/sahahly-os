@@ -9,10 +9,14 @@ interface Question {
   prompt: string;
   options: string[];
   points: number;
+  question_type?: "mcq" | "essay";
 }
 
 interface Attempt {
   answers: Record<string, number>;
+  essay_answers?: Record<string, string>;
+  essay_scores?: Record<string, number>;
+  mcq_score?: number | null;
   justify_text: string | null;
   score: number;
   max_score: number;
@@ -35,6 +39,8 @@ export default function QuizRunner({
   attempt: Attempt | null;
 }) {
   const [answers, setAnswers] = useState<Record<string, number>>(attempt?.answers ?? {});
+  const [essayAnswers, setEssayAnswers] = useState<Record<string, string>>(attempt?.essay_answers ?? {});
+  const [started, setStarted] = useState(Boolean(attempt));
   const [justify, setJustify] = useState(attempt?.justify_text ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +49,11 @@ export default function QuizRunner({
   );
   const [submitted, setSubmitted] = useState(Boolean(attempt));
 
-  const answeredCount = Object.keys(answers).length;
+  const essayQuestions = questions.filter((q) => q.question_type === "essay");
+  const mcqQuestions = questions.filter((q) => q.question_type !== "essay");
+  const answeredCount =
+    mcqQuestions.filter((q) => typeof answers[q.id] === "number").length +
+    essayQuestions.filter((q) => (essayAnswers[q.id] ?? "").trim().length >= 10).length;
 
   async function submit() {
     setBusy(true);
@@ -52,7 +62,7 @@ export default function QuizRunner({
       const response = await fetch(`/api/student/assessments/${assessmentId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers, justify_text: justify }),
+        body: JSON.stringify({ answers, essay_answers: essayAnswers, justify_text: justify }),
       });
       const data = (await response.json().catch(() => ({}))) as {
         score?: number;
@@ -80,8 +90,13 @@ export default function QuizRunner({
             <DemoIcon name="check-circle" size={16} /> اتسلّم
           </p>
           <p className="mt-1 leading-7">
-            إجاباتك اتسجلت. الدرجة المبدئية {result.score} من {result.max_score}، والدرجة النهائية بيد المدرس.
-            {needsJustify ? " والتعليل اللي كتبته بيراجعه المدرس بنفسه." : ""}
+            إجاباتك اتسجلت.{" "}
+            {attempt?.status === "approved"
+              ? `نتيجتك النهائية ${result.score} من ${result.max_score}.`
+              : essayQuestions.length > 0
+                ? `درجة الاختياري ${attempt?.mcq_score ?? result.score}، والمقالي بيراجعه المدرس بنفسه وبعدها تظهر النتيجة النهائية من ${result.max_score}.`
+                : `الدرجة المبدئية ${result.score} من ${result.max_score}، والدرجة النهائية بيد المدرس.`}
+            {needsJustify && essayQuestions.length === 0 ? " والتعليل اللي كتبته بيراجعه المدرس بنفسه." : ""}
           </p>
           {attempt?.teacher_note ? (
             <p className="explanation mt-3">
@@ -91,6 +106,21 @@ export default function QuizRunner({
         </div>
       ) : null}
 
+      {!started ? (
+        <div className="card p-5 text-center">
+          <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: ".6rem" }}>{title}</h2>
+          <p className="leading-7">
+            {mcqQuestions.length} سؤال اختياري بيتصحح آليًا
+            {essayQuestions.length > 0 ? ` و${essayQuestions.length} سؤال مقالي بيصححه المدرس` : ""}.
+            الإجابات الصح مش بتظهر قبل التسليم.
+          </p>
+          <button type="button" onClick={() => setStarted(true)} className="btn px-6 mt-4">
+            ابدأ الامتحان
+          </button>
+        </div>
+      ) : null}
+
+      {started ? (
       <ol className="space-y-4">
         {questions.map((question) => (
           <li key={question.id} className="card p-4 sm:p-5">
@@ -98,6 +128,27 @@ export default function QuizRunner({
               <span className="text-ink-muted">{question.position}. </span>
               {question.prompt}
             </h2>
+            {question.question_type === "essay" ? (
+              <div>
+                <label htmlFor={`essay-${question.id}`} className="label">
+                  إجابتك المقالي ({question.points} درجة — بيصححها المدرس)
+                </label>
+                <textarea
+                  id={`essay-${question.id}`}
+                  value={essayAnswers[question.id] ?? ""}
+                  onChange={(event) =>
+                    setEssayAnswers((current) => ({ ...current, [question.id]: event.target.value }))
+                  }
+                  disabled={submitted}
+                  rows={5}
+                  className="input mt-2 leading-8"
+                  placeholder="اكتب إجابتك هنا بالتفصيل."
+                />
+                {submitted && typeof attempt?.essay_scores?.[question.id] === "number" ? (
+                  <p className="field-hint">درجة المدرس للمقالي: {attempt.essay_scores[question.id]} من {question.points}</p>
+                ) : null}
+              </div>
+            ) : (
             <div className="grid" style={{ gap: ".7rem" }}>
               {question.options.map((option, index) => {
                 const selected = answers[question.id] === index;
@@ -119,11 +170,13 @@ export default function QuizRunner({
                 );
               })}
             </div>
+            )}
           </li>
         ))}
       </ol>
+      ) : null}
 
-      {needsJustify ? (
+      {started && needsJustify && essayQuestions.length === 0 ? (
         <div className="card p-4 sm:p-5">
           <label htmlFor="justify" className="label">
             علّل إجابتك (الاختبار ده بيطلب تعليل)
@@ -145,7 +198,7 @@ export default function QuizRunner({
         <p role="alert" className="alert-error">{error}</p>
       ) : null}
 
-      {!submitted ? (
+      {started && !submitted ? (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface p-3">
           <div className="mx-auto max-w-3xl">
             <div

@@ -49,7 +49,7 @@ export async function GET(
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("assessment_questions")
-    .select("id, position, prompt, options, correct_index, points")
+    .select("id, position, prompt, options, correct_index, points, question_type")
     .eq("assessment_id", id)
     .order("position", { ascending: true });
 
@@ -115,6 +115,9 @@ export async function POST(
   const outOfRange = result.questions
     .map((question, index) => ({ index, question }))
     .filter(({ question }) => {
+      if (question.question_type === "essay") {
+        return !(question.points > 0) || question.points > 1000;
+      }
       const options = Array.isArray(question.options) ? question.options : [];
       const at = question.correct_index;
       return options.length < 2 || typeof at !== "number" || at < 0 || at >= options.length;
@@ -147,6 +150,7 @@ export async function POST(
     options: question.options,
     correct_index: question.correct_index,
     points: question.points,
+    question_type: question.question_type,
   }));
 
   // بنكتب فوق نفس المواضع الأول، وبعدين بنمسح الزيادة.
@@ -169,5 +173,15 @@ export async function POST(
     return Response.json({ error: "اتحفظت، بس مقدرناش نشيل الأسئلة القديمة الزيادة." }, { status: 500 });
   }
 
-  return Response.json({ ok: true, saved: rows.length });
+  // فيه أسئلة مقالية يبقى شكل الامتحان اختياري + مقالي، من غير ما
+  // ننزّل امتحان تعليل قديم لاختياري بس من ورا المدرس.
+  if (rows.some((row) => row.question_type === "essay")) {
+    await admin.from("assessments").update({ answer_mode: "mcq_essay" }).eq("id", id);
+  }
+
+  return Response.json({
+    ok: true,
+    saved: rows.length,
+    essay: rows.filter((row) => row.question_type === "essay").length,
+  });
 }

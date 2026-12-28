@@ -43,12 +43,12 @@ export default async function StudentAssessmentPage({
   const [{ data: questions }, { data: attempt }] = await Promise.all([
     admin
       .from("assessment_questions")
-      .select("id, position, prompt, options, points")
+      .select("id, position, prompt, options, points, question_type")
       .eq("assessment_id", id)
       .order("position", { ascending: true }),
     admin
       .from("assessment_attempts")
-      .select("answers, justify_text, score, max_score, status, submitted_at, teacher_note")
+      .select("answers, essay_answers, essay_scores, mcq_score, justify_text, score, max_score, status, submitted_at, teacher_note")
       .eq("assessment_id", id)
       .eq("student_id", student.userId)
       .maybeSingle(),
@@ -65,6 +65,9 @@ export default async function StudentAssessmentPage({
   const past = attempt
     ? {
         answers: (attempt.answers ?? {}) as Record<string, number>,
+        essay_answers: (attempt.essay_answers ?? {}) as Record<string, string>,
+        essay_scores: (attempt.essay_scores ?? {}) as Record<string, number>,
+        mcq_score: attempt.mcq_score === null ? null : Number(attempt.mcq_score),
         justify_text: (attempt.justify_text as string | null) ?? null,
         score: Number(attempt.score),
         max_score: Number(attempt.max_score),
@@ -77,7 +80,7 @@ export default async function StudentAssessmentPage({
   return (
     <div className="content-print-guard"><PageShell width="focus">
       <div className="back-bar"><Link href="/student/homework" className="back-link" style={{ textDecoration: "none" }}>رجوع لواجبات المدرس</Link></div>
-      <div className="page-head"><div><h1>{assessment.title as string}</h1><p>{questions.length} سؤال · {assessment.answer_mode === "mcq_essay" ? "اختيار من متعدد + تعليل" : "اختيار من متعدد"}{assessment.deadline ? ` · آخر ميعاد ${new Date(assessment.deadline as string).toLocaleString("ar-EG")}` : ""}</p></div></div>
+      <div className="page-head"><div><h1>{assessment.title as string}</h1><p>{questions.length} سؤال · {assessment.answer_mode === "mcq_essay" ? "اختياري + مقالي" : "اختيار من متعدد"}{assessment.deadline ? ` · آخر ميعاد ${new Date(assessment.deadline as string).toLocaleString("ar-EG")}` : ""}</p></div></div>
 
       <QuizRunner
         assessmentId={id}
@@ -89,6 +92,7 @@ export default async function StudentAssessmentPage({
           prompt: string;
           options: string[];
           points: number;
+          question_type: "mcq" | "essay";
         }[]}
         attempt={past}
       />
