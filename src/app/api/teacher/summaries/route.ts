@@ -5,7 +5,9 @@ import { groundQuotes } from "@/lib/summary-ground";
 import { firstZodError, generateSummarySchema } from "@/lib/validation";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 import { styleGuideForText } from "@/lib/external-books";
-import { allowRequest } from "@/lib/rate-limit";
+import { consumePlanQuota } from "@/lib/plan-usage";
+import { teacherPlanFor } from "@/lib/teacher-plan";
+import { TEACHER_PLAN_LABELS } from "@/lib/plan-limits";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -39,10 +41,6 @@ export async function POST(request: Request) {
   if (auth.readOnly) {
     return Response.json({ error: "التجربة خلصت أو الاشتراك انتهى. الحساب شغال للقراءة بس، وكلّمنا على واتساب للتجديد." }, { status: 403 });
   }
-  if (!(await allowRequest("teacher-summary", auth.teacherId, 3600, 30))) {
-    return Response.json({ error: "وصلت لحد الملخصات في الساعة. استنى شوية وجرّب تاني." }, { status: 429 });
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -53,11 +51,6 @@ export async function POST(request: Request) {
   if (auth.readOnly) {
     return Response.json({ error: "التجربة خلصت أو الاشتراك انتهى. الحساب شغال للقراءة بس، وكلّمنا على واتساب للتجديد." }, { status: 403 });
   }
-  // توليد ملخص = نداء موديل غالي؛ حد ساعي زي مولّد الامتحانات.
-  if (!(await allowRequest("teacher-summary", auth.teacherId, 3600, 20))) {
-    return Response.json({ error: "وصلت لحد توليد الملخصات في الساعة. استنى شوية وجرّب تاني." }, { status: 429 });
-  }
-
   const parsed = generateSummarySchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
 
@@ -71,6 +64,20 @@ export async function POST(request: Request) {
       },
       { status: 400 }
     );
+  }
+
+  // حدود ملخصات الباقة من plan-limits، بعد التحقق من المصدر.
+  const plan = await teacherPlanFor(auth.teacherId);
+  const quota = await consumePlanQuota({
+    service: "teacher-summary",
+    subjectId: auth.teacherId,
+    perDay: plan.limits.summariesPerDay,
+    perMonth: plan.limits.summariesPerMonth,
+    label: "الملخصات",
+    planLabel: TEACHER_PLAN_LABELS[plan.plan],
+  });
+  if (!quota.allowed) {
+    return Response.json({ error: quota.error }, { status: 429 });
   }
 
   const admin = createAdminClient();
@@ -154,6 +161,7 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true, id: row.id }, { status: 201 });
   } catch (error) {
+    await quota.refund();
     logAiError("teacher-summaries", error);
     return Response.json(
       { error: "مقدرناش نعمل الملخص. جرّب تاني.", code: aiErrorCode(error) },

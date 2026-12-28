@@ -180,6 +180,18 @@ function teacherTable(plans: Plan[]): { columns: Column[]; rows: Row[] } {
       values: limits.map((limit) => `${egp(limit.pdfPagesPerFile)} صفحة`),
     },
     {
+      label: "شات المدرس",
+      values: limits.map((limit) => `${egp(limit.chatPerDay)} يوميًا · ${egp(limit.chatPerMonth)} شهريًا`),
+    },
+    {
+      label: "ملخصات",
+      values: limits.map((limit) => `${egp(limit.summariesPerDay)} يوميًا · ${egp(limit.summariesPerMonth)} شهريًا`),
+    },
+    {
+      label: "توليد امتحان / إصلاح سؤال شهريًا",
+      values: limits.map((limit) => `${egp(limit.examGenerationsPerMonth)} توليد · ${egp(limit.questionRepairsPerMonth)} إصلاح`),
+    },
+    {
       label: "تشمل أيضًا",
       values: plans.map((plan) => (
         <ul key={plan.id} className="space-y-1.5">
@@ -299,6 +311,14 @@ function studentTable(plans: Plan[], currency: string, term: { price: number; da
         if (column.key === "free") return "خطة واحدة تجريبية";
         return `حتى ${egp(column.limits.studyPlansPerMonth)} خطط في الشهر`;
       }),
+    },
+    {
+      label: "مساعد المذاكرة",
+      values: columns.map((column) => `${egp(column.limits.assistantPerDay)} يوميًا · ${egp(column.limits.assistantPerMonth)} شهريًا`),
+    },
+    {
+      label: "ملخصات",
+      values: columns.map((column) => `${egp(column.limits.summariesPerDay)} يوميًا · ${egp(column.limits.summariesPerMonth)} شهريًا`),
     },
     { label: "جدول المراجعة", values: columns.map((column) => column.review) },
   ];

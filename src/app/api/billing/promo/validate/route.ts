@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json(
-    { ok: true, code: promo.code, discount_percent: promo.student_discount_percent },
+    { ok: true, code: promo.code },
     { headers: BILLING_HEADERS }
   );
 }

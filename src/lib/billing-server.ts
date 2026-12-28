@@ -1,7 +1,8 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { auditOwnerAction } from "@/lib/owner-center";
-import { discountedAmount } from "@/lib/growth";
+import { FOUNDING_OFFER, type FoundingOffer } from "@/lib/pricing";
 import {
+  cancelUnpaidCommissionsForStudent,
   checkStudentPromoEligibility,
   recordAttribution,
   recordCommission,
@@ -38,6 +39,8 @@ function table(name: string): AnyTable {
 }
 
 const PLAN_COLUMNS =
+  "id, audience, code, name, description, price_amount, launch_price_amount, promo_price_amount, commission_amount, currency, duration_days, price_on_request, features, is_active, is_public, sort_order";
+const PLAN_COLUMNS_LEGACY =
   "id, audience, code, name, description, price_amount, currency, duration_days, price_on_request, features, is_active, is_public, sort_order";
 const SUB_COLUMNS =
   "id, audience, subject_id, plan_id, plan_code, status, starts_at, ends_at, source, note, created_at, updated_at";
@@ -46,7 +49,7 @@ const INVOICE_COLUMNS =
 // أعمدة البرومو من ترحيل 053 — القراءة بتجربها وترجع للقديمة لو الترحيل
 // لسه ما اتطبقش، فالنشر قبل الترحيل ما يكسرش الفوترة.
 const INVOICE_COLUMNS_GROWTH =
-  "id, invoice_number, subscription_id, audience, subject_id, plan_id, plan_code, plan_name, duration_days, amount, currency, status, method, payer_reference, transfer_reference, note, proof_path, proof_mime, proof_uploaded_at, list_amount, discount_amount, promo_code, referral_teacher_id, period_starts_at, period_ends_at, reviewed_by, reviewed_at, review_note, created_at";
+  "id, invoice_number, subscription_id, audience, subject_id, plan_id, plan_code, plan_name, duration_days, amount, currency, status, method, payer_reference, transfer_reference, note, proof_path, proof_mime, proof_uploaded_at, list_amount, discount_amount, promo_code, referral_teacher_id, price_kind, founding_lock_until, period_starts_at, period_ends_at, reviewed_by, reviewed_at, review_note, created_at";
 
 function normalizePlan(row: Record<string, unknown>): BillingPlan {
   return {
@@ -56,6 +59,9 @@ function normalizePlan(row: Record<string, unknown>): BillingPlan {
     name: String(row.name),
     description: (row.description as string | null) ?? null,
     price_amount: Number(row.price_amount || 0),
+    launch_price_amount: row.launch_price_amount == null ? null : Number(row.launch_price_amount),
+    promo_price_amount: row.promo_price_amount == null ? null : Number(row.promo_price_amount),
+    commission_amount: row.commission_amount == null ? null : Number(row.commission_amount),
     currency: String(row.currency || "EGP"),
     duration_days: Number(row.duration_days || 30),
     price_on_request: row.price_on_request === true,
@@ -68,11 +74,132 @@ function normalizePlan(row: Record<string, unknown>): BillingPlan {
   };
 }
 
+export async function foundingOffer(): Promise<FoundingOffer> {
+  const fallback: FoundingOffer = {
+    enabled: FOUNDING_OFFER.enabled,
+    endsAt: FOUNDING_OFFER.endsAt,
+    studentCap: FOUNDING_OFFER.studentCap,
+    claimed: 0,
+    active: Date.parse(FOUNDING_OFFER.endsAt) > Date.now(),
+    remaining: FOUNDING_OFFER.studentCap,
+  };
+  try {
+    const [settings, claimed] = await Promise.all([
+      table("platform_settings")
+        .select("founding_offer_enabled, founding_offer_ends_at, founding_offer_student_cap")
+        .eq("id", 1)
+        .abortSignal(AbortSignal.timeout(5000))
+        .maybeSingle(),
+      table("billing_invoices")
+        .select("id", { count: "exact", head: true })
+        .eq("audience", "student")
+        .in("status", ["paid", "pending"])
+        .in("price_kind", ["launch", "promo"])
+        .gt("amount", 0)
+        .abortSignal(AbortSignal.timeout(5000)),
+    ]);
+    if (settings.error) return fallback;
+    const enabled = settings.data?.founding_offer_enabled !== false;
+    const endsAt = settings.data?.founding_offer_ends_at
+      ? String(settings.data.founding_offer_ends_at)
+      : fallback.endsAt;
+    const studentCap = settings.data?.founding_offer_student_cap != null
+      ? Number(settings.data.founding_offer_student_cap)
+      : fallback.studentCap;
+    const claimedCount = claimed.count ?? 0;
+    const active = enabled
+      && (!endsAt || Date.parse(endsAt) > Date.now())
+      && (studentCap == null || claimedCount < studentCap);
+    return {
+      enabled, endsAt, studentCap, claimed: claimedCount, active,
+      remaining: studentCap == null ? null : Math.max(0, studentCap - claimedCount),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+interface StudentPricingContext {
+  offer: FoundingOffer;
+  priorPaid: number;
+  foundingLockUntil: string | null;
+}
+
+async function studentPricingContext(subjectId?: string): Promise<StudentPricingContext> {
+  const offer = await foundingOffer();
+  if (!subjectId) return { offer, priorPaid: 0, foundingLockUntil: null };
+  try {
+    const [paid, lock] = await Promise.all([
+      table("billing_invoices")
+        .select("id", { count: "exact", head: true })
+        .eq("audience", "student")
+        .eq("subject_id", subjectId)
+        .eq("status", "paid")
+        .gt("amount", 0)
+        .abortSignal(AbortSignal.timeout(5000)),
+      table("billing_invoices")
+        .select("founding_lock_until")
+        .eq("audience", "student")
+        .eq("subject_id", subjectId)
+        .eq("status", "paid")
+        .not("founding_lock_until", "is", null)
+        .order("founding_lock_until", { ascending: false })
+        .limit(1)
+        .abortSignal(AbortSignal.timeout(5000))
+        .maybeSingle(),
+    ]);
+    return {
+      offer,
+      priorPaid: paid.count ?? 0,
+      foundingLockUntil: lock.data?.founding_lock_until
+        ? String(lock.data.founding_lock_until)
+        : null,
+    };
+  } catch {
+    return { offer, priorPaid: 0, foundingLockUntil: null };
+  }
+}
+
+function priceStudentPlan(
+  plan: BillingPlan,
+  context: StudentPricingContext,
+  withPromo: boolean
+): { amount: number; kind: NonNullable<BillingPlan["price_kind"]> } {
+  if (withPromo && context.priorPaid === 0 && plan.promo_price_amount != null) {
+    return { amount: plan.promo_price_amount, kind: "promo" };
+  }
+  if (
+    plan.code === "smart" && plan.duration_days <= 31
+    && context.foundingLockUntil
+    && Date.parse(context.foundingLockUntil) > Date.now()
+  ) {
+    return { amount: plan.launch_price_amount ?? FOUNDING_OFFER.foundingRenewalSmart, kind: "founding_renewal" };
+  }
+  if (context.offer.active && plan.launch_price_amount != null) {
+    return { amount: plan.launch_price_amount, kind: "launch" };
+  }
+  return { amount: plan.price_amount, kind: "list" };
+}
+
 /** خطط الجمهور من القاعدة، أو الاحتياطية من pricing.ts لو الجدول فاضي/غايب. */
 export async function billingPlans(
   audience: BillingAudience,
-  options: { includeInactive?: boolean } = {}
+  options: { includeInactive?: boolean; subjectId?: string } = {}
 ): Promise<{ plans: BillingPlan[]; fromDb: boolean }> {
+  const decorate = async (plans: BillingPlan[]) => {
+    if (audience !== "student") return plans;
+    const context = await studentPricingContext(options.subjectId);
+    return plans.map((plan) => {
+      const priced = priceStudentPlan(plan, context, false);
+      return {
+        ...plan,
+        effective_amount: priced.amount,
+        price_kind: priced.kind,
+        founding_offer: context.offer,
+        founding_lock_until: context.foundingLockUntil,
+      };
+    });
+  };
   try {
     let query = table("billing_plans")
       .select(PLAN_COLUMNS)
@@ -80,11 +207,22 @@ export async function billingPlans(
       .order("sort_order", { ascending: true })
       .abortSignal(AbortSignal.timeout(5000));
     if (!options.includeInactive) query = query.eq("is_active", true).eq("is_public", true);
-    const { data, error } = await query;
-    if (error || !data?.length) return { plans: fallbackPlans(audience), fromDb: false };
-    return { plans: (data as Record<string, unknown>[]).map(normalizePlan), fromDb: true };
+    let { data, error } = await query;
+    if (error) {
+      let legacy = table("billing_plans")
+        .select(PLAN_COLUMNS_LEGACY)
+        .eq("audience", audience)
+        .order("sort_order", { ascending: true })
+        .abortSignal(AbortSignal.timeout(5000));
+      if (!options.includeInactive) legacy = legacy.eq("is_active", true).eq("is_public", true);
+      const retry = await legacy;
+      data = retry.data;
+      error = retry.error;
+    }
+    if (error || !data?.length) return { plans: await decorate(fallbackPlans(audience)), fromDb: false };
+    return { plans: await decorate((data as Record<string, unknown>[]).map(normalizePlan)), fromDb: true };
   } catch {
-    return { plans: fallbackPlans(audience), fromDb: false };
+    return { plans: await decorate(fallbackPlans(audience)), fromDb: false };
   }
 }
 
@@ -344,11 +482,20 @@ export async function createPaymentRequest(input: {
   idempotencyKey?: string | null;
   promoCode?: string | null;
 }): Promise<CreateRequestResult> {
-  const { data: planRow, error: planError } = await table("billing_plans")
+  let { data: planRow, error: planError } = await table("billing_plans")
     .select(PLAN_COLUMNS)
     .eq("id", input.planId)
     .eq("audience", input.audience)
     .maybeSingle();
+  if (planError) {
+    const retry = await table("billing_plans")
+      .select(PLAN_COLUMNS_LEGACY)
+      .eq("id", input.planId)
+      .eq("audience", input.audience)
+      .maybeSingle();
+    planRow = retry.data;
+    planError = retry.error;
+  }
   if (planError || !planRow) {
     return { error: "الخطة دي مش متاحة. حدّث الصفحة وجرّب تاني.", status: 404 };
   }
@@ -380,12 +527,9 @@ export async function createPaymentRequest(input: {
     };
   }
 
-  // برومو المدرس للطالب بس، ومرة واحدة على أول دفع فقط زي العمولة:
-  // الخصم بيتحسب على السيرفر من نسبة الكود المخزنة، وكود غلط أو طالب
-  // دفع قبل كده أو عنده طلب معلّق بالبرومو بيترفض صراحة — حتى لو كتب
-  // الكود يدويًا في تجديد — بدل ما يعدي من غير خصم بصمت أو يتكرر.
-  let amount = plan.price_amount;
-  let discount = 0;
+  // الخطة الهجينة خادميًا: قائمة حقيقية، إطلاق تأسيسي بلا كود أثناء
+  // العرض، سعر برومو ثابت لأول دفعة بالكود، وتجديد ذكية فوج التأسيس
+  // بسعر الإطلاق مقفل 6 شهور. بعده سعر القائمة فعلًا.
   let promoCode: string | null = null;
   let referralTeacherId: string | null = null;
   if (input.promoCode?.trim()) {
@@ -396,12 +540,18 @@ export async function createPaymentRequest(input: {
     if (!promo) return { error: "كود الخصم مش صحيح أو مش شغال. راجعه وجرّب تاني.", status: 400 };
     const eligibility = await checkStudentPromoEligibility(input.subjectId);
     if (!eligibility.eligible) return studentPromoRejection(eligibility.reason);
-    const priced = discountedAmount(plan.price_amount, promo.student_discount_percent);
-    amount = priced.amount;
-    discount = priced.discount;
     promoCode = promo.code;
     referralTeacherId = promo.teacher_id;
   }
+  const pricingContext = input.audience === "student"
+    ? await studentPricingContext(input.subjectId)
+    : null;
+  const priced = pricingContext
+    ? priceStudentPlan(plan, pricingContext, Boolean(promoCode))
+    : { amount: plan.price_amount, kind: "list" as const };
+  const amount = priced.amount;
+  const discount = Math.max(0, plan.price_amount - amount);
+  const priceKind = priced.kind;
 
   const { data, error } = await table("billing_invoices")
     .insert({
@@ -416,6 +566,7 @@ export async function createPaymentRequest(input: {
       discount_amount: discount,
       promo_code: promoCode,
       referral_teacher_id: referralTeacherId,
+      price_kind: priceKind,
       currency: plan.currency,
       status: "pending",
       method: input.method,
@@ -546,7 +697,7 @@ export async function reviewInvoice(input: {
   // الفاتورة ما تقعش لو الترحيل لسه ما اتطبقش.
   try {
     const { data: growthFields } = await table("billing_invoices")
-      .select("list_amount, discount_amount, promo_code, referral_teacher_id")
+      .select("list_amount, discount_amount, promo_code, referral_teacher_id, price_kind, founding_lock_until")
       .eq("id", invoice.id)
       .maybeSingle();
     if (growthFields) Object.assign(invoice, growthFields);
@@ -617,12 +768,38 @@ export async function reviewInvoice(input: {
     return { error: activated.error, status: 500 };
   }
 
-  await recordCommission(invoice);
+  // أول دفعة أثناء عرض التأسيس تدخل فوج التأسيس: تجديد الذكية بسعر
+  // الإطلاق مقفل 6 شهور من بداية أول فترة مدفوعة.
+  let foundingLockUntil: string | null = invoice.founding_lock_until ?? null;
+  if (
+    invoice.audience === "student"
+    && (invoice.price_kind === "launch" || invoice.price_kind === "promo")
+    && !foundingLockUntil
+  ) {
+    const lock = new Date(activated.startsAt);
+    lock.setMonth(lock.getMonth() + FOUNDING_OFFER.foundingLockMonths);
+    foundingLockUntil = lock.toISOString();
+  }
+  let commissionAmount: number | null = null;
+  if (invoice.plan_id) {
+    const { data: planRow } = await table("billing_plans")
+      .select("commission_amount")
+      .eq("id", invoice.plan_id)
+      .maybeSingle();
+    commissionAmount = planRow?.commission_amount == null ? null : Number(planRow.commission_amount);
+  }
+  await recordCommission({
+    ...invoice,
+    period_starts_at: activated.startsAt.toISOString(),
+    subscription_id: activated.subscription.id,
+    commission_amount: commissionAmount,
+  });
   const { data: updated } = await table("billing_invoices")
     .update({
       subscription_id: activated.subscription.id,
       period_starts_at: activated.startsAt.toISOString(),
       period_ends_at: activated.endsAt.toISOString(),
+      founding_lock_until: foundingLockUntil,
       updated_at: new Date().toISOString(),
     })
     .eq("id", invoice.id)
@@ -784,6 +961,9 @@ export async function cancelSubscription(input: {
       .update({ status: sub.status, note: sub.note, updated_at: new Date().toISOString() })
       .eq("id", sub.id);
     return { error: "إيقاف الباقة على الحساب فشل، فالإلغاء ما اتنفذش. جرّب تاني.", status: 500 };
+  }
+  if (sub.audience === "student") {
+    await cancelUnpaidCommissionsForStudent(sub.subject_id, "subscription_cancelled_or_refunded");
   }
   await logEvent({
     actor: input.actor,

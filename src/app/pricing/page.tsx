@@ -5,7 +5,7 @@ import PricingExperience from "@/components/entry/PricingExperience";
 import PricingCompare from "@/components/entry/PricingCompare";
 import { packagesState } from "@/lib/packages";
 import { getPlatformSettings } from "@/lib/platform-settings";
-import { studentPlans, teacherPlans, teacherPlanNote, STUDENT_PLAN_NOTE } from "@/lib/plans";
+import { studentPlans, teacherPlans, teacherPlanNote, studentPlanNote } from "@/lib/plans";
 import { whatsappHref } from "@/lib/wa-link";
 import { livePricing } from "@/lib/live-pricing";
 
@@ -67,7 +67,7 @@ export default async function PricingPage() {
           }}
           student={{
             plans: visibleStudentPlans,
-            note: STUDENT_PLAN_NOTE,
+            note: studentPlanNote(pricing),
             footerLink: {
               label: "عندك سؤال عن باقة الطلاب؟ كلّمنا على واتساب",
               href: whatsappHref("student"),
@@ -78,7 +78,7 @@ export default async function PricingPage() {
           teacherPlans={visibleTeacherPlans}
           studentPlans={visibleStudentPlans}
           currency={settings.currency}
-          term={pricing.term}
+          term={{ ...pricing.term, price: pricing.foundingOffer.active && pricing.term.launch ? pricing.term.launch : pricing.term.price }}
         />
       </main>
     </>

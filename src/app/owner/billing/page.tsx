@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
 import {Stat, SectionTabs } from "@/components/owner/ui";
 import { OwnerHead } from "../_demo";
-import { billingPlans, paymentDetails } from "@/lib/billing-server";
+import { billingPlans, foundingOffer, paymentDetails } from "@/lib/billing-server";
 import { revenueOf, type BillingInvoice, type BillingSubscription } from "@/lib/billing";
 import { formatDateAr, formatEGP } from "@/lib/utils";
 import OwnerBillingClient, {
@@ -49,7 +49,7 @@ export default async function OwnerBillingPage() {
   const admin = createAdminClient();
   const nowIso = new Date().toISOString();
 
-  const [pendingRes, recentRes, subsRes, paidRes, eventsRes, teacherPlans, studentPlans, details, teachersRes, studentsRes] =
+  const [pendingRes, recentRes, subsRes, paidRes, eventsRes, teacherPlans, studentPlans, details, teachersRes, studentsRes, offer] =
     await Promise.all([
       (admin.from("billing_invoices") as AnyTable)
         .select(INVOICE_COLUMNS)
@@ -84,6 +84,7 @@ export default async function OwnerBillingPage() {
         .select("id, name").order("name").limit(500).abortSignal(ownerTimeout()),
       (admin.from("student_profiles") as AnyTable)
         .select("user_id, full_name").order("full_name").limit(500).abortSignal(ownerTimeout()),
+      foundingOffer(),
     ]);
 
   const pending = (pendingRes.data ?? []) as BillingInvoice[];
@@ -182,6 +183,7 @@ export default async function OwnerBillingPage() {
         subscriptions={subsView}
         plans={[...teacherPlans.plans, ...studentPlans.plans]}
         paymentDetails={details}
+        foundingOffer={offer}
         accounts={accounts}
       />
 

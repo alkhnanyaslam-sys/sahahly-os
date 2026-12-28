@@ -26,6 +26,7 @@ import {
   stableIdempotencyKey,
 } from "@/lib/stable-idempotency";
 import { DemoIcon } from "@/components/DemoIcon";
+import { studentLimitsSentence, teacherLimitsSentence, type StudentPlanId, type TeacherPlanId } from "@/lib/plan-limits";
 
 interface Props {
   audience: "teacher" | "student";
@@ -50,7 +51,7 @@ export default function BillingClient(props: Props) {
   const [created, setCreated] = useState<{ number: string; href: string } | null>(null);
   const [busyInvoice, setBusyInvoice] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState("");
-  const [appliedPromo, setAppliedPromo] = useState<{ code: string; percent: number } | null>(null);
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string } | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [promoBusy, setPromoBusy] = useState(false);
 
@@ -85,7 +86,7 @@ export default function BillingClient(props: Props) {
         return;
       }
       setPromoCode(data.code);
-      setAppliedPromo({ code: data.code, percent: Number(data.discount_percent ?? 20) });
+      setAppliedPromo({ code: data.code });
     } catch {
       setAppliedPromo(null);
       setPromoError("الاتصال وقع. جرّب تاني، والسعر زي ما هو.");
@@ -284,12 +285,12 @@ export default function BillingClient(props: Props) {
       {props.audience === "student" && promoUsed ? (
         <div style={{ order: 2 }}><SectionCard title="خصم البرومو" subtitle="مرة واحدة على أول دفع بس" icon="ticket" tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
           <p className="text-sm leading-7 text-ink-muted">
-            خصم برومو المدرس 20٪ بيكون على أول دفع بس، فمش هيتطبق على التجديدات
+            سعر برومو المدرس بيكون على أول دفع بس، فمش هيتطبق على التجديدات
             أو الدفعات اللي بعد كده. الأسعار المعروضة تحت هي اللي هتدفعها.
           </p>
         </SectionCard></div>
       ) : props.audience === "student" ? (
-        <div style={{ order: 2 }}><SectionCard title="معاك برومو كود؟" subtitle="اختياري — خصم 20٪ مرة واحدة على أول دفع بس لو مدرسك بعتلك كود" icon="ticket" tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
+        <div style={{ order: 2 }}><SectionCard title="معاك برومو كود؟" subtitle="اختياري — سعر ثابت مرة واحدة على أول دفع بس لو مدرسك بعتلك كود" icon="ticket" tone="teal" bodyClassName="space-y-2 p-4 sm:p-5">
           <label htmlFor="promo-code" className="sr-only">
             برومو كود المدرس (اختياري)
           </label>
@@ -320,14 +321,14 @@ export default function BillingClient(props: Props) {
             <p role="alert" className="alert-warning px-3 py-2 text-sm font-semibold">{promoError}</p>
           ) : appliedPromo ? (
             <p role="status" className="alert-info px-3 py-2 text-sm font-semibold">
-              اتطبق كود {appliedPromo.code} — خصم {appliedPromo.percent}٪. شوف تحت كل باقة
-              الرقم اللي هتدفعه بعد الخصم.
+              اتطبق كود {appliedPromo.code}. شوف تحت كل باقة الرقم الثابت اللي هتدفعه
+              على أول دفعة.
             </p>
           ) : (
             <p className="text-sm text-ink-muted">
               لو معاك كود من مدرسك، اكتبه ودوس «تطبيق الكود» قبل ما تطلب التفعيل عشان
-              يظهر لك السعر قبل الخصم والرقم النهائي اللي هتدفعه. الخصم 20٪ مرة
-              واحدة على أول دفع بس، ومش بيتكرر على التجديد.
+              يظهر لك سعر القائمة والرقم النهائي اللي هتدفعه: الذكية 99 والترم 449
+              والمعسكر 199، مرة واحدة على أول دفع بس ومش بيتكرر على التجديد.
             </p>
           )}
         </SectionCard></div>
@@ -345,7 +346,7 @@ export default function BillingClient(props: Props) {
                 )}
                 <h3 style={{ marginTop: ".6rem" }}>{plan.name}</h3>
                 <div className="disp num" style={{ fontSize: "2rem", fontWeight: 800 }}>
-                  {plan.price_amount} <span className="small muted">ج.م</span>
+                  {appliedPromo && plan.promo_price_amount != null ? plan.promo_price_amount : plan.effective_amount ?? plan.price_amount} <span className="small muted">ج.م</span>
                 </div>
                 <p className="card-sub" style={{ minHeight: "3rem" }}>
                   {plan.description ??
@@ -375,23 +376,36 @@ export default function BillingClient(props: Props) {
             {props.audience === "student" && appliedPromo && plan.price_amount > 0 ? (
               <dl className="space-y-1 rounded-control border border-line bg-surface-raised px-3.5 py-2.5 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-ink-muted">السعر قبل الخصم</dt>
+                  <dt className="text-ink-muted">سعر القائمة</dt>
                   <dd className="font-semibold tabular-nums text-ink">{formatEGP(plan.price_amount)}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <dt className="text-ink-muted">خصم البرومو {appliedPromo.percent}٪</dt>
+                  <dt className="text-ink-muted">توفير البرومو عن القائمة</dt>
                   <dd className="font-semibold tabular-nums text-ink">
-                    −{formatEGP(Math.round(plan.price_amount * appliedPromo.percent) / 100)}
+                    −{formatEGP(plan.price_amount - (plan.promo_price_amount ?? plan.price_amount))}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-2 border-t border-line pt-1.5">
                   <dt className="font-extrabold text-ink">اللي هتدفعه بعد الخصم</dt>
                   <dd className="text-base font-extrabold tabular-nums text-ink">
-                    {formatEGP(plan.price_amount - Math.round(plan.price_amount * appliedPromo.percent) / 100)}
+                    {formatEGP(plan.promo_price_amount ?? plan.price_amount)}
                   </dd>
                 </div>
               </dl>
             ) : null}
+            {props.audience === "student" && plan.price_amount > 0 ? (
+              <p className="text-sm leading-6 text-ink-muted">
+                قائمة {formatEGP(plan.price_amount)}
+                {plan.founding_offer?.active && plan.launch_price_amount != null ? ` · إطلاق تأسيس ${formatEGP(plan.launch_price_amount)}` : ""}
+                {plan.promo_price_amount != null ? ` · بكود مدرس أول دفعة ${formatEGP(plan.promo_price_amount)}` : ""}
+                {plan.price_kind === "founding_renewal" ? " · تجديدك مقفل بسعر التأسيس" : ""}
+              </p>
+            ) : null}
+            <p className="text-sm leading-6 text-ink-muted">
+              {props.audience === "student"
+                ? studentLimitsSentence((plan.code === "camp" ? "camp" : plan.code === "smart" ? "smart" : "free") as StudentPlanId)
+                : teacherLimitsSentence((plan.code === "pro" ? "pro" : plan.code === "center" ? "center" : "starter") as TeacherPlanId)}
+            </p>
             {plan.features.length ? (
               <ul className="space-y-1.5 text-sm text-ink-soft" style={st ? { display: "inline-block", textAlign: "start" } : undefined}>
                 {plan.features.map((feature) => (

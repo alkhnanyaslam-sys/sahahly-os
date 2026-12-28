@@ -6,6 +6,8 @@ import { egp, type PricingShape } from "@/lib/pricing";
 import { livePricing } from "@/lib/live-pricing";
 import { SUPPORT_PHONE_DISPLAY } from "@/lib/wa-link";
 import { DemoIcon } from "@/components/DemoIcon";
+import { PROMO_SENTENCE } from "@/lib/growth";
+import { studentLimitsSentence, teacherLimitsSentence } from "@/lib/plan-limits";
 
 export const metadata: Metadata = publicMetadata({
   title: "شروط الاستخدام",
@@ -77,8 +79,8 @@ function sections(pricing: PricingShape): Section[] {
     title: "البرومو كود وعمولة المدرس",
     body: [
       "لكل مدرس برومو كود خاص بيه بيظهر في إعداداته الشخصية داخل المنصة ويقدر يشاركه مع طلابه. المدرس ما بيدخلش برومو كود عند تسجيله أو اشتراكه.",
-      "الطالب بيكتب برومو كود المدرس عند تفعيل الباقة ودفعها فقط (مش عند إنشاء الحساب)، وبياخد خصم 20٪ مرة واحدة بس على أول دفع ليه. الخصم ما بيتكررش على التجديدات أو أي دفعات لاحقة.",
-      "المدرس بياخد عمولة 25٪ من المبلغ اللي الطالب دفعه فعلًا بعد الخصم (مش من السعر قبل الخصم)، مرة واحدة بس لكل طالب، وفقط لو أول دفعة للطالب كانت ببرومو كود المدرس واعتمدتها الإدارة. مفيش عمولة على التجديدات أو الدفعات اللاحقة، ولا لو أول دفعة كانت من غير الكود. صرف العمولات بيتم بالاتفاق على واتساب.",
+      `الطالب بيكتب برومو كود المدرس عند تفعيل الباقة ودفعها فقط (مش عند إنشاء الحساب). ${PROMO_SENTENCE}`,
+      `حدود الاستهلاك حسب الباقة: طالب مجاني — ${studentLimitsSentence("free")} ذكية وترم — ${studentLimitsSentence("smart")} معسكر — ${studentLimitsSentence("camp")} مدرس بداية — ${teacherLimitsSentence("starter")} احتراف — ${teacherLimitsSentence("pro")} سنتر — ${teacherLimitsSentence("center")}`,
       "الدعم والتفعيل على واتساب " + SUPPORT_PHONE_DISPLAY + "، وساعات الدعم: كل يوم من 8 صباحًا لـ8 مساءً، ما عدا الجمعة من 6 مساءً لـ8 مساءً (بتوقيت القاهرة)، وبنرد خلال يوم عادة.",
     ],
   },

@@ -112,7 +112,11 @@ export const FAIL_OPEN_BUCKETS: ReadonlySet<string> = new Set([
   "contest-register",
   "contest-upload-intent",
   "exam-generate",
+  "exam-generate-month",
   "exam-repair",
+  "exam-repair-month",
+  "student-assistant-day",
+  "student-assistant-month",
   "student-chat-day",
   "student-chat-minute",
   "student-coach-day",
@@ -124,10 +128,15 @@ export const FAIL_OPEN_BUCKETS: ReadonlySet<string> = new Set([
   "student-quiz-generate",
   "student-review",
   "student-summary",
+  "student-summary-day",
+  "student-summary-month",
   "teacher-chat-day",
   "teacher-chat-minute",
+  "teacher-chat-month",
   "teacher-complete-profile",
   "teacher-summary",
+  "teacher-summary-day",
+  "teacher-summary-month",
 ]);
 
 /** هل فشل العدّاد يسمح بالطلب؟ بس للـ buckets غير الحساسة المسجلة. */

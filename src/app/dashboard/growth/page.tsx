@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "النمو" };
 
 const PLAN_FEATURES: Record<string, string> = {
-  starter: "حتى 60 طالب + حضور QR",
-  pro: "طلاب بلا حد + تصحيح ذكي + تقارير",
+  starter: "حتى 150 طالب + حضور QR",
+  pro: "حتى 600 طالب + تصحيح ذكي + تقارير",
   center: "فروع ومدرسين متعددين",
 };
 const PLAN_NAMES: Record<string, string> = {
@@ -41,7 +41,7 @@ export default async function TeacherGrowthPage() {
   const planId = (teacher?.plan ?? "").toLowerCase();
   const pricing = await livePricing();
   const currentTier = pricing.teacher.find((t) => planId.includes(t.id)) ?? null;
-  const commissionDue = stats.commissionPending + stats.commissionApproved;
+  const commissionDue = stats.commissionPayable + stats.commissionApproved;
 
   return (
     <div>
@@ -75,13 +75,13 @@ export default async function TeacherGrowthPage() {
           label={<><DemoIcon name="grad" size={14} /> طلاب من إحالتك</>}
           value={toArabicDigits(stats.attributed)}
         >
-          <span className="d" style={{ color: "var(--nz-green)" }}>خصم ٪20 لطلابك</span>
+          <span className="d" style={{ color: "var(--nz-green)" }}>سعر برومو ثابت لطلابك</span>
         </DemoMetric>
         <DemoMetric
-          label={<><DemoIcon name="wallet" size={14} /> عمولات مستحقة</>}
+          label={<><DemoIcon name="wallet" size={14} /> عمولات مستحقة قابلة للصرف</>}
           value={formatEGP(commissionDue)}
         >
-          <span className="d" style={{ color: "var(--nz-green)" }}>٪25 من المدفوع فعليًا بعد الخصم، مرة واحدة</span>
+          <span className="d" style={{ color: "var(--nz-green)" }}>مؤجلة {formatEGP(stats.commissionPending)} · ثابتة مرة واحدة</span>
         </DemoMetric>
         <DemoMetric
           label={<><DemoIcon name="chart" size={14} /> نمو الشهر</>}
@@ -99,8 +99,7 @@ export default async function TeacherGrowthPage() {
         </h3>
         <p className="nz-card-sub" style={{ marginTop: ".4rem" }}>
           الكود ده بتاعك انت من المنصة، وانت مش بتدخل أي كود. الطالب هو اللي يدخله عند تفعيل
-          باقته فياخد <b>خصم 20٪ مرة واحدة على أول دفعة</b>، وانت تكسب{" "}
-          <b>عمولة 25٪ من المدفوع فعليًا بعد الخصم مرة واحدة</b> — مفيش عمولة على التجديدات.
+          باقته فيدفع <b>99 ذكية أو 449 ترم أو 199 معسكر مرة واحدة على أول دفعة</b>، وانت تكسب <b>عمولة ثابتة 20 أو 60 أو 40 جنيهًا</b> تتصرف بعد إكمال أول شهر أو انتهاء استرداد الترم — مفيش عمولة على التجديدات.
           الكود والرابط والـ QR وعمولاتك في إعداداتك الشخصية.
         </p>
         <Link href="/dashboard/settings#promo" className="nz-btn nz-violet nz-sm" style={{ marginTop: ".9rem" }}>

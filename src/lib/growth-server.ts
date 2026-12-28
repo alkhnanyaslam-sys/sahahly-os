@@ -1,6 +1,8 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import {
-  commissionAmount,
+  commissionEffectiveStatus,
+  commissionEligibleAt,
+  fixedCommissionForPlan,
   normalizePromoCode,
   promoCodeForTeacher,
   sanitizeSource,
@@ -36,8 +38,8 @@ function normalizeCode(row: Record<string, unknown>): ReferralCode {
   return {
     teacher_id: String(row.teacher_id),
     code: String(row.code),
-    student_discount_percent: Number(row.student_discount_percent ?? 20),
-    teacher_commission_percent: Number(row.teacher_commission_percent ?? 25),
+    student_discount_percent: 0,
+    teacher_commission_percent: 0,
     is_active: row.is_active !== false,
   };
 }
@@ -140,7 +142,7 @@ export function studentPromoRejection(reason: "already_paid" | "pending_promo" |
   if (reason === "already_paid") {
     return {
       error:
-        "خصم البرومو 20٪ لأول دفع بس، وإنت دفعت قبل كده فمش هيتطبق على التجديد. السعر المعروض هو اللي هتدفعه.",
+        "سعر برومو المدرس لأول دفع بس، وإنت دفعت قبل كده فمش هيتطبق على التجديد. السعر المعروض هو اللي هتدفعه.",
       status: 400,
     };
   }
@@ -176,15 +178,9 @@ export async function recordAttribution(input: {
 }
 
 /**
- * عمولة المدرس 25% من المبلغ المدفوع فعلًا بعد خصم البرومو
- * (invoice.amount هو المدفوع بعد الخصم، وlist_amount هو قبل الخصم):
- * مرة واحدة فقط في العمر لكل طالب، وفقط لو
- * أول دفعة للطالب كانت ببرومو كود هذا المدرس. لا عمولة على
- * تجديد أو دفعة لاحقة، ولا لو أول دفعة كانت من غير كود، ولا
- * تكرار لو الكود اتستخدم تاني. المنع فحص خادمي قبل الإدراج:
- * أي عمولة سابقة للطالب أو أي فاتورة مدفوعة سابقة له توقفها.
- * قيد فريد على student_user_id في growth_commissions هيقفل سباق
- * اعتمادين متزامنين، وده محتاج هجرة بموافقة منفصلة. */
+ * عمولة مدرس ثابتة حسب الباقة، مؤجلة الصرف حتى إكمال أول شهر
+ * أو انتهاء استرداد الترم. مرة واحدة لأول دفعة بالكود فقط.
+ */
 export async function recordCommission(invoice: {
   id: string;
   audience: string;
@@ -192,6 +188,11 @@ export async function recordCommission(invoice: {
   amount: number;
   promo_code?: string | null;
   referral_teacher_id?: string | null;
+  plan_code?: string | null;
+  duration_days?: number | null;
+  period_starts_at?: string | null;
+  subscription_id?: string | null;
+  commission_amount?: number | null;
 }): Promise<void> {
   if (invoice.audience !== "student" || !invoice.referral_teacher_id) return;
   if (!invoice.promo_code?.trim()) return;
@@ -216,21 +217,33 @@ export async function recordCommission(invoice: {
       .limit(1)
       .maybeSingle();
     if (priorPaidError || priorPaid) return;
-    const { data: codeRow } = await table("growth_referral_codes")
-      .select(CODE_COLUMNS)
-      .eq("teacher_id", invoice.referral_teacher_id)
-      .maybeSingle();
-    const percent = codeRow ? Number(codeRow.teacher_commission_percent ?? 25) : 25;
-    await table("growth_commissions").insert({
+    const amount = invoice.commission_amount != null && invoice.commission_amount > 0
+      ? Number(invoice.commission_amount)
+      : fixedCommissionForPlan(invoice.plan_code, invoice.duration_days);
+    if (!(amount > 0)) return;
+    const startsAt = invoice.period_starts_at ? new Date(invoice.period_starts_at) : new Date();
+    const eligibleAt = commissionEligibleAt(
+      Number.isFinite(startsAt.getTime()) ? startsAt : new Date(),
+      invoice.plan_code,
+      invoice.duration_days
+    );
+    const row = {
       invoice_id: invoice.id,
       teacher_id: invoice.referral_teacher_id,
       student_user_id: invoice.subject_id,
       referral_code: invoice.promo_code ?? null,
       paid_amount: invoice.amount,
-      commission_percent: percent,
-      commission_amount: commissionAmount(invoice.amount, percent),
+      commission_percent: invoice.amount > 0 ? Math.round((amount / invoice.amount) * 10000) / 100 : 0,
+      commission_amount: amount,
       status: "pending",
-    });
+      eligible_at: eligibleAt.toISOString(),
+      subscription_id: invoice.subscription_id ?? null,
+    };
+    const { error } = await table("growth_commissions").insert(row);
+    if (error) {
+      const { eligible_at: _e, subscription_id: _s, ...legacy } = row;
+      await table("growth_commissions").insert(legacy);
+    }
   } catch {
     // مكررة أو ترحيل غايب — الاعتماد نفسه ما يقفش.
   }
@@ -242,6 +255,7 @@ export interface TeacherGrowthStats {
   paid: number;
   revenue: number;
   commissionPending: number;
+  commissionPayable: number;
   commissionApproved: number;
   commissionPaid: number;
 }
@@ -249,7 +263,7 @@ export interface TeacherGrowthStats {
 export async function teacherGrowthStats(teacherId: string): Promise<TeacherGrowthStats> {
   const empty: TeacherGrowthStats = {
     attributed: 0, requests: 0, paid: 0, revenue: 0,
-    commissionPending: 0, commissionApproved: 0, commissionPaid: 0,
+    commissionPending: 0, commissionPayable: 0, commissionApproved: 0, commissionPaid: 0,
   };
   try {
     const [attr, invoices, commissions] = await Promise.all([
@@ -263,7 +277,7 @@ export async function teacherGrowthStats(teacherId: string): Promise<TeacherGrow
         .limit(2000)
         .abortSignal(AbortSignal.timeout(5000)),
       table("growth_commissions")
-        .select("status, commission_amount")
+        .select("status, commission_amount, eligible_at")
         .eq("teacher_id", teacherId)
         .limit(2000)
         .abortSignal(AbortSignal.timeout(5000)),
@@ -278,9 +292,11 @@ export async function teacherGrowthStats(teacherId: string): Promise<TeacherGrow
     }
     for (const row of commissions.data ?? []) {
       const amount = Number(row.commission_amount || 0);
-      if (row.status === "pending") stats.commissionPending += amount;
-      else if (row.status === "approved") stats.commissionApproved += amount;
-      else if (row.status === "paid") stats.commissionPaid += amount;
+      const effective = commissionEffectiveStatus(row.status, row.eligible_at);
+      if (effective === "deferred") stats.commissionPending += amount;
+      else if (effective === "payable") stats.commissionPayable += amount;
+      else if (effective === "approved") stats.commissionApproved += amount;
+      else if (effective === "paid") stats.commissionPaid += amount;
     }
     return stats;
   } catch {
@@ -290,7 +306,7 @@ export async function teacherGrowthStats(teacherId: string): Promise<TeacherGrow
 
 export interface OwnerGrowth {
   ready: boolean;
-  totals: { attributed: number; requests: number; paid: number; revenue: number; discount: number; commissionPending: number };
+  totals: { attributed: number; requests: number; paid: number; revenue: number; discount: number; commissionPending: number; commissionPayable: number };
   bySource: FunnelRow[];
   byCode: FunnelRow[];
   commissions: Record<string, unknown>[];
@@ -300,7 +316,7 @@ export interface OwnerGrowth {
 export async function ownerGrowth(): Promise<OwnerGrowth> {
   const empty: OwnerGrowth = {
     ready: false,
-    totals: { attributed: 0, requests: 0, paid: 0, revenue: 0, discount: 0, commissionPending: 0 },
+    totals: { attributed: 0, requests: 0, paid: 0, revenue: 0, discount: 0, commissionPending: 0, commissionPayable: 0 },
     bySource: [], byCode: [], commissions: [],
   };
   try {
@@ -317,7 +333,7 @@ export async function ownerGrowth(): Promise<OwnerGrowth> {
         .limit(5000)
         .abortSignal(AbortSignal.timeout(8000)),
       table("growth_commissions")
-        .select("id, teacher_id, referral_code, paid_amount, commission_amount, status, created_at")
+        .select("id, teacher_id, referral_code, paid_amount, commission_amount, status, eligible_at, created_at")
         .order("created_at", { ascending: false })
         .limit(100)
         .abortSignal(AbortSignal.timeout(8000)),
@@ -357,7 +373,9 @@ export async function ownerGrowth(): Promise<OwnerGrowth> {
       }
     }
     for (const row of commissions.data ?? []) {
-      if (row.status === "pending") totals.commissionPending += Number(row.commission_amount || 0);
+      const effective = commissionEffectiveStatus(row.status, row.eligible_at);
+      if (effective === "deferred") totals.commissionPending += Number(row.commission_amount || 0);
+      if (effective === "payable") totals.commissionPayable += Number(row.commission_amount || 0);
       if (row.referral_code) {
         rowFor(codeMap, String(row.referral_code)).commission += Number(row.commission_amount || 0);
       }
@@ -372,5 +390,36 @@ export async function ownerGrowth(): Promise<OwnerGrowth> {
     };
   } catch {
     return empty;
+  }
+}
+
+/** إلغاء/استرداد اشتراك طالب يلغي عمولته غير المصروفة؛ المصروفة لا تُمس. */
+export async function cancelUnpaidCommissionsForStudent(
+  studentUserId: string,
+  reason: string
+): Promise<number> {
+  try {
+    const payload = {
+      status: "cancelled",
+      cancel_reason: reason.slice(0, 120),
+      updated_at: new Date().toISOString(),
+    };
+    let { data, error } = await table("growth_commissions")
+      .update(payload)
+      .eq("student_user_id", studentUserId)
+      .in("status", ["pending", "approved"])
+      .select("id");
+    if (error) {
+      const retry = await table("growth_commissions")
+        .update({ status: "cancelled", updated_at: payload.updated_at })
+        .eq("student_user_id", studentUserId)
+        .in("status", ["pending", "approved"])
+        .select("id");
+      data = retry.data;
+      error = retry.error;
+    }
+    return error ? 0 : (data?.length ?? 0);
+  } catch {
+    return 0;
   }
 }

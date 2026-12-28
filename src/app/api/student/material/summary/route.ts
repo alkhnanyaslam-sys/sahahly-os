@@ -1,15 +1,14 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
-import { allowRequest } from "@/lib/rate-limit";
+import { consumePlanQuota } from "@/lib/plan-usage";
+import { studentPlanFor } from "@/lib/student-plan";
 import { summarizeMaterial } from "@/lib/gemini";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 import { containsStyleGuideOverlap, styleGuideForStudent } from "@/lib/external-books";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-
-const DAILY_GENERATIONS = 5;
 
 const bodySchema = z.object({ material_id: z.string().uuid() });
 
@@ -33,13 +32,6 @@ export async function POST(request: Request) {
     const response = studentAuthErrorResponse(error);
     if (response) return response;
     return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
-  }
-
-  if (!(await allowRequest("student-material-summary", student.userId, 86_400, DAILY_GENERATIONS))) {
-    return Response.json(
-      { error: `الحد اليومي ${DAILY_GENERATIONS} ملخصات. جرّب بكرة.` },
-      { status: 429 }
-    );
   }
 
   let body: unknown;
@@ -70,6 +62,20 @@ export async function POST(request: Request) {
       },
       { status: 422 }
     );
+  }
+
+  // نفس عدّاد ملخصات الطالب بمساريها وحدود باقته.
+  const plan = await studentPlanFor(student.userId);
+  const quota = await consumePlanQuota({
+    service: "student-summary",
+    subjectId: student.userId,
+    perDay: plan.limits.summariesPerDay,
+    perMonth: plan.limits.summariesPerMonth,
+    label: "الملخصات",
+    planLabel: plan.label,
+  });
+  if (!quota.allowed) {
+    return Response.json({ error: quota.error }, { status: 429 });
   }
 
   try {
@@ -114,6 +120,7 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true, summary });
   } catch (error) {
+    await quota.refund();
     logAiError("material-summary", error);
     return Response.json(
       { error: "مقدرناش نعمل الملخص. جرّب تاني.", code: aiErrorCode(error) },

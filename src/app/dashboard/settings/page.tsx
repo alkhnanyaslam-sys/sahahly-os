@@ -12,7 +12,7 @@ import AccountPasswordForm from "@/components/AccountPasswordForm";
 import KpiCard from "@/components/dashboard/KpiCard";
 import type { TeacherTone } from "@/components/dashboard/TeacherUI";
 import { ensureTeacherCode, teacherGrowthStats } from "@/lib/growth-server";
-import { conversionPercent } from "@/lib/growth";
+import { conversionPercent, PROMO_SENTENCE } from "@/lib/growth";
 import { SUPPORT_PHONE_DISPLAY, WHATSAPP_NUMBER } from "@/lib/wa-link";
 import { formatEGP } from "@/lib/utils";
 import TeacherGrowthClient from "@/components/growth/TeacherGrowthClient";
@@ -67,7 +67,8 @@ export default async function SettingsPage() {
         { label: "اشتراك مدفوع ومعتمد", value: String(growthStats.paid), icon: "badgePercent", tone: "violet" as TeacherTone },
         { label: "تحويل مسجل ← مدفوع", icon: "percent", tone: "amber" as TeacherTone, value: `${conversionPercent(growthStats.paid, growthStats.attributed)}%` },
         { label: "إيراد طلابك المدفوع", value: formatEGP(growthStats.revenue), icon: "coin", tone: "blue" as TeacherTone },
-        { label: "عمولة بانتظار الاعتماد", value: formatEGP(growthStats.commissionPending), icon: "clock", tone: "amber" as TeacherTone },
+        { label: "عمولة مؤجلة لسه ما استحققتش", value: formatEGP(growthStats.commissionPending), icon: "clock", tone: "amber" as TeacherTone },
+        { label: "عمولة مستحقة قابلة للصرف", value: formatEGP(growthStats.commissionPayable), icon: "receipt", tone: "teal" as TeacherTone },
         { label: "عمولة معتمدة", value: formatEGP(growthStats.commissionApproved), icon: "receipt", tone: "teal" as TeacherTone },
         { label: "عمولة اتصرفت", value: formatEGP(growthStats.commissionPaid), icon: "coins", tone: "violet" as TeacherTone },
       ]
@@ -197,8 +198,6 @@ export default async function SettingsPage() {
           {promoCode ? (
             <TeacherGrowthClient
               code={promoCode.code}
-              discountPercent={promoCode.student_discount_percent}
-              commissionPercent={promoCode.teacher_commission_percent}
               teacherName={displayName}
             />
           ) : (
@@ -217,10 +216,7 @@ export default async function SettingsPage() {
             </section>
           ) : null}
           <p className="text-sm leading-7 text-[light-dark(#5d6d8c,#a9b8d2)]">
-            طالبك بياخد خصم 20٪ مرة واحدة بس على أول دفع، وإنت عمولتك 25٪ من المبلغ اللي الطالب دفعه فعلًا بعد الخصم، مرة واحدة بس في العمر لكل طالب، وفقط لو أول دفعة للطالب كانت
-            ببرومو كودك واعتمدتها الإدارة فعليًا. مفيش عمولة على التجديدات أو الدفعات
-            اللي بعد كده، ولا لو الطالب دفع أول مرة من غير كودك. صرف العمولات بيتم
-            بالاتفاق على واتساب، وحالتها بتتحدث هنا في إعداداتك الشخصية.
+            {PROMO_SENTENCE} وحالتها بتتحدث هنا في إعداداتك الشخصية.
           </p>
         </section>
       ) : null}

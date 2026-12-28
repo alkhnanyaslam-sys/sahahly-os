@@ -14,8 +14,13 @@ import { currencyLabel } from "@/lib/platform-settings-core";
 export interface PriceTier {
   id: string;
   name: string;
+  /** سعر القائمة الحقيقي. */
   monthly: number;
   yearly: number | null;
+  /** سعر إطلاق عرض التأسيس بلا كود، وسعر برومو أول دفعة، وعمولة ثابتة. */
+  launch?: number | null;
+  promo?: number | null;
+  commission?: number | null;
   note?: string;
   /** السعر بيتفق عليه في الحالة دي، فمفيش رقم بيتعرض. */
   onRequest?: boolean;
@@ -29,17 +34,47 @@ export const TEACHER_TIERS: PriceTier[] = [
 
 export const STUDENT_TIERS: PriceTier[] = [
   { id: "free", name: "الباقة المجانية", monthly: 0, yearly: null },
-  { id: "smart", name: "المذاكرة الذكية", monthly: 99, yearly: null },
-  { id: "camp", name: "معسكر التفوق", monthly: 149, yearly: null },
+  { id: "smart", name: "المذاكرة الذكية", monthly: 129, yearly: null, launch: 109, promo: 99, commission: 20 },
+  { id: "camp", name: "معسكر التفوق", monthly: 249, yearly: null, launch: 219, promo: 199, commission: 40 },
 ];
+
+/** عرض التأسيس الافتراضي؛ الحي من platform_settings ويديره المالك. */
+export const FOUNDING_OFFER = {
+  enabled: true,
+  endsAt: "2027-01-31T21:59:59.000Z",
+  studentCap: 500,
+  foundingRenewalSmart: 109,
+  foundingLockMonths: 6,
+} as const;
+
+export interface FoundingOffer {
+  enabled: boolean;
+  endsAt: string | null;
+  studentCap: number | null;
+  claimed: number;
+  active: boolean;
+  remaining: number | null;
+}
+
+export function foundingOfferSentence(offer?: FoundingOffer | null): string {
+  if (!offer?.active) {
+    return "عرض التأسيس خلص، والأسعار السارية هي أسعار القائمة، ما عدا تجديد الذكية المقفل لفوج التأسيس داخل مدة قفله.";
+  }
+  const end = offer.endsAt
+    ? new Date(offer.endsAt).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", year: "numeric" })
+    : null;
+  const cap = offer.studentCap ? `لأول ${offer.studentCap} طالب مدفوع` : "لعدد محدود";
+  return `عرض التأسيس ${cap}${end ? ` أو حتى ${end}` : ""} أيهما أول، وبعده سعر القائمة فعلًا. تجديد المذاكرة الذكية لفوج التأسيس 109 جنيهًا مقفل 6 شهور من أول دفعة.`;
+}
 
 /** أوراق التصحيح الإضافية: 500 ورقة بـ149 جنيهًا. */
 export const EXTRA_PAPERS = { papers: 500, price: 149 } as const;
 
-/** باقة ترم الطالب: صلاحيات «المذاكرة الذكية» لترم كامل بسعر مقدم.
- * 449/180 يوم ≈ 75 جنيهًا شهريًا — أوفر من الشهري 99، وفي نطاق سوق
- * بنوك الأسئلة (400–600 حتى الامتحان) بلا إفراط ولا تفريط. */
-export const STUDENT_TERM = { planId: "smart", name: "المذاكرة الذكية — ترم", price: 449, days: 180 } as const;
+/** باقة ترم الطالب: قائمة 599، إطلاق 499، برومو أول دفعة 449. */
+export const STUDENT_TERM = {
+  planId: "smart", name: "المذاكرة الذكية — ترم", price: 599,
+  launch: 499, promo: 449, commission: 60, days: 180,
+} as const;
 
 export type PayerKind = "teacher" | "student";
 
@@ -72,14 +107,15 @@ export function entryPrice(kind: PayerKind): number {
 export interface PricingShape {
   teacher: PriceTier[];
   student: PriceTier[];
-  term: { price: number; days: number };
+  term: { price: number; days: number; launch?: number | null; promo?: number | null; commission?: number | null };
+  foundingOffer?: FoundingOffer;
   extraPapers: { papers: number; price: number };
 }
 
 export const FALLBACK_PRICING: PricingShape = {
   teacher: TEACHER_TIERS,
   student: STUDENT_TIERS,
-  term: { price: STUDENT_TERM.price, days: STUDENT_TERM.days },
+  term: { price: STUDENT_TERM.price, days: STUDENT_TERM.days, launch: STUDENT_TERM.launch, promo: STUDENT_TERM.promo, commission: STUDENT_TERM.commission },
   extraPapers: { papers: EXTRA_PAPERS.papers, price: EXTRA_PAPERS.price },
 };
 
@@ -104,9 +140,25 @@ export function priceSentenceFrom(
   // المالك لسعر المعسكر/الترم لازم يسمع في الجملة زي ما بيسمع في البطاقات.
   const smart = pricing.student.find((tier) => tier.id === "smart");
   const camp = pricing.student.find((tier) => tier.id === "camp");
+  const offer = pricing.foundingOffer;
+  const smartNow = offer?.active && smart?.launch ? smart.launch : smart?.monthly ?? 0;
+  const termNow = offer?.active && pricing.term.launch ? pricing.term.launch : pricing.term.price;
+  const campNow = offer?.active && camp?.launch ? camp.launch : camp?.monthly ?? 0;
   return [
     "باقات الطالب: الباقة المجانية،",
-    `المذاكرة الذكية ${egp(smart?.monthly ?? 0)} ${unit} في الشهر أو ${egp(pricing.term.price)} ${unit} للترم (${pricing.term.days} يوم)،`,
-    `ومعسكر التفوق ${egp(camp?.monthly ?? 0)} ${unit} في الشهر.`,
+    `المذاكرة الذكية سعر قائمتها ${egp(smart?.monthly ?? 0)} ${unit} شهريًا والساري ${egp(smartNow)}، أو الترم قائمته ${egp(pricing.term.price)} والساري ${egp(termNow)} (${pricing.term.days} يوم)،`,
+    `ومعسكر التفوق قائمته ${egp(camp?.monthly ?? 0)} والساري ${egp(campNow)} شهريًا.`,
+    `بكود مدرس على أول دفعة: الذكية ${egp(smart?.promo ?? 99)} والترم ${egp(pricing.term.promo ?? 449)} والمعسكر ${egp(camp?.promo ?? 199)} ${unit}.`,
+    foundingOfferSentence(offer),
   ].join(" ");
 }
+
+/** جملة البرومو الرسمية من ثوابت fallback؛ الشاشات الحية تمرر أسعارها. */
+export function promoSentence(
+  smart = STUDENT_TIERS.find((t) => t.id === "smart"),
+  camp = STUDENT_TIERS.find((t) => t.id === "camp"),
+  term: PricingShape["term"] = FALLBACK_PRICING.term
+): string {
+  return `بكود مدرسك على أول دفعة بس: المذاكرة الذكية ${smart?.promo ?? 0} جنيهًا بدل قائمة ${smart?.monthly ?? 0}، والترم ${term.promo ?? 0} بدل ${term.price}، ومعسكر التفوق ${camp?.promo ?? 0} بدل ${camp?.monthly ?? 0}. عمولة مدرسك ثابتة ${smart?.commission ?? 0} أو ${term.commission ?? 0} أو ${camp?.commission ?? 0} جنيهًا حسب الباقة، وتتصرف بعد إكمال أول شهر أو انتهاء فترة استرداد الترم، وتتلغي لو الاشتراك اتلغى أو اتسترد قبل صرفها. مفيش خصم ولا عمولة على التجديدات.`;
+}
+export const PROMO_SENTENCE = promoSentence();

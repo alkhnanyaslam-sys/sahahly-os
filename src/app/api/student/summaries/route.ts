@@ -2,7 +2,8 @@ import { firstZodError } from "@/lib/validation";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
-import { allowRequest, refundRequest } from "@/lib/rate-limit";
+import { consumePlanQuota } from "@/lib/plan-usage";
+import { studentPlanFor } from "@/lib/student-plan";
 import { generateSummary, SummaryRejectedError } from "@/lib/gemini";
 import { groundQuotes } from "@/lib/summary-ground";
 import { containsStyleGuideOverlap, styleGuideForStudent } from "@/lib/external-books";
@@ -12,7 +13,6 @@ import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
-const DAILY_LIMIT = 5;
 /** أقل من كده يعتبر مصدرًا قصيرًا، والصفحة تقول للطالب إن الملخص على قدر الملف. */
 const SHORT_SOURCE_WORDS = 400;
 
@@ -111,12 +111,19 @@ export async function POST(request: Request) {
     return Response.json({ error: "اكتب الدرس أو الموضوع، أو اختار ملفًا من ملفاتك." }, { status: 400 });
   }
 
-  // الحد اليومي بعد التحقق: محاولة ناقصة أو ملف غير مقروء ما تاخدش من رصيد الطالب.
-  if (!(await allowRequest("student-summary", student.userId, 86_400, DAILY_LIMIT))) {
-    return Response.json(
-      { error: `الحد اليومي ${DAILY_LIMIT} ملخصات. جرّب بكرة.` },
-      { status: 429 }
-    );
+  // حدود الباقة بعد التحقق: محاولة ناقصة أو ملف غير مقروء ما تاخدش من
+  // رصيد الطالب. المساران بيشاركوا نفس العدّاد فالحد ما يتضاعفش.
+  const plan = await studentPlanFor(student.userId);
+  const quota = await consumePlanQuota({
+    service: "student-summary",
+    subjectId: student.userId,
+    perDay: plan.limits.summariesPerDay,
+    perMonth: plan.limits.summariesPerMonth,
+    label: "الملخصات",
+    planLabel: plan.label,
+  });
+  if (!quota.allowed) {
+    return Response.json({ error: quota.error }, { status: 429 });
   }
 
   try {
@@ -171,8 +178,8 @@ export async function POST(request: Request) {
     // واترفض عندنا (JSON غلط أو ناقص) — الرد هنا معناه إن الإجابة نفسها
     // مش مقبولة، وردّ الرصيد كان هيخلي المحاولة تتكرر ببلاش لحد ما تعدّي.
     if (!(error instanceof SummaryRejectedError)) {
-      const refunded = await refundRequest("student-summary", student.userId, 86_400);
-      console.warn("summary generation failed, allowance refunded:", refunded);
+      await quota.refund();
+      console.warn("summary generation failed, allowance refunded");
     } else {
       console.warn("summary rejected by quality check, allowance kept.");
     }

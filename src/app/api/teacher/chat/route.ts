@@ -5,6 +5,9 @@ import { firstZodError } from "@/lib/validation";
 import { currentMonthKey, formatEGP, formatMonthLabel, todayKey } from "@/lib/utils";
 import { ensureTeacherCode, teacherGrowthStats } from "@/lib/growth-server";
 import { allowRequest } from "@/lib/rate-limit";
+import { consumePlanQuota } from "@/lib/plan-usage";
+import { teacherPlanFor } from "@/lib/teacher-plan";
+import { TEACHER_PLAN_LABELS } from "@/lib/plan-limits";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -36,7 +39,7 @@ interface TeacherFacts {
   owingStudents: number | null;
   pendingJoinRequests: number | null;
   latestAssessment: { title: string; averagePercent: number | null; graded: number } | null;
-  promo: { code: string; discountPercent: number; commissionPercent: number; attributed: number; paid: number; commissionDue: number; commissionPaid: number } | null;
+  promo: { code: string; attributed: number; paid: number; commissionDeferred: number; commissionDue: number; commissionPaid: number } | null;
   plan: { name: string; status: string | null; trialEndsAt: string | null } | null;
   topAbsentees: { name: string; absences: number }[] | null;
   upcomingAssessments: { title: string; deadline: string }[] | null;
@@ -235,11 +238,10 @@ async function collectFacts(
     promoCode && growth
       ? {
           code: promoCode.code,
-          discountPercent: promoCode.student_discount_percent,
-          commissionPercent: promoCode.teacher_commission_percent,
           attributed: growth.attributed,
           paid: growth.paid,
-          commissionDue: growth.commissionPending + growth.commissionApproved,
+          commissionDeferred: growth.commissionPending,
+          commissionDue: growth.commissionPayable + growth.commissionApproved,
           commissionPaid: growth.commissionPaid,
         }
       : null;
@@ -330,7 +332,7 @@ function factsText(facts: TeacherFacts): string {
   }
   if (facts.promo) {
     lines.push(
-      `كود البرومو الخاص بالمدرس: ${facts.promo.code} (خصم طالب ${facts.promo.discountPercent}% أول مرة، عمولة مدرس ${facts.promo.commissionPercent}% بعد الخصم أول مرة). طلاب جُم بالكود: ${facts.promo.attributed}، دفعوا: ${facts.promo.paid}. عمولات مستحقة: ${formatEGP(facts.promo.commissionDue)}، واتدفع قبل كده: ${formatEGP(facts.promo.commissionPaid)}`
+      `كود البرومو الخاص بالمدرس: ${facts.promo.code} (طالبك يدفع 99 ذكية أو 449 ترم أو 199 معسكر أول دفعة، وعمولتك ثابتة 20 أو 60 أو 40 جنيهًا مؤجلة حتى إكمال أول شهر أو انتهاء استرداد الترم). طلاب جُم بالكود: ${facts.promo.attributed}، دفعوا: ${facts.promo.paid}. عمولات مؤجلة: ${formatEGP(facts.promo.commissionDeferred)}، مستحقة قابلة للصرف: ${formatEGP(facts.promo.commissionDue)}، واتدفع قبل كده: ${formatEGP(facts.promo.commissionPaid)}`
     );
   }
   if (facts.plan) {
@@ -348,7 +350,7 @@ function deterministicReply(message: string, facts: TeacherFacts): string {
 
   if (has("برومو", "عمول", "كودي", "إحالة", "احالة")) {
     if (!facts.promo) return "بيانات البرومو والعمولات مش متاحة لصلاحيتك. كودك وعمولاتك في إعداداتك الشخصية قسم «البرومو والعمولات».";
-    return `كود البرومو بتاعك: ${facts.promo.code} — الطالب بياخد خصم ${facts.promo.discountPercent}% أول مرة بس، وإنت عمولة ${facts.promo.commissionPercent}% بعد الخصم على أول دفعة بس. جالك بالكود ${facts.promo.attributed} طالب، دفع منهم ${facts.promo.paid}. عمولاتك المستحقة ${formatEGP(facts.promo.commissionDue)}، واللي اتدفع قبل كده ${formatEGP(facts.promo.commissionPaid)}. التفاصيل في إعداداتك الشخصية قسم «البرومو والعمولات».`;
+    return `كود البرومو بتاعك: ${facts.promo.code} — طالبك يدفع 99 ذكية أو 449 ترم أو 199 معسكر على أول دفعة بس، وإنت عمولة ثابتة 20 أو 60 أو 40 جنيهًا حسب الباقة، مؤجلة حتى إكمال أول شهر أو انتهاء استرداد الترم. جالك بالكود ${facts.promo.attributed} طالب، دفع منهم ${facts.promo.paid}. عمولاتك المؤجلة ${formatEGP(facts.promo.commissionDeferred)}، والمستحقة القابلة للصرف ${formatEGP(facts.promo.commissionDue)}، واللي اتدفع قبل كده ${formatEGP(facts.promo.commissionPaid)}. التفاصيل في إعداداتك الشخصية قسم «البرومو والعمولات».`;
   }
   if (has("خطتي", "اشتراكي", "باقتي")) {
     if (!facts.plan) return "بيانات خطتك مش متاحة لصلاحيتك. تفاصيل الاشتراك في صفحة «الاشتراك والنمو».";
@@ -470,14 +472,22 @@ export async function POST(request: Request) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
   }
 
-  // كل رسالة = جمع حقائق من القاعدة + نداء Gemini؛ من غير حد، حساب مدرس
-  // واحد يقدر يحرق رصيد الموديل في حلقة. نفس حدود شات الطالب.
-  const [perMinute, perDay] = await Promise.all([
-    allowRequest("teacher-chat-minute", auth.userId, 60, 12),
-    allowRequest("teacher-chat-day", auth.userId, 86_400, 200),
-  ]);
-  if (!perMinute || !perDay) {
-    return Response.json({ error: "وصلت لحد الرسائل المسموح دلوقتي. جرّب بعد شوية." }, { status: 429 });
+  // كل رسالة = جمع حقائق من القاعدة + نداء Gemini. حدود الباقة من
+  // plan-limits (يومي وشهري)، وفوقها 12/دقيقة ضد الإغراق.
+  if (!(await allowRequest("teacher-chat-minute", auth.userId, 60, 12))) {
+    return Response.json({ error: "رسائل كتير في وقت قصير. استنى دقيقة وجرّب تاني." }, { status: 429 });
+  }
+  const plan = await teacherPlanFor(auth.teacherId);
+  const quota = await consumePlanQuota({
+    service: "teacher-chat",
+    subjectId: auth.teacherId,
+    perDay: plan.limits.chatPerDay,
+    perMonth: plan.limits.chatPerMonth,
+    label: "شات المدرس",
+    planLabel: TEACHER_PLAN_LABELS[plan.plan],
+  });
+  if (!quota.allowed) {
+    return Response.json({ error: quota.error }, { status: 429 });
   }
 
   try {
@@ -487,6 +497,7 @@ export async function POST(request: Request) {
       deterministicReply(parsed.data.message, facts);
     return Response.json({ reply });
   } catch {
+    await quota.refund();
     return Response.json(
       { error: "المساعد مش قادر يوصل لبياناتك دلوقتي. جرّب تاني بعد شوية." },
       { status: 503 }
