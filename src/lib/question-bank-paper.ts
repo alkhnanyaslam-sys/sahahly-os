@@ -67,6 +67,8 @@ export interface PaperRequest {
   lessonKey?: string | null;
   /** مفاتيح جزئيات متعددة مدمجة؛ أي صف براها ما يدخلش الورقة. */
   lessonKeys?: string[];
+  /** موضوعات جزئيات مدمجة لما التصنيف في topic لا lesson_key. */
+  topics?: string[];
   format?: string | null;
   count: number;
   totalMarks: number;
@@ -339,7 +341,12 @@ export function selectPaper(
       skipped.push({ id: row.id, reason: "مادة مختلفة عن مادة المدرس" });
       continue;
     }
-    if (wantedKeys.length > 0 && !wantedKeys.includes(row.lesson_key ?? "")) {
+    const wantedTopics = request.topics ?? [];
+    if (
+      (wantedKeys.length > 0 || wantedTopics.length > 0) &&
+      !wantedKeys.includes(row.lesson_key ?? "") &&
+      !wantedTopics.includes((row.topic ?? "").trim())
+    ) {
       skipped.push({ id: row.id, reason: "جزئية مختلفة عن المطلوبة" });
       continue;
     }

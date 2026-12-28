@@ -83,10 +83,14 @@ export function verifyGeneratorQuestion(
     : scope.lessonKey
       ? [scope.lessonKey]
       : [];
-  if (wantedKeys.length > 0 && !wantedKeys.includes(row.lesson_key ?? "")) {
+  const selectionTopics = scope.selectionTopics ?? [];
+  if (
+    wantedKeys.length > 0 &&
+    !wantedKeys.includes(row.lesson_key ?? "") &&
+    !selectionTopics.includes((row.topic ?? "").trim())
+  ) {
     return { ok: false, reason: "جزئية مختلفة عن المطلوبة" };
   }
-  const selectionTopics = scope.selectionTopics ?? [];
   const selectionKeys = scope.selectionLessonKeys ?? [];
   if (
     (selectionTopics.length > 0 || selectionKeys.length > 0) &&

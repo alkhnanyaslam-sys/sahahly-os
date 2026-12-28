@@ -136,8 +136,9 @@ export async function POST(request: Request) {
       ...(input.lesson_key?.trim() ? [input.lesson_key.trim()] : []),
     ]),
   ];
+  const topics = resolved.selection.topics;
   const generatorScope = input.generator_mode
-    ? resolveGeneratorScope(subject, scope, lessonKeys, input.source_book ?? null)
+    ? resolveGeneratorScope(subject, scope, lessonKeys, input.source_book ?? null, topics)
     : null;
 
   // الورقة لازم تشوف البنك كله، مش أول 500 صف. الاستعلام القديم كان بيقرا
@@ -176,6 +177,7 @@ export async function POST(request: Request) {
         subject,
         language: await subjectLanguageOf(admin, subject),
         lessonKeys,
+        topics,
         sourceBook: input.source_book ?? null,
         format: input.format ?? null,
         officialOnly: input.official_only ?? false,
@@ -226,6 +228,7 @@ export async function POST(request: Request) {
   const paperRequest: PaperRequest = {
     subject,
     lessonKeys,
+    topics,
     format: input.format ?? null,
     count: input.count,
     totalMarks: input.total_marks,
@@ -304,7 +307,10 @@ export async function POST(request: Request) {
         : `language.is.null,language.eq.${contentLanguageOf(subject)}`
     );
   for (const filter of gradeScopeOrFilters(scope)) figureWaitingQuery = figureWaitingQuery.or(filter);
-  if (lessonKeys.length > 0) figureWaitingQuery = figureWaitingQuery.in("lesson_key", lessonKeys);
+  if (lessonKeys.length > 0 && topics.length === 0)
+    figureWaitingQuery = figureWaitingQuery.in("lesson_key", lessonKeys);
+  if (topics.length > 0 && topics.length <= 50)
+    figureWaitingQuery = figureWaitingQuery.in("topic", topics);
   const { count: figureWaitingRaw } = await figureWaitingQuery;
   const figureWaiting = figureWaitingRaw ?? 0;
 
@@ -442,7 +448,8 @@ function resolveGeneratorScope(
   subject: string,
   scope: TeacherBankScope,
   lessonKeys: string[],
-  sourceBook: string | null
+  sourceBook: string | null,
+  topics: string[] = []
 ): GeneratorScope {
   return {
     subject,
@@ -452,6 +459,8 @@ function resolveGeneratorScope(
     track: scope.track,
     lessonKey: null,
     lessonKeys,
+    selectionTopics: topics,
+    selectionLessonKeys: lessonKeys,
     sourceBook,
   };
 }
@@ -469,6 +478,7 @@ async function readPool(
     subject: string;
     language?: string | null;
     lessonKeys?: string[];
+    topics?: string[];
     sourceBook?: string | null;
     format?: string | null;
     officialOnly?: boolean;
@@ -477,6 +487,19 @@ async function readPool(
     scope: TeacherBankScope;
   }
 ): Promise<BankQuestion[]> {
+  if ((opts.topics?.length ?? 0) > 50) {
+    const chunks: BankQuestion[] = [];
+    for (let i = 0; i < (opts.topics?.length ?? 0); i += 50) {
+      chunks.push(
+        ...(await readPool(admin, {
+          ...opts,
+          topics: opts.topics?.slice(i, i + 50),
+          lessonKeys: i === 0 ? opts.lessonKeys : [],
+        }))
+      );
+    }
+    return chunks;
+  }
   const PAGE = 500;
   const MAX_ROWS = 5000;
   const hidden = await hiddenSourceBooks(admin);
@@ -534,8 +557,17 @@ async function readPool(
     if (opts.generatorScope && sourceGate) {
       page = page.or(regularStudentSourceFilter(sourceGate));
     }
-    if (opts.lessonKeys && opts.lessonKeys.length > 0) {
-      page = page.in("lesson_key", opts.lessonKeys);
+    if (
+      (opts.lessonKeys && opts.lessonKeys.length > 0) ||
+      (opts.topics && opts.topics.length > 0)
+    ) {
+      const clauses = [
+        ...(opts.lessonKeys?.length
+          ? [`lesson_key.in.${inList(opts.lessonKeys)}`]
+          : []),
+        ...(opts.topics?.length ? [`topic.in.${inList(opts.topics)}`] : []),
+      ];
+      page = page.or(clauses.join(","));
     }
     if (opts.sourceBook) page = page.eq("source_book", opts.sourceBook);
     if (opts.format) page = page.eq("format", opts.format);
@@ -616,8 +648,9 @@ export async function GET(request: Request) {
       ...(legacyLessonKey ? [legacyLessonKey] : []),
     ]),
   ];
+  const topics = resolved.selection.topics;
   const generatorScope = generatorMode
-    ? resolveGeneratorScope(subject, scope, lessonKeys, sourceBook)
+    ? resolveGeneratorScope(subject, scope, lessonKeys, sourceBook, topics)
     : null;
   let rows: BankQuestion[];
   try {
@@ -625,6 +658,7 @@ export async function GET(request: Request) {
       subject,
       language: await subjectLanguageOf(admin, subject),
       lessonKeys,
+      topics,
       sourceBook,
       format,
       officialOnly,
@@ -691,7 +725,10 @@ export async function GET(request: Request) {
         : `language.is.null,language.eq.${subjectLanguage}`
     );
   for (const filter of gradeScopeOrFilters(scope)) figureQuery = figureQuery.or(filter);
-  if (lessonKeys.length > 0) figureQuery = figureQuery.in("lesson_key", lessonKeys);
+  if (lessonKeys.length > 0 && topics.length === 0)
+    figureQuery = figureQuery.in("lesson_key", lessonKeys);
+  if (topics.length > 0 && topics.length <= 50)
+    figureQuery = figureQuery.in("topic", topics);
   if (sourceBook) figureQuery = figureQuery.eq("source_book", sourceBook);
   if (format) figureQuery = figureQuery.eq("format", format);
   if (officialOnly) figureQuery = figureQuery.eq("answer_status", "official");
