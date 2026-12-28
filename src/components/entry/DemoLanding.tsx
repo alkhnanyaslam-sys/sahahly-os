@@ -8,6 +8,7 @@ import ServiceStatus from "@/components/entry/ServiceStatus";
 import AccessibilitySettings from "@/components/AccessibilitySettings";
 import { DemoExplorer, DemoIcon, type DemoIconName } from "@/components/DemoIcon";
 import { WordRotate, NumberTicker, Meteors } from "@/components/magic/Magic";
+import { BeforeAfter, TeacherFlipCard } from "@/components/magic/VisualPhase3";
 
 /**
  * لاندنج الديمو v10 حرفيًا بترتيبها النهائي بعد طبقات الحقن
@@ -163,6 +164,8 @@ export default function DemoLanding() {
               إدارة يومك الدراسي من غير ورق ولا لخبطة، ومتابعة حقيقية لكل طالب.
             </p>
             <FeatureList items={TEACHER_ITEMS} />
+            {/* عينة مرحلة 3: بطاقة مدرس قابلة للقلب بالنقر/التركيز */}
+            <TeacherFlipCard />
             <Link href="/signup" className="nz-btn nz-violet">
               <DemoIcon name="users" /><span>{"ابدأ كمدرس"}</span>
             </Link>
@@ -208,6 +211,8 @@ export default function DemoLanding() {
                 <h3>{h}</h3><p>{b}</p>
               </article>))}
           </div>
+          {/* عينة مرحلة 3: مقارنة قبل/بعد بمزلاج سحب */}
+          <BeforeAfter />
           <div aria-label="المدرس والطالب وولي الأمر" style={{marginTop:"1.4rem",textAlign:"center"}}>
             <div style={{display:"flex",justifyContent:"space-between",gap:".5rem",fontWeight:800,flexWrap:"wrap"}}>
               <span>المدرس يدير</span><span>نظملي يربط</span><span>الطالب يذاكر</span><span>ولي الأمر توصله التقارير</span>

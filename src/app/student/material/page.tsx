@@ -9,6 +9,7 @@ import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import { studentPlanFor } from "@/lib/student-plan";
 import { personalizationFor } from "@/lib/student-personalization";
 import { MissingSubjectCard, SubjectCard, SubjectMapNote } from "@/components/student/DemoBodies";
+import { TiltWrap } from "@/components/magic/VisualPhase3";
 
 export const metadata: Metadata = { title: "موادي" };
 export const dynamic = "force-dynamic";
@@ -58,7 +59,9 @@ export default async function MaterialPage() {
       {subjects.length ? (
         <div className="grid g3">
           {subjects.map((name) => (
-            <SubjectCard key={name} name={name} href="/student/lessons" />
+            <TiltWrap key={name}>
+              <SubjectCard name={name} href="/student/lessons" />
+            </TiltWrap>
           ))}
         </div>
       ) : null}
