@@ -1,5 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import {
+  RECOVERY_PROOF_COOKIE,
+  RECOVERY_PROOF_TTL_SECONDS,
+  issueRecoveryProof,
+} from "@/lib/recovery-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +42,33 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createClient();
 
+  // بعد التحقق من رابط الاسترداد بنسيب إثباتًا موقّعًا قصير العمر:
+  // صفحة كلمة السر الجديدة ما بتقبلش جلسة قائمة لوحدها، لازم تعرف إن
+  // الجلسة دي جت من رابط استرداد اتحقق منه هنا (أو استُهلك عندها).
+  async function redirectWithProof() {
+    const response = NextResponse.redirect(new URL(next, origin));
+    if (next === "/reset-password") {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user) {
+        try {
+          response.cookies.set(RECOVERY_PROOF_COOKIE, issueRecoveryProof(user.id), {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: process.env.NODE_ENV === "production",
+            path: "/",
+            maxAge: RECOVERY_PROOF_TTL_SECONDS,
+          });
+        } catch {
+          // بلا سرّ توقيع مفيش إثبات، والصفحة هتطلب رابطًا جديدًا
+          // بدل ما تفتح على جلسة غير مثبتة المصدر.
+        }
+      }
+    }
+    return response;
+  }
+
   if (tokenHash && type === "recovery") {
     const { error } = await supabase.auth.verifyOtp({
       type: "recovery",
@@ -47,7 +79,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL("/forgot-password?error=expired", origin));
     }
 
-    return NextResponse.redirect(new URL(next, origin));
+    return redirectWithProof();
   }
 
   if (code) {
@@ -57,7 +89,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(new URL("/forgot-password?error=expired", origin));
     }
 
-    return NextResponse.redirect(new URL(next, origin));
+    return redirectWithProof();
   }
 
   // القالب الافتراضي بيرجّع التوكن في الهاش (مبيوصلش للسيرفر)، فبنحوّله لصفحة كلمة السر

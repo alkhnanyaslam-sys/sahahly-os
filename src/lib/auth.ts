@@ -233,8 +233,8 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
 
   const { data: assistantById } = await admin
     .from("assistants")
-    .select("id, teacher_id, name, role")
-    .eq("id", user.id)
+    .select("id, teacher_id, name, role, user_id")
+    .or(`id.eq.${user.id},user_id.eq.${user.id}`)
     .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
 
   if (assistantById) {
@@ -252,14 +252,21 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
     }
   }
 
-  if (user.email) {
+  // ربط المساعد بالإيميل مشروط ببريد مؤكد: الشرط اللي فوق
+  // (!user.email_confirmed_at) هو الحارس، وكلمة السر لوحدها ما بتأكدش
+  // بريد مساعد (auth-login-recovery). ما تشيلش أي شرط من الاتنين.
+  if (user.email && user.email_confirmed_at) {
     const { data: assistantByEmail } = await admin
       .from("assistants")
-      .select("id, teacher_id, name, role")
+      .select("id, teacher_id, name, role, user_id")
       .eq("email", user.email)
       .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
 
-    if (assistantByEmail) {
+    // مساعد مربوط بحساب تاني صراحة ما يتلقطش بالإيميل من حساب غيره.
+    if (
+      assistantByEmail &&
+      (!assistantByEmail.user_id || assistantByEmail.user_id === user.id)
+    ) {
       const access = await getTeacherAccess(admin, assistantByEmail.teacher_id);
       if (!access.blocked) {
         return {

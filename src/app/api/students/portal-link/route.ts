@@ -2,7 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, uuidSchema } from "@/lib/validation";
-import { normalizeEgyptPhone } from "@/lib/utils";
+import { phonesMatchFull } from "@/lib/phones";
 
 export const runtime = "nodejs";
 
@@ -42,10 +42,14 @@ export async function POST(request: Request) {
 
   const { data: student } = await admin
     .from("students")
-    .select("id, student_phone, parent_phone")
+    .select("id, student_phone, portal_user_id")
     .eq("id", student_id)
     .eq("teacher_id", auth.teacherId)
-    .maybeSingle<{ id: string; student_phone: string | null; parent_phone: string | null }>();
+    .maybeSingle<{
+      id: string;
+      student_phone: string | null;
+      portal_user_id: string | null;
+    }>();
 
   if (!student) {
     return Response.json({ error: "مفيش طالب بالبيانات دي." }, { status: 404 });
@@ -61,22 +65,44 @@ export async function POST(request: Request) {
       return Response.json({ error: "حساب البوابة ده مش موجود." }, { status: 404 });
     }
 
-    // SEC-27: الربط محتاج دليل إن الحساب ده بتاع الطالب، مش إن المدرس اختاره.
-    // الدليل: رقم مسجل في سجل الطالب نفسه (رقمه أو رقم ولي الأمر)، والحساب
-    // شايل نفس الرقم. من غير كده أي حساب في المنصة كان بيتقبل.
-    const studentNumbers = new Set(
-      [student.student_phone, student.parent_phone]
-        .filter((value): value is string => Boolean(value))
-        .map((value) => normalizeEgyptPhone(value))
-        .filter((value): value is string => Boolean(value))
-    );
-    const accountNumber = profile.whatsapp ? normalizeEgyptPhone(profile.whatsapp) : null;
-    if (!accountNumber || !studentNumbers.has(accountNumber)) {
+    // الربط محتاج دليل إن الحساب ده بتاع الطالب، مش إن المدرس اختاره —
+    // والدليل ما ينفعش يكون دائريًا: أرقام السجل المدرس بيكتبها بنفسه،
+    // ورقم ولي الأمر مشترك بين الإخوات. فالمطابقة برقم الطالب نفسه
+    // كاملًا ومنسّقًا (لا رقم ولي الأمر، لا مطابقة جزئية)، وفوقها بريد
+    // حساب البوابة لازم يكون مؤكدًا من صاحبه.
+    if (!phonesMatchFull(profile.whatsapp, student.student_phone)) {
       return Response.json(
         {
           error:
-            "الحساب ده مش متطابق مع رقم مسجل للطالب. راجع رقم الطالب أو رقم ولي الأمر في سجله، أو رقم الحساب في البوابة.",
+            "الحساب ده مش متطابق مع رقم الطالب نفسه المسجل في سجله. ضيف رقم الطالب (مش رقم ولي الأمر) في سجله، أو راجع رقم الحساب في البوابة.",
         },
+        { status: 409 }
+      );
+    }
+
+    const { data: account, error: accountError } =
+      await admin.auth.admin.getUserById(portal_user_id);
+    if (accountError || !account?.user) {
+      return Response.json(
+        { error: "مش عارفين نتأكد من حساب البوابة دلوقتي. جرّب تاني." },
+        { status: 503 }
+      );
+    }
+    if (!account.user.email_confirmed_at) {
+      return Response.json(
+        {
+          error:
+            "بريد حساب البوابة ده لسه مش مؤكد من صاحبه. خليه يأكد بريده الأول وبعدين اربطه.",
+        },
+        { status: 409 }
+      );
+    }
+
+    // ما نبدّلش ربط قائم بحساب تاني في صمت: فك الربط خطوة صريحة الأول،
+    // عشان طلبات الدفع المفتوحة ما تتنقلش لحساب جديد من غير قصد واضح.
+    if (student.portal_user_id && student.portal_user_id !== portal_user_id) {
+      return Response.json(
+        { error: "الطالب ده مربوط بحساب بوابة تاني. افكّ الربط منه الأول." },
         { status: 409 }
       );
     }

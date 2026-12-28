@@ -48,6 +48,8 @@ export interface Assistant {
   email: string;
   role: AssistantRole;
   created_at: string;
+  /** حساب auth المربوط صراحة، إن وُجد؛ الربط بالإيميل لا يتجاوزه. */
+  user_id: string | null;
 }
 
 export interface Group {

@@ -90,29 +90,71 @@ export async function POST(request: Request) {
 
   const displayName = (data.display_name ?? data.full_name).trim().slice(0, 40);
 
-  const { data: participant, error: upsertError } = await db
-    .from<ParticipantRow>("contest_participants")
-    .upsert(
-      {
-        contest_id: context.contest.id,
-        user_id: context.userId,
-        full_name: data.full_name,
-        display_name: displayName,
-        whatsapp_number: whatsapp,
-        academic_track: data.academic_track,
-        educational_system: data.educational_system,
-        governorate: data.governorate,
-        center_id: centerId,
-        grade_id: data.grade_id ?? null,
-        participant_status: "registered",
-      },
-      { onConflict: "contest_id,user_id" }
-    )
-    .select("*")
-    .single();
+  const profile = {
+    full_name: data.full_name,
+    display_name: displayName,
+    whatsapp_number: whatsapp,
+    academic_track: data.academic_track,
+    educational_system: data.educational_system,
+    governorate: data.governorate,
+    center_id: centerId,
+    grade_id: data.grade_id ?? null,
+  };
 
-  if (upsertError || !participant) {
-    console.error("[contest] register failed:", upsertError?.message ?? "no row");
+  // إعادة التسجيل مش تسجيل جديد: تغيير الرقم يلغي توثيقه (التوثيق كان
+  // للرقم القديم، والجديد ممكن يكون رقم حد تاني)، وحالة المشارك اللي
+  // الإدارة حطتها (قبول/إيقاف) ما تتصفّرش لـ registered كل مرة.
+  const contestId = context.contest.id;
+  const userId = context.userId;
+  async function saveParticipant(): Promise<ParticipantRow | null> {
+    const { data: existing } = await db
+      .from<ParticipantRow>("contest_participants")
+      .select("*")
+      .eq("contest_id", contestId)
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (existing) {
+      const sameNumber =
+        (normalizeEgyptPhone(existing.whatsapp_number) ?? existing.whatsapp_number) ===
+        whatsapp;
+      const { data: updated, error } = await db
+        .from<ParticipantRow>("contest_participants")
+        .update({
+          ...profile,
+          whatsapp_verified_at: sameNumber ? existing.whatsapp_verified_at : null,
+        })
+        .eq("id", existing.id)
+        .select("*")
+        .single();
+      if (error || !updated) {
+        console.error("[contest] register update failed:", error?.message ?? "no row");
+        return null;
+      }
+      return updated;
+    }
+
+    const { data: inserted, error } = await db
+      .from<ParticipantRow>("contest_participants")
+      .insert({
+        ...profile,
+        contest_id: contestId,
+        user_id: userId,
+        participant_status: "registered",
+        whatsapp_verified_at: null,
+      })
+      .select("*")
+      .single();
+    if (!error && inserted) return inserted;
+    // سباق تسجيلين في نفس اللحظة: الصف اتعمل بين القراءة والإدخال،
+    // نعيد كتحديث بيحافظ على الحالة والتوثيق بدل ما نفشل.
+    if (error?.code === "23505") return saveParticipant();
+    console.error("[contest] register insert failed:", error?.message ?? "no row");
+    return null;
+  }
+
+  const participant = await saveParticipant();
+  if (!participant) {
     return Response.json({ error: "مقدرناش نحفظ بياناتك. جرّب تاني." }, { status: 500 });
   }
 

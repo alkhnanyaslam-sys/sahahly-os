@@ -45,37 +45,16 @@ export default async function StudentPaymentsPage() {
   const trial = trialState(student.createdAt, new Date(), settings.trialDays);
   const admin = createAdminClient();
 
-  const digits = (student.whatsapp || "").replace(/\D/g, "");
-  const variants = Array.from(
-    new Set(
-      [digits, digits.replace(/^20/, "0"), digits.slice(-10), digits.slice(-9)].filter(
-        (value) => value.length >= 9
-      )
-    )
-  );
-  const phoneClauses = variants.flatMap((value) => [
-    `student_phone.eq.${value}`,
-    `parent_phone.eq.${value}`,
-  ]);
-
-  let rosterIds: string[] = [];
-  if (phoneClauses.length) {
-    const { data: roster } = await admin
-      .from("students")
-      .select("id")
-      .or(phoneClauses.join(","))
-      .limit(20);
-    rosterIds = (roster ?? []).map((row) => row.id as string);
-  }
-
+  // الربط بسجل السنتر من portal_user_id بس (ربط عمله المدرس)، مش بمطابقة
+  // رقم واتساب الطالب كتبه بنفسه بلا تحقق: أي حساب كان يقدر يكتب رقم
+  // طالب تاني أو ولي أمره ويشوف طلبات دفعه وملاحظات المدرس عليها.
   const { data: linked } = await admin
     .from("students")
     .select("id")
     .eq("portal_user_id", student.userId);
-  for (const row of linked ?? []) {
-    const id = row.id as string;
-    if (!rosterIds.includes(id)) rosterIds.push(id);
-  }
+  const rosterIds = Array.from(
+    new Set((linked ?? []).map((row) => row.id as string))
+  );
 
   const ownerFilter = rosterIds.length
     ? `portal_user_id.eq.${student.userId},student_id.in.(${rosterIds.join(",")})`
