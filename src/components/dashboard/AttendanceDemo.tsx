@@ -4,6 +4,7 @@ import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toArabicDigits } from "@/lib/utils";
+import { useToast } from "@/components/Toast";
 
 export interface AttGroup {
   id: string;
@@ -41,6 +42,7 @@ export default function AttendanceDemo({
   todayLabel: string;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [groupId, setGroupId] = useState<string>("all");
   const [dateChip, setDateChip] = useState("النهاردة");
   const [statuses, setStatuses] = useState<Record<string, "present" | "absent" | null>>(
@@ -186,6 +188,7 @@ export default function AttendanceDemo({
             className="nz-btn nz-teal nz-sm"
             onClick={() => {
               setSaved(true);
+              toast("اتحفظ حضور النهاردة ✓");
               router.refresh();
             }}
           >

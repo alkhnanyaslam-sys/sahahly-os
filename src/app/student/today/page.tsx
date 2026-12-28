@@ -12,6 +12,7 @@ import { personalizationFor } from "@/lib/student-personalization";
 import { DemoSpark, SubjectCard } from "@/components/student/DemoBodies";
 import InstallApp from "@/components/InstallApp";
 import { DarkToggleButton, StudentTourButton } from "@/components/student/DemoControls";
+import { studyStreak } from "@/lib/streak";
 
 export const metadata: Metadata = { title: "النهاردة" };
 export const dynamic = "force-dynamic";
@@ -77,7 +78,7 @@ export default async function StudentTodayPage() {
     personalizationFor(student.userId).catch(() => null),
     admin
       .from("quiz_sessions")
-      .select("subject, score, num_questions")
+      .select("subject, score, num_questions, created_at")
       .eq("user_id", student.userId)
       .eq("status", "submitted")
       .not("score", "is", null)
@@ -94,7 +95,8 @@ export default async function StudentTodayPage() {
       .abortSignal(AbortSignal.timeout(5000))
       .then((r) => r.data ?? [], () => []),
   ]);
-  const finished = sessionsResult as { subject: string; score: number; num_questions: number }[];
+  const finished = sessionsResult as { subject: string; score: number; num_questions: number; created_at: string }[];
+  const streak = studyStreak(finished.map((q) => q.created_at));
   const answered = finished.reduce((sum, q) => sum + (q.num_questions ?? 0), 0);
   const correct = finished.reduce((sum, q) => sum + (q.score ?? 0), 0);
   const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : null;
@@ -174,6 +176,32 @@ export default async function StudentTodayPage() {
             <Link href="/student/study-plan" className="link" style={{ textDecoration: "none" }}>
               عرض الكل <DemoIcon name="arrow" />
             </Link>
+          </div>
+          <div
+            role="status"
+            aria-label={streak > 0 ? `سلسلة مذاكرة ${streak} يوم متتالي` : "ابدأ سلسلة مذاكرتك النهاردة"}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: ".55rem",
+              margin: "0 0 .8rem",
+              padding: ".6rem .85rem",
+              borderRadius: 13,
+              background: streak > 0 ? "var(--d-amber-soft)" : "var(--d-blue-soft)",
+              color: streak > 0 ? "#92600d" : "var(--d-blue-d)",
+              fontWeight: 800,
+              fontSize: ".92rem",
+            }}
+          >
+            <DemoIcon name="bolt" />
+            {streak > 0 ? (
+              <span>
+                سلسلة <span className="num">{streak}</span>{" "}
+                {streak === 1 ? "يوم" : streak === 2 ? "يومين" : "أيام"} مذاكرة متتالية — كمّل النهاردة
+              </span>
+            ) : (
+              <span>ابدأ سلسلتك النهاردة: كويز واحد يبدأ العدّ</span>
+            )}
           </div>
           <div className={`task-row${hasDue ? "" : " done"}`}>
             <span className="ck">{hasDue ? null : <DemoIcon name="check" />}</span>

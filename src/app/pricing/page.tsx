@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import DemoHeader from "@/components/entry/DemoHeader";
-import PricingPlans from "@/components/entry/PricingPlans";
+import PricingExperience from "@/components/entry/PricingExperience";
 import { packagesState } from "@/lib/packages";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { studentPlans, teacherPlans, teacherPlanNote, STUDENT_PLAN_NOTE } from "@/lib/plans";
@@ -50,31 +50,22 @@ export default async function PricingPage() {
             ومفيش سحب تلقائي.
           </p>
         </div>
-        <PricingPlans
-          id="pricing-teachers"
-          eyebrow="باقات المدرسين"
-          title="اختر الباقة المناسبة لحجم شغلك"
-          subtitle="المجانية للمدرس دائمة بحدود باقة البداية وتتفعّل مرة واحدة عند إنشاء الحساب، وبعدها ما تظهرش تاني كخيار تفعيل. التفعيل المدفوع عبر واتساب."
-          plans={teacherPlans(settings.currency).filter(
-            (plan) => !disabled.includes(`teacher:${plan.id}`)
-          )}
-          note={teacherPlanNote(settings.currency)}
-          tone="teacher"
-        />
-        <PricingPlans
-          id="pricing-students"
-          eyebrow="باقات الطلاب"
-          title="ذاكر بذكاء وراجع أخطاءك أول بأول"
-          subtitle="المجانية للطالب دائمة بحدودها اليومية والشهرية وتتفعّل مرة واحدة عند إنشاء الحساب، وبعدها ما تظهرش تاني كخيار تفعيل."
-          plans={studentPlans(settings.currency).filter(
-            (plan) => !disabled.includes(`student:${plan.id}`)
-          )}
-          note={STUDENT_PLAN_NOTE}
-          tone="student"
-          muted
-          footerLink={{
-            label: "عندك سؤال عن باقة الطلاب؟ كلّمنا على واتساب",
-            href: whatsappHref("student"),
+        <PricingExperience
+          teacher={{
+            plans: teacherPlans(settings.currency).filter(
+              (plan) => !disabled.includes(`teacher:${plan.id}`)
+            ),
+            note: teacherPlanNote(settings.currency),
+          }}
+          student={{
+            plans: studentPlans(settings.currency).filter(
+              (plan) => !disabled.includes(`student:${plan.id}`)
+            ),
+            note: STUDENT_PLAN_NOTE,
+            footerLink: {
+              label: "عندك سؤال عن باقة الطلاب؟ كلّمنا على واتساب",
+              href: whatsappHref("student"),
+            },
           }}
         />
       </main>

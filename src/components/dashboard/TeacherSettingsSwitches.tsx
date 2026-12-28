@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import DemoIcon, { type DemoIconName } from "@/components/dashboard/DemoIcon";
+import { useToast } from "@/components/Toast";
 
 /**
  * مفاتيح إعدادات الديمو حرفيًا (settings rows + .switch):
@@ -27,6 +28,7 @@ export default function TeacherSettingsSwitches() {
   const [prefs, setPrefs] = useState<Prefs>({ notif: true, whatsapp: true, public: false });
   const [dark, setDark] = useState(false);
   const [saved, setSaved] = useState(false);
+  const toast = useToast();
 
   useEffect(() => {
     try {
@@ -99,6 +101,7 @@ export default function TeacherSettingsSwitches() {
               // الحفظ على الجهاز اختياري.
             }
             setSaved(true);
+            toast("اتحفظت إعداداتك على جهازك ✓");
           }}
         >
           حفظ الإعدادات

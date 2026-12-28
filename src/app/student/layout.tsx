@@ -56,6 +56,7 @@ export default async function StudentLayout({ children }: { children: ReactNode 
         planLabel={plan?.label ?? null}
         mistakesDue={dueResult}
         unread={unread}
+        subjects={personalization ? [...personalization.subjectNames] : []}
         bell={<StudentBell userId={student.userId} />}
       >
         {children}

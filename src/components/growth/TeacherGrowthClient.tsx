@@ -3,6 +3,7 @@
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useEffect, useState } from "react";
 import { SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
+import { useToast } from "@/components/Toast";
 
 interface Props {
   code: string;
@@ -16,6 +17,7 @@ export default function TeacherGrowthClient(props: Props) {
   const [link, setLink] = useState("");
   const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const toast = useToast();
 
   useEffect(() => {
     const url = `${window.location.origin}/r/${encodeURIComponent(props.code)}`;
@@ -31,12 +33,33 @@ export default function TeacherGrowthClient(props: Props) {
   }, [props.code]);
 
   async function copy(label: string, text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
+    const done = () => {
       setCopied(label);
       window.setTimeout(() => setCopied(null), 2000);
+      toast(label === "code" ? "اتنسخ كود البرومو ✓" : label === "link" ? "اتنسخ رابط طلابك ✓" : "اتنسخت الرسالة ✓");
+    };
+    try {
+      await navigator.clipboard.writeText(text);
+      done();
+      return;
+    } catch {
+      // حافظة المتصفح مقفولة (صلاحية/سياق غير آمن): بديل textarea مؤقت.
+    }
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(area);
+      if (!ok) throw new Error("copy failed");
+      done();
     } catch {
       setCopied(null);
+      toast("النسخ ما نفعش من المتصفح — حدّد النص وانسخه يدويًا", "info");
     }
   }
 
@@ -86,7 +109,7 @@ export default function TeacherGrowthClient(props: Props) {
           className="inline-flex min-h-11 items-center gap-2 rounded-[12px] bg-[#1457e6] px-4 py-2 text-sm font-extrabold text-white shadow-[0_4px_0_#1e40af] transition-colors hover:bg-[#0d43b8]"
           onClick={() => copy("code", props.code)}
         >
-          <DemoIcon name="copy" size={16} aria-hidden="true" /> {copied === "code" ? "اتنسخ" : "انسخ الكود"}
+          <DemoIcon name={copied === "code" ? "check" : "copy"} size={16} aria-hidden="true" /> {copied === "code" ? "اتنسخ ✓" : "انسخ الكود"}
         </button>
       </div>
 

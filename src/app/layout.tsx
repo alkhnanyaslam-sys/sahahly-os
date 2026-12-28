@@ -7,6 +7,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import CopyGuard from "@/components/CopyGuard";
 import SplashIntro from "@/components/SplashIntro";
 import WhatsAppCta from "@/components/WhatsAppCta";
+import ToastProvider from "@/components/Toast";
 
 const plexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
@@ -113,7 +114,7 @@ export default async function RootLayout({
         {/* لا بانر ترحيب إعلاني افتراضي: أول زيارة للزائر = SplashIntro بس. */}
         <SplashIntro />
         <CopyGuard />
-        <ChromeGate platformName={platformName}>{children}</ChromeGate>
+        <ToastProvider><ChromeGate platformName={platformName}>{children}</ChromeGate></ToastProvider>
         <WhatsAppCta />
       </body>
     </html>
