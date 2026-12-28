@@ -81,8 +81,12 @@ export function ownerTimeout(ms = 6000): AbortSignal {
 
 export function csvResponse(filename: string, headers: string[], rows: (string | number | null)[][]): Response {
   const escape = (value: string | number | null) => {
-    const text = value === null ? "" : String(value);
-    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    let text = value === null ? "" : String(value);
+    // حقن صيغ جداول البيانات: اسم طالب/مدرس يبدأ بـ = أو + أو - أو @
+    // (أو مسافات/تاب قبلها) كان هيتنفذ كصيغة لما المالك يفتح التصدير
+    // في Excel/Sheets. البادئة ' بتخليه نص حرفي من غير ما تغيّر المعنى.
+    if (/^[\s\t\r]*[=+\-@]/.test(text)) text = `'${text}`;
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
   const body = "\uFEFF" + [headers, ...rows].map((row) => row.map(escape).join(",")).join("\n");
   return new Response(body, {

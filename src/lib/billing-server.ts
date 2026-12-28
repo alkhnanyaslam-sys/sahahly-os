@@ -235,45 +235,87 @@ async function activateSubscription(input: {
   | { subscription: BillingSubscription; startsAt: Date; endsAt: Date; revert: () => Promise<void> }
   | { error: string }
 > {
-  const { data: existing, error: readError } = await table("billing_subscriptions")
-    .select(SUB_COLUMNS)
-    .eq("audience", input.audience)
-    .eq("subject_id", input.subjectId)
-    .eq("status", "active")
-    .maybeSingle();
-  if (readError) return { error: "مقدرناش نفعّل الاشتراك. جرّب تاني." };
+  // اعتمادان/منحان متزامنان لنفس الحساب: التمديد شرطي على ends_at اللي
+  // اتقرأ (CAS) والإنشاء محمي بقيد اشتراك نشط واحد، فالخاسر في السباق
+  // يعيد القراءة ويمدّد من النهاية الجديدة بدل ما يكتب فوق تمديد غيره
+  // ويضيّع فترة مدفوعة، أو يفشل باعتماد صحيح.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: existing, error: readError } = await table("billing_subscriptions")
+      .select(SUB_COLUMNS)
+      .eq("audience", input.audience)
+      .eq("subject_id", input.subjectId)
+      .eq("status", "active")
+      .maybeSingle();
+    if (readError) return { error: "مقدرناش نفعّل الاشتراك. جرّب تاني." };
 
-  const { startsAt, endsAt } = nextPeriod(existing?.ends_at, input.durationDays);
-  const now = new Date().toISOString();
+    const { startsAt, endsAt } = nextPeriod(existing?.ends_at, input.durationDays);
+    const now = new Date().toISOString();
 
-  if (existing) {
+    if (existing) {
+      let update = table("billing_subscriptions")
+        .update({
+          plan_id: input.planId ?? existing.plan_id,
+          plan_code: input.planCode,
+          ends_at: endsAt.toISOString(),
+          source: input.source,
+          note: input.note ?? existing.note,
+          updated_at: now,
+        })
+        .eq("id", existing.id)
+        .eq("status", "active");
+      update = existing.ends_at
+        ? update.eq("ends_at", existing.ends_at)
+        : update.is("ends_at", null);
+      const { data, error } = await update.select(SUB_COLUMNS).maybeSingle();
+      if (error) return { error: "مقدرناش نفعّل الاشتراك. جرّب تاني." };
+      if (!data) continue; // سباق: النهاية اتغيرت، أعد القراءة والتمديد منها.
+      // تراجع تعويضي شرطي على نهايتنا إحنا: لو خطوة لاحقة فشلت نرجّع
+      // الاشتراك لحالته قبل التمديد، من غير ما نمسح تمديدًا لاحقًا لغيرنا.
+      const revert = async () => {
+        await table("billing_subscriptions")
+          .update({
+            plan_id: existing.plan_id,
+            plan_code: existing.plan_code,
+            ends_at: existing.ends_at,
+            source: existing.source,
+            note: existing.note,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", existing.id)
+          .eq("ends_at", endsAt.toISOString());
+      };
+      if (!(await syncEntitlement(input.audience, input.subjectId, input.planCode, endsAt, true))) {
+        await revert();
+        return { error: "الاشتراك اتسجل بس تفعيل الباقة على الحساب فشل. جرّب الاعتماد تاني." };
+      }
+      return { subscription: data as BillingSubscription, startsAt, endsAt, revert };
+    }
+
     const { data, error } = await table("billing_subscriptions")
-      .update({
-        plan_id: input.planId ?? existing.plan_id,
+      .insert({
+        audience: input.audience,
+        subject_id: input.subjectId,
+        plan_id: input.planId,
         plan_code: input.planCode,
+        status: "active",
+        starts_at: now,
         ends_at: endsAt.toISOString(),
         source: input.source,
-        note: input.note ?? existing.note,
-        updated_at: now,
+        note: input.note ?? null,
       })
-      .eq("id", existing.id)
-      .eq("status", "active")
       .select(SUB_COLUMNS)
-      .maybeSingle();
-    if (error || !data) return { error: "مقدرناش نفعّل الاشتراك. جرّب تاني." };
-    // تراجع تعويضي: لو خطوة لاحقة فشلت نرجّع الاشتراك لحالته قبل التمديد،
-    // فإعادة المحاولة ما تمدّدش مرتين. مفيش حذف لأي سجل.
+      .single();
+    if (error || !data) {
+      // قيد الاشتراك النشط الواحد: إنشاء متزامن كسب، أعد القراءة ومدّد.
+      if (error?.code === "23505") continue;
+      return { error: "مقدرناش نفعّل الاشتراك. جرّب تاني." };
+    }
     const revert = async () => {
       await table("billing_subscriptions")
-        .update({
-          plan_id: existing.plan_id,
-          plan_code: existing.plan_code,
-          ends_at: existing.ends_at,
-          source: existing.source,
-          note: existing.note,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", existing.id);
+        .update({ status: "cancelled", updated_at: new Date().toISOString() })
+        .eq("id", data.id)
+        .eq("status", "active")
+        .eq("ends_at", endsAt.toISOString());
     };
     if (!(await syncEntitlement(input.audience, input.subjectId, input.planCode, endsAt, true))) {
       await revert();
@@ -281,33 +323,7 @@ async function activateSubscription(input: {
     }
     return { subscription: data as BillingSubscription, startsAt, endsAt, revert };
   }
-
-  const { data, error } = await table("billing_subscriptions")
-    .insert({
-      audience: input.audience,
-      subject_id: input.subjectId,
-      plan_id: input.planId,
-      plan_code: input.planCode,
-      status: "active",
-      starts_at: now,
-      ends_at: endsAt.toISOString(),
-      source: input.source,
-      note: input.note ?? null,
-    })
-    .select(SUB_COLUMNS)
-    .single();
-  if (error || !data) return { error: "مقدرناش نفعّل الاشتراك. جرّب تاني." };
-  const revert = async () => {
-    await table("billing_subscriptions")
-      .update({ status: "cancelled", updated_at: new Date().toISOString() })
-      .eq("id", data.id)
-      .eq("status", "active");
-  };
-  if (!(await syncEntitlement(input.audience, input.subjectId, input.planCode, endsAt, true))) {
-    await revert();
-    return { error: "الاشتراك اتسجل بس تفعيل الباقة على الحساب فشل. جرّب الاعتماد تاني." };
-  }
-  return { subscription: data as BillingSubscription, startsAt, endsAt, revert };
+  return { error: "مقدرناش نفعّل الاشتراك. جرّب تاني." };
 }
 
 export interface CreateRequestResult {
@@ -411,6 +427,16 @@ export async function createPaymentRequest(input: {
     .select(INVOICE_COLUMNS_GROWTH)
     .single();
   if (error || !data) {
+    // سباق إعادة إرسال بنفس مفتاح عدم التكرار: الطلب الأول اتسجل فعلًا،
+    // نرجّعه بدل خطأ يخلي المستخدم يعمل طلبًا تانيًا.
+    if (input.idempotencyKey) {
+      const { data: duplicate } = await table("billing_invoices")
+        .select(INVOICE_COLUMNS)
+        .eq("idempotency_key", input.idempotencyKey)
+        .eq("subject_id", input.subjectId)
+        .maybeSingle();
+      if (duplicate) return { invoice: duplicate as BillingInvoice };
+    }
     if (promoCode) {
       return { error: "كود الخصم بيجهز دلوقتي. جرّب بعد شوية أو كلّمنا على واتساب.", status: 503 };
     }
@@ -479,36 +505,6 @@ export async function reviewInvoice(input: {
   note?: string | null;
   actor: string;
 }): Promise<{ invoice?: BillingInvoice; error?: string; status?: number }> {
-  // حارس اعتماد البرومو: طلب مخصوم اتعمل قبل أول دفع (أو سباق طلبين
-  // معلّقين) ما يتعتمدش بعد ما الطالب دفع فعليًا، عشان الخصم ما يتكررش
-  // على دفعة تانية. المالك يرفضه والطالب يعمل طلب جديد بالسعر الكامل.
-  if (input.action === "approve") {
-    try {
-      const { data: pending } = await table("billing_invoices")
-        .select("audience, subject_id, promo_code")
-        .eq("id", input.invoiceId)
-        .eq("status", "pending")
-        .maybeSingle();
-      if (pending?.audience === "student" && pending.promo_code) {
-        const { count: priorPaid } = await table("billing_invoices")
-          .select("id", { count: "exact", head: true })
-          .eq("audience", "student")
-          .eq("subject_id", pending.subject_id)
-          .eq("status", "paid")
-          .gt("amount", 0)
-          .neq("id", input.invoiceId);
-        if ((priorPaid ?? 0) > 0) {
-          return {
-            error:
-              "الطلب ده شايل خصم برومو والطالب دفع قبل كده، والخصم لأول دفع بس. ارفض الطلب وخليه يعمل طلب جديد بالسعر الكامل.",
-            status: 409,
-          };
-        }
-      }
-    } catch {
-      // أعمدة البرومو غايبة قبل ترحيل 053 — الاعتماد يكمل زي ما كان.
-    }
-  }
   const now = new Date().toISOString();
   const { data: claimed, error: claimError } = await table("billing_invoices")
     .update({
@@ -538,6 +534,34 @@ export async function reviewInvoice(input: {
     if (growthFields) Object.assign(invoice, growthFields);
   } catch {
     // بدون حقول برومو — المراجعة تكمل عادي.
+  }
+
+  // حارس اعتماد البرومو بعد حجز الفاتورة (claim) مش قبله: الفحص قبل
+  // الحجز كان سباقًا — اعتمادان متزامنان لطلبين مخصومين يشوفوا الاتنين
+  // «مفيش دفع سابق» ويعدّوا بخصمين وعمولتين. بعد ما فاتورتنا بقت paid،
+  // أي فاتورة مدفوعة تانية (سابقة أو كسبت سباق الاعتماد) بتوقفنا ونرجّع
+  // فاتورتنا pending، فخصم واحد بس يقدر يكمل مهما كان ترتيب التداخل.
+  if (input.action === "approve" && invoice.audience === "student" && invoice.promo_code) {
+    const { count: priorPaid, error: priorError } = await table("billing_invoices")
+      .select("id", { count: "exact", head: true })
+      .eq("audience", "student")
+      .eq("subject_id", invoice.subject_id)
+      .eq("status", "paid")
+      .gt("amount", 0)
+      .neq("id", invoice.id);
+    if (priorError || (priorPaid ?? 0) > 0) {
+      await table("billing_invoices")
+        .update({ status: "pending", reviewed_by: null, reviewed_at: null, updated_at: new Date().toISOString() })
+        .eq("id", invoice.id)
+        .eq("status", "paid");
+      return priorError
+        ? { error: "مقدرناش نتحقق من أهلية خصم البرومو. جرّب الاعتماد تاني.", status: 500 }
+        : {
+            error:
+              "الطلب ده شايل خصم برومو والطالب دفع قبل كده، والخصم لأول دفع بس. ارفض الطلب وخليه يعمل طلب جديد بالسعر الكامل.",
+            status: 409,
+          };
+    }
   }
 
   if (input.action === "reject") {
@@ -681,6 +705,16 @@ export async function grantSubscription(input: {
   if (invoiceError || !invoice) {
     // من غير فاتورة منح مفيش سجل — نرجّع التمديد عشان إعادة المحاولة ما تضاعفش.
     await activated.revert();
+    // سباق منحين بنفس مفتاح عدم التكرار: اللي كسب سجّل فاتورته، نرجّعها
+    // بدل خطأ، وتمديدنا إحنا اتراجع فوق فمفيش تمديد مزدوج.
+    if (input.idempotencyKey) {
+      const { data: duplicate } = await table("billing_invoices")
+        .select(INVOICE_COLUMNS)
+        .eq("idempotency_key", input.idempotencyKey)
+        .eq("method", "owner_grant")
+        .maybeSingle();
+      if (duplicate) return { invoice: duplicate as BillingInvoice };
+    }
     return { error: "مقدرناش نسجّل المنح. جرّب تاني.", status: 500 };
   }
 
