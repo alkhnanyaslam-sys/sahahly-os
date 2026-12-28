@@ -1,5 +1,6 @@
 import { advanceBackupVerify, advanceDatabaseBackup, latestBackup } from "@/lib/db-backup";
 import { sweepStaleSubmissions, removeOrphanUploads, removeOwnerlessFiles } from "@/lib/maintenance";
+import { escapeHtml } from "@/lib/escape-html";
 import { sendMail, mailerConfigured } from "@/lib/mailer";
 import { OWNER_EMAIL } from "@/lib/owner-email";
 
@@ -29,7 +30,8 @@ async function alertOwner(subject: string, text: string) {
       to: OWNER_EMAIL,
       subject,
       text,
-      html: `<div dir="rtl" style="font-family:system-ui">${text.replace(/\n/g, "<br/>")}</div>`,
+      // نص التنبيه فيه رسائل خطأ خارجية: يتهرب الأول، وبعدين فواصل الأسطر بس تبقى <br/>.
+      html: `<div dir="rtl" style="font-family:system-ui">${escapeHtml(text).replace(/\n/g, "<br/>")}</div>`,
     });
   } catch {
     // الإيميل نفسه فشل — مش بنخبي الفشل الأصلي بسببه.
