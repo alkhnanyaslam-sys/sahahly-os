@@ -18,7 +18,10 @@ const schema = z.object({
 export async function POST(request: Request) {
   let auth;
   try {
-    auth = await requireApiAuth("payments.manage");
+    // وجهة فلوس المدرس: صاحب الحساب بس (billing.manage)، مش أي مساعد
+    // عنده payments.manage لتسجيل السداد — عشان مساعد ما يحوّلش مدفوعات
+    // الطلاب لمحفظته.
+    auth = await requireApiAuth("billing.manage");
   } catch (error) {
     const response = authErrorResponse(error);
     if (response) return response;

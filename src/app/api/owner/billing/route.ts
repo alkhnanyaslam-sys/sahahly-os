@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { guardOwnerApi, anyTable } from "@/lib/owner-ops";
+import { guardOwnerApiActor, anyTable } from "@/lib/owner-ops";
 import { auditOwnerAction, ownerJson, ownerTimeout } from "@/lib/owner-center";
 import {
   cancelSubscription,
@@ -66,12 +66,18 @@ const bodySchema = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(request: Request) {
-  const denied = await guardOwnerApi(request, "payments.manage");
+  const { denied, role } = await guardOwnerApiActor(request, "payments.manage");
   if (denied) return denied;
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return ownerJson({ error: "الطلب مش مظبوط. راجع البيانات وجرّب تاني." }, 400);
   const input = parsed.data;
+  // الأسعار وبيانات استلام التحويل إعدادات منصة عامة ووجهة فلوس: للمالك
+  // بس، زي settings.write. دور admin يدير الاعتماد/المنح/الإلغاء، لكن ما
+  // يغيّرش سعرًا ولا يحوّل مدفوعات الطلاب لمحفظة تانية.
+  if ((input.action === "save_plan" || input.action === "save_payment_details") && role !== "owner") {
+    return ownerJson({ error: "تغيير الأسعار وبيانات الاستلام للمالك بس." }, 403);
+  }
   const admin = createAdminClient();
 
   if (input.action === "review") {
