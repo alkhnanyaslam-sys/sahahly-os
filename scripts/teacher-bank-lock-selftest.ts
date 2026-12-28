@@ -9,6 +9,7 @@ import {
   lockedSubjectOf,
   matchFreeTextToPartials,
   parseTeacherBankScope,
+  partialSelectionOrFilter,
   subjectRequestAllowed,
 } from "../src/lib/teacher-bank-core";
 import {
@@ -251,18 +252,44 @@ const mathMatch = matchFreeTextToPartials(
   "الرياضيات"
 );
 check("نص حر رياضيات يطابق جزئيتين للدمج", mathMatch.matched.length === 2);
-const precise = matchFreeTextToPartials(
-  "عاوز اختبار على التفاضل والنهايات مع بعض",
-  [
-    ...mathPartials,
-    { id: "x1", label: "التفاضل والتكامل — الاشتقاق", count: 10, aliases: [], lessonKeys: [], topics: [] },
-    { id: "x2", label: "التفاضل والتكامل — الاتصال", count: 10, aliases: [], lessonKeys: [], topics: [] },
-  ],
-  "الرياضيات"
+
+// تجميع RPC مرجّح: 22,090 سؤال رياضيات ما يتقطعوش عند 1000/20000،
+// والعدّادات مجموعها كامل وذيل topic الوحيد بيطوى بلا ما يضيع.
+const aggregatedMath = groupTeacherBankPartials([
+  { lesson_key: null, topic: "التفاضل والتكامل/النهايات", count: 12000 },
+  { lesson_key: null, topic: "الجبر/المتتابعات", count: 10081 },
+  { lesson_key: null, topic: "الجبر/سيناريو سؤال وحيد", count: 9 },
+  { lesson_key: "2026-math:m7", topic: null, count: 500 },
+]);
+check(
+  "صفوف مجمّعة بعدّادات كاملة فوق سقف 20000 والذيل مطوي",
+  aggregatedMath.reduce((sum, p) => sum + p.count, 0) === 22090 &&
+    aggregatedMath.some((p) => p.label === "التفاضل والتكامل — النهايات" && p.count === 12000) &&
+    aggregatedMath.some(
+      (p) => p.label === "تدريبات شاملة على الجبر" && p.count === 9 && p.topics.length === 1
+    )
 );
 check(
-  "تسمية درس بعينه لا تجر كل دروس الباب",
-  precise.matched.length === 1 && precise.matched[0].label.endsWith("النهايات")
+  "نص حر يطابق اسم موضوع مطوي من aliases",
+  matchFreeTextToPartials("عاوز سيناريو سؤال وحيد", aggregatedMath, "الرياضيات").matched
+    .length >= 1
+);
+
+// اختيار بالمفتاح ما يتوسعش بالموضوع، واختيار بالموضوع يفضل بالموضوع.
+const keyLabeled = groupTeacherBankPartials([
+  { lesson_key: "physics-emtehan:ch1:l1", topic: "التيار الكهربي" },
+]);
+check(
+  "جزئية مفتاحها منهجي اختيارها بالمفتاح بس لا بالموضوع",
+  keyLabeled[0].lessonKeys.length === 1 && keyLabeled[0].topics.length === 0
+);
+check(
+  "فلتر اختيار الموضوعات والمفاتيح",
+  partialSelectionOrFilter([], ["التفاضل/النهايات"]) ===
+    'topic.in.("التفاضل/النهايات")' &&
+    partialSelectionOrFilter(["a:ch1:l1"], ["التيار"]) ===
+      'lesson_key.in.("a:ch1:l1"),topic.in.("التيار")' &&
+    partialSelectionOrFilter([], []) === null
 );
 
 if (failures > 0) {

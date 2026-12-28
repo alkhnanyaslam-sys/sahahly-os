@@ -254,16 +254,23 @@ function partialSortKey(label: string): [number, number, number, string] {
  * المكرر نصًا). الصف اللي مفتاحه نموذج/مصدر بس ما بيصنعش بند.
  */
 export function groupTeacherBankPartials(
-  rows: { lesson_key: string | null; topic?: string | null }[]
+  rows: { lesson_key: string | null; topic?: string | null; count?: number | null }[]
 ): TeacherBankPartial[] {
   const groups = new Map<
     string,
     TeacherBankPartial & { aliasSet: Set<string>; keySet: Set<string>; topicSet: Set<string> }
   >();
+  let totalRows = 0;
   for (const row of rows) {
     const key = (row.lesson_key ?? "").trim();
-    const label = cleanPartialLabel(key, row.topic);
+    // صف مجمّع من RPC بييجي بعدده؛ صف عادي عدده واحد. العدد الغلط
+    // (صفر/سالب/مش رقم) ما بيصنعش جزئية وهمية.
+    const weight = Math.floor(Number(row.count ?? 1));
+    if (!Number.isFinite(weight) || weight < 1) continue;
+    const labelFromKey = cleanPartialLabel(key, null);
+    const label = labelFromKey ?? cleanPartialLabel(null, row.topic);
     if (!label) continue;
+    totalRows += weight;
     let group = groups.get(label);
     if (!group) {
       group = {
@@ -279,13 +286,17 @@ export function groupTeacherBankPartials(
       };
       groups.set(label, group);
     }
-    group.count += 1;
+    group.count += weight;
     const topic = (row.topic ?? "").trim();
-    if (topic && !group.topicSet.has(topic)) {
+    // topic مفتاح اختيار بس لما الاسم نفسه جاي منه (رياضيات:
+    // lesson_key فاضي والتصنيف في topic). لو الاسم جاي من
+    // lesson_key، الاختيار بالمفتاح أدق؛ حفظ topic كمان كان
+    // بيوسّع الاختيار لصفوف دروس تانية شايلة نفس العنوان.
+    if (!labelFromKey && topic && !group.topicSet.has(topic)) {
       group.topicSet.add(topic);
       group.topics.push(topic);
     }
-    if (key && !group.keySet.has(key)) {
+    if (labelFromKey && key && !group.keySet.has(key)) {
       group.keySet.add(key);
       group.lessonKeys.push(key);
     }
@@ -301,7 +312,7 @@ export function groupTeacherBankPartials(
   // ذيل topic في البنك وصف سيناريو سؤال لا دروس (أغلبه سؤال واحد):
   // في البرك الكبيرة تعرض الجزئية من 20 سؤالًا، والباقي يطوى في
   // «تدريبات شاملة على الباب» فلا تختفي الأسئلة ولا تتلوث القائمة.
-  const threshold = rows.length > 2000 ? 20 : 1;
+  const threshold = totalRows > 2000 ? 20 : 1;
   const shown = all.filter((partial) => partial.count >= threshold);
   const folded = new Map<string, TeacherBankPartial>();
   for (const partial of all.filter((item) => item.count < threshold)) {
@@ -316,8 +327,18 @@ export function groupTeacherBankPartials(
       topics: [],
     };
     bucket.count += partial.count;
-    bucket.lessonKeys.push(...partial.lessonKeys);
-    bucket.topics.push(...partial.topics);
+    for (const key of partial.lessonKeys) {
+      if (!bucket.lessonKeys.includes(key)) bucket.lessonKeys.push(key);
+    }
+    for (const topic of partial.topics) {
+      if (!bucket.topics.includes(topic)) bucket.topics.push(topic);
+    }
+    // أسماء الموضوعات المطوية تفضل قابلة للمطابقة بالنص الحر.
+    for (const alias of [partial.label, ...partial.aliases]) {
+      if (alias !== label && !bucket.aliases.includes(alias) && bucket.aliases.length < 12) {
+        bucket.aliases.push(alias);
+      }
+    }
     folded.set(label, bucket);
   }
   return [...shown, ...folded.values()].sort((a, b) => {
@@ -328,6 +349,26 @@ export function groupTeacherBankPartials(
       }
       return a.label.localeCompare(b.label, "ar");
     });
+}
+
+function quotedInList(values: string[]): string {
+  return `(${values.map((value) => `"${value.replace(/"/g, '\\"')}"`).join(",")})`;
+}
+
+/**
+ * شرط PostgREST لاختيار جزئيات: مفاتيح دروس أو موضوعات خام،
+ * اللي موجود منهم. رياضيات اختيارها بالموضوعات بس (lesson_key
+ * فاضي)، وتجاهل الموضوعات كان بيخلي التصفح يرجّع البنك كله.
+ * فاضي = مفيش اختيار (كل المنهج)، والمستدعي ما يحطش شرط.
+ */
+export function partialSelectionOrFilter(
+  lessonKeys: string[],
+  topics: string[]
+): string | null {
+  const clauses: string[] = [];
+  if (lessonKeys.length > 0) clauses.push(`lesson_key.in.${quotedInList(lessonKeys)}`);
+  if (topics.length > 0) clauses.push(`topic.in.${quotedInList(topics)}`);
+  return clauses.length > 0 ? clauses.join(",") : null;
 }
 
 /** شكل الجزئية اللي بيطلع للواجهة: اسم نظيف وعدد ومعرّف، وبس. */
@@ -483,24 +524,10 @@ export function matchFreeTextToPartials(
     }
   }
 
-  // لو النص سمّى درسًا بعينه («التفاضل والنهايات») المطابقة على جزء
-  // الدرس بس، وإلا اسم الباب يجر كل دروسه. الباب وحده («الوراثة»)
-  // يفضل يجيب دروس الباب كلها للدمج.
-  const lessonTokensOf = (label: string) =>
-    new Set(tokensOf(label.split(" — ").slice(1).join(" ")));
-  const hasLessonHit = partials.some((partial) =>
-    [...lessonTokensOf(partial.label)].some((token) => wanted.has(token))
-  );
   const scored: { id: string; label: string; score: number }[] = [];
   for (const partial of partials) {
-    const labelTokens = hasLessonHit
-      ? lessonTokensOf(partial.label)
-      : new Set(tokensOf(partial.label));
-    const aliasTokens = new Set(
-      (partial.aliases ?? []).flatMap((alias) =>
-        hasLessonHit ? [...lessonTokensOf(alias)] : tokensOf(alias)
-      )
-    );
+    const labelTokens = new Set(tokensOf(partial.label));
+    const aliasTokens = new Set((partial.aliases ?? []).flatMap((alias) => tokensOf(alias)));
     let score = 0;
     for (const token of wanted) {
       if (labelTokens.has(token)) score += token.length >= 4 ? 3 : 2;

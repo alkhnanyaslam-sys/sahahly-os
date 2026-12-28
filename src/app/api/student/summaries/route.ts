@@ -19,6 +19,7 @@ import {
   type SummarySourceKind,
 } from "@/lib/summary-source-core";
 import { bankGroundingForSummary } from "@/lib/summary-bank-ground";
+import { SUMMARY_REJECTED_MESSAGE } from "@/lib/summary-repair-core";
 import { questionLanguageFor } from "@/lib/question-language-core";
 
 export const runtime = "nodejs";
@@ -246,10 +247,15 @@ export async function POST(request: Request) {
   } catch (error) {
     logAiError("student-summary", error);
 
-    // فشل التوليد ما ياخدش من رصيد الطالب. الاستثناء الوحيد: الملخص رجع
-    // واترفض عندنا (JSON غلط أو ناقص) — الرد هنا معناه إن الإجابة نفسها
-    // مش مقبولة، وردّ الرصيد كان هيخلي المحاولة تتكرر ببلاش لحد ما تعدّي.
-    if (!(error instanceof SummaryRejectedError)) {
+    // فشل التوليد ما ياخدش من رصيد الطالب. موضوع فقط/بنك رجع
+    // ناقص حتى بعد إعادة الإصلاح الواحدة: ده عيب توليد عندنا،
+    // فالحصة بترجع والرسالة بتقول كده صراحة. الاستثناء الباقي:
+    // ملخص من ملف/نص وفّره الطالب واترفض — ردّ الرصيد كان هيخلي
+    // المحاولة على نفس المصدر الناقص تتكرر ببلاش لحد ما تعدّي.
+    const topicOnlyRejected =
+      error instanceof SummaryRejectedError &&
+      (sourceKind === "topic" || sourceKind === "bank");
+    if (!(error instanceof SummaryRejectedError) || topicOnlyRejected) {
       await quota.refund();
       console.warn("summary generation failed, allowance refunded");
     } else {
@@ -257,7 +263,12 @@ export async function POST(request: Request) {
     }
 
     return Response.json(
-      { error: "مقدرناش نعمل الملخص. جرّب تاني.", code: aiErrorCode(error) },
+      {
+        error: topicOnlyRejected
+          ? SUMMARY_REJECTED_MESSAGE
+          : "مقدرناش نعمل الملخص. جرّب تاني.",
+        code: aiErrorCode(error),
+      },
       { status: 502 }
     );
   }

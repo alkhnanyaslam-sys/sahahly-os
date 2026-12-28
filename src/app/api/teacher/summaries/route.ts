@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
-import { fetchAsInlineFile, generateSummary } from "@/lib/gemini";
+import { fetchAsInlineFile, generateSummary, SummaryRejectedError } from "@/lib/gemini";
 import { groundQuotes } from "@/lib/summary-ground";
 import { firstZodError, generateSummarySchema } from "@/lib/validation";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
@@ -14,6 +14,7 @@ import {
   type SummarySourceKind,
 } from "@/lib/summary-source-core";
 import { bankGroundingForSummary } from "@/lib/summary-bank-ground";
+import { SUMMARY_REJECTED_MESSAGE } from "@/lib/summary-repair-core";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -213,10 +214,18 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    // الحصة بترجع في كل فشل هنا، ومنه ملخص موضوع فقط رجع ناقص
+    // حتى بعد إعادة الإصلاح الواحدة — والرسالة بتقول كده صراحة.
     await quota.refund();
     logAiError("teacher-summaries", error);
     return Response.json(
-      { error: "مقدرناش نعمل الملخص. جرّب تاني.", code: aiErrorCode(error) },
+      {
+        error:
+          error instanceof SummaryRejectedError
+            ? SUMMARY_REJECTED_MESSAGE
+            : "مقدرناش نعمل الملخص. جرّب تاني.",
+        code: aiErrorCode(error),
+      },
       { status: 502 }
     );
   }
