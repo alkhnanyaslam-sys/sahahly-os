@@ -49,7 +49,7 @@ const INVOICE_COLUMNS =
 // أعمدة البرومو من ترحيل 053 — القراءة بتجربها وترجع للقديمة لو الترحيل
 // لسه ما اتطبقش، فالنشر قبل الترحيل ما يكسرش الفوترة.
 const INVOICE_COLUMNS_GROWTH =
-  "id, invoice_number, subscription_id, audience, subject_id, plan_id, plan_code, plan_name, duration_days, amount, currency, status, method, payer_reference, transfer_reference, note, proof_path, proof_mime, proof_uploaded_at, list_amount, discount_amount, promo_code, referral_teacher_id, price_kind, founding_lock_until, period_starts_at, period_ends_at, reviewed_by, reviewed_at, review_note, created_at";
+  "id, invoice_number, subscription_id, audience, subject_id, plan_id, plan_code, plan_name, duration_days, amount, currency, status, method, payer_reference, transfer_reference, note, proof_path, proof_mime, proof_uploaded_at, list_amount, discount_amount, promo_code, referral_teacher_id, price_kind, founding_lock_until, founding_claim, commission_amount, period_starts_at, period_ends_at, reviewed_by, reviewed_at, review_note, created_at";
 
 function normalizePlan(row: Record<string, unknown>): BillingPlan {
   return {
@@ -90,12 +90,8 @@ export async function foundingOffer(): Promise<FoundingOffer> {
         .eq("id", 1)
         .abortSignal(AbortSignal.timeout(5000))
         .maybeSingle(),
-      table("billing_invoices")
-        .select("id", { count: "exact", head: true })
-        .eq("audience", "student")
-        .in("status", ["paid", "pending"])
-        .in("price_kind", ["launch", "promo"])
-        .gt("amount", 0)
+      table("founding_offer_claims")
+        .select("subject_id", { count: "exact", head: true })
         .abortSignal(AbortSignal.timeout(5000)),
     ]);
     if (settings.error) return fallback;
@@ -549,9 +545,34 @@ export async function createPaymentRequest(input: {
   const priced = pricingContext
     ? priceStudentPlan(plan, pricingContext, Boolean(promoCode))
     : { amount: plan.price_amount, kind: "list" as const };
-  const amount = priced.amount;
+  let amount = priced.amount;
+  let priceKind = priced.kind;
+  // حجز تأسيس ذري بطلاب مميزين أثناء العرض فقط. البرومو نفسه دائم
+  // لأول دفعة حتى بعد انتهاء العرض أو اكتمال 500، فلا يتأثر بالحجز؛
+  // سعر الإطلاق بلا كود وحده يرجع للقائمة لو الحجز فشل.
+  let foundingClaim = false;
+  if (
+    pricingContext?.offer.active
+    && pricingContext.priorPaid === 0
+    && (priceKind === "launch" || priceKind === "promo")
+  ) {
+    try {
+      const { data: claimed } = await createAdminClient().rpc(
+        "claim_founding_offer" as never,
+        { p_subject_id: input.subjectId } as never
+      );
+      foundingClaim = claimed === true;
+    } catch {
+      foundingClaim = false;
+    }
+    if (!foundingClaim && priceKind === "launch") {
+      amount = plan.price_amount;
+      priceKind = "list";
+    }
+  }
   const discount = Math.max(0, plan.price_amount - amount);
-  const priceKind = priced.kind;
+  // لقطة عمولة وقت إنشاء الفاتورة: تغيير المالك لاحقًا لا يغيّر المستحق.
+  const commissionSnapshot = promoCode ? plan.commission_amount ?? null : null;
 
   const { data, error } = await table("billing_invoices")
     .insert({
@@ -567,6 +588,8 @@ export async function createPaymentRequest(input: {
       promo_code: promoCode,
       referral_teacher_id: referralTeacherId,
       price_kind: priceKind,
+      founding_claim: foundingClaim,
+      commission_amount: commissionSnapshot,
       currency: plan.currency,
       status: "pending",
       method: input.method,
@@ -697,7 +720,7 @@ export async function reviewInvoice(input: {
   // الفاتورة ما تقعش لو الترحيل لسه ما اتطبقش.
   try {
     const { data: growthFields } = await table("billing_invoices")
-      .select("list_amount, discount_amount, promo_code, referral_teacher_id, price_kind, founding_lock_until")
+      .select("list_amount, discount_amount, promo_code, referral_teacher_id, price_kind, founding_lock_until, founding_claim, commission_amount")
       .eq("id", invoice.id)
       .maybeSingle();
     if (growthFields) Object.assign(invoice, growthFields);
@@ -773,15 +796,16 @@ export async function reviewInvoice(input: {
   let foundingLockUntil: string | null = invoice.founding_lock_until ?? null;
   if (
     invoice.audience === "student"
-    && (invoice.price_kind === "launch" || invoice.price_kind === "promo")
+    && invoice.founding_claim === true
     && !foundingLockUntil
   ) {
     const lock = new Date(activated.startsAt);
     lock.setMonth(lock.getMonth() + FOUNDING_OFFER.foundingLockMonths);
     foundingLockUntil = lock.toISOString();
   }
-  let commissionAmount: number | null = null;
-  if (invoice.plan_id) {
+  // لقطة الفاتورة أولًا؛ قراءة الخطة احتياط للفواتير القديمة بلا لقطة.
+  let commissionAmount: number | null = invoice.commission_amount ?? null;
+  if (commissionAmount == null && invoice.plan_id) {
     const { data: planRow } = await table("billing_plans")
       .select("commission_amount")
       .eq("id", invoice.plan_id)

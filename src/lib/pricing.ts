@@ -58,13 +58,13 @@ export interface FoundingOffer {
 
 export function foundingOfferSentence(offer?: FoundingOffer | null): string {
   if (!offer?.active) {
-    return "عرض التأسيس خلص، والأسعار السارية هي أسعار القائمة، ما عدا تجديد الذكية المقفل لفوج التأسيس داخل مدة قفله.";
+    return "عرض التأسيس خلص، وسعر الإطلاق بلا كود وتجديد الذكية المقفل ميزتا تأسيس مؤقتتان وبعدهما سعر القائمة، ما عدا تجديد فوج التأسيس داخل مدة قفله. البرومو دائم لأول دفعة حتى بعد انتهاء عرض التأسيس.";
   }
   const end = offer.endsAt
     ? new Date(offer.endsAt).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", year: "numeric" })
     : null;
   const cap = offer.studentCap ? `لأول ${offer.studentCap} طالب مدفوع` : "لعدد محدود";
-  return `عرض التأسيس ${cap}${end ? ` أو حتى ${end}` : ""} أيهما أول، وبعده سعر القائمة فعلًا. تجديد المذاكرة الذكية لفوج التأسيس 109 جنيهًا مقفل 6 شهور من أول دفعة.`;
+  return `عرض التأسيس ${cap}${end ? ` أو حتى ${end}` : ""} أيهما أول: سعر الإطلاق بلا كود وتجديد الذكية المقفل 6 شهور ميزتا تأسيس مؤقتتان وبعدهما سعر القائمة فعلًا. البرومو دائم لأول دفعة حتى بعد انتهاء عرض التأسيس.`;
 }
 
 /** أوراق التصحيح الإضافية: 500 ورقة بـ149 جنيهًا. */
@@ -148,7 +148,7 @@ export function priceSentenceFrom(
     "باقات الطالب: الباقة المجانية،",
     `المذاكرة الذكية سعر قائمتها ${egp(smart?.monthly ?? 0)} ${unit} شهريًا والساري ${egp(smartNow)}، أو الترم قائمته ${egp(pricing.term.price)} والساري ${egp(termNow)} (${pricing.term.days} يوم)،`,
     `ومعسكر التفوق قائمته ${egp(camp?.monthly ?? 0)} والساري ${egp(campNow)} شهريًا.`,
-    `بكود مدرس على أول دفعة: الذكية ${egp(smart?.promo ?? 99)} والترم ${egp(pricing.term.promo ?? 449)} والمعسكر ${egp(camp?.promo ?? 199)} ${unit}.`,
+    `بكود مدرس على أول دفعة دائمًا حتى بعد انتهاء عرض التأسيس: الذكية ${egp(smart?.promo ?? 99)} والترم ${egp(pricing.term.promo ?? 449)} والمعسكر ${egp(camp?.promo ?? 199)} ${unit}.`,
     foundingOfferSentence(offer),
   ].join(" ");
 }
@@ -159,6 +159,6 @@ export function promoSentence(
   camp = STUDENT_TIERS.find((t) => t.id === "camp"),
   term: PricingShape["term"] = FALLBACK_PRICING.term
 ): string {
-  return `بكود مدرسك على أول دفعة بس: المذاكرة الذكية ${smart?.promo ?? 0} جنيهًا بدل قائمة ${smart?.monthly ?? 0}، والترم ${term.promo ?? 0} بدل ${term.price}، ومعسكر التفوق ${camp?.promo ?? 0} بدل ${camp?.monthly ?? 0}. عمولة مدرسك ثابتة ${smart?.commission ?? 0} أو ${term.commission ?? 0} أو ${camp?.commission ?? 0} جنيهًا حسب الباقة، وتتصرف بعد إكمال أول شهر أو انتهاء فترة استرداد الترم، وتتلغي لو الاشتراك اتلغى أو اتسترد قبل صرفها. مفيش خصم ولا عمولة على التجديدات.`;
+  return `البرومو دائم لأول دفعة حتى بعد انتهاء عرض التأسيس، وبكود مدرسك على أول دفعة بس: المذاكرة الذكية ${smart?.promo ?? 0} جنيهًا بدل قائمة ${smart?.monthly ?? 0}، والترم ${term.promo ?? 0} بدل ${term.price}، ومعسكر التفوق ${camp?.promo ?? 0} بدل ${camp?.monthly ?? 0}. عمولة مدرسك ثابتة ${smart?.commission ?? 0} أو ${term.commission ?? 0} أو ${camp?.commission ?? 0} جنيهًا حسب الباقة، وتتصرف بعد إكمال أول شهر أو انتهاء فترة استرداد الترم، وتتلغي لو الاشتراك اتلغى أو اتسترد قبل صرفها. مفيش خصم ولا عمولة على التجديدات.`;
 }
 export const PROMO_SENTENCE = promoSentence();
