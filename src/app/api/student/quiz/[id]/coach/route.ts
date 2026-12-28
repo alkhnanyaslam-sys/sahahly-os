@@ -112,20 +112,24 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const admin = createAdminClient();
   const { data: session, error } = await admin
     .from("quiz_sessions")
-    .select("id, user_id, subject, questions, answers, status")
+    .select("id, user_id, subject, status, questions, answers")
     .eq("id", id)
     .eq("user_id", student.userId)
     .maybeSingle();
 
   if (error) return Response.json({ error: "مقدرناش نقرا الكويز دلوقتي." }, { status: 500 });
   if (!session) return Response.json({ error: "الكويز ده مش موجود." }, { status: 404 });
-  // المدرّس بيقعد مع الطالب بعد التسليم بس: قبلها مفاتيح الإجابة في
-  // سياق النموذج كانت بتتكشف أثناء الحل (نظير حارس التقييم الذاتي).
+  // بوابة حتمية قبل أي نداء موديل: برومبت المدرّس فيه مفتاح الإجابة كاملًا،
+  // ففتحه قبل التسليم بيكشف الإجابات للطالب وهو لسه بيحل (نفس بوابة التقييم الذاتي).
   if (session.status !== "submitted" && session.status !== "expired") {
     return Response.json({ error: "سلّم الكويز الأول وبعدين اسأل المدرّس." }, { status: 409 });
   }
-  if (!(await allowRequest("student-quiz-coach", student.userId, 3600, 60))) {
-    return Response.json({ error: "كترت الأسئلة. استنى شوية وجرّب تاني." }, { status: 429 });
+  const [perMinute, perDay] = await Promise.all([
+    allowRequest("student-coach-minute", student.userId, 60, 12),
+    allowRequest("student-coach-day", student.userId, 86_400, 200),
+  ]);
+  if (!perMinute || !perDay) {
+    return Response.json({ error: "وصلت لحد الرسائل المسموح دلوقتي. جرّب بعد شوية." }, { status: 429 });
   }
 
   const { data: keyRow } = await admin

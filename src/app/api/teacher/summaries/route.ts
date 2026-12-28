@@ -50,6 +50,14 @@ export async function POST(request: Request) {
     return Response.json({ error: "الطلب مش مظبوط. جرّب تاني." }, { status: 400 });
   }
 
+  if (auth.readOnly) {
+    return Response.json({ error: "التجربة خلصت أو الاشتراك انتهى. الحساب شغال للقراءة بس، وكلّمنا على واتساب للتجديد." }, { status: 403 });
+  }
+  // توليد ملخص = نداء موديل غالي؛ حد ساعي زي مولّد الامتحانات.
+  if (!(await allowRequest("teacher-summary", auth.teacherId, 3600, 20))) {
+    return Response.json({ error: "وصلت لحد توليد الملخصات في الساعة. استنى شوية وجرّب تاني." }, { status: 429 });
+  }
+
   const parsed = generateSummarySchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
 

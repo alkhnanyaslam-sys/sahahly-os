@@ -461,13 +461,14 @@ export async function POST(request: Request) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
   }
 
-  // كل رسالة ممكن تنده النموذج: نفس سقف شات الطالب (دقيقة + يوم).
-  const [minuteOk, dayOk] = await Promise.all([
-    allowRequest("teacher-chat-minute", auth.teacherId, 60, 12),
-    allowRequest("teacher-chat-day", auth.teacherId, 86_400, 200),
+  // كل رسالة = جمع حقائق من القاعدة + نداء Gemini؛ من غير حد، حساب مدرس
+  // واحد يقدر يحرق رصيد الموديل في حلقة. نفس حدود شات الطالب.
+  const [perMinute, perDay] = await Promise.all([
+    allowRequest("teacher-chat-minute", auth.userId, 60, 12),
+    allowRequest("teacher-chat-day", auth.userId, 86_400, 200),
   ]);
-  if (!minuteOk || !dayOk) {
-    return Response.json({ error: "كترت الرسائل. استنى شوية وجرّب تاني." }, { status: 429 });
+  if (!perMinute || !perDay) {
+    return Response.json({ error: "وصلت لحد الرسائل المسموح دلوقتي. جرّب بعد شوية." }, { status: 429 });
   }
 
   try {
