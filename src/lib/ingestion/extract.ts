@@ -306,6 +306,11 @@ async function defaultGenerate(
   input: { prompt: string; chunk: DocumentChunk; schema: unknown },
   model: string
 ): Promise<string> {
+  // سقف الإنفاق العالمي اليومي: نداء لكل جزء مستخرج. الاستيراد ديناميكي
+  // زي @google/genai عشان الملف يفضل يتحمّل في اختبارات بلا node_modules،
+  // والعميل المحقون للاختبار ما بيعدّش (مفيش إنفاق فعلي).
+  const { assertAiGlobalDailyCap } = await import("../ai-global-cap");
+  await assertAiGlobalDailyCap("ingestion_extract");
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("متغير البيئة GEMINI_API_KEY غير مضبوط.");
   const specifier = "@google/genai";

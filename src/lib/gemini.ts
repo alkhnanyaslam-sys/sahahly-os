@@ -14,7 +14,7 @@ import {
   logAiRequest,
   type AttemptRecord,
 } from "@/lib/ai-router";
-import { allowRequest } from "@/lib/rate-limit";
+import { assertAiGlobalDailyCap } from "@/lib/ai-global-cap";
 import { checkQuestion, normalizeExamNotation, type CheckStatus } from "@/lib/exam-check";
 import { gateFigureReference } from "@/lib/exam-figure-gate";
 import { SHARED_VOICE_RULES } from "@/lib/prompts/voice";
@@ -1918,45 +1918,12 @@ interface GenerateOptions {
  * موديل محدّد صراحةً (مقارنة موديلات) بيتنادى لوحده وفشله بيظهر لصاحبه.
  */
 /**
- * سقف إنفاق عالمي يومي لنداءات الذكاء الاصطناعي على المنصة كلها، فوق
- * حدود كل مستخدم في المسارات (شات 200/يوم، تصحيح 60/ساعة...). حدود
- * المستخدم الواحد ما تحميش الفاتورة لو حسابات كتير اشتغلت مع بعض أو
- * اتعملت حسابات وهمية؛ السقف ده هو صمام الأمان الأخير.
- *
- * AI_GLOBAL_DAILY_CAP: عدد النداءات المنطقية في اليوم (نافذة 24 ساعة
- * متدحرجة بعدّاد bump_rate_limit). غير مضبوط أو قيمة غير صالحة =
- * 20000 (سخي: ~14 نداء/دقيقة على مدار اليوم، أعلى بكتير من استخدام
- * التجربة المحدودة). صفر = تعطيل السقف صراحةً بقرار المالك.
- *
- * العدّ مرة واحدة لكل نداء منطقي هنا — نقطة الاختناق الوحيدة للشات
- * والتصحيح وتوليد الامتحانات والكويزات والملخصات — لا لكل محاولة
- * مزوّد/إعادة داخل النداء. العدّاد نفسه فاشل-مفتوح زي باقي حدود
- * المنصة (rate-limit.ts): عطل العدّاد ما يقفلش الشات والتصحيح على
- * الكل، والسقف بيشتغل طول ما القاعدة سليمة وهي الحالة العادية.
+ * سقف الإنفاق العالمي اليومي بيتحسب هنا مرة واحدة لكل نداء منطقي —
+ * نقطة الاختناق للشات والتصحيح وتوليد الامتحانات والكويزات والملخصات،
+ * وبداخلها failover المزوّدين. المسارات اللي بتنادي موديل مباشرة
+ * (contest/exam-verifier/ingestion/quiz-verify/quiz-grounding) بتعدّ على
+ * نفس السقف من عندها. الآلية والتوثيق في ai-global-cap-policy.ts.
  */
-const AI_GLOBAL_DAILY_DEFAULT = 20_000;
-
-function aiGlobalDailyCap(): number {
-  const raw = (process.env.AI_GLOBAL_DAILY_CAP ?? "").trim();
-  if (!raw) return AI_GLOBAL_DAILY_DEFAULT;
-  const parsed = Number(raw);
-  if (!Number.isFinite(parsed) || parsed < 0) return AI_GLOBAL_DAILY_DEFAULT;
-  return Math.floor(parsed);
-}
-
-async function assertAiGlobalDailyCap(feature: string): Promise<void> {
-  const cap = aiGlobalDailyCap();
-  if (cap === 0) return;
-  const allowed = await allowRequest("ai-global-day", "global", 86_400, cap);
-  if (!allowed) {
-    console.error(`[gemini] global daily AI cap reached (${cap}/day), feature=${feature}`);
-    // جملة عربية من عندنا: aiErrorMessage بتعرضها زي ما هي للمستخدم.
-    throw new Error(
-      "وصلنا لحد الاستخدام اليومي للذكاء الاصطناعي على المنصة. جرّب تاني بكره، وباقي المنصة شغالة عادي."
-    );
-  }
-}
-
 async function generateContent(
   ai: GoogleGenAI,
   params: GenerateContentParams,

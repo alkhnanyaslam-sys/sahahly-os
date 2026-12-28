@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { cappedViewport } from "@/lib/pdf-render";
+import { assertAiGlobalDailyCap } from "@/lib/ai-global-cap";
 
 /**
  * قراءة ملف PDF بالرؤية لما النص المستخرج يطلع تالف.
@@ -9,6 +10,9 @@ import { cappedViewport } from "@/lib/pdf-render";
  * رفع ملف سليم. الرؤية بتقرا الصفحة زي ما الطالب شايفها.
  *
  * مفيش مزوّد بيرد = الملف يروح مراجعة بشرية بسبب مكتوب، مش انهيار.
+ * كل صفحة نداء منطقي على سقف الإنفاق العالمي اليومي (ai-global-cap)،
+ * بيتحسب قبل رسم الصفحة؛ بلوغ السقف بيرمي وبيتحول لمراجعة بشرية عند
+ * المستدعي زي أي عطل رؤية.
  */
 
 const VISION_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-flash-latest"];
@@ -112,6 +116,7 @@ export async function transcribePdfWithVision(
         if (Date.now() - startedAt > budgetMs) {
           throw new Error("مسار الرؤية تجاوز الميزانية الزمنية قبل ما يخلص الملف.");
         }
+        await assertAiGlobalDailyCap("contest_vision_transcribe");
         const base64 = await renderPage(n);
         results[n - 1] = await transcribePage(n, base64);
       }

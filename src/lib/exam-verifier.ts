@@ -19,8 +19,14 @@
  *    gemini-3.1-flash-lite.
  *
  * القاعدة: مفيش رد من الفاحص = «متحققش»، مش «صح». الفشل بيتقفل، ما بيفتحش.
+ * كل نداء فحص (سؤال أو دفعة) بيعدّ على سقف الإنفاق العالمي اليومي
+ * (ai-global-cap)؛ بلوغ السقف بيرجع no_verdict زي عطل الحصة بالظبط.
  */
 import { GoogleGenAI, Type } from "@google/genai";
+import {
+  assertAiGlobalDailyCap,
+  isAiGlobalDailyCapError,
+} from "@/lib/ai-global-cap";
 
 /**
  * الحكم على سؤال.
@@ -141,6 +147,7 @@ export async function verifyQuestionSemantically(
     .join("\n\n");
 
   try {
+    await assertAiGlobalDailyCap("exam_verifier");
     const response = await getClient().models.generateContent({
       model: verifierModel(),
       contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -193,6 +200,7 @@ export async function verifyQuestionSemantically(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn(`[exam-verifier] فشل الفحص المستقل: ${message}`);
+    if (isAiGlobalDailyCapError(error)) return noVerdict(message);
     return noVerdict("الفحص المستقل ما اشتغلش دلوقتي، فالسؤال مش متطبع. جرّب تاني.");
   }
 }
@@ -276,6 +284,15 @@ async function verifyBatch(
   ]
     .filter(Boolean)
     .join("\n\n");
+
+  // عدّ السقف مرة واحدة للدفعة كلها، قبل محاولات إعادة الحصة: إعادة
+  // المحاولة على 429 مش نداء منطقي جديد. بلوغ السقف = no_verdict للكل.
+  try {
+    await assertAiGlobalDailyCap("exam_verifier_batch");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return questions.map(() => NO_VERDICT(message));
+  }
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {

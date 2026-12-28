@@ -1,6 +1,10 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { z } from "zod";
 import { getModel } from "./gemini";
+import {
+  assertAiGlobalDailyCap,
+  isAiGlobalDailyCapError,
+} from "@/lib/ai-global-cap";
 
 /**
  * التحقق من مفتاح إجابة أسئلة الاختيار من متعدد قبل عرضها للطالب.
@@ -169,6 +173,10 @@ async function solveBatch(
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY غير مضبوط، فلا يمكن التحقق من مفاتيح الإجابات.");
   if (items.length === 0) return new Map();
+  // سقف الإنفاق العالمي اليومي: نداء منطقي لكل دفعة حل، قبل سلسلة
+  // الموديلات. بلوغ السقف بيرمي AiGlobalDailyCapError وبيوقف باقي
+  // الدفعات في solveIndependently (الأسئلة بتتسقط غير متحقق منها).
+  await assertAiGlobalDailyCap("quiz_verify");
 
   const client = new GoogleGenAI({ apiKey });
   // الموديل الصغير بيرجع 503 «ضغط عالي» في الذروة، والفشل ده كان بيسقّط دفعة
@@ -247,7 +255,13 @@ async function solveIndependently(
         break;
       } catch (error) {
         lastError = error;
+        // بلوغ سقف الإنفاق اليومي مش عطل عابر: مفيش إعادة ولا دفعات تانية.
+        if (isAiGlobalDailyCapError(error)) break;
       }
+    }
+    if (lastError && isAiGlobalDailyCapError(lastError)) {
+      console.warn("[quiz-verify] سقف الإنفاق اليومي وصل، باقي الدفعات مش هتتحل.");
+      break;
     }
     if (lastError) {
       const message = lastError instanceof Error ? lastError.message : String(lastError);
