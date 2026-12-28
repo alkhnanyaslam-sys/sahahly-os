@@ -127,6 +127,8 @@ export interface BillingInvoice {
   discount_amount?: number;
   price_kind?: string | null;
   founding_lock_until?: string | null;
+  founding_claim?: boolean | null;
+  commission_amount?: number | null;
   promo_code?: string | null;
   referral_teacher_id?: string | null;
   reviewed_by: string | null;

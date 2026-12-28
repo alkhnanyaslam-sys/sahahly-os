@@ -91,12 +91,8 @@ async function fetchLivePricing(): Promise<LivePricing> {
       .eq("id", 1)
       .abortSignal(AbortSignal.timeout(4000))
       .maybeSingle(),
-    (admin.from("billing_invoices") as any)
-      .select("id", { count: "exact", head: true })
-      .eq("audience", "student")
-      .in("status", ["paid", "pending"])
-      .in("price_kind", ["launch", "promo"])
-      .gt("amount", 0)
+    (admin.from("founding_offer_claims") as any)
+      .select("subject_id", { count: "exact", head: true })
       .abortSignal(AbortSignal.timeout(4000)),
   ]);
   if (error || !data?.length) throw new Error("billing_plans unavailable");
