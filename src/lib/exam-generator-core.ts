@@ -22,6 +22,9 @@ export interface GeneratorScope extends StudentGradeScope {
   /** مفتاح الجزئية/الدرس، أو null للمادة كلها. */
   lessonKey: string | null;
   sourceBook: string | null;
+  /** جزئيات مختارة للدمج: موضوعات/مفاتيح خام من قائمة نظيفة. */
+  selectionTopics?: string[];
+  selectionLessonKeys?: string[];
 }
 
 export type GeneratorRow = BankQuestion & {
@@ -75,6 +78,15 @@ export function verifyGeneratorQuestion(
   }
   if (scope.lessonKey && row.lesson_key !== scope.lessonKey) {
     return { ok: false, reason: "جزئية مختلفة عن المطلوبة" };
+  }
+  const selectionTopics = scope.selectionTopics ?? [];
+  const selectionKeys = scope.selectionLessonKeys ?? [];
+  if (
+    (selectionTopics.length > 0 || selectionKeys.length > 0) &&
+    !selectionTopics.includes((row.topic ?? "").trim()) &&
+    !selectionKeys.includes((row.lesson_key ?? "").trim())
+  ) {
+    return { ok: false, reason: "جزئية مختلفة عن المختارة" };
   }
   if (scope.sourceBook && (row.source_book ?? null) !== scope.sourceBook) {
     return { ok: false, reason: "كتاب مصدر مختلف عن المختار" };

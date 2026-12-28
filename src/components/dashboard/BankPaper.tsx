@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { bidiText } from "@/lib/bidi";
 import { latexFaithful } from "@/lib/question-bank-paper";
 import { MathText } from "@/lib/latex";
-import { lessonLabel } from "@/lib/lesson-label";
 import { SUBJECTS as CANONICAL_SUBJECTS } from "@/config/subjects";
 import { EmptyState, SectionCard } from "@/components/dashboard/TeacherUI";
 import {
@@ -91,6 +90,7 @@ interface PaperResponse {
   skipped?: { id: string; reason: string }[];
   /** خلط الورقة الفعلي: نسبة الصور وتوزيع المستوى زي ما طلعوا. */
   mix?: { note: string; imagePercent: number; imageShortfall: boolean };
+  selections?: string[];
 }
 
 type StageKey = "primary" | "prep" | "secondary";
@@ -106,6 +106,14 @@ const ARABIC_LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];
 
 const SUBJECTS: string[] = [...CANONICAL_SUBJECTS];
 
+interface PaperLessonItem {
+  id: string;
+  label: string;
+  count: number;
+  topics: string[];
+  lessonKeys: string[];
+}
+
 /**
  * ورقة من بنك الأسئلة.
  *
@@ -116,17 +124,27 @@ const SUBJECTS: string[] = [...CANONICAL_SUBJECTS];
 export default function BankPaper({
   lockedSubject,
   generatorMode = false,
+  buildLabel,
 }: {
-  /** مادة المدرس من جلسته: في المولّد مفيش اختيار مادة تانية. */
+  /** مادة المدرس من جلسته: في المولّد والورقة مفيش اختيار مادة تانية. */
   lockedSubject?: string;
   generatorMode?: boolean;
+  buildLabel?: string;
 } = {}) {
   const [stage, setStage] = useState<StageKey>("secondary");
   const [subject, setSubject] = useState(lockedSubject ?? SUBJECTS[0]);
   const [grade, setGrade] = useState(3);
   const [system, setSystem] = useState("general");
   const [track, setTrack] = useState("");
-  const [lessonKey, setLessonKey] = useState("");
+  const [selectedLessonIds, setSelectedLessonIds] = useState<string[]>([]);
+  const [lessonSearch, setLessonSearch] = useState("");
+  const [freeText, setFreeText] = useState("");
+  const [interpreted, setInterpreted] = useState<{
+    understood: string;
+    matched: PaperLessonItem[];
+    total_available: number;
+  } | null>(null);
+  const [interpreting, setInterpreting] = useState(false);
   // مفاتيح الدروس الموجودة فعلًا في المادة المختارة. القايمة دي بتحوّل خانة
   // الدرس من نص حر لازم المدرس يحفظ مفتاحه بالحرف، لقايمة يختار منها؛ ولو
   // القايمة رجعت فاضية بنسيب الخانة نص حر زي ما كانت، فالسلوك القديم شغال.
@@ -152,10 +170,7 @@ export default function BankPaper({
   const [result, setResult] = useState<PaperResponse | null>(null);
   const [showAnswers, setShowAnswers] = useState(false);
   // العدّاد اللي جنب «عدد الأسئلة»: كام سؤال يقدر يطبع فعلًا، وكام مستني شكل.
-  const [lessons, setLessons] = useState<{ key: string; source_book: string | null; count: number }[]>([]);
-  // الكتاب المختار جانب المفتاح: كتابين بيشاركوا نفس المفتاح، والفلتر بالمفتاح
-  // لوحده بيجيب أسئلة الكتاب التاني في الورقة.
-  const [lessonSourceBook, setLessonSourceBook] = useState("");
+  const [lessons, setLessons] = useState<PaperLessonItem[]>([]);
   const [availability, setAvailability] = useState<{
     printable: number;
     figure_waiting: number;
@@ -180,14 +195,12 @@ export default function BankPaper({
         }
         const response = await fetch(`/api/teacher/bank/lessons?${lessonParams.toString()}`);
         if (!response.ok) throw new Error("lessons");
-        const payload = (await response.json()) as { lessons?: { key: string; source_book: string | null; count: number }[] };
+        const payload = (await response.json()) as { lessons?: PaperLessonItem[] };
         if (!alive) return;
         const list = Array.isArray(payload.lessons) ? payload.lessons : [];
         setLessons(list);
-        // مفتاح من مادة تانية كان هيفلتر الورقة لصفر من غير ما حد يفهم ليه.
-        setLessonKey((current) => (current && !list.some((item) => item.key === current) ? "" : current));
-        setLessonSourceBook((current) =>
-          current && !list.some((item) => item.source_book === current) ? "" : current
+        setSelectedLessonIds((current) =>
+          current.filter((id) => list.some((item) => item.id === id))
         );
       } catch {
         if (alive) setLessons([]);
@@ -198,6 +211,11 @@ export default function BankPaper({
     };
   }, [subject, generatorMode, grade, system, track]);
 
+  const selectedLessons = lessons.filter((item) => selectedLessonIds.includes(item.id));
+  const selectedTopics = [...new Set(selectedLessons.flatMap((item) => item.topics))];
+  const selectedLessonKeys = [...new Set(selectedLessons.flatMap((item) => item.lessonKeys))];
+  const selectedKey = selectedLessonIds.join("|");
+
   useEffect(() => {
     let alive = true;
     const params = new URLSearchParams({ subject });
@@ -207,8 +225,14 @@ export default function BankPaper({
       params.set("system", system);
       if (track) params.set("track", track);
     }
-    if (lessonKey.trim()) params.set("lesson_key", lessonKey.trim());
-    if (lessonKey.trim() && lessonSourceBook.trim()) params.set("source_book", lessonSourceBook.trim());
+    const topics = [...new Set(
+      lessons.filter((item) => selectedKey.split("|").includes(item.id)).flatMap((item) => item.topics)
+    )];
+    const keys = [...new Set(
+      lessons.filter((item) => selectedKey.split("|").includes(item.id)).flatMap((item) => item.lessonKeys)
+    )];
+    if (topics.length) params.set("selection_topics", JSON.stringify(topics));
+    if (keys.length) params.set("selection_lesson_keys", JSON.stringify(keys));
     if (format !== "all") params.set("format", format);
     if (officialOnly) params.set("official_only", "1");
     // العدّاد يتبع الخانة: الأشكال مفتوحة افتراضيًا، فالرقم اللي بيتقال لازم
@@ -249,7 +273,45 @@ export default function BankPaper({
     return () => {
       alive = false;
     };
-  }, [subject, lessonKey, lessonSourceBook, format, officialOnly, allowFigures, generatorMode, grade, system, track]);
+  }, [subject, selectedKey, lessons, format, officialOnly, allowFigures, generatorMode, grade, system, track]);
+
+  async function interpretFreeText() {
+    if (!freeText.trim()) return;
+    setInterpreting(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/teacher/bank/lessons/interpret", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subject,
+          text: freeText.trim(),
+          grade,
+          system,
+          track: track || null,
+        }),
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        understood?: string;
+        matched?: PaperLessonItem[];
+        total_available?: number;
+      };
+      if (!response.ok || data.error) {
+        setError(data.error ?? "مقدرناش نفهم الطلب. جرّب تاني.");
+        return;
+      }
+      setInterpreted({
+        understood: data.understood ?? "",
+        matched: data.matched ?? [],
+        total_available: data.total_available ?? 0,
+      });
+    } catch {
+      setError("الشبكة قطعت ومقدرناش نفهم الطلب.");
+    } finally {
+      setInterpreting(false);
+    }
+  }
 
   async function buildPaper() {
     setLoading(true);
@@ -260,8 +322,13 @@ export default function BankPaper({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           subject,
-          lesson_key: lessonKey.trim() ? lessonKey.trim() : null,
-          source_book: lessonKey.trim() && lessonSourceBook.trim() ? lessonSourceBook.trim() : null,
+          lesson_key: null,
+          source_book: null,
+          selections: selectedLessons.map((item) => ({
+            label: item.label,
+            topics: item.topics,
+            lesson_keys: item.lessonKeys,
+          })),
           count: Math.min(60, Math.max(1, count)),
           total_marks: totalMarks,
           allow_figures: allowFigures,
@@ -358,7 +425,7 @@ export default function BankPaper({
               disabled={generatorMode}
               onChange={(event) => setSubject(event.target.value)}
             >
-              {SUBJECTS.map((item) => (
+              {(generatorMode && lockedSubject ? [lockedSubject] : SUBJECTS).map((item) => (
                 <option key={item} value={item}>
                   {item}
                 </option>
@@ -397,36 +464,44 @@ export default function BankPaper({
             </>
           )}
 
-          <label className="block text-sm">
-            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">{generatorMode ? "الجزئية (اختياري)" : "الدرس (اختياري)"}</span>
-            {lessons.length > 0 ? (
-              <select
-                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full"
-                value={lessonKey ? `${lessonSourceBook}\u0000${lessonKey}` : ""}
-                onChange={(event) => {
-                  const raw = event.target.value;
-                  const cut = raw.indexOf("\u0000");
-                  setLessonSourceBook(cut >= 0 ? raw.slice(0, cut) : "");
-                  setLessonKey(cut >= 0 ? raw.slice(cut + 1) : raw);
-                }}
-              >
-                <option value="">كل دروس المادة</option>
-                {lessons.map((item) => (
-                  <option key={`${item.source_book ?? ""}|${item.key}`} value={`${item.source_book ?? ""}\u0000${item.key}`}>
-                    {lessonLabel(item.key)}
-                    {item.source_book ? ` — ${item.source_book}` : ""} ({item.count})
-                  </option>
-                ))}
-              </select>
-            ) : (
+          <div className="block text-sm sm:col-span-2">
+            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
+              اكتب عاوز الاختبار على إيه بالظبط
+            </span>
+            <div className="flex flex-wrap gap-2">
               <input
-                className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full"
-                value={lessonKey}
-                onChange={(event) => setLessonKey(event.target.value)}
-                placeholder="مفاتيح الدروس زي ما هي في البنك"
+                className="min-w-0 flex-1 rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none focus:border-[#1457e6]"
+                value={freeText}
+                onChange={(event) => setFreeText(event.target.value)}
+                placeholder="مثال: اختبار على التفاضل والنهايات مع بعض"
               />
+              <button
+                type="button"
+                className="nz-ghost-btn px-4 py-2.5"
+                disabled={interpreting || !freeText.trim()}
+                onClick={interpretFreeText}
+              >
+                {interpreting ? "بنفهم طلبك…" : "افهم طلبي"}
+              </button>
+            </div>
+            {interpreted && (
+              <div className="mt-2 rounded-[13px] border border-[light-dark(#c3d4f5,#35507f)] bg-[light-dark(#f5f9ff,#101b31)] p-3 text-sm leading-7">
+                <p>{interpreted.understood}</p>
+                {interpreted.matched.length > 0 && (
+                  <button
+                    type="button"
+                    className="nz-btn nz-sm mt-2 px-4 py-2"
+                    onClick={() => {
+                      setSelectedLessonIds(interpreted.matched.map((item) => item.id));
+                      setInterpreted(null);
+                    }}
+                  >
+                    أيوه، ده اللي عاوزه — أكّد الاختيار
+                  </button>
+                )}
+              </div>
             )}
-          </label>
+          </div>
 
           <label className="block text-sm">
             <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">عدد الأسئلة</span>
@@ -501,6 +576,58 @@ export default function BankPaper({
           </label>
         </div>
 
+        <div className="rounded-[14px] border border-[light-dark(#e2e8f4,#263453)] p-3">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold">الجزئية اللي الاختبار عليها</span>
+            <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
+              اختار درسًا أو بابًا، أو ادمج أكتر من واحد — والعدد جنب كل جزئية هو المتاح فعلًا
+            </span>
+            {selectedLessons.length > 0 && (
+              <button type="button" className="nz-ghost-btn px-3 py-1.5 text-xs" onClick={() => setSelectedLessonIds([])}>
+                المادة كلها
+              </button>
+            )}
+          </div>
+          {selectedLessons.length > 0 && (
+            <p className="mb-2 text-sm font-semibold">
+              المختار: {selectedLessons.map((item) => `${item.label} (${item.count})`).join(" + ")}
+            </p>
+          )}
+          <input
+            className="mb-2 w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm outline-none focus:border-[#1457e6]"
+            value={lessonSearch}
+            onChange={(event) => setLessonSearch(event.target.value)}
+            placeholder="دوّر على درس أو باب…"
+          />
+          <div className="grid max-h-64 gap-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+            {lessons
+              .filter((item) => !lessonSearch.trim() || item.label.includes(lessonSearch.trim()))
+              .map((item) => (
+                <label key={item.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-[light-dark(#f5f9ff,#101b31)]">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-[#1457e6]"
+                    checked={selectedLessonIds.includes(item.id)}
+                    onChange={(event) =>
+                      setSelectedLessonIds((current) =>
+                        event.target.checked
+                          ? [...current, item.id]
+                          : current.filter((id) => id !== item.id)
+                      )
+                    }
+                  />
+                  <span className="min-w-0 flex-1">{item.label}</span>
+                  <span className="text-xs font-bold text-[light-dark(#0d43b8,#9dc2ff)]">{item.count}</span>
+                </label>
+              ))}
+            {lessons.length === 0 && (
+              <p className="text-sm text-[light-dark(#5d6d8c,#a9b8d2)]">
+                لسه مفيش جزئيات مصنّفة في النطاق ده — الورقة هتتبني من المادة كلها.
+              </p>
+            )}
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center gap-5">
           <label className="block text-sm">
             <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">نوع الأسئلة</span>
@@ -565,7 +692,7 @@ export default function BankPaper({
             className="nz-btn nz-sm px-5 py-2.5"
           >
             {loading ? <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" /> : <DemoIcon name="doc" size={16} aria-hidden="true" />}
-            {generatorMode ? "ولّد الامتحان من البنك" : "ابنِ الورقة من البنك"}
+            {buildLabel ?? (generatorMode ? "ولّد الامتحان من البنك" : "ابنِ الورقة من البنك")}
           </button>
 
           {questions.length > 0 && (
@@ -750,6 +877,7 @@ export default function BankPaper({
             <h2 className="text-lg font-bold">ورقة الأسئلة: {subject}</h2>
             <p className="text-sm text-[light-dark(#5d6d8c,#a9b8d2)]">
               {questions.length} سؤال، {result?.total_marks ?? 0} درجة
+              {result?.selections?.length ? ` — على: ${result.selections.join(" + ")}` : ""}
             </p>
           </header>
 
@@ -932,13 +1060,13 @@ export default function BankPaper({
           </div>
           <p className="text-[light-dark(#5d6d8c,#a9b8d2)]">وسّع البحث بدل ما الورقة تطلع فاضية:</p>
           <div className="flex flex-wrap gap-2">
-            {lessonKey.trim() && (
+            {selectedLessons.length > 0 && (
               <button
                 type="button"
                 className="nz-ghost-btn px-4 py-2"
-                onClick={() => { setLessonKey(""); void buildPaper(); }}
+                onClick={() => setSelectedLessonIds([])}
               >
-                من غير تحديد درس
+                من غير تحديد جزئية
               </button>
             )}
             {format !== "all" && (
