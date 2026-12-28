@@ -138,8 +138,11 @@ function needsSessionCheck(pathname: string): boolean {
  * - المستخدم المسجّل الذي يفتح /login أو /signup يُحوَّل إلى /dashboard.
  */
 export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
   const { pathname } = request.nextUrl;
+  // مسار الطلب لتخطيطات الخادم (تحويل اللغة الثانية خادميًا بدل سباق
+  // router.replace العميل مع redirect الصفحة — React #310 في AppRouter).
+  request.headers.set("x-pathname", pathname);
+  let response = NextResponse.next({ request });
 
   // وضع الصيانة: الزوار والطلاب والمدرسون يشوفوا صفحة الصيانة،
   // وصاحب جلسة بوابة الإدارة (المالك أو طاقمه) بيعدي عشان يقدر

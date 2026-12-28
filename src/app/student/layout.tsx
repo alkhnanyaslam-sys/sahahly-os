@@ -15,6 +15,8 @@ import { studentPlanFor } from "@/lib/student-plan";
 import { unreadCountForStudent } from "@/lib/notifications";
 import { createAdminClient } from "@/lib/supabase/server";
 import UsageBeacon from "@/components/UsageBeacon";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 /**
  * تخطيط قسم الطالب: علامة مائية خفيفة بكود الجلسة فوق المحتوى التعليمي،
@@ -43,6 +45,19 @@ export default async function StudentLayout({ children }: { children: ReactNode 
       .abortSignal(AbortSignal.timeout(5000))
       .then((r) => r.count ?? 0, () => 0),
   ]);
+
+  // طالب مكتمل بلا لغة ثانية: التحويل لخطوة اختيارها خادميًا قبل أي
+  // رسم، بدل router.replace من العميل اللي كان بيتصادم مع redirect
+  // صفحة /student وبيطلّع React #310 جوه AppRouter (فحص ليلي حي).
+  if (personalization?.needsSecondLanguage) {
+    const pathname = (await headers()).get("x-pathname") ?? "";
+    const exempt =
+      pathname.startsWith("/student/onboarding") ||
+      pathname.startsWith("/student/login") ||
+      pathname.startsWith("/student/signup") ||
+      pathname.startsWith("/student/auth");
+    if (pathname && !exempt) redirect("/student/onboarding");
+  }
 
   return (
     <div className={scope}>
