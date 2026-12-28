@@ -141,8 +141,10 @@ export async function POST(request: Request) {
     return Response.json({ error: "مسار نموذج الإجابة مش مظبوط. ارفع الملف تاني." }, { status: 400 });
   }
 
-  // ممنوع واجب من غير نموذج إجابة: التصحيح الآلي بلا نموذج بيخمّن الدرجة.
-  if (!scheme.path) {
+  // الواجب المصوّر ممنوع من غير نموذج إجابة: التصحيح الآلي بلا نموذج
+  // بيخمّن الدرجة. الكويز/الامتحان الإلكتروني إجاباته الصح متخزنة مع
+  // كل سؤال والمقالي بيصححه المدرس، فالنموذج اختياري له.
+  if (!scheme.path && input.type === "homework") {
     return Response.json(
       { error: "لازم ترفع نموذج الإجابة قبل ما تنشر الواجب. من غير نموذج مفيش تصحيح آلي." },
       { status: 400 }
@@ -249,7 +251,7 @@ export async function PATCH(request: Request) {
     return Response.json({ error: "مسار نموذج الإجابة مش مظبوط. ارفع الملف تاني." }, { status: 400 });
   }
 
-  if (!scheme.path) {
+  if (!scheme.path && input.type === "homework") {
     return Response.json(
       { error: "ممنوع تشيل نموذج الإجابة من واجب منشور. ارفع نموذج بديل الأول." },
       { status: 400 }

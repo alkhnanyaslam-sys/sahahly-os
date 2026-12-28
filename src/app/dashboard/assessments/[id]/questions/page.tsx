@@ -28,7 +28,7 @@ export default async function AssessmentQuestionsPage({
 
   const { data: questions } = await admin
     .from("assessment_questions")
-    .select("id, position, prompt, options, correct_index, points")
+    .select("id, position, prompt, options, correct_index, points, question_type")
     .eq("assessment_id", id)
     .order("position", { ascending: true });
 
@@ -54,7 +54,7 @@ export default async function AssessmentQuestionsPage({
         <span className="text-[light-dark(#334155,#c3d2ea)]">
           شكل الأسئلة:{" "}
           <span className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">
-            {assessment.answer_mode === "mcq_essay" ? "اختيار من متعدد + تعليل مكتوب" : "اختيار من متعدد"}
+            {assessment.answer_mode === "mcq_essay" ? "اختياري + مقالي" : "اختيار من متعدد"}
           </span>
         </span>
         <span className="text-[light-dark(#334155,#c3d2ea)]">
@@ -77,8 +77,9 @@ export default async function AssessmentQuestionsPage({
           position: number;
           prompt: string;
           options: string[];
-          correct_index: number;
+          correct_index: number | null;
           points: number;
+          question_type: "mcq" | "essay";
         }[]}
       />
     </div>

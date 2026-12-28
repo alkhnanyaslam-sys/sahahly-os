@@ -8,8 +8,9 @@ import { toArabicDigits } from "@/lib/utils";
 interface ParsedQuestion {
   prompt: string;
   options: string[];
-  correct_index: number;
+  correct_index: number | null;
   points: number;
+  question_type?: "mcq" | "essay";
 }
 
 interface SavedQuestion {
@@ -17,8 +18,9 @@ interface SavedQuestion {
   position: number;
   prompt: string;
   options: string[];
-  correct_index: number;
+  correct_index: number | null;
   points: number;
+  question_type?: "mcq" | "essay";
 }
 
 const PASTE_SAMPLE = `س: ما وحدة قياس شدة التيار الكهربي؟
@@ -31,7 +33,9 @@ const PASTE_SAMPLE = `س: ما وحدة قياس شدة التيار الكهر�
 أ) فرق الجهد
 ب) شدة التيار
 ج) معارضة مرور التيار *
-د) القدرة`;
+د) القدرة
+
+مقالي: اشرح الفرق بين التيار والجهد مع مثال [5]`;
 
 export default function QuestionsEditor({
   assessmentId,
@@ -137,8 +141,9 @@ export default function QuestionsEditor({
         <p className="mt-3 text-xs leading-6 text-[light-dark(#5d6d8c,#a9b8d2)]">
           {format === "paste" ? (
             <>
-              سطر «س:» بيبدأ سؤال جديد، وكل خيار في سطر لوحده (أ) ب) ج) أو -). حط <span className="font-bold">*</span> في
-              آخر الخيار الصح. سيب سطر فاضي بين كل سؤال والتاني.
+              سطر «س:» بيبدأ سؤال اختياري، وكل خيار في سطر لوحده (أ) ب) ج) أو -) وحط <span className="font-bold">*</span> في
+              آخر الخيار الصح. والسؤال المقالي سطر واحد: «مقالي: نص السؤال [5]» والرقم درجته، وانت اللي بتصححه.
+              سيب سطر فاضي بين كل سؤال والتاني.
             </>
           ) : (
             <>
@@ -211,6 +216,9 @@ export default function QuestionsEditor({
                 <p className="text-sm font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">
                   {index + 1}. {question.prompt}
                 </p>
+                {question.question_type === "essay" ? (
+                  <p className="mt-2 text-sm font-bold">سؤال مقالي — {question.points} درجة، تصحيحك انت</p>
+                ) : (
                 <ul className="mt-2 space-y-1 text-sm">
                   {question.options.map((option, optionIndex) => (
                     <li
@@ -226,6 +234,7 @@ export default function QuestionsEditor({
                     </li>
                   ))}
                 </ul>
+                )}
               </li>
             ))}
           </ol>
@@ -242,10 +251,14 @@ export default function QuestionsEditor({
                 <p className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">
                   {question.position}. {question.prompt}
                 </p>
-                <p className="mt-1.5 flex items-center gap-1.5 font-bold text-[light-dark(#14663a,#7fe3ae)]">
-                  <DemoIcon name="check" size={14} aria-hidden="true" />
-                  الصح: {question.options[question.correct_index] ?? "—"}
-                </p>
+                {question.question_type === "essay" ? (
+                  <p className="mt-1.5 font-bold">سؤال مقالي — {question.points} درجة، تصحيحك انت</p>
+                ) : (
+                  <p className="mt-1.5 flex items-center gap-1.5 font-bold text-[light-dark(#14663a,#7fe3ae)]">
+                    <DemoIcon name="check" size={14} aria-hidden="true" />
+                    الصح: {question.correct_index === null ? "—" : question.options[question.correct_index] ?? "—"}
+                  </p>
+                )}
               </li>
             ))}
           </ol>

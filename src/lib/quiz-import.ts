@@ -12,13 +12,17 @@
  *   (سطر فاضي بين كل سؤال والتاني، والنجمة في آخر الخيار الصح)
  *
  * صيغة CSV: question,option1,option2,option3,option4,correct,points
+ *
+ * سؤال مقالي في اللصق (المدرس يصححه بنفسه، درجته بين قوسين معقوفين):
+ *   مقالي: اشرح قانون نيوتن الثاني مع مثال [5]
  */
 
 export interface ImportedQuestion {
   prompt: string;
   options: string[];
-  correct_index: number;
+  correct_index: number | null;
   points: number;
+  question_type: "mcq" | "essay";
 }
 
 export interface ImportResult {
@@ -29,6 +33,8 @@ export interface ImportResult {
 const QUESTION_START = /^\s*(?:س\s*[:.\)\-]|(?:\d{1,3})\s*[\).\-])\s*(.*)$/;
 const OPTION_START = /^\s*(?:[-*•·]|[أ-يa-zA-Z]\s*[\).\-]|\(?[1-9]\))\s*(.*)$/;
 const CORRECT_MARK = /\s*\*\s*$/;
+const ESSAY_START = /^\s*(?:مقالي|essay)\s*[:\-]\s*(.*)$/i;
+const ESSAY_POINTS = /\[\s*(\d+(?:\.\d+)?)\s*\]\s*$/;
 
 const MAX_QUESTIONS = 200;
 const MAX_PROMPT = 1000;
@@ -47,13 +53,29 @@ export function parsePastedQuestions(raw: string): ImportResult {
   const errors: string[] = [];
 
   let prompt: string | null = null;
+  let essayPoints: number | null = null;
   let options: { text: string; correct: boolean }[] = [];
   let startLine = 0;
 
   const flush = (endLine: number) => {
     if (prompt === null) return;
     const label = `السؤال اللي بيبدأ في السطر ${startLine}`;
-    if (options.length < MIN_OPTIONS) {
+    if (essayPoints !== null) {
+      const pointsMatch = prompt.match(ESSAY_POINTS);
+      const points = pointsMatch ? Number(pointsMatch[1]) : essayPoints;
+      const text = clean(prompt.replace(ESSAY_POINTS, ""));
+      if (!text) {
+        errors.push(`${label}: السؤال المقالي فاضي.`);
+      } else if (text.length > MAX_PROMPT) {
+        errors.push(`${label}: نص السؤال أطول من ${MAX_PROMPT} حرف.`);
+      } else if (!(points > 0) || points > 1000) {
+        errors.push(`${label}: درجة المقالي لازم تكون أكبر من صفر. اكتبها كده [5].`);
+      } else if (options.length > 0) {
+        errors.push(`${label}: السؤال المقالي ملوش خيارات. شيل سطور الخيارات أو خلّيه سؤال اختياري.`);
+      } else {
+        questions.push({ prompt: text, options: [], correct_index: null, points, question_type: "essay" });
+      }
+    } else if (options.length < MIN_OPTIONS) {
       errors.push(`${label}: محتاج ${MIN_OPTIONS} خيارات على الأقل، لقيت ${options.length}.`);
     } else if (options.length > MAX_OPTIONS) {
       errors.push(`${label}: ${options.length} خيارات، والحد ${MAX_OPTIONS}.`);
@@ -75,11 +97,13 @@ export function parsePastedQuestions(raw: string): ImportResult {
           options: options.map((option) => option.text),
           correct_index: correct[0],
           points: 1,
+          question_type: "mcq",
         });
       }
     }
     void endLine;
     prompt = null;
+    essayPoints = null;
     options = [];
   };
 
@@ -90,6 +114,14 @@ export function parsePastedQuestions(raw: string): ImportResult {
       return;
     }
 
+    const essayMatch = line.match(ESSAY_START);
+    if (essayMatch) {
+      flush(lineNumber);
+      prompt = clean(essayMatch[1] ?? "");
+      essayPoints = 1;
+      startLine = lineNumber;
+      return;
+    }
     const questionMatch = line.match(QUESTION_START);
     const optionMatch = !questionMatch ? line.match(OPTION_START) : null;
 
@@ -234,7 +266,7 @@ export function parseCsvQuestions(raw: string): ImportResult {
       continue;
     }
 
-    questions.push({ prompt: prompt.trim(), options, correct_index: correctIndex, points });
+    questions.push({ prompt: prompt.trim(), options, correct_index: correctIndex, points, question_type: "mcq" });
   }
 
   if (questions.length > MAX_QUESTIONS) {

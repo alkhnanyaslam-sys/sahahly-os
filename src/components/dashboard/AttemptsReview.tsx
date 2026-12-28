@@ -10,10 +10,13 @@ interface DetailRow {
   position: number;
   prompt: string;
   options: string[];
-  correct_index: number;
+  correct_index: number | null;
   chosen: number | null;
   correct: boolean;
   points: number;
+  question_type?: "mcq" | "essay";
+  essay_answer?: string | null;
+  essay_score?: number | null;
 }
 
 interface AttemptRow {
@@ -25,6 +28,7 @@ interface AttemptRow {
   teacher_note: string | null;
   submitted_at: string;
   justify_text: string | null;
+  mcq_score?: number | null;
   detail: DetailRow[];
 }
 
@@ -34,7 +38,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Record<string, { score: string; note: string }>>({});
+  const [draft, setDraft] = useState<Record<string, { score: string; note: string; essay: Record<string, string> }>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,6 +74,24 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
       setError("الدرجة لازم تكون رقم موجب.");
       return;
     }
+    const essayRows = attempt.detail.filter((row) => row.question_type === "essay");
+    const essayScores: Record<string, number> = {};
+    for (const row of essayRows) {
+      const raw = edit?.essay?.[row.question_id] ?? (row.essay_score === null || row.essay_score === undefined ? "" : String(row.essay_score));
+      if (raw === "") {
+        if (approve) {
+          setError("لسه فيه سؤال مقالي من غير درجة. صحّح كل المقالي قبل الاعتماد.");
+          return;
+        }
+        continue;
+      }
+      const value = Number(raw);
+      if (Number.isNaN(value) || value < 0 || value > row.points) {
+        setError(`درجة المقالي لازم تكون بين صفر و${row.points}.`);
+        return;
+      }
+      essayScores[row.question_id] = value;
+    }
     setBusyId(attempt.id);
     setError(null);
     try {
@@ -78,7 +100,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           attempt_id: attempt.id,
-          score,
+          ...(essayRows.length > 0 ? { essay_scores: essayScores } : { score }),
           teacher_note: edit?.note ?? attempt.teacher_note ?? undefined,
           approve,
         }),
@@ -127,6 +149,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
         const edit = draft[attempt.id] ?? {
           score: String(attempt.score),
           note: attempt.teacher_note ?? "",
+          essay: {},
         };
         return (
           <section key={attempt.id} className="nz-tcard p-5">
@@ -162,22 +185,56 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
 
             <ol className="mt-3 space-y-2">
               {attempt.detail.map((row) => (
-                <li key={row.question_id} className={`rounded-[16px] border p-3.5 text-sm ${row.correct ? "border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)]" : "border-[#ef5d7a]/40 bg-[light-dark(#fdeef1,#3a1622)]/50"}`}>
+                <li key={row.question_id} className={`rounded-[16px] border p-3.5 text-sm ${row.question_type === "essay" || row.correct ? "border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)]" : "border-[#ef5d7a]/40 bg-[light-dark(#fdeef1,#3a1622)]/50"}`}>
                   <p className="font-semibold text-[light-dark(#0a1e46,#f2f6ff)]">
                     {row.position}. {row.prompt}
+                    {row.question_type === "essay" ? ` (مقالي — ${row.points} درجة)` : ""}
                   </p>
-                  <p className="mt-1 text-[light-dark(#334155,#c3d2ea)]">
-                    اختار: {row.chosen === null ? "ماسابش إجابة" : row.options[row.chosen] ?? "—"}
-                  </p>
-                  <p className={`mt-1 flex items-center gap-1.5 font-bold ${row.correct ? "text-[light-dark(#14663a,#7fe3ae)]" : "text-[light-dark(#b02a45,#ff9db2)]"}`}>
-                    {row.correct ? <DemoIcon name="check" size={15} aria-hidden="true" /> : <DemoIcon name="x" size={15} aria-hidden="true" />}
-                    الصح: {row.options[row.correct_index] ?? "—"}
-                  </p>
+                  {row.question_type === "essay" ? (
+                    <div className="mt-2">
+                      <p className="whitespace-pre-wrap leading-7 text-[light-dark(#334155,#c3d2ea)]">
+                        {row.essay_answer ?? "ماسابش إجابة"}
+                      </p>
+                      <label className="mt-2 block text-xs font-semibold" htmlFor={`essay-${attempt.id}-${row.question_id}`}>
+                        درجة المقالي (من {row.points})
+                      </label>
+                      <input
+                        id={`essay-${attempt.id}-${row.question_id}`}
+                        type="number"
+                        min={0}
+                        max={row.points}
+                        step="0.5"
+                        value={edit.essay?.[row.question_id] ?? (row.essay_score === null || row.essay_score === undefined ? "" : String(row.essay_score))}
+                        onChange={(event) =>
+                          setDraft((current) => ({
+                            ...current,
+                            [attempt.id]: { ...edit, essay: { ...(edit.essay ?? {}), [row.question_id]: event.target.value } },
+                          }))
+                        }
+                        className="mt-1 w-24 rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm tabular-nums outline-none focus:border-[#1457e6]"
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <p className="mt-1 text-[light-dark(#334155,#c3d2ea)]">
+                        اختار: {row.chosen === null ? "ماسابش إجابة" : row.options[row.chosen] ?? "—"}
+                      </p>
+                      <p className={`mt-1 flex items-center gap-1.5 font-bold ${row.correct ? "text-[light-dark(#14663a,#7fe3ae)]" : "text-[light-dark(#b02a45,#ff9db2)]"}`}>
+                        {row.correct ? <DemoIcon name="check" size={15} aria-hidden="true" /> : <DemoIcon name="x" size={15} aria-hidden="true" />}
+                        الصح: {row.correct_index === null ? "—" : row.options[row.correct_index] ?? "—"}
+                      </p>
+                    </>
+                  )}
                 </li>
               ))}
             </ol>
 
             <div className="mt-3 flex flex-wrap items-end gap-2">
+              {attempt.detail.some((row) => row.question_type === "essay") ? (
+                <p className="text-sm font-semibold">
+                  درجة الاختياري (آلي): {attempt.mcq_score ?? "—"} — والنهائية = الاختياري + درجات المقالي اللي تحطها فوق.
+                </p>
+              ) : (
               <div>
                 <label className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)] text-xs" htmlFor={`score-${attempt.id}`}>
                   الدرجة
@@ -197,6 +254,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
                   className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-24 tabular-nums"
                 />
               </div>
+              )}
               <div className="min-w-[220px] flex-1">
                 <label className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)] text-xs" htmlFor={`note-${attempt.id}`}>
                   ملاحظة للطالب (اختياري)

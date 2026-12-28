@@ -1,12 +1,14 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
+import { essayScoresTotal, isEssay, scoreAttempt } from "@/lib/assessment-scoring";
 
 export const runtime = "nodejs";
 
 const patchSchema = z.object({
   attempt_id: z.string().uuid(),
   score: z.number().min(0).max(1000).optional(),
+  essay_scores: z.record(z.string(), z.number().min(0).max(1000)).optional(),
   teacher_note: z.string().max(2000).optional(),
   approve: z.boolean().optional(),
 });
@@ -48,12 +50,12 @@ export async function GET(
   const [{ data: questions }, { data: attempts }] = await Promise.all([
     admin
       .from("assessment_questions")
-      .select("id, position, prompt, options, correct_index, points")
+      .select("id, position, prompt, options, correct_index, points, question_type")
       .eq("assessment_id", id)
       .order("position", { ascending: true }),
     admin
       .from("assessment_attempts")
-      .select("id, student_id, answers, justify_text, score, max_score, status, teacher_note, submitted_at, approved_at")
+      .select("id, student_id, answers, essay_answers, essay_scores, mcq_score, justify_text, score, max_score, status, teacher_note, submitted_at, approved_at")
       .eq("assessment_id", id)
       .order("submitted_at", { ascending: false }),
   ]);
@@ -72,6 +74,8 @@ export async function GET(
 
   const rows = (attempts ?? []).map((attempt) => {
     const answers = (attempt.answers ?? {}) as Record<string, number>;
+    const essayAnswers = (attempt.essay_answers ?? {}) as Record<string, string>;
+    const essayScores = (attempt.essay_scores ?? {}) as Record<string, number>;
     const detail = (questions ?? []).map((question) => {
       const chosen = answers[question.id];
       return {
@@ -83,6 +87,9 @@ export async function GET(
         chosen: typeof chosen === "number" ? chosen : null,
         correct: typeof chosen === "number" && chosen === question.correct_index,
         points: Number(question.points) || 0,
+        question_type: question.question_type === "essay" ? "essay" : "mcq",
+        essay_answer: essayAnswers[question.id] ?? null,
+        essay_score: typeof essayScores[question.id] === "number" ? essayScores[question.id] : null,
       };
     });
     return {
@@ -96,6 +103,8 @@ export async function GET(
       submitted_at: attempt.submitted_at,
       approved_at: attempt.approved_at,
       justify_text: attempt.justify_text,
+      mcq_score: attempt.mcq_score === null ? null : Number(attempt.mcq_score),
+      essay_scores: (attempt.essay_scores ?? {}) as Record<string, number>,
       detail,
     };
   });
@@ -131,7 +140,7 @@ export async function PATCH(
   const admin = createAdminClient();
   const { data: attempt } = await admin
     .from("assessment_attempts")
-    .select("id, max_score")
+    .select("id, max_score, answers, mcq_score, essay_scores")
     .eq("id", parsed.data.attempt_id)
     .eq("assessment_id", id)
     .maybeSingle();
@@ -139,7 +148,32 @@ export async function PATCH(
   if (!attempt) return Response.json({ error: "التسليم مش موجود." }, { status: 404 });
 
   const update: Record<string, unknown> = {};
-  if (typeof parsed.data.score === "number") {
+  if (parsed.data.essay_scores) {
+    const { data: questions } = await admin
+      .from("assessment_questions")
+      .select("id, correct_index, points, question_type")
+      .eq("assessment_id", id);
+    const essayQuestions = (questions ?? []).filter(isEssay);
+    const merged = {
+      ...((attempt.essay_scores ?? {}) as Record<string, number>),
+      ...parsed.data.essay_scores,
+    };
+    const { total, error: essayError } = essayScoresTotal(questions ?? [], merged);
+    if (essayError) return Response.json({ error: essayError }, { status: 422 });
+    if (parsed.data.approve && essayQuestions.some((q) => typeof merged[q.id] !== "number")) {
+      return Response.json(
+        { error: "لسه فيه سؤال مقالي من غير درجة. صحّح كل المقالي قبل الاعتماد." },
+        { status: 422 }
+      );
+    }
+    const mcqScore =
+      attempt.mcq_score === null
+        ? scoreAttempt(questions ?? [], (attempt.answers ?? {}) as Record<string, number>).mcqScore
+        : Number(attempt.mcq_score);
+    update.essay_scores = merged;
+    update.mcq_score = mcqScore;
+    update.score = mcqScore + total;
+  } else if (typeof parsed.data.score === "number") {
     if (parsed.data.score > Number(attempt.max_score)) {
       return Response.json(
         { error: `الدرجة أكبر من الدرجة النهائية (${attempt.max_score}).` },

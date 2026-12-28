@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
+import { isEssay, scoreAttempt } from "@/lib/assessment-scoring";
 
 export const runtime = "nodejs";
 
@@ -9,6 +10,7 @@ const MIN_JUSTIFY = 10;
 
 const submitSchema = z.object({
   answers: z.record(z.string(), z.number().int().min(0).max(9)),
+  essay_answers: z.record(z.string(), z.string().max(10000)).optional(),
   justify_text: z.string().max(5000).optional(),
 });
 
@@ -66,12 +68,12 @@ export async function GET(
   const [{ data: questions }, { data: attempt }] = await Promise.all([
     admin
       .from("assessment_questions")
-      .select("id, position, prompt, options, points")
+      .select("id, position, prompt, options, points, question_type")
       .eq("assessment_id", id)
       .order("position", { ascending: true }),
     admin
       .from("assessment_attempts")
-      .select("answers, justify_text, score, max_score, status, submitted_at, approved_at, teacher_note")
+      .select("answers, essay_answers, essay_scores, mcq_score, justify_text, score, max_score, status, submitted_at, approved_at, teacher_note")
       .eq("assessment_id", id)
       .eq("student_id", student.userId)
       .maybeSingle(),
@@ -88,6 +90,7 @@ export async function GET(
     prompt: question.prompt,
     options: question.options as string[],
     points: Number(question.points),
+    question_type: question.question_type === "essay" ? "essay" : "mcq",
   }));
 
   return Response.json({
@@ -159,7 +162,7 @@ export async function POST(
   const admin = createAdminClient();
   const { data: questions } = await admin
     .from("assessment_questions")
-    .select("id, correct_index, points, options")
+    .select("id, correct_index, points, options, question_type")
     .eq("assessment_id", id);
 
   if (!questions || questions.length === 0) {
@@ -180,6 +183,7 @@ export async function POST(
   // إجابات لأسئلة مش في الاختبار أو اختيار بره اختياراته ما تتخزنش.
   const answers: Record<string, number> = {};
   for (const question of questions) {
+    if (isEssay(question)) continue;
     const chosen = parsed.data.answers[question.id];
     if (chosen === undefined) continue;
     const optionCount = Array.isArray(question.options) ? question.options.length : 0;
@@ -189,33 +193,32 @@ export async function POST(
     answers[question.id] = chosen;
   }
   const justify = (parsed.data.justify_text ?? "").trim();
-  const needsJustify = assessment.answer_mode === "mcq_essay";
+  const essayQuestions = questions.filter(isEssay);
+  // التعليل العام القديم بيتلزم بس لو مفيش أسئلة مقالية بذاتها.
+  const needsJustify = assessment.answer_mode === "mcq_essay" && essayQuestions.length === 0;
   if (needsJustify && justify.length < MIN_JUSTIFY) {
     return Response.json(
       { error: "الاختبار ده بيطلب تعليل الإجابة. اكتب سطرين على الأقل." },
       { status: 422 }
     );
   }
-
-  let score = 0;
-  let maxScore = 0;
-  const breakdown: { question_id: string; chosen: number | null; correct: boolean }[] = [];
-
-  for (const question of questions) {
-    const points = Number(question.points) || 0;
-    maxScore += points;
-    const chosen = answers[question.id];
-    const correct = typeof chosen === "number" && chosen === question.correct_index;
-    if (correct) score += points;
-    breakdown.push({
-      question_id: question.id,
-      chosen: typeof chosen === "number" ? chosen : null,
-      correct,
-    });
+  const essayAnswers: Record<string, string> = {};
+  for (const question of essayQuestions) {
+    const text = (parsed.data.essay_answers?.[question.id] ?? "").trim();
+    if (text.length < MIN_JUSTIFY) {
+      return Response.json(
+        { error: "فيه سؤال مقالي لسه ما اتجاوبش. اكتب إجابتك قبل التسليم." },
+        { status: 422 }
+      );
+    }
+    essayAnswers[question.id] = text;
   }
 
-  const answered = breakdown.filter((item) => item.chosen !== null).length;
-  if (answered === 0) {
+  const scored = scoreAttempt(questions, answers);
+  const score = scored.mcqScore;
+  const maxScore = scored.maxScore;
+
+  if (scored.answeredMcq === 0 && essayQuestions.length === 0) {
     return Response.json({ error: "مفيش ولا إجابة. جاوب الأول." }, { status: 422 });
   }
 
@@ -223,6 +226,9 @@ export async function POST(
     assessment_id: id,
     student_id: student.userId,
     answers: answers as Record<string, number>,
+    essay_answers: essayAnswers,
+    essay_scores: {},
+    mcq_score: score,
     justify_text: needsJustify ? justify : null,
     score,
     max_score: maxScore,
@@ -259,12 +265,15 @@ export async function POST(
 
   return Response.json({
     ok: true,
+    // درجة الاختياري بس لحد ما المدرس يصحح المقالي ويعتمد النتيجة.
     score,
+    mcq_score: scored.mcqScore,
+    mcq_max: scored.mcqMax,
+    essay_max: scored.essayMax,
     max_score: maxScore,
-    answered,
+    answered: scored.answeredMcq,
     total: questions.length,
     needs_justify: needsJustify,
-    // التصحيح النهائي بيد المدرس: الدرجة اللي بترجع هنا للطالب معلومات، مش اعتماد.
-    pending_teacher: true,
+    pending_teacher: essayQuestions.length > 0 || needsJustify,
   });
 }
