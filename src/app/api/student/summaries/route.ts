@@ -19,7 +19,7 @@ const SHORT_SOURCE_WORDS = 400;
 const bodySchema = z.object({
   subject: z.string().trim().min(2, "اكتب المادة.").max(100, "اسم المادة طويل."),
   topic: z.string().trim().max(200, "الموضوع طويل.").optional(),
-  kind: z.enum(STUDENT_SUMMARY_KINDS, { errorMap: () => ({ message: "اختار نوع الملخص." }) }),
+  kind: z.enum(STUDENT_SUMMARY_KINDS, { error: "اختار نوع الملخص." }),
   /** لو موجود، الملخص من نص الملف ده فقط، والاقتباسات تُتحقق منه. */
   material_id: z.string().uuid("الملف مش مظبوط.").optional(),
 });

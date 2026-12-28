@@ -248,8 +248,11 @@ export type SignupInput = z.infer<typeof signupSchema>;
  */
 // رسائل zod الافتراضية إنجليزي (Required / Invalid input / Expected string…)،
 // وممنوع أي رسالة إنجليزي توصل للمستخدم. أي رسالة افتراضية بترجع للبديل العربي.
+// zod 4 غيّرت صياغة الافتراضيات (Invalid option / Invalid ISO datetime /
+// Invalid discriminator value / Invalid string: …) فالقاعدة بقت: أي رسالة
+// بتبدأ بـ Invalid أو Too small/big أو Expected هي افتراضية إنجليزي.
 const ZOD_DEFAULT_MESSAGE =
-  /^(Required|Invalid input|Invalid$|Invalid (uuid|email|url|date|enum value)|Expected |String must contain|Number must be|Array must contain|Unrecognized key|Too small|Too big|Invalid input:)/i;
+  /^(Required|Invalid\b|Expected |String must contain|Number must be|Array must contain|Unrecognized key|Too small|Too big)/i;
 
 export function firstZodError(
   error: z.ZodError,

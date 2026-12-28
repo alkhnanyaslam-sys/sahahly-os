@@ -1,6 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  webpack: (config) => {
+    // unzipper 0.12.5 (إصلاح Zip Slip، عبر exceljs) بيستورد
+    // @aws-sdk/client-s3 اختياريًا داخل Open.s3() بس — مسار مش مستخدم
+    // أصلًا (استيراد الطلاب بيقرا ملف المدرس في المتصفح بـJSZip).
+    // من غير الـalias ده webpack بيوقف البناء على peer مش مثبّت.
+    config.resolve.alias["@aws-sdk/client-s3"] = false;
+    return config;
+  },
   poweredByHeader: false,
   // pdfjs والكانفس بيتحمّلوا وقت التشغيل، فلازم يفضلوا بره الحزمة.
   serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas"],

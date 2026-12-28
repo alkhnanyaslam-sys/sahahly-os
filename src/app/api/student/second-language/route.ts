@@ -14,14 +14,10 @@ export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   second_language: z.enum(SECOND_LANGUAGE_CODES, {
-    errorMap: () => ({
-      message: "اختار لغتك الثانية (فرنساوي/ألماني/إيطالي/إسباني/صيني).",
-    }),
+    error: "اختار لغتك الثانية (فرنساوي/ألماني/إيطالي/إسباني/صيني).",
   }),
   acknowledged: z.literal(true, {
-    errorMap: () => ({
-      message: "لازم تقرّ إن لغتك الثانية صحيحة قبل التأكيد.",
-    }),
+    error: "لازم تقرّ إن لغتك الثانية صحيحة قبل التأكيد.",
   }),
 });
 
