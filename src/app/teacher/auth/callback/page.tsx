@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { ensureGoogleSession } from "@/lib/google-callback";
 import AuthShell, { DemoIcon } from "@/components/AuthShell";
 import { DemoSpinner } from "@/components/DemoIcon";
 
@@ -68,20 +69,8 @@ function CallbackInner() {
           );
         }
         const supabase = createClient();
-        const authCode = searchParams.get("code");
-        if (authCode) {
-          const { error: exchangeError } =
-            await supabase.auth.exchangeCodeForSession(authCode);
-          if (exchangeError) {
-            throw new Error("رابط دخول Google انتهى أو اتستخدم. جرّب تدخل تاني.");
-          }
-        }
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) {
-          throw new Error("مفيش جلسة Google قائمة. سجّل دخول من صفحة الدخول.");
-        }
+        await ensureGoogleSession(supabase.auth, searchParams.get("code"));
+        window.history.replaceState(null, "", window.location.pathname);
         await start();
       } catch (err) {
         setError(err instanceof Error ? err.message : "مقدرناش نكمّل دخول Google.");
