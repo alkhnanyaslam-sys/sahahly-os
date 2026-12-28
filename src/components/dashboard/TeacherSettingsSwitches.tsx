@@ -46,7 +46,7 @@ export default function TeacherSettingsSwitches() {
     if (key === "dark") {
       const next = !document.documentElement.classList.contains("dark");
       document.documentElement.classList.toggle("dark", next);
-      document.cookie = `nazemly-theme=${next ? "dark" : "light"}; Path=/; Max-Age=31536000; SameSite=Lax`;
+      document.cookie = `nazemly-theme=${next ? "dark" : "light"}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
       window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
       return;
     }

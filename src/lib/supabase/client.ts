@@ -15,6 +15,13 @@ export function createClient() {
   // أو التسجيل أو نسيت كلمة السر بيعلّق على loading لو Supabase مشبع.
   // الخطأ بيرجع للفورم فبيعرض رسالة إعادة محاولة بدل التعليق.
   return createBrowserClient<Database>(url, anonKey, {
+    // كوكي الجلسة: Secure على HTTPS + SameSite=Lax (افتراضي المكتبة بلا Secure).
+    // httpOnly غير ممكن هنا: عميل المتصفح يقرأ الجلسة من document.cookie.
+    cookieOptions: {
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    },
     global: {
       fetch: (input: RequestInfo | URL, init?: RequestInit) =>
         fetch(input, {

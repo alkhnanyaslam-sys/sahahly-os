@@ -32,7 +32,7 @@ export default function ThemeToggle({
   function toggleTheme() {
     const nextIsDark = !readDarkMode();
     document.documentElement.classList.toggle("dark", nextIsDark);
-    document.cookie = `nazemly-theme=${nextIsDark ? "dark" : "light"}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    document.cookie = `nazemly-theme=${nextIsDark ? "dark" : "light"}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }
 
