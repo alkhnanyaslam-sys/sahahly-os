@@ -55,6 +55,13 @@ async function collectFacts(
   const canPayments = hasPermission(role, "payments.manage");
   const canGrading = hasPermission(role, "grading.review");
   const canBilling = hasPermission(role, "billing.manage");
+  // التقييمات ودرجاتها: assessments.manage أو analytics.view أو grading.review
+  // (receptionist مالوش أي واحدة، فلا عناوين ولا متوسطات ولا مواعيد).
+  const canAssessments =
+    hasPermission(role, "assessments.manage") ||
+    hasPermission(role, "analytics.view") ||
+    hasPermission(role, "grading.review");
+  const canAnalytics = hasPermission(role, "analytics.view");
   const thirtyDaysAgo = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
 
   const [studentsResult, groupsResult, attendanceResult, assessmentsResult, paymentsResult, joinResult, absencesResult, teacherResult, promoResult] =
@@ -68,12 +75,14 @@ async function collectFacts(
       canStudents
         ? admin.from("attendance").select("status").eq("teacher_id", teacherId).eq("session_date", today)
         : Promise.resolve({ data: null }),
-      admin
-        .from("assessments")
-        .select("id, title, total_marks, created_at, deadline, group_id")
-        .eq("teacher_id", teacherId)
-        .order("created_at", { ascending: false })
-        .limit(50),
+      canAssessments
+        ? admin
+            .from("assessments")
+            .select("id, title, total_marks, created_at, deadline, group_id")
+            .eq("teacher_id", teacherId)
+            .order("created_at", { ascending: false })
+            .limit(50)
+        : Promise.resolve({ data: null }),
       canPayments
         ? admin.from("payments").select("student_id, amount, status").eq("teacher_id", teacherId).eq("month", month)
         : Promise.resolve({ data: null }),
@@ -179,7 +188,7 @@ async function collectFacts(
       .slice(0, 5);
   }
 
-  const upcomingAssessments = assessments
+  const upcomingAssessments = !canAssessments ? null : assessments
     .filter((row) => row.deadline && String(row.deadline).slice(0, 10) >= today)
     .map((row) => ({ title: row.title as string, deadline: String(row.deadline).slice(0, 10) }))
     .sort((a, b) => a.deadline.localeCompare(b.deadline))
@@ -187,7 +196,7 @@ async function collectFacts(
 
   // متوسط كل مجموعة من الأوراق المعتمدة لتقييمات المدرس (آخر 50 تقييمًا).
   let groupAverages: TeacherFacts["groupAverages"] = null;
-  if (groupsResult.data && assessmentIds.length > 0) {
+  if (canAnalytics && groupsResult.data && assessmentIds.length > 0) {
     const { data: gradedRows } = await admin
       .from("submissions")
       .select("assessment_id, final_score")
@@ -216,7 +225,7 @@ async function collectFacts(
         };
       })
       .sort((a, b) => b.averagePercent - a.averagePercent);
-  } else if (groupsResult.data) {
+  } else if (canAnalytics && groupsResult.data) {
     groupAverages = [];
   }
 
@@ -352,7 +361,7 @@ function deterministicReply(message: string, facts: TeacherFacts): string {
       : "مفيش غياب مسجل عندك آخر 30 يوم.";
   }
   if (has("جاية", "جايه", "القادمة", "مواعيد التسليم")) {
-    if (!facts.upcomingAssessments) return "بيانات التقييمات مش متاحة دلوقتي.";
+    if (!facts.upcomingAssessments) return "بيانات التقييمات مش متاحة لصلاحيتك.";
     return facts.upcomingAssessments.length
       ? `التقييمات الجاية: ${facts.upcomingAssessments.map((a) => `«${a.title}» آخر تسليم ${a.deadline}`).join("، ")}.`
       : "مفيش تقييمات جاية بمواعيد تسليم مسجلة.";
@@ -390,7 +399,7 @@ function deterministicReply(message: string, facts: TeacherFacts): string {
       : "مفيش طلبات انضمام مستنية قرارك دلوقتي.";
   }
   if (has("امتحان", "واجب", "متوسط", "درجات", "نتيجة")) {
-    if (!facts.latestAssessment) return "لسه مفيش واجبات أو امتحانات. اعمل أول واحد من صفحة الواجبات والامتحانات.";
+    if (!facts.latestAssessment) return "بيانات الواجبات والامتحانات ومتوسطاتها مش متاحة لصلاحيتك، أو لسه مفيش واجبات مسجلة.";
     const latest = facts.latestAssessment;
     return latest.averagePercent === null
       ? `آخر واجب/امتحان «${latest.title}» ولسه مفيش أوراق معتمدة له، فمفيش متوسط لسه.`

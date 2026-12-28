@@ -117,6 +117,7 @@ export interface SentNotification {
   title: string;
   body: string;
   audience: "all" | "group";
+  groupId: string | null;
   groupName: string | null;
   createdAt: string;
   readCount: number;
@@ -154,6 +155,7 @@ export async function sentNotifications(teacherId: string): Promise<SentNotifica
     title: row.title as string,
     body: row.body as string,
     audience: row.audience === "group" ? "group" : "all",
+    groupId: (row.group_id as string) ?? null,
     groupName: row.group_id ? groupNames.get(row.group_id as string) ?? null : null,
     createdAt: row.created_at as string,
     readCount: readCounts.get(row.id as string) ?? 0,

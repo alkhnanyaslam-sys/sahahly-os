@@ -34,8 +34,9 @@ function sameOrigin(request: NextRequest): boolean {
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) return fail("الطلب ده مش مسموح من هنا.", 403);
 
+  let actor;
   try {
-    await requireApiAdminScope("users.manage");
+    actor = await requireApiAdminScope("users.manage");
   } catch (error) {
     if (error instanceof ApiAuthError) return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
     return fail("غير مصرح بتنفيذ هذا الإجراء.", 403);
@@ -55,6 +56,11 @@ export async function POST(request: NextRequest) {
     subject_id: string;
     action: EntitlementAction;
   };
+  // الوصول الكامل الدائم تجاوز لكل الباقات: المالك بس، مش أي admin.
+  if ((action === "full_access" || action === "full_access_off") && actor.role !== "owner") {
+    return fail("منح الوصول الكامل أو إلغاؤه للمالك بس.", 403);
+  }
+  const actorLabel = `${actor.role}:${actor.userId}`;
   const admin = createAdminClient();
   // eslint-disable-next-line
   const table = admin.from("account_entitlements") as any;
@@ -80,7 +86,7 @@ export async function POST(request: NextRequest) {
       status: existing?.status === "stopped" ? "stopped" : "active",
       ends_at: existing?.ends_at ?? null,
       full_access: action === "full_access",
-      granted_by: action === "full_access" ? "owner" : null,
+      granted_by: action === "full_access" ? actorLabel : null,
       updated_at: now,
     };
     const { error } = existing
@@ -109,7 +115,9 @@ export async function POST(request: NextRequest) {
     subject_id,
     status,
     ends_at: endsAt,
-    granted_by: "owner",
+    // الإيقاف يلغي الوصول الكامل كمان، وإلا الحساب الموقوف يفضل متجاوزًا.
+    ...(action === "stop" ? { full_access: false } : {}),
+    granted_by: actorLabel,
     updated_at: now,
   };
 

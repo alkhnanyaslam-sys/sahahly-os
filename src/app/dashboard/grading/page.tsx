@@ -36,10 +36,10 @@ export default async function GradingQueuePage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
-  // أي ورقة علّقت في التصحيح الآلي أكتر من ربع ساعة بتظهر هنا مراجعة يدوية بسبب واضح.
-  await sweepStaleSubmissions().catch(() => undefined);
-
   const auth = await requirePermission("grading.review");
+  // بعد فحص الصلاحية بس، ومقيّدة بمدرس الجلسة: أي ورقة علّقت في التصحيح
+  // الآلي أكتر من ربع ساعة بتظهر هنا مراجعة يدوية بسبب واضح.
+  await sweepStaleSubmissions(auth.teacherId).catch(() => undefined);
   const { status } = await searchParams;
   const filter = parseFilter(status);
   const admin = createAdminClient();
