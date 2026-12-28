@@ -52,6 +52,19 @@ const nextConfig = {
     ].join("; ");
     return [
       {
+        // ملف الـservice worker وصفحة الأوفلاين: إعادة تحقق دائمًا حتى لا
+        // يحبس كاش CDN إصدارًا قديمًا من منطق الأوفلاين (PWA 2026-12-28).
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
+        source: "/offline.html",
+        headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }],
+      },
+      {
         // أصول الهوية العامة ثابتة: كاش CDN طويل (توسع 2026-12-28).
         source: "/brand/:path*",
         headers: [
