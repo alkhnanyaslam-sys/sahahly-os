@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/magic/magic.css";
 import Link from "next/link";
 import { motion, type Variants } from "framer-motion";
 import { whatsappHref } from "@/lib/wa-link";
@@ -68,7 +69,7 @@ export default function PricingPlans({
               variants={reveal}
               className={
                 plan.popular
-                  ? "panel relative flex flex-col border-primary-soft p-6 ring-1 ring-[var(--primary)] sm:p-8"
+                  ? "panel nz-magic-beam relative flex flex-col border-primary-soft p-6 ring-1 ring-[var(--primary)] sm:p-8"
                   : "card relative flex flex-col p-6 sm:p-8"
               }
             >

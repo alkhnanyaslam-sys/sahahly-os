@@ -1,3 +1,4 @@
+import { NumberTicker, ProgressCircle } from "@/components/magic/Magic";
 import Link from "next/link";
 import { AvatarInitials, EmptyState, IconTile, ProgressBar, SectionCard, StatusPill, type TeacherTone } from "@/components/dashboard/TeacherUI";
 import CollectionRing from "@/components/dashboard/CollectionRing";
@@ -303,7 +304,7 @@ export default async function DashboardPage() {
         ))}
       </div>
 
-      <div className="nz-metrics">
+      <div className="nz-metrics nz-magic-spot">
         <DemoMetric icon="doc" iconBg="#f59e0b" label="تقييمات قادمة" value={toArabicDigits((assessments ?? []).length)} spark="#f59e0b">
           <span className="d">{latestAssessment ? `أحدثها «${latestAssessment.title}»` : "لسه مفيش تقييمات"}</span>
           <br />
@@ -312,6 +313,7 @@ export default async function DashboardPage() {
           </Link>
         </DemoMetric>
         <DemoMetric icon="calendar" iconBg="var(--nz-teal)" label="نسبة الحضور — هذا الأسبوع" value={weekAttPct === null ? "—" : `٪${toArabicDigits(weekAttPct)}`} spark="#0bb39a">
+          {weekAttPct !== null ? <span style={{display:"flex",justifyContent:"center"}}><ProgressCircle pct={weekAttPct} label="نسبة حضور الأسبوع" /></span> : null}
           <span className="d">
             {todayPoint && todayPoint.total > 0
               ? `اليوم: ${toArabicDigits(todayPoint.present)}/${toArabicDigits(todayPoint.total)} مسجّلين`
@@ -321,7 +323,7 @@ export default async function DashboardPage() {
         <DemoMetric icon="layers" iconBg="var(--nz-violet)" label="المجموعات" value={toArabicDigits(demoGroups.length)} spark="#7b5cff">
           <span className="d">كلها نشطة هذا الفصل</span>
         </DemoMetric>
-        <DemoMetric icon="users" iconBg="var(--nz-blue)" label="إجمالي الطلاب" value={toArabicDigits(studentsCount)} spark="#1457e6">
+        <DemoMetric icon="users" iconBg="var(--nz-blue)" label="إجمالي الطلاب" value={<NumberTicker value={studentsCount} />} spark="#1457e6">
           <span className="d">طالب نشط هذا الفصل</span>
           <br />
           <span className="nz-delta">▲ هذا الشهر</span>

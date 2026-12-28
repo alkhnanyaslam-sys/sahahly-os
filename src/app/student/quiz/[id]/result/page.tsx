@@ -1,3 +1,4 @@
+import { Confetti } from "@/components/magic/Magic";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -142,6 +143,7 @@ export default async function QuizResultPage({
       </div>
       <section className="card" style={{ maxWidth: 820, margin: "0 auto", textAlign: "center" }} aria-label="إنجازك">
         <div style={{ display: "flex", justifyContent: "center" }}>
+          <Confetti fire={percent >= 70} />
           <ResultRing percent={percent} />
         </div>
         <h2 style={{ fontSize: "1.4rem", fontWeight: 800, marginTop: ".8rem" }}>
