@@ -3126,38 +3126,21 @@ html.dark .nz-paper{background:#fffdf4!important;color:#3d3418!important;border-
   outline: none;
 }
 
-/* أزرار عائمة على الهاتف (واتساب/تيليجرام/شات): تنزلق خارج الشاشة
-   أثناء التمرير لأسفل حتى لا تغطي المحتوى/الأسعار، وتعود عند
-   التمرير لأعلى أو التوقف (FloatingScrollGuard يبدّل السمة).
-   التركيز بلوحة المفاتيح يُظهرها فورًا. سطح المكتب بلا تغيير. */
+/* ===== إصلاح بصري 2026-12-28: سبلاش مرة بالجلسة + أزرار عائمة هاتف ===== */
+/* الحارس في layout بيحط data-nz-splash=seen قبل أول رسم لو السبلاش اتشافت
+   في الجلسة دي، فمفيش وميض ولا تكرار مع التنقل الكامل. */
+html[data-nz-splash="seen"] .nz-splash { display: none; }
+
+/* الهاتف فقط (≤820px): الأزرار العائمة تنزلق خارج الشاشة أثناء التمرير
+   لأسفل (FloatingScrollGuard بيحط data-nz-float-hidden=1) وتعود عند
+   التمرير لأعلى أو التوقف أو تركيز لوحة المفاتيح. سطح المكتب كما هو. */
 @media (max-width: 820px) {
-  .nz-floatable {
+  html .nz-floatable {
     transition: transform 0.25s ease, opacity 0.25s ease;
   }
   html[data-nz-float-hidden="1"] .nz-floatable {
+    transform: translateY(calc(100% + 6.5rem));
     opacity: 0;
     pointer-events: none;
   }
-  html[data-nz-float-hidden="1"] .nz-float-r {
-    transform: translateX(calc(100% + 1rem));
-  }
-  html[data-nz-float-hidden="1"] .nz-float-l {
-    transform: translateX(calc(-100% - 1rem));
-  }
-  .nz-floatable:focus-visible {
-    opacity: 1 !important;
-    transform: none !important;
-    pointer-events: auto !important;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nz-floatable {
-    transition: none;
-  }
-}
-
-/* السبلاش مرة واحدة في الجلسة: سكربت الـlayout يعلّم <html> قبل
-   أول رسم لو ظهرت في هذه الجلسة، فلا تومض ولا تغطي التنقّلات. */
-html[data-nz-splash="seen"] .nz-splash {
-  display: none !important;
 }

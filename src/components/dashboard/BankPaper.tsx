@@ -308,7 +308,7 @@ export default function BankPaper({
 
   const stageSelector = (
     <SectionCard title="المرحلة" icon="grad" tone="blue" className="no-print" bodyClassName="space-y-3 p-4 sm:p-5">
-      <div className="nz-seg-tabs w-full" role="group" aria-label="المرحلة">
+      <div className="nz-seg-tabs" role="group" aria-label="المرحلة">
         {STAGES.map((item) => {
           const active = stage === item.key;
           return (
@@ -317,7 +317,7 @@ export default function BankPaper({
               type="button"
               aria-pressed={active}
               onClick={() => setStage(item.key)}
-              className={active ? "inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-1.5 text-center text-[13px] font-semibold leading-snug sm:px-3.5 sm:text-sm text-[light-dark(#5d6d8c,#a9b8d2)] border-[#1457e6] font-bold text-[light-dark(#0d43b8,#9dc2ff)]" : "inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-1.5 text-center text-[13px] font-semibold leading-snug sm:px-3.5 sm:text-sm text-[light-dark(#5d6d8c,#a9b8d2)]"}
+              className={active ? "inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 text-[13px] font-semibold text-[light-dark(#5d6d8c,#a9b8d2)] border-[#1457e6] font-bold text-[light-dark(#0d43b8,#9dc2ff)] sm:px-3.5 sm:text-sm" : "inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 text-[13px] font-semibold text-[light-dark(#5d6d8c,#a9b8d2)] sm:px-3.5 sm:text-sm"}
             >
               {item.label}
             </button>
