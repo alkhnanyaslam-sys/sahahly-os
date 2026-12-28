@@ -1,0 +1,186 @@
+/* عينات المرحلة 3 البصرية — CSS خفيف فقط، بلا صور ولا مكتبات.
+   الألوان من متغيرات الهوية --nz-* (داكن/فاتح تلقائيًا داخل .nz-entry)
+   مع بدائل ثابتة لصفحة الطالب حيث لا تُعرَّف المتغيرات. */
+
+/* 1) ميل بطاقة المادة — transform فقط (لا layout)، والنقر لا يتأثر */
+.nz-p3-tilt {
+  display: grid;
+  transform: perspective(720px) rotateX(var(--p3-rx, 0deg)) rotateY(var(--p3-ry, 0deg));
+  transition: transform 0.18s ease-out;
+}
+.nz-p3-tilt > * { height: 100%; box-sizing: border-box; }
+@media (hover: hover) and (pointer: fine) {
+  .nz-p3-tilt:hover { will-change: transform; }
+}
+@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
+  .nz-p3-tilt { transform: none !important; transition: none; }
+}
+
+/* 2) مقارنة قبل/بعد بمزلاج */
+.nz-p3-ba-wrap { margin-top: 1.1rem; }
+.nz-p3-ba {
+  position: relative;
+  border: 1px solid var(--nz-line, #e2e8f4);
+  border-radius: 18px;
+  overflow: hidden;
+  min-height: 218px;
+  touch-action: pan-y; /* السحب الأفقي للمزلاج، والتمرير العمودي للصفحة */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.nz-p3-ba-panel {
+  position: absolute;
+  inset: 0;
+  padding: 1.1rem 1.2rem;
+  box-sizing: border-box;
+}
+.nz-p3-ba-after {
+  background: linear-gradient(140deg, var(--nz-teal-soft, #e3f6f1), var(--nz-blue-soft, #e8f0fe));
+  color: var(--nz-ink, #0a1e46);
+  text-align: end;
+}
+.nz-p3-ba-before {
+  background: var(--nz-surface, #fff);
+  color: var(--nz-muted, #5d6d8c);
+}
+.nz-p3-ba-tag {
+  display: inline-block;
+  font-size: 1.02rem;
+  margin-bottom: 0.55rem;
+}
+.nz-p3-ba-after .nz-p3-ba-tag { color: var(--nz-teal-d, #07856f); }
+.nz-p3-ba-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+.nz-p3-ba-after ul { justify-items: end; }
+.nz-p3-ba-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-inline-start: -1.5px;
+  background: var(--nz-blue, #1457e6);
+  pointer-events: none;
+  z-index: 3;
+}
+.nz-p3-ba-grip {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 50%;
+  transform: translate(50%, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--nz-blue, #1457e6);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  box-shadow: 0 6px 18px -6px rgba(20, 87, 230, 0.65);
+}
+.nz-p3-ba-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 4;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+}
+.nz-p3-ba-range:focus-visible { opacity: 1; outline: none; }
+.nz-p3-ba-range:focus-visible::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 3px solid var(--nz-blue, #1457e6);
+  background: transparent;
+}
+.nz-p3-ba-range:focus-visible::-moz-range-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 3px solid var(--nz-blue, #1457e6);
+  background: transparent;
+}
+.nz-p3-ba-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--nz-muted, #5d6d8c);
+  text-align: center;
+}
+@media (max-width: 560px) {
+  .nz-p3-ba { min-height: 248px; }
+  .nz-p3-ba-panel { padding: 0.95rem 1rem; }
+  .nz-p3-ba-panel ul { font-size: 0.88rem; }
+}
+
+/* 3) بطاقة مدرس قابلة للقلب — نقر/تركيز/Enter، لا hover */
+.nz-p3-flip {
+  perspective: 900px;
+  margin: 1rem 0;
+  cursor: pointer;
+  border-radius: 16px;
+  outline-offset: 3px;
+}
+.nz-p3-flip:focus-visible { outline: 3px solid var(--nz-violet, #7b5cff); }
+.nz-p3-flip-inner {
+  position: relative;
+  min-height: 196px;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.nz-p3-flip.is-flipped .nz-p3-flip-inner { transform: rotateY(180deg); }
+.nz-p3-flip-face {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: 16px;
+  padding: 1.05rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+.nz-p3-flip-front {
+  background: linear-gradient(140deg, var(--nz-violet, #7b5cff), var(--nz-blue, #1457e6));
+  color: #fff;
+  justify-content: center;
+}
+.nz-p3-flip-front b { font-size: 1.18rem; }
+.nz-p3-flip-front p { margin: 0; opacity: 0.94; font-size: 0.94rem; line-height: 1.6; }
+.nz-p3-flip-back {
+  background: var(--nz-violet-soft, #efedfd);
+  color: var(--nz-ink, #0a1e46);
+  border: 1px solid var(--nz-line, #e2e8f4);
+  transform: rotateY(180deg);
+  justify-content: center;
+}
+.nz-p3-flip-back ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.93rem;
+  line-height: 1.55;
+}
+.nz-p3-flip-cta { font-size: 0.82rem; font-weight: 700; opacity: 0.9; }
+.nz-p3-flip-back .nz-p3-flip-cta { color: var(--nz-violet-d, #5f3fe0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .nz-p3-flip-inner { transition: none; }
+}
