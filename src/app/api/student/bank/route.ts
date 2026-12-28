@@ -12,6 +12,7 @@ import { PRINTABLE_ANSWER_STATUSES, questionLanguageFor, rowMatchesQuestionLangu
 import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { parallelPages, swrCache } from "@/lib/perf-cache";
+import { aggregateChapters, POSTGREST_PAGE_SIZE } from "@/lib/quiz-pool-core";
 
 export const runtime = "nodejs";
 
@@ -215,25 +216,43 @@ export async function GET(request: Request) {
   if (url.searchParams.get("chapters") === "1") {
     const gateOpen = canReadBooks(await callerEmail());
     const admin = createAdminClient();
-    const { data, error } = await admin
+    // كاش الفصول مصفّح كامل: قراءته بلا تصفح كانت بتتقطع عند سقف
+    // PostgREST (1000 فصل) فإجمالي أحياء ظهر 5,255 بدل مجموع الكاش،
+    // وعدّاد المادة من نفس ملخص SQL (migration 048) بقى مش مطابق.
+    // دلوقتي كل الصفوف بتتجاب وبتتجمع بـaggregateChapters، فالإجمالي
+    // مجموع الفصول + بلا فصل من نفس المصدر.
+    const { count: cacheCount, error: cacheCountError } = await admin
       .from("bank_chapters_cache" as never)
-      .select("topic, count")
+      .select("topic", { count: "exact", head: true })
       .eq("gate_open", gateOpen)
       .eq("subject", parsed.data.subject)
       .abortSignal(AbortSignal.timeout(5000));
-    if (!error && data && data.length > 0) {
-      const chapters: { topic: string; count: number }[] = [];
-      let untopiced = 0;
-      let total = 0;
-      for (const row of data as unknown as { topic: string | null; count: number }[]) {
-        const count = Number(row.count);
-        total += count;
-        const topic = row.topic?.trim();
-        if (!topic) untopiced += count;
-        else chapters.push({ topic, count });
+    if (!cacheCountError && typeof cacheCount === "number" && cacheCount > 0) {
+      try {
+        const pages = Math.max(1, Math.ceil(cacheCount / POSTGREST_PAGE_SIZE));
+        const cacheRows = await parallelPages<{ topic: string | null; count: number }>(
+          pages,
+          6,
+          async (pageIndex) => {
+            const from = pageIndex * POSTGREST_PAGE_SIZE;
+            const page = await admin
+              .from("bank_chapters_cache" as never)
+              .select("topic, count")
+              .eq("gate_open", gateOpen)
+              .eq("subject", parsed.data.subject)
+              .order("count", { ascending: false })
+              .order("topic", { ascending: true })
+              .range(from, from + POSTGREST_PAGE_SIZE - 1)
+              .abortSignal(AbortSignal.timeout(10000));
+            if (page.error || !page.data) throw new Error("chapters cache page failed");
+            return page.data as unknown as { topic: string | null; count: number }[];
+          }
+        );
+        const summary = aggregateChapters(cacheRows);
+        return Response.json({ subject: parsed.data.subject, ...summary });
+      } catch {
+        // فشل تصفح الكاش بيقع على حساب الصفوف تحت، مش على إجمالي ناقص.
       }
-      chapters.sort((a, b) => b.count - a.count || a.topic.localeCompare(b.topic, "ar"));
-      return Response.json({ subject: parsed.data.subject, total, untopiced, chapters });
     }
   }
 
