@@ -16,11 +16,15 @@ export const dynamic = "force-dynamic";
 export default async function ExamRoundPage() {
   const student = await requireStudent();
   const admin = createAdminClient();
-  const [plan, allSubjects, personalization] = await Promise.all([
+  const [plan, personalization] = await Promise.all([
     studentPlanFor(student.userId),
-    withTimeout(bankSubjects(admin), 12000, []),
     personalizationFor(student.userId),
   ]);
+  const allSubjects = await withTimeout(
+    bankSubjects(admin, personalization.gradeScope),
+    12000,
+    []
+  );
   if (!personalization.complete) redirect("/student/track");
   const subjects = allSubjects.filter((item) =>
     subjectInPersonalization(personalization, item.subject)

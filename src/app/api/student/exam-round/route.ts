@@ -79,6 +79,7 @@ export async function POST(request: Request) {
     year: parsed.data.year,
     count: parsed.data.count ?? 8,
     studyLanguage: student.studyLanguage,
+    gradeScope: guard.personalization.gradeScope,
   });
   if (questions.length < 3) {
     return Response.json(

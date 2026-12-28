@@ -1,5 +1,9 @@
 import type { SignupOptions } from "@/lib/signup-options";
 import {
+  gradeScopeFromNames,
+  type StudentGradeScope,
+} from "@/lib/question-grade-core";
+import {
   GENERIC_SECOND_LANGUAGE_SUBJECT,
   isSecondLanguageCode,
   isSecondLanguageSubjectName,
@@ -37,6 +41,10 @@ export interface Personalization {
   gradeId: string | null;
   gradeName: string | null;
   gradeHasTracks: boolean;
+  /** رقم الصف الثانوي 1/2/3 لبُعد بنك الأسئلة (هجرة 062)، أو null. */
+  gradeNumber: number | null;
+  /** نطاق صف/نظام/شعبة الطالب لفلترة بركة البنك وعدّاداتها. */
+  gradeScope: StudentGradeScope;
   trackId: string | null;
   trackName: string | null;
   /** لغة الطالب الثانية المختارة (fr/de/it/es/zh) أو null لو لسه ما اختارش. */
@@ -145,11 +153,26 @@ export function personalizationFromOptions(
     }
   }
 
+  const stage = grade
+    ? options.stages.find((item) => item.id === grade.stage_id) ?? null
+    : null;
+  const system = stage
+    ? options.systems.find((item) => item.id === stage.system_id) ?? null
+    : null;
+  const gradeScope = gradeScopeFromNames({
+    gradeName: grade?.name ?? null,
+    stageName: stage?.name ?? null,
+    systemName: system?.name ?? null,
+    trackName: effectiveTrack?.name ?? null,
+  });
+
   return {
     complete,
     gradeId: grade?.id ?? null,
     gradeName: grade?.name ?? null,
     gradeHasTracks,
+    gradeNumber: gradeScope.grade,
+    gradeScope,
     trackId: effectiveTrack?.id ?? null,
     trackName: effectiveTrack?.name ?? null,
     secondLanguage: chosenSecondLanguage,

@@ -11,6 +11,11 @@ import {
   rowMatchesQuestionLanguage,
 } from "@/lib/student-track";
 import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
+import {
+  gradeScopeOrFilters,
+  rowVisibleToScope,
+  type StudentGradeScope,
+} from "@/lib/question-grade-core";
 import { shuffle } from "@/lib/shuffle";
 
 export const runtime = "nodejs";
@@ -36,6 +41,9 @@ const submitSchema = z.object({
 interface PracticeRow {
   id: string;
   subject: string;
+  grade?: number | null;
+  system?: string | null;
+  track?: string | null;
   question: string;
   options: unknown;
   stage: string | null;
@@ -87,11 +95,16 @@ export async function GET(request: Request) {
   const parsed = querySchema.safeParse({ subject: url.searchParams.get("subject") ?? "" });
   if (!parsed.success) return Response.json({ error: "اختار مادة الأول." }, { status: 400 });
 
+  // بُعد الصف (هجرة 062): المسجل من منهجه بس. الزائر بلا صف معروف
+  // بياخد بركة تالتة القديمة (grade=null أو 3) زي ما كان قبل الهجرة —
+  // لا خلط جوه المحاولة، وتحميل أولى/تانية ما بيغيّرش اللي الزائر شايفه.
+  let gradeScope: StudentGradeScope = { grade: 3, system: "general", track: null };
   if (student) {
     // الزائر مفتوح بقرار المالك (21 ديسمبر)، لكن المسجل بيتخصص:
     // علمي علوم ما ياخدش أسئلة رياضيات وزارة من رابط مباشر.
     const guard = await assertSubjectAllowed(student.userId, parsed.data.subject);
     if (!guard.allowed) return subjectGuardResponse(guard);
+    gradeScope = guard.personalization.gradeScope;
     const plan = await studentPlanFor(student.userId);
     if (!(await packageAllowed("student", plan.plan, student.userId))) {
       return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
@@ -103,9 +116,9 @@ export async function GET(request: Request) {
   // ومادة اللغة نفسها بلغتها. من غير الفلتر ده طبعات الوزارة العربي والفرنسي
   // والإنجليزي لنفس المادة كانت بتتخلط في امتحان واحد.
   const wantedLanguage = questionLanguageFor(parsed.data.subject, student?.studyLanguage);
-  const { data, error } = await admin
+  let ministryQuery = admin
     .from("question_bank")
-    .select("id, subject, language, question, options, options_latex, stage, year, figures, needs_figure, passage_id")
+    .select("id, subject, language, grade, system, track, question, options, options_latex, stage, year, figures, needs_figure, passage_id")
     .eq("subject", parsed.data.subject)
     // نفس حكم باقي مسارات الطالب: الحالة اللي مش من التلاتة المسموحة مالهاش
     // مكان هنا كمان، وإلا صف موقوف أو من غير إجابة كان هيوصل للطالب من الباب ده.
@@ -119,8 +132,11 @@ export async function GET(request: Request) {
     .eq("figure_quarantined", false)
     // العنوان بيقول «أسئلة الوزارة»، فالفلتر بيقول نفس الكلام.
     .like("source_book", `${MINISTRY_SOURCE_BOOK}%`)
-    .or(questionLanguageOrFilter(wantedLanguage))
-    .limit(60);
+    .or(questionLanguageOrFilter(wantedLanguage));
+  for (const filter of gradeScopeOrFilters(gradeScope)) {
+    ministryQuery = ministryQuery.or(filter);
+  }
+  const { data, error } = await ministryQuery.limit(60);
 
   if (error) return Response.json({ error: "مقدرناش نجيب الأسئلة دلوقتي." }, { status: 500 });
 
@@ -130,7 +146,8 @@ export async function GET(request: Request) {
   // قبل كده كان الشرط «لازم يكون معاه شكل»، وده كان بيفضي القسم في ٩ مواد
   // كاملة لأن أسئلة الوزارة فيها مفيش صور — والطالب كان بيشوف «غير متاح».
   const withFigures = shuffle(
-    ((data ?? []) as { id: string; subject: string; language?: string | null; question: string; options: unknown; stage: string | null; year: number | null; figures: unknown; needs_figure?: boolean | null }[]).filter((row) => {
+    ((data ?? []) as { id: string; subject: string; language?: string | null; grade?: number | null; system?: string | null; track?: string | null; question: string; options: unknown; stage: string | null; year: number | null; figures: unknown; needs_figure?: boolean | null }[]).filter((row) => {
+      if (!rowVisibleToScope(row, gradeScope)) return false;
       // إعادة فحص اللغة على الصف نفسه، زي بوابة المصدر في البنك بالحرف.
       if (!rowMatchesQuestionLanguage(row.language, wantedLanguage)) return false;
       const count = Array.isArray(row.figures) ? row.figures.length : 0;
@@ -233,7 +250,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: row, error } = await admin
     .from("question_bank")
-    .select("id, subject, question, options, stage, year, derived_index, derived_agrees, derived_dispute_note, model_answer")
+    .select("id, subject, grade, system, track, question, options, stage, year, derived_index, derived_agrees, derived_dispute_note, model_answer")
     .eq("id", parsed.data.question_id)
     .maybeSingle();
 
@@ -243,6 +260,9 @@ export async function POST(request: Request) {
   // الكشف للمسجل بنفس التخصيص: سؤال بره مساره مش متاح، حتى بمعرّفه.
   const guard = await assertSubjectAllowed(student.userId, question.subject);
   if (!guard.allowed) {
+    return Response.json({ error: "السؤال مش موجود." }, { status: 404 });
+  }
+  if (!rowVisibleToScope(question, guard.personalization.gradeScope)) {
     return Response.json({ error: "السؤال مش موجود." }, { status: 404 });
   }
   const options = optionsOf(question.options);

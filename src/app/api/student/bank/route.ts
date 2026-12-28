@@ -13,6 +13,12 @@ import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-person
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { parallelPages, swrCache } from "@/lib/perf-cache";
 import { aggregateChapters, POSTGREST_PAGE_SIZE } from "@/lib/quiz-pool-core";
+import {
+  gradeScopeKey,
+  gradeScopeOrFilters,
+  rowVisibleToScope,
+  type StudentGradeScope,
+} from "@/lib/question-grade-core";
 
 export const runtime = "nodejs";
 
@@ -60,6 +66,9 @@ interface Row {
   passage_id: string | null;
   source_book: string | null;
   topic: string | null;
+  grade?: number | null;
+  system?: string | null;
+  track?: string | null;
 }
 
 function stringsOf(value: unknown): string[] {
@@ -80,7 +89,12 @@ function quizShaped(row: Row): boolean {
   );
 }
 
-async function loadBankRows(subject: string, gateOpen: boolean, studyLanguage: string): Promise<Row[]> {
+async function loadBankRows(
+  subject: string,
+  gateOpen: boolean,
+  studyLanguage: string,
+  gradeScope: StudentGradeScope
+): Promise<Row[]> {
   const admin = createAdminClient();
   const gate = await studentSourceGate(admin);
   const hidden = gate.hidden;
@@ -110,6 +124,10 @@ async function loadBankRows(subject: string, gateOpen: boolean, studyLanguage: s
     // يشوف الوزاري الرسمي والأصلي الداخلي والمرخّص الموثّق بس، والتجاري غير
     // الموثّق محجوب. الافتراضي مقفول، والغياب مش فتح.
     if (!gateOpen) query = query.or(regularStudentSourceFilter(gate));
+    // بُعد الصف (هجرة 062): تصفح البنك من منهج الطالب بس.
+    for (const filter of gradeScopeOrFilters(gradeScope)) {
+      query = query.or(filter);
+    }
     return query;
   };
 
@@ -123,7 +141,7 @@ async function loadBankRows(subject: string, gateOpen: boolean, studyLanguage: s
   const totalPages = Math.max(1, Math.ceil(total / PAGE));
   // View خفيفة (migration 047): بلا model_answer/parts/figures كاملة.
   const columns =
-    "id, subject, topic, language, question, options, options_latex, first_figure, has_figure, needs_figure, answer_status, has_model_answer, parts_count, parts_missing_answer, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
+    "id, subject, topic, language, grade, system, track, question, options, options_latex, first_figure, has_figure, needs_figure, answer_status, has_model_answer, parts_count, parts_missing_answer, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
   const data = await parallelPages<Row>(totalPages, 6, async (pageIndex) => {
     const from = pageIndex * PAGE;
     const page = await buildQuery(columns)
@@ -158,6 +176,7 @@ async function loadBankRows(subject: string, gateOpen: boolean, studyLanguage: s
   return data
     // إعادة فحص بوابة المصدر على الصف نفسه، زي عدّاد المواد بالحرف.
     .filter((row) => sourceAllowedForStudent(row.source_book, gate, gateOpen))
+    .filter((row) => rowVisibleToScope(row, gradeScope))
     .filter((row) => rowMatchesQuestionLanguage(row.language, wanted))
     .filter((row) => quizShaped(row) && isPrintable(row as unknown as BankQuestion, true).ok);
 }
@@ -167,13 +186,23 @@ async function loadBankRows(subject: string, gateOpen: boolean, studyLanguage: s
 // كلها من قاعدة البيانات في كل ضغطة. الصفوف دي سيرفر بس — الرد بيتصفى
 // قبل ما يطلع (مفيش إجابة في GET).
 const cachedBankRows = swrCache<string, Row[]>(10 * 60 * 1000, async (key) => {
-  const [subject, gate, studyLanguage] = key.split("\u0000");
-  return loadBankRows(subject, gate === "open", studyLanguage || "ar");
+  const [subject, gate, studyLanguage, grade, system, track] = key.split("\u0000");
+  return loadBankRows(subject, gate === "open", studyLanguage || "ar", {
+    grade: grade ? Number(grade) : null,
+    system: system || null,
+    track: track || null,
+  });
 });
 
-async function bankRows(subject: string, studyLanguage: string): Promise<Row[]> {
+async function bankRows(
+  subject: string,
+  studyLanguage: string,
+  gradeScope: StudentGradeScope
+): Promise<Row[]> {
   const gateOpen = canReadBooks(await callerEmail());
-  return cachedBankRows(`${subject}\u0000${gateOpen ? "open" : "closed"}\u0000${studyLanguage}`);
+  return cachedBankRows(
+    `${subject}\u0000${gateOpen ? "open" : "closed"}\u0000${studyLanguage}\u0000${gradeScopeKey(gradeScope)}`
+  );
 }
 
 async function callerEmail(): Promise<string | null> {
@@ -221,12 +250,20 @@ export async function GET(request: Request) {
     // وعدّاد المادة من نفس ملخص SQL (migration 048) بقى مش مطابق.
     // دلوقتي كل الصفوف بتتجاب وبتتجمع بـaggregateChapters، فالإجمالي
     // مجموع الفصول + بلا فصل من نفس المصدر.
-    const { count: cacheCount, error: cacheCountError } = await admin
+    // فصول ببُعد الصف (هجرة 062): كاش الفصول القديم grade=null
+    // بيتعامل كتالتة، فطالب أولى ما بياخدش فصول تالتة من الكاش.
+    const chaptersScope = guard.personalization.gradeScope;
+    let chaptersCountQuery = admin
       .from("bank_chapters_cache" as never)
       .select("topic", { count: "exact", head: true })
       .eq("gate_open", gateOpen)
-      .eq("subject", parsed.data.subject)
-      .abortSignal(AbortSignal.timeout(5000));
+      .eq("subject", parsed.data.subject);
+    for (const filter of gradeScopeOrFilters(chaptersScope)) {
+      chaptersCountQuery = chaptersCountQuery.or(filter);
+    }
+    const { count: cacheCount, error: cacheCountError } = await chaptersCountQuery.abortSignal(
+      AbortSignal.timeout(5000)
+    );
     if (!cacheCountError && typeof cacheCount === "number" && cacheCount > 0) {
       try {
         const pages = Math.max(1, Math.ceil(cacheCount / POSTGREST_PAGE_SIZE));
@@ -235,11 +272,15 @@ export async function GET(request: Request) {
           6,
           async (pageIndex) => {
             const from = pageIndex * POSTGREST_PAGE_SIZE;
-            const page = await admin
+            let pageQuery = admin
               .from("bank_chapters_cache" as never)
               .select("topic, count")
               .eq("gate_open", gateOpen)
-              .eq("subject", parsed.data.subject)
+              .eq("subject", parsed.data.subject);
+            for (const filter of gradeScopeOrFilters(chaptersScope)) {
+              pageQuery = pageQuery.or(filter);
+            }
+            const page = await pageQuery
               .order("count", { ascending: false })
               .order("topic", { ascending: true })
               .range(from, from + POSTGREST_PAGE_SIZE - 1)
@@ -258,7 +299,11 @@ export async function GET(request: Request) {
 
   let rows: Row[];
   try {
-    rows = await bankRows(parsed.data.subject, student.studyLanguage);
+    rows = await bankRows(
+      parsed.data.subject,
+      student.studyLanguage,
+      guard.personalization.gradeScope
+    );
   } catch {
     // بوابة الكتب fail-closed: لو مقدرناش نقرا الكتب المقفولة منخدمش حاجة
     // بدل ما نخدم كتاب مقفول بالغلط (انظر lib/source-books).
@@ -359,7 +404,7 @@ export async function POST(request: Request) {
   const { data } = await admin
     .from("question_bank")
     .select(
-      "id, subject, language, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book, explanation"
+      "id, subject, language, grade, system, track, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book, explanation"
     )
     .eq("id", parsed.data.question_id)
     .abortSignal(AbortSignal.timeout(8000))
@@ -380,6 +425,10 @@ export async function POST(request: Request) {
   }
   const guard = await assertSubjectAllowed(student.userId, row.subject);
   if (!guard.allowed) {
+    return Response.json({ error: "السؤال ده مش متاح." }, { status: 404 });
+  }
+  // بُعد الصف: كشف إجابة سؤال من صف تاني بمعرّفه ممنوع زي القائمة.
+  if (!rowVisibleToScope(row, guard.personalization.gradeScope)) {
     return Response.json({ error: "السؤال ده مش متاح." }, { status: 404 });
   }
 

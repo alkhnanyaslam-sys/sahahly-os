@@ -7,6 +7,11 @@ import {
   rowMatchesQuestionLanguage,
 } from "@/lib/student-track";
 import { shuffle } from "@/lib/shuffle";
+import {
+  gradeScopeOrFilters,
+  rowVisibleToScope,
+  type StudentGradeScope,
+} from "@/lib/question-grade-core";
 import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { parallelPages } from "@/lib/perf-cache";
@@ -60,6 +65,8 @@ export async function harvestQuestions(
     questions: QuizQuestionLike[];
     /** الناشرون اللي اترجع لهم كمرجع أسلوب وقت التوليد. سجل داخلي. */
     styleSources?: { publisher: string; book_type: string }[] | null;
+    /** صف/نظام/شعبة الطالب اللي اتولد له السؤال (هجرة 062). */
+    gradeScope?: StudentGradeScope | null;
   }
 ): Promise<number> {
   const rows = (input.questions ?? [])
@@ -78,6 +85,9 @@ export async function harvestQuestions(
       question_hash: createHash("sha256").update(q.question!.trim()).digest("hex"),
       source: "quiz",
       style_sources: input.styleSources && input.styleSources.length > 0 ? input.styleSources : null,
+      grade: input.gradeScope?.grade ?? null,
+      system: input.gradeScope?.system ?? null,
+      track: input.gradeScope?.track ?? null,
     }));
 
   if (rows.length === 0) return 0;
@@ -91,11 +101,11 @@ export async function harvestQuestions(
 /** أسئلة عشوائية لمادة ومستوى، من اللي موجود في البنك بس. */
 export async function drawQuestions(
   admin: SupabaseClient,
-  input: { subject: string; level?: string; stage?: string; year?: number; count: number; studyLanguage?: string | null }
+  input: { subject: string; level?: string; stage?: string; year?: number; count: number; studyLanguage?: string | null; gradeScope?: StudentGradeScope | null }
 ): Promise<BankQuestion[]> {
   let query = admin
     .from("question_bank")
-    .select("id, subject, language, stage, year, topic, level, format, question, options, correct_index, derived_index, derived_agrees, model_answer, scoring_points, explanation")
+    .select("id, subject, language, grade, system, track, stage, year, topic, level, format, question, options, correct_index, derived_index, derived_agrees, model_answer, scoring_points, explanation")
     .eq("subject", input.subject)
     // الجولة المصححة بتسحب بس السؤال اللي ليه مفتاح متحقق. أسئلة الوزارة
     // المنقولة زي ما هي مالهاش مفتاح مطبوع، فمكانها «تدريب على أسئلة
@@ -116,6 +126,10 @@ export async function drawQuestions(
     .eq("format", "mcq")
     // لغة دراسة الطالب المحفوظة تحكم الجولة كلها — لا خلط طبعات في محاولة.
     .or(questionLanguageOrFilter(questionLanguageFor(input.subject, input.studyLanguage)));
+  // بُعد الصف (هجرة 062): الجولة من منهج الطالب بس، والقديم null
+  // لتالتة فقط. بلا نطاق (مستدعي قديم) = تالتة القديمة، مش البنك كله.
+  const scope: StudentGradeScope = input.gradeScope ?? { grade: 3, system: "general", track: null };
+  for (const filter of gradeScopeOrFilters(scope)) query = query.or(filter);
   if (input.level) query = query.eq("level", input.level);
   if (input.stage) query = query.eq("stage", input.stage);
   if (input.year) query = query.eq("year", input.year);
@@ -139,6 +153,7 @@ export async function drawQuestions(
     keyed.filter(
       (q) =>
         q.correct_index !== null &&
+        rowVisibleToScope(q as { grade?: number | null; system?: string | null; track?: string | null }, scope) &&
         rowMatchesQuestionLanguage((q as { language?: string | null }).language, wantedLanguage)
     )
   );
@@ -146,7 +161,9 @@ export async function drawQuestions(
 }
 
 /** المواد اللي فيها أسئلة فعلًا، للاختيار في الشاشة. */
-async function loadBankSubjects(): Promise<{ subject: string; count: number }[]> {
+async function loadBankSubjects(): Promise<
+  { subject: string; count: number; grade: number | null; system: string | null; track: string | null }[]
+> {
   const admin = createAdminClient();
   // نفس بوابة الجولة: عدد الأسئلة المعروض هو اللي فعلاً بينفع يتصحح عليه،
   // مش كل اللي في البنك. الأسئلة بلا مفتاح مكانها وضع الإجابة المكتوبة.
@@ -176,9 +193,14 @@ async function loadBankSubjects(): Promise<{ subject: string; count: number }[]>
     });
   }
   const totalPages = Math.max(1, Math.ceil(total / 1000));
-  const data = await parallelPages<{ subject: string }>(totalPages, 6, async (pageIndex) => {
+  const data = await parallelPages<{
+    subject: string;
+    grade: number | null;
+    system: string | null;
+    track: string | null;
+  }>(totalPages, 6, async (pageIndex) => {
     const from = pageIndex * 1000;
-    const page = await buildQuery("subject")
+    const page = await buildQuery("subject, grade, system, track")
       .order("id", { ascending: true })
       .range(from, from + 999)
       .abortSignal(AbortSignal.timeout(20000));
@@ -187,42 +209,87 @@ async function loadBankSubjects(): Promise<{ subject: string; count: number }[]>
         cause: page.error ?? undefined,
       });
     }
-    return page.data as { subject: string }[];
+    return page.data as {
+      subject: string;
+      grade: number | null;
+      system: string | null;
+      track: string | null;
+    }[];
   });
-  const counts = new Map<string, number>();
+  const counts = new Map<string, { subject: string; count: number; grade: number | null; system: string | null; track: string | null }>();
   for (const row of data) {
-    counts.set(row.subject, (counts.get(row.subject) ?? 0) + 1);
+    const key = `${row.subject}\u0000${row.grade ?? ""}\u0000${row.system ?? ""}\u0000${row.track ?? ""}`;
+    const current = counts.get(key) ?? { subject: row.subject, count: 0, grade: row.grade ?? null, system: row.system ?? null, track: row.track ?? null };
+    current.count += 1;
+    counts.set(key, current);
   }
-  return [...counts.entries()]
-    .map(([subject, count]) => ({ subject, count }))
-    .sort((a, b) => b.count - a.count);
+  return [...counts.values()].sort((a, b) => b.count - a.count);
 }
 
-async function loadBankSubjectsCached(): Promise<{ subject: string; count: number }[]> {
+async function loadBankSubjectsCached(): Promise<
+  { subject: string; count: number; grade: number | null; system: string | null; track: string | null }[]
+> {
   // جدول ملخص SQL (migration 048) أولًا؛ المسح احتياطي لو الملخص فاضي.
+  // من هجرة 062 الملخص ببُعد الصف/النظام/الشعبة، والتجميع لطالب
+  // بعينه بيحصل في الذاكرة — عدّاد جولة أولى ما بيجمعش تالتة.
   const admin = createAdminClient();
-  const { data, error } = await admin
+  type CacheRow = {
+    subject: string;
+    count: number;
+    grade?: number | null;
+    system?: string | null;
+    track?: string | null;
+  };
+  const graded = await admin
     .from("bank_subjects_cache" as never)
-    .select("subject, count")
+    .select("subject, count, grade, system, track")
     .order("count", { ascending: false })
     .abortSignal(AbortSignal.timeout(5000));
-  if (!error && data && data.length > 0) {
-    return (data as unknown as { subject: string; count: number }[]).map((row) => ({
+  if (!graded.error && graded.data && graded.data.length > 0) {
+    return (graded.data as unknown as CacheRow[]).map((row) => ({
       subject: row.subject,
       count: Number(row.count),
+      grade: row.grade ?? null,
+      system: row.system ?? null,
+      track: row.track ?? null,
     }));
+  }
+  if (graded.error) {
+    const legacy = await admin
+      .from("bank_subjects_cache" as never)
+      .select("subject, count")
+      .order("count", { ascending: false })
+      .abortSignal(AbortSignal.timeout(5000));
+    if (!legacy.error && legacy.data && legacy.data.length > 0) {
+      return (legacy.data as unknown as CacheRow[]).map((row) => ({
+        subject: row.subject,
+        count: Number(row.count),
+        grade: null,
+        system: null,
+        track: null,
+      }));
+    }
   }
   return loadBankSubjects();
 }
 
-const cachedBankSubjects = unstable_cache(loadBankSubjectsCached, ["bank-subjects-v2"], {
+const cachedBankSubjects = unstable_cache(loadBankSubjectsCached, ["bank-subjects-v3"], {
   revalidate: 1800,
   tags: ["bank-subjects"],
 });
 
 export async function bankSubjects(
-  _admin?: SupabaseClient
+  _admin?: SupabaseClient,
+  scope: StudentGradeScope = { grade: 3, system: "general", track: null }
 ): Promise<{ subject: string; count: number }[]> {
   void _admin;
-  return cachedBankSubjects();
+  const rows = await cachedBankSubjects();
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (!rowVisibleToScope(row, scope)) continue;
+    counts.set(row.subject, (counts.get(row.subject) ?? 0) + row.count);
+  }
+  return [...counts.entries()]
+    .map(([subject, count]) => ({ subject, count }))
+    .sort((a, b) => b.count - a.count);
 }
