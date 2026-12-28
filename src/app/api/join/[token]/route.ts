@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { firstZodError } from "@/lib/validation";
+import { allowRequest, clientKey } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,11 @@ const bodySchema = z.object({
 
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+
+  // إدخال عام بلا حساب: حد المعدل هو اللي بيمنع إغراق طلبات الانضمام.
+  if (!(await allowRequest("join-request", clientKey(request), 3600, 20))) {
+    return Response.json({ error: "كترت المحاولات. استنى شوية وجرّب تاني." }, { status: 429 });
+  }
 
   let body: unknown;
   try {

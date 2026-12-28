@@ -2,6 +2,7 @@ import { auditOwnerAction, ownerJson, ownerTimeout } from "@/lib/owner-center";
 import { LICENSE_STATUSES } from "@/lib/owner-question-shared";
 import { guardOwnerApi, tableOf } from "@/lib/owner-questions-server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { getPlatformAdmin } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,6 +53,22 @@ export async function PATCH(request: Request) {
     .abortSignal(ownerTimeout());
   if (readError) return ownerJson({ error: "تعذّرت قراءة المصدر. جرّب تاني." }, 500);
   if (!current) return ownerJson({ error: "المصدر غير مسجل في سجل المصادر." }, 404);
+
+  // فتح باب الخدمة إقرار توثيق من المالك نفسه (تعليق الملف فوق): مدير
+  // المحتوى يقدر يقفل serving أو يرجّع الترخيص unknown، لكن ما يفتحش
+  // serving ولا يوثّق ترخيصًا بنفسه.
+  const opening =
+    (body.serving === true && current.serving !== true) ||
+    (licenseStatus !== "unknown" && licenseStatus !== current.license_status);
+  if (opening) {
+    const actor = await getPlatformAdmin().catch(() => null);
+    if (!actor || actor.role !== "owner") {
+      return ownerJson(
+        { error: "فتح خدمة مصدر أو توثيق ترخيصه للمالك بس." },
+        403
+      );
+    }
+  }
 
   const { error } = await tableOf(admin, "source_books")
     .update({

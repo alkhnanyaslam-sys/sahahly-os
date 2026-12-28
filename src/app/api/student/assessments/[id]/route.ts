@@ -15,9 +15,9 @@ async function studentAccess(userId: string) {
   const admin = createAdminClient();
   const { data } = await admin
     .from("students")
-    .select("id, teacher_id, group_id")
+    .select("id, teacher_id, group_id, is_active")
     .eq("portal_user_id", userId)
-    .maybeSingle<{ id: string; teacher_id: string; group_id: string | null }>();
+    .maybeSingle<{ id: string; teacher_id: string; group_id: string | null; is_active: boolean }>();
   return data;
 }
 
@@ -48,6 +48,9 @@ export async function GET(
   const access = await studentAccess(student.userId);
   if (!access) {
     return Response.json({ error: "مفيش صف طالب مربوط بحسابك. كلّم مدرسك." }, { status: 404 });
+  }
+  if (!access.is_active) {
+    return Response.json({ error: "حسابك مش مفعّل. كلّم المدرس." }, { status: 403 });
   }
 
   const assessment = await loadAssessment(id);
@@ -117,6 +120,9 @@ export async function POST(
   const access = await studentAccess(student.userId);
   if (!access) {
     return Response.json({ error: "مفيش صف طالب مربوط بحسابك. كلّم مدرسك." }, { status: 404 });
+  }
+  if (!access.is_active) {
+    return Response.json({ error: "حسابك مش مفعّل. كلّم المدرس." }, { status: 403 });
   }
 
   const assessment = await loadAssessment(id);

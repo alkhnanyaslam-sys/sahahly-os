@@ -5,6 +5,7 @@ import { groundQuotes } from "@/lib/summary-ground";
 import { firstZodError, generateSummarySchema } from "@/lib/validation";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 import { styleGuideForText } from "@/lib/external-books";
+import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -33,6 +34,13 @@ export async function POST(request: Request) {
     const response = authErrorResponse(error);
     if (response) return response;
     return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
+  }
+
+  if (auth.readOnly) {
+    return Response.json({ error: "التجربة خلصت أو الاشتراك انتهى. الحساب شغال للقراءة بس، وكلّمنا على واتساب للتجديد." }, { status: 403 });
+  }
+  if (!(await allowRequest("teacher-summary", auth.teacherId, 3600, 30))) {
+    return Response.json({ error: "وصلت لحد الملخصات في الساعة. استنى شوية وجرّب تاني." }, { status: 429 });
   }
 
   let body: unknown;

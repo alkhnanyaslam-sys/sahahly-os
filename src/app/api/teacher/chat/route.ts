@@ -4,6 +4,7 @@ import { authErrorResponse, hasPermission, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
 import { currentMonthKey, formatEGP, formatMonthLabel, todayKey } from "@/lib/utils";
 import { ensureTeacherCode, teacherGrowthStats } from "@/lib/growth-server";
+import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -458,6 +459,15 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
+  }
+
+  // كل رسالة ممكن تنده النموذج: نفس سقف شات الطالب (دقيقة + يوم).
+  const [minuteOk, dayOk] = await Promise.all([
+    allowRequest("teacher-chat-minute", auth.teacherId, 60, 12),
+    allowRequest("teacher-chat-day", auth.teacherId, 86_400, 200),
+  ]);
+  if (!minuteOk || !dayOk) {
+    return Response.json({ error: "كترت الرسائل. استنى شوية وجرّب تاني." }, { status: 429 });
   }
 
   try {
