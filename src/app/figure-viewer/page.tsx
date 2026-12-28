@@ -6,6 +6,11 @@ import { adminHasScope, getAuthContext, getPlatformAdmin } from "@/lib/auth";
 import { canReadBooks } from "@/lib/books-gate";
 import { sourceAllowedForStudent, studentSourceGate } from "@/lib/source-books";
 import { PRINTABLE_ANSWER_STATUSES } from "@/lib/student-track";
+import { personalizationFor } from "@/lib/student-personalization";
+import {
+  rowVisibleToScope,
+  type StudentGradeScope,
+} from "@/lib/question-grade-core";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 
 export const runtime = "nodejs";
@@ -63,10 +68,17 @@ interface FigureRow {
   source_book: string | null;
   figure_quarantined: boolean | null;
   key_multi: boolean | null;
+  grade?: number | null;
+  system?: string | null;
+  track?: string | null;
 }
 
 /** هل فيه صف ظاهر لصاحب الجلسة دي بيملك الشكل ده فعلًا؟ أي خطأ = لا. */
-async function figureServable(path: string, email: string | null): Promise<boolean> {
+async function figureServable(
+  path: string,
+  email: string | null,
+  studentScope: StudentGradeScope | null
+): Promise<boolean> {
   const admin = createAdminClient();
   let gate;
   try {
@@ -77,7 +89,7 @@ async function figureServable(path: string, email: string | null): Promise<boole
   const { data, error } = await admin
     .from("question_bank")
     .select(
-      "id, subject, language, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book, figure_quarantined, key_multi"
+      "id, subject, language, grade, system, track, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book, figure_quarantined, key_multi"
     )
     .contains("figures", [{ path }])
     .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
@@ -91,6 +103,9 @@ async function figureServable(path: string, email: string | null): Promise<boole
     // الاحتواء في jsonb ممكن يطابق كائن أكبر؛ المسار لازم يكون مذكور بالحرف.
     if (!figurePathsOf(row.figures).includes(path)) return false;
     if (!sourceAllowedForStudent(row.source_book, gate, gateOpen)) return false;
+    // بُعد الصف (هجرة 062): الطالب يشوف شكل سؤال من منهجه بس؛
+    // المدرس/المالك بلا نطاق صف زي ما كانوا.
+    if (studentScope && !rowVisibleToScope(row, studentScope)) return false;
     return isPrintable(row as unknown as BankQuestion, true).ok;
   });
 }
@@ -117,7 +132,12 @@ export default async function FigureViewerPage({
   const email = student?.email ?? teacher?.email ?? owner?.email ?? null;
 
   const admin = createAdminClient();
-  const servable = path ? await figureServable(path, email) : false;
+  const studentScope = student
+    ? await personalizationFor(student.userId)
+        .then((p) => p.gradeScope)
+        .catch(() => ({ grade: null, system: null, track: null }))
+    : null;
+  const servable = path ? await figureServable(path, email, studentScope) : false;
   const signed =
     path && servable ? await signFigurePaths(admin, [path]) : new Map<string, string>();
   const url = path ? signed.get(path) : undefined;

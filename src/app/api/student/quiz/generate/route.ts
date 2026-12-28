@@ -22,7 +22,8 @@ import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { harvestQuestions } from "@/lib/question-bank";
 import { styleGuideForStudent } from "@/lib/external-books";
 import { PRINTABLE_ANSWER_STATUSES, questionLanguageFor, questionLanguageOrFilter } from "@/lib/student-track";
-import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
+import { assertSubjectAllowed, personalizationFor, subjectGuardResponse } from "@/lib/student-personalization";
+import { gradeScopeOrFilters, rowVisibleToScope } from "@/lib/question-grade-core";
 import { canReadBooks } from "@/lib/books-gate";
 import { passageTextsFor, passageFor } from "@/lib/passages";
 import { figurePathsOf } from "@/lib/quiz-figures";
@@ -201,6 +202,9 @@ export async function POST(request: Request) {
     // (PostgREST بيقطعها 1000 فعليًا) وبعدين تتفلتر بالفصل في الذاكرة،
     // ففصل عدّاده 318 في أحياء 6,900 رجع «0 سؤال جاهز» (28 ديسمبر).
     const wantedTopics = [...new Set((input.topics ?? []).map((t) => t.trim()).filter(Boolean))];
+    // بُعد الصف (هجرة 062): البركة من منهج الطالب بس — أولى لا ترى
+    // تالتة ولا العكس، والصف القديم grade=null لتالتة فقط.
+    const gradeScope = guard.personalization.gradeScope;
     const buildPoolQuery = (select: string, head = false) => {
       let query = admin
         .from("question_bank")
@@ -228,6 +232,9 @@ export async function POST(request: Request) {
       // والأصلي الداخلي والمرخّص الموثّق بس — التجاري غير الموثّق بره البركة.
       if (!bookGateOpen) {
         query = query.or(regularStudentSourceFilter(sourceGate));
+      }
+      for (const filter of gradeScopeOrFilters(gradeScope)) {
+        query = query.or(filter);
       }
       // الفصل في الاستعلام نفسه قبل أي حد: ده أصل الإصلاح.
       if (wantedTopics.length > 0) {
@@ -265,6 +272,9 @@ export async function POST(request: Request) {
     type PoolRow = BankQuestion & {
       id: string;
       topic?: string | null;
+      grade?: number | null;
+      system?: string | null;
+      track?: string | null;
       correct_index: number | null;
       marks: number | null;
       passage_id?: string | null;
@@ -276,7 +286,7 @@ export async function POST(request: Request) {
       if (servable.length >= target) break;
       const { data: batchRows, error: batchError } = await admin
         .from("question_bank")
-        .select("id, topic, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices, explanation_source")
+        .select("id, topic, grade, system, track, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices, explanation_source")
         .in("id", batch)
         .abortSignal(AbortSignal.timeout(20000));
       if (batchError) {
@@ -288,6 +298,8 @@ export async function POST(request: Request) {
       const printable = ((batchRows ?? []) as unknown as PoolRow[])
         // إعادة فحص بوابة المصدر والفصل على الصف نفسه، زي عدّاد المواد.
         .filter((row) => sourceAllowedForStudent(row.source_book ?? null, sourceGate, bookGateOpen))
+        // إعادة فحص بُعد الصف على الصف نفسه، زي بوابة المصدر بالحرف.
+        .filter((row) => rowVisibleToScope(row, gradeScope))
         .filter((row) => wantedTopics.length === 0 || wantedTopics.includes((row.topic ?? "").trim()))
         .filter((row) => Array.isArray(row.options) && row.options.length >= 2
           && row.options.every((option) => typeof option === "string" && option.trim().length > 0)
@@ -580,11 +592,17 @@ export async function POST(request: Request) {
 
     // الأسئلة اللي عدّت الفحص بتتحفظ في بنك الأسئلة الجاهزة، فالجولات بعد كده
     // بتسحب من محتوى موثوق بدل ما تولّد لحظة الطلب.
+    // ختم الصف/النظام/الشعبة على المحصود (هجرة 062): سؤال اتولد
+    // لطالب أولى من مذكراته ما يبقاش grade=null فيظهر لتالتة بس.
+    const harvestScope = await personalizationFor(student.userId)
+      .then((p) => p.gradeScope)
+      .catch(() => null);
     await harvestQuestions(admin, {
       subject: input.subject,
       level: input.difficulty,
       questions: items as unknown as { question?: string }[],
       styleSources: styleGuide.sources,
+      gradeScope: harvestScope,
     });
 
     const publicQuestions = items.map((q, index) => ({

@@ -24,7 +24,7 @@ export default async function StudentBankPage() {
   const personalization = await personalizationFor(student.userId);
   if (!personalization.complete) redirect("/student/track");
   const counts = await withTimeout(
-    printableCountsBySubject(canReadBooks(student.email ?? null)),
+    printableCountsBySubject(canReadBooks(student.email ?? null), personalization.gradeScope),
     12000,
     new Map()
   );

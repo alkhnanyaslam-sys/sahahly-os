@@ -14,6 +14,10 @@ import {
 import { passageTextsFor } from "@/lib/passages";
 import { canReadBooks } from "@/lib/books-gate";
 import {
+  rowVisibleToScope,
+  type StudentGradeScope,
+} from "@/lib/question-grade-core";
+import {
   assertSubjectAllowed,
   normalizeSubjectName,
   personalizationFor,
@@ -103,41 +107,97 @@ async function loadPrintableCounts(
   // بيفشل تحت ضغط القاعدة فالكاش عمره ما سخن والعدّاد وقع/كذب.
   // الملخص القديم بيتخدم زي ما هو لحد التحديث الجاي — رقم متأخر ساعات
   // أصدق من صفر أو تعليق، والبوابة نفسها لسه بتتحقق صف صف وقت التقديم.
+  // من هجرة 062 الملخص ببُعد الصف/النظام/الشعبة: المفتاح
+  // مادة\0لغة\0صف\0نظام\0شعبة، والصف الفاضي = تالتة القديمة (null).
+  // قبل الهجرة الأعمدة مش موجودة: القراءة بتقع فنرجع للشكل القديم
+  // ونعامل كله كتالتة — نفس الحقيقة قبل تحميل أولى/تانية.
   const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("printable_counts_cache" as never)
-    .select("subject, language, printable, waiting, waiting_symbols")
-    .eq("gate_open", bookGateOpen)
-    .abortSignal(AbortSignal.timeout(5000));
-  if (!error && data && data.length > 0) {
-    return (data as unknown as {
-      subject: string;
-      language: string | null;
-      printable: number;
-      waiting: number;
-      waiting_symbols: number;
-    }[]).map((row) => [
-      `${row.subject}\u0000${row.language ?? ""}`,
+  type CacheRow = {
+    subject: string;
+    language: string | null;
+    grade?: number | null;
+    system?: string | null;
+    track?: string | null;
+    printable: number;
+    waiting: number;
+    waiting_symbols: number;
+  };
+  const keyOf = (row: CacheRow) =>
+    `${row.subject}\u0000${row.language ?? ""}\u0000${row.grade ?? ""}\u0000${row.system ?? ""}\u0000${row.track ?? ""}`;
+  const toEntries = (rows: CacheRow[]): [string, SubjectCount][] =>
+    rows.map((row) => [
+      keyOf(row),
       {
         printable: Number(row.printable),
         waiting: Number(row.waiting),
         waitingSymbols: Number(row.waiting_symbols),
       },
     ]);
+  const graded = await admin
+    .from("printable_counts_cache" as never)
+    .select("subject, language, grade, system, track, printable, waiting, waiting_symbols")
+    .eq("gate_open", bookGateOpen)
+    .abortSignal(AbortSignal.timeout(5000));
+  if (!graded.error && graded.data && graded.data.length > 0) {
+    return toEntries(graded.data as unknown as CacheRow[]);
+  }
+  if (graded.error) {
+    const legacy = await admin
+      .from("printable_counts_cache" as never)
+      .select("subject, language, printable, waiting, waiting_symbols")
+      .eq("gate_open", bookGateOpen)
+      .abortSignal(AbortSignal.timeout(5000));
+    if (!legacy.error && legacy.data && legacy.data.length > 0) {
+      return toEntries(legacy.data as unknown as CacheRow[]);
+    }
   }
   const counts = await computePrintableCountsBySubject(bookGateOpen);
   return [...counts.entries()];
 }
 
-const cachedPrintableCounts = unstable_cache(loadPrintableCounts, ["printable-counts-v3"], {
+const cachedPrintableCounts = unstable_cache(loadPrintableCounts, ["printable-counts-v4"], {
   revalidate: 1800,
   tags: ["printable-counts"],
 });
 
+/** نطاق تالتة القديم الافتراضي لما المستدعي معندوش طالب بعينه. */
+export const LEGACY_GRADE_SCOPE: StudentGradeScope = {
+  grade: 3,
+  system: "general",
+  track: null,
+};
+
+/**
+ * عدّادات المواد لطالب بعينه: بيجمع صفوف الملخص اللي من منهجه بس
+ * (صف/نظام/شعبة — `rowVisibleToScope`) ويرجع مفتاح مادة\0لغة زي
+ * ما المستدعين متعودين. عدّاد أولى ما بيجمعش تالتة والعكس.
+ */
 export async function printableCountsBySubject(
-  bookGateOpen = false
+  bookGateOpen = false,
+  scope: StudentGradeScope = LEGACY_GRADE_SCOPE
 ): Promise<Map<string, SubjectCount>> {
-  return new Map(await cachedPrintableCounts(bookGateOpen));
+  const entries = await cachedPrintableCounts(bookGateOpen);
+  const counts = new Map<string, SubjectCount>();
+  for (const [key, value] of entries) {
+    const [subject, language, grade, system, track] = key.split("\u0000");
+    if (!subject) continue;
+    const visible = rowVisibleToScope(
+      {
+        grade: grade ? Number(grade) : null,
+        system: system || null,
+        track: track || null,
+      },
+      scope
+    );
+    if (!visible) continue;
+    const mapKey = `${subject}\u0000${language ?? ""}`;
+    const current = counts.get(mapKey) ?? { printable: 0, waiting: 0, waitingSymbols: 0 };
+    current.printable += value.printable;
+    current.waiting += value.waiting;
+    current.waitingSymbols += value.waitingSymbols;
+    counts.set(mapKey, current);
+  }
+  return counts;
 }
 
 async function computePrintableCountsBySubject(
@@ -148,9 +208,19 @@ async function computePrintableCountsBySubject(
   // إنجليزي أو فرنسي — لو اتطبق عليها بيصفّرها، والمادة تختفي ورا «بتنزل قريب»
   // وكأنها ناقصة محتوى. فكل مادة بتتعد بلغتها هي.
   const counts = new Map<string, SubjectCount>();
-  const keyOf = (subject: string, language: string | null) => `${subject}\u0000${language ?? ""}`;
-  const bump = (subject: string, language: string | null, key: keyof SubjectCount) => {
-    const mapKey = keyOf(subject, language);
+  const keyOf = (
+    subject: string,
+    language: string | null,
+    row: { grade?: number | null; system?: string | null; track?: string | null }
+  ) =>
+    `${subject}\u0000${language ?? ""}\u0000${row.grade ?? ""}\u0000${row.system ?? ""}\u0000${row.track ?? ""}`;
+  const bump = (
+    subject: string,
+    language: string | null,
+    key: keyof SubjectCount,
+    row: { grade?: number | null; system?: string | null; track?: string | null } = {}
+  ) => {
+    const mapKey = keyOf(subject, language, row);
     const current = counts.get(mapKey) ?? { printable: 0, waiting: 0, waitingSymbols: 0 };
     current[key] += 1;
     counts.set(mapKey, current);
@@ -163,7 +233,7 @@ async function computePrintableCountsBySubject(
   // View خفيفة (migration 047): الحكم من غير جلب model_answer/parts/figures
   // كاملة لكل صف — ده كان أثقل جزء في المسح وبيفشّله تحت الضغط.
   const columns =
-    "subject, language, format, question, options, options_latex, first_figure, has_figure, answer_status, needs_figure, has_model_answer, parts_count, parts_missing_answer, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
+    "subject, language, grade, system, track, format, question, options, options_latex, first_figure, has_figure, answer_status, needs_figure, has_model_answer, parts_count, parts_missing_answer, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book";
 
   const buildQuery = (select: string, head = false) => {
     let query = admin
@@ -204,6 +274,9 @@ async function computePrintableCountsBySubject(
   type CountRow = BankQuestion & {
     subject: string | null;
     language: string | null;
+    grade?: number | null;
+    system?: string | null;
+    track?: string | null;
     correct_index?: number | null;
     passage_id?: string | null;
     source_book?: string | null;
@@ -266,20 +339,20 @@ async function computePrintableCountsBySubject(
         !(Array.isArray((row as unknown as { parts?: unknown[] }).parts) &&
           ((row as unknown as { parts: unknown[] }).parts.length > 0));
       if (!quizShaped) {
-        bump(row.subject, language, "waiting");
+        bump(row.subject, language, "waiting", row);
         continue;
       }
       if (row.passage_id && !passageTexts?.has(row.passage_id)) {
-        bump(row.subject, language, "waiting");
+        bump(row.subject, language, "waiting", row);
         continue;
       }
       const verdict = isPrintable(row, true);
       if (verdict.ok) {
-        bump(row.subject, language, "printable");
+        bump(row.subject, language, "printable", row);
         continue;
       }
-      bump(row.subject, language, "waiting");
-      if ((verdict.reason ?? "").startsWith("الاختيار رقم")) bump(row.subject, language, "waitingSymbols");
+      bump(row.subject, language, "waiting", row);
+      if ((verdict.reason ?? "").startsWith("الاختيار رقم")) bump(row.subject, language, "waitingSymbols", row);
     }
     return rows;
   });
@@ -311,7 +384,7 @@ export async function subjectsForPersonalization(
   if (!personalization.complete || personalization.subjects.length === 0) {
     return [];
   }
-  const counts = await printableCountsBySubject(bookGateOpen);
+  const counts = await printableCountsBySubject(bookGateOpen, personalization.gradeScope);
   const sum = (subjectName: string, language: string | null): SubjectCount => {
     const own = counts.get(`${subjectName}\u0000${language ?? ""}`) ?? { printable: 0, waiting: 0, waitingSymbols: 0 };
     // الصفوف اللي مالهاش لغة مسجّلة بتنفع للمادة في أي لغة.

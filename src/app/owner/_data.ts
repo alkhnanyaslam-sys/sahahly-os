@@ -338,10 +338,15 @@ export async function bankSubjectsCache(
       .order("count", { ascending: false })
       .abortSignal(ownerTimeout());
     if (error || !data) return { rows: [], total: 0, computedAt: null, error: true };
-    const rows = (data as { subject: string; count: number; computed_at: string }[]).map((row) => ({
-      subject: row.subject,
-      count: Number(row.count) || 0,
-    }));
+    // الكاش ببُعد الصف من هجرة 062: صف لكل (مادة، صف، نظام، شعبة)،
+    // ولوحة المالك بتجمع المادة عبر الصفوف زي ما كانت.
+    const bySubject = new Map<string, number>();
+    for (const row of data as { subject: string; count: number; computed_at: string }[]) {
+      bySubject.set(row.subject, (bySubject.get(row.subject) ?? 0) + (Number(row.count) || 0));
+    }
+    const rows = [...bySubject.entries()]
+      .map(([subject, count]) => ({ subject, count }))
+      .sort((a, b) => b.count - a.count);
     const computedAt =
       (data as { computed_at: string }[]).reduce<string | null>(
         (latest, row) => (!latest || row.computed_at > latest ? row.computed_at : latest),

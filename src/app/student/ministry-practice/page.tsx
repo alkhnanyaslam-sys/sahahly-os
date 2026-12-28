@@ -16,18 +16,23 @@ export default async function MinistryPracticePage() {
   // الصفحة بتقرا بعدد الأسئلة بس؛ نص السؤال بييجي من الـAPI اللي بيسمح بالزائر.
   // الأعداد من كاش مشترك ٣٠ دقيقة (lib/ministry-counts) بمهلة وفallback
   // بدل مسح متسلسل بيعلّق الصفحة >٢٥ ثانية تحت ضغط قاعدة البيانات.
-  const [allSubjects, student] = await Promise.all([
-    withTimeout(ministryCounts(), 12000, []),
-    withTimeout(getStudentContext(), 5000, null),
-  ]);
-  // الزائر يشوف الكل (قرار المالك)، والمسجل يشوف مواد مساره بس.
-  let subjects = allSubjects;
+  const student = await withTimeout(getStudentContext(), 5000, null);
+  // الزائر يشوف بركة تالتة القديمة (قرار المالك)، والمسجل مواد
+  // مساره وصفّه بس — عدّادات ببُعد الصف من هجرة 062.
+  let subjects: { subject: string; count: number }[];
   if (student) {
     const personalization = await personalizationFor(student.userId);
     if (!personalization.complete) redirect("/student/track");
+    const allSubjects = await withTimeout(
+      ministryCounts(personalization.gradeScope),
+      12000,
+      []
+    );
     subjects = allSubjects.filter((item) =>
       subjectInPersonalization(personalization, item.subject)
     );
+  } else {
+    subjects = await withTimeout(ministryCounts(), 12000, []);
   }
 
   return (

@@ -12,6 +12,11 @@ import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { coachReply } from "@/lib/gemini";
 import { studentPlanFor } from "@/lib/student-plan";
 import {
+  gradeScopeOrFilters,
+  rowVisibleToScope,
+  type StudentGradeScope,
+} from "@/lib/question-grade-core";
+import {
   buildSimplifyPrompt,
   chatKeywords,
   composeNotFoundReply,
@@ -70,6 +75,9 @@ const QUERY_TIMEOUT_MS = 8000;
 interface FullRow extends ChatBankRow {
   format: string | null;
   language: string | null;
+  grade?: number | null;
+  system?: string | null;
+  track?: string | null;
   answer_status: string;
   answer_confirmed: boolean | null;
   row_state: string | null;
@@ -126,7 +134,8 @@ async function activeQuizQuestions(userId: string): Promise<string[]> {
 async function retrieve(
   message: string,
   subjects: string[],
-  gateOpen: boolean
+  gateOpen: boolean,
+  gradeScope: StudentGradeScope
 ): Promise<FullRow[]> {
   const keywords = chatKeywords(message, 6)
     .map(escapeIlikeKeyword)
@@ -146,7 +155,7 @@ async function retrieve(
   let query = admin
     .from("question_bank")
     .select(
-      "id, subject, topic, format, language, question, options, correct_index, model_answer, explanation, source_book, answer_status, answer_confirmed, row_state, has_figure, needs_figure, preferred, passage_id, parts"
+      "id, subject, topic, format, language, grade, system, track, question, options, correct_index, model_answer, explanation, source_book, answer_status, answer_confirmed, row_state, has_figure, needs_figure, preferred, passage_id, parts"
     )
     .in("subject", subjects)
     .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
@@ -161,6 +170,10 @@ async function retrieve(
         : "source_book.not.is.null,source_book.is.null"
     );
   if (!gateOpen) query = query.or(regularStudentSourceFilter(gate));
+  // بُعد الصف (هجرة 062): الشات بيسترجع من منهج الطالب بس.
+  for (const filter of gradeScopeOrFilters(gradeScope)) {
+    query = query.or(filter);
+  }
 
   const { data, error } = await query
     .or(orParts.join(","))
@@ -173,6 +186,7 @@ async function retrieve(
   return (data as unknown as FullRow[]).filter((row) => {
     if (!row.subject || !subjects.includes(row.subject)) return false;
     if (!sourceAllowedForStudent(row.source_book, gate, gateOpen)) return false;
+    if (!rowVisibleToScope(row, gradeScope)) return false;
     if (row.language && row.language !== contentLanguageOf(row.subject)) return false;
     if (!storedAnswerText(row)) return false;
     return isPrintable(
@@ -389,7 +403,12 @@ export async function answerStudentChat(input: {
     };
   }
 
-  const rows = await retrieve(input.message, searchSubjects, canReadBooks(input.email));
+  const rows = await retrieve(
+    input.message,
+    searchSubjects,
+    canReadBooks(input.email),
+    personalization.gradeScope
+  );
   const keywords = chatKeywords(input.message, 8);
   const scored = rows
     .map((row) => scoreChatRow(row, input.message, keywords))
