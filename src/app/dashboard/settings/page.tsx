@@ -144,7 +144,7 @@ export default async function SettingsPage() {
           بس. نتائج طلابك وتقاريرهم وغيابهم بتروح من رقمك إنت، ومش بتتبعت من رقم المنصة أبدًا.
         </p>
         <a
-          href={`https://wa.me/${WHATSAPP_NUMBER}?text=%D8%A3%D9%87%D9%84%D9%8B%D8%A7%D8%8C%20%D8%A3%D9%86%D8%A7%20%D9%85%D8%AF%D8%B1%D8%B3%20%D8%B9%D9%84%D9%89%20%D9%86%D8%B8%D9%85%D9%84%D9%8A%20%D9%88%D9%85%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9."
+          href={`https://wa.me/${WHATSAPP_NUMBER}?text=%D8%A3%D9%87%D9%84%D9%8B%D8%A7%D8%8C%20%D8%A3%D9%86%D8%A7%20%D9%85%D8%AF%D8%B1%D8%B3%20%D8%B9%D9%84%D9%89%20%D9%86%D8%B8%D9%85%D9%84%D9%8A%20%D9%88%D9%85%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9.`}
           target="_blank"
           rel="noopener noreferrer"
           className="nz-btn nz-teal nz-sm px-4"

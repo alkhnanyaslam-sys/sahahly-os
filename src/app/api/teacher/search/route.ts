@@ -74,7 +74,7 @@ export async function GET(request: Request) {
         kind: "تقييم",
         label: row.title,
         hint: "",
-        href: `/dashboard/assessments/${row.id}`,
+        href: `/dashboard/assessments/${row.id}/questions`,
       })),
     ];
     return Response.json({ results });
