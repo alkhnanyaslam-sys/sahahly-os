@@ -17,6 +17,7 @@ import {
 } from "@/lib/exam-generator-core";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
+import { fetchTeacherPaperLessons } from "@/lib/teacher-paper-lessons-server";
 import {
   isPrintable,
   selectPaper,
@@ -50,9 +51,10 @@ const bodySchema = z.object({
   selections: z
     .array(
       z.object({
+        id: z.string().trim().max(200).optional(),
         label: z.string().trim().min(1).max(120),
-        topics: z.array(z.string().trim().min(1).max(200)).max(50).default([]),
-        lesson_keys: z.array(z.string().trim().min(1).max(200)).max(50).default([]),
+        topics: z.array(z.string().trim().min(1).max(200)).max(500).default([]),
+        lesson_keys: z.array(z.string().trim().min(1).max(200)).max(500).default([]),
       })
     )
     .max(20)
@@ -118,6 +120,46 @@ export async function POST(request: Request) {
       { error: `الورقة بتشتغل على مادتك بس (${generatorScope.subject})، مش ${input.subject}.` },
       { status: 403 }
     );
+  }
+
+  // اختيار بالمعرف يتوّسع من قائمة الجزئيات النظيفة نفسها، فلا يحتاج
+  // العميل يبعت مئات الموضوعات الخام لباب شامل.
+  if ((input.selections ?? []).some((item) => item.id)) {
+    try {
+      const lessons = await fetchTeacherPaperLessons(admin, generatorScope);
+      const byId = new Map(lessons.map((lesson) => [lesson.id, lesson]));
+      // باب كامل من فهم النص: معرفه «باب X» ويشمل كل جزئيات الباب.
+      const expand = (id: string) => {
+        const direct = byId.get(id);
+        if (direct) return [direct];
+        if (id.startsWith("باب ")) {
+          const chapter = id.slice(4);
+          return lessons.filter(
+            (lesson) =>
+              lesson.label.split(" — ")[0]?.trim() &&
+              lesson.id.startsWith(chapter + " ") || lesson.id === `شامل ${chapter}`
+          );
+        }
+        return [];
+      };
+      const expanded = (input.selections ?? []).flatMap((item) =>
+        item.id ? expand(item.id) : []
+      );
+      generatorScope.selectionTopics = [
+        ...new Set([
+          ...(generatorScope.selectionTopics ?? []),
+          ...expanded.flatMap((lesson) => lesson.topics),
+        ]),
+      ];
+      generatorScope.selectionLessonKeys = [
+        ...new Set([
+          ...(generatorScope.selectionLessonKeys ?? []),
+          ...expanded.flatMap((lesson) => lesson.lessonKeys),
+        ]),
+      ];
+    } catch {
+      return Response.json({ error: "مقدرناش نقرا الجزئيات دلوقتي. جرّب تاني." }, { status: 500 });
+    }
   }
 
   // الورقة لازم تشوف البنك كله، مش أول 500 صف. الاستعلام القديم كان بيقرا
@@ -603,6 +645,30 @@ export async function GET(request: Request) {
   });
   if (!generatorScope || canonicalSubject(subject) !== generatorScope.subject) {
     return Response.json({ error: "الورقة بتشتغل على مادة المدرس بس." }, { status: 403 });
+  }
+  const selectionIds = parseListParam("selection_ids");
+  if (selectionIds.length > 0) {
+    try {
+      const lessons = await fetchTeacherPaperLessons(admin, generatorScope);
+      const byId = new Map(lessons.map((lesson) => [lesson.id, lesson]));
+      const expanded = selectionIds.flatMap((id) => {
+        const direct = byId.get(id);
+        if (direct) return [direct];
+        if (id.startsWith("باب ")) {
+          const chapter = id.slice(4);
+          return lessons.filter((lesson) => lesson.id.startsWith(chapter + " ") || lesson.id === `شامل ${chapter}`);
+        }
+        return [];
+      });
+      generatorScope.selectionTopics = [
+        ...new Set(expanded.flatMap((lesson) => lesson.topics)),
+      ];
+      generatorScope.selectionLessonKeys = [
+        ...new Set(expanded.flatMap((lesson) => lesson.lessonKeys)),
+      ];
+    } catch {
+      return Response.json({ error: "مقدرناش نقرا الجزئيات دلوقتي." }, { status: 500 });
+    }
   }
   let rows: BankQuestion[];
   try {

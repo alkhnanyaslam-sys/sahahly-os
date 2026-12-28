@@ -225,14 +225,7 @@ export default function BankPaper({
       params.set("system", system);
       if (track) params.set("track", track);
     }
-    const topics = [...new Set(
-      lessons.filter((item) => selectedKey.split("|").includes(item.id)).flatMap((item) => item.topics)
-    )];
-    const keys = [...new Set(
-      lessons.filter((item) => selectedKey.split("|").includes(item.id)).flatMap((item) => item.lessonKeys)
-    )];
-    if (topics.length) params.set("selection_topics", JSON.stringify(topics));
-    if (keys.length) params.set("selection_lesson_keys", JSON.stringify(keys));
+    if (selectedKey) params.set("selection_ids", JSON.stringify(selectedKey.split("|")));
     if (format !== "all") params.set("format", format);
     if (officialOnly) params.set("official_only", "1");
     // العدّاد يتبع الخانة: الأشكال مفتوحة افتراضيًا، فالرقم اللي بيتقال لازم
@@ -325,9 +318,10 @@ export default function BankPaper({
           lesson_key: null,
           source_book: null,
           selections: selectedLessons.map((item) => ({
+            id: item.id,
             label: item.label,
-            topics: item.topics,
-            lesson_keys: item.lessonKeys,
+            topics: [],
+            lesson_keys: [],
           })),
           count: Math.min(60, Math.max(1, count)),
           total_marks: totalMarks,
@@ -492,6 +486,13 @@ export default function BankPaper({
                     type="button"
                     className="nz-btn nz-sm mt-2 px-4 py-2"
                     onClick={() => {
+                      setLessons((current) => {
+                        const known = new Set(current.map((item) => item.id));
+                        return [
+                          ...interpreted.matched.filter((item) => !known.has(item.id)),
+                          ...current,
+                        ];
+                      });
                       setSelectedLessonIds(interpreted.matched.map((item) => item.id));
                       setInterpreted(null);
                     }}
