@@ -18,6 +18,6 @@ export async function GET() {
       registrationEnabled: settings.registrationEnabled,
       trialDays: settings.trialDays,
     },
-    { headers: { "Cache-Control": "public, max-age=15, stale-while-revalidate=30" } }
+    { headers: { "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60" } }
   );
 }
