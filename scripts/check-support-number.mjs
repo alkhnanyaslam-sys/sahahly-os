@@ -20,3 +20,4 @@ const footer = readFileSync("src/components/Footer.tsx", "utf8");
 if (!footer.includes("01064138526")) bad.push("Footer missing current support number");
 if (bad.length) { console.error("support-number guard failed:", bad); process.exit(1); }
 console.log("support-number guard ok");
+
