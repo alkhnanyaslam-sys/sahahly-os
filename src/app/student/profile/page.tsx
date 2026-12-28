@@ -9,6 +9,9 @@ import AttendanceQrCard from "@/components/student/AttendanceQrCard";
 import StudentPasswordForm from "@/components/student/StudentPasswordForm";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import { AccountSecurityCard, SessionCard, SubjectCard, SubjectMapNote } from "@/components/student/DemoBodies";
+import { createAdminClient } from "@/lib/supabase/server";
+import ActivityHeatmap from "@/components/visual/ActivityHeatmap";
+import { cairoDayKey, cairoKeyOf, addDaysKey } from "@/components/visual/dates";
 
 export const metadata: Metadata = { title: "ملفي الدراسي" };
 export const dynamic = "force-dynamic";
@@ -30,6 +33,30 @@ export default async function StudentProfilePage() {
   const personalization = await personalizationFor(student.userId).catch(
     () => null
   );
+
+  // نشاط المذاكرة الحقيقي: كويزات منتهية آخر ~12 أسبوعًا (استعلام خفيف
+  // على جلسات الطالب نفسه فقط، بلا لمس بنك الأسئلة).
+  const todayKey = cairoDayKey();
+  const activityCounts: Record<string, number> = {};
+  try {
+    const admin = createAdminClient();
+    const { data: sessions } = await admin
+      .from("quiz_sessions")
+      .select("finished_at, created_at")
+      .eq("user_id", student.userId)
+      .eq("status", "submitted")
+      .gte("created_at", `${addDaysKey(todayKey, -90)}T00:00:00Z`)
+      .order("created_at", { ascending: false })
+      .limit(1000)
+      .abortSignal(AbortSignal.timeout(5000));
+    for (const session of sessions ?? []) {
+      const stamp = (session.finished_at as string | null) ?? (session.created_at as string);
+      const key = cairoKeyOf(stamp);
+      activityCounts[key] = (activityCounts[key] ?? 0) + 1;
+    }
+  } catch {
+    // فشل الاستعلام لا يكسر الصفحة: الخريطة تظهر بحالة البداية.
+  }
 
   const rows: [string, string][] = [
     ["العمر", String(student.age)],
@@ -81,6 +108,8 @@ export default async function StudentProfilePage() {
           <StudentSignOut label="تسجيل الخروج" />
         </div>
       </section>
+
+      <ActivityHeatmap counts={activityCounts} todayKey={todayKey} />
 
       <AttendanceQrCard />
 
