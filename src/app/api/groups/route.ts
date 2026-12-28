@@ -1,6 +1,10 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, groupSchema, uuidSchema } from "@/lib/validation";
+import {
+  guardTeacherSubjectRequest,
+  guardTeacherSubjectText,
+} from "@/lib/teacher-subject-lock-server";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -45,6 +49,17 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
   }
+
+  // قفل المادة: المجموعة بلا مادة وصفية وبتتبع مدرسها، فإنشاء مجموعة
+  // باسم/صف بيذكر مادة تانية، أو طلب صريح بمادة تانية، بيترفض 403.
+  const subjectGuard =
+    (await guardTeacherSubjectRequest(auth.teacherId, body as Record<string, unknown>)) ??
+    (await guardTeacherSubjectText(
+      auth.teacherId,
+      `${parsed.data.name} ${parsed.data.grade_level}`,
+      "إنشاء مجموعة"
+    ));
+  if (subjectGuard) return subjectGuard;
 
   const admin = createAdminClient();
   const { data, error } = await admin
@@ -91,6 +106,31 @@ export async function PATCH(request: Request) {
   }
 
   const admin = createAdminClient();
+  const { data: current } = await admin
+    .from("groups")
+    .select("id, name, grade_level")
+    .eq("id", idCheck.data)
+    .eq("teacher_id", auth.teacherId)
+    .maybeSingle();
+  if (!current) {
+    return Response.json({ error: "مفيش مجموعة بالبيانات دي." }, { status: 404 });
+  }
+
+  // اسم/صف تاريخي ثابت ما يمنعش تعديل المواعيد، والجديد بمادة تانية لا.
+  const identityChanged =
+    parsed.data.name !== String(current.name ?? "").trim() ||
+    parsed.data.grade_level !== String(current.grade_level ?? "").trim();
+  const subjectGuard =
+    (await guardTeacherSubjectRequest(auth.teacherId, body as Record<string, unknown>)) ??
+    (identityChanged
+      ? await guardTeacherSubjectText(
+          auth.teacherId,
+          `${parsed.data.name} ${parsed.data.grade_level}`,
+          "تعديل مجموعة"
+        )
+      : null);
+  if (subjectGuard) return subjectGuard;
+
   const { data, error } = await admin
     .from("groups")
     .update({
@@ -119,6 +159,12 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const { auth, response } = await authorize();
   if (!auth) return response;
+
+  const subjectGuard = await guardTeacherSubjectRequest(
+    auth.teacherId,
+    new URL(request.url).searchParams
+  );
+  if (subjectGuard) return subjectGuard;
 
   const idCheck = uuidSchema.safeParse(new URL(request.url).searchParams.get("id"));
   if (!idCheck.success) {

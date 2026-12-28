@@ -8,6 +8,7 @@ import { kindLabel } from "@/lib/summary-kinds";
 import PageHeader from "@/components/dashboard/PageHeader";
 import { EmptyState, IconTile, SectionCard } from "@/components/dashboard/TeacherUI";
 import TeacherSummaryGenerator from "@/components/dashboard/TeacherSummaryGenerator";
+import { summarySourceLabel } from "@/lib/summary-source-core";
 
 export const metadata: Metadata = { title: "مولد الملخصات" };
 export const dynamic = "force-dynamic";
@@ -51,7 +52,7 @@ export default async function TeacherSummariesPage() {
         teacherSubject={String(teacherResult.data?.subject ?? "")}
       />
 
-      <SectionCard title="ملخصاتك" subtitle="كل ملخص اتولّد من مادتك واتحفظ على حسابك" icon="spark" tone="violet">
+      <SectionCard title="ملخصاتك" subtitle="كل ملخص اتولّد في مادتك واتحفظ على حسابك، وموسوم بمصدره" icon="spark" tone="violet">
         {rows.length === 0 ? (
           <EmptyState icon="spark" tone="violet" title="لسه مفيش ملخصات" body="ابدأ بواحد من المولّد فوق، وهيتحفظ هنا." />
         ) : (
@@ -67,7 +68,7 @@ export default async function TeacherSummariesPage() {
                     </p>
                     <p className="mt-1 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
                       {row.subject} · ملخص {kindLabel("advanced")} ·{" "}
-                      {row.source_kind === "file" ? "من ملف" : "من نص"} ·{" "}
+                      المصدر: {summarySourceLabel(row.source_kind)} ·{" "}
                       {formatDateTimeAr(row.created_at ?? new Date())}
                     </p>
                   </div>

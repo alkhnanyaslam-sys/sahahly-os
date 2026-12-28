@@ -126,11 +126,13 @@ export const repairExamQuestionSchema = z.object({
 export type RepairExamQuestionInput = z.infer<typeof repairExamQuestionSchema>;
 
 export const generateSummarySchema = z.object({
+  /** اسم الموضوع وحده كافٍ لتوليد فوري؛ المصدر اختياري. */
   topic: z.string().trim().min(2, "اكتب الموضوع.").max(200),
-  /** مادة المدرس؛ لو فاضية ناخدها من ملفه. */
+  /** مادة المدرس؛ لو فاضية ناخدها من ملفه، وأي مادة تانية تترفض 403. */
   subject: z.string().trim().max(100).optional(),
+  /** نص يلصقه المدرس — اختياري، لا إلزامي. */
   source_text: z.string().trim().max(20000).optional(),
-  /** ملف موجود أصلًا على المنصة: نموذج إجابة واجب، أو ملف رفعه لمولّد الامتحانات. */
+  /** ملف موجود أصلًا على المنصة: نموذج إجابة واجب، أو ملف رفعه لمولّد الامتحانات. اختياري. */
   source_file_path: z.string().min(1).max(512).optional(),
 });
 

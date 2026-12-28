@@ -330,7 +330,7 @@ export interface StudentSummary {
   subject: string;
   topic?: string | null;
   kind: "quick" | "simple" | "detailed";
-  source_kind: "material" | "topic";
+  source_kind: "material" | "topic" | "text" | "bank";
   source_material_id?: string | null;
   source_label: string;
   content: Record<string, unknown>;
@@ -346,7 +346,7 @@ export interface TeacherSummary {
   subject: string;
   topic: string;
   kind: "advanced";
-  source_kind: "file" | "text";
+  source_kind: "file" | "text" | "topic" | "bank";
   source_label: string;
   content: Record<string, unknown>;
   verified_quotes?: number;

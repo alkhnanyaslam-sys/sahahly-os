@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth, type AuthContext } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
+import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
 
 export const runtime = "nodejs";
 
@@ -75,9 +76,15 @@ function invitesTable() {
   return admin.from(TABLE) as any;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const { auth, response } = await authorize();
   if (!auth) return response;
+
+  const subjectGuard = await guardTeacherSubjectRequest(
+    auth.teacherId,
+    new URL(request.url).searchParams
+  );
+  if (subjectGuard) return subjectGuard;
 
   const admin = createAdminClient();
   const [groupsResult, invitesResult] = await Promise.all([
@@ -137,6 +144,12 @@ export async function POST(request: Request) {
   }
   const parsed = createSchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
+
+  const subjectGuard = await guardTeacherSubjectRequest(
+    auth.teacherId,
+    body as Record<string, unknown>
+  );
+  if (subjectGuard) return subjectGuard;
 
   const group = await ownGroup(auth.teacherId, parsed.data.group_id);
   if (!group) return Response.json({ error: "المجموعة دي مش موجودة في حسابك." }, { status: 404 });
@@ -218,6 +231,12 @@ export async function PATCH(request: Request) {
   }
   const parsed = toggleSchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
+
+  const subjectGuard = await guardTeacherSubjectRequest(
+    auth.teacherId,
+    body as Record<string, unknown>
+  );
+  if (subjectGuard) return subjectGuard;
 
   const group = await ownGroup(auth.teacherId, parsed.data.group_id);
   if (!group) return Response.json({ error: "المجموعة دي مش موجودة في حسابك." }, { status: 404 });

@@ -3,6 +3,12 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
+import { contentLanguageOf } from "@/lib/question-language-core";
+import {
+  resolveLockedTeacherSubject,
+  subjectLockError,
+} from "@/lib/teacher-subject-lock";
+import { GRADE_LABELS, parseTeacherBankScope } from "@/lib/teacher-bank-core";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -24,7 +30,12 @@ const rowSchema = z.object({
 });
 
 const bodySchema = z.object({
-  subject: z.string().trim().min(2).max(100),
+  // المادة اختيارية في الطلب: بتتقرا من حساب المدرس، وطلب مادة
+  // تانية بيرجع 403 (قفل مادة المدرس).
+  subject: z.string().trim().max(100).optional(),
+  grade: z.number().int().min(1).max(3).nullable().optional(),
+  system: z.enum(["general", "baccalaureate"]).nullable().optional(),
+  track: z.string().trim().max(80).nullable().optional(),
   /** يُقبل للتوافق مع العملاء القدامى ويُتجاهل: المدرس لا يمنح نفسه «official». */
   answer_status: z.enum(["official", "derived"]).optional(),
   source_url: z.string().trim().max(500).nullable().optional(),
@@ -33,7 +44,7 @@ const bodySchema = z.object({
 });
 
 /**
- * إدخال أسئلة البنك من المدرس نفسه.
+ * إدخال أسئلة البنك من المدرس نفسه — في مادته المقفولة بس.
  *
  * ده المسار الصادق الوحيد لتعبئة البنك دلوقتي: الأسئلة اللي بنحاول نستخرجها
  * آليًا من أوراق الوزارة بتطلع مشوّهة (شوف تجربة الـOCR)، وسؤال مشوّه في
@@ -67,6 +78,19 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
+  const admin = createAdminClient();
+  const lockedSubject = await resolveLockedTeacherSubject(admin, auth.teacherId);
+  const lockError = subjectLockError(lockedSubject, input.subject);
+  if (lockError) return lockError;
+  const subject = lockedSubject as string;
+  const scope = parseTeacherBankScope({
+    grade: input.grade,
+    system: input.system,
+    track: input.track,
+  });
+  if (!scope) {
+    return Response.json({ error: "الصف أو النظام أو الشعبة مش مظبوطين." }, { status: 400 });
+  }
   // سؤال اختيارات ناقص (اختيارات أقل من ٤ أو مفتاح بره الاختيارات أو شكل
   // معلن من غير ملف) ما يدخلش البنك على إنه جاهز: بيترفض برسالة واضحة
   // بدل ما يتخزن ويتحجب بصمت عن كل سطح.
@@ -101,11 +125,17 @@ export async function POST(request: Request) {
     }
   }
   const rows = input.rows.map((row) => ({
-    subject: input.subject,
+    // السؤال بيتحفظ بمادة المدرس المقفولة ونطاقه ولغة مادته، مهما
+    // العميل بعت — فمفيش سؤال بيتلخبط في مادة أو صف أو لغة تانية.
+    subject,
+    grade: scope.grade,
+    system: scope.system,
+    track: scope.track,
+    language: contentLanguageOf(subject),
     topic: row.topic ?? null,
-    level: row.level,
+    level: GRADE_LABELS[scope.grade] ?? row.level,
     difficulty: row.difficulty ?? null,
-    stage: row.stage ?? null,
+    stage: "secondary",
     format: row.format,
     question: row.question,
     options: row.options ?? [],
@@ -128,15 +158,16 @@ export async function POST(request: Request) {
     lesson_key: row.lesson_key ?? null,
   }));
 
-  const admin = createAdminClient();
   // eslint-disable-next-line
   const bank = admin.from("question_bank") as any;
   let { data, error } = await bank
     .upsert(rows, { onConflict: "question_hash", ignoreDuplicates: true })
     .select("id");
   if (error) {
-    // هجرة 074 لسه ما اتطبقتش: الحفظ من غير عمود الصعوبة بدل الفشل.
-    const legacyRows = rows.map(({ difficulty: _difficulty, ...rest }) => rest);
+    // أعمدة لسه ما اتطبقتش في بيئة ما: الحفظ من غيرها بدل الفشل.
+    const legacyRows = rows.map(
+      ({ difficulty: _difficulty, grade: _grade, system: _system, track: _track, language: _language, ...rest }) => rest
+    );
     ({ data, error } = await bank
       .upsert(legacyRows, { onConflict: "question_hash", ignoreDuplicates: true })
       .select("id"));
@@ -188,11 +219,15 @@ export async function DELETE(request: Request) {
   }
 
   const admin = createAdminClient();
+  const lockedSubject = await resolveLockedTeacherSubject(admin, auth.teacherId);
+  const lockError = subjectLockError(lockedSubject, null);
+  if (lockError) return lockError;
   // eslint-disable-next-line
   const bank = admin.from("question_bank") as any;
   const { data, error } = await bank
     .delete()
     .eq("id", id)
+    .eq("subject", lockedSubject)
     .eq("source", "teacher_entry")
     .eq("answer_status", "held")
     .eq("updated_by", `teacher:${auth.userId}`)

@@ -3,6 +3,11 @@
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useState } from "react";
 import { SectionCard } from "@/components/dashboard/TeacherUI";
+import {
+  BankScopeFields,
+  LockedSubjectField,
+} from "@/components/dashboard/TeacherBankScope";
+import { GRADE_LABELS, type TeacherBankScope } from "@/lib/teacher-bank-core";
 
 interface Saved {
   inserted?: number;
@@ -11,27 +16,32 @@ interface Saved {
 }
 
 /**
- * إدخال سؤال واحد في البنك بإجابته.
+ * إدخال سؤال واحد في البنك بإجابته — في مادة المدرس المقفولة بس
+ * (قاعدة إسلام: «مدرس اختار مادة مفيش غير المادة دي بس جوه»):
+ * مفيش اختيار مادة، والسؤال بيتحفظ بصف/نظام/شعبة ولغة مادته.
  *
  * ده الطريق اللي بيطلّع المدرس من ورقة فاضية: بدل ما يقعد يستنى بنك مليان،
  * بيدخل سؤال بإجابة يعرفها. وبيقول بنفسه هل الإجابة رسمية من الوزارة ولا
  * مستخرجة، لأن الوسم على الورقة المطبوعة بيتبني على كلامه ده.
  */
 export default function BankEntry({
-  defaultSubject,
+  lockedSubject,
   onSaved,
 }: {
-  defaultSubject?: string;
+  lockedSubject: string;
   onSaved?: () => void;
 }) {
-  const [subject, setSubject] = useState(defaultSubject ?? "الفيزياء");
-  const [level, setLevel] = useState("الثالث الثانوي");
+  const subject = lockedSubject;
+  const [scope, setScope] = useState<TeacherBankScope>({
+    grade: 3,
+    system: "general",
+    track: null,
+  });
   const [difficulty, setDifficulty] = useState("medium");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [marks, setMarks] = useState(1);
   const [status, setStatus] = useState<"official" | "derived">("official");
-  const [page, setPage] = useState<string>("");
   const [lesson, setLesson] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,14 +57,16 @@ export default function BankEntry({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           subject,
+          grade: scope.grade,
+          system: scope.system,
+          track: scope.track,
           answer_status: status,
-          source_page: page.trim() ? Number(page) : null,
           rows: [
             {
               question,
               answer,
               marks,
-              level,
+              level: GRADE_LABELS[scope.grade],
               difficulty,
               lesson_key: lesson.trim() || null,
               topic: lesson.trim() || null,
@@ -80,19 +92,13 @@ export default function BankEntry({
     }
   }
 
-  const ready = question.trim().length >= 10 && answer.trim().length > 0 && level.trim().length >= 2;
+  const ready = question.trim().length >= 10 && answer.trim().length > 0;
 
   return (
-    <SectionCard title="ضيف سؤال للبنك" subtitle="سؤال بإجابته ومصدرها — الوسم على الورقة بيتبني على اختيارك" icon="plusCircle" tone="violet" bodyClassName="space-y-4 p-4 sm:p-5">
+    <SectionCard title="ضيف سؤال للبنك" subtitle={`سؤال في مادتك ${subject} بس، بإجابته — الوسم على الورقة بيتبني على اختيارك`} icon="plusCircle" tone="violet" bodyClassName="space-y-4 p-4 sm:p-5">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="block text-sm">
-          <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">المادة</span>
-          <input className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full" value={subject} onChange={(e) => setSubject(e.target.value)} />
-        </label>
-        <label className="block text-sm">
-          <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الصف</span>
-          <input className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full" value={level} onChange={(e) => setLevel(e.target.value)} />
-        </label>
+        <LockedSubjectField subject={subject} />
+        <BankScopeFields scope={scope} onChange={setScope} />
         <label className="block text-sm">
           <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">مستوى الصعوبة</span>
           <select className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
@@ -103,8 +109,8 @@ export default function BankEntry({
           </select>
         </label>
         <label className="block text-sm">
-          <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الدرس (اختياري)</span>
-          <input className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full" value={lesson} onChange={(e) => setLesson(e.target.value)} />
+          <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">جزئية المنهج (اختياري)</span>
+          <input className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full" value={lesson} onChange={(e) => setLesson(e.target.value)} placeholder="اسم الدرس أو الفصل زي ما هو في المنهج" />
         </label>
         <label className="block text-sm">
           <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الدرجة</span>
@@ -164,16 +170,6 @@ export default function BankEntry({
       </fieldset>
 
       <div className="flex flex-wrap items-end gap-3">
-        <label className="block text-sm">
-          <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">صفحة المصدر (اختياري)</span>
-          <input
-            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-28"
-            type="number"
-            min={1}
-            value={page}
-            onChange={(e) => setPage(e.target.value)}
-          />
-        </label>
         <button type="button" onClick={save} disabled={!ready || saving} className="nz-btn nz-sm px-5 py-2.5">
           {saving ? <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" /> : null}
           احفظ السؤال في البنك

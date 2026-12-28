@@ -7,13 +7,30 @@ import AssessmentsManager, {
   type ManagerAssessmentGroup,
 } from "@/components/dashboard/AssessmentsManager";
 import PageHeader from "@/components/dashboard/PageHeader";
+import TeacherSubjectLockNotice from "@/components/dashboard/TeacherSubjectLockNotice";
+import { teacherSubjectPageViolation } from "@/lib/teacher-subject-lock-server";
 
 export const dynamic = "force-dynamic";
 
 const ASSESSMENTS_LIMIT = 200;
 
-export default async function AssessmentsPage() {
+export default async function AssessmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ subject?: string; language?: string }>;
+}) {
   const auth = await requirePermission("assessments.manage");
+  // قفل المادة: رابط بمادة/لغة تانية ما يعرضش أي بيانات.
+  const subjectViolation = await teacherSubjectPageViolation(auth.teacherId, await searchParams);
+  if (subjectViolation) {
+    return (
+      <TeacherSubjectLockNotice
+        title="التقييمات"
+        message={subjectViolation}
+        backHref="/dashboard/assessments"
+      />
+    );
+  }
   const admin = createAdminClient();
   const teacherId = auth.teacherId;
 

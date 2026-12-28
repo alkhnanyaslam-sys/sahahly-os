@@ -5,8 +5,18 @@ import { useEffect, useState } from "react";
 import { bidiText } from "@/lib/bidi";
 import { latexFaithful } from "@/lib/question-bank-paper";
 import { MathText } from "@/lib/latex";
-import { SUBJECTS as CANONICAL_SUBJECTS } from "@/config/subjects";
-import { EmptyState, SectionCard } from "@/components/dashboard/TeacherUI";
+import { SectionCard } from "@/components/dashboard/TeacherUI";
+import {
+  BankScopeFields,
+  LockedSubjectField,
+  PartialMultiSelect,
+  type PublicPartial,
+} from "@/components/dashboard/TeacherBankScope";
+import {
+  matchFreeTextToPartials,
+  understandingLine,
+  type TeacherBankScope,
+} from "@/lib/teacher-bank-core";
 import {
   ANSWER_SHEET_PROVENANCE_LINE,
   answerProvenance,
@@ -36,7 +46,7 @@ interface PaperQuestion {
   accepted_indices?: number[] | null;
   marks: number;
   format: string;
-  lesson_key: string | null;
+  partial_label: string | null;
   has_figure: boolean;
   figures?: { url: string; page: number | null; w: number | null; h: number | null }[];
   carries_question?: boolean | null;
@@ -82,6 +92,10 @@ interface PaperVariant {
 interface PaperResponse {
   ok?: boolean;
   error?: string;
+  subject?: string;
+  scope?: TeacherBankScope;
+  partial_labels?: string[];
+  understanding?: string;
   questions?: PaperQuestion[];
   count?: number;
   total_marks?: number;
@@ -90,64 +104,38 @@ interface PaperResponse {
   skipped?: { id: string; reason: string }[];
   /** خلط الورقة الفعلي: نسبة الصور وتوزيع المستوى زي ما طلعوا. */
   mix?: { note: string; imagePercent: number; imageShortfall: boolean };
-  selections?: string[];
 }
-
-type StageKey = "primary" | "prep" | "secondary";
-
-const STAGES: { key: StageKey; label: string }[] = [
-  { key: "primary", label: "المرحلة الابتدائية" },
-  { key: "prep", label: "المرحلة الإعدادية" },
-  { key: "secondary", label: "المرحلة الثانوية" },
-];
 
 /** حروف الاختيارات زي ما بتتطبع: أ ب ج د (مش أ ؤ إ ئ). */
 const ARABIC_LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];
 
-const SUBJECTS: string[] = [...CANONICAL_SUBJECTS];
-
-interface PaperLessonItem {
-  id: string;
-  label: string;
-  count: number;
-  topics: string[];
-  lessonKeys: string[];
-}
-
 /**
- * ورقة من بنك الأسئلة.
+ * ورقة من بنك الأسئلة — ومولّد الامتحانات — مقفولين على مادة
+ * المدرس بس (قاعدة إسلام: «مدرس اختار مادة مفيش غير المادة دي بس
+ * جوه»): مفيش اختيار مادة، والنطاق صف/نظام/شعبة واحد، والجزئيات
+ * قائمة منهجية نظيفة اختيارها متعدد ومدمج، وفي خانة نص حر المدرس
+ * بيكتب عاوز الاختبار على إيه بالظبط فتتطابق مع جزئيات مادته فقط
+ * ويتعرض فهمها قبل البناء.
  *
- * الورقة بتتجمّع من البنك، مش بتتولّد. المدرس بيختار المادة والدرس والعدد
- * والدرجة، والبنك بيرد بأسئلة موجودة أو بيقول بالنص إنه مش كفاية.
- * ورقة الإجابة فيها وسم لكل إجابة: رسمية ولا مستخرجة.
+ * الورقة بتتجمّع من البنك، مش بتتولّد. والبنك بيرد بأسئلة موجودة
+ * أو بيقول بالنص إنه مش كفاية. ورقة الإجابة فيها وسم لكل إجابة.
  */
 export default function BankPaper({
   lockedSubject,
   generatorMode = false,
-  buildLabel,
 }: {
-  /** مادة المدرس من جلسته: في المولّد والورقة مفيش اختيار مادة تانية. */
-  lockedSubject?: string;
+  /** مادة المدرس من حسابه: مقفولة، ومفيش مادة تانية بتظهر. */
+  lockedSubject: string;
   generatorMode?: boolean;
-  buildLabel?: string;
-} = {}) {
-  const [stage, setStage] = useState<StageKey>("secondary");
-  const [subject, setSubject] = useState(lockedSubject ?? SUBJECTS[0]);
-  const [grade, setGrade] = useState(3);
-  const [system, setSystem] = useState("general");
-  const [track, setTrack] = useState("");
-  const [selectedLessonIds, setSelectedLessonIds] = useState<string[]>([]);
-  const [lessonSearch, setLessonSearch] = useState("");
+}) {
+  const subject = lockedSubject;
+  const [scope, setScope] = useState<TeacherBankScope>({
+    grade: 3,
+    system: "general",
+    track: null,
+  });
+  const [selectedPartialIds, setSelectedPartialIds] = useState<string[]>([]);
   const [freeText, setFreeText] = useState("");
-  const [interpreted, setInterpreted] = useState<{
-    understood: string;
-    matched: PaperLessonItem[];
-    total_available: number;
-  } | null>(null);
-  const [interpreting, setInterpreting] = useState(false);
-  // مفاتيح الدروس الموجودة فعلًا في المادة المختارة. القايمة دي بتحوّل خانة
-  // الدرس من نص حر لازم المدرس يحفظ مفتاحه بالحرف، لقايمة يختار منها؛ ولو
-  // القايمة رجعت فاضية بنسيب الخانة نص حر زي ما كانت، فالسلوك القديم شغال.
   // العدد بيتخزّن كنص زي ما المدرس كتبه، والرقم بيتحسب منه. قبل كده كان
   // setCount(Number(value) || 1) على حقل متحكّم فيه: مسح الخانة كان بيرجّعها
   // 1 فورًا، فمدرس بيمسح ويكتب 5 كان بياخد 15 - والورقة تطلع خمساشر سؤال
@@ -170,7 +158,8 @@ export default function BankPaper({
   const [result, setResult] = useState<PaperResponse | null>(null);
   const [showAnswers, setShowAnswers] = useState(false);
   // العدّاد اللي جنب «عدد الأسئلة»: كام سؤال يقدر يطبع فعلًا، وكام مستني شكل.
-  const [lessons, setLessons] = useState<PaperLessonItem[]>([]);
+  const [partials, setPartials] = useState<PublicPartial[]>([]);
+  const [partialsLoading, setPartialsLoading] = useState(false);
   const [availability, setAvailability] = useState<{
     printable: number;
     figure_waiting: number;
@@ -182,129 +171,115 @@ export default function BankPaper({
     total_in_bank: number;
   } | null>(null);
 
+  // جزئيات مادة المدرس في النطاق المختار بس — القايمة النظيفة اللي
+  // الاختيار المتعدد والنص الحر بيشتغلوا عليها.
   useEffect(() => {
     let alive = true;
+    setPartialsLoading(true);
     void (async () => {
       try {
-        const lessonParams = new URLSearchParams({ subject });
-        if (generatorMode) {
-          lessonParams.set("generator_mode", "1");
-          lessonParams.set("grade", String(grade));
-          lessonParams.set("system", system);
-          if (track) lessonParams.set("track", track);
-        }
-        const response = await fetch(`/api/teacher/bank/lessons?${lessonParams.toString()}`);
-        if (!response.ok) throw new Error("lessons");
-        const payload = (await response.json()) as { lessons?: PaperLessonItem[] };
+        const params = new URLSearchParams({
+          subject,
+          grade: String(scope.grade),
+          system: scope.system,
+        });
+        if (scope.track) params.set("track", scope.track);
+        if (generatorMode) params.set("generator_mode", "1");
+        const response = await fetch(`/api/teacher/bank/lessons?${params.toString()}`);
+        if (!response.ok) throw new Error("partials");
+        const payload = (await response.json()) as { partials?: PublicPartial[] };
         if (!alive) return;
-        const list = Array.isArray(payload.lessons) ? payload.lessons : [];
-        setLessons(list);
-        setSelectedLessonIds((current) =>
+        const list = Array.isArray(payload.partials) ? payload.partials : [];
+        setPartials(list);
+        // جزئية من نطاق تاني ما تفضلش مختارة وتفلتر الورقة لصفر.
+        setSelectedPartialIds((current) =>
           current.filter((id) => list.some((item) => item.id === id))
         );
       } catch {
-        if (alive) setLessons([]);
+        if (alive) setPartials([]);
+      } finally {
+        if (alive) setPartialsLoading(false);
       }
     })();
     return () => {
       alive = false;
     };
-  }, [subject, generatorMode, grade, system, track]);
+  }, [subject, generatorMode, scope]);
 
-  const selectedLessons = lessons.filter((item) => selectedLessonIds.includes(item.id));
-  const selectedTopics = [...new Set(selectedLessons.flatMap((item) => item.topics))];
-  const selectedLessonKeys = [...new Set(selectedLessons.flatMap((item) => item.lessonKeys))];
-  const selectedKey = selectedLessonIds.join("|");
+  // فهم النص الحر قبل البناء: نفس مطابقة الخادم على جزئيات مادته
+  // بس، وبيتعرض للمدرس عشان يصحح كلامه لو الفهم مش قصده.
+  const freeTextUnderstanding = freeText.trim()
+    ? matchFreeTextToPartials(freeText, partials, subject)
+    : null;
+  const effectiveScope: TeacherBankScope = freeTextUnderstanding
+    ? { ...scope, ...freeTextUnderstanding.scopePatch }
+    : scope;
+  const understoodLabels = [
+    ...new Set([
+      ...partials
+        .filter((partial) => selectedPartialIds.includes(partial.id))
+        .map((partial) => partial.label),
+      ...(freeTextUnderstanding?.matched.map((item) => item.label) ?? []),
+    ]),
+  ];
 
   useEffect(() => {
     let alive = true;
-    const params = new URLSearchParams({ subject });
-    if (generatorMode) {
-      params.set("generator_mode", "1");
-      params.set("grade", String(grade));
-      params.set("system", system);
-      if (track) params.set("track", track);
+    const params = new URLSearchParams({
+      subject,
+      grade: String(scope.grade),
+      system: scope.system,
+    });
+    if (scope.track) params.set("track", scope.track);
+    if (generatorMode) params.set("generator_mode", "1");
+    if (selectedPartialIds.length > 0) {
+      params.set("partial_ids", selectedPartialIds.join(","));
     }
-    if (selectedKey) params.set("selection_ids", JSON.stringify(selectedKey.split("|")));
+    if (freeText.trim()) params.set("free_text", freeText.trim());
     if (format !== "all") params.set("format", format);
     if (officialOnly) params.set("official_only", "1");
     // العدّاد يتبع الخانة: الأشكال مفتوحة افتراضيًا، فالرقم اللي بيتقال لازم
     // يكون رقم الورقة اللي هتطلع، مش رقم الورقة والأشكال مقفولة.
     if (allowFigures) params.set("allow_figures", "1");
-    void (async () => {
-      try {
-        const response = await fetch(`/api/teacher/bank/paper?${params.toString()}`);
-        if (!response.ok) {
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const response = await fetch(`/api/teacher/bank/paper?${params.toString()}`);
+          if (!response.ok) {
+            if (alive) setAvailability(null);
+            return;
+          }
+          const body = (await response.json()) as {
+            printable?: number;
+            figure_waiting?: number;
+            blocked_symbols?: number;
+            blocked_latex?: number;
+            blocked_options?: number;
+            blocked_figure_text?: number;
+            blocked_other?: number;
+            total_in_bank?: number;
+          };
+          if (!alive) return;
+          setAvailability({
+            printable: body.printable ?? 0,
+            figure_waiting: body.figure_waiting ?? 0,
+            blocked_symbols: body.blocked_symbols ?? 0,
+            blocked_latex: body.blocked_latex ?? 0,
+            blocked_options: body.blocked_options ?? 0,
+            blocked_figure_text: body.blocked_figure_text ?? 0,
+            blocked_other: body.blocked_other ?? 0,
+            total_in_bank: body.total_in_bank ?? 0,
+          });
+        } catch {
           if (alive) setAvailability(null);
-          return;
         }
-        const body = (await response.json()) as {
-          printable?: number;
-          figure_waiting?: number;
-          blocked_symbols?: number;
-          blocked_latex?: number;
-          blocked_options?: number;
-          blocked_figure_text?: number;
-          blocked_other?: number;
-          total_in_bank?: number;
-        };
-        if (!alive) return;
-        setAvailability({
-          printable: body.printable ?? 0,
-          figure_waiting: body.figure_waiting ?? 0,
-          blocked_symbols: body.blocked_symbols ?? 0,
-          blocked_latex: body.blocked_latex ?? 0,
-          blocked_options: body.blocked_options ?? 0,
-          blocked_figure_text: body.blocked_figure_text ?? 0,
-          blocked_other: body.blocked_other ?? 0,
-          total_in_bank: body.total_in_bank ?? 0,
-        });
-      } catch {
-        if (alive) setAvailability(null);
-      }
-    })();
+      })();
+    }, 350);
     return () => {
       alive = false;
+      window.clearTimeout(timer);
     };
-  }, [subject, selectedKey, lessons, format, officialOnly, allowFigures, generatorMode, grade, system, track]);
-
-  async function interpretFreeText() {
-    if (!freeText.trim()) return;
-    setInterpreting(true);
-    setError(null);
-    try {
-      const response = await fetch("/api/teacher/bank/lessons/interpret", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          subject,
-          text: freeText.trim(),
-          grade,
-          system,
-          track: track || null,
-        }),
-      });
-      const data = (await response.json()) as {
-        error?: string;
-        understood?: string;
-        matched?: PaperLessonItem[];
-        total_available?: number;
-      };
-      if (!response.ok || data.error) {
-        setError(data.error ?? "مقدرناش نفهم الطلب. جرّب تاني.");
-        return;
-      }
-      setInterpreted({
-        understood: data.understood ?? "",
-        matched: data.matched ?? [],
-        total_available: data.total_available ?? 0,
-      });
-    } catch {
-      setError("الشبكة قطعت ومقدرناش نفهم الطلب.");
-    } finally {
-      setInterpreting(false);
-    }
-  }
+  }, [subject, selectedPartialIds, freeText, format, officialOnly, allowFigures, generatorMode, scope]);
 
   async function buildPaper() {
     setLoading(true);
@@ -315,14 +290,8 @@ export default function BankPaper({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           subject,
-          lesson_key: null,
-          source_book: null,
-          selections: selectedLessons.map((item) => ({
-            id: item.id,
-            label: item.label,
-            topics: [],
-            lesson_keys: [],
-          })),
+          partial_ids: selectedPartialIds,
+          free_text: freeText.trim() ? freeText.trim() : null,
           count: Math.min(60, Math.max(1, count)),
           total_marks: totalMarks,
           allow_figures: allowFigures,
@@ -331,14 +300,18 @@ export default function BankPaper({
           difficulty: difficulty === "all" ? null : difficulty,
           variants: variantCount,
           generator_mode: generatorMode,
-          grade: generatorMode ? grade : null,
-          system: generatorMode ? system : null,
-          track: generatorMode && track ? track : null,
+          grade: scope.grade,
+          system: scope.system,
+          track: scope.track,
         }),
       });
       const data = (await response.json()) as PaperResponse;
       if (!response.ok || data.error) {
-        setError(data.error ?? "مقدرناش نبني الورقة. جرّب تاني.");
+        setError(
+          data.understanding
+            ? `${data.error ?? "مقدرناش نبني الورقة."} ${data.understanding}`
+            : data.error ?? "مقدرناش نبني الورقة. جرّب تاني."
+        );
         setResult(null);
         return;
       }
@@ -367,142 +340,18 @@ export default function BankPaper({
     questions.map((question) => ({ answer_status: question.answer_status }))
   );
 
-  const stageSelector = (
-    <SectionCard title="المرحلة" icon="grad" tone="blue" className="no-print" bodyClassName="space-y-3 p-4 sm:p-5">
-      <div className="nz-seg-tabs" role="group" aria-label="المرحلة">
-        {STAGES.map((item) => {
-          const active = stage === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setStage(item.key)}
-              className={active ? "inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 text-[13px] font-semibold text-[light-dark(#5d6d8c,#a9b8d2)] border-[#1457e6] font-bold text-[light-dark(#0d43b8,#9dc2ff)] sm:px-3.5 sm:text-sm" : "inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-2 text-[13px] font-semibold text-[light-dark(#5d6d8c,#a9b8d2)] sm:px-3.5 sm:text-sm"}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
-    </SectionCard>
-  );
-
-  // ابتدائي وإعدادي لسه مش في المنصة: بنقولها بالنص بدل ما نسيب اختيار فاضي
-  // يبان كأنه بايظ. الحالة دي مقصودة، مش نتيجة فاضية.
-  if (stage !== "secondary") {
-    return (
-      <div className="space-y-5">
-        {stageSelector}
-        <section className="nz-tcard">
-          <EmptyState
-            icon="grad"
-            tone="amber"
-            title="جاري الإضافة في المنصة"
-            body={`أسئلة ${stage === "primary" ? "المرحلة الابتدائية" : "المرحلة الإعدادية"} لسه بتتضاف. الورقة دلوقتي بتتجمّع من أسئلة المرحلة الثانوية بس.`}
-          />
-        </section>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-5">
-      {stageSelector}
-      <SectionCard title="إعدادات الورقة" subtitle="المادة والدرس ونوع الأسئلة والعدد والدرجة — والمنصة تجمّع من البنك" icon="sliders" tone="blue" className="no-print" bodyClassName="space-y-4 p-4 sm:p-5">
+      <SectionCard title={generatorMode ? "إعدادات الامتحان" : "إعدادات الورقة"} subtitle={`مادتك ${subject} بس — الصف والنظام والشعبة والجزئيات، والمنصة تجمّع من البنك`} icon="sliders" tone="blue" className="no-print" bodyClassName="space-y-4 p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="block text-sm">
-            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">المادة</span>
-            <select
-              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full"
-              value={subject}
-              disabled={generatorMode}
-              onChange={(event) => setSubject(event.target.value)}
-            >
-              {(generatorMode && lockedSubject ? [lockedSubject] : SUBJECTS).map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {generatorMode && (
-            <>
-              <label className="block text-sm">
-                <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الصف</span>
-                <select className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] outline-none focus:border-[#1457e6]" value={grade} onChange={(e) => setGrade(Number(e.target.value))}>
-                  <option value={1}>الأول الثانوي</option>
-                  <option value={2}>الثاني الثانوي</option>
-                  <option value={3}>الثالث الثانوي</option>
-                </select>
-              </label>
-              <label className="block text-sm">
-                <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">النظام</span>
-                <select className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] outline-none focus:border-[#1457e6]" value={system} onChange={(e) => setSystem(e.target.value)}>
-                  <option value="general">التعليم العام</option>
-                  <option value="baccalaureate">البكالوريا المصرية</option>
-                </select>
-              </label>
-              <label className="block text-sm">
-                <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الشعبة</span>
-                <select className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] outline-none focus:border-[#1457e6]" value={track} onChange={(e) => setTrack(e.target.value)}>
-                  <option value="">مشترك / كل الشعب</option>
-                  <option value="علمي">علمي</option>
-                  <option value="أدبي">أدبي</option>
-                  <option value="الطب وعلوم الحياة">الطب وعلوم الحياة</option>
-                  <option value="الهندسة وعلوم الحاسب">الهندسة وعلوم الحاسب</option>
-                  <option value="الآداب والفنون">الآداب والفنون</option>
-                </select>
-              </label>
-            </>
-          )}
-
-          <div className="block text-sm sm:col-span-2">
-            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
-              اكتب عاوز الاختبار على إيه بالظبط
-            </span>
-            <div className="flex flex-wrap gap-2">
-              <input
-                className="min-w-0 flex-1 rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none focus:border-[#1457e6]"
-                value={freeText}
-                onChange={(event) => setFreeText(event.target.value)}
-                placeholder="مثال: اختبار على التفاضل والنهايات مع بعض"
-              />
-              <button
-                type="button"
-                className="nz-ghost-btn px-4 py-2.5"
-                disabled={interpreting || !freeText.trim()}
-                onClick={interpretFreeText}
-              >
-                {interpreting ? "بنفهم طلبك…" : "افهم طلبي"}
-              </button>
-            </div>
-            {interpreted && (
-              <div className="mt-2 rounded-[13px] border border-[light-dark(#c3d4f5,#35507f)] bg-[light-dark(#f5f9ff,#101b31)] p-3 text-sm leading-7">
-                <p>{interpreted.understood}</p>
-                {interpreted.matched.length > 0 && (
-                  <button
-                    type="button"
-                    className="nz-btn nz-sm mt-2 px-4 py-2"
-                    onClick={() => {
-                      setLessons((current) => {
-                        const known = new Set(current.map((item) => item.id));
-                        return [
-                          ...interpreted.matched.filter((item) => !known.has(item.id)),
-                          ...current,
-                        ];
-                      });
-                      setSelectedLessonIds(interpreted.matched.map((item) => item.id));
-                      setInterpreted(null);
-                    }}
-                  >
-                    أيوه، ده اللي عاوزه — أكّد الاختيار
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+          <LockedSubjectField subject={subject} />
+          <BankScopeFields
+            scope={scope}
+            onChange={(next) => {
+              setScope(next);
+              setSelectedPartialIds([]);
+            }}
+          />
 
           <label className="block text-sm">
             <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">عدد الأسئلة</span>
@@ -577,57 +426,51 @@ export default function BankPaper({
           </label>
         </div>
 
-        <div className="rounded-[14px] border border-[light-dark(#e2e8f4,#263453)] p-3">
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold">الجزئية اللي الاختبار عليها</span>
-            <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
-              اختار درسًا أو بابًا، أو ادمج أكتر من واحد — والعدد جنب كل جزئية هو المتاح فعلًا
-            </span>
-            {selectedLessons.length > 0 && (
-              <button type="button" className="nz-ghost-btn px-3 py-1.5 text-xs" onClick={() => setSelectedLessonIds([])}>
-                المادة كلها
-              </button>
-            )}
-          </div>
-          {selectedLessons.length > 0 && (
-            <p className="mb-2 text-sm font-semibold">
-              المختار: {selectedLessons.map((item) => `${item.label} (${item.count})`).join(" + ")}
-            </p>
-          )}
-          <input
-            className="mb-2 w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm outline-none focus:border-[#1457e6]"
-            value={lessonSearch}
-            onChange={(event) => setLessonSearch(event.target.value)}
-            placeholder="دوّر على درس أو باب…"
+        <PartialMultiSelect
+          partials={partials}
+          selectedIds={selectedPartialIds}
+          onChange={setSelectedPartialIds}
+          loading={partialsLoading}
+        />
+
+        <label className="block text-sm">
+          <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">
+            اكتب عاوز الاختبار على إيه بالظبط (اختياري)
+          </span>
+          <textarea
+            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm leading-7 text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6]"
+            rows={2}
+            maxLength={500}
+            value={freeText}
+            onChange={(event) => setFreeText(event.target.value)}
+            placeholder={`مثال: عاوز اختبار ${subject} على الفصل الأول والدرس التاني بس`}
           />
-          <div className="grid max-h-64 gap-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-            {lessons
-              .filter((item) => !lessonSearch.trim() || item.label.includes(lessonSearch.trim()))
-              .map((item) => (
-                <label key={item.id} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-[light-dark(#f5f9ff,#101b31)]">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-[#1457e6]"
-                    checked={selectedLessonIds.includes(item.id)}
-                    onChange={(event) =>
-                      setSelectedLessonIds((current) =>
-                        event.target.checked
-                          ? [...current, item.id]
-                          : current.filter((id) => id !== item.id)
-                      )
-                    }
-                  />
-                  <span className="min-w-0 flex-1">{item.label}</span>
-                  <span className="text-xs font-bold text-[light-dark(#0d43b8,#9dc2ff)]">{item.count}</span>
-                </label>
-              ))}
-            {lessons.length === 0 && (
-              <p className="text-sm text-[light-dark(#5d6d8c,#a9b8d2)]">
-                لسه مفيش جزئيات مصنّفة في النطاق ده — الورقة هتتبني من المادة كلها.
-              </p>
-            )}
-          </div>
-        </div>
+          <span className="mt-1 block text-xs leading-6 text-[light-dark(#5d6d8c,#a9b8d2)]">
+            كلامك بيتطابق مع جزئيات مادتك {subject} بس، وبيندمج مع اللي اخترته من القائمة.
+          </span>
+        </label>
+
+        {(freeText.trim() || selectedPartialIds.length > 0) && (
+          <p
+            role="status"
+            className={`rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 ${
+              freeTextUnderstanding?.foreignSubject ||
+              (freeText.trim() && freeTextUnderstanding?.matched.length === 0)
+                ? "border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]"
+                : "border-[light-dark(#c3d4f5,#35507f)] bg-[light-dark(#f5f9ff,#101b31)] text-[light-dark(#0d43b8,#9dc2ff)]"
+            }`}
+          >
+            {freeTextUnderstanding?.foreignSubject
+              ? `كلامك فيه مادة تانية، وده مقفول: الورقة على مادتك ${subject} بس.`
+              : freeText.trim() && freeTextUnderstanding?.matched.length === 0
+                ? `ما قدرناش نطابق كلامك مع جزئية من منهج ${subject} في النطاق ده. اكتب اسم الدرس أو الفصل زي ما هو في المنهج، أو اختار من القائمة.`
+                : understandingLine({
+                    subject,
+                    scope: effectiveScope,
+                    partialLabels: understoodLabels,
+                  })}
+          </p>
+        )}
 
         <div className="flex flex-wrap items-center gap-5">
           <label className="block text-sm">
@@ -693,7 +536,7 @@ export default function BankPaper({
             className="nz-btn nz-sm px-5 py-2.5"
           >
             {loading ? <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" /> : <DemoIcon name="doc" size={16} aria-hidden="true" />}
-            {buildLabel ?? (generatorMode ? "ولّد الامتحان من البنك" : "ابنِ الورقة من البنك")}
+            {generatorMode ? "ولّد الامتحان من البنك" : "ابنِ الورقة من البنك"}
           </button>
 
           {questions.length > 0 && (
@@ -720,6 +563,12 @@ export default function BankPaper({
           </p>
         )}
       </SectionCard>
+
+      {result?.understanding && questions.length > 0 && (
+        <section className="rounded-[14px] border-[1.5px] border-[light-dark(#bfe6cc,#1d5c3a)] bg-[light-dark(#f0faf3,#0f2417)] px-4 py-3 text-sm font-semibold leading-7 text-[light-dark(#14663a,#7fe3ae)] no-print" role="status">
+          {result.understanding}
+        </section>
+      )}
 
       {result?.mix && questions.length > 0 && (
         <section className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#c3d4f5,#35507f)] bg-[light-dark(#f5f9ff,#101b31)] text-[light-dark(#0d43b8,#9dc2ff)] no-print flex-col p-4" role="note">
@@ -878,7 +727,6 @@ export default function BankPaper({
             <h2 className="text-lg font-bold">ورقة الأسئلة: {subject}</h2>
             <p className="text-sm text-[light-dark(#5d6d8c,#a9b8d2)]">
               {questions.length} سؤال، {result?.total_marks ?? 0} درجة
-              {result?.selections?.length ? ` — على: ${result.selections.join(" + ")}` : ""}
             </p>
           </header>
 
@@ -1061,13 +909,13 @@ export default function BankPaper({
           </div>
           <p className="text-[light-dark(#5d6d8c,#a9b8d2)]">وسّع البحث بدل ما الورقة تطلع فاضية:</p>
           <div className="flex flex-wrap gap-2">
-            {selectedLessons.length > 0 && (
+            {(selectedPartialIds.length > 0 || freeText.trim()) && (
               <button
                 type="button"
                 className="nz-ghost-btn px-4 py-2"
-                onClick={() => setSelectedLessonIds([])}
+                onClick={() => { setSelectedPartialIds([]); setFreeText(""); }}
               >
-                من غير تحديد جزئية
+                كل جزئيات المنهج في النطاق ده
               </button>
             )}
             {format !== "all" && (

@@ -10,6 +10,7 @@ import { dailyGradingLimit } from "@/lib/plan-limits";
 import { teacherPlanFor } from "@/lib/teacher-plan";
 import { allowRequest } from "@/lib/rate-limit";
 import type { AiRubric } from "@/types/database";
+import { teacherSubjectLabel } from "@/lib/teacher-subject-lock-core";
 
 const SIGNED_URL_TTL_SECONDS = 60 * 10;
 
@@ -131,6 +132,10 @@ export async function runAiGrading(
       .eq("id", assessment.teacher_id)
       .maybeSingle();
 
+    // مادة التصحيح من سجل المدرس نفسه وباسمها القانوني («فيزياء» →
+    // «الفيزياء»)، ومفيش أي مادة جاية من العميل تدخل البرومبت.
+    const gradingSubject = teacherSubjectLabel(teacher?.subject ?? "") || undefined;
+
     const fileRefs = Array.isArray(submission.raw_files_urls)
       ? submission.raw_files_urls.filter(
           (item): item is string => typeof item === "string" && item.length > 0
@@ -214,7 +219,7 @@ export async function runAiGrading(
             teacherId: assessment.teacher_id,
             assessmentId: assessment.id,
             file: markScheme,
-            subject: teacher?.subject,
+            subject: gradingSubject,
           });
 
     // الحد اليومي للتصحيح الآلي: بيحمي الميزانية من دفعة واحدة كبيرة.
@@ -275,7 +280,7 @@ export async function runAiGrading(
       markSchemeText: cachedScheme.text,
       rubric: (assessment.ai_rubric as AiRubric | null) ?? null,
       totalMarks: assessment.total_marks,
-      subject: teacher?.subject,
+      subject: gradingSubject,
       model: options.model,
     });
 

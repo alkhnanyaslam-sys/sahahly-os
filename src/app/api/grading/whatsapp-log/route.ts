@@ -4,6 +4,7 @@ import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, uuidSchema } from "@/lib/validation";
 import { gradeDraft, normalizeWhatsAppNumber, renderTemplate } from "@/lib/whatsapp-link";
 import { allowRequest } from "@/lib/rate-limit";
+import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
 
 export const runtime = "nodejs";
 
@@ -40,6 +41,12 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
   }
+
+  const subjectGuard = await guardTeacherSubjectRequest(
+    auth.teacherId,
+    body as Record<string, unknown>
+  );
+  if (subjectGuard) return subjectGuard;
 
   if (!(await allowRequest("grading-whatsapp-log", auth.teacherId, 3600, 120))) {
     return Response.json({ error: "عمليات كتير في وقت قصير. استنى شوية." }, { status: 429 });

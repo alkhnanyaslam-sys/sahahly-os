@@ -19,8 +19,10 @@ export interface GeneratorScope extends StudentGradeScope {
   subject: string;
   /** لغة المادة الصارمة (ar/en/fr/...). */
   language: string;
-  /** مفتاح الجزئية/الدرس، أو null للمادة كلها. */
+  /** مفتاح جزئية واحدة (توافق قديم)، أو null للمادة كلها. */
   lessonKey: string | null;
+  /** مفاتيح جزئيات متعددة مختارة/مطابقة مدمجة؛ فاضية = بلا تحديد. */
+  lessonKeys?: string[];
   sourceBook: string | null;
   /** جزئيات مختارة للدمج: موضوعات/مفاتيح خام من قائمة نظيفة. */
   selectionTopics?: string[];
@@ -66,7 +68,7 @@ export function verifyGeneratorQuestion(
   gate: StudentSourceGate
 ): { ok: boolean; reason?: string } {
   if (canonicalSubject(row.subject ?? "") !== canonicalSubject(scope.subject)) {
-    return { ok: false, reason: `مادة مختلفة عن مادة المدرس (${row.subject})` };
+    return { ok: false, reason: "مادة مختلفة عن مادة المدرس" };
   }
   if (!rowVisibleToScope(row, scope)) {
     return { ok: false, reason: "صف/نظام/شعبة مختلفة عن المختار" };
@@ -76,7 +78,12 @@ export function verifyGeneratorQuestion(
   if (!row.language || row.language !== scope.language) {
     return { ok: false, reason: "لغة مختلفة عن لغة المادة أو غير مسجلة" };
   }
-  if (scope.lessonKey && row.lesson_key !== scope.lessonKey) {
+  const wantedKeys = scope.lessonKeys && scope.lessonKeys.length > 0
+    ? scope.lessonKeys
+    : scope.lessonKey
+      ? [scope.lessonKey]
+      : [];
+  if (wantedKeys.length > 0 && !wantedKeys.includes(row.lesson_key ?? "")) {
     return { ok: false, reason: "جزئية مختلفة عن المطلوبة" };
   }
   const selectionTopics = scope.selectionTopics ?? [];

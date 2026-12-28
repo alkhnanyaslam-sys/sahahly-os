@@ -26,15 +26,17 @@ interface SourceLists {
   files: SourceOption[];
 }
 
-type Mode = "platform" | "text" | "upload";
+type Mode = "topic" | "platform" | "text" | "upload";
 
 export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: { teacherId: string; teacherSubject: string }) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [topic, setTopic] = useState("");
-  const [subject, setSubject] = useState(teacherSubject);
-  const [mode, setMode] = useState<Mode>("platform");
+  // المادة مقفولة على مادة المدرس المختارة: عرض فقط بلا تعديل،
+  // والخادم بيرفض أي مادة تانية بـ403 مهما اتبعت.
+  const subject = teacherSubject;
+  const [mode, setMode] = useState<Mode>("topic");
   const [lists, setLists] = useState<SourceLists>({ schemes: [], files: [] });
   const [sourcePath, setSourcePath] = useState("");
   const [sourceText, setSourceText] = useState("");
@@ -90,8 +92,12 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
       setError("اكتب الموضوع اللي عايز ملخصًا له.");
       return;
     }
+    if (!subject.trim()) {
+      setError("حدّد مادتك في حسابك الأول، عشان الملخصات تطلع في مادتك بس.");
+      return;
+    }
     if (mode === "platform" && !sourcePath) {
-      setError("اختار ملفًا من ملفاتك، أو الزق نصًا، أو ارفع ملفًا.");
+      setError("اختار ملفًا من ملفاتك، أو اكتب الموضوع بس وسيب المصدر.");
       return;
     }
     if (mode === "text" && !sourceText.trim()) {
@@ -150,7 +156,7 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
   return (
     <SectionCard
       title="ملخص متقدم"
-      subtitle="دقيق ومبني على المادة نفسها: تعريفات بصيغتها، قوانين بشروطها، أمثلة محلولة، وأخطاء الطلاب وسببها — ولازم مصدر"
+      subtitle="اكتب اسم الموضوع بس وهيتولّد فورًا في مادتك — من بنك أسئلة نظملي الموثّق قدر الإمكان. الملف أو النص اختياري لو عايز الملخص من مادتك أنت."
       icon="notebook"
       tone="violet"
       bodyClassName="p-4 sm:p-5"
@@ -176,19 +182,21 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
           </label>
           <input
             id="summary-subject"
-            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
-            value={subject}
-            onChange={(event) => setSubject(event.target.value)}
-            maxLength={100}
+            className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#f5f8fd,#16243f)] px-3.5 py-2.5 text-sm font-bold text-[light-dark(#0a1e46,#f2f6ff)] outline-none disabled:opacity-60"
+            value={subject || "لسه ما حددتش مادتك"}
+            readOnly
+            aria-readonly="true"
+            title="ملخصاتك في مادتك المختارة بس"
           />
         </div>
       </div>
 
       <fieldset className="mt-4">
-        <legend className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">المصدر</legend>
+        <legend className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">المصدر (اختياري)</legend>
         <div className="nz-seg-tabs overflow-x-auto" role="group" aria-label="مصدر الملخص">
           {(
             [
+              { id: "topic" as Mode, label: "موضوع فقط", icon: "spark" },
               { id: "platform" as Mode, label: "من ملفاتك", icon: "link" },
               { id: "text" as Mode, label: "نص", icon: "cursor" },
               { id: "upload" as Mode, label: "ملف جديد", icon: "upload" },
@@ -209,11 +217,17 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
           })}
         </div>
 
+        {mode === "topic" ? (
+          <p className="mt-3 flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#c3d4f5,#35507f)] bg-[light-dark(#f5f9ff,#101b31)] text-[light-dark(#0d43b8,#9dc2ff)] text-xs leading-6">
+            اسم الموضوع كفاية. الملخص هيتبني على مادة موثّقة من بنك أسئلة نظملي عن الموضوع قدر الإمكان ويتوسم «من بنك أسئلة نظملي»، ولو مفيش مادة كفاية هيتوسم «موضوع فقط» بصراحة.
+          </p>
+        ) : null}
+
         {mode === "platform" ? (
           <div className="mt-3">
             {noPlatformFiles ? (
               <p className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#c3d4f5,#35507f)] bg-[light-dark(#f5f9ff,#101b31)] text-[light-dark(#0d43b8,#9dc2ff)] text-xs leading-6">
-                مفيش ملفات على المنصة بعد. ارفع ملفًا من «ملف جديد»، أو الزق نصًا.
+                مفيش ملفات على المنصة بعد. اكتب الموضوع بس من «موضوع فقط»، أو ارفع ملفًا من «ملف جديد»، أو الزق نصًا.
               </p>
             ) : (
               <select

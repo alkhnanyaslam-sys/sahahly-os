@@ -60,10 +60,13 @@ import {
   type DifficultyBand,
   type MixReport,
 } from "@/lib/quiz-mix-core";
+import { canonicalSubject } from "@/config/subjects";
 
 export interface PaperRequest {
   subject: string;
   lessonKey?: string | null;
+  /** مفاتيح جزئيات متعددة مدمجة؛ أي صف براها ما يدخلش الورقة. */
+  lessonKeys?: string[];
   format?: string | null;
   count: number;
   totalMarks: number;
@@ -324,7 +327,22 @@ export function selectPaper(
   const skipped: { id: string; reason: string }[] = [];
   const usable: BankQuestion[] = [];
 
+  const wantedKeys = request.lessonKeys && request.lessonKeys.length > 0
+    ? request.lessonKeys
+    : request.lessonKey
+      ? [request.lessonKey]
+      : [];
   for (const row of rows) {
+    // دفاع أخير جوه الاختيار نفسه: صف مادة تانية أو جزئية بره
+    // المختار ما يدخلش الورقة حتى لو البركة جابته بالغلط.
+    if (canonicalSubject(row.subject ?? "") !== canonicalSubject(request.subject)) {
+      skipped.push({ id: row.id, reason: "مادة مختلفة عن مادة المدرس" });
+      continue;
+    }
+    if (wantedKeys.length > 0 && !wantedKeys.includes(row.lesson_key ?? "")) {
+      skipped.push({ id: row.id, reason: "جزئية مختلفة عن المطلوبة" });
+      continue;
+    }
     const verdict = isPrintable(row, allowFigures, request.teacherId);
     if (!verdict.ok) {
       skipped.push({ id: row.id, reason: verdict.reason ?? "مش صالح" });

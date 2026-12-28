@@ -8,7 +8,17 @@ import {
   regularStudentSourceFilter,
   studentSourceGate,
 } from "@/lib/source-books";
-import { canonicalSubject } from "@/config/subjects";
+import {
+  resolveLockedTeacherSubject,
+  resolvePartialSelection,
+  subjectLockError,
+} from "@/lib/teacher-subject-lock";
+import {
+  cleanPartialLabel,
+  parseTeacherBankScope,
+  subjectRequestAllowed,
+  type TeacherBankScope,
+} from "@/lib/teacher-bank-core";
 import { gradeScopeOrFilters } from "@/lib/question-grade-core";
 import {
   filterVerifiedForGenerator,
@@ -17,7 +27,6 @@ import {
 } from "@/lib/exam-generator-core";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
-import { fetchTeacherPaperLessons } from "@/lib/teacher-paper-lessons-server";
 import {
   isPrintable,
   selectPaper,
@@ -29,10 +38,16 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 
 const bodySchema = z.object({
-  subject: z.string().trim().min(2).max(100),
+  // المادة اختيارية: بتتقرا من حساب المدرس، وطلب مادة تانية 403.
+  subject: z.string().trim().max(100).optional(),
+  // جزئيات مختارة من القايمة النظيفة (اختيار متعدد ودمج).
+  partial_ids: z.array(z.string().trim().min(1).max(80)).max(40).optional(),
+  // نص حر: المدرس بيكتب عاوز الاختبار على إيه بالظبط، وبيتطابق
+  // مع جزئيات مادته بس وبيتعرض فهمه قبل البناء وبعده.
+  free_text: z.string().trim().max(500).nullable().optional(),
+  // توافق قديم بس: مفتاح خام/كتاب من عميل قديم، وبيتحقق جوه
+  // مادة المدرس ونطاقه بالاستعلام نفسه. الواجهة ما بتبعتهمش.
   lesson_key: z.string().trim().max(200).nullable().optional(),
-  // الكتاب اللي الدرس منه: كتابين بيشاركوا نفس المفتاح (refbio-2027:CT1)،
-  // والفلتر بالمفتاح لوحده كان بيجيب أسئلة الكتاب التاني في ورقة المدرس.
   source_book: z.string().trim().max(200).nullable().optional(),
   format: z.string().trim().max(40).nullable().optional(),
   count: z.number().int().min(1).max(60),
@@ -47,18 +62,6 @@ const bodySchema = z.object({
   grade: z.number().int().min(1).max(3).nullable().optional(),
   system: z.enum(["general", "baccalaureate"]).nullable().optional(),
   track: z.string().trim().max(80).nullable().optional(),
-  // جزئيات مختارة للدمج من القائمة النظيفة أو من فهم النص الحر.
-  selections: z
-    .array(
-      z.object({
-        id: z.string().trim().max(200).optional(),
-        label: z.string().trim().min(1).max(120),
-        topics: z.array(z.string().trim().min(1).max(200)).max(500).default([]),
-        lesson_keys: z.array(z.string().trim().min(1).max(200)).max(500).default([]),
-      })
-    )
-    .max(20)
-    .optional(),
   // أداة تطوير بس: تطبع صفوفًا بعينها بدل الاختيار العشوائي، عشان يتحقق
   // إصلاح على ورقة حقيقية من غير ما يبني عشر ورقات لحد ما الصف يطلع.
   // البوابة على البيئة مش على البارامتر: لازم NAZEMLY_DEV_PAPER_IDS=1
@@ -67,7 +70,11 @@ const bodySchema = z.object({
 });
 
 /**
- * ورقة من بنك الأسئلة.
+ * ورقة من بنك الأسئلة — ومولّد الامتحانات — مقفولين على مادة
+ * المدرس بس (قاعدة إسلام: «مدرس اختار مادة مفيش غير المادة دي
+ * بس جوه»)، في نطاق صف/نظام/شعبة واحد وبلغة المادة، وبجزئيات
+ * منهجية نظيفة اختيارها متعدد ومدمج أو بنص حر بيتطابق مع جزئيات
+ * مادته فقط.
  *
  * مفيش موديل في المسار ده خالص: اختيار وترتيب وحساب درجات. ولو البنك مش
  * كفاية، الرد بيقول النقص بالنص بدل ما يكمّل بتوليد — لأن ده قرار المالك:
@@ -101,66 +108,37 @@ export async function POST(request: Request) {
 
   const input = parsed.data;
   const admin = createAdminClient();
-  // قفل المادة دايمًا، مش وضع مولّد بس (قرار إسلام 29 ديسمبر 2026):
-  // «اعمل ورقة أسئلة» والمولّد الاتنين على مادة المدرس المختارة فقط،
-  // وأي طلب لمادة تانية بيترفض 403 حتى لو الواجهة اتعدلت.
-  const generatorScope = await resolveGeneratorScope(
-    admin,
-    auth.teacherId ?? auth.userId,
-    input
-  );
-  if (!generatorScope) {
-    return Response.json(
-      { error: "مادة المدرس مش مسجلة في حسابك، فالورقة مقفولة لحد ما تتسجل." },
-      { status: 403 }
-    );
+  const lockedSubject = await resolveLockedTeacherSubject(admin, auth.teacherId);
+  const lockError = subjectLockError(lockedSubject, input.subject);
+  if (lockError) return lockError;
+  const subject = lockedSubject as string;
+  const requestedScope = parseTeacherBankScope({
+    grade: input.grade,
+    system: input.system,
+    track: input.track,
+  });
+  if (!requestedScope) {
+    return Response.json({ error: "الصف أو النظام أو الشعبة مش مظبوطين." }, { status: 400 });
   }
-  if (canonicalSubject(input.subject) !== generatorScope.subject) {
-    return Response.json(
-      { error: `الورقة بتشتغل على مادتك بس (${generatorScope.subject})، مش ${input.subject}.` },
-      { status: 403 }
-    );
-  }
-
-  // اختيار بالمعرف يتوّسع من قائمة الجزئيات النظيفة نفسها، فلا يحتاج
-  // العميل يبعت مئات الموضوعات الخام لباب شامل.
-  if ((input.selections ?? []).some((item) => item.id)) {
-    try {
-      const lessons = await fetchTeacherPaperLessons(admin, generatorScope);
-      const byId = new Map(lessons.map((lesson) => [lesson.id, lesson]));
-      // باب كامل من فهم النص: معرفه «باب X» ويشمل كل جزئيات الباب.
-      const expand = (id: string) => {
-        const direct = byId.get(id);
-        if (direct) return [direct];
-        if (id.startsWith("باب ")) {
-          const chapter = id.slice(4);
-          return lessons.filter(
-            (lesson) =>
-              lesson.label.split(" — ")[0]?.trim() &&
-              lesson.id.startsWith(chapter + " ") || lesson.id === `شامل ${chapter}`
-          );
-        }
-        return [];
-      };
-      const expanded = (input.selections ?? []).flatMap((item) =>
-        item.id ? expand(item.id) : []
-      );
-      generatorScope.selectionTopics = [
-        ...new Set([
-          ...(generatorScope.selectionTopics ?? []),
-          ...expanded.flatMap((lesson) => lesson.topics),
-        ]),
-      ];
-      generatorScope.selectionLessonKeys = [
-        ...new Set([
-          ...(generatorScope.selectionLessonKeys ?? []),
-          ...expanded.flatMap((lesson) => lesson.lessonKeys),
-        ]),
-      ];
-    } catch {
-      return Response.json({ error: "مقدرناش نقرا الجزئيات دلوقتي. جرّب تاني." }, { status: 500 });
-    }
-  }
+  const resolved = await resolvePartialSelection(admin, {
+    subject,
+    scope: requestedScope,
+    generatorMode: input.generator_mode === true,
+    teacherUserId: auth.userId,
+    partialIds: input.partial_ids,
+    freeText: input.free_text,
+  });
+  if (!resolved.ok) return resolved.response;
+  const scope = resolved.selection.scope;
+  const lessonKeys = [
+    ...new Set([
+      ...resolved.selection.lessonKeys,
+      ...(input.lesson_key?.trim() ? [input.lesson_key.trim()] : []),
+    ]),
+  ];
+  const generatorScope = input.generator_mode
+    ? resolveGeneratorScope(subject, scope, lessonKeys, input.source_book ?? null)
+    : null;
 
   // الورقة لازم تشوف البنك كله، مش أول 500 صف. الاستعلام القديم كان بيقرا
   // شريحة مقطوعة ومرتبة عشوائيًا، فورقة فيها 457 سؤال بإجابة كانت بتطلع
@@ -189,22 +167,21 @@ export async function POST(request: Request) {
       rows = devIds
         .map((id) => byKey.get(id))
         .filter((row): row is BankQuestion & { bank_row_id: string } => Boolean(row))
-        .filter(
-          (row) => canonicalSubject(String(row.subject ?? "")) === generatorScope.subject
-        );
+        .filter((row) => subjectRequestAllowed(subject, row.subject));
       if (rows.length === 0) {
         return Response.json({ error: "مفيش صف بالمعرّفات دي." }, { status: 404 });
       }
     } else {
       rows = await readPool(admin, {
-        subject: generatorScope.subject,
-        language: generatorScope.language,
-        lessonKey: input.lesson_key ?? null,
+        subject,
+        language: await subjectLanguageOf(admin, subject),
+        lessonKeys,
         sourceBook: input.source_book ?? null,
         format: input.format ?? null,
         officialOnly: input.official_only ?? false,
         teacherId: auth.userId,
         generatorScope,
+        scope,
       });
     }
   } catch {
@@ -247,8 +224,8 @@ export async function POST(request: Request) {
   });
 
   const paperRequest: PaperRequest = {
-    subject: generatorScope.subject,
-    lessonKey: input.lesson_key ?? null,
+    subject,
+    lessonKeys,
     format: input.format ?? null,
     count: input.count,
     totalMarks: input.total_marks,
@@ -316,16 +293,18 @@ export async function POST(request: Request) {
   let figureWaitingQuery = admin
     .from("question_bank")
     .select("id", { count: "exact", head: true })
-    .eq("subject", generatorScope.subject)
+    .eq("subject", subject)
     .in("answer_status", ["official", "derived", "published_third_party"])
     .not("model_answer", "is", null)
     .eq("needs_figure", true)
     .is("figures", null)
-    .eq("language", generatorScope.language)
-    .or(regularStudentSourceFilter(await studentSourceGate(admin)));
-  for (const filter of gradeScopeOrFilters(generatorScope)) {
-    figureWaitingQuery = figureWaitingQuery.or(filter);
-  }
+    .or(
+      generatorScope
+        ? `language.eq.${contentLanguageOf(subject)}`
+        : `language.is.null,language.eq.${contentLanguageOf(subject)}`
+    );
+  for (const filter of gradeScopeOrFilters(scope)) figureWaitingQuery = figureWaitingQuery.or(filter);
+  if (lessonKeys.length > 0) figureWaitingQuery = figureWaitingQuery.in("lesson_key", lessonKeys);
   const { count: figureWaitingRaw } = await figureWaitingQuery;
   const figureWaiting = figureWaitingRaw ?? 0;
 
@@ -379,8 +358,8 @@ export async function POST(request: Request) {
         format: original?.format ?? "mcq",
         answer_status: original?.answer_status ?? "missing",
         check_status: (original as unknown as { check_status?: string | null })?.check_status ?? null,
-        source: original?.source ?? null,
-        source_page: original?.source_page ?? null,
+        source: sourceToken(original?.source),
+        source_page: null,
         options: original?.options ?? [],
         figures: figuresOf(original),
         passage: original?.passage_id ? passageText.get(original.passage_id) ?? null : null,
@@ -394,6 +373,10 @@ export async function POST(request: Request) {
   return Response.json(
     {
       ok: true,
+      subject,
+      scope,
+      partial_labels: resolved.selection.labels,
+      understanding: resolved.selection.understanding,
       variants: variantSets,
       questions: orderedQuestions.map((row) => ({
         id: row.id,
@@ -408,15 +391,16 @@ export async function POST(request: Request) {
         accepted_indices: (row as unknown as { accepted_indices?: number[] | null }).accepted_indices ?? null,
         marks: row.marks ?? 1,
         format: row.format,
-        lesson_key: row.lesson_key,
+        partial_label: cleanPartialLabel(row.lesson_key, row.topic),
         has_figure: row.has_figure,
         figures: figuresOf(row),
         passage: row.passage_id ? passageText.get(row.passage_id) ?? null : null,
         passage_id: row.passage_id ?? null,
         answer_status: row.answer_status,
-        source: row.source,
-        source_url: row.source_url,
-        source_page: row.source_page,
+        // نوع المصدر لوسم الإجابة بس؛ اسمه ورابطه وصفحته ما بيطلعوش.
+        source: sourceToken(row.source),
+        source_url: null,
+        source_page: null,
       })),
       count: result.count,
       // خلط الورقة الفعلي (صور/مستوى) محسوب من اللي اتختار، عشان
@@ -431,8 +415,6 @@ export async function POST(request: Request) {
         ...result.skipped,
       ],
       generator_rejected_count: generatorRejected.length,
-      subject: generatorScope.subject,
-      selections: (input.selections ?? []).map((item) => item.label),
       total_marks: result.totalMarks,
       shortfall: result.shortfall,
     },
@@ -447,50 +429,38 @@ const POOL_COLUMNS =
 // فبركة الورقة بترجع للأعمدة القديمة والمستوى من level لو حرفي.
 const POOL_COLUMNS_WITH_DIFFICULTY = POOL_COLUMNS + ", difficulty";
 
-/** مادة المدرس من صفّه هو، ونطاق المولّد من اختياراته. */
-async function resolveGeneratorScope(
-  admin: ReturnType<typeof createAdminClient>,
-  teacherId: string,
-  input: {
-    subject: string;
-    lesson_key?: string | null;
-    source_book?: string | null;
-    grade?: number | null;
-    system?: "general" | "baccalaureate" | null;
-    track?: string | null;
-    selections?: { topics: string[]; lesson_keys: string[] }[];
-    selection_topics?: string[];
-    selection_lesson_keys?: string[];
-  }
-): Promise<GeneratorScope | null> {
-  const { data } = await admin
-    .from("teachers")
-    .select("subject")
-    .eq("id", teacherId)
-    .maybeSingle();
-  const subject = canonicalSubject(String(data?.subject ?? ""));
-  if (!subject) return null;
+/** لغة المادة المطلوبة، والافتراضي عربي. */
+async function subjectLanguageOf(
+  _admin: ReturnType<typeof createAdminClient>,
+  subject: string
+): Promise<string> {
+  return contentLanguageOf(subject);
+}
+
+/** نطاق المولّد من مادة المدرس المقفولة واختياراته في النطاق. */
+function resolveGeneratorScope(
+  subject: string,
+  scope: TeacherBankScope,
+  lessonKeys: string[],
+  sourceBook: string | null
+): GeneratorScope {
   return {
     subject,
     language: contentLanguageOf(subject),
-    grade: input.grade ?? 3,
-    system: input.system ?? "general",
-    track: input.track?.trim() ? input.track.trim() : null,
-    lessonKey: input.lesson_key ?? null,
-    sourceBook: input.source_book ?? null,
-    selectionTopics: [
-      ...new Set([
-        ...(input.selection_topics ?? []),
-        ...(input.selections ?? []).flatMap((item) => item.topics),
-      ]),
-    ],
-    selectionLessonKeys: [
-      ...new Set([
-        ...(input.selection_lesson_keys ?? []),
-        ...(input.selections ?? []).flatMap((item) => item.lesson_keys),
-      ]),
-    ],
+    grade: scope.grade,
+    system: scope.system,
+    track: scope.track,
+    lessonKey: null,
+    lessonKeys,
+    sourceBook,
   };
+}
+
+/** نوع المصدر لوسم الإجابة بس، من غير اسمه. */
+function sourceToken(source: string | null | undefined): string {
+  if (source === "teacher_entry") return "teacher_entry";
+  if (source && /وزار|moe\.gov|ministry/i.test(source)) return "ministry";
+  return "published";
 }
 
 async function readPool(
@@ -498,12 +468,13 @@ async function readPool(
   opts: {
     subject: string;
     language?: string | null;
-    lessonKey?: string | null;
+    lessonKeys?: string[];
     sourceBook?: string | null;
     format?: string | null;
     officialOnly?: boolean;
     teacherId?: string | null;
     generatorScope?: GeneratorScope | null;
+    scope: TeacherBankScope;
   }
 ): Promise<BankQuestion[]> {
   const PAGE = 500;
@@ -557,19 +528,14 @@ async function readPool(
       )
       .order("id", { ascending: true })
       .range(from, from + PAGE - 1);
-    if (opts.generatorScope) {
-      for (const filter of gradeScopeOrFilters(opts.generatorScope)) page = page.or(filter);
-      if (sourceGate) page = page.or(regularStudentSourceFilter(sourceGate));
+    // نطاق صف/نظام/شعبة واحد دايمًا، في الورقة والمولّد على السواء:
+    // مفيش بركة بتخلط صفًا بصف أو نظامًا بنظام أو شعبة بشعبة.
+    for (const filter of gradeScopeOrFilters(opts.scope)) page = page.or(filter);
+    if (opts.generatorScope && sourceGate) {
+      page = page.or(regularStudentSourceFilter(sourceGate));
     }
-    if (opts.lessonKey) page = page.eq("lesson_key", opts.lessonKey);
-    const selectionTopics = opts.generatorScope?.selectionTopics ?? [];
-    const selectionKeys = opts.generatorScope?.selectionLessonKeys ?? [];
-    if (selectionTopics.length > 0 || selectionKeys.length > 0) {
-      const clauses = [
-        ...(selectionTopics.length ? [`topic.in.${inList(selectionTopics)}`] : []),
-        ...(selectionKeys.length ? [`lesson_key.in.${inList(selectionKeys)}`] : []),
-      ];
-      page = page.or(clauses.join(","));
+    if (opts.lessonKeys && opts.lessonKeys.length > 0) {
+      page = page.in("lesson_key", opts.lessonKeys);
     }
     if (opts.sourceBook) page = page.eq("source_book", opts.sourceBook);
     if (opts.format) page = page.eq("format", opts.format);
@@ -608,11 +574,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "التجربة خلصت أو الاشتراك انتهى." }, { status: 403 });
   }
   const url = new URL(request.url);
-  const subject = (url.searchParams.get("subject") ?? "").trim();
-  if (subject.length < 2) {
-    return Response.json({ error: "اختار المادة الأول." }, { status: 400 });
-  }
-  const lessonKey = (url.searchParams.get("lesson_key") ?? "").trim() || null;
+  const legacyLessonKey = (url.searchParams.get("lesson_key") ?? "").trim() || null;
   const format = (url.searchParams.get("format") ?? "").trim() || null;
   const sourceBook = (url.searchParams.get("source_book") ?? "").trim() || null;
   const officialOnly = url.searchParams.get("official_only") === "1";
@@ -621,66 +583,54 @@ export async function GET(request: Request) {
   // الرقم اللي المدرس بيقراه بقى أصغر من اللي الورقة بتعمله.
   const allowFigures = url.searchParams.get("allow_figures") === "1";
   const admin = createAdminClient();
-  const gradeParam = Number(url.searchParams.get("grade") ?? "");
-  const systemParam = url.searchParams.get("system");
-  const parseListParam = (name: string): string[] => {
-    try {
-      const value = JSON.parse(url.searchParams.get(name) ?? "[]") as unknown;
-      return Array.isArray(value)
-        ? value.filter((item): item is string => typeof item === "string").slice(0, 200)
-        : [];
-    } catch {
-      return [];
-    }
-  };
-  const generatorScope = await resolveGeneratorScope(admin, auth.teacherId ?? auth.userId, {
-    subject,
-    lesson_key: lessonKey,
-    source_book: sourceBook,
-    selection_topics: parseListParam("selection_topics"),
-    selection_lesson_keys: parseListParam("selection_lesson_keys"),
-    grade: gradeParam >= 1 && gradeParam <= 3 ? gradeParam : null,
-    system: systemParam === "baccalaureate" ? "baccalaureate" : "general",
+  const lockedSubject = await resolveLockedTeacherSubject(admin, auth.teacherId);
+  const lockError = subjectLockError(lockedSubject, url.searchParams.get("subject"));
+  if (lockError) return lockError;
+  const subject = lockedSubject as string;
+  const generatorMode = url.searchParams.get("generator_mode") === "1";
+  const requestedScope = parseTeacherBankScope({
+    grade: url.searchParams.get("grade"),
+    system: url.searchParams.get("system"),
     track: url.searchParams.get("track"),
   });
-  if (!generatorScope || canonicalSubject(subject) !== generatorScope.subject) {
-    return Response.json({ error: "الورقة بتشتغل على مادة المدرس بس." }, { status: 403 });
+  if (!requestedScope) {
+    return Response.json({ error: "الصف أو النظام أو الشعبة مش مظبوطين." }, { status: 400 });
   }
-  const selectionIds = parseListParam("selection_ids");
-  if (selectionIds.length > 0) {
-    try {
-      const lessons = await fetchTeacherPaperLessons(admin, generatorScope);
-      const byId = new Map(lessons.map((lesson) => [lesson.id, lesson]));
-      const expanded = selectionIds.flatMap((id) => {
-        const direct = byId.get(id);
-        if (direct) return [direct];
-        if (id.startsWith("باب ")) {
-          const chapter = id.slice(4);
-          return lessons.filter((lesson) => lesson.id.startsWith(chapter + " ") || lesson.id === `شامل ${chapter}`);
-        }
-        return [];
-      });
-      generatorScope.selectionTopics = [
-        ...new Set(expanded.flatMap((lesson) => lesson.topics)),
-      ];
-      generatorScope.selectionLessonKeys = [
-        ...new Set(expanded.flatMap((lesson) => lesson.lessonKeys)),
-      ];
-    } catch {
-      return Response.json({ error: "مقدرناش نقرا الجزئيات دلوقتي." }, { status: 500 });
-    }
-  }
+  const resolved = await resolvePartialSelection(admin, {
+    subject,
+    scope: requestedScope,
+    generatorMode,
+    teacherUserId: auth.userId,
+    partialIds: (url.searchParams.get("partial_ids") ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean)
+      .slice(0, 40),
+    freeText: url.searchParams.get("free_text"),
+  });
+  if (!resolved.ok) return resolved.response;
+  const scope = resolved.selection.scope;
+  const lessonKeys = [
+    ...new Set([
+      ...resolved.selection.lessonKeys,
+      ...(legacyLessonKey ? [legacyLessonKey] : []),
+    ]),
+  ];
+  const generatorScope = generatorMode
+    ? resolveGeneratorScope(subject, scope, lessonKeys, sourceBook)
+    : null;
   let rows: BankQuestion[];
   try {
     rows = await readPool(admin, {
-      subject: generatorScope.subject,
-      language: generatorScope.language,
-      lessonKey,
+      subject,
+      language: await subjectLanguageOf(admin, subject),
+      lessonKeys,
       sourceBook,
       format,
       officialOnly,
       teacherId: auth.userId,
       generatorScope,
+      scope,
     });
     if (generatorScope) {
       const gate = await studentSourceGate(admin);
@@ -720,13 +670,13 @@ export async function GET(request: Request) {
   }
   const blocked = blockedSymbols + blockedLatex + blockedOptions + blockedFigureText + blockedOther;
 
-  const subjectLanguage = generatorScope.language;
+  const subjectLanguage = await subjectLanguageOf(admin, subject);
   // الصفوف اللي محتاجة شكل بره البركة فوق بالتصميم، فبتتعد باستعلام بشروط
   // البركة نفسها + needs_figure=true، عشان المجموع يبقى مقفول.
   let figureQuery = admin
     .from("question_bank")
     .select("id", { count: "exact", head: true })
-    .eq("subject", generatorScope.subject)
+    .eq("subject", subject)
     .in("answer_status", ["official", "derived", "published_third_party"])
     .or("model_answer.not.is.null,parts.not.is.null")
     .eq("needs_figure", true)
@@ -735,26 +685,13 @@ export async function GET(request: Request) {
     .is("figures", null)
     .eq("figure_quarantined", false)
     .not("key_multi", "is", true)
-    .eq("language", subjectLanguage);
-  for (const filter of gradeScopeOrFilters(generatorScope)) {
-    figureQuery = figureQuery.or(filter);
-  }
-  figureQuery = figureQuery.or(
-    regularStudentSourceFilter(await studentSourceGate(admin))
-  );
-  if (lessonKey) figureQuery = figureQuery.eq("lesson_key", lessonKey);
-  {
-    const topics = generatorScope.selectionTopics ?? [];
-    const keys = generatorScope.selectionLessonKeys ?? [];
-    if (topics.length > 0 || keys.length > 0) {
-      figureQuery = figureQuery.or(
-        [
-          ...(topics.length ? [`topic.in.${inList(topics)}`] : []),
-          ...(keys.length ? [`lesson_key.in.${inList(keys)}`] : []),
-        ].join(",")
-      );
-    }
-  }
+    .or(
+      generatorMode
+        ? `language.eq.${subjectLanguage}`
+        : `language.is.null,language.eq.${subjectLanguage}`
+    );
+  for (const filter of gradeScopeOrFilters(scope)) figureQuery = figureQuery.or(filter);
+  if (lessonKeys.length > 0) figureQuery = figureQuery.in("lesson_key", lessonKeys);
   if (sourceBook) figureQuery = figureQuery.eq("source_book", sourceBook);
   if (format) figureQuery = figureQuery.eq("format", format);
   if (officialOnly) figureQuery = figureQuery.eq("answer_status", "official");
@@ -763,7 +700,10 @@ export async function GET(request: Request) {
 
   return Response.json({
     ok: true,
-    subject: generatorScope.subject,
+    subject,
+    scope,
+    partial_labels: resolved.selection.labels,
+    understanding: resolved.selection.understanding,
     pool: rows.length,
     printable,
     printable_with_figures: printableWithFigures,

@@ -12,6 +12,8 @@ import WhatsAppQueueSender from "@/components/dashboard/WhatsAppQueueSender";
 import { TeacherWaStrip } from "@/components/dashboard/TeacherDemo";
 import { toArabicDigits } from "@/lib/utils";
 import { renderTemplate } from "@/lib/whatsapp-link";
+import TeacherSubjectLockNotice from "@/components/dashboard/TeacherSubjectLockNotice";
+import { teacherSubjectPageViolation } from "@/lib/teacher-subject-lock-server";
 
 export const dynamic = "force-dynamic";
 
@@ -37,9 +39,18 @@ function getMonthRange(month: string) {
 export default async function StudentReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string }>;
+  searchParams: Promise<{ month?: string; subject?: string; language?: string }>;
 }) {
   const auth = await requirePermission("analytics.view");
+  const subjectViolation = await teacherSubjectPageViolation(
+    auth.teacherId,
+    await searchParams
+  );
+  if (subjectViolation) {
+    return (
+      <TeacherSubjectLockNotice title="التقارير" message={subjectViolation} backHref="/dashboard/reports" />
+    );
+  }
   // أكواد الطلاب (بيانات دخول) وهواتف الأولياء وروابط الأوراق الموقعة
   // وطابور واتساب: students.manage بس. analytics.view وحدها (grader)
   // تشوف الأرقام والحضور من غير أي بيانات اتصال أو أكواد أو ملفات.

@@ -11,6 +11,8 @@ import PageHeader from "@/components/dashboard/PageHeader";
 import GroupInviteLinks from "@/components/dashboard/GroupInviteLinks";
 import KpiCard from "@/components/dashboard/KpiCard";
 import { XPanel } from "@/components/dashboard/TeacherDemo";
+import TeacherSubjectLockNotice from "@/components/dashboard/TeacherSubjectLockNotice";
+import { teacherSubjectPageViolation } from "@/lib/teacher-subject-lock-server";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "المجموعات" };
@@ -21,8 +23,18 @@ const STUDENTS_LIMIT = 2000;
  * قسم المجموعات (الديمو): إدارة حقيقية للمجموعات بمواعيدها وبطاقات QR،
  * ورابط وQR وكود انضمام لكل مجموعة، وطلبات الانضمام المستنية قرار المدرس.
  */
-export default async function GroupsPage() {
+export default async function GroupsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ subject?: string; language?: string }>;
+}) {
   const auth = await requirePermission("students.manage");
+  const subjectViolation = await teacherSubjectPageViolation(auth.teacherId, await searchParams);
+  if (subjectViolation) {
+    return (
+      <TeacherSubjectLockNotice title="المجموعات" message={subjectViolation} backHref="/dashboard/groups" />
+    );
+  }
   const admin = createAdminClient();
   const teacherId = auth.teacherId;
   const month = currentMonthKey();

@@ -14,6 +14,7 @@ import type { BoundingBox } from "@/types/database";
 import { aiErrorMessage, logAiError } from "@/lib/ai-errors";
 import { after } from "next/server";
 import { sendPushToUsers } from "@/lib/web-push";
+import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -72,6 +73,14 @@ export async function POST(
   }
 
   const { questions: edits, feedback_summary } = parsed.data;
+
+  // اعتماد ورقة تاريخية بيعدي، والطلب الصريح بمادة/لغة تانية لا.
+  const subjectGuard = await guardTeacherSubjectRequest(
+    auth.teacherId,
+    body as Record<string, unknown>
+  );
+  if (subjectGuard) return subjectGuard;
+
   const admin = createAdminClient();
 
   const { data: submission, error: submissionError } = await admin

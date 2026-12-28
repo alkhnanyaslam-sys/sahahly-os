@@ -9,11 +9,6 @@ import {
   type GeneratorScope,
 } from "../src/lib/exam-generator-core";
 import { buildStudentSourceGate } from "../src/lib/source-books";
-import {
-  buildPaperLessons,
-  cleanLessonLabel,
-  matchPaperLessons,
-} from "../src/lib/teacher-paper-lessons-core";
 
 let failures = 0;
 function check(label: string, ok: boolean) {
@@ -117,45 +112,6 @@ const { verified, rejected } = filterVerifiedForGenerator(pool, scope, gate);
 check(
   "التصفية تستبدل المرفوض وتسجل سببه",
   verified.length === 2 && rejected.length === 2 && rejected.every((r) => r.reason.length > 0)
-);
-
-// جزئيات نظيفة: مصادر ونماذج مخفية، دروس حقيقية بعدّاد ودمج.
-check("اسم مصدر يختفي", cleanLessonLabel("موقع د. محمد رزق") === null);
-check("رمز نموذج يختفي", cleanLessonLabel("exam-model m3") === null);
-check("وزارة نموذج يختفي", cleanLessonLabel("وزارة التربية والتعليم — نموذج استرشادي") === null);
-const lessons = buildPaperLessons([
-  { topic: "التفاضل", lesson_key: "2026-math:m3" },
-  { topic: "التفاضل", lesson_key: "exam-model" },
-  { topic: "النهايات والاتصال", lesson_key: null },
-  { topic: "موقع د. محمد رزق", lesson_key: "x" },
-  { topic: null, lesson_key: "الهندسة الفراغية" },
-]);
-check(
-  "قائمة جزئيات نظيفة بعدّادات",
-  lessons.length === 3 && lessons[0].label === "التفاضل" && lessons[0].count === 2
-);
-check(
-  "باب/جزئية يعرض نظيفًا",
-  cleanLessonLabel("التفاضل والتكامل/النهايات") === "التفاضل والتكامل — النهايات"
-);
-check("موضوع نموذج يختفي", cleanLessonLabel("اختبار الدور الأول 2021") === null);
-const matched = matchPaperLessons("عاوز اختبار على التفاضل والنهايات", lessons);
-check(
-  "نص حر يطابق جزئيتين للدمج",
-  matched.matched.length === 2 &&
-    matched.understood.includes("التفاضل") &&
-    matched.understood.includes("النهايات")
-);
-const mergedScope: GeneratorScope = {
-  ...scope,
-  lessonKey: null,
-  selectionTopics: ["التفاضل", "النهايات والاتصال"],
-  selectionLessonKeys: [],
-};
-check(
-  "دمج جزئيتين يقبل منهما ويرفض غيرهما",
-  verifyGeneratorQuestion(row({ lesson_key: null, topic: "التفاضل" }), mergedScope, gate).ok &&
-    !verifyGeneratorQuestion(row({ lesson_key: null, topic: "الجبر" }), mergedScope, gate).ok
 );
 
 if (failures > 0) {

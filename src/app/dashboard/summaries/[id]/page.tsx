@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr } from "@/lib/utils";
 import SummaryArticle, { parseSummaryContent } from "@/components/SummaryArticle";
+import { summarySourceLabel, type SummarySourceKind } from "@/lib/summary-source-core";
 
 export const metadata: Metadata = { title: "ملخص متقدم" };
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ interface Row {
   subject: string;
   topic: string;
   kind: string;
-  source_kind: "file" | "text";
+  source_kind: SummarySourceKind;
   source_label: string;
   content: unknown;
   verified_quotes: number;
@@ -59,7 +60,7 @@ export default async function TeacherSummaryPage({ params }: { params: Promise<{
             </p>
           </div>
           <StatusPill tone="violet" dot={false}>
-            {row.source_kind === "file" ? "من ملف" : "من نص"}
+            المصدر: {summarySourceLabel(row.source_kind)}
           </StatusPill>
         </div>
       </div>
