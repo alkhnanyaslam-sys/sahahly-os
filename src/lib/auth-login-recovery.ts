@@ -7,6 +7,7 @@ import {
 } from "@/lib/auth-user-lookup";
 import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
 import { allowRequest } from "@/lib/rate-limit";
+import { passwordProofKey } from "@/lib/rate-limit-policy";
 import {
   RESEND_COOLDOWN_MS,
   canResend,
@@ -98,12 +99,26 @@ async function resolveUser(email: string, userId: string | null) {
   return { admin, user: found.user, lookupFailed: found.lookupFailed };
 }
 
+/**
+ * سقف محاولات إثبات كلمة السر لكل بريد، قبل provePassword نفسه:
+ * حدّ الـ IP في الراوتات ما يمنعش تخمين موزع على عناوين كتير ضد
+ * بريد واحد (ولا التنقل بين راوت الطالب والمدرس). ١٠ محاولات كل
+ * ١٠ دقائق — نفس سقف الـ IP — والعدّاد هنا fail-closed (bucket
+ * حساس في rate-limit-policy) فعطله ما يفتحش التخمين.
+ */
+async function passwordProofAllowed(email: string): Promise<boolean> {
+  return allowRequest("prove-password-email", passwordProofKey(email), 600, 10);
+}
+
 /** التحقق شغال: كود جديد + توكن شاشة الكود، بعد إثبات كلمة السر. */
 export async function resendVerificationForLogin(
   rawEmail: string,
   password: string
 ): Promise<RecoveryResult> {
   const email = normalizeEmail(rawEmail);
+  if (!(await passwordProofAllowed(email))) {
+    return fail(429, "محاولات كثيرة. حاول بعد شوية.");
+  }
   const proof = await provePassword(email, password);
   if (proof.kind === "wrong") return fail(401, WRONG);
   if (proof.kind === "busy") return fail(503, BUSY);
@@ -176,6 +191,9 @@ export async function confirmLegacyUnconfirmedForLogin(
   audience: LegacyAudience
 ): Promise<RecoveryResult> {
   const email = normalizeEmail(rawEmail);
+  if (!(await passwordProofAllowed(email))) {
+    return fail(429, "محاولات كثيرة. حاول بعد شوية.");
+  }
   const proof = await provePassword(email, password);
   if (proof.kind === "wrong") return fail(401, WRONG);
   if (proof.kind === "busy") return fail(503, BUSY);

@@ -3,7 +3,7 @@ import { getPlatformSettings, REGISTRATION_CLOSED_MESSAGE } from "@/lib/platform
 import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
 import { firstZodError, signupSchema } from "@/lib/validation";
 import { normalizeEgyptPhone } from "@/lib/utils";
-import { allowRequest } from "@/lib/rate-limit";
+import { allowRequest, clientKey } from "@/lib/rate-limit";
 import {
   freshState,
   generateCode,
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 
   const { name, subject, phone, email, password } = parsed.data;
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = clientKey(request);
   if (
     !(await allowRequest("teacher-signup", ip, 10 * 60, 5)) ||
     !(await allowRequest("teacher-signup-email", email, 3600, 5))

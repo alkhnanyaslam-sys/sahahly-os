@@ -1,4 +1,4 @@
-import { allowRequest } from "@/lib/rate-limit";
+import { allowRequest, clientKey } from "@/lib/rate-limit";
 import { verificationEnabled } from "@/lib/verification";
 import { confirmLegacyUnconfirmedForLogin } from "@/lib/auth-login-recovery";
 import { z } from "zod";
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = clientKey(request);
   if (!(await allowRequest("student-confirm-email", ip, 10 * 60, 10))) {
     return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
   }

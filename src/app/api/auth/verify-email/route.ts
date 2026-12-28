@@ -1,7 +1,7 @@
 import { firstZodError } from "@/lib/validation";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { allowRequest } from "@/lib/rate-limit";
+import { allowRequest, clientKey } from "@/lib/rate-limit";
 import {
   MAX_CODE_ATTEMPTS,
   codeMatches,
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = clientKey(request);
   if (!(await allowRequest("verify-email", ip, 10 * 60, 20))) {
     return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
   }

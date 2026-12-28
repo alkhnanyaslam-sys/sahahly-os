@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { getPlatformSettings, REGISTRATION_CLOSED_MESSAGE } from "@/lib/platform-settings";
-import { allowRequest } from "@/lib/rate-limit";
+import { allowRequest, clientKey } from "@/lib/rate-limit";
 import { normalizeEgyptPhone, subjectLabel } from "@/lib/utils";
 
 export const runtime = "nodejs";
@@ -30,8 +30,7 @@ function fail(message: string, status: number, code?: string) {
 }
 
 export async function POST(request: Request) {
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = clientKey(request);
   if (!(await allowRequest("teacher-google-verify", ip, 10 * 60, 20))) {
     return fail("محاولات كثيرة. حاول لاحقًا.", 429);
   }
