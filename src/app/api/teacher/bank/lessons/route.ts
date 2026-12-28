@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
+import { hiddenSourceBooks, inList } from "@/lib/source-books";
 
 export const runtime = "nodejs";
 
@@ -34,6 +35,14 @@ export async function GET(request: Request) {
   }
 
   const admin = createAdminClient();
+  // نفس بوابة التصفح والورقة: كتاب مقفول serving ما يظهرش حتى بعدّاده
+  // واسمه هنا. فشل قراءة البوابة بيقفل (fail-closed).
+  let hidden: string[];
+  try {
+    hidden = await hiddenSourceBooks(admin);
+  } catch {
+    return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 503 });
+  }
   const { data, error } = await admin
     .from("question_bank")
     .select("lesson_key, source_book")
@@ -45,6 +54,7 @@ export async function GET(request: Request) {
     .not("key_multi", "is", true)
     .or("row_state.is.null,row_state.neq.rejected")
     .or("preferred.is.null,preferred.eq.true")
+    .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null")
     .not("lesson_key", "is", null)
     .limit(20000);
 

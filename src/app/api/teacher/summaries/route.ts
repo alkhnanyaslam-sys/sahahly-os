@@ -36,6 +36,13 @@ export async function POST(request: Request) {
     return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
   }
 
+  if (auth.readOnly) {
+    return Response.json({ error: "التجربة خلصت أو الاشتراك انتهى. الحساب شغال للقراءة بس، وكلّمنا على واتساب للتجديد." }, { status: 403 });
+  }
+  if (!(await allowRequest("teacher-summary", auth.teacherId, 3600, 30))) {
+    return Response.json({ error: "وصلت لحد الملخصات في الساعة. استنى شوية وجرّب تاني." }, { status: 429 });
+  }
+
   let body: unknown;
   try {
     body = await request.json();

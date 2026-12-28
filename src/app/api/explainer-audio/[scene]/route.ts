@@ -17,7 +17,7 @@ export async function GET(
   { params }: { params: Promise<{ scene: string }> }
 ) {
   const { scene } = await params;
-  const b64 = AUDIO[scene];
+  const b64 = Object.prototype.hasOwnProperty.call(AUDIO, scene) ? AUDIO[scene] : undefined;
   if (!b64) return new Response("Not found", { status: 404 });
   const buf = Buffer.from(b64, "base64");
   const headers: Record<string, string> = {

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { runAiGrading } from "@/lib/ai-grading";
+import { allowRequest } from "@/lib/rate-limit";
 import { aiGradeSchema, firstZodError } from "@/lib/validation";
 import type { SubmissionStatus } from "@/types/database"; // عدّل المسار حسب مكان ملف الأنواع عندك
 
@@ -70,6 +71,17 @@ export async function POST(request: Request) {
   if (!internal) {
     try {
       const context = await requireApiAuth("grading.review");
+      // زي باقي مسارات الذكاء: اشتراك منتهي ما يشغّلش تصحيحًا مدفوعًا،
+      // وإعادة التصحيح القسرية ليها سقف ساعة عشان ما تبقاش حلقة استهلاك.
+      if (context.readOnly) {
+        return Response.json(
+          { error: "التجربة خلصت أو الاشتراك انتهى. الحساب شغال للقراءة بس، وكلّمنا على واتساب للتجديد." },
+          { status: 403 }
+        );
+      }
+      if (!(await allowRequest("ai-grade", context.teacherId, 3600, 60))) {
+        return Response.json({ error: "وصلت لحد التصحيح في الساعة. استنى شوية وجرّب تاني." }, { status: 429 });
+      }
       teacherId = context.teacherId;
     } catch (error) {
       const response = authErrorResponse(error);

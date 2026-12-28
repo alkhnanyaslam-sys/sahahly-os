@@ -765,7 +765,8 @@ export async function GET(
   { params }: { params: Promise<{ name: string }> },
 ) {
   const { name } = await params;
-  const b64 = ICONS[name.replace(/\.png$/, "")];
+  const key = name.replace(/\.png$/, "");
+  const b64 = Object.prototype.hasOwnProperty.call(ICONS, key) ? ICONS[key] : undefined;
   if (!b64) return new Response("not found", { status: 404 });
   return new Response(Buffer.from(b64, "base64"), {
     headers: {

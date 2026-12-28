@@ -17,6 +17,7 @@ import {
   type StudentGradeScope,
 } from "@/lib/question-grade-core";
 import { shuffle } from "@/lib/shuffle";
+import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -250,13 +251,24 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: row, error } = await admin
     .from("question_bank")
-    .select("id, subject, grade, system, track, question, options, stage, year, derived_index, derived_agrees, derived_dispute_note, model_answer")
+    .select("id, subject, grade, system, track, question, options, stage, year, derived_index, derived_agrees, derived_dispute_note, model_answer, source_book, answer_status")
     .eq("id", parsed.data.question_id)
     .maybeSingle();
 
   if (error || !row) return Response.json({ error: "السؤال مش موجود." }, { status: 404 });
 
-  const question = row as PracticeRow;
+  const question = row as PracticeRow & { source_book?: string | null; answer_status?: string | null };
+  // نفس بوابة GET بالحرف: الكشف هنا للإجابة المرجّحة، فصف تجاري أو
+  // محجوز بمعرّفه ما يتكشفش من باب الوزارة (نظير إصلاح كشف بنك الطالب).
+  if (
+    !(question.source_book ?? "").trim().startsWith(MINISTRY_SOURCE_BOOK) ||
+    !(PRINTABLE_ANSWER_STATUSES as readonly string[]).includes(question.answer_status ?? "")
+  ) {
+    return Response.json({ error: "السؤال مش موجود." }, { status: 404 });
+  }
+  if (!(await allowRequest("student-ministry-practice", student.userId, 3600, 120))) {
+    return Response.json({ error: "كترت المحاولات. استنى شوية وجرّب تاني." }, { status: 429 });
+  }
   // الكشف للمسجل بنفس التخصيص: سؤال بره مساره مش متاح، حتى بمعرّفه.
   const guard = await assertSubjectAllowed(student.userId, question.subject);
   if (!guard.allowed) {
