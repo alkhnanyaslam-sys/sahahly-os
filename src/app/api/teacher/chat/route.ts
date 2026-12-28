@@ -8,6 +8,20 @@ import { allowRequest } from "@/lib/rate-limit";
 import { consumePlanQuota } from "@/lib/plan-usage";
 import { teacherPlanFor } from "@/lib/teacher-plan";
 import { TEACHER_PLAN_LABELS } from "@/lib/plan-limits";
+import {
+  buildAgentPrompt,
+  detectIntent,
+  extractNumber,
+  extractQuoted,
+  isConfirmation,
+  numbersGrounded,
+  practicalFallback,
+  sanitizeHistory,
+  type ChatAction,
+  type ChatTurn,
+} from "@/lib/chat-agent-core";
+import { normalizeArabic } from "@/lib/student-chat-core";
+import { whatsappUrl } from "@/lib/whatsapp-link";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -25,6 +39,7 @@ export const maxDuration = 30;
 
 const bodySchema = z.object({
   message: z.string().trim().min(1, "اكتب سؤالك الأول.").max(500),
+  history: z.unknown().optional(),
 });
 
 interface TeacherFacts {
@@ -414,20 +429,22 @@ function deterministicReply(message: string, facts: TeacherFacts): string {
   return `أقدر أجاوبك من بياناتك الحقيقية عن الطلاب والمجموعات والحضور والغياب والتصحيح والمدفوعات وطلبات الانضمام ومتوسط آخر امتحان وكود البرومو والعمولات وخطتك والتقييمات الجاية. اسألني عن أي واحدة من دول.\n${factsText(facts)}`;
 }
 
-async function modelReply(message: string, facts: TeacherFacts): Promise<string | null> {
+async function modelReply(
+  message: string,
+  facts: TeacherFacts,
+  history: ChatTurn[]
+): Promise<string | null> {
   if (!process.env.GEMINI_API_KEY) return null;
   try {
     const { coachReply } = await import("@/lib/gemini");
-    const prompt = [
-      "إنت مساعد مدرس داخل منصة نظملي. جاوب بالعربية المصرية باختصار وود.",
-      "استخدم الحقائق دي بس، وممنوع تخترع أي رقم أو اسم مش موجود فيها.",
-      "لو السؤال بره الحقائق، قول إنك ما تعرفش ودلّه على الصفحة المناسبة في اللوحة.",
-      "",
-      "الحقائق:",
-      factsText(facts),
-      "",
-      `سؤال المدرس: ${message}`,
-    ].join("\n");
+    const prompt = buildAgentPrompt({
+      roleLabel: "مساعد مدرس",
+      facts: factsText(facts),
+      history,
+      message,
+      capabilities:
+        "إنشاء مجموعة، إنشاء واجب/كويز إلكتروني بعد تأكيد، بحث طالب بالاسم، تجهيز تقرير واتساب لولي أمر يفتح من رقم المدرس نفسه، وتحليل الحضور والمدفوعات والمجموعات من بياناته",
+    });
     const text = await Promise.race([
       coachReply({ prompt, feature: "teacher-chat" }),
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 12000)),
@@ -438,17 +455,145 @@ async function modelReply(message: string, facts: TeacherFacts): Promise<string 
     // وإلا الرد الحتمي هو اللي يطلع — مفيش رقم مخترع يعدي.
     const normalizeDigits = (value: string) =>
       value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-    const factNumbers = new Set(
-      (normalizeDigits(factsText(facts)).match(/\d+(?:\.\d+)?/g) ?? []).map((n) =>
-        String(Number(n))
-      )
-    );
-    const replyNumbers = normalizeDigits(cleaned).match(/\d+(?:\.\d+)?/g) ?? [];
-    if (replyNumbers.some((n) => !factNumbers.has(String(Number(n))))) return null;
+    if (!numbersGrounded(cleaned, factsText(facts))) return null;
     return cleaned;
   } catch {
     return null; // النموذج وقع/اتأخر: الرد الحتمي من البيانات بيكفي.
   }
+}
+
+
+interface ActionResult { reply: string; actions: ChatAction[] }
+
+/**
+ * تنفيذ فعلي آمن من الشات: إنشاء مجموعة/واجب، بحث طالب، تقرير واتساب
+ * جاهز. كل عملية مقيدة بـ teacher_id وصلاحية الدور، والواجب (بيوصل
+ * إشعار للطلاب) محتاج تأكيد صريح في دور تالي. مفيش إرسال تلقائي:
+ * تقرير الواتساب رابط يفتح واتساب المدرس وهو يضغط إرسال.
+ */
+async function executeAction(
+  auth: Awaited<ReturnType<typeof requireApiAuth>>,
+  message: string,
+  history: ChatTurn[]
+): Promise<ActionResult | null> {
+  const admin = createAdminClient();
+  const intent = detectIntent(message);
+  const lastAssistant = [...history].reverse().find((t) => t.role === "assistant")?.text ?? "";
+
+  // تأكيد واجب مقترح في الدور اللي فات.
+  if (isConfirmation(message) && lastAssistant.includes("أكد الإنشاء")) {
+    const title = extractQuoted(lastAssistant);
+    if (!title) return null;
+    if (!hasPermission(auth.role, "assessments.manage") || auth.readOnly) {
+      return { reply: practicalFallback({ reason: "إنشاء الواجب مش متاح لصلاحيتك أو حسابك للقراءة بس دلوقتي.", alternative: "افتح صفحة الواجبات والتقييمات وأنشئه من هناك، أو جدد اشتراكك من صفحة الاشتراك." }), actions: [{ label: "الواجبات والتقييمات", href: "/dashboard/assessments", kind: "open" }] };
+    }
+    const marks = extractNumber(lastAssistant) ?? 10;
+    const { data, error } = await admin
+      .from("assessments")
+      .insert({ teacher_id: auth.teacherId, group_id: null, title, type: "quiz", total_marks: marks, mark_scheme_url: null, deadline: null, answer_mode: "mcq_essay" })
+      .select("id, title")
+      .single();
+    if (error || !data) {
+      return { reply: practicalFallback({ reason: "مقدرتش أنشئ الواجب دلوقتي بسبب عطل مؤقت.", alternative: "جرّب تاني بعد شوية أو أنشئه من صفحة الواجبات والتقييمات." }), actions: [{ label: "الواجبات والتقييمات", href: "/dashboard/assessments", kind: "open" }] };
+    }
+    console.info(`[teacher-chat] action=create_assessment teacher=${auth.teacherId} id=${data.id}`);
+    return {
+      reply: `اتعمل الكويز الإلكتروني «${title}» من ${marks} درجة. افتحه عشان تضيف الأسئلة وتنشره لطلابك.`,
+      actions: [{ label: "افتح الواجبات والتقييمات", href: "/dashboard/assessments", kind: "done" }],
+    };
+  }
+
+  if (intent === "create_group") {
+    if (!hasPermission(auth.role, "students.manage") || auth.readOnly) {
+      return { reply: practicalFallback({ reason: "إنشاء المجموعات مش متاح لصلاحيتك أو حسابك للقراءة بس دلوقتي.", alternative: "افتح صفحة الطلاب والمجموعات، أو جدد اشتراكك لو التجربة خلصت." }), actions: [{ label: "الطلاب والمجموعات", href: "/dashboard/students", kind: "open" }] };
+    }
+    const name = extractQuoted(message) ?? message.match(/مجموعة\s+([^\n،,.؟?]{2,50})/)?.[1]?.trim() ?? null;
+    if (!name) {
+      return { reply: practicalFallback({ reason: "تمام، أعمل لك مجموعة جديدة على طول.", alternative: "اكتب اسمها بين علامتين زي: اعمل مجموعة «تالتة علمي أ».", question: "اسم المجموعة إيه؟" }), actions: [] };
+    }
+    const { data, error } = await admin
+      .from("groups")
+      .insert({ teacher_id: auth.teacherId, name, grade_level: "", schedule_info: null, weekday: null, starts_at: null })
+      .select("id, name")
+      .single();
+    if (error || !data) {
+      return { reply: practicalFallback({ reason: "مقدرتش أعمل المجموعة دلوقتي بسبب عطل مؤقت.", alternative: "جرّب تاني بعد شوية أو اعملها من صفحة الطلاب والمجموعات." }), actions: [{ label: "الطلاب والمجموعات", href: "/dashboard/students", kind: "open" }] };
+    }
+    console.info(`[teacher-chat] action=create_group teacher=${auth.teacherId} id=${data.id}`);
+    return {
+      reply: `اتعملت مجموعة «${name}». ضيف طلابها من صفحة الطلاب والمجموعات، أو ابعت لهم رابط الانضمام.`,
+      actions: [{ label: "افتح الطلاب والمجموعات", href: "/dashboard/students", kind: "done" }],
+    };
+  }
+
+  if (intent === "create_assessment") {
+    const title = extractQuoted(message);
+    if (!title) {
+      return { reply: practicalFallback({ reason: "تمام، أجهز لك كويز إلكتروني (اختياري ومقالي) على طول.", alternative: "اكتب عنوانه بين علامتين ودرجته، زي: اعمل كويز «مراجعة الباب الأول» من 20.", question: "عنوان الكويز إيه ودرجته كام؟" }), actions: [] };
+    }
+    const marks = extractNumber(message) ?? 10;
+    return {
+      reply: `هعمل كويز إلكتروني «${title}» من ${marks} درجة، وهيظهر لطلابك بعد ما تضيف أسئلته وتنشره. أكد الإنشاء؟ اكتب «أيوه».`,
+      actions: [],
+    };
+  }
+
+  if (intent === "search_students") {
+    if (!hasPermission(auth.role, "students.manage")) {
+      return { reply: practicalFallback({ reason: "بيانات الطلاب مش متاحة لصلاحيتك.", alternative: "اطلب من صاحب الحساب يفعّل لك صلاحية إدارة الطلاب." }), actions: [] };
+    }
+    const fragment = extractQuoted(message) ?? message.match(/(?:عن|طالب|طالبة)\s+([^\n،,.؟?]{2,40})/)?.[1]?.trim() ?? null;
+    if (!fragment) {
+      return { reply: practicalFallback({ reason: "أدور لك على طول في طلابك.", alternative: "اكتب اسم الطالب أو جزء منه، زي: دور على طالب «أحمد».", question: "اسم الطالب إيه؟" }), actions: [] };
+    }
+    const { data } = await admin
+      .from("students")
+      .select("name, group_id, is_active")
+      .eq("teacher_id", auth.teacherId)
+      .ilike("name", `%${fragment.replace(/[%_]/g, " ")}%`)
+      .limit(10);
+    const rows = data ?? [];
+    return {
+      reply: rows.length
+        ? `لقيت ${rows.length} نتيجة عندك:\n${rows.map((r) => `• ${r.name}${r.is_active ? "" : " (غير نشط)"}`).join("\n")}\nالتفاصيل في صفحة الطلاب والمجموعات.`
+        : practicalFallback({ reason: `مفيش طالب عندك اسمه فيه «${fragment}».`, alternative: "جرّب جزء أقصر من الاسم، أو شوف قائمة طلابك كلها في صفحة الطلاب والمجموعات." }),
+      actions: [{ label: "الطلاب والمجموعات", href: "/dashboard/students", kind: "open" }],
+    };
+  }
+
+  if (intent === "whatsapp_report") {
+    if (!hasPermission(auth.role, "students.manage")) {
+      return { reply: practicalFallback({ reason: "بيانات الطلاب وأولياء الأمور مش متاحة لصلاحيتك.", alternative: "صفحة التقارير فيها تجهيز رسائل أولياء الأمور لصاحب الصلاحية." }), actions: [{ label: "التقارير", href: "/dashboard/reports", kind: "open" }] };
+    }
+    const [{ data: students }, { data: wa }] = await Promise.all([
+      admin.from("students").select("name, parent_phone").eq("teacher_id", auth.teacherId).eq("is_active", true).limit(500),
+      // eslint-disable-next-line
+      (admin.from("teacher_whatsapp_settings") as any).select("whatsapp_number").eq("teacher_id", auth.teacherId).maybeSingle(),
+    ]);
+    const normMessage = normalizeArabic(message);
+    const student = (students ?? []).find((row) => {
+      const first = normalizeArabic(String(row.name ?? "")).split(" ")[0];
+      return first.length >= 3 && normMessage.includes(first);
+    });
+    if (!student) {
+      return { reply: practicalFallback({ reason: "أجهز لك تقرير ولي الأمر على طول.", alternative: "اكتب اسم الطالب في طلبك، أو افتح صفحة التقارير واختاره من القائمة.", question: "التقرير لأنهي طالب؟" }), actions: [{ label: "التقارير", href: "/dashboard/reports", kind: "open" }] };
+    }
+    if (!wa?.whatsapp_number) {
+      return { reply: practicalFallback({ reason: `لقيت ${student.name}، بس رقم واتسابك مش مربوط لسه فمش هقدر أفتح المحادثة من رقمك.`, alternative: "اربط رقمك من إعداداتك قسم واتساب المدرس، وبعدها أجهز لك الرابط فورًا." }), actions: [{ label: "إعدادات واتساب المدرس", href: "/dashboard/settings", kind: "open" }] };
+    }
+    const link = student.parent_phone
+      ? whatsappUrl(String(student.parent_phone), `السلام عليكم، مع حضرتك أستاذ ${auth.name}. تقرير متابعة ${student.name} من منصة نظملي: هبعت لحضرتك آخر نتيجة وحضور الطالب، وأي استفسار أنا موجود.`)
+      : null;
+    if (!link) {
+      return { reply: practicalFallback({ reason: `رقم ولي أمر ${student.name} مش مسجل أو مش صالح عندك.`, alternative: "حدّث رقم ولي الأمر في بيانات الطالب، أو جهز التقرير من صفحة التقارير." }), actions: [{ label: "التقارير", href: "/dashboard/reports", kind: "open" }] };
+    }
+    return {
+      reply: `جهزت رسالة تقرير ${student.name} لولي أمره. دوس الزر هيفتح واتسابك على المحادثة بالنص جاهز، وراجعه واضغط إرسال بنفسك.`,
+      actions: [{ label: "افتح واتساب ولي الأمر", href: link, kind: "open" }],
+    };
+  }
+
+  return null;
 }
 
 export async function POST(request: Request) {
@@ -491,11 +636,14 @@ export async function POST(request: Request) {
   }
 
   try {
+    const history = sanitizeHistory(parsed.data.history);
+    const action = await executeAction(auth, parsed.data.message, history);
+    if (action) return Response.json(action);
     const facts = await collectFacts(auth.teacherId, auth.name, auth.role);
     const reply =
-      (await modelReply(parsed.data.message, facts)) ??
+      (await modelReply(parsed.data.message, facts, history)) ??
       deterministicReply(parsed.data.message, facts);
-    return Response.json({ reply });
+    return Response.json({ reply, actions: [] });
   } catch {
     await quota.refund();
     return Response.json(

@@ -31,6 +31,13 @@ import {
   validateModelReply,
   type ChatBankRow,
 } from "@/lib/student-chat-core";
+import {
+  detectIntent,
+  historyText,
+  practicalFallback,
+  type ChatAction,
+  type ChatTurn,
+} from "@/lib/chat-agent-core";
 
 /**
  * مساعد مذاكرة الطالب — استرجاع أولًا من بنك الأسئلة المتحقق.
@@ -67,6 +74,7 @@ export interface ChatResult {
   simplified: boolean;
   source: { subject: string; topic: string | null } | null;
   subjects: string[];
+  actions?: ChatAction[];
 }
 
 const RETRIEVE_LIMIT = 40;
@@ -335,11 +343,80 @@ async function accountReply(
   return null;
 }
 
+/**
+ * شرح عام خطوة بخطوة لما البنك ما يلاقيش نتيجة موثوقة — موسوم صراحة
+ * إنه مش من البنك، ومقيد بمواد الطالب، وبلا اختراع أسئلة بنك أو أرقام
+ * حسابات من غير خطوات. حارس الاختبار الجاري بيعدي قبلها دايمًا.
+ */
+async function generalTutorReply(
+  message: string,
+  subjects: string[],
+  history: ChatTurn[]
+): Promise<string | null> {
+  if (!process.env.GEMINI_API_KEY) return null;
+  try {
+    const prompt = [
+      "إنت مدرس مصري شاطر داخل منصة نظملي، بتتكلم عربي مصري طبيعي وبتشرح بثقة خطوة بخطوة.",
+      `مواد الطالب: ${subjects.join("، ")}. اشرح بس في نطاق مواد دراسية ثانوية، ولو الطلب بره المذاكرة اعتذر بجملة وارجع بيه لدرس أو كويز.`,
+      "حلّل في دماغك: الطالب تايه في إيه؟ ابدأ من الفكرة الأساسية، مثال بسيط، وبعدين التطبيق. لو مسألة حسابية اعرض الخطوات وراجع الناتج قبل ما تكتبه.",
+      "ممنوع تدّعي إن شرحك من بنك الأسئلة، وممنوع تخترع سؤال بنك أو درجة أو معلومة عن حساب الطالب.",
+      "ممنوع تقول معرفش وتسكت: لو المعلومة ناقصة ادّي أقرب شرح مفيد واسأل سؤالًا واحدًا محددًا في الآخر.",
+      "200 كلمة كحد أقصى، بلا روابط وبلا ماركداون.",
+      ...(history.length ? ["", "سياق المحادثة:", historyText(history)] : []),
+      "",
+      `رسالة الطالب: ${message}`,
+    ].join("\n");
+    const text = await Promise.race([
+      coachReply({ prompt, feature: "student-chat" }),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("tutor timeout")), 15000)),
+    ]);
+    const clean = text.replace(/<[^>]*>/g, " ").replace(/https?:\/\/\S+/g, "").trim();
+    return clean.length >= 20 && clean.length <= 2500 ? clean : null;
+  } catch {
+    return null;
+  }
+}
+
+function actionReply(
+  intent: ReturnType<typeof detectIntent>,
+  focusSubject: string | null,
+  subjects: string[]
+): { reply: string; actions: ChatAction[] } | null {
+  const subjectQuery = focusSubject ? `?subject=${encodeURIComponent(focusSubject)}` : "";
+  switch (intent) {
+    case "start_quiz":
+      return {
+        reply: focusSubject
+          ? `جاهز. افتح بنك ${focusSubject} واختار الفصل وعدد الأسئلة والمستوى، ودوس «ابدأ الاختبار» — الأسئلة بتتخلط جديد كل مرة ومفيش إجابة بتظهر قبل التسليم.`
+          : `جاهز. اختار المادة من بنك الأسئلة (${subjects.slice(0, 4).join("، ")}…) وبعدين الفصل ودوس «ابدأ الاختبار».`,
+        actions: [{ label: focusSubject ? `ابدأ كويز ${focusSubject}` : "افتح بنك الأسئلة", href: `/student/bank${subjectQuery}`, kind: "open" }],
+      };
+    case "review_mistakes":
+      return {
+        reply: "يلا نثبّت اللي وقع منك: افتح «أخطائي» وحلّ المستحق للمراجعة دلوقتي، وكل غلطة هترجع لك في ميعادها لحد ما تثبت.",
+        actions: [{ label: "راجع أخطائي", href: "/student/mistakes", kind: "open" }],
+      };
+    case "study_plan":
+      return {
+        reply: "أقدر أجهز لك خطة مذاكرة لحد يوم الامتحان. افتح صفحة الخطة واختار المادة وتاريخ الامتحان، وأنا أوزع لك الأيام مراجعة وحل.",
+        actions: [{ label: "اعمل خطة مذاكرة", href: "/student/study-plan", kind: "open" }],
+      };
+    case "summary":
+      return {
+        reply: "الملخصات عندك في صفحة الملخصات: ارفع مذكرة أو اختار درسًا وأنا ألخصه لك بنقاط وأسئلة تثبيت، ضمن حدود باقتك.",
+        actions: [{ label: "افتح الملخصات", href: "/student/summaries", kind: "open" }],
+      };
+    default:
+      return null;
+  }
+}
+
 export async function answerStudentChat(input: {
   userId: string;
   email: string | null;
   message: string;
   subject?: string | null;
+  history?: ChatTurn[];
 }): Promise<ChatResult> {
   const personalization: Personalization = await personalizationFor(input.userId);
   const subjects = personalization.subjects.map((s) => s.name);
@@ -403,6 +480,19 @@ export async function answerStudentChat(input: {
     };
   }
 
+  const action = actionReply(detectIntent(input.message), focusSubject, subjects);
+  if (action) {
+    return {
+      outcome: "account",
+      reply: action.reply,
+      grounded: true,
+      simplified: false,
+      source: null,
+      subjects,
+      actions: action.actions,
+    };
+  }
+
   const rows = await retrieve(
     input.message,
     searchSubjects,
@@ -416,13 +506,30 @@ export async function answerStudentChat(input: {
   const best = scored[0];
 
   if (!best || !isReliableMatch(best, keywords)) {
+    const tutor = await generalTutorReply(input.message, subjects, input.history ?? []);
+    if (tutor) {
+      return {
+        outcome: "not_found",
+        reply: `${tutor}\n\n(شرح عام مني، مش من بنك الأسئلة الموثق — لو عاوز سؤال بنك بإجابته الموثقة اكتب اسم الدرس بالظبط.)`,
+        grounded: false,
+        simplified: false,
+        source: null,
+        subjects,
+        actions: [{ label: "اتمرّن من بنك الأسئلة", href: "/student/bank", kind: "open" }],
+      };
+    }
     return {
       outcome: "not_found",
-      reply: composeNotFoundReply(subjects),
+      reply: practicalFallback({
+        reason: composeNotFoundReply(subjects),
+        alternative: "اكتب اسم الدرس أو نص السؤال زي ما هو، أو ابدأ كويز في المادة وأنا أشرح لك أخطاءك بعد التسليم.",
+        question: "إيه اسم الدرس اللي واقف معاك بالظبط؟",
+      }),
       grounded: false,
       simplified: false,
       source: null,
       subjects,
+      actions: [{ label: "افتح بنك الأسئلة", href: "/student/bank", kind: "open" }],
     };
   }
 

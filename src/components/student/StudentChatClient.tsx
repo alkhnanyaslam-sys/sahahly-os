@@ -17,6 +17,7 @@ interface Message {
   text: string;
   grounded?: boolean;
   source?: { subject: string; topic: string | null } | null;
+  actions?: { label: string; href: string }[];
 }
 
 export default function StudentChatClient({
@@ -55,13 +56,21 @@ export default function StudentChatClient({
       const response = await fetch("/api/student/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, ...(subject ? { subject } : {}) }),
+        body: JSON.stringify({
+          message,
+          ...(subject ? { subject } : {}),
+          history: messages.slice(-8).map((m) => ({
+            role: m.role === "student" ? "user" : "assistant",
+            text: m.text,
+          })),
+        }),
       });
       const data = (await response.json().catch(() => ({}))) as {
         reply?: string;
         error?: string;
         grounded?: boolean;
         source?: { subject: string; topic: string | null } | null;
+        actions?: { label: string; href: string }[];
         complete_at?: string;
       };
       if (data.reply) {
@@ -72,6 +81,7 @@ export default function StudentChatClient({
             text: data.reply as string,
             grounded: data.grounded,
             source: data.source ?? null,
+            actions: data.actions ?? [],
           },
         ]);
         if (data.complete_at) {
@@ -150,6 +160,15 @@ export default function StudentChatClient({
                     <Link href="/student/bank" className="font-bold underline">
                       اتمرّن من البنك
                     </Link>
+                  </p>
+                ) : null}
+                {message.actions?.length ? (
+                  <p style={{ marginTop: ".6rem", display: "flex", gap: ".5rem", flexWrap: "wrap" }}>
+                    {message.actions.map((action) => (
+                      <Link key={action.href + action.label} href={action.href} className="ghost-btn">
+                        {action.label}
+                      </Link>
+                    ))}
                   </p>
                 ) : null}
                 {message.role === "assistant" && message.grounded === false ? (
