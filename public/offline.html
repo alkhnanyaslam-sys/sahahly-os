@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c1a36" />
+    <meta name="robots" content="noindex" />
+    <title>نظملي — أنت غير متصل بالإنترنت</title>
+    <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0c1a36;
+        --card: #12244a;
+        --line: #26406e;
+        --ink: #f4f7ff;
+        --muted: #b9c6e2;
+        --accent: #2dd4bf;
+        --accent-ink: #04241f;
+        --warn-bg: #2a2110;
+        --warn-line: #8a6a1f;
+        --warn-ink: #ffd98a;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 1.25rem;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "IBM Plex Sans Arabic", Rubik, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+        line-height: 1.75;
+      }
+      main {
+        width: min(100%, 30rem);
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 1.25rem;
+        padding: 2rem 1.5rem;
+        text-align: center;
+        box-shadow: 0 1.25rem 3rem rgba(0, 0, 0, 0.35);
+      }
+      img.logo { width: 4.5rem; height: 4.5rem; border-radius: 1rem; }
+      .brand { margin: 0.5rem 0 0; font-size: 1.35rem; font-weight: 800; }
+      .state {
+        display: inline-block;
+        margin-top: 1rem;
+        padding: 0.2rem 0.85rem;
+        border-radius: 999px;
+        background: var(--warn-bg);
+        border: 1px solid var(--warn-line);
+        color: var(--warn-ink);
+        font-weight: 700;
+        font-size: 0.92rem;
+      }
+      h1 { margin: 0.9rem 0 0.4rem; font-size: 1.55rem; line-height: 1.4; }
+      p { margin: 0.45rem 0; color: var(--muted); }
+      p strong { color: var(--ink); }
+      button {
+        margin-top: 1.35rem;
+        min-height: 3rem;
+        width: 100%;
+        border: 0;
+        border-radius: 0.85rem;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font: inherit;
+        font-weight: 800;
+        font-size: 1.05rem;
+        cursor: pointer;
+      }
+      button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
+      .hint { margin-top: 0.9rem; font-size: 0.9rem; }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; animation: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img class="logo" src="/brand/icon-192.png" alt="شعار نظملي" width="72" height="72" />
+      <p class="brand">نظملي</p>
+      <span class="state" role="status">الحالة: غير متصل بالإنترنت</span>
+      <h1>الاتصال مقطوع دلوقتي</h1>
+      <p>
+        الصفحة اللي طلبتها محتاجة إنترنت، و<strong>مش محفوظة على جهازك</strong>.
+        حسابك ونتائجك وأسئلة بنك الأسئلة وإجاباتها لا تُخزَّن أوفلاين أبدًا حفاظًا
+        على خصوصيتك وحداثة بياناتك.
+      </p>
+      <p>اتأكد من الواي فاي أو بيانات الموبايل، وبعدين حاول تاني.</p>
+      <button type="button" id="retry">حاول تاني</button>
+      <p class="hint" id="hint" aria-live="polite">
+        أول ما الاتصال يرجع، الصفحة دي هتتحدث لوحدها.
+      </p>
+    </main>
+    <script>
+      (function () {
+        var retry = document.getElementById("retry");
+        var hint = document.getElementById("hint");
+        retry.addEventListener("click", function () {
+          if (navigator.onLine) {
+            window.location.reload();
+          } else {
+            hint.textContent = "لسه مفيش اتصال — اتأكد من الشبكة وحاول مرة كمان.";
+          }
+        });
+        window.addEventListener("online", function () {
+          hint.textContent = "الاتصال رجع — بنحدّث الصفحة…";
+          window.location.reload();
+        });
+      })();
+    </script>
+  </body>
+</html>
