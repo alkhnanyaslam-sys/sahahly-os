@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const action = cleanParam(params.action);
   const entity = cleanParam(params.entity);
   const outcome = cleanParam(params.outcome, 20);
-  const q = cleanParam(params.q).replace(/[,()]/g, "");
+  const q = cleanParam(params.q).replace(/[,()"]/g, "");
   const period = resolvePeriod({ ...params, period: params.period ?? "all" });
 
   const admin = createAdminClient();

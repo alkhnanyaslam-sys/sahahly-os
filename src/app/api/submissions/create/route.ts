@@ -195,13 +195,30 @@ export async function POST(request: Request) {
       );
     }
 
+    // سقف الحجم في الكود كمان، مش حد الحاوية بس (10 ميجا للملف).
+    if (fileBlob.size > 10 * 1024 * 1024) {
+      await admin.storage.from(RAW_BUCKET).remove([path]);
+      return Response.json(
+        { error: "الملف أكبر من 10 ميجابايت. صغّره وجرّب تاني." },
+        { status: 413 }
+      );
+    }
     const head = Buffer.from(await fileBlob.slice(0, 16).arrayBuffer());
-    const looksLikeFile =
-      (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) || // JPG
-      head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) || // PNG
-      (head.subarray(0, 4).toString("latin1") === "RIFF" &&
-        head.subarray(8, 12).toString("latin1") === "WEBP") || // WEBP
-      head.subarray(0, 4).toString("latin1") === "%PDF"; // PDF
+    const sniffedExt =
+      head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff
+        ? "jpg"
+        : head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+          ? "png"
+          : head.subarray(0, 4).toString("latin1") === "RIFF" &&
+              head.subarray(8, 12).toString("latin1") === "WEBP"
+            ? "webp"
+            : head.subarray(0, 5).toString("latin1") === "%PDF-"
+              ? "pdf"
+              : null;
+    // الامتداد لازم يطابق المحتوى الفعلي: PDF متسمي .jpg (أو العكس)
+    // بيترفض وبيتشال، فاللي يتخزن اسمه بيوصف نوعه بصدق دايمًا.
+    const pathExt = path.split(".").pop()?.toLowerCase() ?? "";
+    const looksLikeFile = sniffedExt !== null && sniffedExt === pathExt;
 
     if (!looksLikeFile) {
       await admin.storage.from(RAW_BUCKET).remove([path]);

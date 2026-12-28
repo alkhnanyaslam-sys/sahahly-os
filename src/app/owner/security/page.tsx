@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import DemoIcon, { type DemoIconName } from "@/components/owner/DemoIcon";
 import { SectionTabs } from "@/components/owner/ui";
+import MfaPanel from "@/components/owner/MfaPanel";
 import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
@@ -114,8 +115,10 @@ export default async function OwnerSecurityPage() {
         </div>
       ) : null}
       {settings?.require_owner_mfa ? (
-        <div role="alert" className="nz-x-alert warning">
-          سياسة التحقق متعدد العوامل مفعّلة. تسجيل الدخول مرفوض حتى تكتمل خطوة التحقق الإضافية.
+        <div role="status" className="nz-x-alert warning">
+          علم سياسة التحقق متعدد العوامل مفعّل في الإعدادات. هو لوحده ما
+          بيقفلش الدخول: الكود بيبقى مطلوبًا بس لمن سجّل عامل TOTP من
+          اللوحة اللي تحت، ففعّله من هناك عشان يشتغل فعليًا.
         </div>
       ) : null}
 
@@ -128,8 +131,8 @@ export default async function OwnerSecurityPage() {
         />
         <Metric
           label="التحقق متعدد العوامل"
-          value={settings?.require_owner_mfa ? "مطلوب" : "غير مفعّل"}
-          detail="حالة إعداد المنصة الحالية"
+          value={settings?.require_owner_mfa ? "سياسة مفعّلة" : "اختياري"}
+          detail="الكود مطلوب لمن سجّل عامل TOTP"
           icon="lock"
         />
         <Metric
@@ -139,6 +142,8 @@ export default async function OwnerSecurityPage() {
           icon="chart"
         />
       </section>
+
+      <MfaPanel />
 
       <section className="nz-x-card overflow-hidden">
         <div className="border-b nz-x-line px-5 py-5">

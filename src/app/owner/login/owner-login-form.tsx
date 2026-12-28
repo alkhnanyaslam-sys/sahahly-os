@@ -10,13 +10,19 @@ export function OwnerLoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [totpCode, setTotpCode] = useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (loading) return;
     setError(null);
 
-    if (!email.trim() || !password) {
+    if (mfaRequired && !/^\d{6}$/.test(totpCode.trim())) {
+      setError("اكتب كود التحقق المكوّن من 6 أرقام.");
+      return;
+    }
+    if (!mfaRequired && (!email.trim() || !password)) {
       setError("بيانات الدخول غير صحيحة.");
       return;
     }
@@ -26,9 +32,24 @@ export function OwnerLoginForm() {
       const response = await fetch("/api/owner/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify(
+          mfaRequired
+            ? { totp_code: totpCode.trim() }
+            : { email: email.trim(), password }
+        ),
       });
 
+      const okBody = response.ok
+        ? ((await response.clone().json().catch(() => ({}))) as {
+            mfa_required?: boolean;
+          })
+        : null;
+      if (okBody?.mfa_required) {
+        setMfaRequired(true);
+        setPassword("");
+        setLoading(false);
+        return;
+      }
       if (!response.ok) {
         const body = (await response.json().catch(() => ({}))) as {
           error?: string;
@@ -106,6 +127,27 @@ export function OwnerLoginForm() {
         </div>
       </div>
 
+      {mfaRequired ? (
+        <div>
+          <label htmlFor="owner-totp" className="nz-x-label">
+            كود التحقق من تطبيق المصادقة
+          </label>
+          <input
+            id="owner-totp"
+            type="text"
+            dir="ltr"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="123456"
+            maxLength={6}
+            value={totpCode}
+            onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+            disabled={loading}
+            className="nz-x-input ps-11 text-left"
+          />
+        </div>
+      ) : null}
+
       {error ? (
         <p
           role="alert"
@@ -129,7 +171,7 @@ export function OwnerLoginForm() {
         ) : (
           <>
             <DemoIcon name="lock" size={17} />
-            دخول لوحة التحكم
+            {mfaRequired ? "تأكيد الكود والدخول" : "دخول لوحة التحكم"}
           </>
         )}
       </button>
