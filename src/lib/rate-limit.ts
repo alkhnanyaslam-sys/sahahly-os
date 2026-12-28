@@ -1,10 +1,16 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import {
+  clientKeyFromHeaders,
+  rateLimitFailureAllows,
+} from "@/lib/rate-limit-policy";
 
 /**
  * حدّ معدّل دائم في قاعدة البيانات (public.bump_rate_limit).
  * يعيد true إذا كان الطلب مسموحًا، وfalse إذا تجاوز الحد.
- * الفشل في العدّاد لا يمنع الطلب (نُسجّل ولا نُسقط)، لأن تعطّل العدّاد
- * لا يجب أن يمنع طالبًا من المذاكرة.
+ * فشل العدّاد انتقائي (rate-limit-policy.ts): المسارات الحساسة
+ * (دخول/كود تحقق/إثبات كلمة سر/بوابات بكود) fail-closed عشان عطل
+ * العدّاد ما يفتحش تخمين بلا سقف، وغير الحساسة (مذاكرة/شات/توليد)
+ * fail-open مقصودًا عشان العطل ما يقفلش المنصة على الطلاب.
  */
 export async function allowRequest(
   bucket: string,
@@ -26,7 +32,8 @@ export async function allowRequest(
         }>;
       };
     };
-    // مهلة ٣ ثوانٍ: العدّاد على قاعدة مشبعة مايعلّقش الطلب (فشل مفتوح).
+    // مهلة ٣ ثوانٍ: العدّاد على قاعدة مشبعة مايعلّقش الطلب؛ عند المهلة
+    // بيتحسم السماح/الرفض بسياسة الـ bucket (حساس = رفض).
     const { data, error } = await client
       .rpc("bump_rate_limit", {
         p_bucket: bucket,
@@ -35,15 +42,23 @@ export async function allowRequest(
         p_max: max,
       })
       .abortSignal(AbortSignal.timeout(3000));
-    if (error) return true;
-    return data !== false;
+    if (error) return rateLimitFailureAllows(bucket);
+    if (data === true) return true;
+    if (data === false) return false;
+    // قيمة غير متوقعة من العدّاد = فشل عدّاد، مش سماح ضمني.
+    return rateLimitFailureAllows(bucket);
   } catch {
-    return true;
+    return rateLimitFailureAllows(bucket);
   }
 }
 
+/**
+ * مفتاح العميل لحدّ المعدّل: آخر قيمة موثقة في X-Forwarded-For
+ * (Vercel بيضيف IP الحقيقي آخر السلسلة؛ الأولى قابلة للتزوير من
+ * العميل). التفاصيل والتحقق في rate-limit-policy.ts.
+ */
 export function clientKey(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  return clientKeyFromHeaders(request.headers);
 }
 
 /**

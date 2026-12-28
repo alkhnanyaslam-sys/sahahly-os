@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { allowRequest } from "@/lib/rate-limit";
+import { allowRequest, clientKey } from "@/lib/rate-limit";
 import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
 import {
   MAX_CODE_ATTEMPTS,
@@ -50,8 +50,7 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return fail("الطلب مش مظبوط. جرّب تاني.", 400);
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = clientKey(request);
   if (!(await allowRequest("student-google-verify", ip, 10 * 60, 20))) {
     return fail("محاولات كثيرة. حاول لاحقًا.", 429);
   }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { allowRequest } from "@/lib/rate-limit";
+import { allowRequest, clientKey } from "@/lib/rate-limit";
 import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
 import {
   canResend,
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "الإيميل مش مظبوط." }, { status: 400 });
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = clientKey(request);
   if (!(await allowRequest("correct-email", ip, 10 * 60, 6))) {
     return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
   }

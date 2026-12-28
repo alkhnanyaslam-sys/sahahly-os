@@ -9,6 +9,7 @@ import {
 import { OWNER_EMAIL } from "@/lib/owner-email";
 import { isAdminRole } from "@/lib/admin-roles";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { clientKey } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -81,14 +82,10 @@ function jsonOk(body: Record<string, unknown>) {
 }
 
 function getClientIp(request: NextRequest): string {
-  const forwardedAddress = request.headers
-    .get("x-forwarded-for")
-    ?.split(",")[0]
-    ?.trim();
-  const realAddress = request.headers.get("x-real-ip")?.trim();
-  const candidate = forwardedAddress || realAddress;
-
-  return candidate && isIP(candidate) ? candidate : "0.0.0.0";
+  // آخر قيمة موثقة في X-Forwarded-For عبر clientKey المشترك: أول
+  // قيمة يقدر العميل يزوّرها فيدوّر مفتاح قفل محاولات الدخول.
+  const candidate = clientKey(request);
+  return candidate !== "unknown" && isIP(candidate) ? candidate : "0.0.0.0";
 }
 
 function fingerprintEmail(email: string): string {

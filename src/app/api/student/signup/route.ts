@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getPlatformSettings, REGISTRATION_CLOSED_MESSAGE } from "@/lib/platform-settings";
 import { normalizeEgyptPhone } from "@/lib/utils";
-import { allowRequest } from "@/lib/rate-limit";
+import { allowRequest, clientKey } from "@/lib/rate-limit";
 import { signupOptions } from "@/lib/signup-options";
 import { recordAttribution } from "@/lib/growth-server";
 import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
@@ -95,8 +95,7 @@ export async function POST(request: Request) {
     d.age && d.study_language && whatsapp && d.country
   );
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const ip = clientKey(request);
   // حدّ دائم في قاعدة البيانات: 5 محاولات لكل IP كل 10 دقائق (بعد التحقق).
   if (!(await allowRequest("student-signup", ip, 10 * 60, 5))) {
     return fail("محاولات كثيرة. حاول لاحقًا.", 429);
