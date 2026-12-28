@@ -2,7 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // pdf-to-img بيحمّل pdfjs والكانفس وقت التشغيل، فلازم يفضلوا بره الحزمة.
+  // pdfjs والكانفس بيتحمّلوا وقت التشغيل، فلازم يفضلوا بره الحزمة.
   serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas"],
   experimental: {
     serverActions: {
