@@ -25,16 +25,35 @@ export async function personalizationFor(userId: string): Promise<Personalizatio
   const [profileResult, options] = await Promise.all([
     admin
       .from("student_profiles")
+      .select("track_id, grade_id, second_language")
+      .eq("user_id", userId)
+      .abortSignal(AbortSignal.timeout(5000))
+      .maybeSingle<{
+        track_id: string | null;
+        grade_id: string | null;
+        second_language: string | null;
+      }>(),
+    signupOptions(),
+  ]);
+  // قبل هجرة 060 العمود مش موجود: القراءة بتقع، فنرجع لقراءة الصف/
+  // الشعبة بس بدل ما التخصيص كله يقع — واللغة بتتطلب بعد الهجرة.
+  let profile = profileResult.data;
+  if (profileResult.error) {
+    const fallback = await admin
+      .from("student_profiles")
       .select("track_id, grade_id")
       .eq("user_id", userId)
       .abortSignal(AbortSignal.timeout(5000))
-      .maybeSingle<{ track_id: string | null; grade_id: string | null }>(),
-    signupOptions(),
-  ]);
+      .maybeSingle<{ track_id: string | null; grade_id: string | null }>();
+    profile = fallback.data
+      ? { ...fallback.data, second_language: null }
+      : null;
+  }
   return personalizationFromOptions(
     options,
-    profileResult.data?.grade_id ?? null,
-    profileResult.data?.track_id ?? null
+    profile?.grade_id ?? null,
+    profile?.track_id ?? null,
+    profile?.second_language ?? null
   );
 }
 

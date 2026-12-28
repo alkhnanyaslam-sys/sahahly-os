@@ -26,6 +26,7 @@ export default function StudentChrome({
   gradeName,
   trackName,
   googlePending,
+  needsSecondLanguage = false,
   bell,
   planLabel,
   mistakesDue = 0,
@@ -37,6 +38,8 @@ export default function StudentChrome({
   gradeName?: string | null;
   trackName?: string | null;
   googlePending: boolean;
+  /** طالب حالي بلا لغة ثانية: يُطلب منه الاختيار عند أول دخول. */
+  needsSecondLanguage?: boolean;
   bell?: ReactNode;
   planLabel?: string | null;
   mistakesDue?: number;
@@ -58,6 +61,14 @@ export default function StudentChrome({
       router.replace("/student/auth/callback?verify=1");
     }
   }, [googlePending, isAuthPage, router]);
+
+  useEffect(() => {
+    // ترحيل آمن: الحالي بلا لغة ثانية يروح خطوة اختيارها بس،
+    // جلسته قائمة وحسابه مش مقفول.
+    if (needsSecondLanguage && !isAuthPage) {
+      router.replace("/student/onboarding");
+    }
+  }, [needsSecondLanguage, isAuthPage, router]);
 
   useEffect(() => {
     setMoreOpen(false);

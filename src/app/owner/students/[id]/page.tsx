@@ -92,7 +92,7 @@ export default async function OwnerStudentDetailPage({
     table("education_grades").select("id, name, stage_id").order("sort_order").abortSignal(ownerTimeout()),
     table("education_tracks").select("id, name, grade_id").order("sort_order").abortSignal(ownerTimeout()),
     table("academic_years").select("id, code").order("code", { ascending: false }).abortSignal(ownerTimeout()),
-    table("student_profiles").select("academic_year_id, current_term").eq("user_id", id).abortSignal(ownerTimeout()).maybeSingle(),
+    table("student_profiles").select("academic_year_id, current_term, second_language").eq("user_id", id).abortSignal(ownerTimeout()).maybeSingle(),
   ]);
   const toOptions = (rows: unknown, parentKey?: string): StudyOption[] =>
     ((rows ?? []) as Record<string, string | null>[])
@@ -111,6 +111,7 @@ export default async function OwnerStudentDetailPage({
   const yearTerm = (yearTermRes.data ?? null) as {
     academic_year_id: string | null;
     current_term: "term1" | "term2" | "full_year" | null;
+    second_language: "fr" | "de" | "it" | "es" | "zh" | null;
   } | null;
   const nameOf = (options: StudyOption[], optionId: string | null) =>
     optionId ? (options.find((row) => row.id === optionId)?.name ?? "—") : null;
@@ -182,6 +183,7 @@ export default async function OwnerStudentDetailPage({
               trackId: profile.track_id,
               academicYearId: yearTerm?.academic_year_id ?? null,
               currentTerm: yearTerm?.current_term ?? null,
+              secondLanguage: yearTerm?.second_language ?? null,
             }}
             systems={systemOptions}
             stages={stageOptions}

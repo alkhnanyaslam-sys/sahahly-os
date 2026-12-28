@@ -1,4 +1,11 @@
 import type { SignupOptions } from "@/lib/signup-options";
+import {
+  GENERIC_SECOND_LANGUAGE_SUBJECT,
+  isSecondLanguageCode,
+  isSecondLanguageSubjectName,
+  secondLanguageSubjectName,
+  type SecondLanguageCode,
+} from "@/lib/second-language-core";
 
 /**
  * نواة تخصيص المحتوى للطالب — منطق نقي بلا قاعدة بيانات.
@@ -32,6 +39,10 @@ export interface Personalization {
   gradeHasTracks: boolean;
   trackId: string | null;
   trackName: string | null;
+  /** لغة الطالب الثانية المختارة (fr/de/it/es/zh) أو null لو لسه ما اختارش. */
+  secondLanguage: SecondLanguageCode | null;
+  /** ملف مكتمل الصف/الشعبة ولسه بلا لغة ثانية: يُطلب منه الاختيار عند الدخول. */
+  needsSecondLanguage: boolean;
   /** مواد الطالب من خريطة المنهج، بترتيب المواد المرجعي. */
   subjects: PersonalSubject[];
   /** أسماء المواد المسموحة كما هي في جدول subjects. */
@@ -56,7 +67,8 @@ export function normalizeSubjectName(name: string): string {
 export function personalizationFromOptions(
   options: SignupOptions,
   gradeId: string | null,
-  trackId: string | null
+  trackId: string | null,
+  secondLanguage?: string | null
 ): Personalization {
   const track = trackId
     ? options.tracks.find((item) => item.id === trackId) ?? null
@@ -93,13 +105,45 @@ export function personalizationFromOptions(
     );
   }
 
-  const subjects = options.subjects
+  const chosenSecondLanguage = isSecondLanguageCode(secondLanguage)
+    ? secondLanguage
+    : null;
+  const chosenSubjectName = secondLanguageSubjectName(chosenSecondLanguage);
+
+  let subjects = options.subjects
     .filter((subject) => allowedIds.has(subject.id))
     .map((subject) => ({
       id: subject.id,
       name: subject.name,
       language: subject.language,
     }));
+
+  // فلترة اللغة الثانية في طبقة المواد: الطالب يشوف لغته هو بس.
+  // بلا اختيار (حالي لسه ما اختارش) ما بتظهرش أي مادة لغة ثانية لحد
+  // ما يختار عند الدخول — جلسته وحسابه زي ما هما، والطلب بيوصله.
+  if (complete) {
+    const hasChosen = subjects.some((s) => s.name === chosenSubjectName);
+    const hasGeneric = subjects.some(
+      (s) => s.name === GENERIC_SECOND_LANGUAGE_SUBJECT
+    );
+    subjects = subjects.filter((subject) => {
+      if (!isSecondLanguageSubjectName(subject.name)) return true;
+      if (!chosenSubjectName) return false;
+      if (subject.name === chosenSubjectName) return true;
+      // العامة مكانها اللغة المختارة نفسها: بتختفي لو المختارة موجودة
+      // باسمها (3ث)، وبتتبدل بيها تحت لو الخريطة فيها العامة بس (1ث/2ث).
+      return false;
+    });
+    if (chosenSubjectName && !hasChosen && hasGeneric) {
+      const chosen = options.subjects.find((s) => s.name === chosenSubjectName);
+      if (chosen) {
+        subjects = [
+          ...subjects,
+          { id: chosen.id, name: chosen.name, language: chosen.language },
+        ];
+      }
+    }
+  }
 
   return {
     complete,
@@ -108,6 +152,8 @@ export function personalizationFromOptions(
     gradeHasTracks,
     trackId: effectiveTrack?.id ?? null,
     trackName: effectiveTrack?.name ?? null,
+    secondLanguage: chosenSecondLanguage,
+    needsSecondLanguage: complete && !chosenSecondLanguage,
     subjects,
     subjectNames: new Set(subjects.map((subject) => subject.name)),
     normalizedNames: new Set(

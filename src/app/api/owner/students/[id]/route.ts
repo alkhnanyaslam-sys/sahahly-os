@@ -4,6 +4,7 @@ import { ApiAuthError, requireApiAdminScope, requireApiSuperAdmin } from "@/lib/
 import { auditOwnerAction, isSameOrigin, ownerJson, ownerTimeout } from "@/lib/owner-center";
 import { isUuid, table } from "@/lib/owner-people";
 import { firstZodError } from "@/lib/validation";
+import { SECOND_LANGUAGE_CODES } from "@/lib/second-language-core";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,8 @@ const bodySchema = z.discriminatedUnion("action", [
     trackId: z.string().uuid().nullable(),
     academicYearId: z.string().uuid().nullable(),
     currentTerm: z.enum(["term1", "term2", "full_year"]).nullable(),
+    // اللغة الثانية مقفولة على الطالب؛ تعديلها هنا للمالك فقط.
+    secondLanguage: z.enum(SECOND_LANGUAGE_CODES).nullable().optional(),
   }),
   z.object({ action: z.literal("center_active"), isActive: z.boolean() }),
   z.object({ action: z.literal("note"), note: z.string().trim().min(1).max(500) }),
@@ -84,7 +87,7 @@ export async function PATCH(
 
     // السنة/الترم من 055/057؛ غياب الأعمدة حالة صادقة مش كسر.
     const { data: beforeYearTerm, error: yearTermProbeError } = await table("student_profiles")
-      .select("academic_year_id, current_term")
+      .select("academic_year_id, current_term, second_language")
       .eq("user_id", id)
       .abortSignal(ownerTimeout())
       .maybeSingle();
@@ -178,6 +181,17 @@ export async function PATCH(
       }
     }
 
+    if (input.secondLanguage !== undefined) {
+      const { error: langError } = await table("student_profiles")
+        .update({ second_language: input.secondLanguage })
+        .eq("user_id", id)
+        .abortSignal(ownerTimeout());
+      if (langError && !warning) {
+        warning =
+          "اتحفظ الملف الدراسي، لكن اللغة الثانية ما اتحفظتش: عمودها محتاج migration 060 مطبّقة.";
+      }
+    }
+
     await auditOwnerAction({
       action: "student.study_profile_change",
       entityType: "student_profile",
@@ -191,11 +205,13 @@ export async function PATCH(
           track_id: beforeCore.track_id ?? null,
           academic_year_id: beforeYearTerm?.academic_year_id ?? null,
           current_term: beforeYearTerm?.current_term ?? null,
+          second_language: beforeYearTerm?.second_language ?? null,
         },
         after: {
           ...afterCore,
           academic_year_id: yearTermAvailable ? input.academicYearId : (beforeYearTerm?.academic_year_id ?? null),
           current_term: yearTermAvailable ? input.currentTerm : (beforeYearTerm?.current_term ?? null),
+          second_language: input.secondLanguage ?? (beforeYearTerm?.second_language ?? null),
         },
         after_labels: labels,
         ...(warning ? { warning } : {}),
