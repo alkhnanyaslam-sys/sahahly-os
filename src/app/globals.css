@@ -619,8 +619,8 @@
     background-repeat: no-repeat; background-position: left 0.75rem center; }
 
   /* ---------- نوافذ وقوائم وتنبيهات عائمة ---------- */
-  .modal-backdrop { @apply fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6;
-    background-color: rgba(16, 22, 19, 0.48); }
+  .modal-backdrop { @apply fixed inset-0 z-[190] flex items-end justify-center p-0 sm:items-center sm:p-6;
+    background-color: rgba(10, 18, 38, 0.55); backdrop-filter: blur(3px); }
   .modal { @apply w-full max-w-lg rounded-t-panel border border-line p-6 sm:rounded-panel;
     background-color: rgb(var(--surface)); box-shadow: var(--shadow-raised); }
   .dropdown { @apply absolute z-40 min-w-52 rounded-card border border-line p-1.5;
@@ -1754,7 +1754,7 @@ html[data-links="underline"] a { text-decoration: underline; text-underline-offs
 .nz-auth .att-btn{border:2px solid var(--line);border-radius:10px;padding:.3rem .8rem;font-weight:700;font-size:.85rem;background:#fff;transition:.12s}
 .nz-auth .att-btn.p.on{background:var(--green-soft);border-color:var(--green);color:#14663a}
 .nz-auth .att-btn.a.on{background:var(--rose-soft);border-color:var(--rose);color:#b02a45}
-.nz-auth .overlay{position:fixed;inset:0;background:rgba(12,26,54,.45);backdrop-filter:blur(3px);z-index:90;display:grid;place-items:center;padding:1rem;animation:fade .18s}
+.nz-auth .overlay{position:fixed;inset:0;background:rgba(12,26,54,.55);backdrop-filter:blur(3px);z-index:190;display:grid;place-items:center;padding:1rem;animation:fade .18s}
 @keyframes fade{from{opacity:0}}
 .nz-auth .modal{background:#fff;border-radius:22px;box-shadow:var(--shadow-lg);width:min(560px,100%);max-height:88vh;overflow-y:auto;padding:1.5rem;animation:pop .22s cubic-bezier(.3,1.4,.5,1)}
 @keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}}
@@ -2822,7 +2822,7 @@ html.dark .nz-owner .nz-x-alert.info{border-color:#2c4470}
 .nz-owner .nz-x-tab:hover{border-color:#cbd6ea;background:var(--x-hover)}
 .nz-owner .nz-x-tab.on{background:var(--x-blue-solid);border-color:var(--x-blue-solid);color:#fff}
 /* بحث الديمو الشامل وموداله (.search-modal في المرجع) */
-.nz-owner .nz-x-search-overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;background:rgba(7,26,66,.6);padding:1rem;padding-top:10vh}
+.nz-owner .nz-x-search-overlay{position:fixed;inset:0;z-index:190;display:flex;align-items:flex-start;justify-content:center;background:rgba(7,26,66,.6);padding:1rem;padding-top:10vh}
 .nz-owner .nz-x-search-panel{width:100%;max-width:36rem;overflow:hidden;background:var(--x-surface);color:var(--x-ink);border:1px solid var(--x-line);border-radius:16px;box-shadow:0 2px 6px rgba(10,30,70,.05),0 28px 56px -24px rgba(10,30,70,.28)}
 .nz-owner .nz-x-search-head{display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--x-line);padding:0 1rem}
 .nz-owner .nz-x-search-head svg{color:var(--x-muted)}

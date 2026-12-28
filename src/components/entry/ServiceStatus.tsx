@@ -121,7 +121,7 @@ export default function ServiceStatus({
         </button>
         {open ? (
           <div
-            className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-black/50 p-4"
+            className="fixed inset-0 z-[190] grid place-items-center overflow-y-auto bg-black/50 p-4"
             role="dialog"
             aria-modal="true"
             aria-label="حالة خدمة نظملي"

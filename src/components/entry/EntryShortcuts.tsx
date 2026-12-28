@@ -66,7 +66,7 @@ export default function EntryShortcuts() {
 
   return (
     <div
-      className="fixed inset-0 z-[90] grid place-items-start justify-center overflow-y-auto bg-black/50 p-4 pt-[10vh]"
+      className="fixed inset-0 z-[190] grid place-items-start justify-center overflow-y-auto bg-black/50 p-4 pt-[10vh]"
       role="dialog"
       aria-modal="true"
       aria-label="بحث سريع"

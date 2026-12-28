@@ -15,6 +15,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import DemoIcon, { DemoExplorer, DemoLogoLock, DemoLogoMark, type DemoIconName } from "@/components/DemoIcon";
 import { subjectStyle } from "@/config/subject-style";
+import ModalPortal from "@/components/ModalPortal";
 
 export { DemoIcon };
 import Link from "next/link";
@@ -58,6 +59,7 @@ function SearchModal({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
   const list = SEARCH_COMMANDS.filter((c) => !q.trim() || c.label.includes(q.trim()));
   return (
+    <ModalPortal scopeClass="nz-auth" onClose={onClose}>
     <div className="overlay" onClick={onClose}>
       <div
         className="modal"
@@ -107,6 +109,7 @@ function SearchModal({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

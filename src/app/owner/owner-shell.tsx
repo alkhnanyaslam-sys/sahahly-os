@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
 import { formatNumber } from "@/lib/utils";
+import ModalPortal from "@/components/ModalPortal";
 
 /**
  * هيكل مركز تحكم المالك: Sidebar بمجموعات قابلة للطي (درج على الموبايل)،
@@ -126,6 +127,7 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
   let flatIndex = -1;
 
   return (
+    <ModalPortal scopeClass="nz-owner" onClose={onClose}>
     <div
       className="nz-x-search-overlay"
       role="dialog"
@@ -217,6 +219,7 @@ function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => void })
         </p>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

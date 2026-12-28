@@ -12,6 +12,7 @@ import DemoIcon, { DemoLogoLock } from "@/components/student/DemoIcon";
 import StudentQuickSearch from "@/components/student/StudentQuickSearch";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import Footer from "@/components/Footer";
+import ModalPortal from "@/components/ModalPortal";
 
 /**
  * غلاف الطالب منقول حرفيًا من ديمو v10:
@@ -243,6 +244,7 @@ export default function StudentChrome({
       </nav>
 
       {moreOpen ? (
+        <ModalPortal scopeClass="student-exact" onClose={() => setMoreOpen(false)}>
         <div
           className="overlay"
           role="dialog"
@@ -289,6 +291,7 @@ export default function StudentChrome({
             </Link>
           </div>
         </div>
+        </ModalPortal>
       ) : null}
 
       {showFab ? (

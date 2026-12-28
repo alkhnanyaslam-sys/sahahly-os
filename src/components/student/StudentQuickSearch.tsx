@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import DemoIcon, { type DemoIconName } from "@/components/student/DemoIcon";
 import { STUDENT_SECTIONS } from "@/components/student/StudentSections";
+import ModalPortal from "@/components/ModalPortal";
 
 /**
  * بحث سريع موسّع (من الديمو): زر في الهيدر واختصار Ctrl+K بيفتحوا
@@ -77,6 +78,7 @@ export default function StudentQuickSearch() {
       </button>
 
       {open ? (
+        <ModalPortal scopeClass="student-exact" onClose={() => setOpen(false)}>
         <div
           className="overlay"
           role="dialog"
@@ -125,6 +127,7 @@ export default function StudentQuickSearch() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       ) : null}
     </>
   );

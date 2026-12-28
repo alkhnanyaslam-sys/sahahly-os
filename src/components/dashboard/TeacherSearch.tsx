@@ -95,8 +95,8 @@ export default function TeacherSearch({
     <div
       className={
         compact
-          ? "fixed inset-x-3 top-16 z-50 overflow-hidden rounded-[18px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] shadow-pop"
-          : "absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-[18px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] shadow-pop"
+          ? "fixed inset-x-3 top-16 z-[190] overflow-hidden rounded-[18px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] shadow-pop"
+          : "absolute inset-x-0 top-[calc(100%+0.5rem)] z-[190] overflow-hidden rounded-[18px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] shadow-pop"
       }
       role="dialog"
       aria-label="بحث المدرس"

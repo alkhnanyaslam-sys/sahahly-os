@@ -1,5 +1,6 @@
 "use client";
 
+import ModalPortal from "@/components/ModalPortal";
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { countPhrase, SUBMISSIONS } from "@/lib/arabic-count";
 
@@ -147,6 +148,7 @@ function Modal({
   children: ReactNode;
 }) {
   return (
+    <ModalPortal scopeClass="nz-teacher" onClose={onClose}>
     <div
       className="modal-backdrop no-print"
       role="dialog"
@@ -169,6 +171,7 @@ function Modal({
         <div className="p-5">{children}</div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
