@@ -50,6 +50,7 @@ const SCOPE_FILES = [
   "src/components/GoogleAuthButton.tsx",
   "src/components/InstallApp.tsx",
   "src/components/PrintButton.tsx",
+  "src/components/ReadingMode.tsx",
   "src/components/SummaryArticle.tsx",
   "src/components/ThemeToggle.tsx",
   "src/components/VerifyEmailStep.tsx",

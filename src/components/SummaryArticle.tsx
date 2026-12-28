@@ -4,6 +4,7 @@ import { toArabicDigits } from "@/lib/utils";
 import PrintButton from "@/components/PrintButton";
 import { kindLabel } from "@/lib/summary-kinds";
 import { DemoIcon } from "@/components/DemoIcon";
+import ReadingShell from "@/components/ReadingMode";
 
 /**
  * عرض الملخص: نفس الشكل للطالب والمدرس، والفرق في الأقسام اللي كل واحد بيشوفها.
@@ -141,12 +142,12 @@ function FormulaLine({ value }: { value: string }) {
   // سطر واحد باتجاه عربي: المعادلة كتلة معزولة تبدأ من اليمين، والشرط بعدها
   // شمالها. الاتجاه على السطر مش على الـ flex، عشان الترتيب ما يتقلبش مع المتصفح.
   return (
-    <span dir="rtl" className="text-sm leading-7 text-ink">
+    <span dir="rtl" className="nz-reading-body-tight text-ink">
       <span dir="ltr" style={{ unicodeBidi: "isolate" }} className="font-latin">
         {math || value}
       </span>
       {note ? (
-        <span dir="rtl" className="ms-2 text-xs text-ink-muted">
+        <span dir="rtl" className="nz-reading-small ms-2 text-ink-muted">
           {note}
         </span>
       ) : null}
@@ -158,7 +159,7 @@ function List({ items, ordered = false }: { items: string[]; ordered?: boolean }
   return (
     <ol className="mt-2 list-none space-y-2">
       {items.map((item, index) => (
-        <li key={index} className="flex gap-2 text-sm leading-7 text-ink-soft">
+        <li key={index} className="nz-reading-body-tight flex gap-2 text-ink-soft">
           {ordered ? (
             <span className="shrink-0 text-xs font-bold text-brand-deep dark:text-blue-200">
               {toArabicDigits(index + 1)}.
@@ -174,7 +175,7 @@ function List({ items, ordered = false }: { items: string[]; ordered?: boolean }
 }
 
 function Heading({ children }: { children: ReactNode }) {
-  return <h2 className="text-base font-bold text-ink">{children}</h2>;
+  return <h2 className="nz-reading-heading font-bold text-ink">{children}</h2>;
 }
 
 export default function SummaryArticle({
@@ -202,13 +203,14 @@ export default function SummaryArticle({
   const isTeacher = audience === "teacher";
 
   return (
+    <ReadingShell>
     <article className="rounded-card border border-line bg-white p-6 print:border-0 print:p-0">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-brand-deep dark:text-blue-200">
             ملخص {kindLabel(kind)} · {isTeacher ? "للمدرس" : "للطالب"}
           </p>
-          <h1 className="mt-1 text-2xl font-bold leading-snug text-ink">
+          <h1 className="nz-reading-title mt-1 font-bold text-ink">
             <Text value={content.title} />
           </h1>
         </div>
@@ -223,7 +225,7 @@ export default function SummaryArticle({
             <DemoIcon name="info" size={16} />
             ملخص عام من غير مادة مرفوعة
           </p>
-          <p className="mt-1 text-xs leading-6 text-amber-900">
+          <p className="nz-reading-small mt-1 text-amber-900">
             الملخص ده اتكتب من معرفة عامة في المادة، مش من مذكرتك ولا من كتابك، وممكن يختلف عن اللي
             مدرسك بيشرحه. ارفع ملف المادة من «موادي» واعمل ملخص من الملف، عشان يطلع على اللي بتحضره فعلًا.
           </p>
@@ -238,7 +240,7 @@ export default function SummaryArticle({
             </span>
           </p>
           {verifiedQuotes > 0 ? (
-            <p className="mt-1 text-xs text-ink-muted">
+            <p className="nz-reading-small mt-1 text-ink-muted">
               {toArabicDigits(verifiedQuotes)}{" "}
               {sourceKind === "text"
                 ? "اقتباس من النص، متأكدين إنه موجود فيه حرفيًا."
@@ -246,18 +248,18 @@ export default function SummaryArticle({
             </p>
           ) : null}
           {droppedQuotes > 0 ? (
-            <p className="mt-1 flex items-start gap-1.5 text-xs text-amber-800">
+            <p className="nz-reading-small mt-1 flex items-start gap-1.5 text-amber-800">
               <DemoIcon name="alert" size={13} className="mt-0.5 shrink-0" />
               {toArabicDigits(droppedQuotes)} اقتباس مش موجود في الملف، فاتشال قبل ما يوصلك.
             </p>
           ) : null}
           {truncated ? (
-            <p className="mt-1 text-xs text-amber-800">
+            <p className="nz-reading-small mt-1 text-amber-800">
               الملف طويل، والملخص ده بيغطي الجزء الأول منه فقط.
             </p>
           ) : null}
           {shortSource ? (
-            <p className="mt-1 text-xs text-ink-muted">
+            <p className="nz-reading-small mt-1 text-ink-muted">
               المصدر قصير، فالملخص ده بيغطي اللي فيه بالظبط — مش ناقص، ومش متضخّم.
             </p>
           ) : null}
@@ -265,7 +267,7 @@ export default function SummaryArticle({
       )}
 
       {content.intro ? (
-        <p className="mt-5 text-sm leading-8 text-ink-soft">
+        <p className="nz-reading-body mt-5 text-ink-soft">
           <Text value={content.intro} />
         </p>
       ) : null}
@@ -277,11 +279,11 @@ export default function SummaryArticle({
               <Heading>
                 <Text value={section.heading} />
               </Heading>
-              <p className="mt-2 text-sm leading-8 text-ink-soft">
+              <p className="nz-reading-body mt-2 text-ink-soft">
                 <Text value={section.body} />
               </p>
               {section.quote && section.quote_verified ? (
-                <blockquote className="mt-2 flex gap-2 rounded-lg border-r-4 border-blue-300 bg-brand-soft dark:border-navy-700 dark:bg-navy-800 px-3 py-2 text-xs leading-6 text-navy dark:text-blue-100">
+                <blockquote className="mt-2 flex gap-2 rounded-lg border-r-4 border-blue-300 bg-brand-soft dark:border-navy-700 dark:bg-navy-800 px-3 py-2 nz-reading-small text-navy dark:text-blue-100">
                   <DemoIcon name="quote" size={14} className="mt-0.5 shrink-0" />
                   <span>
                     {sourceKind === "text" ? "من النص اللي لصقته: «" : "من الملف: «"}
@@ -307,10 +309,10 @@ export default function SummaryArticle({
           <dl className="mt-2 divide-y divide-line rounded-xl border border-line">
             {content.definitions.map((item, index) => (
               <div key={index} className="px-3 py-2">
-                <dt className="text-sm font-bold text-ink">
+                <dt className="nz-reading-body-tight font-bold text-ink">
                   <Text value={item.term} />
                 </dt>
-                <dd className="mt-0.5 text-sm leading-7 text-ink-soft">
+                <dd className="nz-reading-body-tight mt-0.5 text-ink-soft">
                   <Text value={item.meaning} />
                 </dd>
               </div>
@@ -339,13 +341,13 @@ export default function SummaryArticle({
             {content.examples.map((example, index) => (
               <div key={index} className="rounded-xl border border-line px-3 py-3">
                 {example.title ? (
-                  <p className="text-sm font-bold text-ink">
+                  <p className="nz-reading-body-tight font-bold text-ink">
                     <Text value={example.title} />
                   </p>
                 ) : null}
                 <ol className="mt-1 space-y-1.5">
                   {example.steps.map((step, stepIndex) => (
-                    <li key={stepIndex} className="flex gap-2 text-sm leading-7 text-ink-soft">
+                    <li key={stepIndex} className="nz-reading-body-tight flex gap-2 text-ink-soft">
                       <span className="shrink-0 text-xs font-bold text-brand-deep dark:text-blue-200" aria-hidden="true">
                         {toArabicDigits(stepIndex + 1)}.
                       </span>
@@ -387,7 +389,7 @@ export default function SummaryArticle({
         </section>
       ) : null}
 
-      <footer className="mt-8 border-t border-line pt-3 text-xs leading-6 text-ink-muted">
+      <footer className="nz-reading-small mt-8 border-t border-line pt-3 text-ink-muted">
         {sourceKind === "topic"
           ? "ملخص عام مكتوب بالذكاء الاصطناعي، مش من مادة مرفوعة ولا من كتابك. راجعه مع مذكرتك قبل ما تعتمد عليه."
           : isTeacher
@@ -395,5 +397,6 @@ export default function SummaryArticle({
             : "ملخص مكتوب بالذكاء الاصطناعي من الملف ده. راجعه على الملف نفسه قبل ما تعتمد عليه في المذاكرة."}
       </footer>
     </article>
+    </ReadingShell>
   );
 }
