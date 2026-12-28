@@ -70,8 +70,19 @@ export type ApproveSubmissionInput = z.infer<typeof approveSubmissionSchema>;
 /* الحضور                                                               */
 /* ------------------------------------------------------------------ */
 
+/** كود حضور متجدد موقّع: NZ1.<uuid>.<window>.<sig> (src/lib/attendance-qr.ts). */
+export const attendanceQrTokenSchema = z
+  .string()
+  .trim()
+  .max(128, "كود الحضور طويل جدًا.")
+  .regex(
+    /^NZ1\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.\d{1,12}\.[A-Za-z0-9_-]{16,64}$/i,
+    "كود الحضور مش مظبوط. خلي الطالب يعرض الكود تاني وامسحه."
+  );
+
 export const attendanceScanSchema = z.object({
-  student_code: studentCodeSchema,
+  // البطاقة المطبوعة (كود ثابت) أو كود الحضور المتجدد من موبايل الطالب.
+  student_code: z.union([studentCodeSchema, attendanceQrTokenSchema]),
   group_id: uuidSchema.nullable().optional(),
   session_date: dateKeySchema.optional(),
   /** تسجيل الحضور كحصة تعويضية يدويًا. */

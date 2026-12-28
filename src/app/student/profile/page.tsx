@@ -5,6 +5,7 @@ import { personalizationFor } from "@/lib/student-personalization";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import DemoIcon from "@/components/student/DemoIcon";
+import AttendanceQrCard from "@/components/student/AttendanceQrCard";
 import StudentPasswordForm from "@/components/student/StudentPasswordForm";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import { AccountSecurityCard, SessionCard, SubjectCard, SubjectMapNote } from "@/components/student/DemoBodies";
@@ -80,6 +81,8 @@ export default async function StudentProfilePage() {
           <StudentSignOut label="تسجيل الخروج" />
         </div>
       </section>
+
+      <AttendanceQrCard />
 
       <section className="card mt" id="student-password" aria-label="كلمة السر">
         <h3>كلمة السر</h3>
