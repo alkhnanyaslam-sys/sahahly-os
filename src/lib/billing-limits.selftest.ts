@@ -4,7 +4,7 @@
  * تشغيل: npx tsx src/lib/billing-limits.selftest.ts
  */
 import assert from "node:assert/strict";
-import { FALLBACK_PRICING, PROMO_SENTENCE, priceSentenceFrom, type PricingShape } from "./pricing";
+import { FALLBACK_PRICING, PROMO_SENTENCE, foundingOfferSentence, priceSentenceFrom, type PricingShape } from "./pricing";
 import {
   PLAN_LIMITS,
   STUDENT_LIMITS,
@@ -36,6 +36,9 @@ check("جملة أسعار الطالب: قائمة وإطلاق وبرومو م
   for (const value of ["129", "109", "599", "499", "249", "219", "99", "449", "199", "500"]) {
     assert.ok(sentence.includes(value), `${value} missing: ${sentence}`);
   }
+  // تجديد الذكية التأسيسي برقمه صراحة، شغال أو منتهي.
+  assert.ok(foundingOfferSentence(live.foundingOffer).includes("تجديد الذكية المقفل 109 جنيهًا"));
+  assert.ok(foundingOfferSentence({ ...live.foundingOffer!, active: false }).includes("تجديد الذكية المقفل 109 جنيهًا"));
 });
 
 check("بعد انتهاء عرض التأسيس: قائمة بلا كود وبرومو دائم لأول دفعة", () => {

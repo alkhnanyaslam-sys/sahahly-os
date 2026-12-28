@@ -57,14 +57,15 @@ export interface FoundingOffer {
 }
 
 export function foundingOfferSentence(offer?: FoundingOffer | null): string {
+  const renewal = `تجديد الذكية المقفل ${egp(FOUNDING_OFFER.foundingRenewalSmart)} جنيهًا`;
   if (!offer?.active) {
-    return "عرض التأسيس خلص، وسعر الإطلاق بلا كود وتجديد الذكية المقفل ميزتا تأسيس مؤقتتان وبعدهما سعر القائمة، ما عدا تجديد فوج التأسيس داخل مدة قفله. البرومو دائم لأول دفعة حتى بعد انتهاء عرض التأسيس.";
+    return `عرض التأسيس خلص، وسعر الإطلاق بلا كود و${renewal} ميزتا تأسيس مؤقتتان وبعدهما سعر القائمة، ما عدا تجديد فوج التأسيس داخل مدة قفله. البرومو دائم لأول دفعة حتى بعد انتهاء عرض التأسيس.`;
   }
   const end = offer.endsAt
     ? new Date(offer.endsAt).toLocaleDateString("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", year: "numeric" })
     : null;
   const cap = offer.studentCap ? `لأول ${offer.studentCap} طالب مدفوع` : "لعدد محدود";
-  return `عرض التأسيس ${cap}${end ? ` أو حتى ${end}` : ""} أيهما أول: سعر الإطلاق بلا كود وتجديد الذكية المقفل 6 شهور ميزتا تأسيس مؤقتتان وبعدهما سعر القائمة فعلًا. البرومو دائم لأول دفعة حتى بعد انتهاء عرض التأسيس.`;
+  return `عرض التأسيس ${cap}${end ? ` أو حتى ${end}` : ""} أيهما أول: سعر الإطلاق بلا كود و${renewal} لمدة ${FOUNDING_OFFER.foundingLockMonths} شهور ميزتا تأسيس مؤقتتان وبعدهما سعر القائمة فعلًا. البرومو دائم لأول دفعة حتى بعد انتهاء عرض التأسيس.`;
 }
 
 /** أوراق التصحيح الإضافية: 500 ورقة بـ149 جنيهًا. */

@@ -12,6 +12,11 @@ function walk(dir) {
       // هذا الحارس نفسه يذكر الصيغ القديمة كأنماط فقط
       if (path.endsWith("check-support-number.mjs")) continue;
       if (OLD.some((re) => re.test(text))) bad.push(path);
+      // قصّ الرقم الدولي للعرض بيوقع الصفر الأول (1064138526) — العرض
+      // من SUPPORT_PHONE_DISPLAY في wa-link.ts بس، لا slice برّه.
+      if (!path.endsWith("src/lib/wa-link.ts") && /WHATSAPP_NUMBER\s*\.\s*slice/.test(text)) {
+        bad.push(`${path}: support number truncated via WHATSAPP_NUMBER.slice — use SUPPORT_PHONE_DISPLAY`);
+      }
     }
   }
 }

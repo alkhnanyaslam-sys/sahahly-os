@@ -3,7 +3,7 @@
 import { useState } from "react";
 import PricingPlans from "@/components/entry/PricingPlans";
 import type { Plan } from "@/lib/plans";
-import { WHATSAPP_NUMBER } from "@/lib/wa-link";
+import { SUPPORT_PHONE_DISPLAY } from "@/lib/wa-link";
 import { PROMO_SENTENCE } from "@/lib/growth";
 
 /**
@@ -23,7 +23,7 @@ interface SectionProps {
 const FAQ: { q: string; a: string }[] = [
   {
     q: "أدفع إزاي؟ فيه بوابة دفع على الموقع؟",
-    a: `مفيش بوابة دفع ومفيش سحب تلقائي. التفعيل بيتم على واتساب الدعم والتفعيل ${WHATSAPP_NUMBER.slice(2)}: بتتفق على الباقة الأول، وبعدين تدفع بالطريقة المتفق عليها ويتفعّل حسابك.`,
+    a: `مفيش بوابة دفع ومفيش سحب تلقائي. التفعيل بيتم على واتساب الدعم والتفعيل ${SUPPORT_PHONE_DISPLAY}: بتتفق على الباقة الأول، وبعدين تدفع بالطريقة المتفق عليها ويتفعّل حسابك.`,
   },
   {
     q: "الباقة المجانية حدودها إيه؟",

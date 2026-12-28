@@ -81,7 +81,7 @@ export default async function TeacherGrowthPage() {
           label={<><DemoIcon name="wallet" size={14} /> عمولات مستحقة قابلة للصرف</>}
           value={formatEGP(commissionDue)}
         >
-          <span className="d" style={{ color: "var(--nz-green)" }}>مؤجلة {formatEGP(stats.commissionPending)} · ثابتة مرة واحدة</span>
+          <span className="d" style={{ color: "var(--nz-green)" }}>مؤجلة {formatEGP(stats.commissionPending)} · ملغاة {formatEGP(stats.commissionCancelled)} · ثابتة مرة واحدة</span>
         </DemoMetric>
         <DemoMetric
           label={<><DemoIcon name="chart" size={14} /> نمو الشهر</>}
