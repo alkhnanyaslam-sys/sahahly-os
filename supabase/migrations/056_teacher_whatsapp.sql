@@ -40,6 +40,62 @@ create table if not exists public.teacher_whatsapp_settings (
   check (whatsapp_number is not null or linked_at is null)
 );
 
+-- إصلاح تعارض الإنتاج (2026-12-28): الجدول موجود أصلًا بالتصميم القديم
+-- (provider/ultramsg/green-api) وفارغ تمامًا، فـcreate table if not exists
+-- أعلاه لا يضيف شيئًا. نضيف أعمدة التصميم الجديد additive فقط، من غير
+-- حذف الجدول القديم أو أعمدته أو أي بيانات، فيطابق الجدول كود الواتساب
+-- الحالي (whatsapp_number/linked_at/welcome_message/message_templates).
+alter table public.teacher_whatsapp_settings
+  add column if not exists whatsapp_number text,
+  add column if not exists linked_at timestamptz,
+  add column if not exists welcome_message text,
+  add column if not exists message_templates jsonb not null default '{}'::jsonb,
+  add column if not exists created_at timestamptz not null default now();
+
+-- قيود التصميم الجديد (تُضاف مرة واحدة؛ على جدول قديم فارغ أو جديد سواء).
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.teacher_whatsapp_settings'::regclass
+      and conname = 'teacher_whatsapp_settings_number_format'
+  ) then
+    alter table public.teacher_whatsapp_settings
+      add constraint teacher_whatsapp_settings_number_format
+      check (whatsapp_number is null or whatsapp_number ~ '^[1-9][0-9]{7,14}$');
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.teacher_whatsapp_settings'::regclass
+      and conname = 'teacher_whatsapp_settings_welcome_length'
+  ) then
+    alter table public.teacher_whatsapp_settings
+      add constraint teacher_whatsapp_settings_welcome_length
+      check (welcome_message is null or char_length(welcome_message) <= 1000);
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.teacher_whatsapp_settings'::regclass
+      and conname = 'teacher_whatsapp_settings_templates_object'
+  ) then
+    alter table public.teacher_whatsapp_settings
+      add constraint teacher_whatsapp_settings_templates_object
+      check (jsonb_typeof(message_templates) = 'object');
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.teacher_whatsapp_settings'::regclass
+      and conname = 'teacher_whatsapp_settings_link_consistency'
+  ) then
+    alter table public.teacher_whatsapp_settings
+      add constraint teacher_whatsapp_settings_link_consistency
+      check (whatsapp_number is not null or linked_at is null);
+  end if;
+end $$;
+
 alter table public.teacher_whatsapp_settings enable row level security;
 revoke all on table public.teacher_whatsapp_settings from anon, authenticated;
 grant all on table public.teacher_whatsapp_settings to service_role;
