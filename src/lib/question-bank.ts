@@ -15,6 +15,12 @@ import {
 import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { parallelPages } from "@/lib/perf-cache";
+import {
+  inList,
+  regularStudentSourceFilter,
+  sourceAllowedForStudent,
+  studentSourceGate,
+} from "@/lib/source-books";
 
 /**
  * بنك الأسئلة الجاهزة.
@@ -101,11 +107,21 @@ export async function harvestQuestions(
 /** أسئلة عشوائية لمادة ومستوى، من اللي موجود في البنك بس. */
 export async function drawQuestions(
   admin: SupabaseClient,
-  input: { subject: string; level?: string; stage?: string; year?: number; count: number; studyLanguage?: string | null; gradeScope?: StudentGradeScope | null }
+  input: { subject: string; level?: string; stage?: string; year?: number; count: number; studyLanguage?: string | null; gradeScope?: StudentGradeScope | null; bookGateOpen?: boolean }
 ): Promise<BankQuestion[]> {
+  // بوابة المصدر (إصلاح تسريب جولة الامتحان): نفس حكم بنك الطالب والكويز.
+  // الافتراضي مقفول؛ فشل قراءة البوابة = لا أسئلة (fail-closed)، والتجاري
+  // غير الموثّق لا يصل لطالب عادي حتى لو حالته قابلة للطباعة.
+  let sourceGate;
+  try {
+    sourceGate = await studentSourceGate(admin);
+  } catch {
+    return [];
+  }
+  const bookGateOpen = input.bookGateOpen === true;
   let query = admin
     .from("question_bank")
-    .select("id, subject, language, grade, system, track, stage, year, topic, level, format, question, options, correct_index, derived_index, derived_agrees, model_answer, scoring_points, explanation")
+    .select("id, subject, language, grade, system, track, stage, year, topic, level, format, question, options, correct_index, derived_index, derived_agrees, model_answer, scoring_points, explanation, source_book")
     .eq("subject", input.subject)
     // الجولة المصححة بتسحب بس السؤال اللي ليه مفتاح متحقق. أسئلة الوزارة
     // المنقولة زي ما هي مالهاش مفتاح مطبوع، فمكانها «تدريب على أسئلة
@@ -124,10 +140,12 @@ export async function drawQuestions(
     // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
     .or("row_state.is.null,row_state.eq.ready")
     .eq("format", "mcq")
+    .or(sourceGate.hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(sourceGate.hidden)}` : "source_book.not.is.null,source_book.is.null")
     // لغة دراسة الطالب المحفوظة تحكم الجولة كلها — لا خلط طبعات في محاولة.
     .or(questionLanguageOrFilter(questionLanguageFor(input.subject, input.studyLanguage)));
   // بُعد الصف (هجرة 062): الجولة من منهج الطالب بس، والقديم null
   // لتالتة فقط. بلا نطاق (مستدعي قديم) = تالتة القديمة، مش البنك كله.
+  if (!bookGateOpen) query = query.or(regularStudentSourceFilter(sourceGate));
   const scope: StudentGradeScope = input.gradeScope ?? { grade: 3, system: "general", track: null };
   for (const filter of gradeScopeOrFilters(scope)) query = query.or(filter);
   if (input.level) query = query.eq("level", input.level);
@@ -153,6 +171,7 @@ export async function drawQuestions(
     keyed.filter(
       (q) =>
         q.correct_index !== null &&
+        sourceAllowedForStudent((q as { source_book?: string | null }).source_book ?? null, sourceGate, bookGateOpen) &&
         rowVisibleToScope(q as { grade?: number | null; system?: string | null; track?: string | null }, scope) &&
         rowMatchesQuestionLanguage((q as { language?: string | null }).language, wantedLanguage)
     )

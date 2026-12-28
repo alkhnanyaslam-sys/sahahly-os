@@ -60,9 +60,12 @@ export async function GET(request: Request) {
     .order("id", { ascending: true })
     .range(offset, offset + limit - 1);
 
+  // المنشور العام + أسئلة المدرس نفسه المحجوزة للمراجعة (له وحده).
   query = officialOnly
     ? query.eq("answer_status", "official")
-    : query.in("answer_status", ["official", "derived", "published_third_party"]);
+    : query.or(
+        `answer_status.in.(official,derived,published_third_party),and(answer_status.eq.held,source.eq.teacher_entry,updated_by.eq.teacher:${auth.userId})`
+      );
   if (subject) query = query.eq("subject", subject);
   if (stage) query = query.eq("stage", stage);
   if (lessonKey) query = query.eq("lesson_key", lessonKey);

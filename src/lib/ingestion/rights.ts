@@ -94,25 +94,37 @@ export function classifySource(input: ClassifyInput): RightsClassification {
   }
 
   const haystack = [input.name, ...(input.parentNames ?? [])].join(" / ");
-  const lower = haystack.toLowerCase();
 
-  // الترخيص الموثّق أولًا: قائمة صريحة في البيئة، مش تخمين.
-  for (const licensed of licensedSourcesFromEnv()) {
-    if (lower.includes(licensed)) {
-      return result("licensed", `مصدر مرخّص موثّق في INGESTION_LICENSED_SOURCES: ${licensed}`);
-    }
-  }
-
-  if (OFFICIAL_PATTERNS.some((pattern) => pattern.test(haystack))) {
-    return result("official", "يبدو مصدرًا رسميًا/وزاريًا من الاسم أو المجلد.");
-  }
-  if (INTERNAL_PATTERNS.some((pattern) => pattern.test(haystack))) {
-    return result("internal", "مادة داخلية للمشروع من الاسم أو المجلد.");
-  }
+  // التجاري أولًا: كتاب تجاري في مجلد اسمه «official» أو «نظملي» يفضل
+  // تجاريًا غير موثّق — كلمة في الاسم لا تبيّض مصدرًا تجاريًا معروفًا.
   if (COMMERCIAL_PATTERNS.some((pattern) => pattern.test(haystack))) {
     return result(
       "commercial_unverified",
       "كتاب/سلسلة تجارية من غير توثيق ترخيص: محجوز عن الخدمة ولا استخراج للنشر."
+    );
+  }
+
+  // الترخيص الموثّق: مطابقة تامة لاسم الملف (بلا امتداد) أو مجلد أب مع
+  // قائمة البيئة — مش سلسلة فرعية داخل اسم أطول.
+  const names = [input.name, ...(input.parentNames ?? [])].map((value) =>
+    value.trim().toLowerCase().replace(/\.[a-z0-9]{2,5}$/i, "")
+  );
+  for (const licensed of licensedSourcesFromEnv()) {
+    if (names.includes(licensed)) {
+      return result("licensed", `مصدر مرخّص موثّق في INGESTION_LICENSED_SOURCES: ${licensed}`);
+    }
+  }
+
+  // الاسم وحده لا يمنح official/internal أبدًا: كلمات زي official/ministry/
+  // نظملي في اسم ملف أو مجلد إشارة مراجعة فقط. المنح يحتاج hint موثّقًا
+  // من صاحب المشروع (أعلاه) أو ترخيصًا مسجلًا — غير كده NEEDS_REVIEW.
+  if (
+    OFFICIAL_PATTERNS.some((pattern) => pattern.test(haystack)) ||
+    INTERNAL_PATTERNS.some((pattern) => pattern.test(haystack))
+  ) {
+    return result(
+      "unknown",
+      "الاسم يوحي بمصدر رسمي/داخلي، لكن الاسم وحده لا يمنح حق الخدمة: محجوز NEEDS_REVIEW لحد توثيق صريح."
     );
   }
   return result("unknown", "المصدر مش معروف: محجوز NEEDS_REVIEW لحد التصنيف اليدوي.");

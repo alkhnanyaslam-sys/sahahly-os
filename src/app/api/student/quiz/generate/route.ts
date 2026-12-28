@@ -20,7 +20,7 @@ import { aiErrorCode, aiErrorMessage, logAiError } from "@/lib/ai-errors";
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { harvestQuestions } from "@/lib/question-bank";
-import { styleGuideForStudent } from "@/lib/external-books";
+import { containsStyleGuideOverlap, styleGuideForStudent } from "@/lib/external-books";
 import { PRINTABLE_ANSWER_STATUSES, questionLanguageFor, questionLanguageOrFilter } from "@/lib/student-track";
 import { assertSubjectAllowed, personalizationFor, subjectGuardResponse } from "@/lib/student-personalization";
 import { gradeScopeOrFilters, rowVisibleToScope } from "@/lib/question-grade-core";
@@ -566,6 +566,10 @@ export async function POST(request: Request) {
         )
       );
     }
+    // نقل حرفي من مرجع الأسلوب التجاري = سؤال مسقط، مش سؤال طالب.
+    checked.kept = checked.kept.filter(
+      (q) => !containsStyleGuideOverlap(`${q.question} ${q.explanation ?? ""}`, styleGuide.passages)
+    );
     items = checked.kept.slice(0, input.num_questions);
     if (items.length < input.num_questions) {
       throw new Error(

@@ -45,6 +45,7 @@ export interface BankQuestion {
   passage_id?: string | null;
   answer_status: string;
   source: string | null;
+  updated_by?: string | null;
   source_url: string | null;
   source_page: number | null;
 }
@@ -59,6 +60,21 @@ export interface PaperRequest {
   allowFigures?: boolean;
   /** إجابات رسمية من الوزارة بس. */
   officialOnly?: boolean;
+  /** صاحب الورقة: أسئلته هو المحجوزة للمراجعة تدخل ورقته هو بس. */
+  teacherId?: string | null;
+}
+
+/** سؤال مدرس محجوز للمراجعة يخصّ المدرس ده بعينه؟ */
+export function isOwnHeldTeacherQuestion(
+  row: { answer_status?: string | null; source?: string | null; updated_by?: string | null },
+  teacherId: string | null | undefined
+): boolean {
+  return Boolean(
+    teacherId &&
+      row.answer_status === "held" &&
+      row.source === "teacher_entry" &&
+      row.updated_by === `teacher:${teacherId}`
+  );
 }
 
 export interface PaperShortfall {
@@ -141,7 +157,7 @@ const FIGURE_WORDS = [
  */
 const FIGURE_NUMBERED = /الشكل\s*\(?\s*[0-9\u0661-\u0669]|fig(?:ure)?\s*\(?\s*[0-9]/i;
 
-export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boolean; reason?: string } {
+export function isPrintable(row: BankQuestion, allowFigures: boolean, teacherId?: string | null): { ok: boolean; reason?: string } {
   // السؤال اللي محتاج شكل: يتطبع بالشكل المقصوص من صفحة المصدر. ولو مفيش
   // شكل مرفوع، ميتطبعش خالص — سؤال من غير رسمه مش سؤال، والسبب بيتقال بالنص.
   const figureCount = Array.isArray(row.figures) ? row.figures.length : 0;
@@ -198,7 +214,8 @@ export function isPrintable(row: BankQuestion, allowFigures: boolean): { ok: boo
   if (
     row.answer_status !== "official" &&
     row.answer_status !== "derived" &&
-    row.answer_status !== "published_third_party"
+    row.answer_status !== "published_third_party" &&
+    !isOwnHeldTeacherQuestion(row, teacherId)
   ) {
     return { ok: false, reason: "إجابته مش موثوقة" };
   }
@@ -289,7 +306,7 @@ export function selectPaper(
   const usable: BankQuestion[] = [];
 
   for (const row of rows) {
-    const verdict = isPrintable(row, allowFigures);
+    const verdict = isPrintable(row, allowFigures, request.teacherId);
     if (!verdict.ok) {
       skipped.push({ id: row.id, reason: verdict.reason ?? "مش صالح" });
       continue;

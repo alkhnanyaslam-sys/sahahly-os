@@ -23,8 +23,8 @@ const rowSchema = z.object({
 
 const bodySchema = z.object({
   subject: z.string().trim().min(2).max(100),
-  /** «official» لما المدرس يكون ناقل إجابة الوزارة، «derived» لما تكون إجابة اشتُقت. */
-  answer_status: z.enum(["official", "derived"]).default("official"),
+  /** يُقبل للتوافق مع العملاء القدامى ويُتجاهل: المدرس لا يمنح نفسه «official». */
+  answer_status: z.enum(["official", "derived"]).optional(),
   source_url: z.string().trim().max(500).nullable().optional(),
   source_page: z.number().int().min(1).nullable().optional(),
   rows: z.array(rowSchema).min(1).max(200),
@@ -112,11 +112,16 @@ export async function POST(request: Request) {
     explanation: null,
     question_hash: createHash("sha256").update(row.question.trim()).digest("hex"),
     source: "teacher_entry",
+    // منسوب للمدرس ومحجوز للمراجعة: لا يخدم طلاب غيره ولا مدرسين آخرين
+    // قبل مراجعة المالك/الإدارة، لكن صاحبه يقدر يستخدمه في ورقته.
+    source_book: null,
+    hold_reason: `teacher_entry unreviewed: teacher:${auth.userId}`,
+    updated_by: `teacher:${auth.userId}`,
     source_url: input.source_url ?? null,
     source_page: input.source_page ?? null,
     marks: row.marks,
     has_figure: row.has_figure === true,
-    answer_status: input.answer_status,
+    answer_status: "held",
     lesson_key: row.lesson_key ?? null,
   }));
 
@@ -139,8 +144,8 @@ export async function POST(request: Request) {
       duplicates: rows.length - inserted,
       message:
         inserted === rows.length
-          ? `اتحفظ ${inserted} سؤال في البنك.`
-          : `اتحفظ ${inserted} سؤال، و${rows.length - inserted} كانوا موجودين قبل كده.`,
+          ? `اتحفظ ${inserted} سؤال باسمك وبانتظار المراجعة قبل النشر العام. تقدر تستخدمه في ورقتك.`
+          : `اتحفظ ${inserted} سؤال باسمك وبانتظار المراجعة، و${rows.length - inserted} كانوا موجودين قبل كده.`,
     },
     { status: 200 }
   );

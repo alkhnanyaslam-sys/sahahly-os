@@ -5,7 +5,7 @@ import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth"
 import { allowRequest, refundRequest } from "@/lib/rate-limit";
 import { generateSummary, SummaryRejectedError } from "@/lib/gemini";
 import { groundQuotes } from "@/lib/summary-ground";
-import { styleGuideForStudent } from "@/lib/external-books";
+import { containsStyleGuideOverlap, styleGuideForStudent } from "@/lib/external-books";
 import { STUDENT_SUMMARY_KINDS } from "@/lib/summary-kinds";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
 
@@ -138,6 +138,9 @@ export async function POST(request: Request) {
     });
 
     const grounded = groundQuotes(generated, sourceText);
+    if (containsStyleGuideOverlap(JSON.stringify(grounded.content), styleGuide.passages)) {
+      throw new SummaryRejectedError("style-guide overlap");
+    }
 
     const { data: row, error: insertError } = await admin
       .from("student_summaries")

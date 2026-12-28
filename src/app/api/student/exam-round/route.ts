@@ -6,6 +6,7 @@ import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { drawQuestions } from "@/lib/question-bank";
 import { firstZodError } from "@/lib/validation";
 import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
+import { canReadBooks } from "@/lib/books-gate";
 
 export const runtime = "nodejs";
 
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
     count: parsed.data.count ?? 8,
     studyLanguage: student.studyLanguage,
     gradeScope: guard.personalization.gradeScope,
+    bookGateOpen: canReadBooks(student.email),
   });
   if (questions.length < 3) {
     return Response.json(

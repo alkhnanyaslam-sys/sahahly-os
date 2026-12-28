@@ -65,11 +65,12 @@ export async function POST(request: Request) {
   const rows = data as BankRowLite[];
   const skipped: { id: string; reason: string }[] = [];
   const eligible: string[] = [];
+  const eligibleRows: BankRowLite[] = [];
 
   if (action === "hold") {
     for (const row of rows) {
       if (row.answer_status === "held") skipped.push({ id: row.id, reason: "محجوز أصلًا" });
-      else eligible.push(row.id);
+      else { eligible.push(row.id); eligibleRows.push(row); }
     }
   } else {
     const { rows: sourceBooks, error: sourceError } = await loadSourceBooks(admin);
@@ -90,6 +91,7 @@ export async function POST(request: Request) {
         continue;
       }
       eligible.push(row.id);
+      eligibleRows.push(row);
     }
   }
 
@@ -102,14 +104,25 @@ export async function POST(request: Request) {
       action === "hold"
         ? { answer_status: "held", hold_reason: reason, updated_at: new Date().toISOString() }
         : { answer_status: targetStatus, hold_reason: null, updated_at: new Date().toISOString() };
-    const { data: updated, error: updateError } = await bankTable(admin)
-      .update(patch)
-      .in("id", eligible)
-      .select("id")
-      .abortSignal(ownerTimeout(10000));
-    if (updateError)
-      return ownerJson({ error: "تعذّر تنفيذ الإجراء. لم يتغيّر شيء، جرّب تاني." }, 500);
-    affected = Array.isArray(updated) ? updated.length : eligible.length;
+    // تحديث مشروط لكل صف (CAS): الحالة والمصدر زي ما اتفحصوا بالحرف،
+    // فتعديل متزامن بين الفحص والنشر ما يعدّيش من تحت البوابة.
+    for (const row of eligibleRows) {
+      let update = bankTable(admin).update(patch).eq("id", row.id);
+      update =
+        action === "unhold"
+          ? update.eq("answer_status", "held").eq("source_book", row.source_book)
+          : update.neq("answer_status", "held");
+      const { data: updated, error: updateError } = await update
+        .select("id")
+        .abortSignal(ownerTimeout(10000));
+      if (updateError)
+        return ownerJson(
+          { error: "تعذّر تنفيذ الإجراء على بعض الصفوف. راجع النتيجة وجرّب تاني.", affected },
+          500
+        );
+      if (Array.isArray(updated) && updated.length > 0) affected += updated.length;
+      else skipped.push({ id: row.id, reason: "تغيّر الصف أثناء التنفيذ، فتُرك كما هو" });
+    }
   }
 
   await auditOwnerAction({

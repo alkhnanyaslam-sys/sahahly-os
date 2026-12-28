@@ -239,7 +239,8 @@ export async function retrieveStyleGuide(
     p_subject_id: input.subjectId,
     p_book_type: input.bookType ?? null,
     p_query: query,
-    p_limit: input.limit ?? 6,
+    // سقف صلب: مرجع أسلوب مش قناة نقل محتوى تجاري لطالب.
+    p_limit: Math.min(Math.max(input.limit ?? 3, 1), 3),
   });
 
   if (error || !Array.isArray(data) || data.length === 0) return { passages: [], prompt: "" };
@@ -250,18 +251,12 @@ export async function retrieveStyleGuide(
     book_type: row.book_type,
     page_from: row.page_from,
     page_to: row.page_to,
-    content: String(row.content ?? "").slice(0, 1800),
+    content: String(row.content ?? "").slice(0, 600),
   }));
 
-  const blocks = passages.map((passage, index) => {
-    const pages =
-      passage.page_from && passage.page_to
-        ? passage.page_from === passage.page_to
-          ? `صفحة ${passage.page_from}`
-          : `صفحات ${passage.page_from}-${passage.page_to}`
-        : "";
-    return `[${index + 1}] ${passage.publisher} — ${passage.book_type}${pages ? ` — ${pages}` : ""}\n${passage.content}`;
-  });
+  // بلا ناشر/عنوان/صفحات في الـprompt: الميتاداتا دي سجل داخلي، ووجودها
+  // بيخلي استخراجها من النموذج ممكنًا. المحتوى نفسه مقلّص أعلاه.
+  const blocks = passages.map((passage, index) => `[${index + 1}]\n${passage.content}`);
 
   return {
     passages,
@@ -272,9 +267,30 @@ export async function retrieveStyleGuide(
 export interface GuideForPrompt {
   prompt: string;
   sources: { publisher: string; book_type: string }[];
+  /** نصوص المرجع المقلّصة لفحص overlap على مخرجات النموذج قبل خدمة الطالب. */
+  passages: string[];
 }
 
-const NO_GUIDE: GuideForPrompt = { prompt: "", sources: [] };
+/**
+ * هل المخرجات ناقلة حرفيًا من مرجع الأسلوب؟ نافذة ١٢ كلمة متصلة مطابقة
+ * بعد التوحيد = نقل، مش تشابه أسلوب. المستدعي يرفض/يسقط المخرجات دي.
+ */
+export function containsStyleGuideOverlap(output: string, passages: string[]): boolean {
+  const WINDOW = 12;
+  const words = normalizeForMatch(output ?? "").split(" ").filter(Boolean);
+  if (words.length < WINDOW || passages.length === 0) return false;
+  const windows = new Set<string>();
+  for (const passage of passages) {
+    const pw = normalizeForMatch(passage).split(" ").filter(Boolean);
+    for (let i = 0; i + WINDOW <= pw.length; i++) windows.add(pw.slice(i, i + WINDOW).join(" "));
+  }
+  for (let i = 0; i + WINDOW <= words.length; i++) {
+    if (windows.has(words.slice(i, i + WINDOW).join(" "))) return true;
+  }
+  return false;
+}
+
+const NO_GUIDE: GuideForPrompt = { prompt: "", sources: [], passages: [] };
 
 function uniqueSources(passages: GuidePassage[]): { publisher: string; book_type: string }[] {
   const seen = new Set<string>();
@@ -323,7 +339,7 @@ export async function styleGuideForStudent(
     limit: input.limit,
   });
   if (guide.passages.length === 0) return NO_GUIDE;
-  return { prompt: guide.prompt, sources: uniqueSources(guide.passages) };
+  return { prompt: guide.prompt, sources: uniqueSources(guide.passages), passages: guide.passages.map((x) => x.content) };
 }
 
 /**
@@ -355,7 +371,7 @@ export async function styleGuideForText(
     limit: input.limit,
   });
   if (guide.passages.length === 0) return NO_GUIDE;
-  return { prompt: guide.prompt, sources: uniqueSources(guide.passages) };
+  return { prompt: guide.prompt, sources: uniqueSources(guide.passages), passages: guide.passages.map((x) => x.content) };
 }
 
 /** بيقرا نص أول صفحات من بايتات الملف. بيرجّع نص كل صفحة. */

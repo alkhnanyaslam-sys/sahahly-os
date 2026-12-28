@@ -9,7 +9,6 @@ import {
   questionHash,
   questionRowFromInput,
 } from "@/lib/owner-questions-server";
-import { INTERNAL_SOURCE_BOOK } from "@/lib/source-books";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -64,7 +63,9 @@ function toInput(raw: Record<string, unknown>): QuestionInput {
       correctIndex !== null && Number.isInteger(correctIndex) ? correctIndex : null,
     modelAnswer: text("model_answer", "modelAnswer"),
     explanation: text("explanation"),
-    sourceBook: text("source_book", "sourceBook") || INTERNAL_SOURCE_BOOK,
+    // بلا مصدر = مصدر مجهول (null)، مش «داخلي»: تسمية الاستيراد داخليًا
+    // كانت تبيّض محتوى تجاريًا عند إلغاء الحجز لاحقًا.
+    sourceBook: text("source_book", "sourceBook"),
     // الاستيراد دائمًا محجوز للمراجعة مهما كانت الحالة في الملف.
     answerStatus: "held",
     holdReason: HOLD_REASON,
