@@ -180,6 +180,32 @@
   html[data-font-size="large"] { font-size: 112.5%; }
   html[data-font-size="xlarge"] { font-size: 125%; }
 
+  /* وضع قراءة الدرس/الملخص (ReadingMode): متغيران محليان على حاوية
+     القراءة بس، والافتراضي ١ = مقاسات الديمو حرفيًا (text-sm/leading-8
+     وهكذا). مبني على rem فتكبير الإتاحة العام يركب فوقه من غير ما
+     وضع القراءة يلمس إعدادات الإتاحة ولا العكس. */
+  .nz-reading-body {
+    font-size: calc(0.875rem * var(--reading-scale, 1));
+    line-height: calc(2rem * var(--reading-leading, 1));
+  }
+  .nz-reading-body-tight {
+    font-size: calc(0.875rem * var(--reading-scale, 1));
+    line-height: calc(1.75rem * var(--reading-leading, 1));
+  }
+  .nz-reading-small {
+    font-size: calc(0.75rem * var(--reading-scale, 1));
+    line-height: calc(1.5rem * var(--reading-leading, 1));
+  }
+  .nz-reading-heading { font-size: calc(1rem * var(--reading-scale, 1)); }
+  .nz-reading-title {
+    font-size: calc(1.5rem * var(--reading-scale, 1));
+    line-height: 1.375;
+  }
+  .nz-reading-title-lg {
+    font-size: calc(1.6rem * var(--reading-scale, 1));
+    line-height: 1.5;
+  }
+
   html[data-contrast="high"]:not(.dark) {
     --background: #ffffff;
     --surface-2: 255 255 255;

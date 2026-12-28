@@ -10,6 +10,7 @@ import { siteConfig } from "@/config/site";
 import MaterialSummaryActions from "@/components/students/MaterialSummaryActions";
 import { DemoIcon } from "@/components/DemoIcon";
 import ReadingProgress from "@/components/visual/ReadingProgress";
+import ReadingShell from "@/components/ReadingMode";
 
 export const metadata: Metadata = { title: "ملخص المادة" };
 export const dynamic = "force-dynamic";
@@ -59,6 +60,7 @@ export default async function MaterialSummaryPage({
         </Link>
       </div>
 
+      <ReadingShell>
       <article className="card mt">
         <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: ".7rem", borderBottom: "1px solid var(--d-line)", paddingBottom: "1rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: ".5rem" }}>
@@ -71,7 +73,8 @@ export default async function MaterialSummaryPage({
         </header>
 
         <h1
-          style={{ marginTop: "1.2rem", fontSize: "1.6rem", fontWeight: 800, lineHeight: 1.5 }}
+          className="nz-reading-title-lg"
+          style={{ marginTop: "1.2rem", fontWeight: 800 }}
           dir={bidi(summary?.title || row.file_name).dir}
         >
           {summary?.title || row.file_name}
@@ -90,7 +93,7 @@ export default async function MaterialSummaryPage({
 
         {!summary ? (
           <div className="mt-6">
-            <p className="text-sm leading-7 text-ink-soft">
+            <p className="nz-reading-body-tight text-ink-soft">
               لسه مفيش ملخص للملف ده. الملخص بيتكتب من نص الملف نفسه، من غير أي معلومة من بره.
             </p>
             <MaterialSummaryActions materialId={String(row.id)} hasSummary={false} />
@@ -99,7 +102,7 @@ export default async function MaterialSummaryPage({
           <>
             {summary.overview ? (
               <p
-                className={`mt-5 text-sm leading-8 text-ink-soft ${bidi(summary.overview).align}`}
+                className={`nz-reading-body mt-5 text-ink-soft ${bidi(summary.overview).align}`}
                 dir={bidi(summary.overview).dir}
               >
                 {summary.overview}
@@ -108,13 +111,13 @@ export default async function MaterialSummaryPage({
 
             {(summary.key_points ?? []).length > 0 ? (
               <section className="mt-6">
-                <h2 className="text-base font-bold text-ink">أهم النقاط</h2>
+                <h2 className="nz-reading-heading font-bold text-ink">أهم النقاط</h2>
                 <ul className="mt-2 space-y-2">
                   {(summary.key_points ?? []).map((point, index) => (
                     <li
                       key={index}
                       dir={bidi(point).dir}
-                      className={`flex gap-2 text-sm leading-7 text-ink-soft ${bidi(point).align}`}
+                      className={`nz-reading-body-tight flex gap-2 text-ink-soft ${bidi(point).align}`}
                     >
                       <span className="mt-2 size-1.5 shrink-0 rounded-full" style={{ backgroundColor: "var(--primary)" }} aria-hidden="true" />
                       <span>{point}</span>
@@ -126,7 +129,7 @@ export default async function MaterialSummaryPage({
 
             {(summary.definitions ?? []).length > 0 ? (
               <section className="mt-6">
-                <h2 className="text-base font-bold text-ink">مصطلحات</h2>
+                <h2 className="nz-reading-heading font-bold text-ink">مصطلحات</h2>
                 <dl className="mt-2 divide-y divide-line rounded-card border border-line">
                   {(summary.definitions ?? []).map((item, index) => (
                     <div
@@ -134,8 +137,8 @@ export default async function MaterialSummaryPage({
                       dir={bidi(item.term).dir}
                       className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 px-3 py-2 ${bidi(item.term).align}`}
                     >
-                      <dt className="text-sm font-bold text-ink">{item.term}</dt>
-                      <dd className="text-sm leading-7 text-ink-soft">{item.meaning}</dd>
+                      <dt className="nz-reading-body-tight font-bold text-ink">{item.term}</dt>
+                      <dd className="nz-reading-body-tight text-ink-soft">{item.meaning}</dd>
                     </div>
                   ))}
                 </dl>
@@ -144,13 +147,13 @@ export default async function MaterialSummaryPage({
 
             {(summary.formulas ?? []).length > 0 ? (
               <section className="mt-6">
-                <h2 className="text-base font-bold text-ink">قوانين</h2>
+                <h2 className="nz-reading-heading font-bold text-ink">قوانين</h2>
                 <ul className="mt-2 space-y-1.5">
                   {(summary.formulas ?? []).map((formula, index) => (
                     <li
                       key={index}
                       dir={bidi(formula).dir}
-                      className={`rounded-card border border-line bg-surface-muted px-3.5 py-2.5 text-sm leading-7 text-ink ${bidi(formula).align}`}
+                      className={`nz-reading-body-tight rounded-card border border-line bg-surface-muted px-3.5 py-2.5 text-ink ${bidi(formula).align}`}
                     >
                       {formula}
                     </li>
@@ -161,13 +164,13 @@ export default async function MaterialSummaryPage({
 
             {(summary.exam_tips ?? []).length > 0 ? (
               <section className="mt-6">
-                <h2 className="text-base font-bold text-ink">قبل الامتحان</h2>
+                <h2 className="nz-reading-heading font-bold text-ink">قبل الامتحان</h2>
                 <ul className="mt-2 space-y-2">
                   {(summary.exam_tips ?? []).map((tip, index) => (
                     <li
                       key={index}
                       dir={bidi(tip).dir}
-                      className={`flex gap-2 text-sm leading-7 text-ink-soft ${bidi(tip).align}`}
+                      className={`nz-reading-body-tight flex gap-2 text-ink-soft ${bidi(tip).align}`}
                     >
                       <span className="shrink-0 font-semibold">
                         {bidi(tip).dir === "ltr" ? `${index + 1}.` : `${toArabicDigits(index + 1)}.`}
@@ -179,7 +182,7 @@ export default async function MaterialSummaryPage({
               </section>
             ) : null}
 
-            <footer className="mt-8 border-t border-line pt-3 text-xs text-ink-muted">
+            <footer className="nz-reading-small mt-8 border-t border-line pt-3 text-ink-muted">
               الملخص مكتوب من نص الملف اللي رفعته. راجعه قبل ما تعتمد عليه في المذاكرة.
             </footer>
 
@@ -187,6 +190,7 @@ export default async function MaterialSummaryPage({
           </>
         )}
       </article>
+      </ReadingShell>
     </main>
   );
 }

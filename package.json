@@ -15,7 +15,8 @@
     "gate:rows": "python3 scripts/gate_rows.py",
     "check:design": "node scripts/check-old-design.mjs",
     "check:support": "node scripts/check-support-number.mjs",
-    "check:single-source": "node scripts/check-single-source.mjs"
+    "check:single-source": "node scripts/check-single-source.mjs",
+    "check:reading": "node scripts/reading-mode-selftest.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",
