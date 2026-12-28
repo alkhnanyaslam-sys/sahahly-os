@@ -2,7 +2,19 @@ import { buildVariantSet } from "@/lib/paper-variants";
 import { contentLanguageOf } from "@/lib/student-track";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { hiddenSourceBooks, inList } from "@/lib/source-books";
+import {
+  hiddenSourceBooks,
+  inList,
+  regularStudentSourceFilter,
+  studentSourceGate,
+} from "@/lib/source-books";
+import { canonicalSubject } from "@/config/subjects";
+import { gradeScopeOrFilters } from "@/lib/question-grade-core";
+import {
+  filterVerifiedForGenerator,
+  type GeneratorRow,
+  type GeneratorScope,
+} from "@/lib/exam-generator-core";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
 import {
@@ -29,6 +41,11 @@ const bodySchema = z.object({
   difficulty: z.enum(["easy", "medium", "hard", "expert"]).nullable().optional(),
   official_only: z.boolean().optional(),
   variants: z.number().int().min(1).max(4).optional(),
+  // وضع مولّد الامتحانات: مادة المدرس من جلسته، وبوابة تحقق قبل العرض.
+  generator_mode: z.boolean().optional(),
+  grade: z.number().int().min(1).max(3).nullable().optional(),
+  system: z.enum(["general", "baccalaureate"]).nullable().optional(),
+  track: z.string().trim().max(80).nullable().optional(),
   // أداة تطوير بس: تطبع صفوفًا بعينها بدل الاختيار العشوائي، عشان يتحقق
   // إصلاح على ورقة حقيقية من غير ما يبني عشر ورقات لحد ما الصف يطلع.
   // البوابة على البيئة مش على البارامتر: لازم NAZEMLY_DEV_PAPER_IDS=1
@@ -71,6 +88,21 @@ export async function POST(request: Request) {
 
   const input = parsed.data;
   const admin = createAdminClient();
+  const generatorScope = input.generator_mode
+    ? await resolveGeneratorScope(admin, auth.teacherId ?? auth.userId, input)
+    : null;
+  if (input.generator_mode && !generatorScope) {
+    return Response.json(
+      { error: "مادة المدرس مش مسجلة في حسابك، فالمولّد مقفول لحد ما تتسجل." },
+      { status: 403 }
+    );
+  }
+  if (generatorScope && canonicalSubject(input.subject) !== generatorScope.subject) {
+    return Response.json(
+      { error: `المولّد بيشتغل على مادتك بس (${generatorScope.subject})، مش ${input.subject}.` },
+      { status: 403 }
+    );
+  }
 
   // الورقة لازم تشوف البنك كله، مش أول 500 صف. الاستعلام القديم كان بيقرا
   // شريحة مقطوعة ومرتبة عشوائيًا، فورقة فيها 457 سؤال بإجابة كانت بتطلع
@@ -111,10 +143,21 @@ export async function POST(request: Request) {
         format: input.format ?? null,
         officialOnly: input.official_only ?? false,
         teacherId: auth.userId,
+        generatorScope,
       });
     }
   } catch {
     return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
+  }
+
+  // بوابة تحقق المولّد قبل ما أي سؤال يوصل عين المدرس: المرفوض
+  // بيخرج وبيتستبدل من البركة، وسببه بيتسجل في skipped.
+  let generatorRejected: { id: string; reason: string }[] = [];
+  if (generatorScope) {
+    const gate = await studentSourceGate(admin);
+    const filtered = filterVerifiedForGenerator(rows as GeneratorRow[], generatorScope, gate);
+    rows = filtered.verified;
+    generatorRejected = filtered.rejected;
   }
 
   // النص المقروء (القطع) بيتقرأ مرة واحدة لكل ورقة. الصف اللي بيشاور على قطعة
@@ -313,12 +356,14 @@ export async function POST(request: Request) {
       // المدرس يشوف النسبة الحقيقية لو الصور في الجزئية أقل من ٢٥٪.
       mix: result.mix,
       skipped: [
+        ...generatorRejected.slice(0, 100),
         ...droppedForPassage,
         ...(figureWaiting > 0
           ? [{ id: "needs_figure", reason: `${figureWaiting} سؤال مستني شكل ومش داخل الورقة` }]
           : []),
         ...result.skipped,
       ],
+      generator_rejected_count: generatorRejected.length,
       total_marks: result.totalMarks,
       shortfall: result.shortfall,
     },
@@ -328,7 +373,7 @@ export async function POST(request: Request) {
 
 /** الصفوف اللي الورقة ممكن تختار منها، بنفس شروط الطباعة. */
 const POOL_COLUMNS =
-  "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, accepted_indices, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, updated_by, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts, answer_confirmed, row_state, carries_question";
+  "id, subject, grade, system, track, source_book, key_multi, lesson_key, topic, stage, level, format, question, options, correct_index, accepted_indices, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, updated_by, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts, answer_confirmed, row_state, carries_question";
 // عمود difficulty بييجي مع هجرة 074؛ قبل تطبيقها القراءة بيه بتفشل
 // فبركة الورقة بترجع للأعمدة القديمة والمستوى من level لو حرفي.
 const POOL_COLUMNS_WITH_DIFFICULTY = POOL_COLUMNS + ", difficulty";
@@ -341,6 +386,37 @@ async function subjectLanguageOf(
   return contentLanguageOf(subject);
 }
 
+/** مادة المدرس من صفّه هو، ونطاق المولّد من اختياراته. */
+async function resolveGeneratorScope(
+  admin: ReturnType<typeof createAdminClient>,
+  teacherId: string,
+  input: {
+    subject: string;
+    lesson_key?: string | null;
+    source_book?: string | null;
+    grade?: number | null;
+    system?: "general" | "baccalaureate" | null;
+    track?: string | null;
+  }
+): Promise<GeneratorScope | null> {
+  const { data } = await admin
+    .from("teachers")
+    .select("subject")
+    .eq("id", teacherId)
+    .maybeSingle();
+  const subject = canonicalSubject(String(data?.subject ?? ""));
+  if (!subject) return null;
+  return {
+    subject,
+    language: contentLanguageOf(subject),
+    grade: input.grade ?? 3,
+    system: input.system ?? "general",
+    track: input.track?.trim() ? input.track.trim() : null,
+    lessonKey: input.lesson_key ?? null,
+    sourceBook: input.source_book ?? null,
+  };
+}
+
 async function readPool(
   admin: ReturnType<typeof createAdminClient>,
   opts: {
@@ -351,11 +427,13 @@ async function readPool(
     format?: string | null;
     officialOnly?: boolean;
     teacherId?: string | null;
+    generatorScope?: GeneratorScope | null;
   }
 ): Promise<BankQuestion[]> {
   const PAGE = 500;
   const MAX_ROWS = 5000;
   const hidden = await hiddenSourceBooks(admin);
+  const sourceGate = opts.generatorScope ? await studentSourceGate(admin) : null;
   let rows: BankQuestion[] = [];
   let withDifficulty = true;
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
@@ -366,6 +444,8 @@ async function readPool(
       .or(
         opts.officialOnly
           ? "answer_status.eq.official"
+          : opts.generatorScope
+            ? "answer_status.in.(official,derived,published_third_party)"
           : `answer_status.in.(official,derived,published_third_party),and(answer_status.eq.held,source.eq.teacher_entry,updated_by.eq.teacher:${opts.teacherId ?? ""})`
       )
       // السؤال بأجزاء بيحمل إجابته في الأجزاء، وحقل الإجابة الواحدة بتاعه
@@ -394,9 +474,17 @@ async function readPool(
       // الامتحانات، وسؤال إنجليزي في ورقة عربية بيبان للمدرس كأنه غلط. الصفوف
       // القديمة مالهاش لغة مسجّلة (null) فبتفضل داخلة. الفلتر ده كان مثبّت على
       // "ar" فكان بيصفّر أي مادة إنجليزي أو فرنسي بالكامل.
-      .or(`language.is.null,language.eq.${opts.language ?? "ar"}`)
+      .or(
+        opts.generatorScope
+          ? `language.eq.${opts.language ?? "ar"}`
+          : `language.is.null,language.eq.${opts.language ?? "ar"}`
+      )
       .order("id", { ascending: true })
       .range(from, from + PAGE - 1);
+    if (opts.generatorScope) {
+      for (const filter of gradeScopeOrFilters(opts.generatorScope)) page = page.or(filter);
+      if (sourceGate) page = page.or(regularStudentSourceFilter(sourceGate));
+    }
     if (opts.lessonKey) page = page.eq("lesson_key", opts.lessonKey);
     if (opts.sourceBook) page = page.eq("source_book", opts.sourceBook);
     if (opts.format) page = page.eq("format", opts.format);
@@ -448,6 +536,22 @@ export async function GET(request: Request) {
   // الرقم اللي المدرس بيقراه بقى أصغر من اللي الورقة بتعمله.
   const allowFigures = url.searchParams.get("allow_figures") === "1";
   const admin = createAdminClient();
+  const generatorMode = url.searchParams.get("generator_mode") === "1";
+  const gradeParam = Number(url.searchParams.get("grade") ?? "");
+  const systemParam = url.searchParams.get("system");
+  const generatorScope = generatorMode
+    ? await resolveGeneratorScope(admin, auth.teacherId ?? auth.userId, {
+        subject,
+        lesson_key: lessonKey,
+        source_book: sourceBook,
+        grade: gradeParam >= 1 && gradeParam <= 3 ? gradeParam : null,
+        system: systemParam === "baccalaureate" ? "baccalaureate" : "general",
+        track: url.searchParams.get("track"),
+      })
+    : null;
+  if (generatorMode && (!generatorScope || canonicalSubject(subject) !== generatorScope.subject)) {
+    return Response.json({ error: "المولّد بيشتغل على مادة المدرس بس." }, { status: 403 });
+  }
   let rows: BankQuestion[];
   try {
     rows = await readPool(admin, {
@@ -458,7 +562,12 @@ export async function GET(request: Request) {
       format,
       officialOnly,
       teacherId: auth.userId,
+      generatorScope,
     });
+    if (generatorScope) {
+      const gate = await studentSourceGate(admin);
+      rows = filterVerifiedForGenerator(rows as GeneratorRow[], generatorScope, gate).verified;
+    }
   } catch {
     return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
   }
