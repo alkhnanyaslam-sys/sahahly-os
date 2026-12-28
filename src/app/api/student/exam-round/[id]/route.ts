@@ -7,7 +7,10 @@ import { firstZodError } from "@/lib/validation";
 export const runtime = "nodejs";
 
 const bodySchema = z.object({
-  answers: z.record(z.string(), z.number().int().min(0).max(3)),
+  // مفاتيح الإجابات ترتيب السؤال في الجولة (1..ن) زي ما العميل شافه،
+  // وقيمتها ترتيب الخيار. السقف 9 عشان سؤال بخيارات أكتر من أربعة
+  // مايرفضش التسليم كله؛ التصحيح بيقارن بالمفتاح المخزن أصلًا.
+  answers: z.record(z.string(), z.number().int().min(0).max(9)),
 });
 
 interface StoredQuestion {
@@ -77,11 +80,15 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const graded = questions.filter(isAutoScored);
   const written = questions.filter((question) => !isAutoScored(question));
 
-  for (const question of graded) {
-    const chosen = answers[String(question.id)];
+  // العميل مابيشوفش معرّف البنك أبدًا: أسئلة الجولة العامة مرقمة بترتيبها
+  // (1..ن) وإجاباته مفاتيحها الترتيب ده. المقارنة بمعرّف البنك المخزن كانت
+  // بتخلي كل إجابة «مش موجودة» فتتحسب غلط وتروح لجدول المراجعة بلا سبب.
+  questions.forEach((question, index) => {
+    if (!isAutoScored(question)) return;
+    const chosen = answers[String(index + 1)];
     if (chosen === question.correct_index) score += 1;
     else wrong.push(question);
-  }
+  });
 
   const nowIso = new Date().toISOString();
   // eslint-disable-next-line

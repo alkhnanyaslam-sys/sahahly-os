@@ -1,31 +1,136 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import DemoIcon, { DemoSpinner } from "@/components/student/DemoIcon";
 import { toArabicDigits } from "@/lib/utils";
+import {
+  buildExamRoundProgress,
+  clearExamRoundProgress,
+  loadExamRoundProgress,
+  saveExamRoundProgress,
+  type ExamRoundPublicQuestion,
+} from "@/lib/exam-round-progress";
 
-interface Question {
-  id: number;
-  format: string;
-  question: string;
-  options: string[];
+type Question = ExamRoundPublicQuestion;
+
+interface ActiveRound {
+  id: string;
+  subject: string;
+  questions: Question[];
 }
 
 export default function ExamRoundClient({
   subjects,
   remaining,
   planLabel,
+  userId,
 }: {
   subjects: { subject: string; count: number }[];
   remaining: number | null;
   planLabel: string;
+  /** مفتاح الحفظ المحلي مربوط بصاحب الجولة، فطالب تاني على نفس الجهاز مايشوفش تقدّمه. */
+  userId: string;
 }) {
   const [subject, setSubject] = useState(subjects[0]?.subject ?? "");
-  const [round, setRound] = useState<{ id: string; questions: Question[] } | null>(null);
+  const [round, setRound] = useState<ActiveRound | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<{ score: number; total: number; wrong: number; written: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
+
+  // مراجع للحفظ الفوري (نفس أسلوب الكويز: كتابة محلية مع كل اختيار)،
+  // ولتفريغ آخر حالة عند إخفاء الصفحة/الخروج منها من غير ما نستنى إعادة رسم.
+  const roundRef = useRef<ActiveRound | null>(null);
+  const answersRef = useRef<Record<string, number>>({});
+  const startedAtRef = useRef(0);
+  const lastIndexRef = useRef(0);
+  const scrollYRef = useRef(0);
+  const pendingScrollRef = useRef<number | null>(null);
+  const submittingRef = useRef(false);
+
+  const persist = useCallback(() => {
+    const active = roundRef.current;
+    if (!active) return;
+    const progress = buildExamRoundProgress({
+      roundId: active.id,
+      subject: active.subject,
+      questions: active.questions,
+      answers: answersRef.current,
+      startedAt: startedAtRef.current || Date.now(),
+      scrollY: scrollYRef.current,
+      lastIndex: lastIndexRef.current,
+      now: Date.now(),
+    });
+    if (progress) saveExamRoundProgress(window.localStorage, userId, progress);
+  }, [userId]);
+
+  const forgetProgress = useCallback(
+    (roundId?: string) => {
+      clearExamRoundProgress(window.localStorage, userId, roundId);
+    },
+    [userId]
+  );
+
+  // استرجاع جولة شغالة عند إعادة الفتح: نفس الجولة اللي السيرفر أنشأها
+  // وحسبها على حد اليوم، بإجاباتها وموضعها. مفيش جولة جديدة بتتخلق هنا.
+  useEffect(() => {
+    const saved = loadExamRoundProgress(window.localStorage, userId, Date.now());
+    if (!saved) return;
+    const active: ActiveRound = { id: saved.roundId, subject: saved.subject, questions: saved.questions };
+    roundRef.current = active;
+    answersRef.current = saved.answers;
+    startedAtRef.current = saved.startedAt;
+    lastIndexRef.current = saved.lastIndex;
+    scrollYRef.current = saved.scrollY;
+    pendingScrollRef.current = saved.scrollY > 0 ? saved.scrollY : null;
+    setRound(active);
+    setAnswers(saved.answers);
+    setRestored(true);
+    if (subjects.some((item) => item.subject === saved.subject)) setSubject(saved.subject);
+    // مرة واحدة عند الفتح؛ subjects ثابتة من السيرفر لعمر الصفحة.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  // الرجوع لموضع التمرير المحفوظ بعد ما الأسئلة تترسم.
+  useEffect(() => {
+    if (!round || pendingScrollRef.current === null) return;
+    const top = pendingScrollRef.current;
+    pendingScrollRef.current = null;
+    const frame = window.requestAnimationFrame(() => window.scrollTo({ top, behavior: "auto" }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [round]);
+
+  // حفظ الموضع أثناء التمرير (مخفّف)، وتفريغ أخير عند الإخفاء/الخروج:
+  // قفل التبويب أو التنقل لقسم تاني مايضيّعش آخر إجابة/موضع.
+  useEffect(() => {
+    if (!round) return;
+    let timer: number | null = null;
+    const onScroll = () => {
+      scrollYRef.current = window.scrollY;
+      if (timer !== null) return;
+      timer = window.setTimeout(() => {
+        timer = null;
+        persist();
+      }, 400);
+    };
+    const flush = () => {
+      scrollYRef.current = window.scrollY;
+      persist();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [round, persist]);
 
   async function start() {
     setBusy(true);
@@ -44,8 +149,20 @@ export default function ExamRoundClient({
         setError(body?.error ?? "مقدرناش نبدأ الجولة.");
         return;
       }
-      setRound({ id: body.round_id, questions: body.questions });
+      // جولة جديدة بتحل محل أي تقدّم قديم، وبتتحفظ فورًا: إعادة تحميل
+      // بعد البدء مباشرة ترجع لنفس الأسئلة حتى قبل أول إجابة.
+      forgetProgress();
+      const active: ActiveRound = { id: body.round_id, subject, questions: body.questions };
+      roundRef.current = active;
+      answersRef.current = {};
+      startedAtRef.current = Date.now();
+      lastIndexRef.current = 0;
+      scrollYRef.current = 0;
+      submittingRef.current = false;
+      setRound(active);
       setAnswers({});
+      setRestored(false);
+      persist();
     } catch {
       setError("مفيش اتصال. جرّب تاني.");
     } finally {
@@ -54,33 +171,69 @@ export default function ExamRoundClient({
   }
 
   async function submit() {
-    if (!round) return;
+    if (!round || submittingRef.current) return;
+    submittingRef.current = true;
     setBusy(true);
     setError(null);
     try {
       const response = await fetch(`/api/student/exam-round/${round.id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers }),
+        body: JSON.stringify({ answers: answersRef.current }),
       });
       const body = (await response.json().catch(() => null)) as
         | { error?: string; score?: number; total?: number; wrong?: number; written?: number }
         | null;
       if (!response.ok) {
+        // 409/404: الجولة اتسلّمت (يمكن من جهاز تاني) أو مش موجودة.
+        // التقدّم المحلي مالوش قيمة بعد كده، ومسحه بيحرر الطالب يبدأ
+        // جولة جديدة بدل ما يفضل عالق في جولة مش هتتسلّم أبدًا.
+        // أي خطأ تاني (اتصال/سيرفر) بيخلي التقدّم محفوظ للمحاولة تاني.
+        if (response.status === 409 || response.status === 404) {
+          forgetProgress(round.id);
+          roundRef.current = null;
+          answersRef.current = {};
+          setRound(null);
+          setAnswers({});
+          setRestored(false);
+        } else {
+          submittingRef.current = false;
+        }
         setError(body?.error ?? "مقدرناش نسلّم الجولة.");
         return;
       }
+      // التسليم نجح: التقدّم المحلي بيتمسح زي الكويز بالظبط.
+      forgetProgress(round.id);
+      roundRef.current = null;
+      answersRef.current = {};
       setResult({ score: body?.score ?? 0, total: body?.total ?? 0, wrong: body?.wrong ?? 0, written: body?.written ?? 0 });
       setRound(null);
+      setAnswers({});
+      setRestored(false);
     } catch {
+      submittingRef.current = false;
       setError("مفيش اتصال. جرّب تاني.");
     } finally {
       setBusy(false);
     }
   }
 
+  function choose(questionId: number, optionIndex: number, index: number) {
+    const next = { ...answersRef.current, [String(questionId)]: optionIndex };
+    answersRef.current = next;
+    lastIndexRef.current = index;
+    scrollYRef.current = window.scrollY;
+    setAnswers(next);
+    persist();
+  }
+
   return (
     <div className="grid" style={{ gap: "1rem" }}>
+      {restored && round ? (
+        <p className="sr-only" role="status">
+          تمت استعادة تقدّم جولتك المحفوظ على الجهاز ده، كمّل من مكان ما وقفت.
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="alert-error">
           <DemoIcon name="alert" size={14} className="mt-0.5 shrink-0" />
@@ -203,9 +356,7 @@ export default function ExamRoundClient({
                       type="radio"
                       name={`q-${question.id}`}
                       checked={selected}
-                      onChange={() =>
-                        setAnswers((prev) => ({ ...prev, [String(question.id)]: optionIndex }))
-                      }
+                      onChange={() => choose(question.id, optionIndex, index)}
                       className="sr-only"
                     />
                     <span className="letter" aria-hidden="true">
