@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import DemoHeader from "@/components/entry/DemoHeader";
-import { whatsappHref } from "@/lib/wa-link";
+import { whatsappHref, SUPPORT_PHONE_DISPLAY } from "@/lib/wa-link";
 import { egp, priceSentenceFrom, type PricingShape } from "@/lib/pricing";
 import { livePricing } from "@/lib/live-pricing";
 import { DemoIcon } from "@/components/DemoIcon";
@@ -125,7 +125,7 @@ function groups(pricing: PricingShape): Group[] {
       },
       {
         q: "أقدر أغيّر صفي أو نظامي أو لغتي الثانية بعد التسجيل؟",
-        a: "لا، الصف والنظام (عام أو بكالوريا) والشعبة واللغة الثانية بيتقفلوا بعد التسجيل عشان أسئلتك ومحتواك يفضلوا مطابقين لمنهجك من غير خلط. لو سجلت حاجة غلط، كلّم الدعم على واتساب 01064138526 وإدارة المنصة هي اللي تقدر تعدّلها.",
+        a: `لا، الصف والنظام (عام أو بكالوريا) والشعبة واللغة الثانية بيتقفلوا بعد التسجيل عشان أسئلتك ومحتواك يفضلوا مطابقين لمنهجك من غير خلط. لو سجلت حاجة غلط، كلّم الدعم على واتساب ${SUPPORT_PHONE_DISPLAY} وإدارة المنصة هي اللي تقدر تعدّلها.`,
       },
       {
         q: "المحتوى محمي من تصوير الشاشة؟",
