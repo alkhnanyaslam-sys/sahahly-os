@@ -80,6 +80,67 @@ const GRADE_WORDS: Record<number, string[]> = {
   3: ["الثالث", "تالتة"],
 };
 
+const LANGUAGE_NATIVE: Record<SecondLanguageCode, string> = {
+  fr: "Français",
+  de: "Deutsch",
+  it: "Italiano",
+  es: "Español",
+  zh: "中文",
+};
+
+const STAR_POINTS =
+  "0,-1 0.224,-0.309 0.951,-0.309 0.363,0.118 0.588,0.809 0,0.382 -0.588,0.809 -0.363,0.118 -0.951,-0.309 -0.224,-0.309";
+
+/**
+ * علم مرسوم SVG بألوان العلم الحقيقية — إيموجي الأعلام ما بتظهرش
+ * على ويندوز، فالرسم بيضمن نفس الشكل على كل جهاز بلا أي أصول خارجية.
+ */
+function LanguageFlag({ code }: { code: SecondLanguageCode }) {
+  return (
+    <span className="flag" aria-hidden="true">
+      <svg viewBox="0 0 60 40" focusable="false">
+        {code === "fr" ? (
+          <>
+            <rect width="20" height="40" fill="#0055a4" />
+            <rect x="20" width="20" height="40" fill="#ffffff" />
+            <rect x="40" width="20" height="40" fill="#ef4135" />
+          </>
+        ) : code === "de" ? (
+          <>
+            <rect width="60" height="13.34" fill="#000000" />
+            <rect y="13.33" width="60" height="13.34" fill="#dd0000" />
+            <rect y="26.66" width="60" height="13.34" fill="#ffcc00" />
+          </>
+        ) : code === "it" ? (
+          <>
+            <rect width="20" height="40" fill="#009246" />
+            <rect x="20" width="20" height="40" fill="#ffffff" />
+            <rect x="40" width="20" height="40" fill="#ce2b37" />
+          </>
+        ) : code === "es" ? (
+          <>
+            <rect width="60" height="40" fill="#aa151b" />
+            <rect y="10" width="60" height="20" fill="#f1bf00" />
+            <rect x="13" y="15" width="8" height="10" rx="1.5" fill="#aa151b" />
+            <rect x="15.5" y="17.5" width="3" height="5" fill="#f1bf00" />
+          </>
+        ) : (
+          <>
+            <rect width="60" height="40" fill="#de2910" />
+            <g fill="#ffde00">
+              <polygon points={STAR_POINTS} transform="translate(11 10) scale(6)" />
+              <polygon points={STAR_POINTS} transform="translate(22 4) scale(2)" />
+              <polygon points={STAR_POINTS} transform="translate(26 8) scale(2)" />
+              <polygon points={STAR_POINTS} transform="translate(26 14) scale(2)" />
+              <polygon points={STAR_POINTS} transform="translate(22 18) scale(2)" />
+            </g>
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}
+
 function gradeLevel(name: string): number | null {
   for (const [level, words] of Object.entries(GRADE_WORDS)) {
     if (words.some((w) => name.includes(w))) return Number(level);
@@ -522,16 +583,23 @@ export default function StudentOnboardingPage() {
             بيانات صفك، وبعد التأكيد <b>مش هتقدر تغيّرها من حساب الطالب</b>.
           </p>
           <span className="lbl">اللغة الثانية</span>
-          <div className="chips" role="group" aria-label="اللغة الثانية">
+          <div className="lang-flags" role="group" aria-label="اللغة الثانية">
             {SECOND_LANGUAGES.map((item) => (
               <button
                 key={item.code}
                 type="button"
-                className={`chip${secondLanguage === item.code ? " on" : ""}`}
+                className={`choice lang-flag${secondLanguage === item.code ? " on" : ""}`}
                 aria-pressed={secondLanguage === item.code}
                 onClick={() => setSecondLanguage(item.code)}
               >
-                {item.label}
+                <LanguageFlag code={item.code} />
+                <b>{item.label}</b>
+                <span className="lang-native" dir="auto">
+                  {LANGUAGE_NATIVE[item.code]}
+                </span>
+                <span className="radio" aria-hidden="true">
+                  {secondLanguage === item.code ? <DemoIcon name="check" /> : null}
+                </span>
               </button>
             ))}
           </div>
@@ -729,7 +797,8 @@ export default function StudentOnboardingPage() {
             </div>
             <div className="row">
               <span className="muted">اللغة الثانية</span>
-              <b>
+              <b className="summary-lang">
+                {secondLanguage ? <LanguageFlag code={secondLanguage} /> : null}
                 {SECOND_LANGUAGES.find((item) => item.code === secondLanguage)
                   ?.label ?? "—"}
               </b>
