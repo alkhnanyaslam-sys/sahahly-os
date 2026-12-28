@@ -17,7 +17,11 @@ export const dynamic = "force-dynamic";
  * بيغذّي البوابة، مش عدد صفوف البنك. كارت بيقول رقم والطالب بيفتح يلاقي أقل =
  * رقم كدّاب، والرقم ده بيتقال للمالك.
  */
-export default async function StudentBankPage() {
+export default async function StudentBankPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ subject?: string }>;
+}) {
   const student = await requireStudent();
   // التخصيص الموحد: كروت مواد مسار الطالب بس. ملف ناقص بيروح يكمل
   // صفه وشعبته بدل ما يشوف كل مواد البنك.
@@ -51,10 +55,15 @@ export default async function StudentBankPage() {
     }
   }
 
+  const requestedSubject = (await searchParams).subject;
+  const initialSubject = subjects.some((item) => item.subject === requestedSubject)
+    ? requestedSubject
+    : undefined;
+
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <BankBrowserClient subjects={subjects} />
+      <BankBrowserClient subjects={subjects} initialSubject={initialSubject} />
     </PageShell>
   );
 }
