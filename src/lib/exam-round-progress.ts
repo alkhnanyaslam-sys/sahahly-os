@@ -29,6 +29,8 @@ export interface ExamRoundPublicQuestion {
   format: string;
   question: string;
   options: string[];
+  /** أشكال السؤال بروابط موقّعة وقت بدء الجولة (٢٥٪ صور بقدر التوفر). */
+  figures?: { url: string }[];
 }
 
 export interface ExamRoundProgress {
@@ -93,11 +95,26 @@ export function sanitizeExamRoundQuestions(raw: unknown): ExamRoundPublicQuestio
       return null;
     }
     seen.add(id);
+    // الأشكال: روابط https بس وبعدد محدود؛ أي حاجة تانية بتتشال من
+    // السؤال بدل ما تفسد استرجاع الجولة كلها.
+    const figures = Array.isArray(item.figures)
+      ? (item.figures as unknown[])
+          .filter(
+            (figure): figure is { url: string } =>
+              isRecord(figure) &&
+              typeof figure.url === "string" &&
+              figure.url.startsWith("https://") &&
+              figure.url.length <= 2000
+          )
+          .slice(0, 4)
+          .map((figure) => ({ url: figure.url }))
+      : [];
     questions.push({
       id,
       format: typeof format === "string" && format.length <= 30 ? format : "mcq",
       question,
       options: options as string[],
+      ...(figures.length > 0 ? { figures } : {}),
     });
   }
   return questions;

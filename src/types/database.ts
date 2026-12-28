@@ -157,7 +157,7 @@ export interface QuizSession {
   subject: string;
   topic: string | null;
   language: string;
-  difficulty: "easy" | "medium" | "hard";
+  difficulty: "easy" | "medium" | "hard" | "expert";
   num_questions: number;
   /** null = كويز من غير وقت. */
   time_limit_minutes: number | null;

@@ -8,6 +8,14 @@ import {
 } from "@/lib/student-track";
 import { shuffle } from "@/lib/shuffle";
 import {
+  mixReportFor,
+  normalizeBand,
+  selectMix,
+  type DifficultyBand,
+  type MixReport,
+} from "@/lib/quiz-mix-core";
+import { figurePathsOf } from "@/lib/quiz-figures";
+import {
   gradeScopeOrFilters,
   rowVisibleToScope,
   type StudentGradeScope,
@@ -49,6 +57,12 @@ export interface BankQuestion {
   explanation_source?: string | null;
   /** الخيارات اللي بتتحسب صح في صف اختياراته متطابقة نصًا. null = خيار واحد. */
   accepted_indices?: number[] | null;
+  /** تقييم الصعوبة (هجرة 074). null = لسه من غير تقييم. */
+  difficulty?: string | null;
+  /** أشكال مقصوصة مرفوعة مع الصف: [{ path, page, w, h }]. */
+  figures?: unknown;
+  has_figure?: boolean | null;
+  needs_figure?: boolean | null;
 }
 
 interface QuizQuestionLike {
@@ -75,12 +89,17 @@ export async function harvestQuestions(
     gradeScope?: StudentGradeScope | null;
   }
 ): Promise<number> {
+  // الصعوبة بتتختم في عمودها (هجرة 074) بمعايير quiz-mix-core، وlevel
+  // بيضل زي ما هو للتوافق. قبل تطبيق الهجرة الإدخال بالعمود بيفشل،
+  // فبنعيد من غيره بدل ما الحصاد يضيع كله.
+  const band = normalizeBand(input.level);
   const rows = (input.questions ?? [])
     .filter((q) => typeof q.question === "string" && q.question.trim().length > 0)
     .map((q) => ({
       subject: input.subject.trim().slice(0, 100),
       topic: q.topic ? String(q.topic).slice(0, 120) : null,
       level: input.level,
+      difficulty: band,
       format: q.format ?? "mcq",
       question: q.question!.trim(),
       options: Array.isArray(q.options) ? q.options : [],
@@ -101,14 +120,26 @@ export async function harvestQuestions(
   // eslint-disable-next-line
   const bank = admin.from("question_bank") as any;
   const { error } = await bank.upsert(rows, { onConflict: "question_hash", ignoreDuplicates: true });
-  return error ? 0 : rows.length;
+  if (!error) return rows.length;
+  const legacyRows = rows.map(({ difficulty: _difficulty, ...rest }) => rest);
+  const retry = await bank.upsert(legacyRows, { onConflict: "question_hash", ignoreDuplicates: true });
+  return retry.error ? 0 : rows.length;
 }
 
-/** أسئلة عشوائية لمادة ومستوى، من اللي موجود في البنك بس. */
+/**
+ * أسئلة عشوائية لمادة ومستوى، من اللي موجود في البنك بس.
+ *
+ * الخلط (قرار إسلام 28 ديسمبر 2026): ٢٥٪ صور بقدر التوفر، والمستوى
+ * المختار بيوزّع بتدرج موثق (quiz-mix-core) بدل فلتر `level` القديم
+ * اللي كان بيقارن باسم الصف الدراسي فمبيطابقش حاجة. الأشكال بترجع
+ * مع السؤال — قبل كده صف محتاج شكل وشكله مرفوع كان بيدخل الجولة
+ * والشكل نفسه مش بيتبعت، فالطالب يشوف سؤال بيشاور على رسم مش موجود.
+ */
 export async function drawQuestions(
   admin: SupabaseClient,
-  input: { subject: string; level?: string; stage?: string; year?: number; count: number; studyLanguage?: string | null; gradeScope?: StudentGradeScope | null; bookGateOpen?: boolean }
-): Promise<BankQuestion[]> {
+  input: { subject: string; level?: DifficultyBand | null; stage?: string; year?: number; count: number; studyLanguage?: string | null; gradeScope?: StudentGradeScope | null; bookGateOpen?: boolean }
+): Promise<{ questions: BankQuestion[]; mix: MixReport }> {
+  const emptyMix = mixReportFor([], { level: input.level ?? null, requested: input.count });
   // بوابة المصدر (إصلاح تسريب جولة الامتحان): نفس حكم بنك الطالب والكويز.
   // الافتراضي مقفول؛ فشل قراءة البوابة = لا أسئلة (fail-closed)، والتجاري
   // غير الموثّق لا يصل لطالب عادي حتى لو حالته قابلة للطباعة.
@@ -116,47 +147,71 @@ export async function drawQuestions(
   try {
     sourceGate = await studentSourceGate(admin);
   } catch {
-    return [];
+    return { questions: [], mix: emptyMix };
   }
   const bookGateOpen = input.bookGateOpen === true;
-  let query = admin
-    .from("question_bank")
-    .select("id, subject, language, grade, system, track, stage, year, topic, level, format, question, options, correct_index, derived_index, derived_agrees, model_answer, scoring_points, explanation, source_book")
-    .eq("subject", input.subject)
-    // الجولة المصححة بتسحب بس السؤال اللي ليه مفتاح متحقق. أسئلة الوزارة
-    // المنقولة زي ما هي مالهاش مفتاح مطبوع، فمكانها «تدريب على أسئلة
-    // الوزارة» مش جولة مصححة — الطالب مايتقالهوش غلط في سؤال بلا مفتاح.
-    //
-    // المفتاح يتحقق بطريقتين: إما مفتاح مطبوع في الورقة نفسها (correct_index)،
-    // أو إجابة مشتقة اتفق عليها نموذج تاني من عيلة مختلفة (derived_agrees).
-    // اللي اختلفوا عليه مايدخلش جولة مصححة؛ مكانه وضع الإجابة المكتوبة.
-    .or("correct_index.not.is.null,derived_agrees.is.true")
-    // نفس بوابة الكويز والورقة: الحالة اللي مش من التلاتة المسموحة مالهاش مكان
-    // في جولة مصححة، والسؤال اللي محتاج شكل ومفيش شكل مرفوع مايتعرضش للطالب هنا.
-    .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
-    .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
-    .eq("figure_quarantined", false)
-    // حالة الصف: الفاضي معناه «مسموح»، زي isPrintable بالحرف. و`.neq` هنا
-    // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
-    .or("row_state.is.null,row_state.eq.ready")
-    .eq("format", "mcq")
-    .or(sourceGate.hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(sourceGate.hidden)}` : "source_book.not.is.null,source_book.is.null")
-    // لغة دراسة الطالب المحفوظة تحكم الجولة كلها — لا خلط طبعات في محاولة.
-    .or(questionLanguageOrFilter(questionLanguageFor(input.subject, input.studyLanguage)));
-  // بُعد الصف (هجرة 062): الجولة من منهج الطالب بس، والقديم null
-  // لتالتة فقط. بلا نطاق (مستدعي قديم) = تالتة القديمة، مش البنك كله.
-  if (!bookGateOpen) query = query.or(regularStudentSourceFilter(sourceGate));
   const scope: StudentGradeScope = input.gradeScope ?? { grade: 3, system: "general", track: null };
-  for (const filter of gradeScopeOrFilters(scope)) query = query.or(filter);
-  if (input.level) query = query.eq("level", input.level);
-  if (input.stage) query = query.eq("stage", input.stage);
-  if (input.year) query = query.eq("year", input.year);
+  const buildQuery = (select: string, head = false) => {
+    let query = admin
+      .from("question_bank")
+      .select(select, head ? { count: "exact", head: true } : undefined)
+      .eq("subject", input.subject)
+      // الجولة المصححة بتسحب بس السؤال اللي ليه مفتاح متحقق. أسئلة الوزارة
+      // المنقولة زي ما هي مالهاش مفتاح مطبوع، فمكانها «تدريب على أسئلة
+      // الوزارة» مش جولة مصححة — الطالب مايتقالهوش غلط في سؤال بلا مفتاح.
+      //
+      // المفتاح يتحقق بطريقتين: إما مفتاح مطبوع في الورقة نفسها (correct_index)،
+      // أو إجابة مشتقة اتفق عليها نموذج تاني من عيلة مختلفة (derived_agrees).
+      // اللي اختلفوا عليه مايدخلش جولة مصححة؛ مكانه وضع الإجابة المكتوبة.
+      .or("correct_index.not.is.null,derived_agrees.is.true")
+      // نفس بوابة الكويز والورقة: الحالة اللي مش من التلاتة المسموحة مالهاش مكان
+      // في جولة مصححة، والسؤال اللي محتاج شكل ومفيش شكل مرفوع مايتعرضش للطالب هنا.
+      .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
+      .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
+      .eq("figure_quarantined", false)
+      // حالة الصف: الفاضي معناه «مسموح»، زي isPrintable بالحرف. و`.neq` هنا
+      // كانت هتستبعد الـnull (NULL <> 'held' مش true)، فتخلّي الجولة شبه فاضية.
+      .or("row_state.is.null,row_state.eq.ready")
+      .eq("format", "mcq")
+      .or(sourceGate.hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(sourceGate.hidden)}` : "source_book.not.is.null,source_book.is.null")
+      // لغة دراسة الطالب المحفوظة تحكم الجولة كلها — لا خلط طبعات في محاولة.
+      .or(questionLanguageOrFilter(questionLanguageFor(input.subject, input.studyLanguage)));
+    // بُعد الصف (هجرة 062): الجولة من منهج الطالب بس، والقديم null
+    // لتالتة فقط. بلا نطاق (مستدعي قديم) = تالتة القديمة، مش البنك كله.
+    if (!bookGateOpen) query = query.or(regularStudentSourceFilter(sourceGate));
+    for (const filter of gradeScopeOrFilters(scope)) query = query.or(filter);
+    if (input.stage) query = query.eq("stage", input.stage);
+    if (input.year) query = query.eq("year", input.year);
+    return query;
+  };
 
-  const { data, error } = await query.limit(400).abortSignal(AbortSignal.timeout(10000));
-  if (error || !data) return [];
+  // نافذة عشوائية من البركة كلها بدل أول 400 صف بلا ترتيب: الحد القديم
+  // كان بيحصر الجولة في شريحة واحدة من الجدول مهما كبر البنك.
+  const WINDOW = 1000;
+  const { count: poolCount } = await buildQuery("id", true).abortSignal(AbortSignal.timeout(10000));
+  const offset =
+    typeof poolCount === "number" && poolCount > WINDOW
+      ? Math.floor(Math.random() * (poolCount - WINDOW + 1))
+      : 0;
+  const fetchWindow = async (withDifficulty: boolean) => {
+    const columns =
+      "id, subject, language, grade, system, track, stage, year, topic, level, format, question, options, correct_index, derived_index, derived_agrees, model_answer, scoring_points, explanation, source_book, has_figure, needs_figure, figures" +
+      (withDifficulty ? ", difficulty" : "");
+    return buildQuery(columns)
+      .order("id", { ascending: true })
+      .range(offset, offset + WINDOW - 1)
+      .abortSignal(AbortSignal.timeout(15000));
+  };
+  // عمود difficulty بييجي مع هجرة 074؛ قبل تطبيقها القراءة بيه بتفشل
+  // فبنعيد من غيره والمستوى بييجي من level القديم لو حرفيًا اسم مستوى.
+  let { data, error } = await fetchWindow(true);
+  if (error) {
+    ({ data, error } = await fetchWindow(false));
+  }
+  if (error || !data) return { questions: [], mix: emptyMix };
 
   // المفتاح المشتق بيتحوّل لمفتاح الجولة، عشان التصحيح يمشي على مسار واحد.
-  const keyed = (data as (BankQuestion & { derived_index?: number | null; derived_agrees?: boolean | null })[]).map((q) => ({
+  const keyed = (data as unknown as (BankQuestion & { derived_index?: number | null; derived_agrees?: boolean | null })[]).map((q) => ({
     ...q,
     correct_index:
       typeof q.correct_index === "number"
@@ -167,16 +222,24 @@ export async function drawQuestions(
   }));
 
   const wantedLanguage = questionLanguageFor(input.subject, input.studyLanguage);
-  const shuffled = shuffle(
-    keyed.filter(
-      (q) =>
-        q.correct_index !== null &&
-        sourceAllowedForStudent((q as { source_book?: string | null }).source_book ?? null, sourceGate, bookGateOpen) &&
-        rowVisibleToScope(q as { grade?: number | null; system?: string | null; track?: string | null }, scope) &&
-        rowMatchesQuestionLanguage((q as { language?: string | null }).language, wantedLanguage)
-    )
+  const servable = keyed.filter(
+    (q) =>
+      q.correct_index !== null &&
+      // سؤال محتاج شكل وشكله مش مرفوع مايتعرضش، حتى لو عدّى من الاستعلام.
+      !(q.needs_figure === true && figurePathsOf(q.figures).length === 0) &&
+      sourceAllowedForStudent((q as { source_book?: string | null }).source_book ?? null, sourceGate, bookGateOpen) &&
+      rowVisibleToScope(q as { grade?: number | null; system?: string | null; track?: string | null }, scope) &&
+      rowMatchesQuestionLanguage((q as { language?: string | null }).language, wantedLanguage)
   );
-  return shuffled.slice(0, input.count);
+  const { picked, report } = selectMix(
+    servable.map((q) => ({
+      q,
+      band: normalizeBand(q.difficulty, q.level),
+      hasImage: figurePathsOf(q.figures).length > 0,
+    })),
+    { count: input.count, level: input.level ?? null }
+  );
+  return { questions: picked.map((item) => item.q), mix: report };
 }
 
 /** المواد اللي فيها أسئلة فعلًا، للاختيار في الشاشة. */

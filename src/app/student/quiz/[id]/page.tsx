@@ -162,6 +162,14 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   // متصفحات التطبيقات (فيسبوك/انستجرام) بتقفل نافذة المتصفح دي،
   // والطالب كان بيفضل عالق على آخر سؤال وإجاباته مش بتتسلّم.
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // تقرير خلط الكويز الفعلي (٢٥٪ صور بقدر التوفر + توزيع المستوى)
+  // بييجي من رد إنشاء الكويز وبيتعرض فوق الأسئلة زي ما هو.
+  const [mixNote, setMixNote] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setMixNote(sessionStorage.getItem(`quiz-mix-${id}`));
+    } catch { /* التخزين مش متاح */ }
+  }, [id]);
   const [missingCount, setMissingCount] = useState(0);
 
   const endAtRef = useRef<number | null>(null);
@@ -645,6 +653,11 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           <span className="pill amber">وضع الامتحان — مفيش شرح أثناء الحل</span>{" "}
           <span className="pill grey">{subject}</span>
         </p>
+        {mixNote ? (
+          <p className="small muted" style={{ marginBottom: ".6rem" }} role="note">
+            {mixNote}
+          </p>
+        ) : null}
       <AnimatePresence mode="wait">
         <motion.section
           key={q.id}

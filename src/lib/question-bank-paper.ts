@@ -25,6 +25,8 @@ export interface BankQuestion {
   topic: string | null;
   stage: string | null;
   level: string | null;
+  /** تقييم الصعوبة (هجرة 074). null = لسه من غير تقييم. */
+  difficulty?: string | null;
   format: string;
   question: string;
   options: unknown;
@@ -50,6 +52,15 @@ export interface BankQuestion {
   source_page: number | null;
 }
 
+import {
+  graduatedOrder,
+  mixReportFor,
+  normalizeBand,
+  selectMix,
+  type DifficultyBand,
+  type MixReport,
+} from "@/lib/quiz-mix-core";
+
 export interface PaperRequest {
   subject: string;
   lessonKey?: string | null;
@@ -62,6 +73,12 @@ export interface PaperRequest {
   officialOnly?: boolean;
   /** صاحب الورقة: أسئلته هو المحجوزة للمراجعة تدخل ورقته هو بس. */
   teacherId?: string | null;
+  /**
+   * مستوى الصعوبة اللي المدرس اختاره (قرار إسلام 28 ديسمبر 2026).
+   * غيابه = «الكل» بلا حصص نطاق، بس نسبة الصور ٢٥٪ لسه عقد طول ما
+   * الأشكال مسموحة. التوزيع المتدرج ومعاييره في quiz-mix-core.
+   */
+  difficulty?: DifficultyBand | null;
 }
 
 /** سؤال مدرس محجوز للمراجعة يخصّ المدرس ده بعينه؟ */
@@ -93,6 +110,8 @@ export interface PaperResult {
   shortfall: PaperShortfall | null;
   /** أسئلة اتشافت واترفضت، وليه — للتشخيص وللمدرس. */
   skipped: { id: string; reason: string }[];
+  /** خلط الورقة الفعلي: صور/مستوى، محسوب من اللي اتختار فعلًا. */
+  mix: MixReport;
 }
 
 
@@ -329,6 +348,27 @@ export function selectPaper(
     unique.push(row);
   }
 
+  // ترتيب الأفضلية بالخلط: حصص المستوى المختار و٢٥٪ صور بتتقدّم على
+  // الباقي، واختيار الدرجات تحت بيمشي على الترتيب ده فبياخد الخلط
+  // الأول وبيكمّل من الاحتياطي لو الدرجات زنقت. الصورة = شكل مرفوع
+  // فعلًا، والمدرس قافل الأشكال = هدف صور صفر بلا نقص متقال.
+  const classify = (row: BankQuestion) => ({
+    row,
+    band: normalizeBand(row.difficulty, row.level),
+    hasImage: Array.isArray(row.figures) && row.figures.length > 0,
+  });
+  const imageRatio = allowFigures ? undefined : 0;
+  const preference = selectMix(unique.map(classify), {
+    count: request.count,
+    level: request.difficulty ?? null,
+    imageRatio,
+  }).picked;
+  const preferredIds = new Set(preference.map((item) => item.row.id));
+  const ordered = [
+    ...preference.map((item) => item.row),
+    ...unique.filter((row) => !preferredIds.has(row.id)),
+  ];
+
   // اختيار الأسئلة: بنجرّب استراتيجيتين وناخد الأحسن، عشان الحجز اللي بيحمي
   // عدد الأسئلة ميقفلش الورقة لما البنك كله درجاته أعلى من المتوسط.
   //  - "reserve": بترفض الصف اللي بيسدّ الطريق على الأسئلة الباقية (10 أسئلة
@@ -337,7 +377,7 @@ export function selectPaper(
   const pick = (reserve: boolean) => {
     const chosen: BankQuestion[] = [];
     let total = 0;
-    for (const row of unique) {
+    for (const row of ordered) {
       if (chosen.length >= request.count && total >= request.totalMarks) break;
       const rowMarks = row.marks ?? 1;
       if (total + rowMarks > request.totalMarks && chosen.length > 0) continue;
@@ -373,5 +413,15 @@ export function selectPaper(
     };
   }
 
-  return { questions: picked, count: picked.length, totalMarks: marks, shortfall, skipped };
+  // ترتيب الورقة متدرج الصعوبة لما المدرس اختار مستوى: من الأسهل
+  // للأصعب. «الكل» بيضل بترتيب الاختيار العشوائي زي ما كان.
+  const finalQuestions = request.difficulty
+    ? graduatedOrder(picked.map(classify)).map((item) => item.row)
+    : picked;
+  const mix = mixReportFor(finalQuestions.map(classify), {
+    level: request.difficulty ?? null,
+    requested: request.count,
+    imageRatio,
+  });
+  return { questions: finalQuestions, count: finalQuestions.length, totalMarks: marks, shortfall, skipped, mix };
 }

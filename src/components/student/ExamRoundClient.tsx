@@ -32,6 +32,8 @@ export default function ExamRoundClient({
   userId: string;
 }) {
   const [subject, setSubject] = useState(subjects[0]?.subject ?? "");
+  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard" | "expert">("medium");
+  const [mixNote, setMixNote] = useState<string | null>(null);
   const [round, setRound] = useState<ActiveRound | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<{ score: number; total: number; wrong: number; written: number } | null>(null);
@@ -140,10 +142,10 @@ export default function ExamRoundClient({
       const response = await fetch("/api/student/exam-round", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject }),
+        body: JSON.stringify({ subject, difficulty }),
       });
       const body = (await response.json().catch(() => null)) as
-        | { error?: string; round_id?: string; questions?: Question[] }
+        | { error?: string; round_id?: string; questions?: Question[]; mix?: { note?: string } }
         | null;
       if (!response.ok || !body?.round_id || !body.questions) {
         setError(body?.error ?? "مقدرناش نبدأ الجولة.");
@@ -162,6 +164,7 @@ export default function ExamRoundClient({
       setRound(active);
       setAnswers({});
       setRestored(false);
+      setMixNote(body.mix?.note ?? null);
       persist();
     } catch {
       setError("مفيش اتصال. جرّب تاني.");
@@ -268,8 +271,28 @@ export default function ExamRoundClient({
               امتحان محاكاة{subject ? ` — ${subject}` : ""}
             </h2>
             <p style={{ color: "#d7e6ff", margin: ".4rem 0 1rem" }}>
-              أسئلة بأسلوب الامتحان من كل الفصول، بمؤقّت وترتيب عشوائي جديد كل مرة.
+              أسئلة بأسلوب الامتحان من كل الفصول، عشوائية نص وصور (٢٥٪ بصور بقدر التوفر) ومتدرجة حسب المستوى اللي تختاره.
             </p>
+            <div className="chips" role="group" aria-label="مستوى الصعوبة" style={{ marginBottom: "1rem" }}>
+              {(
+                [
+                  ["easy", "سهل"],
+                  ["medium", "متوسط"],
+                  ["hard", "صعب"],
+                  ["expert", "متفوق"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`chip${difficulty === value ? " on" : ""}`}
+                  aria-pressed={difficulty === value}
+                  onClick={() => setDifficulty(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             {subjects.length === 0 ? (
               <p style={{ color: "#d7e6ff" }}>
                 البنك لسه مفيهوش أسئلة — اعمل كويز من مذكراتك الأول، وأسئلته بتتحفظ في البنك وتفتح الجولات.
@@ -337,12 +360,25 @@ export default function ExamRoundClient({
           <p className="small" style={{ fontWeight: 600 }}>
             جاوبت {toArabicDigits(Object.keys(answers).length)} من {toArabicDigits(round.questions.length)}
           </p>
+          {mixNote ? (
+            <p className="small muted" role="note">{mixNote}</p>
+          ) : null}
           {round.questions.map((question, index) => (
             <fieldset key={question.id} className="card" style={{ border: 0 }}>
               <legend className="small muted" style={{ fontWeight: 700, padding: "0 .3rem" }}>
                 سؤال {toArabicDigits(index + 1)} من {toArabicDigits(round.questions.length)}
               </legend>
               <p style={{ fontSize: "1.15rem", fontWeight: 700, lineHeight: 1.8, marginBottom: "1rem", wordBreak: "break-word" }}>{question.question}</p>
+              {question.figures?.map((figure, figureIndex) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={figureIndex}
+                  src={figure.url}
+                  alt="شكل السؤال"
+                  loading="lazy"
+                  style={{ maxWidth: "100%", height: "auto", borderRadius: 12, marginBottom: "1rem" }}
+                />
+              ))}
               <div className="grid" style={{ gap: ".7rem" }}>
                 {question.options.map((option, optionIndex) => {
                   const selected = answers[String(question.id)] === optionIndex;

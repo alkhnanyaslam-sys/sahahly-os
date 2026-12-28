@@ -26,6 +26,7 @@ export default function BankEntry({
 }) {
   const [subject, setSubject] = useState(defaultSubject ?? "الفيزياء");
   const [level, setLevel] = useState("الثالث الثانوي");
+  const [difficulty, setDifficulty] = useState("medium");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [marks, setMarks] = useState(1);
@@ -54,6 +55,7 @@ export default function BankEntry({
               answer,
               marks,
               level,
+              difficulty,
               lesson_key: lesson.trim() || null,
               topic: lesson.trim() || null,
               format: "short_answer",
@@ -90,6 +92,15 @@ export default function BankEntry({
         <label className="block text-sm">
           <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الصف</span>
           <input className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full" value={level} onChange={(e) => setLevel(e.target.value)} />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">مستوى الصعوبة</span>
+          <select className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+            <option value="easy">سهل — خطوة واحدة مباشرة</option>
+            <option value="medium">متوسط — تطبيق بخطوتين</option>
+            <option value="hard">صعب — تحليل وربط مفهومين</option>
+            <option value="expert">متفوق — فكرة مركّبة بمستويات عليا</option>
+          </select>
         </label>
         <label className="block text-sm">
           <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الدرس (اختياري)</span>

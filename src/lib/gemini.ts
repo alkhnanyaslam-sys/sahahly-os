@@ -19,6 +19,7 @@ import { assertAiGlobalDailyCap } from "@/lib/ai-global-cap";
 import { checkQuestion, normalizeExamNotation, type CheckStatus } from "@/lib/exam-check";
 import { gateFigureReference } from "@/lib/exam-figure-gate";
 import { SHARED_VOICE_RULES } from "@/lib/prompts/voice";
+import { BAND_CRITERIA, BAND_LABELS, type DifficultyBand } from "@/lib/quiz-mix-core";
 
 /**
  * الموديل الأساسي. جوجل بتوقف الموديلات القديمة نهائيًا (404 NOT_FOUND)، فالتثبيت
@@ -1417,7 +1418,7 @@ const quizJsonSchema = {
 export interface GenerateQuizInput {
   subject: string;
   topic?: string | null;
-  difficulty: "easy" | "medium" | "hard";
+  difficulty: DifficultyBand;
   questionCount: number;
   languageName: string;
   age: number;
@@ -1449,8 +1450,9 @@ export async function generateQuizQuestions(
             : "مقالي (essay)"
     )
     .join("، ");
-  const difficultyText =
-    input.difficulty === "easy" ? "سهل (أساسي)" : input.difficulty === "hard" ? "صعب (مستويات عليا)" : "متوسط";
+  // معيار الصعوبة الموثق نفسه اللي بيتحكم في اختيار البنك (quiz-mix-core):
+  // «صعب» و«متفوق» ليهم تعريف بعدد الخطوات وطبيعة الفكرة، مش وصف عام.
+  const difficultyText = `${BAND_LABELS[input.difficulty]} — ${BAND_CRITERIA[input.difficulty]}`;
 
   const response = await generateContent(ai, {
     model: "",

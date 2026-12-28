@@ -28,7 +28,12 @@ import { canReadBooks } from "@/lib/books-gate";
 import { passageTextsFor, passageFor } from "@/lib/passages";
 import { figurePathsOf } from "@/lib/quiz-figures";
 import { shuffle, shuffleOptions } from "@/lib/shuffle";
-import { candidateBatches, poolTarget, POSTGREST_PAGE_SIZE } from "@/lib/quiz-pool-core";
+import { poolTarget, POSTGREST_PAGE_SIZE } from "@/lib/quiz-pool-core";
+import {
+  mixReportFor,
+  normalizeBand,
+  selectMix,
+} from "@/lib/quiz-mix-core";
 import { parallelPages } from "@/lib/perf-cache";
 
 export const runtime = "nodejs";
@@ -43,7 +48,7 @@ const bodySchema = z.object({
   topic: z.string().trim().max(200).optional(),
   /** فصول/موضوعات مختارة من بنك الأسئلة؛ غيابها = المنهج بالكامل. */
   topics: z.array(z.string().trim().min(1).max(200)).max(60).optional(),
-  difficulty: z.enum(["easy", "medium", "hard"]).default("medium"),
+  difficulty: z.enum(["easy", "medium", "hard", "expert"]).default("medium"),
   num_questions: z.number().int().min(3).max(20),
   /** null = كويز من غير وقت. */
   time_limit_minutes: z.number().int().min(1).max(120).nullable().optional(),
@@ -104,6 +109,23 @@ export async function POST(request: Request) {
   // المجانية دائمة بحدودها: لا قفل بعد 7 أيام، والحدود تحت هي الحارس.
 
   const admin = createAdminClient();
+
+  // إنشاء جلسة الكويز: مستوى «متفوق» بيتحفظ باسمه بعد هجرة 074؛ قبل
+  // تطبيقها قيد الجلسات القديم بيرفضه، فبنعيد بـ«صعب» بدل ما الكويز
+  // يفشل على الطالب — الاختيار نفسه اتعمل بمستوى متفوق على أي حال.
+  const insertQuizSession = async (payload: Record<string, unknown>) => {
+    const first = await admin
+      .from("quiz_sessions")
+      .insert(payload as never)
+      .select("id")
+      .single();
+    if (!first.error || payload.difficulty !== "expert") return first;
+    return admin
+      .from("quiz_sessions")
+      .insert({ ...payload, difficulty: "hard" } as never)
+      .select("id")
+      .single();
+  };
 
   // بوابة الكتب: قرار 21 ديسمبر - الوزارة للكل، والكتب التجارية لحساب المالك
   // بس لحد ما BOOKS_GATE تتغيّر. الافتراضي مقفول، والغياب مش فتح.
@@ -252,26 +274,69 @@ export async function POST(request: Request) {
     if (poolCountError || typeof poolCount !== "number") {
       return Response.json({ error: "مقدرناش نقرا البنك. جرّب تاني." }, { status: 500 });
     }
-    let candidateIds: string[];
-    try {
+    // المرشحون مصنّفين من الأول (نطاق صعوبة + صورة ولا لأ) بأعمدة
+    // خفيفة، عشان ترتيب الجلب نفسه يبقى طبقي: حصص المستوى و٢٥٪ صور
+    // بتتخدم من أول دفعات بدل ما الاختيار ياخد اللي طلع في أول شريحة
+    // عشوائية ويقول «مفيش صور» والصور موجودة أعمق في البركة.
+    // عمود difficulty بييجي مع هجرة 074؛ قبلها بنقرا level القديم لو
+    // حرفيًا اسم مستوى، وغير المقيّم بيتحسب غير مقيّم بصدق.
+    type Candidate = {
+      id: string;
+      level?: string | null;
+      difficulty?: string | null;
+      has_figure?: boolean | null;
+      needs_figure?: boolean | null;
+    };
+    const fetchCandidates = async (withDifficulty: boolean): Promise<Candidate[]> => {
       const pages = Math.max(1, Math.ceil(poolCount / POSTGREST_PAGE_SIZE));
-      const idRows = await parallelPages<{ id: string }>(pages, 6, async (pageIndex) => {
+      return parallelPages<Candidate>(pages, 6, async (pageIndex) => {
         const from = pageIndex * POSTGREST_PAGE_SIZE;
-        const page = await buildPoolQuery("id")
+        const page = await buildPoolQuery(
+          "id, level, has_figure, needs_figure" + (withDifficulty ? ", difficulty" : "")
+        )
           .order("id", { ascending: true })
           .range(from, from + POSTGREST_PAGE_SIZE - 1)
           .abortSignal(AbortSignal.timeout(20000));
-        if (page.error || !page.data) throw new Error("quiz pool ids page failed");
-        return page.data as unknown as { id: string }[];
+        if (page.error || !page.data) throw new Error("quiz pool candidates page failed");
+        return page.data as unknown as Candidate[];
       });
-      candidateIds = idRows.map((row) => row.id);
+    };
+    let difficultyColumn = true;
+    let candidates: Candidate[];
+    try {
+      candidates = await fetchCandidates(true);
     } catch {
-      return Response.json({ error: "مقدرناش نقرا البنك. جرّب تاني." }, { status: 500 });
+      difficultyColumn = false;
+      try {
+        candidates = await fetchCandidates(false);
+      } catch {
+        return Response.json({ error: "مقدرناش نقرا البنك. جرّب تاني." }, { status: 500 });
+      }
     }
+    // ترتيب الجلب: اختيار خلط تجريبي على المرشحين بحجم أكبر من الكويز
+    // بيقدّم خلايا الحصص (نطاق × صورة) للأول، والباقي مخلوط وراه.
+    // الصورة هنا وكيل خفيف (علامة شكل)؛ الحكم النهائي على الشكل
+    // المرفوع فعلًا وقت الاختيار من الصفوف الكاملة.
+    const classified = candidates.map((candidate) => ({
+      id: candidate.id,
+      band: normalizeBand(candidate.difficulty, candidate.level),
+      hasImage: candidate.has_figure === true || candidate.needs_figure === true,
+    }));
+    const frontLoad = selectMix(classified, {
+      count: Math.min(classified.length, Math.max(input.num_questions * 10, 400)),
+      level: input.difficulty,
+    }).picked;
+    const frontIds = new Set(frontLoad.map((item) => item.id));
+    const orderedIds = [
+      ...frontLoad.map((item) => item.id),
+      ...shuffle(classified.filter((item) => !frontIds.has(item.id)).map((item) => item.id)),
+    ];
 
     type PoolRow = BankQuestion & {
       id: string;
       topic?: string | null;
+      level?: string | null;
+      difficulty?: string | null;
       grade?: number | null;
       system?: string | null;
       track?: string | null;
@@ -282,11 +347,53 @@ export async function POST(request: Request) {
     };
     const servable: { row: PoolRow; passage: { ok: true; text: string | null } }[] = [];
     const target = poolTarget(input.num_questions);
-    for (const batch of candidateBatches(candidateIds)) {
-      if (servable.length >= target) break;
+    // إزالة التكرار بمجموعة التوأم قبل الخلط، والنسخ الزيادة احتياطي.
+    const dedupeServable = () => {
+      const seenGroups = new Set<string>();
+      const unique: PoolRow[] = [];
+      const spares: PoolRow[] = [];
+      for (const { row } of servable) {
+        const group = row.duplicate_group ?? null;
+        if (group && seenGroups.has(group)) {
+          spares.push(row);
+          continue;
+        }
+        if (group) seenGroups.add(group);
+        unique.push(row);
+      }
+      return { unique, spares };
+    };
+    const classifyRow = (row: PoolRow) => ({
+      row,
+      band: normalizeBand(row.difficulty, row.level),
+      hasImage: figurePathsOf(row.figures).length > 0,
+    });
+    // بنوقف الجلب لما الحصص تتحقق فعلًا من القابل للعرض، أو البركة
+    // تخلص. سقف الدفعات بيحمي زمن الطلب في مادة ضخمة؛ الترتيب الطبقي
+    // بيخلي الحصص تتحقق من أول دفعات عادة، ولو السقف اتلمس التقرير
+    // بيقول النسبة الفعلية زي ما هي من غير تأليف.
+    const MAX_BATCHES = 10;
+    let batchesFetched = 0;
+    for (let offset = 0; offset < orderedIds.length; offset += 200) {
+      if (servable.length >= input.num_questions) {
+        const { unique } = dedupeServable();
+        if (unique.length >= input.num_questions) {
+          const trial = selectMix(unique.map(classifyRow), {
+            count: input.num_questions,
+            level: input.difficulty,
+          });
+          if (trial.quotasMet && servable.length >= target) break;
+          if (batchesFetched >= MAX_BATCHES && orderedIds.length > 2000) break;
+        }
+      }
+      const batch = orderedIds.slice(offset, offset + 200);
+      batchesFetched += 1;
       const { data: batchRows, error: batchError } = await admin
         .from("question_bank")
-        .select("id, topic, grade, system, track, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices, explanation_source")
+        .select(
+          "id, topic, level, grade, system, track, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices, explanation_source" +
+            (difficultyColumn ? ", difficulty" : "")
+        )
         .in("id", batch)
         .abortSignal(AbortSignal.timeout(20000));
       if (batchError) {
@@ -331,36 +438,27 @@ export async function POST(request: Request) {
         { status: 422 }
       );
     }
-    // السؤال الواحد المطبوع في كتابين كان ممكن ييجي مرتين في نفس الكويز،
-    // وده بيبان للطالب كأنه غلط في التصحيح. الصفوف المتطابقة بتتحمل نفس
-    // duplicate_group، والكويز بياخد نسخة واحدة بس من كل مجموعة. المجموعة
-    // اللي ملهاش عمود (null) بتعدي زي ما هي، فالتغيير ده مابيشيلش أي سؤال
-    // مالهوش توأم. ولو الحصيلة بعد الحذف قلت عن المطلوب، بنكمّل من النسخ
-    // الزيادة بدل ما الكويز يطلع ناقص.
-    const shuffled = shuffle(rows);
-    const seenGroups = new Set<string>();
-    const unique: typeof shuffled = [];
-    const spares: typeof shuffled = [];
-    for (const row of shuffled) {
-      const group = row.duplicate_group ?? null;
-      if (!group) {
-        unique.push(row);
-        continue;
-      }
-      if (seenGroups.has(group)) {
-        spares.push(row);
-        continue;
-      }
-      seenGroups.add(group);
-      unique.push(row);
+    // الاختيار نفسه: ٢٥٪ صور بقدر التوفر في الجزئية، وتوزيع مستوى
+    // متدرج، وعشوائية جوه كل خلية، وترتيب المحاولة من الأسهل للأصعب.
+    // تقرير الخلط بيتحسب من اللي اتختار فعلًا وبيوصل للطالب في الرد.
+    const { unique, spares } = dedupeServable();
+    const selection = selectMix(unique.map(classifyRow), {
+      count: input.num_questions,
+      level: input.difficulty,
+    });
+    const pickedItems = [...selection.picked];
+    if (pickedItems.length < input.num_questions) {
+      // النسخ التوأم احتياطي أخير بدل كويز ناقص، زي ما كان.
+      pickedItems.push(
+        ...spares.slice(0, input.num_questions - pickedItems.length).map(classifyRow)
+      );
     }
-    const picked = unique.slice(0, input.num_questions);
-    if (picked.length < input.num_questions) {
-      picked.push(...spares.slice(0, input.num_questions - picked.length));
-    }
-    const { data: session, error: insertError } = await admin
-      .from("quiz_sessions")
-      .insert({
+    const picked = pickedItems.map((item) => item.row);
+    const mix = mixReportFor(pickedItems, {
+      level: input.difficulty,
+      requested: input.num_questions,
+    });
+    const { data: session, error: insertError } = await insertQuizSession({
         user_id: student.userId,
         subject: input.subject,
         // الفصل بيتسجّل على الجلسة لما الكويز لفصل واحد بس (أو موضوع
@@ -375,9 +473,7 @@ export async function POST(request: Request) {
         time_limit_minutes: input.time_limit_minutes ?? null,
         source: "bank",
         status: "generating",
-      })
-      .select("id")
-      .single();
+      });
     if (insertError || !session) {
       return Response.json({ error: "مقدرناش نعمل الكويز. جرّب تاني." }, { status: 500 });
     }
@@ -448,7 +544,7 @@ export async function POST(request: Request) {
       await admin.from("quiz_sessions").update({ status: "failed" }).eq("id", session.id);
       return Response.json({ error: "مقدرناش نجهّز الكويز. جرّب تاني." }, { status: 500 });
     }
-    return Response.json({ ok: true, session_id: session.id, source: "bank" }, { status: 201 });
+    return Response.json({ ok: true, session_id: session.id, source: "bank", mix }, { status: 201 });
   }
 
   // نص المادة إن اختار الطالب: الأسئلة تقتبس منه بدل ذاكرة النموذج.
@@ -474,9 +570,7 @@ export async function POST(request: Request) {
     query: input.topic?.trim() || (sourceText ? sourceText.slice(0, 800) : input.subject),
   });
 
-  const { data: session, error: insertError } = await admin
-    .from("quiz_sessions")
-    .insert({
+  const { data: session, error: insertError } = await insertQuizSession({
       user_id: student.userId,
       subject: input.subject,
       topic: input.topic || null,
@@ -485,9 +579,7 @@ export async function POST(request: Request) {
       num_questions: input.num_questions,
       time_limit_minutes: input.time_limit_minutes ?? 0,
       status: "generating",
-    })
-    .select("id")
-    .single();
+    });
 
   if (insertError || !session) {
     return Response.json({ error: "مقدرناش نعمل الكويز. جرّب تاني." }, { status: 500 });

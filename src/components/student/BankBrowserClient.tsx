@@ -42,8 +42,8 @@ export default function BankBrowserClient({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [count, setCount] = useState(10);
   const [minutes, setMinutes] = useState<number | null>(10);
-  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
-  const [diffLabel, setDiffLabel] = useState("متدرج");
+  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard" | "expert">("medium");
+  const [diffLabel, setDiffLabel] = useState("متوسط");
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +54,7 @@ export default function BankBrowserClient({
     try {
       const saved = JSON.parse(sessionStorage.getItem("bank-wizard") ?? "null") as {
         subject?: string; wholeSyllabus?: boolean; picked?: string[];
-        count?: number; minutes?: number | null; difficulty?: "easy" | "medium" | "hard";
+        count?: number; minutes?: number | null; difficulty?: "easy" | "medium" | "hard" | "expert";
       } | null;
       if (saved?.subject && subjects.some((s) => s.subject === saved.subject)) {
         setSubject(saved.subject);
@@ -148,11 +148,19 @@ export default function BankBrowserClient({
           source: "bank",
         }),
       });
-      const body = (await response.json().catch(() => null)) as { error?: string; session_id?: string } | null;
+      const body = (await response.json().catch(() => null)) as {
+        error?: string;
+        session_id?: string;
+        mix?: { note?: string };
+      } | null;
       if (!response.ok || !body?.session_id) {
         setError(body?.error ?? "مقدرناش نجهّز الاختبار دلوقتي.");
         return;
       }
+      // تقرير الخلط الفعلي (صور/مستوى) بيظهر فوق الكويز نفسه.
+      try {
+        if (body.mix?.note) sessionStorage.setItem(`quiz-mix-${body.session_id}`, body.mix.note);
+      } catch { /* التخزين مش متاح: الكويز بيكمل عادي */ }
       router.push(`/student/quiz/${body.session_id}`);
     } catch {
       setError("مفيش اتصال. جرّب تاني.");
@@ -456,9 +464,9 @@ export default function BankBrowserClient({
                       {(
                         [
                           ["easy", "سهل"],
-                          ["medium", "متدرج"],
+                          ["medium", "متوسط"],
                           ["hard", "صعب"],
-                          ["hard", "بأسلوب الامتحان"],
+                          ["expert", "متفوق"],
                         ] as const
                       ).map(([value, label]) => (
                         <button
@@ -475,6 +483,9 @@ export default function BankBrowserClient({
                         </button>
                       ))}
                     </div>
+                    <p className="small muted" style={{ marginTop: ".4rem" }}>
+                      الأسئلة عشوائية نص وصور: ٢٥٪ منها بصور بقدر توفرها في الفصول المختارة، ومتدرجة من الأسهل للأصعب حسب المستوى. النسبة الفعلية بتظهر فوق الاختبار.
+                    </p>
                   </div>
                   <div className="set-row">
                     <span className="lbl">الوقت</span>

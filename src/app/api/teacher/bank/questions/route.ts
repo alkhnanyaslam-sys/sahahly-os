@@ -17,6 +17,8 @@ const rowSchema = z.object({
   lesson_key: z.string().trim().max(120).nullable().optional(),
   topic: z.string().trim().max(120).nullable().optional(),
   level: z.string().trim().min(2).max(80),
+  // تقييم صعوبة السؤال بمعايير quiz-mix-core؛ غيابه = غير مقيّم بصدق.
+  difficulty: z.enum(["easy", "medium", "hard", "expert"]).nullable().optional(),
   stage: z.string().trim().max(80).nullable().optional(),
   has_figure: z.boolean().optional(),
 });
@@ -102,6 +104,7 @@ export async function POST(request: Request) {
     subject: input.subject,
     topic: row.topic ?? null,
     level: row.level,
+    difficulty: row.difficulty ?? null,
     stage: row.stage ?? null,
     format: row.format,
     question: row.question,
@@ -128,9 +131,16 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   // eslint-disable-next-line
   const bank = admin.from("question_bank") as any;
-  const { data, error } = await bank
+  let { data, error } = await bank
     .upsert(rows, { onConflict: "question_hash", ignoreDuplicates: true })
     .select("id");
+  if (error) {
+    // هجرة 074 لسه ما اتطبقتش: الحفظ من غير عمود الصعوبة بدل الفشل.
+    const legacyRows = rows.map(({ difficulty: _difficulty, ...rest }) => rest);
+    ({ data, error } = await bank
+      .upsert(legacyRows, { onConflict: "question_hash", ignoreDuplicates: true })
+      .select("id"));
+  }
 
   if (error) {
     return Response.json({ error: "مقدرناش نحفظ الأسئلة دلوقتي. جرّب تاني." }, { status: 500 });
