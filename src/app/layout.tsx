@@ -7,6 +7,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import CopyGuard from "@/components/CopyGuard";
 import SplashIntro from "@/components/SplashIntro";
 import WhatsAppCta from "@/components/WhatsAppCta";
+import FloatingScrollGuard from "@/components/FloatingScrollGuard";
 import ToastProvider from "@/components/Toast";
 
 const plexArabic = IBM_Plex_Sans_Arabic({
@@ -106,7 +107,7 @@ export default async function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try { var tc=document.cookie.split('; '); if (tc.includes('nazemly-theme=dark') || (!tc.some(function(c){return c.indexOf('nazemly-theme=')===0;}) && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark'); var a=JSON.parse(localStorage.getItem('nazemly-a11y')||'{}'); var r=document.documentElement; if(a.fontSize&&a.fontSize!=='normal')r.dataset.fontSize=a.fontSize; if(a.contrast==='high')r.dataset.contrast='high'; if(a.motion==='reduce')r.dataset.motion='reduce'; } catch {}",
+              "try { if (sessionStorage.getItem('nz-splash-seen')) document.documentElement.dataset.nzSplash='seen'; } catch {} try { var tc=document.cookie.split('; '); if (tc.includes('nazemly-theme=dark') || (!tc.some(function(c){return c.indexOf('nazemly-theme=')===0;}) && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark'); var a=JSON.parse(localStorage.getItem('nazemly-a11y')||'{}'); var r=document.documentElement; if(a.fontSize&&a.fontSize!=='normal')r.dataset.fontSize=a.fontSize; if(a.contrast==='high')r.dataset.contrast='high'; if(a.motion==='reduce')r.dataset.motion='reduce'; } catch {}",
           }}
         />
       </head>
@@ -120,6 +121,7 @@ export default async function RootLayout({
         <SplashIntro />
         <CopyGuard />
         <ToastProvider><ChromeGate platformName={platformName}>{children}</ChromeGate></ToastProvider>
+        <FloatingScrollGuard />
         <WhatsAppCta />
       </body>
     </html>

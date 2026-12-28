@@ -11,8 +11,10 @@ import { DemoExplorer, DemoLogoLock } from "@/components/entry/DemoArt";
  * مسار منقط بنقطة برتقالية متحركة (splash-path)، شريط تقدم متدرج
  * splash-bar بلا نسبة مئوية، وزر شفاف بإطار
  * «تخطي الشرح والدخول على طول ←». مدة 4 ثوانٍ مع تخطي (طلب إسلام).
- * بتظهر مع كل فتح كامل للمنصة (رئيسية/دخول/لوحات) زي الديمو،
- * سواء فيه جلسة مسجلة أو لا، ومن أول رسم للصفحة مش بعد الترطيب.
+ * بتظهر مرة واحدة بس في جلسة المتصفح (sessionStorage): أول فتح
+ * كامل لصفحة دخول، وبعدها أي تنقّل كامل أو تحديث يدخل على طول
+ * من غير ما تغطي الصفحة ثواني كل مرة (عطل لقطات حية 2026-12-28).
+ * سكربت الـlayout بيخفيها قبل أول رسم لو اتشافت في الجلسة.
  * تقليل الحركة: 60ms (في المرجع .splash مخفية مع reduced-motion).
  */
 // 4 ثوانٍ كاملة ثم تختفي، وشريط التقدم بنفس المدة في globals.css
@@ -50,6 +52,16 @@ export default function SplashIntro() {
     if (!isEntryPath(pathname)) {
       setVisible(false);
       return;
+    }
+    try {
+      if (window.sessionStorage.getItem("nz-splash-seen")) {
+        setVisible(false);
+        return;
+      }
+      // تُعلَّم من لحظة ظهورها: التنقّل أثناءها لا يعيدها.
+      window.sessionStorage.setItem("nz-splash-seen", "1");
+    } catch {
+      /* التخزين غير متاح: تظهر هذه المرة فقط كالمعتاد */
     }
     const duration = prefersReducedMotion() ? REDUCED_MS : SPLASH_MS;
     const timer = window.setTimeout(() => setVisible(false), duration);
