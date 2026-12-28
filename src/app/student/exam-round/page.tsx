@@ -52,7 +52,7 @@ export default async function ExamRoundPage() {
           description="محاكاة كاملة للامتحان: زمن حقيقي، أسئلة مخلوطة، ونتيجة فورية."
           className="mt-5"
         />
-      <ExamRoundClient subjects={subjects} remaining={remaining} planLabel={plan.label} />
+      <ExamRoundClient subjects={subjects} remaining={remaining} planLabel={plan.label} userId={student.userId} />
     </PageShell>
   );
 }
