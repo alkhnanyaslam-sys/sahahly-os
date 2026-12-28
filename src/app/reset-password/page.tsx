@@ -45,6 +45,14 @@ export default function ResetPasswordPage() {
           return false;
         }
         if (accessToken && refreshToken) {
+          // توكنات الهاش ما تتقبلش إلا لو نوعها recovery صراحة: رابط
+          // تأكيد بريد أو دخول سحري كان بيبدّل الجلسة لهوية تانية ويفتح
+          // تغيير كلمة سرها من غير كلمتها الحالية.
+          if (params.get("type") !== "recovery") {
+            setLinkExpired(true);
+            window.history.replaceState({}, "", window.location.pathname);
+            return false;
+          }
           const { error: sessionError } = await supabase.auth.setSession({
             access_token: accessToken,
             refresh_token: refreshToken,
@@ -65,8 +73,27 @@ export default function ResetPasswordPage() {
     }
 
     async function check() {
-      await consumeLink();
+      // النموذج بيفتح بس بإثبات استرداد: رابط استُهلك في الزيارة دي
+      // (هاش recovery أو كود PKCE)، أو إثبات موقّع من /auth/confirm بعد
+      // تحققه من الرابط. جلسة قائمة لوحدها مش إثبات — وإلا أي حد على
+      // متصفح مفتوح يبدّل كلمة السر من غير الحالية.
+      let proven = await consumeLink();
       if (cancelled) return;
+      if (!proven) {
+        try {
+          const proofResponse = await fetch("/api/auth/recovery-session", {
+            cache: "no-store",
+          });
+          proven = proofResponse.ok;
+        } catch {
+          proven = false;
+        }
+      }
+      if (cancelled) return;
+      if (!proven) {
+        setStage("no-session");
+        return;
+      }
       // رابط البريد قد يصل بصيغة تُعالَج في المتصفح، فنمنحها فرصة قصيرة قبل الحكم.
       for (let attempt = 0; attempt < 3; attempt += 1) {
         const { data } = await supabase.auth.getUser();
@@ -131,6 +158,7 @@ export default function ResetPasswordPage() {
       // السر (غالبًا ردًّا على اشتباه اختراق) لازم يلغيه هو كمان،
       // ومسار خروج المالك هو اللي بيمسحه من السيرفر.
       await fetch("/api/owner/logout", { method: "POST" }).catch(() => null);
+      await fetch("/api/auth/recovery-session", { method: "DELETE" }).catch(() => null);
       await supabase.auth.signOut();
       router.replace(loginPath);
       router.refresh();
@@ -182,7 +210,7 @@ export default function ResetPasswordPage() {
           <p role="alert" className="warn-strip">
             {linkExpired
               ? "اللينك ده انتهت مدته أو اتستخدم قبل كده. اطلب لينك جديد."
-              : "مفيش جلسة مفتوحة من اللينك ده. اطلب لينك جديد وافتحه من نفس المتصفح."}
+              : "تغيير كلمة السر من هنا محتاج لينك استرداد جديد يوصلك على بريدك. اطلب لينك وافتحه من نفس المتصفح."}
           </p>
           <div className="ob-nav">
             <Link href="/forgot-password" className="btn block">

@@ -193,6 +193,24 @@ export async function confirmLegacyUnconfirmedForLogin(
   const { data: profile, error: profileError } = await profileQuery.maybeSingle();
 
   if (profileError) return fail(503, BUSY);
+
+  // كلمة السر لوحدها ما تأكدش بريد مربوط بهوية مساعد: أي حد يسجّل طالب
+  // بإيميل مساعد مدعوّ ويأكده من هنا كان بيورث صلاحيات المساعد على
+  // بيانات المدرس (الربط في auth.ts بالإيميل المؤكد). المساعد يأكد
+  // بريده بكود يوصل لصندوقه، أو المدرس يربطه بحسابه صراحة.
+  const { data: assistant, error: assistantError } = await admin
+    .from("assistants")
+    .select("id")
+    .ilike("email", email.replace(/[%_\\]/g, "\\$&"))
+    .maybeSingle();
+  if (assistantError) return fail(503, BUSY);
+  if (assistant && assistant.id !== user.id) {
+    return fail(
+      403,
+      "البريد ده مربوط بحساب مساعد. تأكيده لازم يكون بكود يوصل لبريدك نفسه، مش بكلمة السر بس. اطلب كود تأكيد واكتبه."
+    );
+  }
+
   if (!profile) {
     return fail(
       403,

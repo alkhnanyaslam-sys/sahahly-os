@@ -1,7 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
-import { tail9 } from "@/lib/phones";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -98,28 +97,24 @@ export async function POST(request: Request) {
     return Response.json({ error: "الطلب اتأكد استلامه بالفعل." }, { status: 409 });
   }
 
-  // ملكية الطلب: الحساب المربوط، أو رقم الطالب/ولي الأمر مطابق لرقم حساب البوابة.
+  // ملكية الطلب من الربط بس: الطلب مربوط بحسابك، أو سجل الطالب في
+  // السنتر مربوط بحسابك (portal_user_id اللي المدرس عمله). مطابقة رقم
+  // واتساب ذاتي الإقرار برقم الطالب/ولي الأمر كانت بتسمح لأخ أو أي حساب
+  // كتب الرقم إنه يرفع إثبات على طلب غيره ويعيد ربط الطلب بحسابه.
   let owner = row.portal_user_id === student.userId;
-  if (!owner) {
+  if (!owner && !row.portal_user_id) {
     const { data: roster } = await admin
       .from("students")
-      .select("student_phone, parent_phone, portal_user_id")
+      .select("portal_user_id")
       .eq("id", row.student_id)
-      .maybeSingle<{
-        student_phone: string | null;
-        parent_phone: string | null;
-        portal_user_id: string | null;
-      }>();
-    const mine = tail9(student.whatsapp);
-    const theirs = new Set(
-      [tail9(roster?.student_phone), tail9(roster?.parent_phone)].filter(Boolean) as string[]
-    );
-    if (roster?.portal_user_id === student.userId || (mine && theirs.has(mine))) {
+      .maybeSingle<{ portal_user_id: string | null }>();
+    if (roster?.portal_user_id === student.userId) {
       owner = true;
       await admin
         .from("payments")
         .update({ portal_user_id: student.userId })
-        .eq("id", row.id);
+        .eq("id", row.id)
+        .is("portal_user_id", null);
     }
   }
 
