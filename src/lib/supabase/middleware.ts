@@ -7,6 +7,7 @@ import {
   verifyOwnerSessionToken,
 } from "@/lib/owner-session";
 import type { Database } from "@/types/database";
+import { sameOriginDecision } from "@/lib/same-origin";
 
 const PROTECTED_PREFIX = "/dashboard";
 
@@ -139,6 +140,24 @@ function needsSessionCheck(pathname: string): boolean {
  */
 export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // حارس CSRF المركزي (بند أمن ١٦): أي طلب مغيّر على /api/* لازم
+  // ييجي من أصل المنصة نفسه، إلا الاستثناءات الموثقة في
+  // src/lib/same-origin.ts (webhook/cron/داخلي بسرّها).
+  const originDecision = sameOriginDecision({
+    method: request.method,
+    pathname,
+    requestOrigin: request.nextUrl.origin,
+    host: request.headers.get("host"),
+    origin: request.headers.get("origin"),
+    secFetchSite: request.headers.get("sec-fetch-site"),
+  });
+  if (!originDecision.allowed) {
+    return NextResponse.json(
+      { error: "الطلب ده مش مسموح من هنا." },
+      { status: 403, headers: { "Cache-Control": "no-store" } }
+    );
+  }
   // مسار الطلب لتخطيطات الخادم (تحويل اللغة الثانية خادميًا بدل سباق
   // router.replace العميل مع redirect الصفحة — React #310 في AppRouter).
   request.headers.set("x-pathname", pathname);

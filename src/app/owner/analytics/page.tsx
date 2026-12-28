@@ -197,7 +197,7 @@ export default async function OwnerAnalyticsPage({
   }
   const usageEventData = [...usageByEvent.entries()]
     .map(([event, value]) => ({
-      label: USAGE_EVENT_LABELS[event as UsageEvent] ?? event,
+      label: USAGE_EVENT_LABELS[event as UsageEvent] ?? "قسم آخر",
       value,
     }))
     .sort((a, b) => b.value - a.value);

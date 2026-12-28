@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import DemoHeader from "@/components/entry/DemoHeader";
 import { DemoIcon } from "@/components/DemoIcon";
 import { SUPPORT_PHONE_DISPLAY } from "@/lib/wa-link";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata({
   title: "سياسة الخصوصية",
   description:
     "إيه البيانات اللي بيجمعها نظام NAZEMLY OS، ومين بيشوفها، ومين بتتشارك معاه، وإزاي تحذفها.",
-};
+  path: "/privacy",
+});
 
 const UPDATED = "19 ديسمبر 2026";
 

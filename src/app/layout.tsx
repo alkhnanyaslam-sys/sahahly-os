@@ -111,6 +111,11 @@ export default async function RootLayout({
         />
       </head>
       <body className="flex min-h-screen flex-col text-ink">
+        {/* رابط تخطي بلوحة المفاتيح: أول عنصر قابل للتركيز، بيظهر عند
+            التركيز بس وينقل للمحتوى الرئيسي متجاوزًا الهيدر والتنقل. */}
+        <a href="#main-content" className="nz-skip-link">
+          تخطي للمحتوى الرئيسي
+        </a>
         {/* لا بانر ترحيب إعلاني افتراضي: أول زيارة للزائر = SplashIntro بس. */}
         <SplashIntro />
         <CopyGuard />

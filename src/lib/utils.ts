@@ -169,7 +169,12 @@ export function formatShortDate(date: string | Date): string {
  * يعيد null إذا كان الرقم غير صالح.
  */
 export function normalizeEgyptPhone(input: string): string | null {
-  const digits = input.replace(/[^\d]/g, "");
+  const digits = input
+    .replace(/[٠-٩۰-۹]/g, (ch) => {
+      const code = ch.charCodeAt(0);
+      return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+    })
+    .replace(/[^\d]/g, "");
   if (/^201[0125]\d{8}$/.test(digits)) return digits;
   if (/^01[0125]\d{8}$/.test(digits)) return `2${digits}`;
   if (/^1[0125]\d{8}$/.test(digits)) return `20${digits}`;

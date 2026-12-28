@@ -38,7 +38,8 @@ export async function POST() {
     if (error instanceof ApiAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.status, headers: HEADERS });
     }
-    throw error;
+    console.error("[library/refresh] auth check failed:", error);
+    return NextResponse.json({ error: "مش عارفين نتأكد من حسابك." }, { status: 500, headers: HEADERS });
   }
 
   const admin = createAdminClient();
@@ -124,15 +125,26 @@ export async function POST() {
         .eq("section", row.section);
       results.push({ section: row.section, ok: response.ok, httpStatus: response.status, rowCount });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "request failed";
+      // رسائلنا المقصودة بس بتظهر؛ خطأ الشبكة الخام للتسجيل الخادمي
+      // والرد/الملاحظة رسالة عامة (بند أمن ٢٠).
+      const raw = error instanceof Error ? error.message : "request failed";
+      const safe = [
+        "رابط الفهرس مش https عام مسموح.",
+        "رد الفهرس أكبر من الحد المسموح.",
+      ].includes(raw)
+        ? raw
+        : "الطلب فشل. الصفوف المحفوظة هي آخر قراءة ناجحة.";
+      if (safe !== raw) {
+        console.error(`[library/refresh] section ${row.section} failed:`, raw);
+      }
       await table
         .update({
           status: "blocked",
           last_checked_at: checkedAt,
-          note: `الطلب فشل: ${message}. الصفوف المحفوظة هي آخر قراءة ناجحة.`,
+          note: safe,
         })
         .eq("section", row.section);
-      results.push({ section: row.section, ok: false, httpStatus: null, rowCount: null, error: message });
+      results.push({ section: row.section, ok: false, httpStatus: null, rowCount: null, error: safe });
     }
   }
 

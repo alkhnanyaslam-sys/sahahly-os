@@ -1,4 +1,4 @@
-import { entryPrice, priceSentence } from "@/lib/pricing";
+import { FALLBACK_PRICING, entryPrice, priceSentenceFrom } from "@/lib/pricing";
 
 /**
  * الباقة المجانية للطالب دائمة بحدودها (قرار إسلام 25 ديسمبر 2026):
@@ -13,9 +13,13 @@ export const TRIAL_DAYS = 7;
  */
 export const SUBSCRIPTION_PRICE_EGP: number | null = entryPrice("student");
 
-/** جملة السعر كما تظهر للطالب: الباقات كلها، مش رقم واحد. */
+/**
+ * جملة السعر كما تظهر للطالب: الباقات كلها، مش رقم واحد.
+ * دي نسخة fallback متزامنة بس؛ الشاشات الحية تستخدم livePriceSentence
+ * من live-pricing.ts عشان سعر القاعدة هو اللي يظهر.
+ */
 export function subscriptionPriceSentence(currency = "EGP"): string {
-  return priceSentence("student", null, currency);
+  return priceSentenceFrom("student", FALLBACK_PRICING, currency);
 }
 
 export interface TrialState {

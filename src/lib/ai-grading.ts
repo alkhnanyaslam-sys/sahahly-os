@@ -7,6 +7,7 @@ import {
 import { getMarkSchemeText } from "@/lib/mark-scheme-cache";
 import { getPaperTranscript } from "@/lib/handwriting";
 import { dailyGradingLimit } from "@/lib/plan-limits";
+import { teacherPlanFor } from "@/lib/teacher-plan";
 import { allowRequest } from "@/lib/rate-limit";
 import type { AiRubric } from "@/types/database";
 
@@ -219,13 +220,8 @@ export async function runAiGrading(
     // الحد اليومي للتصحيح الآلي: بيحمي الميزانية من دفعة واحدة كبيرة.
     // الورقة اللي بتتوقف بتروح مراجعة يدوية بدرجة فاضية — مش بتضيع.
     {
-      const { data: planRow } = await admin
-        .from("teachers")
-        .select("plan")
-        .eq("id", assessment.teacher_id)
-        .maybeSingle();
-
-      const dailyCap = dailyGradingLimit(planRow?.plan as string | null);
+      const { plan: effectivePlan } = await teacherPlanFor(assessment.teacher_id);
+      const dailyCap = dailyGradingLimit(effectivePlan);
 
       if (dailyCap !== null) {
         const allowed = await allowRequest(

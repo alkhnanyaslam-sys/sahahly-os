@@ -1,9 +1,16 @@
+import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { requireContestContext } from "@/lib/contest/auth";
 import RegisterForm from "./register-form";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "بيانات المشاركة" };
+export const metadata = publicMetadata({
+  title: "بيانات المشاركة",
+  description: "كمّل بيانات مشاركتك في مسابقة نظملي.",
+  path: "/contest/register",
+  ogTitle: "بيانات المشاركة | مسابقة نظملي",
+  index: false,
+});
 
 export default async function ContestRegisterPage() {
   const context = await requireContestContext();

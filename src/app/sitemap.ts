@@ -7,7 +7,19 @@ import { siteConfig } from "@/config/site";
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteConfig.url.replace(/\/$/, "");
-  const paths = ["/", "/pricing", "/faq", "/signup", "/student/signup", "/privacy", "/terms"];
+  const paths = [
+    "/",
+    "/pricing",
+    "/faq",
+    "/signup",
+    "/student/signup",
+    "/contest",
+    "/contest/rules",
+    "/contest/leaderboard",
+    "/contest/privacy",
+    "/privacy",
+    "/terms",
+  ];
   return paths.map((path) => ({
     url: `${base}${path}`,
     changeFrequency: path === "/" ? "weekly" : "monthly",

@@ -51,8 +51,14 @@ export function isUsageEvent(value: unknown): value is UsageEvent {
   return typeof value === "string" && (USAGE_EVENTS as readonly string[]).includes(value);
 }
 
+/** الحدث لازم يكون من أقسام دور صاحبه: طالب ما يعدّش أقسام مدرس/مالك. */
+export function usageEventMatchesRole(event: UsageEvent, role: UsageRole): boolean {
+  return event.startsWith(`${role}_`);
+}
+
 /** زيادة عدّاد مجمّع؛ فشلها لا يؤثر على المستخدم أبدًا. */
 export async function recordUsage(event: UsageEvent, role: UsageRole): Promise<void> {
+  if (!usageEventMatchesRole(event, role)) return;
   try {
     const admin = createAdminClient();
     // eslint-disable-next-line
@@ -89,7 +95,15 @@ export async function usageSummary(
       .limit(500)
       .abortSignal(AbortSignal.timeout(5000));
     if (error) return { rows: [], error: true };
-    return { rows: (data ?? []) as UsageRow[], error: false };
+    // قائمة مغلقة عند العرض كمان: أي صف حدثه/دوره بره القائمة
+    // (بيانات قديمة أو ملوثة) ما يوصلش للوحة ولا يتعرض خام.
+    const rows = ((data ?? []) as UsageRow[]).filter(
+      (row) =>
+        isUsageEvent(row.event) &&
+        (row.role === "student" || row.role === "teacher" || row.role === "owner") &&
+        usageEventMatchesRole(row.event, row.role)
+    );
+    return { rows, error: false };
   } catch {
     return { rows: [], error: true };
   }

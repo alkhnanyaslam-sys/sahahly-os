@@ -100,11 +100,13 @@ export function priceSentenceFrom(
       `ولو محتاج أوراق تصحيح زيادة: ${pricing.extraPapers.papers} ورقة بـ${pricing.extraPapers.price} ${unit}.`,
     ].join(" ");
   }
-  const smart = STUDENT_TIERS.find((tier) => tier.id === "smart");
-  const camp = STUDENT_TIERS.find((tier) => tier.id === "camp");
+  // من الشكل الحي الممرر (billing_plans) مش من ثوابت fallback: تغيير
+  // المالك لسعر المعسكر/الترم لازم يسمع في الجملة زي ما بيسمع في البطاقات.
+  const smart = pricing.student.find((tier) => tier.id === "smart");
+  const camp = pricing.student.find((tier) => tier.id === "camp");
   return [
     "باقات الطالب: الباقة المجانية،",
-    `المذاكرة الذكية ${egp(smart?.monthly ?? 0)} ${unit} في الشهر أو ${egp(STUDENT_TERM.price)} ${unit} للترم (${STUDENT_TERM.days} يوم)،`,
+    `المذاكرة الذكية ${egp(smart?.monthly ?? 0)} ${unit} في الشهر أو ${egp(pricing.term.price)} ${unit} للترم (${pricing.term.days} يوم)،`,
     `ومعسكر التفوق ${egp(camp?.monthly ?? 0)} ${unit} في الشهر.`,
   ].join(" ");
 }

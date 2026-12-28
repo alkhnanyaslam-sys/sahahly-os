@@ -1,9 +1,15 @@
+import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { getContestContext } from "@/lib/contest/auth";
 import { leaderboardFor, participantStats } from "@/lib/contest/stats";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "المتصدرون" };
+export const metadata = publicMetadata({
+  title: "المتصدرون",
+  description: "متصدرو مسابقة نظملي بالنقاط وعدد الملفات المقبولة بعد المراجعة.",
+  path: "/contest/leaderboard",
+  ogTitle: "المتصدرون | مسابقة نظملي",
+});
 
 export default async function LeaderboardPage() {
   const context = await getContestContext();

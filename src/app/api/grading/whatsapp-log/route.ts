@@ -2,7 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, uuidSchema } from "@/lib/validation";
-import { gradeDraft, normalizeWhatsAppNumber } from "@/lib/whatsapp-link";
+import { gradeDraft, normalizeWhatsAppNumber, renderTemplate } from "@/lib/whatsapp-link";
 import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -66,10 +66,19 @@ export async function POST(request: Request) {
     return Response.json({ error: "مفيش تسليم بالبيانات دي." }, { status: 404 });
   }
 
+  // مفيش نتيجة لولي الأمر قبل اعتمادها — الدرجة قبل الاعتماد قابلة للتغيير.
+  if (submission.status !== "approved" && submission.status !== "sent_to_parent") {
+    return Response.json(
+      { error: "اعتمد النتيجة الأول قبل ما تبعتها على واتساب." },
+      { status: 409 }
+    );
+  }
+
   const { data: student } = await admin
     .from("students")
     .select("name, student_phone, parent_phone")
     .eq("id", submission.student_id)
+    .eq("teacher_id", auth.teacherId)
     .maybeSingle();
 
   const { data: teacher } = await admin
@@ -79,13 +88,30 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   const score = submission.final_score ?? submission.ai_score;
-  const message = gradeDraft({
-    studentName: student?.name ?? "",
-    assessmentTitle: assessment.title,
-    scoreLabel: score === null ? "—" : String(Number(score)),
-    totalLabel: String(Number(assessment.total_marks)),
-    teacherName: teacher?.name ?? null,
-  });
+  if (score === null || score === undefined) {
+    return Response.json({ error: "مفيش درجة معتمدة للورقة دي لسه." }, { status: 409 });
+  }
+  const { data: waSettings } = await admin
+    .from("teacher_whatsapp_settings")
+    .select("message_templates")
+    .eq("teacher_id", auth.teacherId)
+    .maybeSingle<{ message_templates: Record<string, string> | null }>();
+  const message = renderTemplate(
+    waSettings?.message_templates?.result,
+    {
+      student: student?.name ?? "",
+      assessment: assessment.title,
+      score: String(Number(score)),
+      total: String(Number(assessment.total_marks)),
+    },
+    gradeDraft({
+      studentName: student?.name ?? "",
+      assessmentTitle: assessment.title,
+      scoreLabel: String(Number(score)),
+      totalLabel: String(Number(assessment.total_marks)),
+      teacherName: teacher?.name ?? null,
+    })
+  );
 
   const rawPhone =
     parsed.data.target === "student" ? student?.student_phone : student?.parent_phone;
@@ -109,8 +135,10 @@ export async function POST(request: Request) {
   });
 
   if (logError) {
+    // الخطأ الخام للتسجيل الخادمي بس، والرد رسالة عامة (بند أمن ٢٠).
+    console.error("[grading/whatsapp-log] insert failed:", logError.message);
     return Response.json(
-      { error: `تعذر تسجيل الإرسال: ${logError.message}` },
+      { error: "تعذر تسجيل الإرسال. حاول تاني بعد شوية." },
       { status: 500 }
     );
   }

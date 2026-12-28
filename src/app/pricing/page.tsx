@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/seo";
 import DemoHeader from "@/components/entry/DemoHeader";
 import PricingExperience from "@/components/entry/PricingExperience";
 import PricingCompare from "@/components/entry/PricingCompare";
@@ -15,11 +16,11 @@ import { livePricing } from "@/lib/live-pricing";
  */
 export const revalidate = 60;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata({
   title: "الأسعار",
   description: "باقات الطالب والمدرس والسنتر في نظملي، والتفعيل عبر واتساب من غير بوابة دفع.",
-  alternates: { canonical: "/pricing" },
-};
+  path: "/pricing",
+});
 
 export default async function PricingPage() {
   const [state, settings] = await Promise.all([

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
-import { limitsFor } from "@/lib/plan-limits";
+import { teacherPlanFor } from "@/lib/teacher-plan";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,12 +35,24 @@ export async function POST(request: Request) {
       return Response.json({ error: "ده إيميلك إنت — المساعد لازم يكون حساب تاني." }, { status: 400 });
     }
     const admin = createAdminClient();
-    const { data: teacherRow } = await admin.from("teachers").select("plan").eq("id", auth.teacherId).maybeSingle();
-    const limits = limitsFor(teacherRow?.plan as string | null);
+    // حد المساعدين من الباقة الفعلية (البداية مساعد واحد، والاحتراف
+    // والسنتر بلا حد) — نفس الرقم اللي على صفحة الأسعار.
+    const { limits } = await teacherPlanFor(auth.teacherId);
     if (limits.maxAssistants !== null) {
-      const { count } = await admin.from("assistants").select("id", { count: "exact", head: true }).eq("teacher_id", auth.teacherId);
+      const { count, error: countError } = await admin
+        .from("assistants")
+        .select("id", { count: "exact", head: true })
+        .eq("teacher_id", auth.teacherId);
+      if (countError) {
+        return Response.json({ error: "مقدرناش نتأكد من عدد المساعدين. جرّب تاني." }, { status: 500 });
+      }
       if ((count ?? 0) >= limits.maxAssistants) {
-        return Response.json({ error: `وصلت لحد باقتك: ${limits.maxAssistants} مساعد. رقّي الباقة لو محتاج أكتر.` }, { status: 403 });
+        return Response.json(
+          {
+            error: `وصلت لحد باقتك: ${limits.maxAssistants} مساعد. لو محتاج أكتر، رقّي الباقة من صفحة الأسعار أو كلّمنا على واتساب.`,
+          },
+          { status: 403 }
+        );
       }
     }
     const { data, error } = await admin

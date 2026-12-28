@@ -3,7 +3,7 @@
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { attendanceDraft } from "@/lib/whatsapp-link";
+import { attendanceDraft, renderTemplate } from "@/lib/whatsapp-link";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import WhatsAppQueueSender from "@/components/dashboard/WhatsAppQueueSender";
 import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
@@ -26,11 +26,21 @@ export default function TodayAbsences({
   dateLabel,
   rows,
   students,
+  absenceTemplate = null,
+  teacherWhatsappNumber,
 }: {
   dateLabel: string;
   rows: AbsenceRow[];
   students: PickableStudent[];
+  absenceTemplate?: string | null;
+  teacherWhatsappNumber?: string | null;
 }) {
+  const absenceMessage = (studentName: string) =>
+    renderTemplate(
+      absenceTemplate,
+      { student: studentName, date: dateLabel },
+      attendanceDraft({ studentName, dateLabel })
+    );
   const router = useRouter();
   const [studentId, setStudentId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -120,7 +130,7 @@ export default function TodayAbsences({
               <WhatsAppAction
                 phone={row.parentPhone}
                 compact
-                message={attendanceDraft({ studentName: row.studentName, dateLabel })}
+                message={absenceMessage(row.studentName)}
               />
             </li>
           ))}
@@ -131,12 +141,13 @@ export default function TodayAbsences({
     </SectionCard>
     {rows.length > 1 ? (
       <WhatsAppQueueSender
+        teacherWhatsappNumber={teacherWhatsappNumber}
         title="ابعت تنبيه الغياب لأولياء الأمور واحدًا تلو الآخر"
         items={rows.map((row) => ({
           id: row.attendanceId,
           studentName: row.studentName,
           parentPhone: row.parentPhone,
-          message: attendanceDraft({ studentName: row.studentName, dateLabel }),
+          message: absenceMessage(row.studentName),
         }))}
       />
     ) : null}

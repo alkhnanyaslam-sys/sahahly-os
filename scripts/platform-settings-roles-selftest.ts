@@ -21,7 +21,7 @@ import {
 } from "../src/lib/admin-roles";
 import { trialState } from "../src/lib/student-trial";
 import { teacherPlans, studentPlans, teacherPlanNote } from "../src/lib/plans";
-import { priceSentence } from "../src/lib/pricing";
+import { FALLBACK_PRICING, priceSentenceFrom } from "../src/lib/pricing";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -82,8 +82,8 @@ check("العملة: وحدة الأسعار بتتغير والأرقام ثا�
   assert.match(usdPlans[0].priceNote ?? "", /USD/);
   assert.match(studentPlans("USD")[1].priceNote ?? "", /USD/);
   assert.match(teacherPlanNote("USD"), /100 USD/);
-  assert.match(priceSentence("student", null, "USD"), /USD/);
-  assert.match(priceSentence("teacher", null, "EGP"), /جنيه/);
+  assert.match(priceSentenceFrom("student", FALLBACK_PRICING, "USD"), /USD/);
+  assert.match(priceSentenceFrom("teacher", FALLBACK_PRICING, "EGP"), /جنيه/);
 });
 
 check("التجربة: عدد الأيام بيغيّر نهاية تجربة الطالب فعليًا", () => {

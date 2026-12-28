@@ -206,7 +206,7 @@ interface StudentColumn extends Column {
 
 /** نص جدول المراجعة زي ما هو مكتوب في مميزات كل باقة في plans.ts. */
 const STUDENT_REVIEW: Record<string, string> = {
-  free: "نشط لآخر 10 أخطاء فقط",
+  free: `نشط لآخر ${STUDENT_LIMITS.free.mistakesVisible} أخطاء فقط`,
   smart: "جدول المراجعة المتباعد نشط بالكامل لكل المواد",
   camp: "نشط بالكامل + تقارير مستوى أسبوعية",
 };

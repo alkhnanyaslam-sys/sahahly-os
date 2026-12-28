@@ -101,8 +101,8 @@ export default function DemoLanding() {
                   <DemoIcon name="crown" /> الأسعار والأسئلة الشائعة
                 </Link>
                 <InstallApp variant="ghost" label="ثبّت نظملي على الشاشة الرئيسية" />
-                <ServiceStatus variant="ghost" label="حالة الخدمة والدعم" />
-                <AccessibilitySettings variant="demo" />
+                <ServiceStatus variant="ghost" label="حالة الخدمة والدعم" listenShortcut />
+                <AccessibilitySettings variant="demo" listenShortcut />
               </div>
             </div>
             <p className="nz-intro-note">

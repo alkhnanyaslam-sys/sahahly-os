@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { limitsFor } from "@/lib/plan-limits";
+import { teacherPlanFor } from "@/lib/teacher-plan";
 
 /**
  * عدد الأوراق اللي استهلكها المدرس الشهر ده.
@@ -37,7 +37,8 @@ export async function teacherQuota(
   teacherId: string,
   plan: string | null | undefined
 ): Promise<TeacherQuota> {
-  const limits = limitsFor(plan);
+  // نفس الباقة الفعلية اللي الفرض بيقراها: مدفوع خلص = حدود البداية.
+  const { plan: effectivePlan, limits } = await teacherPlanFor(teacherId, plan ?? null);
   const used = await teacherPapersThisMonth(admin, teacherId);
   const labels: Record<string, string> = {
     starter: "البداية",
@@ -47,6 +48,6 @@ export async function teacherQuota(
   return {
     used,
     limit: limits.maxPapersPerMonth,
-    planLabel: labels[String(plan ?? "starter")] ?? "البداية",
+    planLabel: labels[effectivePlan] ?? "البداية",
   };
 }

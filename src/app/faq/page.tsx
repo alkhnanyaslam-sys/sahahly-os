@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import DemoHeader from "@/components/entry/DemoHeader";
 import { whatsappHref } from "@/lib/wa-link";
@@ -6,11 +7,12 @@ import { egp, priceSentenceFrom, type PricingShape } from "@/lib/pricing";
 import { livePricing } from "@/lib/live-pricing";
 import { DemoIcon } from "@/components/DemoIcon";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata({
   title: "أسئلة شائعة",
   description:
     "أسئلة المدرس والسنتر والطالب عن منصة NAZEMLY OS، بإجابات عن اللي شغال فعلًا النهاردة.",
-};
+  path: "/faq",
+});
 
 type Item = { q: string; a: string };
 type Group = { id: string; audience: string; icon: "teacher" | "student"; items: Item[] };

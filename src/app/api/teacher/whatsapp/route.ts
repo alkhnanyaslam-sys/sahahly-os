@@ -30,8 +30,14 @@ const bodySchema = z.object({
   // رقم جديد للربط/التغيير، أو null لفك الربط. غيابه = ما تغيّرش الرقم.
   whatsapp_number: z.string().trim().max(24).nullable().optional(),
   welcome_message: z.string().trim().max(1000).nullable().optional(),
+  // كل قالب اختياري لوحده: حفظ قالب واحد ما يطلبش الخمسة (record بمفاتيح
+  // enum في zod 4 شامل ويرفض الجزئي).
   message_templates: z
-    .record(z.enum(templateKeys), z.string().trim().max(1000))
+    .object(
+      Object.fromEntries(
+        templateKeys.map((key) => [key, z.string().trim().max(1000).optional()])
+      ) as Record<(typeof templateKeys)[number], z.ZodOptional<z.ZodString>>
+    )
     .optional(),
 });
 

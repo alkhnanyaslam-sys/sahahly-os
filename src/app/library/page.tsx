@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import BrandMark from "@/components/BrandMark";
@@ -13,7 +14,12 @@ import {
 } from "@/lib/library";
 import { DemoIcon } from "@/components/DemoIcon";
 
-export const metadata: Metadata = { title: "مكتبة الكتب الرسمية" };
+export const metadata: Metadata = publicMetadata({
+  title: "مكتبة الكتب الرسمية",
+  description: "كتب الوزارة الرسمية مصنفة بالمرحلة والصف داخل نظملي للطلاب المسجلين.",
+  path: "/library",
+  index: false,
+});
 export const dynamic = "force-dynamic";
 
 function gradeName(stage: string, grade: string): string {

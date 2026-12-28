@@ -21,7 +21,7 @@ export default async function BankEntryPage() {
       <PageHeader
         icon="pen"
         title="إدخال أسئلة يدوي"
-        subtitle="ضيف سؤالك بنفسك — هيظهر في البنك وورقة الأسئلة فورًا."
+        subtitle="ضيف سؤالك بنفسك — بيتحفظ باسمك وبانتظار المراجعة قبل النشر العام، وتقدر تستخدمه في ورقتك فورًا."
         actions={
           <Link href="/dashboard/bank-paper" className="nz-btn nz-sm px-4">
             <DemoIcon name="doc" size={16} aria-hidden="true" />

@@ -11,6 +11,7 @@ import PageHeader from "@/components/dashboard/PageHeader";
 import WhatsAppQueueSender from "@/components/dashboard/WhatsAppQueueSender";
 import { TeacherWaStrip } from "@/components/dashboard/TeacherDemo";
 import { toArabicDigits } from "@/lib/utils";
+import { renderTemplate } from "@/lib/whatsapp-link";
 
 export const dynamic = "force-dynamic";
 
@@ -175,7 +176,7 @@ export default async function StudentReportsPage({
 
   const [groupsResult, waResult, scoreRowsResult] = await Promise.all([
     admin.from("groups").select("id, name").eq("teacher_id", auth.teacherId).order("name"),
-    admin.from("teacher_whatsapp_settings").select("whatsapp_number").eq("teacher_id", auth.teacherId).maybeSingle<{ whatsapp_number: string | null }>(),
+    admin.from("teacher_whatsapp_settings").select("whatsapp_number, message_templates").eq("teacher_id", auth.teacherId).maybeSingle<{ whatsapp_number: string | null; message_templates: Record<string, string> | null }>(),
     assessmentIds.length
       ? admin.from("submissions").select("assessment_id, final_score, submitted_at").in("assessment_id", assessmentIds).not("final_score", "is", null).gte("submitted_at", new Date(Date.now() - 180 * 86_400_000).toISOString()).limit(5000)
       : Promise.resolve({ data: null }),
@@ -319,6 +320,7 @@ export default async function StudentReportsPage({
 
       {canStudentData ? (
       <WhatsAppQueueSender
+        teacherWhatsappNumber={waResult.data?.whatsapp_number ?? null}
         title="ابعت التقرير الشهري لأولياء الأمور على واتساب"
         emptyText="مفيش طلاب نشطين تبعتلهم تقرير الشهر ده."
         items={rows
@@ -330,11 +332,19 @@ export default async function StudentReportsPage({
               id: row.studentId,
               studentName: row.name,
               parentPhone: row.parentPhone,
-              message:
+              message: renderTemplate(
+                waResult.data?.message_templates?.report,
+                {
+                  student: row.name,
+                  month: formatMonthLabel(month),
+                  present: attended,
+                  absent: row.attendance.absent,
+                },
                 row.totalSessions > 0
                   ? `تقرير ${row.name} لشهر ${formatMonthLabel(month)} على نظملي: حضر ${attended} من ${row.totalSessions} حصة، وغاب ${row.attendance.absent}.` +
                     (row.paper ? ` آخر ورقة سلّمها: ${row.paper.title}.` : "")
-                  : `تقرير ${row.name} لشهر ${formatMonthLabel(month)} على نظملي: لسه مفيش حصص مسجلة الشهر ده.`,
+                  : `تقرير ${row.name} لشهر ${formatMonthLabel(month)} على نظملي: لسه مفيش حصص مسجلة الشهر ده.`
+              ),
             };
           })}
       />

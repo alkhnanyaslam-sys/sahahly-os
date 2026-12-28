@@ -1,4 +1,10 @@
-export const metadata = { title: "الخصوصية وحقوقك" };
+import { publicMetadata } from "@/lib/seo";
+export const metadata = publicMetadata({
+  title: "الخصوصية وحقوقك",
+  description: "خصوصيتك وحقوقك في مسابقة نظملي: إيه اللي بيظهر، ومين بيشوف ملفاتك، والموافقات المنفصلة.",
+  path: "/contest/privacy",
+  ogTitle: "الخصوصية وحقوقك | مسابقة نظملي",
+});
 
 const SECTIONS = [
   {

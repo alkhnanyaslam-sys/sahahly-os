@@ -12,6 +12,7 @@ import PageHeader from "@/components/dashboard/PageHeader";
 import WhatsAppQueueSender from "@/components/dashboard/WhatsAppQueueSender";
 import { EmptyState, ProgressBar, SectionCard } from "@/components/dashboard/TeacherUI";
 import { currentMonthKey, formatMonthLabel, toArabicDigits } from "@/lib/utils";
+import { renderTemplate } from "@/lib/whatsapp-link";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +106,9 @@ export default async function AnalyticsPage({
 
   let weakQuestions: WeakQuestion[] = [];
   let weakTopics: WeakTopic[] = [];
+  // مين غلط فعلًا في كل درس (submission_id -> دروس غلط فيها) عشان تنبيه
+  // الضعف يروح لأولياء الطلاب اللي غلطوا في الدرس ده بس، مش لكل اللي سلّموا.
+  const wrongTopicsBySubmission = new Map<string, Set<string>>();
 
   if (selectedSubmissionIds.length > 0) {
     const { data: grades } = await admin
@@ -120,6 +124,11 @@ export default async function AnalyticsPage({
 
       // "أخطأ" = لم ينل الدرجة الكاملة للسؤال.
       const wrong = grade.awarded_mark < grade.max_mark;
+      if (wrong && grade.topic_tag) {
+        const set = wrongTopicsBySubmission.get(grade.submission_id) ?? new Set<string>();
+        set.add(grade.topic_tag);
+        wrongTopicsBySubmission.set(grade.submission_id, set);
+      }
 
       const existing = questionMap.get(grade.question_number) ?? {
         assessmentId: selected.id,
@@ -215,9 +224,21 @@ export default async function AnalyticsPage({
   const weakestTopic = weakTopics[0]?.topic ?? null;
   const selectedStudentIds = Array.from(
     new Set(
-      submissionList.filter((sub) => sub.assessment_id === selected.id).map((sub) => sub.student_id)
+      submissionList
+        .filter(
+          (sub) =>
+            sub.assessment_id === selected.id &&
+            weakestTopic !== null &&
+            wrongTopicsBySubmission.get(sub.id)?.has(weakestTopic)
+        )
+        .map((sub) => sub.student_id)
     )
   );
+  const { data: waSettings } = await admin
+    .from("teacher_whatsapp_settings")
+    .select("whatsapp_number, message_templates")
+    .eq("teacher_id", auth.teacherId)
+    .maybeSingle<{ whatsapp_number: string | null; message_templates: Record<string, string> | null }>();
   // أرقام أولياء الأمور للي عنده students.manage بس: الـgrader بيحلل
   // النتائج (analytics.view) من غير ما توصله أرقام تواصل.
   const canSeeParentPhones = hasPermission(auth.role, "students.manage");
@@ -256,13 +277,18 @@ export default async function AnalyticsPage({
 
       {canSeeParentPhones && weakestTopic ? (
         <WhatsAppQueueSender
+          teacherWhatsappNumber={waSettings?.whatsapp_number ?? null}
           title={`ابعت تنبيه الضعف في «${weakestTopic}» لأولياء الأمور`}
           emptyText="مفيش أولياء أمور تبعتلهم تنبيه الضعف دلوقتي."
           items={(weaknessStudents ?? []).map((student) => ({
             id: student.id,
             studentName: student.name,
             parentPhone: student.parent_phone,
-            message: `أهلًا بحضرتك، ${student.name} محتاج يركز على «${weakestTopic}» الفترة الجاية بعد «${selected.title}». هنشتغل عليها في الحصص الجاية، ومتابعتكم في البيت هتفرق.`,
+            message: renderTemplate(
+              waSettings?.message_templates?.weakness,
+              { student: student.name, topic: weakestTopic },
+              `أهلًا بحضرتك، ${student.name} محتاج يركز على «${weakestTopic}» الفترة الجاية بعد «${selected.title}». هنشتغل عليها في الحصص الجاية، ومتابعتكم في البيت هتفرق.`
+            ),
           }))}
         />
       ) : null}

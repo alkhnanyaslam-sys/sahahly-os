@@ -253,7 +253,7 @@ export default function AccessibilitySettings({
                 <div><kbd>Alt + I</kbd> تثبيت التطبيق</div>
                 <div><kbd>Esc</kbd> إغلاق النافذة</div>
                 <div><kbd>Tab</kbd> التنقل بين الأزرار</div>
-                <div><kbd>Space</kbd> تشغيل / إيقاف الشرح</div>
+                <div><kbd>Space</kbd> تشغيل / إيقاف الشرح (والمشغل محدد)</div>
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
                 <button type="button" className="nz-btn" onClick={() => setOpen(false)}>

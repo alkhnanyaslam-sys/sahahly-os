@@ -150,3 +150,52 @@ export async function POST(request: Request) {
     { status: 200 }
   );
 }
+
+/**
+ * سحب سؤال كتبه المدرس بنفسه ولسه بانتظار المراجعة.
+ *
+ * من غير المسار ده السؤال الغلط كان بيفضل محجوب باسم المدرس للأبد ومفيش
+ * غير المالك يقدر يشيله. الحذف مقيد بثلاثة شروط معًا: الصف من إدخال مدرس
+ * (teacher_entry)، وصاحبه هو الطالب الحذف نفسه (updated_by)، ولسه محجوب
+ * (held) — أول ما يتنشر بعد المراجعة بيبقى تحت إدارة المنصة ومش بيتحذف من هنا.
+ */
+export async function DELETE(request: Request) {
+  let auth;
+  try {
+    auth = await requireApiAuth("exam_generator.use");
+  } catch (error) {
+    const response = authErrorResponse(error);
+    if (response) return response;
+    return Response.json({ error: "مش عارفين نتأكد من حسابك. اعمل تسجيل خروج وادخل تاني." }, { status: 500 });
+  }
+  if (auth.readOnly) {
+    return Response.json({ error: "التجربة خلصت أو الاشتراك انتهى." }, { status: 403 });
+  }
+
+  const id = new URL(request.url).searchParams.get("id") ?? "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return Response.json({ error: "السؤال مش مظبوط. حدّث الصفحة وجرّب تاني." }, { status: 400 });
+  }
+
+  const admin = createAdminClient();
+  // eslint-disable-next-line
+  const bank = admin.from("question_bank") as any;
+  const { data, error } = await bank
+    .delete()
+    .eq("id", id)
+    .eq("source", "teacher_entry")
+    .eq("answer_status", "held")
+    .eq("updated_by", `teacher:${auth.userId}`)
+    .select("id");
+
+  if (error) {
+    return Response.json({ error: "مقدرناش نحذف السؤال دلوقتي. جرّب تاني." }, { status: 500 });
+  }
+  if (!data || data.length === 0) {
+    return Response.json(
+      { error: "السؤال ده مش موجود عندك بانتظار المراجعة، فمش هيتحذف من هنا." },
+      { status: 404 }
+    );
+  }
+  return Response.json({ ok: true, deleted: data.length });
+}

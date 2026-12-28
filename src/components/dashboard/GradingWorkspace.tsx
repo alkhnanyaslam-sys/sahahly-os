@@ -4,7 +4,7 @@ import DemoIcon from "@/components/dashboard/DemoIcon";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
-import { gradeDraft } from "@/lib/whatsapp-link";
+import { gradeDraft, renderTemplate } from "@/lib/whatsapp-link";
 import { cn, formatNumber, formatScore } from "@/lib/utils";
 import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import type { BoundingBox, SubmissionStatus } from "@/types/database";
@@ -44,6 +44,7 @@ interface GradingWorkspaceProps {
   grades: WorkspaceGrade[];
   gradedPdfUrl: string | null;
   canApprove: boolean;
+  resultTemplate?: string | null;
 }
 
 interface EditableGrade {
@@ -104,16 +105,20 @@ export default function GradingWorkspace({
   grades,
   gradedPdfUrl,
   canApprove,
+  resultTemplate = null,
 }: GradingWorkspaceProps) {
   const router = useRouter();
 
-  const gradeMessage = gradeDraft({
-    studentName,
-    assessmentTitle,
-    scoreLabel: formatScore(Number(finalScore ?? aiScore ?? 0)),
-    totalLabel: formatScore(totalMarks),
-    teacherName,
-  });
+  const scoreLabel = formatScore(Number(finalScore ?? aiScore ?? 0));
+  const totalLabel = formatScore(totalMarks);
+  const gradeMessage = renderTemplate(
+    resultTemplate,
+    { student: studentName, assessment: assessmentTitle, score: scoreLabel, total: totalLabel },
+    gradeDraft({ studentName, assessmentTitle, scoreLabel, totalLabel, teacherName })
+  );
+  // النتيجة ما تطلعش لولي الأمر قبل اعتمادها: قبل الاعتماد الدرجة لسه
+  // ممكن تتغير، والنص الافتراضي بيقول «اتراجع واعتمد».
+  const resultApproved = status === "approved" || status === "sent_to_parent";
 
   /**
    * تسجيل إن المدرس فتح واتساب بالنتيجة. مفيش إرسال من الموقع: الرابط بيفتح
@@ -474,8 +479,11 @@ export default function GradingWorkspace({
 
             <div className="space-y-2 rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#edf1f8,#1b2947)] px-3 py-2">
               <p className="text-xs font-semibold text-[light-dark(#334155,#c3d2ea)]">
-                ابعت النتيجة بنفسك من واتسابك (الموقع مابيبعتش حاجة لوحده):
+                {resultApproved
+                  ? "ابعت النتيجة بنفسك من واتسابك (الموقع مابيبعتش حاجة لوحده):"
+                  : "اعتمد النتيجة الأول، وبعدها تظهر أزرار إرسالها للطالب وولي الأمر على واتساب."}
               </p>
+              {resultApproved ? (
               <div className="flex flex-wrap items-center gap-2">
                 <WhatsAppAction
                   phone={studentPhone}
@@ -494,6 +502,7 @@ export default function GradingWorkspace({
                   onClick={() => logSend("parent")}
                 />
               </div>
+              ) : null}
             </div>
 
             {notice ? (

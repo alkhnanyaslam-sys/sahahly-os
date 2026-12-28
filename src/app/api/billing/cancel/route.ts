@@ -36,15 +36,22 @@ export async function POST(request: NextRequest) {
   if (error) return fail("مقدرناش نلغي الطلب. جرّب تاني.", 500);
   if (!data) return fail("الطلب مش موجود أو اتراجع بالفعل.", 409);
 
-  // eslint-disable-next-line
-  await (admin.from("billing_events") as any).insert({
-    actor: `${actor.audience}:${actor.subjectId}`,
-    action: "invoice.cancelled_by_user",
-    audience: actor.audience,
-    subject_id: actor.subjectId,
-    invoice_id: data.id,
-    details: {},
-  }).catch(() => null);
+  // سجل الحدث best-effort: منشئ استعلام PostgREST thenable بلا .catch،
+  // فـ.catch عليه كانت بترمي بعد ما الإلغاء يتنفذ وترجع 500 للمستخدم
+  // رغم إن طلبه اتلغى فعلًا (اتشاف حيًا 28 ديسمبر).
+  try {
+    // eslint-disable-next-line
+    await (admin.from("billing_events") as any).insert({
+      actor: `${actor.audience}:${actor.subjectId}`,
+      action: "invoice.cancelled_by_user",
+      audience: actor.audience,
+      subject_id: actor.subjectId,
+      invoice_id: data.id,
+      details: {},
+    });
+  } catch {
+    // الإلغاء نفسه تم؛ غياب سطر السجل ما يقلبش النتيجة خطأ.
+  }
 
   return NextResponse.json({ ok: true }, { headers: BILLING_HEADERS });
 }

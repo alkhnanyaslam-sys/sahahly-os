@@ -795,7 +795,7 @@ export default function BankPaper() {
                           ? { backgroundColor: "var(--nz-green-soft, #dcfce7)", color: "var(--nz-green-d, #166534)" }
                           : provenance.tone === "published"
                             ? { backgroundColor: "var(--nz-blue-soft, #e0f2fe)", color: "var(--nz-blue-d, #075985)" }
-                            : provenance.tone === "question_official"
+                            : provenance.tone === "question_official" || provenance.tone === "teacher"
                               ? { backgroundColor: "var(--nz-amber-soft, #fef3c7)", color: "var(--nz-amber-d, #92400e)" }
                               : { backgroundColor: "var(--nz-rose-soft, #fee2e2)", color: "var(--nz-rose-d, #b02a45)" }
                       }

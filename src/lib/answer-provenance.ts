@@ -12,7 +12,7 @@
 
 export type AnswerStatus = "official" | "derived" | "published_third_party" | "missing" | string;
 
-export type ProvenanceTone = "official" | "published" | "derived" | "question_official" | "none";
+export type ProvenanceTone = "official" | "published" | "derived" | "question_official" | "teacher" | "none";
 
 export interface AnswerProvenance {
   /** إجابة معتمدة من الوزارة؟ */
@@ -131,6 +131,19 @@ export function answerProvenance(input: AnswerSource): AnswerProvenance {
       badge: "إجابة غير رسمية",
       tone: "derived",
       note: `إجابة مستخرجة أو محسوبة، مش مطبوعة في المصدر${page}`,
+    };
+  }
+
+  // سؤال كتبه المدرس بنفسه ولسه بانتظار مراجعة المنصة قبل النشر العام:
+  // منسوب له هو، مش «رسمي» ومش «بدون إجابة موثوقة» — إجابته موجودة وهو
+  // اللي كاتبها، ويقدر يستخدمه في ورقته. تسميته «بدون إجابة موثوقة» كانت
+  // بتقول له إن الورقة مش المفروض تتطبع بيه، عكس اللي وعدناه وقت الإدخال.
+  if (input.status === "held" && input.source === "teacher_entry") {
+    return {
+      official: false,
+      badge: "سؤال من المدرس — بانتظار المراجعة",
+      tone: "teacher",
+      note: "السؤال وإجابته من المدرس نفسه، ولسه بانتظار مراجعة المنصة قبل النشر العام. مش إجابة رسمية من الوزارة.",
     };
   }
 

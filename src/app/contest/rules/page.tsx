@@ -1,6 +1,12 @@
+import { publicMetadata } from "@/lib/seo";
 import { CONTEST_CONSENTS } from "@/lib/contest/config";
 
-export const metadata = { title: "قواعد المسابقة" };
+export const metadata = publicMetadata({
+  title: "قواعد المسابقة",
+  description: "قواعد مسابقة نظملي: مين يقدر يشارك، وإيه اللي ينفع يترفع، والنقاط بتتحسب إمتى.",
+  path: "/contest/rules",
+  ogTitle: "قواعد المسابقة | مسابقة نظملي",
+});
 
 const RULES = [
   {

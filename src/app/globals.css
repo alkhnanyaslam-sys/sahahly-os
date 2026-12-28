@@ -472,7 +472,9 @@
   }
 
   .input::placeholder {
-    color: rgb(var(--ink-muted) / 0.85);
+    /* من غير شفافية: ink-muted نفسه 5.2:1 على الأبيض، وتخفيفه كان
+       بينزّله تحت حد قراءة النص الصغير. */
+    color: rgb(var(--ink-muted));
   }
 
   .input:hover:not(:disabled) {
@@ -3099,4 +3101,27 @@ html.dark .nz-paper{background:#fffdf4!important;color:#3d3418!important;border-
 @media (prefers-reduced-motion:reduce){
 .nz-auth .lang-flag{transition:none}
 .nz-auth .lang-flag:hover{transform:none}
+}
+
+/* رابط التخطي للمحتوى الرئيسي: مخفي بصريًا لحد ما ياخد تركيز
+   لوحة المفاتيح، فيظهر ثابتًا فوق الصفحة بتباين واضح في الوضعين. */
+.nz-skip-link {
+  position: fixed;
+  top: -100px;
+  inset-inline-start: 1rem;
+  z-index: 300;
+  padding: 0.65rem 1.1rem;
+  border-radius: 0 0 12px 12px;
+  background: #071a42;
+  color: #ffffff;
+  font-weight: 800;
+  transition: top 0.15s ease;
+}
+.nz-skip-link:focus-visible {
+  top: 0;
+  outline: 3px solid #f2a93b;
+  outline-offset: 2px;
+}
+#main-content:focus {
+  outline: none;
 }

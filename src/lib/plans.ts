@@ -124,7 +124,7 @@ export function studentPlans(currency = "EGP", pricing: PricingShape = FALLBACK_
       `تلخيص ${STUDENT_LIMITS.free.filesPerMonth} ملف PDF فقط (مرة واحدة عند التسجيل).`,
       `توليد ${STUDENT_LIMITS.free.quizzesPerMonth} كويزات من مذكراتك شهريًا.`,
       `كويزات بنك الأسئلة الجاهزة (بحد أقصى ${STUDENT_LIMITS.free.bankQuizzesPerDay} كويز يوميًا).`,
-      "جدول المراجعة الذكي نشط لآخر 10 أخطاء فقط.",
+      `جدول المراجعة الذكي نشط لآخر ${STUDENT_LIMITS.free.mistakesVisible} أخطاء فقط.`,
       "خطة واحدة تجريبية لما قبل الامتحان.",
     ],
     cta: { label: "اعمل حساب مجاني", href: "/student/signup" },

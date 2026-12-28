@@ -1,9 +1,14 @@
 import { requirePermission } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
-import { sentNotifications } from "@/lib/notifications";
+import {
+  broadcastsForTeacher,
+  markBroadcastsRead,
+  sentNotifications,
+} from "@/lib/notifications";
 import { formatDateTimeAr } from "@/lib/utils";
 import NotificationComposer from "@/components/dashboard/NotificationComposer";
 import PageHeader from "@/components/dashboard/PageHeader";
+import { SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +21,17 @@ export default async function NotificationsPage() {
   const auth = await requirePermission("students.manage");
   const admin = createAdminClient();
 
-  const [{ data: groups }, sent] = await Promise.all([
+  const [{ data: groups }, sent, platformAnnouncements] = await Promise.all([
     admin.from("groups").select("id, name").eq("teacher_id", auth.teacherId).order("name"),
     sentNotifications(auth.teacherId),
+    // إعلانات مالك المنصة المستهدفة لهذا المدرس (الكل/المدرسون/خطته).
+    broadcastsForTeacher(auth.teacherId).catch(() => []),
   ]);
+  // فتح الصفحة = قراءة الإعلانات المعروضة فيها (شارة «جديد» للزيارة دي).
+  await markBroadcastsRead(
+    auth.teacherId,
+    platformAnnouncements.filter((item) => !item.readAt).map((item) => item.id)
+  ).catch(() => undefined);
 
   // مستلمو كل إشعار: كل طلبة المدرس، أو طلبة المجموعة المحددة فقط.
   const { data: students } = await admin
@@ -48,6 +60,35 @@ export default async function NotificationsPage() {
         title="الإشعارات"
         subtitle="إشعاراتك بتوصل لطلابك جوه المنصة أول ما يفتحوا. ولو عايز توصّلهم على واتساب، الرسالة هنا جاهزة للنسخ."
       />
+      {platformAnnouncements.length > 0 ? (
+        <SectionCard
+          title="إعلانات المنصة"
+          subtitle="إعلانات من إدارة نظملي موجّهة ليك"
+          icon="bell"
+          tone="amber"
+          bodyClassName="p-4 sm:p-5"
+        >
+          <div className="space-y-3">
+            {platformAnnouncements.map((item) => (
+              <article
+                key={item.id}
+                className="rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-3"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <b className="text-sm text-[light-dark(#0a1e46,#f2f6ff)]">{item.title}</b>
+                  {!item.readAt ? <StatusPill tone="danger">جديد</StatusPill> : null}
+                  <span className="text-xs text-[light-dark(#64748b,#9db2d4)]">
+                    {formatDateTimeAr(item.createdAt)}
+                  </span>
+                </div>
+                <p className="mt-1 whitespace-pre-wrap text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
+                  {item.body}
+                </p>
+              </article>
+            ))}
+          </div>
+        </SectionCard>
+      ) : null}
       <NotificationComposer
         studentCount={(students ?? []).length}
         groups={(groups ?? []).map((group) => ({ id: group.id as string, name: group.name as string }))}

@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { requireParticipant } from "@/lib/contest/auth";
 import { contestDb } from "@/lib/contest/db";
@@ -5,7 +6,13 @@ import { CONTEST_STATUS_LABELS, displayStatus } from "@/lib/contest/config";
 import type { LedgerRow, UploadRow } from "@/lib/contest/types";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "ملفاتي" };
+export const metadata = publicMetadata({
+  title: "ملفاتي",
+  description: "ملفاتك المرفوعة لمسابقة نظملي وحالة مراجعتها ونقاطها.",
+  path: "/contest/my-submissions",
+  ogTitle: "ملفاتي | مسابقة نظملي",
+  index: false,
+});
 
 export default async function MySubmissionsPage() {
   const { contest, participant } = await requireParticipant();
