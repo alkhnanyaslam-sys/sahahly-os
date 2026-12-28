@@ -4,6 +4,7 @@ import { authErrorResponse, hasPermission, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
 import { currentMonthKey, formatEGP, formatMonthLabel, todayKey } from "@/lib/utils";
 import { ensureTeacherCode, teacherGrowthStats } from "@/lib/growth-server";
+import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -458,6 +459,16 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
+  }
+
+  // كل رسالة = جمع حقائق من القاعدة + نداء Gemini؛ من غير حد، حساب مدرس
+  // واحد يقدر يحرق رصيد الموديل في حلقة. نفس حدود شات الطالب.
+  const [perMinute, perDay] = await Promise.all([
+    allowRequest("teacher-chat-minute", auth.userId, 60, 12),
+    allowRequest("teacher-chat-day", auth.userId, 86_400, 200),
+  ]);
+  if (!perMinute || !perDay) {
+    return Response.json({ error: "وصلت لحد الرسائل المسموح دلوقتي. جرّب بعد شوية." }, { status: 429 });
   }
 
   try {

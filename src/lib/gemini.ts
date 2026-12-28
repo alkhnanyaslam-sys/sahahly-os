@@ -74,16 +74,47 @@ export interface InlineFile {
 /**
  * يحمّل ملفًا من رابط (Supabase signed URL مثلًا) ويحوّله إلى base64.
  */
+const INLINE_FILE_MAX_BYTES = 16 * 1024 * 1024;
+const INLINE_FILE_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+
 export async function fetchAsInlineFile(url: string): Promise<InlineFile> {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
   if (!response.ok) {
     throw new Error(`تعذر تحميل الملف (${response.status}).`);
   }
   const contentType =
-    response.headers.get("content-type")?.split(";")[0]?.trim() ||
+    response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ||
     "application/octet-stream";
+  // النوع والحجم من الرد نفسه قبل التحميل الكامل: ملف متلاعب في التخزين
+  // ما يتحمّلش بلا سقف في ذاكرة الدالة ولا يتبعت للموديل بنوع غريب.
+  if (!INLINE_FILE_TYPES.has(contentType) && contentType !== "application/octet-stream") {
+    throw new Error(`نوع الملف مش مدعوم للإرسال للموديل (${contentType}).`);
+  }
+  const declared = Number(response.headers.get("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > INLINE_FILE_MAX_BYTES) {
+    throw new Error("الملف أكبر من حد الإرسال للموديل.");
+  }
   const buffer = Buffer.from(await response.arrayBuffer());
-  return { mimeType: contentType, base64: buffer.toString("base64") };
+  if (buffer.byteLength > INLINE_FILE_MAX_BYTES) {
+    throw new Error("الملف أكبر من حد الإرسال للموديل.");
+  }
+  // التخزين أحيانًا بيرجع octet-stream: النوع الحقيقي من توقيع البايتات.
+  let mimeType = contentType;
+  if (mimeType === "application/octet-stream") {
+    mimeType =
+      buffer.subarray(0, 5).toString("latin1") === "%PDF-"
+        ? "application/pdf"
+        : buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff
+          ? "image/jpeg"
+          : buffer.subarray(0, 8).toString("hex") === "89504e470d0a1a0a"
+            ? "image/png"
+            : buffer.subarray(0, 4).toString("latin1") === "RIFF" &&
+                buffer.subarray(8, 12).toString("latin1") === "WEBP"
+              ? "image/webp"
+              : "";
+    if (!mimeType) throw new Error("نوع الملف مش مدعوم للإرسال للموديل.");
+  }
+  return { mimeType, base64: buffer.toString("base64") };
 }
 
 function filePart(file: InlineFile) {

@@ -6,7 +6,8 @@ import { readMaterialPdf } from "@/lib/gemini";
 import { aiErrorCode, aiErrorMessage, logAiError } from "@/lib/ai-errors";
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
-import { countPdfPages, pdfPageCapMessage } from "@/lib/pdf-pages";
+import { pdfPageCapMessage } from "@/lib/pdf-pages";
+import { countPdfPagesExact } from "@/lib/pdf-pages-server";
 import { discardStoredObject, pathBelongsToUser, readStoredObject, sniffUploadType } from "@/lib/storage-upload";
 
 export const runtime = "nodejs";
@@ -107,8 +108,18 @@ export async function POST(request: Request) {
     return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
   }
   // الصورة صفحة واحدة؛ عدد الصفحات بيتقاس من الملف لما يكون PDF.
-  const pages = sniffed.kind === "pdf" ? await countPdfPages(buffer) : 1;
-  if (pages !== null && pages > plan.limits.pdfPagesPerFile) {
+  // العدّ الحقيقي بـpdfjs وفشل القراءة رفض: العدّ بالـregex كان بيرجع
+  // null على الملفات المضغوطة الكائنات، فالسقف كان بيتلغي والملف كله
+  // (لحد 15 ميجا ومئات الصفحات) بيروح للموديل على حساب المنصة.
+  const pages = sniffed.kind === "pdf" ? await countPdfPagesExact(buffer) : 1;
+  if (pages === null) {
+    await discardStoredObject(admin, BUCKET, path);
+    return Response.json(
+      { error: "مقدرناش نقرا ملف الـPDF ده. جرّب نسخة تانية سليمة." },
+      { status: 415 }
+    );
+  }
+  if (pages > plan.limits.pdfPagesPerFile) {
     await discardStoredObject(admin, BUCKET, path);
     return Response.json(
       { error: pdfPageCapMessage(pages, plan.limits.pdfPagesPerFile, plan.label) },

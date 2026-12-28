@@ -239,6 +239,8 @@ export function extractDocxText(bytes: ArrayBuffer): string | null {
   const entries = buf.readUInt16LE(eocd + 10);
   let offset = buf.readUInt32LE(eocd + 16);
   for (let n = 0; n < entries; n += 1) {
+    // كل الإزاحات والأحجام من الملف نفسه: أي قراءة بره الحدود = ملف تالف.
+    if (offset + 46 > buf.length) return null;
     if (buf.readUInt32LE(offset) !== 0x02014b50) return null;
     const method = buf.readUInt16LE(offset + 10);
     const compressedSize = buf.readUInt32LE(offset + 20);
@@ -248,16 +250,28 @@ export function extractDocxText(bytes: ArrayBuffer): string | null {
     const localOffset = buf.readUInt32LE(offset + 42);
     const name = buf.subarray(offset + 46, offset + 46 + nameLen).toString("utf8");
     if (name === "word/document.xml") {
+      if (localOffset + 30 > buf.length) return null;
       const localNameLen = buf.readUInt16LE(localOffset + 26);
       const localExtraLen = buf.readUInt16LE(localOffset + 28);
       const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+      if (dataStart > buf.length || compressedSize > buf.length - dataStart) return null;
       const compressed = buf.subarray(dataStart, dataStart + compressedSize);
-      const xml =
-        method === 0
-          ? compressed.toString("utf8")
-          : method === 8
-            ? inflateRawSync(compressed).toString("utf8")
-            : null;
+      // سقف فك الضغط: DOCX صغير ممكن يفك لمئات الميجا (zip bomb) ويوقع
+      // الدالة. 20 ميجا XML أكتر بكتير من أي مستند دراسي حقيقي.
+      const MAX_XML_BYTES = 20 * 1024 * 1024;
+      let xml: string | null;
+      try {
+        xml =
+          method === 0
+            ? compressed.length <= MAX_XML_BYTES
+              ? compressed.toString("utf8")
+              : null
+            : method === 8
+              ? inflateRawSync(compressed, { maxOutputLength: MAX_XML_BYTES }).toString("utf8")
+              : null;
+      } catch {
+        return null;
+      }
       if (!xml) return null;
       return xml
         .replace(/<w:p[ >]/g, "\n<w:p ")

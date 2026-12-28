@@ -281,15 +281,25 @@ export async function POST(request: Request) {
     const pdfPaths = uniquePaths.filter((path) => path.toLowerCase().endsWith(".pdf"));
     if (pdfPaths.length > 0) {
       const collected: string[] = [];
+      // سقف الصفحات على التسليم كله، مش على كل ملف لوحده: 20 ملف PDF
+      // × 40 صفحة كانوا بيتحولوا 800 صورة تتحمّل وتتبعت للموديل مرة
+      // واحدة. كل ملف بياخد اللي فاضل من ميزانية التسليم بس.
+      const totalPageCap = Math.max(20, teacherPageCap);
       for (const path of uniquePaths) {
         if (!path.toLowerCase().endsWith(".pdf")) {
+          collected.push(path);
+          continue;
+        }
+        const remaining = totalPageCap - collected.length;
+        if (remaining <= 0) {
+          conversionFailure = `التسليم عدّى حد ${totalPageCap} صفحة للورقة الواحدة.`;
           collected.push(path);
           continue;
         }
         const result = await convertPdfToImages({
           folder,
           pdfPath: path,
-          maxPages: teacherPageCap,
+          maxPages: remaining,
         });
         if (!result.converted) {
           conversionFailure = result.error ?? "تعذر تحويل ملف الـPDF لصور.";

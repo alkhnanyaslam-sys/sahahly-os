@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { coachReply } from "@/lib/gemini";
+import { allowRequest } from "@/lib/rate-limit";
 import { resolveCorrectIndex } from "@/lib/answer-index";
 import {
   FLAG_LABELS,
@@ -111,13 +112,25 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const admin = createAdminClient();
   const { data: session, error } = await admin
     .from("quiz_sessions")
-    .select("id, user_id, subject, questions, answers")
+    .select("id, user_id, subject, status, questions, answers")
     .eq("id", id)
     .eq("user_id", student.userId)
     .maybeSingle();
 
   if (error) return Response.json({ error: "مقدرناش نقرا الكويز دلوقتي." }, { status: 500 });
   if (!session) return Response.json({ error: "الكويز ده مش موجود." }, { status: 404 });
+  // بوابة حتمية قبل أي نداء موديل: برومبت المدرّس فيه مفتاح الإجابة كاملًا،
+  // ففتحه قبل التسليم بيكشف الإجابات للطالب وهو لسه بيحل (نفس بوابة التقييم الذاتي).
+  if (session.status !== "submitted" && session.status !== "expired") {
+    return Response.json({ error: "سلّم الكويز الأول وبعدين اسأل المدرّس." }, { status: 409 });
+  }
+  const [perMinute, perDay] = await Promise.all([
+    allowRequest("student-coach-minute", student.userId, 60, 12),
+    allowRequest("student-coach-day", student.userId, 86_400, 200),
+  ]);
+  if (!perMinute || !perDay) {
+    return Response.json({ error: "وصلت لحد الرسائل المسموح دلوقتي. جرّب بعد شوية." }, { status: 429 });
+  }
 
   const { data: keyRow } = await admin
     .from("quiz_answer_keys")

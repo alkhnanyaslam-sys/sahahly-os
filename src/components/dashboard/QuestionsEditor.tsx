@@ -96,6 +96,10 @@ export default function QuestionsEditor({
   async function onFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size > 1024 * 1024) {
+      setErrors(["حجم الملف أكبر من 1 ميجابايت. قسّمه أو صغّره."]);
+      return;
+    }
     const content = await file.text();
     setText(content);
     setFormat("csv");

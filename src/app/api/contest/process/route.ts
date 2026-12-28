@@ -172,6 +172,9 @@ async function processUpload(uploadId: string): Promise<{ points: number; lines:
     classification.needs_human_review ||
     quality.needs_human_review ||
     classification.confidence < 0.6 ||
+    // تحذير من التصنيف (منه محاولة حقن تعليمات داخل الملف) = مراجعة
+    // بشرية حتمًا؛ القبول التلقائي والنقاط ما يمشوش على ملف مشبوه.
+    classification.warnings.length > 0 ||
     !classification.subject;
 
   await db
