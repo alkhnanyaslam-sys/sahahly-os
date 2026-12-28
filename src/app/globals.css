@@ -3012,3 +3012,29 @@ html.dark .print-sheet,html.dark .print-sheet *{color:#0c1a36!important;backgrou
 html.dark .nz-paper{background:#fffdf4!important;color:#3d3418!important;border-color:#f0e6c8!important}
 }
 .nz-owner .nz-x-field select,select.nz-x-input{background-repeat:no-repeat!important;background-size:14px 14px}
+
+/* بطاقات أعلام اللغة الثانية في تأهيل الطالب: علم مرسوم + اسم اللغة،
+   بنفس لغة بطاقات الاختيار في الديمو (.choice) وحالتها المختارة. */
+.nz-auth .lang-flags{display:flex;flex-wrap:wrap;gap:.65rem}
+.nz-auth .lang-flag{position:relative;flex:1 1 42%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:1rem .6rem .85rem;cursor:pointer;font:inherit;color:inherit}
+.nz-auth .lang-flag .flag{display:block;width:56px;height:37px;border-radius:7px;overflow:hidden;border:1px solid rgba(10,30,70,.16);box-shadow:0 3px 8px -3px rgba(10,30,70,.35);flex:none}
+.nz-auth .lang-flag .flag svg{display:block;width:100%;height:100%}
+.nz-auth .lang-flag b{margin:0;font-size:1.02rem;line-height:1.3}
+.nz-auth .lang-flag .lang-native{font-size:.8rem;line-height:1.3}
+.nz-auth .lang-flag .radio{position:absolute;top:.55rem;inset-inline-end:.55rem;width:24px;height:24px;border-radius:50%;border:2px solid #cbd6ea;display:grid;place-items:center;color:#fff;font-size:.72rem;background:transparent}
+.nz-auth .lang-flag.on .radio{background:var(--blue);border-color:var(--blue)}
+.nz-auth .lang-flag:focus-visible{outline:3px solid var(--blue-soft);outline-offset:2px;border-color:var(--blue)}
+.nz-auth .summary-lang{display:inline-flex;align-items:center;gap:.5rem}
+.nz-auth .summary-lang .flag{display:block;width:28px;height:19px;border-radius:4px;overflow:hidden;border:1px solid rgba(10,30,70,.16);flex:none}
+.nz-auth .summary-lang .flag svg{display:block;width:100%;height:100%}
+@media (min-width:560px){
+.nz-auth .lang-flag{flex-basis:28%}
+}
+.dark .nz-auth .lang-flag .flag,.dark .nz-auth .summary-lang .flag{border-color:rgba(255,255,255,.28)}
+.dark .nz-auth .lang-flag .radio{border-color:#47639c}
+.dark .nz-auth .lang-flag.on .radio{background:var(--blue);border-color:var(--blue)}
+.dark .nz-auth .lang-flag:focus-visible{outline-color:rgba(47,109,240,.45)}
+@media (prefers-reduced-motion:reduce){
+.nz-auth .lang-flag{transition:none}
+.nz-auth .lang-flag:hover{transform:none}
+}
