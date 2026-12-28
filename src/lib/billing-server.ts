@@ -438,6 +438,12 @@ export async function createPaymentRequest(input: {
       if (duplicate) return { invoice: duplicate as BillingInvoice };
     }
     if (promoCode) {
+      // فهرس 066 الفريد: طلب معلّق مخصوم تاني كسب سباق الإنشاء بين
+      // فحص الأهلية والإدخال. دي مش عطل تجهيز — دي حالة «عندك طلب
+      // معلّق بالبرومو» نفسها، فرسالتها هي الصح.
+      if ((error as { code?: string }).code === "23505") {
+        return studentPromoRejection("pending_promo");
+      }
       return { error: "كود الخصم بيجهز دلوقتي. جرّب بعد شوية أو كلّمنا على واتساب.", status: 503 };
     }
     const retry = await table("billing_invoices")
@@ -519,7 +525,19 @@ export async function reviewInvoice(input: {
     .select(INVOICE_COLUMNS)
     .maybeSingle();
 
-  if (claimError) return { error: "مقدرناش نراجع الفاتورة. جرّب تاني.", status: 500 };
+  if (claimError) {
+    // فهرس 066 الفريد: اعتماد متزامن لطلب مخصوم تاني بقى paid الأول،
+    // فتحديثنا لـpaid اترفض من القاعدة. الفاتورة لسه pending، والخصم
+    // راح للأول — نفس نتيجة حارس ما بعد الحجز تحت، برسالة صريحة.
+    if ((claimError as { code?: string }).code === "23505") {
+      return {
+        error:
+          "الطلب ده شايل خصم برومو والطالب دفع قبل كده، والخصم لأول دفع بس. ارفض الطلب وخليه يعمل طلب جديد بالسعر الكامل.",
+        status: 409,
+      };
+    }
+    return { error: "مقدرناش نراجع الفاتورة. جرّب تاني.", status: 500 };
+  }
   if (!claimed) {
     return { error: "الفاتورة دي اتراجعت بالفعل أو مش موجودة.", status: 409 };
   }
