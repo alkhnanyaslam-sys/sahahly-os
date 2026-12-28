@@ -267,8 +267,12 @@ export async function updateSession(request: NextRequest) {
     // فإلغاء دور بيشتغل فورًا حتى لو الجلسة لسه سارية.
     const sessionCookie = request.cookies.get(OWNER_SESSION_COOKIE)?.value;
     const sessionUserId = await verifyOwnerSessionToken(sessionCookie);
+    // التجديد المنزلق لجلسة بوابة مربوطة بجلسة Supabase قائمة لنفس
+    // المستخدم بس: كوكي بوابة مسروق لوحده ما يتجدّدش للأبد بعد ما
+    // جلسة Supabase تموت أو كلمة السر تتغيّر، وgetPlatformAdmin أصلًا
+    // بيشترط المستخدم، فمفيش دخول شرعي بيخسر حاجة هنا.
     const renewedOwnerToken =
-      sessionUserId && (!user || user.id === sessionUserId)
+      sessionUserId && user && user.id === sessionUserId
         ? await refreshOwnerSessionToken(sessionCookie, sessionUserId)
         : null;
 

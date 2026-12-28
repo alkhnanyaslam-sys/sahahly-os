@@ -43,6 +43,12 @@ export async function POST(request: Request) {
     );
   }
 
+  // سقف لكل حساب فوق تهدئة الدقيقة: التوكن في إيد أي حد سجّل ببريد
+  // غيره، وبلا سقف يقدر يغرقه أكوادًا ويصفّر محاولات التخمين كل دقيقة.
+  if (!(await allowRequest("resend-code-account", userId, 3600, 6))) {
+    return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
+  }
+
   const admin = createAdminClient();
   const { data: found, error: readError } = await admin.auth.admin.getUserById(userId);
   if (readError || !found?.user?.email) {

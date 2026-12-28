@@ -30,6 +30,20 @@ export default function AccountPasswordForm({ email }: { email: string | null })
     setBusy(true);
     try {
       const supabase = createClient();
+      // الحالية اختيارية بس للي دخل بـGoogle ولسه ما عيّنش كلمة سر
+      // (مفيش هوية بريد). اللي عنده كلمة سر وسيبها فاضية كان بيغيّرها
+      // بالجلسة وحدها، فجلسة مسروقة/منسية تتحول لاستيلاء كامل.
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const hasPasswordIdentity = (user?.identities ?? []).some(
+        (identity) => identity.provider === "email"
+      );
+      if (hasPasswordIdentity && !current) {
+        setError("اكتب كلمة السر الحالية الأول عشان تغيّرها.");
+        setBusy(false);
+        return;
+      }
       if (current && email) {
         const { error: verifyError } = await supabase.auth.signInWithPassword({
           email,

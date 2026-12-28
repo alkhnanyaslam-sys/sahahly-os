@@ -190,9 +190,9 @@ export default function DemoLanding() {
         </section>
 
         <section aria-label="أرقام نظملي" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:".8rem",margin:"1.2rem 0"}}>
-          {[["سؤال في بنك الأسئلة",144000],["قسم للطالب",22],["قسم للمدرس",16],["لغة ثانية متاحة",5]].map(([l,v])=>(
+          {[["سؤال في بنك الأسئلة",144242],["قسم للطالب",22],["قسم للمدرس",16],["لغة ثانية متاحة",5]].map(([l,v])=>(
             <div key={l as string} className="nz-magic-spot" style={{border:"1px solid rgba(47,123,255,.25)",borderRadius:16,padding:"1rem",textAlign:"center"}}>
-              <b style={{fontSize:"1.6rem",display:"block"}}><NumberTicker value={v as number} suffix={v===144000?"+":""} /></b><span>{l}</span>
+              <b style={{fontSize:"1.6rem",display:"block"}}><NumberTicker value={v as number} /></b><span>{l}</span>
             </div>))}
         </section>
         <div className="nz-magic-marquee" aria-label="مواد ومزايا نظملي" style={{margin:"0 0 1.2rem"}}>

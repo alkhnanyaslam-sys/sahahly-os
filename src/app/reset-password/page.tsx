@@ -126,6 +126,10 @@ export default function ResetPasswordPage() {
           .maybeSingle();
         if (profile) loginPath = "/student/login?reset=1";
       }
+      // كوكي بوابة الإدارة httpOnly وبيعيش 90 يوم منزلق: تغيير كلمة
+      // السر (غالبًا ردًّا على اشتباه اختراق) لازم يلغيه هو كمان،
+      // ومسار خروج المالك هو اللي بيمسحه من السيرفر.
+      await fetch("/api/owner/logout", { method: "POST" }).catch(() => null);
       await supabase.auth.signOut();
       router.replace(loginPath);
       router.refresh();
