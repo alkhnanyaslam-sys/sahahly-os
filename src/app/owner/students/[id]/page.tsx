@@ -138,7 +138,7 @@ export default async function OwnerStudentDetailPage({
       <Link href="/owner/students" className="nz-x-ghost">
         <DemoIcon name="arrow" className="h-4 w-4" /> رجوع للطلاب
       </Link>
-      <OwnerHead title={profile.full_name} sub={`طالب منصة · سجّل ${formatDateAr(profile.created_at)}`}extra={<>
+      <OwnerHead back={false} title={profile.full_name} sub={`طالب منصة · سجّل ${formatDateAr(profile.created_at)}`}extra={<>
         <Tone tone={plan === "free" ? "quiet" : "brand"}>{STUDENT_PLAN_LABELS[plan]}</Tone>
       </>} />
 

@@ -113,7 +113,7 @@ export default async function GradingQueuePage({
     <div className="space-y-5">
       <PageHeader
         icon="pen"
-        title="تصحيح كتابة اليد"
+        title="التصحيح اليدوي"
         subtitle="الذكاء الاصطناعي بيقرأ خط الطالب ويقترح درجة — وانت تعتمد أو تعدّل."
       />
 

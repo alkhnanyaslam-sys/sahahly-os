@@ -198,6 +198,7 @@ export default async function OwnerDashboardPage({
         </div>
       ) : null}
       <OwnerHead
+        back={false}
         title="نظرة عامة على المنصة"
         sub="لوحة مالك نظملي — أرقام حقيقية من المنصة، وتحكم كامل في كل قسم."
         icon="home"
