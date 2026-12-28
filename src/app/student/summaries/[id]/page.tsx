@@ -7,6 +7,7 @@ import { formatDateTimeAr } from "@/lib/utils";
 import SummaryArticle, { parseSummaryContent } from "@/components/SummaryArticle";
 import DemoIcon from "@/components/student/DemoIcon";
 import PrintButton from "@/components/PrintButton";
+import ReadingProgress from "@/components/visual/ReadingProgress";
 
 export const metadata: Metadata = { title: "ملخص" };
 export const dynamic = "force-dynamic";
@@ -52,6 +53,7 @@ export default async function StudentSummaryPage({ params }: { params: Promise<{
 
   return (
     <main style={{ maxWidth: 820, margin: "0 auto" }}>
+      <ReadingProgress />
       <div className="no-print back-bar" style={{ justifyContent: "space-between" }}>
         <Link href="/student/summaries" className="back-link" style={{ textDecoration: "none" }}>رجوع لملخصاتي</Link>
         {materialHref ? (
