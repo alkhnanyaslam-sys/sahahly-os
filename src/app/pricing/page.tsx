@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import DemoHeader from "@/components/entry/DemoHeader";
 import PricingPlans from "@/components/entry/PricingPlans";
+import PricingCompare from "@/components/entry/PricingCompare";
 import { packagesState } from "@/lib/packages";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { studentPlans, teacherPlans, teacherPlanNote, STUDENT_PLAN_NOTE } from "@/lib/plans";
@@ -37,6 +38,12 @@ export default async function PricingPage() {
       .filter(([, enabled]) => enabled === false)
       .map(([id]) => `student:${id}`),
   ];
+  const visibleTeacherPlans = teacherPlans(settings.currency).filter(
+    (plan) => !disabled.includes(`teacher:${plan.id}`)
+  );
+  const visibleStudentPlans = studentPlans(settings.currency).filter(
+    (plan) => !disabled.includes(`student:${plan.id}`)
+  );
 
   return (
     <>
@@ -55,9 +62,7 @@ export default async function PricingPage() {
           eyebrow="باقات المدرسين"
           title="اختر الباقة المناسبة لحجم شغلك"
           subtitle="المجانية للمدرس دائمة بحدود باقة البداية وتتفعّل مرة واحدة عند إنشاء الحساب، وبعدها ما تظهرش تاني كخيار تفعيل. التفعيل المدفوع عبر واتساب."
-          plans={teacherPlans(settings.currency).filter(
-            (plan) => !disabled.includes(`teacher:${plan.id}`)
-          )}
+          plans={visibleTeacherPlans}
           note={teacherPlanNote(settings.currency)}
           tone="teacher"
         />
@@ -66,9 +71,7 @@ export default async function PricingPage() {
           eyebrow="باقات الطلاب"
           title="ذاكر بذكاء وراجع أخطاءك أول بأول"
           subtitle="المجانية للطالب دائمة بحدودها اليومية والشهرية وتتفعّل مرة واحدة عند إنشاء الحساب، وبعدها ما تظهرش تاني كخيار تفعيل."
-          plans={studentPlans(settings.currency).filter(
-            (plan) => !disabled.includes(`student:${plan.id}`)
-          )}
+          plans={visibleStudentPlans}
           note={STUDENT_PLAN_NOTE}
           tone="student"
           muted
@@ -76,6 +79,11 @@ export default async function PricingPage() {
             label: "عندك سؤال عن باقة الطلاب؟ كلّمنا على واتساب",
             href: whatsappHref("student"),
           }}
+        />
+        <PricingCompare
+          teacherPlans={visibleTeacherPlans}
+          studentPlans={visibleStudentPlans}
+          currency={settings.currency}
         />
       </main>
     </>
