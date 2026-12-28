@@ -2,6 +2,8 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, uuidSchema } from "@/lib/validation";
+import { after } from "next/server";
+import { sendPushToUsers, studentPortalIdsForTeacher } from "@/lib/web-push";
 
 export const runtime = "nodejs";
 
@@ -66,5 +68,23 @@ export async function POST(request: Request) {
   if (error || !data) {
     return Response.json({ error: "مقدرناش نحفظ الإشعار. جرّب تاني." }, { status: 500 });
   }
+  // نفس الإعلان يوصل إشعار ويب لمن فعّله بنفسه فقط.
+  after(async () => {
+    const userIds = await studentPortalIdsForTeacher(
+      auth.teacherId,
+      parsed.data.audience === "group" ? parsed.data.group_id! : null
+    );
+    await sendPushToUsers(
+      userIds,
+      "announcement",
+      {
+        title: parsed.data.title,
+        body: parsed.data.body.slice(0, 180),
+        url: "/student/notifications",
+        tag: `announcement-${data.id}`,
+      },
+      `teacher-announcement:${data.id}`
+    );
+  });
   return Response.json({ ok: true, id: data.id }, { status: 201 });
 }

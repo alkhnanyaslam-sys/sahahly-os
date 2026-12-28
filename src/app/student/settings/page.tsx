@@ -7,6 +7,7 @@ import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import { AccountSecurityCard, SessionCard } from "@/components/student/DemoBodies";
 import { SettingsSwitches } from "@/components/student/DemoControls";
+import PushOptIn from "@/components/PushOptIn";
 
 export const metadata: Metadata = { title: "الإعدادات" };
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export default async function StudentSettingsPage() {
       <PageHeader demoIcon="gear" title="الإعدادات"
         description="تحكم في حسابك وتنبيهاتك." className="mt-5" />
       <SettingsSwitches />
+      <PushOptIn />
 
       <section className="card mt" aria-label="المظهر والإتاحة">
         <h3>المظهر والإتاحة</h3>

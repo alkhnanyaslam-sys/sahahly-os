@@ -4,6 +4,7 @@ import { getPlatformAdmin } from "@/lib/auth";
 import { ADMIN_ROLE_LABELS } from "@/lib/admin-roles";
 import OwnerChat from "@/components/owner/OwnerChat";
 import Footer from "@/components/Footer";
+import UsageBeacon from "@/components/UsageBeacon";
 
 export const metadata: Metadata = {
   title: {
@@ -33,6 +34,7 @@ export default async function OwnerLayout({
       {children}
       {admin ? <Footer variant="compact" /> : null}
       {admin ? <OwnerChat /> : null}
+      {admin ? <UsageBeacon /> : null}
     </OwnerShell>
   );
 }

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { after } from "next/server";
+import { sendPushAnnouncement } from "@/lib/web-push";
 import { firstZodError } from "@/lib/validation";
 import { ApiAuthError, requireApiAdminScope, type AdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -41,6 +43,43 @@ async function guard(request?: Request, scope: AdminScope = "notifications.manag
     }
     return { error: ownerJson({ error: "غير مصرح بتنفيذ هذا الإجراء." }, 403) };
   }
+}
+
+/**
+ * إشعار ويب للإعلان المنشور — لمن فعّله بنفسه فقط، وللجمهور العام
+ * (الكل/طلاب/مدرسون) فقط. الاستهداف الأدق (خطة/نظام/صف/شعبة) يفضل
+ * داخل المنصة حتى لا يوصل إعلان لغير جمهوره. الإعلان المستقبلي لا
+ * يُدفع قبل وقته، وكل إعلان يُدفع مرة واحدة بس (dedupe).
+ */
+function pushBroadcast(input: {
+  id: string;
+  title: string;
+  body: string;
+  audienceScope: string;
+  startsAt: string | null;
+}) {
+  const audience =
+    input.audienceScope === "all"
+      ? "all"
+      : input.audienceScope === "students"
+        ? "students"
+        : input.audienceScope === "teachers"
+          ? "teachers"
+          : null;
+  if (!audience) return;
+  if (input.startsAt && new Date(input.startsAt).getTime() > Date.now() + 5 * 60 * 1000) return;
+  after(async () => {
+    await sendPushAnnouncement(
+      audience,
+      {
+        title: input.title,
+        body: input.body.slice(0, 180),
+        url: audience === "teachers" ? "/dashboard/notifications" : "/student/notifications",
+        tag: `broadcast-${input.id}`,
+      },
+      `broadcast:${input.id}`
+    );
+  });
 }
 
 /** عدّادات حقيقية لشارة الشل: تذاكر مفتوحة + إعلانات منشورة/مسودات. */
@@ -202,6 +241,15 @@ export async function POST(request: Request) {
     },
   });
 
+  if (input.status === "published") {
+    pushBroadcast({
+      id: data.id,
+      title: input.title,
+      body: input.body,
+      audienceScope: input.audienceScope,
+      startsAt: data.starts_at ?? null,
+    });
+  }
   return ownerJson({ broadcast: data }, 201);
 }
 
@@ -234,7 +282,7 @@ export async function PATCH(request: Request) {
       updated_at: new Date().toISOString(),
     })
     .eq("id", parsed.data.id)
-    .select("id, title, status")
+    .select("id, title, body, status, audience_scope, starts_at")
     .abortSignal(ownerTimeout())
     .maybeSingle();
 
@@ -243,6 +291,15 @@ export async function PATCH(request: Request) {
   }
   if (!data) return ownerJson({ error: "الإعلان مش موجود." }, 404);
 
+  if (parsed.data.status === "published") {
+    pushBroadcast({
+      id: data.id,
+      title: data.title,
+      body: data.body ?? "",
+      audienceScope: data.audience_scope ?? "all",
+      startsAt: data.starts_at ?? null,
+    });
+  }
   await auditOwnerAction({
     action: `owner.broadcast.${parsed.data.status}`,
     entityType: "broadcast",

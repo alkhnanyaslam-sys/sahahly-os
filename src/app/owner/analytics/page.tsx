@@ -21,6 +21,7 @@ import {
   type Grain,
 } from "../_data";
 import { CHART_COLORS, DistributionChart, TimeSeriesChart } from "../_charts";
+import { usageSummary, USAGE_EVENT_LABELS, type UsageEvent } from "@/lib/usage-analytics";
 
 export const metadata: Metadata = { title: "التحليلات" };
 export const dynamic = "force-dynamic";
@@ -184,6 +185,25 @@ export default async function OwnerAnalyticsPage({
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([month, value]) => ({ label: formatMonthLabel(month), value: Math.round(value) }));
   const paymentsTotal = paymentData.reduce((sum, row) => sum + row.value, 0);
+
+  // استخدام مجمّع يحترم الخصوصية (آخر 14 يوم): عدّادات يوم×قسم×دور
+  // فقط، بلا معرّفات ولا تتبع. جدول صغير واستعلام خفيف.
+  const usage = await usageSummary(14);
+  const usageByEvent = new Map<string, number>();
+  const usageByDay = new Map<string, number>();
+  for (const row of usage.rows) {
+    usageByEvent.set(row.event, (usageByEvent.get(row.event) ?? 0) + Number(row.cnt || 0));
+    usageByDay.set(row.day, (usageByDay.get(row.day) ?? 0) + Number(row.cnt || 0));
+  }
+  const usageEventData = [...usageByEvent.entries()]
+    .map(([event, value]) => ({
+      label: USAGE_EVENT_LABELS[event as UsageEvent] ?? event,
+      value,
+    }))
+    .sort((a, b) => b.value - a.value);
+  const usageDayData = [...usageByDay.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, value]) => ({ label: day, value }));
 
   const truncated =
     teacherStamps.truncated || profileStamps.truncated || quizCreatedStamps.truncated ||
@@ -403,6 +423,52 @@ export default async function OwnerAnalyticsPage({
                 </table>
               </div>
             </>
+          )}
+        </article>
+      </section>
+
+      <section className="grid gap-4 xl:grid-cols-2" aria-label="استخدام مجمّع">
+        <article className="nz-x-card nz-x-mb">
+          <h3>استخدام الأقسام — آخر 14 يوم (مجمّع)</h3>
+          <p className="mb-3 text-sm nz-x-muted">
+            زيارة قسم مرة واحدة في اليوم لكل جهاز مسجّل. عدّادات مجمّعة فقط:
+            لا معرّف مستخدم ولا IP ولا كوكيز تتبع ولا خدمة خارجية.
+          </p>
+          {usage.error ? (
+            <EmptyState
+              title="عدّادات الاستخدام غير متاحة"
+              description="جدول usage_daily محتاج هجرة 069 مطبّقة في قاعدة البيانات."
+            />
+          ) : usageEventData.length === 0 ? (
+            <EmptyState
+              title="لا زيارات مجمّعة بعد"
+              description="العدّ بيبدأ من أول دخول طالب أو مدرس أو مالك بعد النشر."
+            />
+          ) : (
+            <DistributionChart data={usageEventData} valueLabel="زيارة قسم/يوم" />
+          )}
+        </article>
+        <article className="nz-x-card nz-x-mb">
+          <h3>إجمالي الاستخدام اليومي المجمّع</h3>
+          <p className="mb-3 text-sm nz-x-muted">مجموع زيارات الأقسام كل يوم (بتوقيت القاهرة).</p>
+          {usage.error || usageDayData.length === 0 ? (
+            <EmptyState title="لا بيانات يومية بعد" />
+          ) : (
+            <div className="nz-x-table-wrap overflow-x-auto">
+              <table className="nz-x-table w-full text-sm">
+                <thead>
+                  <tr><th>اليوم</th><th>زيارات أقسام</th></tr>
+                </thead>
+                <tbody>
+                  {usageDayData.map((row) => (
+                    <tr key={row.label}>
+                      <td className="tabular-nums">{row.label}</td>
+                      <td className="tabular-nums">{formatNumber(row.value)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </article>
       </section>

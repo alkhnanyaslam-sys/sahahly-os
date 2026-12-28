@@ -18,6 +18,7 @@ import TeacherGrowthClient from "@/components/growth/TeacherGrowthClient";
 import InstallApp from "@/components/InstallApp";
 import TeacherSettingsSwitches from "@/components/dashboard/TeacherSettingsSwitches";
 import DemoIcon from "@/components/dashboard/DemoIcon";
+import PushOptIn from "@/components/PushOptIn";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "الإعدادات" };
@@ -153,6 +154,7 @@ export default async function SettingsPage() {
       </SectionCard>
 
       <TeacherSettingsSwitches />
+      <PushOptIn />
 
       <SectionCard title="بيانات الحساب" subtitle="البيانات اللي طلابك بيشوفوها عنك" icon="user" tone="blue" bodyClassName="p-4 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center gap-3">
