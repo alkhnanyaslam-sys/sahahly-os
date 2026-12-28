@@ -74,7 +74,7 @@ export default async function StudentTodayPage() {
   const todayLessons = lessons.filter((lesson) => lesson.weekday === todayIndex);
   const nextLesson = lessons.find((lesson) => lesson.weekday !== todayIndex) ?? null;
 
-  const [personalization, sessionsResult, mistakeSubjectsResult] = await Promise.all([
+  const [personalization, sessionsResult, mistakeSubjectsResult, chapterSessionsResult] = await Promise.all([
     personalizationFor(student.userId).catch(() => null),
     admin
       .from("quiz_sessions")
@@ -94,7 +94,28 @@ export default async function StudentTodayPage() {
       .limit(500)
       .abortSignal(AbortSignal.timeout(5000))
       .then((r) => r.data ?? [], () => []),
+    // وسام إكمال الفصل: مفيش جدول إكمال فصل صريح، فالتعريف من
+    // نتائج الكويزات الحقيقية — الفصل مكتمل لما الطالب سلّم كويز
+    // فصل واحد (quiz_sessions: submitted + score + topic مسجّل)،
+    // وكل (مادة + فصل) بيتحسب مرة واحدة مهما اتكرر الكويز. كويزات
+    // المنهج كله/متعددة الفصول topic بتاعها null فما بتديش وسام.
+    // استعلام خفيف بأعمدة قليلة على فهرس (user_id, created_at).
+    admin
+      .from("quiz_sessions")
+      .select("subject, topic, finished_at, created_at")
+      .eq("user_id", student.userId)
+      .eq("status", "submitted")
+      .not("score", "is", null)
+      .not("topic", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(500)
+      .abortSignal(AbortSignal.timeout(5000))
+      .then((r) => r.data ?? [], () => []),
   ]);
+  const chapterSessions = (chapterSessionsResult as { subject: string; topic: string | null; finished_at: string | null; created_at: string }[])
+    .filter((row) => (row.topic ?? "").trim().length > 0);
+  const completedChapters = new Set(chapterSessions.map((row) => `${row.subject}\u0000${(row.topic ?? "").trim()}`)).size;
+  const latestChapterBadge = chapterSessions[0] ?? null;
   const finished = sessionsResult as { subject: string; score: number; num_questions: number; created_at: string }[];
   const streak = studyStreak(finished.map((q) => q.created_at));
   const answered = finished.reduce((sum, q) => sum + (q.num_questions ?? 0), 0);
@@ -545,6 +566,53 @@ export default async function StudentTodayPage() {
           <DemoSpark color="#f2a93b" />
         </div>
       </div>
+
+      {/* وسام إكمال الفصل: إضافة بعد جسم الديمو كاملًا (زي مراجعة
+          الأخطاء تحت) عشان تسلسل النهاردة يفضل حرفيًا. بلا أي حركة،
+          فهو آمن مع prefers-reduced-motion بطبيعته. */}
+      <section className="card mt" aria-label="أوسمة الفصول">
+        <div className="card-head">
+          <span className="h-ic" style={{ background: "var(--d-amber-soft)", color: "#92600d" }}>
+            <DemoIcon name="trophy" />
+          </span>
+          <div>
+            <h3>أوسمة الفصول</h3>
+            <p className="card-sub">وسام لكل فصل تخلّص كويزه وتسلّمه</p>
+          </div>
+          {latestChapterBadge ? (
+            <span className="pill amber" style={{ marginInlineStart: "auto" }}>
+              الفصول المكتملة <span className="num">{completedChapters}</span>
+            </span>
+          ) : null}
+        </div>
+        {latestChapterBadge ? (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: ".75rem", alignItems: "center", justifyContent: "space-between" }}>
+            <div>
+              <b>
+                أحدث وسام: {subjectLabel(latestChapterBadge.subject)} — {(latestChapterBadge.topic ?? "").trim()}
+              </b>
+              <span className="sub" style={{ display: "block", color: "var(--d-muted)", fontSize: ".93rem" }}>
+                أكملته {formatDateAr(latestChapterBadge.finished_at ?? latestChapterBadge.created_at)} · برافو، كمّل على نفس الإيقاع
+              </span>
+            </div>
+            <Link href="/student/bank" className="mini-btn" style={{ textDecoration: "none" }}>
+              فصل جديد <DemoIcon name="arrow" />
+            </Link>
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: ".75rem", alignItems: "center", justifyContent: "space-between" }}>
+            <div>
+              <b>أكمل أول فصل وخد أول وسام</b>
+              <span className="sub" style={{ display: "block", color: "var(--d-muted)", fontSize: ".93rem" }}>
+                اختار مادة وفصلًا واحدًا من بنك الأسئلة، سلّم الكويز، ووسامك هيظهر هنا.
+              </span>
+            </div>
+            <Link href="/student/bank" className="btn sm" style={{ textDecoration: "none" }}>
+              ابدأ من بنك الأسئلة <DemoIcon name="arrow" />
+            </Link>
+          </div>
+        )}
+      </section>
 
       {/* مراجعة الأخطاء المستحقة بعد جسم الديمو كاملًا، عشان تسلسل
           النهاردة يفضل حرفيًا: hero ← dash-3 ← موادي ← dash-bottom ← metrics */}
