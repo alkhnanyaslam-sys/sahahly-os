@@ -22,15 +22,15 @@ export default async function StudentMinistryLibraryPage() {
     withTimeout(libraryTree(), 6000, { stages: [], indexes: [], total: 0 }),
     stageForGrade(student.gradeId).catch(() => null),
   ]);
-  const stages = own ? tree.stages.filter((s) => s.label === own.stage) : tree.stages;
-  const shown = stages.length ? stages : tree.stages;
+  // عزل المناهج: مرحلة مش معروفة = فاضي، مش كل المراحل.
+  const shown = own ? tree.stages.filter((s) => s.label === own.stage) : [];
   return (
     <PageShell>
       <StudentSections variant="bar" />
       <PageHeader demoIcon="landmark" title="مكتبة الوزارة"
         description={`كتب ونماذج وأسئلة رسمية لموادك${own ? ` — ${own.stage}` : ""}. اضغط أي كتاب وهيتفتح الملف الرسمي نفسه.`}
         className="mt-5" />
-      {tree.total === 0 ? (
+      {tree.total === 0 || shown.length === 0 ? (
         <EmptyState demoIcon="landmark" title="مقدرناش نقرا قايمة الكتب دلوقتي"
           description="حدّث الصفحة وجرّب تاني بعد شوية." />
       ) : (

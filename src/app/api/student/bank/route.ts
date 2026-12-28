@@ -10,6 +10,7 @@ import {
 } from "@/lib/source-books";
 import { PRINTABLE_ANSWER_STATUSES, questionLanguageFor, rowMatchesQuestionLanguage } from "@/lib/student-track";
 import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
+import { allowRequest } from "@/lib/rate-limit";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { parallelPages, swrCache } from "@/lib/perf-cache";
 import { aggregateChapters, POSTGREST_PAGE_SIZE } from "@/lib/quiz-pool-core";
@@ -230,6 +231,11 @@ export async function GET(request: Request) {
   // ده أي حد من غير حساب كان بيصفح الأسئلة ويكشف إجاباتها صفحة صفحة.
   const { student, response: authResponse } = await requireStudent();
   if (!student) return authResponse;
+  // تصفح البنك وكشف الإجابات بسقف لكل طالب: من غيره حساب واحد ينسخ
+  // البنك القابل للخدمة كله صفحة صفحة وإجابة إجابة.
+  if (!(await allowRequest("student-bank-browse", student.userId, 60, 30))) {
+    return Response.json({ error: "تصفح كتير في وقت قصير. استنى دقيقة وكمل." }, { status: 429 });
+  }
   const url = new URL(request.url);
   const parsed = listSchema.safeParse({
     subject: url.searchParams.get("subject") ?? "",
@@ -391,6 +397,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const { student, response: authResponse } = await requireStudent();
   if (!student) return authResponse;
+  if (!(await allowRequest("student-bank-reveal", student.userId, 60, 60))) {
+    return Response.json({ error: "كشف إجابات كتير في وقت قصير. استنى دقيقة وكمل." }, { status: 429 });
+  }
   let body: unknown;
   try {
     body = await request.json();

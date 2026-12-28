@@ -47,6 +47,7 @@ export async function studentPlanFor(userId: string): Promise<StudentPlanContext
       if (!error && sub && sub.plan_code === plan) {
         const ended =
           sub.status === "cancelled" ||
+          sub.status === "suspended" ||
           sub.status === "expired" ||
           (sub.status === "active" && sub.ends_at && Date.parse(sub.ends_at) <= Date.now());
         if (ended) plan = "free";

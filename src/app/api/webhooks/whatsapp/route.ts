@@ -76,20 +76,18 @@ export async function POST(request: Request) {
       return Number.isNaN(date.getTime()) ? null : date.toISOString();
     })();
 
-    const { error: insertError } = await db.from("contest_whatsapp_events").upsert(
-      {
+    const { error: insertError } = await db.from("contest_whatsapp_events").insert({
         wamid,
         event_type: eventType,
         recipient: event.recipient ? event.recipient.slice(0, 30) : null,
         error_code: event.errorCode ? event.errorCode.slice(0, 40) : null,
         occurred_at: occurredAt,
         payload: event as unknown as Record<string, unknown>,
-      },
-      { onConflict: "wamid,event_type", ignoreDuplicates: true }
-    );
+      });
 
     if (insertError) {
-      console.error("[contest] webhook insert failed:", insertError.message);
+      // 23505 = إعادة إرسال لنفس الحدث: الأثر اتعمل خلاص، ما يتكررش.
+      if (insertError.code !== "23505") console.error("[contest] webhook insert failed:", insertError.message);
       continue;
     }
 
@@ -115,6 +113,14 @@ export async function POST(request: Request) {
     const tail = digits.slice(-10);
     const wamid = message.messageId.slice(0, 200);
     const code = message.text ? (message.text.match(/\d{4,8}/)?.[0] ?? null) : null;
+
+    // مطالبة بالرسالة قبل أي أثر: إعادة إرسال Meta لنفس wamid كانت
+    // بتزود محاولات OTP وبتعيد التحقق. المكرر بيقف هنا.
+    const { error: claimError } = await db.from("contest_whatsapp_events").insert({
+      wamid, event_type: "inbound_received", recipient: digits.slice(0, 30) || null,
+      payload: { from: digits, type: message.type },
+    });
+    if (claimError) continue;
 
     const record = async (eventType: string) => {
       await db.from("contest_whatsapp_events").upsert(

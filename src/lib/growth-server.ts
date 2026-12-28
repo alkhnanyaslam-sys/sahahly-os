@@ -196,15 +196,17 @@ export async function recordCommission(invoice: {
   if (invoice.audience !== "student" || !invoice.referral_teacher_id) return;
   if (!invoice.promo_code?.trim()) return;
   if (!(invoice.amount > 0)) return;
+  // إحالة ذاتية: معرّف المدرس هو معرّف حسابه، فطالب بيستخدم كوده هو لا عمولة له.
+  if (invoice.referral_teacher_id === invoice.subject_id) return;
   try {
-    const { data: priorCommission } = await table("growth_commissions")
+    const { data: priorCommission, error: priorCommissionError } = await table("growth_commissions")
       .select("id")
       .eq("student_user_id", invoice.subject_id)
       .neq("status", "cancelled")
       .limit(1)
       .maybeSingle();
-    if (priorCommission) return;
-    const { data: priorPaid } = await table("billing_invoices")
+    if (priorCommissionError || priorCommission) return;
+    const { data: priorPaid, error: priorPaidError } = await table("billing_invoices")
       .select("id")
       .eq("audience", "student")
       .eq("subject_id", invoice.subject_id)
@@ -213,7 +215,7 @@ export async function recordCommission(invoice: {
       .neq("id", invoice.id)
       .limit(1)
       .maybeSingle();
-    if (priorPaid) return;
+    if (priorPaidError || priorPaid) return;
     const { data: codeRow } = await table("growth_referral_codes")
       .select(CODE_COLUMNS)
       .eq("teacher_id", invoice.referral_teacher_id)

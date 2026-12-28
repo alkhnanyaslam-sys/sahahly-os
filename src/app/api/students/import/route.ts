@@ -4,6 +4,7 @@ import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, studentCodeSchema, uuidSchema } from "@/lib/validation";
 import { chunk, normalizeEgyptPhone } from "@/lib/utils";
 import { generateStudentCode } from "@/lib/student-code";
+import { limitsFor } from "@/lib/plan-limits";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -179,6 +180,21 @@ export async function POST(request: Request) {
       },
     });
   });
+
+  // حد الباقة على الاستيراد زي الإضافة الفردية: اللي فوق الحد بيترفض
+  // صفًا صفًا برسالة واضحة، والباقي بيستورد عادي.
+  const { data: teacherRow } = await admin.from("teachers").select("plan").eq("id", auth.teacherId).maybeSingle();
+  const limits = limitsFor(teacherRow?.plan as string | null);
+  if (limits.maxActiveStudents !== null) {
+    const { count: activeCount } = await admin.from("students").select("id", { count: "exact", head: true })
+      .eq("teacher_id", auth.teacherId).eq("is_active", true);
+    const slots = Math.max(0, limits.maxActiveStudents - (activeCount ?? 0));
+    if (prepared.length > slots) {
+      for (const extra of prepared.splice(slots)) {
+        errors.push({ row: extra.rowNumber, error: `وصلت لحد باقتك: ${limits.maxActiveStudents} طالب نشط. رقّي الباقة أو وقّف طلاب قدام.` });
+      }
+    }
+  }
 
   let imported = 0;
 

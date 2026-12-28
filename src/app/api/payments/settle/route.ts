@@ -54,7 +54,7 @@ export async function POST(request: Request) {
 
   const patch =
     action === "settle"
-      ? { status: "paid" as const, paid_at: now, settled_at: now, decision_note: null }
+      ? { status: "paid" as const, paid_at: now, settled_at: now, decision_note: null, requested_at: null, requested_note: null }
       : {
           requested_at: null,
           requested_note: null,

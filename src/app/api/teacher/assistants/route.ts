@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
+import { limitsFor } from "@/lib/plan-limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +35,14 @@ export async function POST(request: Request) {
       return Response.json({ error: "ده إيميلك إنت — المساعد لازم يكون حساب تاني." }, { status: 400 });
     }
     const admin = createAdminClient();
+    const { data: teacherRow } = await admin.from("teachers").select("plan").eq("id", auth.teacherId).maybeSingle();
+    const limits = limitsFor(teacherRow?.plan as string | null);
+    if (limits.maxAssistants !== null) {
+      const { count } = await admin.from("assistants").select("id", { count: "exact", head: true }).eq("teacher_id", auth.teacherId);
+      if ((count ?? 0) >= limits.maxAssistants) {
+        return Response.json({ error: `وصلت لحد باقتك: ${limits.maxAssistants} مساعد. رقّي الباقة لو محتاج أكتر.` }, { status: 403 });
+      }
+    }
     const { data, error } = await admin
       .from("assistants")
       .insert({

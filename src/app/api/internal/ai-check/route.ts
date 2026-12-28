@@ -1,4 +1,6 @@
+import crypto from "node:crypto";
 import { generateQuizQuestions } from "@/lib/gemini";
+import { allowRequest, clientKey } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,8 +13,14 @@ export const dynamic = "force-dynamic";
  * قاعدة البيانات ولا رصيد أي طالب.
  */
 export async function GET(request: Request) {
+  if (!(await allowRequest("internal-ai-check", clientKey(request), 3600, 30))) {
+    return new Response("too many requests", { status: 429 });
+  }
   const secret = process.env.AI_CHECK_SECRET ?? process.env.INTERNAL_API_SECRET;
-  if (!secret || request.headers.get("x-internal-secret") !== secret) {
+  const provided = request.headers.get("x-internal-secret") ?? "";
+  const matches = Boolean(secret) && provided.length === secret!.length &&
+    crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(secret!));
+  if (!matches) {
     return new Response("forbidden", { status: 403 });
   }
 

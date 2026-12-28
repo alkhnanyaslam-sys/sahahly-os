@@ -4,6 +4,7 @@ import { adminHasScope, getPlatformAdmin } from "@/lib/auth";
 import { guardOwnerApiActor } from "@/lib/owner-ops";
 import { ownerJson, ownerTimeout } from "@/lib/owner-center";
 import { firstZodError } from "@/lib/validation";
+import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -191,6 +192,7 @@ export async function POST(request: Request) {
   if (denied) return denied;
   const admin = await getPlatformAdmin();
   if (!admin) return ownerJson({ error: "غير مصرح بتنفيذ هذا الإجراء." }, 403);
+  if (!(await allowRequest("owner-chat", admin.userId, 3600, 60))) return ownerJson({ error: "رسائل كتير في وقت قصير. استنى شوية." }, 429);
 
   let body: unknown;
   try {

@@ -30,6 +30,8 @@ const CANDIDATE = /[−+±\p{Script=Latin}\p{Script=Greek}\p{Nd}\u00B2\u00B3\u00
 
 export function bidiText(text: string): ReactNode {
   if (!text) return text;
+  // محارف تحكم الاتجاه من نص مخزّن ممكن تقلب عرض السؤال/الإجابة.
+  text = text.replace(/[\u202A-\u202E\u2066-\u2069]/g, "");
   const parts: ReactNode[] = [];
   let last = 0;
   let match: RegExpExecArray | null;

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -67,7 +68,8 @@ async function authorised(request: Request, admin: ReturnType<typeof createAdmin
   if (!secret) return false;
   const header = request.headers.get("x-cron-secret") ?? "";
   const auth = request.headers.get("authorization") ?? "";
-  return header === secret || auth === `Bearer ${secret}`;
+  const eq = (a: string, b: string) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  return eq(header, secret) || eq(auth, `Bearer ${secret}`);
 }
 
 export async function POST(request: Request) {

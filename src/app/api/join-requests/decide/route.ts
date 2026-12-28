@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
 import { generateStudentCode } from "@/lib/student-code";
+import { limitsFor } from "@/lib/plan-limits";
 
 export const runtime = "nodejs";
 
@@ -58,12 +59,30 @@ export async function POST(request: Request) {
   const now = new Date().toISOString();
 
   if (action === "reject") {
-    const { error } = await requests
+    const { data: claimed, error } = await requests
       .update({ status: "rejected", decision_note: reason ?? null, decided_at: now })
-      .eq("id", row.id);
+      .eq("id", row.id).eq("status", "pending").select("id");
     if (error) return Response.json({ error: "مقدرناش نسجّل الرفض. جرّب تاني." }, { status: 500 });
+    if (!claimed?.length) return Response.json({ error: "الطلب ده اتقرر فيه خلاص." }, { status: 409 });
     return Response.json({ ok: true, action });
   }
+
+  // حد الباقة قبل القبول، والمطالبة الذرية بالطلب قبل إنشاء الطالب:
+  // قراران متزامنان كانوا بيخلقوا طالبين مكررين لنفس الطلب.
+  const { data: teacherRow } = await admin.from("teachers").select("plan").eq("id", auth.teacherId).maybeSingle();
+  const limits = limitsFor(teacherRow?.plan as string | null);
+  if (limits.maxActiveStudents !== null) {
+    const { count } = await admin.from("students").select("id", { count: "exact", head: true })
+      .eq("teacher_id", auth.teacherId).eq("is_active", true);
+    if ((count ?? 0) >= limits.maxActiveStudents) {
+      return Response.json({ error: `وصلت لحد باقتك: ${limits.maxActiveStudents} طالب نشط. رقّي الباقة أو وقّف طلاب قدام.` }, { status: 403 });
+    }
+  }
+  const { data: claimed, error: claimError } = await requests
+    .update({ status: "approved", decision_note: null, decided_at: now })
+    .eq("id", row.id).eq("status", "pending").select("id");
+  if (claimError) return Response.json({ error: "مقدرناش نسجّل القبول. جرّب تاني." }, { status: 500 });
+  if (!claimed?.length) return Response.json({ error: "الطلب ده اتقرر فيه خلاص." }, { status: 409 });
 
   let created = false;
   for (let attempt = 0; attempt < 6 && !created; attempt += 1) {
@@ -82,12 +101,10 @@ export async function POST(request: Request) {
   }
 
   if (!created) {
+    // رجّع الطلب معلّقًا عشان القرار يتعاد، بدل قبول بلا طالب.
+    await requests.update({ status: "pending", decided_at: null }).eq("id", row.id);
     return Response.json({ error: "مقدرناش نضيف الطالب. جرّب تاني." }, { status: 500 });
   }
-
-  await requests
-    .update({ status: "approved", decision_note: null, decided_at: now })
-    .eq("id", row.id);
 
   return Response.json({ ok: true, action });
 }

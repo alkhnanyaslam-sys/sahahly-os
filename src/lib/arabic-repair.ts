@@ -68,7 +68,7 @@ export function repairAlefOrder(input: string): RepairResult {
  * كسليمة بدل ما تتعدل من غير سبب.
  */
 export function needsAlefRepair(input: string): boolean {
-  return ALEF_ORDER_RULES.some((rule) => rule.from.test(input));
+  return ALEF_ORDER_RULES.some((rule) => { rule.from.lastIndex = 0; return rule.from.test(input); });
 }
 
 /**

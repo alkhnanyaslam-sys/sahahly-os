@@ -202,6 +202,24 @@ export async function PATCH(request: Request) {
     }
   }
 
+  // إعادة التفعيل بتعدي على حد الباقة زي الإضافة بالحرف، وإلا الإيقاف
+  // وإعادة التفعيل يبقوا باب خلفي فوق الحد.
+  if (input.is_active !== false) {
+    const { data: current } = await admin
+      .from("students").select("is_active").eq("id", idCheck.data).eq("teacher_id", auth.teacherId).maybeSingle();
+    if (current && !current.is_active) {
+      const { data: teacherRow } = await admin.from("teachers").select("plan").eq("id", auth.teacherId).maybeSingle();
+      const limits = limitsFor(teacherRow?.plan as string | null);
+      if (limits.maxActiveStudents !== null) {
+        const { count } = await admin.from("students").select("id", { count: "exact", head: true })
+          .eq("teacher_id", auth.teacherId).eq("is_active", true);
+        if ((count ?? 0) >= limits.maxActiveStudents) {
+          return Response.json({ error: `وصلت لحد باقتك: ${limits.maxActiveStudents} طالب نشط. لو محتاج أكتر، رقّي الباقة من صفحة الأسعار أو كلّمنا على واتساب.` }, { status: 403 });
+        }
+      }
+    }
+  }
+
   const update: Record<string, unknown> = {
     name: input.name,
     group_id: input.group_id ?? null,

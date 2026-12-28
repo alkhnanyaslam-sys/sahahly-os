@@ -76,6 +76,7 @@ export async function requireParticipant(): Promise<
   const context = await requireContestContext();
   if (!context.contest) redirect("/contest?state=no-contest");
   if (!context.participant) redirect("/contest/register");
+  if (context.participant.participant_status === "disqualified" || context.participant.participant_status === "withdrawn") redirect("/contest?state=blocked");
   return context as ContestContext & { participant: ParticipantRow; contest: ContestRow };
 }
 
@@ -95,6 +96,7 @@ export async function requireApiParticipant(): Promise<
   if (!context) throw new ContestAuthError();
   if (!context.contest) throw new ContestAuthError("مفيش مسابقة مفتوحة دلوقتي.");
   if (!context.participant) throw new ContestAuthError("أكمل بياناتك الأول.");
+  if (context.participant.participant_status === "disqualified" || context.participant.participant_status === "withdrawn") throw new ContestAuthError("مشاركتك موقوفة في المسابقة.");
   return context as ContestContext & { participant: ParticipantRow; contest: ContestRow };
 }
 
