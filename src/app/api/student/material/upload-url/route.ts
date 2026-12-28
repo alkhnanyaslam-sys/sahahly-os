@@ -4,10 +4,17 @@ import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth"
 import { studentPlanFor } from "@/lib/student-plan";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { createUploadTicket } from "@/lib/storage-upload";
+import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 const MAX_BYTES = 15 * 1024 * 1024;
+// حد إصدار روابط الرفع لكل طالب في اليوم. حد الملفات المكتملة أصلًا
+// 3 في اليوم + حدود الباقة الشهرية في خطوة الإكمال، لكن من غير حد هنا
+// كان الطالب يقدر يفتح روابط موقّعة بلا نهاية ويملى التخزين بملفات
+// يتيمة (15 ميجا للرابط) من غير ما يكمل أي رفع. 12 = 3 ملفات شرعية
+// × 4 محاولات إعادة عند وقعة شبكة.
+const DAILY_UPLOAD_TICKETS = 12;
 const BUCKET = "student-material";
 
 function sameOrigin(request: Request): boolean {
@@ -54,6 +61,15 @@ export async function POST(request: Request) {
   const plan = await studentPlanFor(student.userId);
   if (!(await packageAllowed("student", plan.plan, student.userId))) {
     return Response.json({ error: packageOffMessage("student", plan.label) }, { status: 403 });
+  }
+
+  if (
+    !(await allowRequest("student-material-upload-url", student.userId, 86_400, DAILY_UPLOAD_TICKETS))
+  ) {
+    return Response.json(
+      { error: `وصلت لحد محاولات الرفع اليومي (${DAILY_UPLOAD_TICKETS}). جرّب بكرة.` },
+      { status: 429 }
+    );
   }
 
   const admin = createAdminClient();

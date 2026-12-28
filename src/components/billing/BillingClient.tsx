@@ -20,6 +20,11 @@ import {
 } from "@/lib/billing";
 import { formatDateAr, formatEGP } from "@/lib/utils";
 import { FREE_PLAN_SENTENCE, visibleActivationPlans } from "@/lib/free-plan-core";
+import {
+  billingAttemptScope,
+  clearStableIdempotencyKey,
+  stableIdempotencyKey,
+} from "@/lib/stable-idempotency";
 import { DemoIcon } from "@/components/DemoIcon";
 
 interface Props {
@@ -138,6 +143,20 @@ export default function BillingClient(props: Props) {
     }
     setBusyPlan(plan.id);
     setError(null);
+    // مفتاح عدم تكرار ثابت لنفس المحاولة المنطقية (خطة + برومو): إعادة
+    // الإرسال بعد وقعة شبكة أو تحديث الصفحة ترجع نفس طلب التفعيل من
+    // السيرفر بدل ما تسجّل طلبًا تانيًا. بيتمسح بعد النجاح بس.
+    const attemptScope = billingAttemptScope(
+      plan.id,
+      props.audience === "student" && appliedPromo ? appliedPromo.code : null
+    );
+    const attemptStorage = (() => {
+      try {
+        return window.sessionStorage;
+      } catch {
+        return null;
+      }
+    })();
     try {
       const response = await fetch("/api/billing/request", {
         method: "POST",
@@ -145,7 +164,11 @@ export default function BillingClient(props: Props) {
         body: JSON.stringify({
           plan_id: plan.id,
           method: "whatsapp",
-          idempotency_key: `${plan.id}-${Date.now()}`,
+          idempotency_key: stableIdempotencyKey(attemptStorage, attemptScope, () =>
+            typeof crypto !== "undefined" && "randomUUID" in crypto
+              ? crypto.randomUUID()
+              : `billing-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+          ),
           promo_code: props.audience === "student" && appliedPromo ? appliedPromo.code : undefined,
         }),
       });
@@ -154,6 +177,7 @@ export default function BillingClient(props: Props) {
         setError(data.error ?? "مقدرناش نسجّل طلب التفعيل. جرّب تاني.");
         return;
       }
+      clearStableIdempotencyKey(attemptStorage, attemptScope);
       // طلب بالبرومو اتسجل: الكود اتستخدم، فما يتملى تاني في تجديد.
       if (appliedPromo) {
         try {

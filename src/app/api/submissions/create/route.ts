@@ -12,6 +12,12 @@ export const runtime = "nodejs";
 export const maxDuration = 120;
 
 const RAW_BUCKET = "raw-submissions";
+// حدود لكل طالب فوق حد الـIP (تبديل الشبكة كان بيصفّره): التسليم
+// الشرعي مرة واحدة لكل واجب، فـ10 محاولات إنشاء للواجب في اليوم
+// تكفي إعادات الشبكة وتصحيح ملف مرفوض، و30 للطالب كله تكفي
+// واجبات مواد مختلفة في نفس اليوم.
+const DAILY_CREATES_PER_ASSESSMENT = 10;
+const DAILY_CREATES_PER_STUDENT = 30;
 
 /**
  * استلام تسليم طالب من بوابة /submit (بدون تسجيل دخول):
@@ -139,9 +145,34 @@ export async function POST(request: Request) {
   }
 
   if (existing) {
+    // إعادة إرسال نفس التسليم (الرد ضاع في الشبكة فالطالب داس تاني):
+    // المفتاح الطبيعي للتسليم هو (طالب + واجب) وعليه قيد فريد، فالرد
+    // الصح نجاح «اتسلّم خلاص» مش خطأ يخليه يعيد الرفع من الأول.
+    // من غير معرّف التسليم في الرد — الكود وحده مش إثبات هوية كامل.
     return Response.json(
-      { error: "الواجب ده اتسلّم قبل كده." },
-      { status: 409 }
+      { ok: true, duplicate: true, message: "الواجب ده اتسلّم قبل كده ووصلنا خلاص." },
+      { status: 200 }
+    );
+  }
+
+  // مفتاح العدّاد معرّف الطالب الداخلي، مش كوده (سرّ دخول).
+  if (
+    !(await allowRequest(
+      "submission-create-student-assessment",
+      `${student.id}:${assessment_id}`,
+      86_400,
+      DAILY_CREATES_PER_ASSESSMENT
+    )) ||
+    !(await allowRequest(
+      "submission-create-student",
+      student.id,
+      86_400,
+      DAILY_CREATES_PER_STUDENT
+    ))
+  ) {
+    return Response.json(
+      { error: "وصلت لحد محاولات التسليم اليومي. استنى لبكرة أو كلّم مدرسك." },
+      { status: 429 }
     );
   }
 
@@ -324,10 +355,13 @@ export async function POST(request: Request) {
 
   if (insertError || !submission) {
     // دبل تاب على زرار التسليم: الطلب التاني بيخبط على قيد «تسليم واحد لكل واجب»،
-    // فلازم يقول للطالب إنه اتسلّم خلاص، مش «حصل خطأ» 500.
+    // فهو نفس التسليم المنطقي ورده نجاح مكرر، مش «حصل خطأ» 500.
     const code = (insertError as { code?: string } | null)?.code;
     if (code === "23505") {
-      return Response.json({ error: "الواجب ده اتسلّم قبل كده." }, { status: 409 });
+      return Response.json(
+        { ok: true, duplicate: true, message: "الواجب ده اتسلّم قبل كده ووصلنا خلاص." },
+        { status: 200 }
+      );
     }
     return Response.json(
       { error: "مقدرناش نحفظ التسليم. جرّب تاني." },

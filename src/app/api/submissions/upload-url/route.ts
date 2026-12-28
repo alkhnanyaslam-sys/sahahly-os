@@ -11,6 +11,13 @@ export const runtime = "nodejs";
 
 const RAW_BUCKET = "raw-submissions";
 const MAX_FILES = 20;
+// حدود لكل طالب فوق حد الـIP: تبديل الشبكة/الـIP كان بيصفّر الحد،
+// والكود الواحد يقدر يفتح روابط رفع بلا نهاية ويملى التخزين بملفات
+// يتيمة (لحد 20 ملفًا في الطلب). التسليم الشرعي مرة واحدة لكل واجب،
+// فـ5 محاولات رفع للواجب في اليوم تكفي الإعادات عند وقعة شبكة،
+// و20 طلب رفع للطالب في اليوم تكفي واجبات مواد مختلفة.
+const DAILY_UPLOAD_URLS_PER_ASSESSMENT = 5;
+const DAILY_UPLOAD_URLS_PER_STUDENT = 20;
 const ALLOWED_EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -139,6 +146,28 @@ export async function POST(request: Request) {
 
   if (existing) {
     return Response.json({ error: "الواجب ده اتسلّم قبل كده." }, { status: 409 });
+  }
+
+  // مفتاح العدّاد معرّف الطالب الداخلي، مش كوده — الكود سرّ دخول
+  // وماينفعش يتخزن كنص في جدول العدّادات.
+  if (
+    !(await allowRequest(
+      "submission-upload-student-assessment",
+      `${student.id}:${assessment_id}`,
+      86_400,
+      DAILY_UPLOAD_URLS_PER_ASSESSMENT
+    )) ||
+    !(await allowRequest(
+      "submission-upload-student",
+      student.id,
+      86_400,
+      DAILY_UPLOAD_URLS_PER_STUDENT
+    ))
+  ) {
+    return Response.json(
+      { error: "وصلت لحد محاولات الرفع اليومي. استنى لبكرة أو كلّم مدرسك." },
+      { status: 429 }
+    );
   }
 
   const folder = `${student.id}/${assessment_id}`;
