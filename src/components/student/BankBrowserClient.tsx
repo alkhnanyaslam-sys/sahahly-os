@@ -26,8 +26,11 @@ type Step = "subjects" | "chapters" | "settings";
  */
 export default function BankBrowserClient({
   subjects,
+  initialSubject,
 }: {
   subjects: { subject: string; printable: number }[];
+  /** مادة جاية من البحث الفوري: بتفتح خطوة فصولها بس، بلا أسئلة. */
+  initialSubject?: string;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("subjects");
@@ -105,6 +108,15 @@ export default function BankBrowserClient({
       if (seq === chaptersSeq.current) setBusy(false);
     }
   }
+
+  const initialChosen = useRef(false);
+  useEffect(() => {
+    if (initialSubject && !initialChosen.current) {
+      initialChosen.current = true;
+      void chooseSubject(initialSubject);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSubject]);
 
   function toggleChapter(topic: string) {
     setWholeSyllabus(false);

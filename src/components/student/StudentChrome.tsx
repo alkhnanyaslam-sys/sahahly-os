@@ -33,6 +33,7 @@ export default function StudentChrome({
   planLabel,
   mistakesDue = 0,
   unread = 0,
+  subjects = [],
   children,
 }: {
   fullName: string;
@@ -46,6 +47,7 @@ export default function StudentChrome({
   planLabel?: string | null;
   mistakesDue?: number;
   unread?: number;
+  subjects?: string[];
   children: ReactNode;
 }) {
   const pathname = usePathname() ?? "";
@@ -188,7 +190,7 @@ export default function StudentChrome({
                 <span>{trackName ?? "رحلة تعلّمك، خطوة خطوة"}</span>
               </span>
             </span>
-            <StudentQuickSearch />
+            <StudentQuickSearch subjects={subjects} />
             <Link
               href="/student/quiz/new"
               className="btn sm"

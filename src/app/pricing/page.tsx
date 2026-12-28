@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import DemoHeader from "@/components/entry/DemoHeader";
-import PricingPlans from "@/components/entry/PricingPlans";
+import PricingExperience from "@/components/entry/PricingExperience";
 import PricingCompare from "@/components/entry/PricingCompare";
 import { packagesState } from "@/lib/packages";
 import { getPlatformSettings } from "@/lib/platform-settings";
@@ -57,27 +57,18 @@ export default async function PricingPage() {
             ومفيش سحب تلقائي.
           </p>
         </div>
-        <PricingPlans
-          id="pricing-teachers"
-          eyebrow="باقات المدرسين"
-          title="اختر الباقة المناسبة لحجم شغلك"
-          subtitle="المجانية للمدرس دائمة بحدود باقة البداية وتتفعّل مرة واحدة عند إنشاء الحساب، وبعدها ما تظهرش تاني كخيار تفعيل. التفعيل المدفوع عبر واتساب."
-          plans={visibleTeacherPlans}
-          note={teacherPlanNote(settings.currency)}
-          tone="teacher"
-        />
-        <PricingPlans
-          id="pricing-students"
-          eyebrow="باقات الطلاب"
-          title="ذاكر بذكاء وراجع أخطاءك أول بأول"
-          subtitle="المجانية للطالب دائمة بحدودها اليومية والشهرية وتتفعّل مرة واحدة عند إنشاء الحساب، وبعدها ما تظهرش تاني كخيار تفعيل."
-          plans={visibleStudentPlans}
-          note={STUDENT_PLAN_NOTE}
-          tone="student"
-          muted
-          footerLink={{
-            label: "عندك سؤال عن باقة الطلاب؟ كلّمنا على واتساب",
-            href: whatsappHref("student"),
+        <PricingExperience
+          teacher={{
+            plans: visibleTeacherPlans,
+            note: teacherPlanNote(settings.currency),
+          }}
+          student={{
+            plans: visibleStudentPlans,
+            note: STUDENT_PLAN_NOTE,
+            footerLink: {
+              label: "عندك سؤال عن باقة الطلاب؟ كلّمنا على واتساب",
+              href: whatsappHref("student"),
+            },
           }}
         />
         <PricingCompare
