@@ -44,6 +44,13 @@ const nextConfig = {
     ].join("; ");
     return [
       {
+        // أصول الهوية العامة ثابتة: كاش CDN طويل (توسع 2026-12-28).
+        source: "/brand/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "Content-Security-Policy", value: csp },

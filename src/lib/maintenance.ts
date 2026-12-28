@@ -14,6 +14,33 @@ const TEACHER_BUCKETS = ["mark-schemes", "graded-pdfs", "paper-transcripts", "pa
 const STALE_AFTER_MINUTES = 15;
 const ORPHAN_AFTER_HOURS = 24;
 
+
+const PAGE = 1000;
+
+/** قراءة كل الصفوف بتصفح: PostgREST بيقطع عند 1000 بصمت، والكنس على قراءة ناقصة يمسح ملفات حية. */
+async function fetchAllRows<T>(table: string, columns: string): Promise<T[]> {
+  const admin = createAdminClient();
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await admin.from(table).select(columns).range(from, from + PAGE - 1);
+    if (error) throw new Error(`تعذر قراءة ${table}: ${error.message}`);
+    rows.push(...((data ?? []) as T[]));
+    if (!data || data.length < PAGE) return rows;
+  }
+}
+
+/** سرد مجلد Storage كاملًا بتصفح offset بدل أول 1000 بس. */
+async function listAll(bucket: string, prefix: string) {
+  const admin = createAdminClient();
+  const items: { name: string; id: string | null; created_at?: string }[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const { data, error } = await admin.storage.from(bucket).list(prefix, { limit: PAGE, offset });
+    if (error) throw new Error(`تعذر قراءة مجلد ${bucket}/${prefix}: ${error.message}`);
+    items.push(...((data ?? []) as typeof items));
+    if (!data || data.length < PAGE) return items;
+  }
+}
+
 export async function sweepStaleSubmissions(): Promise<number> {
   const admin = createAdminClient();
   const cutoff = new Date(Date.now() - STALE_AFTER_MINUTES * 60 * 1000).toISOString();
@@ -43,10 +70,10 @@ export interface OrphanSweep {
 export async function removeOrphanUploads(): Promise<OrphanSweep> {
   const admin = createAdminClient();
 
-  const { data: submissions, error: submissionsError } = await admin
-    .from("submissions")
-    .select("raw_files_urls");
-  if (submissionsError) throw new Error(`تعذر قراءة التسليمات: ${submissionsError.message}`);
+  const submissions = await fetchAllRows<{ raw_files_urls?: string[] | null }>(
+    "submissions",
+    "raw_files_urls"
+  );
 
   const referenced = new Set<string>();
   for (const row of submissions ?? []) {
@@ -55,10 +82,7 @@ export async function removeOrphanUploads(): Promise<OrphanSweep> {
   }
 
   // بنقرا المجلدات بمستوى واحد: {student_id}/{assessment_id}/{file}
-  const { data: folders, error: foldersError } = await admin.storage
-    .from(RAW_BUCKET)
-    .list("", { limit: 1000 });
-  if (foldersError) throw new Error(`تعذر قراءة مجلدات التسليم: ${foldersError.message}`);
+  const folders = await listAll(RAW_BUCKET, "");
 
   const cutoff = Date.now() - ORPHAN_AFTER_HOURS * 60 * 60 * 1000;
   const removed: string[] = [];
@@ -67,12 +91,10 @@ export async function removeOrphanUploads(): Promise<OrphanSweep> {
 
   for (const studentFolder of folders ?? []) {
     if (!studentFolder.name) continue;
-    const { data: assessments } = await admin.storage
-      .from(RAW_BUCKET)
-      .list(studentFolder.name, { limit: 1000 });
+    const assessments = await listAll(RAW_BUCKET, studentFolder.name);
     for (const assessmentFolder of assessments ?? []) {
       const prefix = `${studentFolder.name}/${assessmentFolder.name}`;
-      const { data: files } = await admin.storage.from(RAW_BUCKET).list(prefix, { limit: 1000 });
+      const files = await listAll(RAW_BUCKET, prefix);
       for (const file of files ?? []) {
         const path = `${prefix}/${file.name}`;
         scanned += 1;
@@ -112,37 +134,35 @@ export async function removeOwnerlessFiles(): Promise<OwnerlessSweep> {
   const removed: string[] = [];
   let scanned = 0;
 
-  const { data: studentRows } = await admin.from("students").select("id");
+  const studentRows = await fetchAllRows<{ id: string }>("students", "id");
   const studentIds = new Set((studentRows ?? []).map((r) => (r as { id: string }).id));
 
   // الطالب اللي سجّل بنفسه: معرّفه user_id في student_profiles، ومفيش صف ليه
   // في جدول المدرّس. من غيره ملفاته هتتمسح وهي شغالة.
-  const { data: profileRows } = await admin.from("student_profiles").select("user_id");
+  const profileRows = await fetchAllRows<{ user_id: string | null }>("student_profiles", "user_id");
   for (const row of profileRows ?? []) {
     const ownerId = (row as { user_id: string | null }).user_id;
     if (ownerId) studentIds.add(ownerId);
   }
 
-  const { data: teacherRows } = await admin.from("teachers").select("id");
+  const teacherRows = await fetchAllRows<{ id: string }>("teachers", "id");
   const teacherIds = new Set((teacherRows ?? []).map((r) => (r as { id: string }).id));
 
   const buckets = [RAW_BUCKET, ...TEACHER_BUCKETS];
   for (const bucket of buckets) {
     const known = bucket === RAW_BUCKET ? studentIds : teacherIds;
-    const { data: folders } = await admin.storage.from(bucket).list("", { limit: 1000 });
+    const folders = await listAll(bucket, "");
     for (const folder of folders ?? []) {
       const ownerId = folder.name;
       if (!ownerId) continue;
       if (known.has(ownerId)) continue;
       scanned += 1;
-      const { data: inner } = await admin.storage.from(bucket).list(ownerId, { limit: 1000 });
+      const inner = await listAll(bucket, ownerId);
       const paths: string[] = [];
       for (const item of inner ?? []) {
         if (item.id === null || item.name === ".emptyFolderPlaceholder") {
           // مجلد جوه مجلد: {student}/{assessment}/{file}
-          const { data: files } = await admin.storage
-            .from(bucket)
-            .list(`${ownerId}/${item.name}`, { limit: 1000 });
+          const files = await listAll(bucket, `${ownerId}/${item.name}`);
           for (const file of files ?? []) {
             if (file.id) paths.push(`${ownerId}/${item.name}/${file.name}`);
           }
