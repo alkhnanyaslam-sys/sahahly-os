@@ -10,7 +10,8 @@
 -- service_role (contestDb -> createAdminClient)، وهو المسار الوحيد
 -- في الكود الذي يكتب contest_consents. لذلك:
 --   1) حذف سياستي insert/update للمشارك (القراءة الذاتية تبقى).
---   2) سحب منح insert/update/delete من authenticated وكل منح anon.
+--   2) سحب منح insert/update/delete/references/trigger من authenticated
+--      وكل منح anon (يبقى select فقط للقراءة الذاتية).
 --   3) حارس trigger دفاعي بنفس نمط 065: أي كتابة insert/update
 --      بدور authenticated/anon تُرفض حتى لو رجعت سياسة بالغلط.
 --      الدالة ليست security definer عمدًا حتى يبقى current_user هو
@@ -22,7 +23,7 @@ begin;
 drop policy if exists contest_consents_own_insert on public.contest_consents;
 drop policy if exists contest_consents_own_update on public.contest_consents;
 
-revoke insert, update, delete on public.contest_consents from authenticated;
+revoke insert, update, delete, references, trigger on public.contest_consents from authenticated;
 revoke all on public.contest_consents from anon;
 
 create or replace function public.contest_consents_guard()
