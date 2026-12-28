@@ -84,7 +84,7 @@ export function csvResponse(filename: string, headers: string[], rows: (string |
     let text = value === null ? "" : String(value);
     // حقن صيغ Excel: اسم/نص بيبدأ بـ = أو + أو - أو @ بيتنفذ كصيغة
     // لما المالك يفتح التصدير. علامة اقتباس مفردة في الأول بتحيّده.
-    if (/^[\s\t\r]*[=+\-@]/.test(text)) text = `'${text}`;
+    if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
     return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
   const body = "\uFEFF" + [headers, ...rows].map((row) => row.map(escape).join(",")).join("\n");
