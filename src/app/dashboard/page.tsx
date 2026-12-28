@@ -5,6 +5,8 @@ import CollectionRing from "@/components/dashboard/CollectionRing";
 import { DemoMetric, TeacherHomeQuick, TeacherWaStrip } from "@/components/dashboard/TeacherDemo";
 import DemoExplorer from "@/components/dashboard/DemoExplorer";
 import DemoIcon, { type DemoIconName } from "@/components/dashboard/DemoIcon";
+import TeacherMiniCalendar, { type CalendarEvent } from "@/components/visual/TeacherMiniCalendar";
+import { addDaysKey, cairoDayKey, cairoKeyOf, saturdayIndex } from "@/components/visual/dates";
 import { createAdminClient } from "@/lib/supabase/server";
 import { teacherQuota } from "@/lib/teacher-usage";
 import { hasPermission, requirePermission } from "@/lib/auth";
@@ -41,7 +43,7 @@ export default async function DashboardPage() {
   const [assessmentsResult, activeStudents, payments] = await Promise.all([
     admin
       .from("assessments")
-      .select("id, title, created_at, total_marks")
+      .select("id, title, created_at, total_marks, deadline")
       .eq("teacher_id", teacherId)
       .order("created_at", { ascending: false }),
     canSeeStudents
@@ -234,7 +236,7 @@ export default async function DashboardPage() {
   // وحالة ربط واتساب المدرس لشريط zWaStrip.
   const [groupsResult, latestStudentsResult, waResult] = await Promise.all([
     canSeeStudents
-      ? admin.from("groups").select("id, name, schedule_info").eq("teacher_id", teacherId).order("name", { ascending: true })
+      ? admin.from("groups").select("id, name, schedule_info, weekday, starts_at").eq("teacher_id", teacherId).order("name", { ascending: true })
       : Promise.resolve({ data: null }),
     canSeeStudents
       ? admin.from("students").select("id, name, group_id, is_active").eq("teacher_id", teacherId).order("name", { ascending: true }).limit(2000)
@@ -265,6 +267,52 @@ export default async function DashboardPage() {
     { icon: "bars", label: "إنشاء تقرير", bg: "var(--nz-amber-soft)", color: "var(--nz-amber-d, #92600d)", href: "/dashboard/reports" },
   ];
   const groupColors = ["#1457e6", "#0bb39a", "#7b5cff", "#f59e0b", "#ef5d7a"];
+
+  // تقويم المهام المصغر: حصص المجموعات الأسبوعية (weekday: السبت=0)
+  // ومواعيد تسليم التقييمات الفعلية فقط — لا أحداث مخترعة.
+  const calTodayKey = cairoDayKey();
+  const calYear = Number(calTodayKey.slice(0, 4));
+  const calMonth = Number(calTodayKey.slice(5, 7));
+  const calEvents: CalendarEvent[] = [];
+  const calUpcoming: CalendarEvent[] = [];
+  const monthPrefix = calTodayKey.slice(0, 7);
+  const horizonKey = addDaysKey(calTodayKey, 21);
+  for (const group of demoGroups) {
+    const weekday = typeof group.weekday === "number" ? group.weekday : null;
+    if (weekday === null || weekday < 0 || weekday > 6) continue;
+    const time = typeof group.starts_at === "string" && group.starts_at ? group.starts_at.slice(0, 5) : null;
+    const label = `حصة ${group.name as string}`;
+    const sub = time ? `الساعة ${time}` : (group.schedule_info as string | null) ?? undefined;
+    // كل أيام الشهر الحالي الموافقة ليوم الحصة.
+    const daysInMonth = new Date(Date.UTC(calYear, calMonth, 0)).getUTCDate();
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const key = `${monthPrefix}-${String(day).padStart(2, "0")}`;
+      if (saturdayIndex(key) === weekday) calEvents.push({ dateKey: key, kind: "group", label, sub });
+    }
+    // أقرب حصتين جايين لقائمة «أقرب اللي جاي».
+    let added = 0;
+    for (let offset = 0; offset <= 21 && added < 2; offset += 1) {
+      const key = addDaysKey(calTodayKey, offset);
+      if (saturdayIndex(key) === weekday) {
+        calUpcoming.push({ dateKey: key, kind: "group", label, sub });
+        added += 1;
+      }
+    }
+  }
+  for (const assessment of assessments ?? []) {
+    const deadline = (assessment as { deadline?: string | null }).deadline;
+    if (!deadline) continue;
+    const key = cairoKeyOf(deadline);
+    const event: CalendarEvent = {
+      dateKey: key,
+      kind: "deadline",
+      label: `تسليم «${assessment.title as string}»`,
+      sub: "موعد تسليم تقييم",
+    };
+    if (key.startsWith(monthPrefix)) calEvents.push(event);
+    if (key >= calTodayKey && key <= horizonKey) calUpcoming.push(event);
+  }
+  calUpcoming.sort((a, b) => a.dateKey.localeCompare(b.dateKey));
 
   return (
     <div>
@@ -560,6 +608,14 @@ export default async function DashboardPage() {
           </section>
         </div>
       </div>
+
+      <TeacherMiniCalendar
+        year={calYear}
+        month={calMonth}
+        todayKey={calTodayKey}
+        events={calEvents}
+        upcoming={calUpcoming}
+      />
 
       {/* وظائف حقيقية قائمة لا يقابلها جسم الديمو: تبقى أسفل الجسم حرفيًا
           حتى لا تُحذف ميزة معتمدة، وتُذكر كفرق صريح في التقرير. */}

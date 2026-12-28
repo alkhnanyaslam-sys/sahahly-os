@@ -9,6 +9,7 @@ import BrandMark from "@/components/BrandMark";
 import { siteConfig } from "@/config/site";
 import MaterialSummaryActions from "@/components/students/MaterialSummaryActions";
 import { DemoIcon } from "@/components/DemoIcon";
+import ReadingProgress from "@/components/visual/ReadingProgress";
 
 export const metadata: Metadata = { title: "ملخص المادة" };
 export const dynamic = "force-dynamic";
@@ -51,6 +52,7 @@ export default async function MaterialSummaryPage({
 
   return (
     <main style={{ maxWidth: 820, margin: "0 auto" }}>
+      <ReadingProgress />
       <div className="no-print back-bar">
         <Link href="/student/material" className="back-link" style={{ textDecoration: "none" }}>
           رجوع لملفاتي
