@@ -20,6 +20,7 @@ import { SUPPORT_HOURS_TEXT, SUPPORT_REPLY_TEXT } from "@/lib/support-hours";
 export const BRAND_TAGLINE = "نظّم واطمن";
 export const SUPPORT_EMAIL = "nazmleyy.os@gmail.com";
 export const SUPPORT_WHATSAPP = "https://wa.me/201064138526";
+export const SUPPORT_PHONE_DISPLAY = "01064138526";
 
 function SocialLink({
   name,
@@ -47,11 +48,58 @@ function SocialLink({
 
 export default function Footer({
   platformName: _platformName = "NAZEMLY OS",
+  variant = "full",
 }: {
   platformName?: string;
+  variant?: "full" | "compact";
 }) {
   void _platformName;
   const [copied, setCopied] = useState(false);
+
+  // داخل الحساب (طالب/مدرس/مالك): وسائل الدعم بس، بلا نصوص تسويقية
+  // ولا روابط قانوني/منصة ولا حقوق — بأمر إسلام 2026-12-28.
+  if (variant === "compact") {
+    return (
+      <footer className="nz-footer nz-footer-compact" aria-label="دعم نظملي">
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: ".6rem 1.2rem",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <p className="nz-contact-line">
+            <DemoBrandIcon name="whatsapp" />
+            <span>دعم نظملي:</span>
+            <a
+              href={SUPPORT_WHATSAPP}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`واتساب دعم نظملي ${SUPPORT_PHONE_DISPLAY}`}
+              style={{ color: "#fff", fontWeight: 700 }}
+            >
+              <b dir="ltr">{SUPPORT_PHONE_DISPLAY}</b>
+            </a>
+          </p>
+          <p className="nz-contact-line">
+            <DemoBrandIcon name="mail" />
+            <a
+              href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("دعم نظملي")}`}
+              aria-label="إرسال بريد للدعم"
+              style={{ color: "#fff" }}
+            >
+              <b dir="ltr">{SUPPORT_EMAIL}</b>
+            </a>
+          </p>
+          <p>
+            ساعات الدعم: {SUPPORT_HOURS_TEXT}، و{SUPPORT_REPLY_TEXT}.
+          </p>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer className="nz-footer" id="x-footer">
@@ -124,7 +172,7 @@ export default function Footer({
           <p className="nz-contact-line" style={{ marginTop: ".35rem" }}>
             <DemoBrandIcon name="whatsapp" />
             <b dir="ltr" style={{ color: "#fff" }}>
-              +20 101 629 5024
+              {SUPPORT_PHONE_DISPLAY}
             </b>
           </p>
           <p style={{ marginTop: ".55rem" }}>

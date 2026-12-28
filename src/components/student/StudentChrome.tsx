@@ -210,7 +210,7 @@ export default function StudentChrome({
             </button>
           </div>
           {children}
-          <Footer />
+          <Footer variant="compact" />
         </main>
       </div>
 

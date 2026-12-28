@@ -1473,6 +1473,7 @@ html:not([data-motion="reduce"]) .nz-play-big { animation: nzYPulse 1.9s infinit
   color: #d7e3fb; border-radius: 24px; padding: 1.6rem; overflow: hidden;
 }
 :root.dark .nz-footer { background: #050d1f; border: 1px solid #1d2d4d; }
+.nz-footer-compact { padding: 1rem 1.2rem; }
 .nz-footer h3 { color: #fff; font-size: 1.08rem; margin-bottom: .45rem; }
 .nz-footer p { color: #a9c2f2; font-size: .9rem; }
 .nz-foot-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 1.4rem; }

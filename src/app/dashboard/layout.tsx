@@ -4,6 +4,7 @@ import TeacherTopbar from "@/components/dashboard/TeacherTopbar";
 import { permissionsFor, requirePermission, type AppRole } from "@/lib/auth";
 import SubscriptionBanner from "@/components/dashboard/SubscriptionBanner";
 import TeacherChat from "@/components/dashboard/TeacherChat";
+import Footer from "@/components/Footer";
 import { createAdminClient } from "@/lib/supabase/server";
 import { currentMonthKey } from "@/lib/utils";
 
@@ -78,6 +79,7 @@ export default async function DashboardLayout({
           />
         ) : null}
         {children}
+        <Footer variant="compact" />
       </main>
       <TeacherChat />
     </div>
