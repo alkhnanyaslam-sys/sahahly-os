@@ -7,6 +7,13 @@ import { verifyQuestionsSemantically } from "@/lib/exam-verifier";
 import { z } from "zod";
 import type { AiRubric, BoundingBox } from "@/types/database";
 import { dedupeSummaryLists } from "@/lib/summary-ground";
+import {
+  shouldRepairSummary,
+  summaryCompletenessIssues,
+  summaryMinimums,
+  summaryRepairInstruction,
+  type SummaryKindId,
+} from "@/lib/summary-repair-core";
 import { reconcileQuestionMarks } from "@/lib/grading-marks";
 import { aiErrorCode } from "@/lib/ai-errors";
 import {
@@ -1662,7 +1669,7 @@ export async function summarizeMaterial(input: {
 /* ------------------------------------------------------------------ */
 
 export const SUMMARY_KIND_IDS = ["quick", "simple", "detailed", "advanced"] as const;
-export type SummaryKindId = (typeof SUMMARY_KIND_IDS)[number];
+export type { SummaryKindId };
 
 const summarySectionSchema = z.object({
   heading: z.string().min(2),
@@ -2018,9 +2025,10 @@ async function generateContent(
 }
 
 /**
- * الملخص رجع، لكن مش بالمستوى المطلوب (JSON غلط أو ناقص).
- * النوع ده مقصود ما يترجّعش للطالب رصيده: إعادة المحاولة عليه معناها
- * إن أي إجابة وحشة تتكرر ببلاش لحد ما تطلع مقبولة.
+ * الملخص رجع، لكن مش بالمستوى المطلوب (JSON غلط أو ناقص حتى بعد
+ * إعادة الإصلاح الواحدة لموضوع فقط). المستدعي بيفرّق: موضوع
+ * فقط/بنك بيردّ الحصة برسالة واضحة، ومصدر وفّره المستخدم بيحتفظ
+ * بالحصة عشان المحاولة ما تتكررش ببلاش على نفس المصدر الناقص.
  */
 export class SummaryRejectedError extends Error {
   constructor(message: string) {
@@ -2110,6 +2118,23 @@ export async function generateSummary(input: GenerateSummaryInput): Promise<Summ
     `لغة الكتابة: ${languageName}.`,
     input.age ? `عمر الطالب: ${input.age} سنة.` : "",
     ...KIND_RULES[input.kind],
+    // حد أدنى صريح من أول محاولة لموضوع فقط/بنك: «كل مصطلح» لوحدها
+    // كانت بتخلي النموذج يرجّع مصطلحين أحيانًا فيترفض الملخص كله.
+    ...(hasFile || (hasText && sourceKind !== "bank")
+      ? []
+      : [
+          `حد أدنى إلزامي قبل الرد: key_points على الأقل ${summaryMinimums(input.kind, false).keyPoints}` +
+            (summaryMinimums(input.kind, false).sections
+              ? `، sections على الأقل ${summaryMinimums(input.kind, false).sections}`
+              : "") +
+            (summaryMinimums(input.kind, false).definitions
+              ? `، definitions على الأقل ${summaryMinimums(input.kind, false).definitions} مصطلحات مختلفة بمعانيها`
+              : "") +
+            (summaryMinimums(input.kind, false).teachingPlan
+              ? `، teaching_plan على الأقل ${summaryMinimums(input.kind, false).teachingPlan}، marking_notes على الأقل ${summaryMinimums(input.kind, false).markingNotes}`
+              : "") +
+            ". أقل من كده الرد بيترفض.",
+        ]),
     ...sourceRules.filter(Boolean),
     "قواعد عامة:",
     "0) الأسلوب: بتكتب عن الموضوع، مش بتكلم الطالب. ممنوع التحية أو النداء أو «يا بطل» أو «عزيزي» أو «أهلاً بك». الأسلوب زي ورقة مذاكرة كتبها مدرس شاطر: هادي، مباشر، بضمير الغائب.",
@@ -2159,65 +2184,54 @@ export async function generateSummary(input: GenerateSummaryInput): Promise<Summ
     parts.push(filePart(input.sourceFile!));
   }
 
-  const response = await generateContent(ai, {
-    model: "",
-    contents: [{ role: "user", parts }],
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: summaryResponseSchema,
-      temperature: input.kind === "advanced" || input.kind === "detailed" ? 0.2 : 0.35,
-    },
-  }, undefined, { feature: "summary", validate: (text) => { parseJson(text, summaryContentSchema); } });
+  const hasUserSource = hasFile || (hasText && sourceKind !== "bank");
+  // محاولة أصلية + إعادة إصلاحية واحدة لموضوع فقط/بنك لو رجع
+  // ناقص (مصطلحات/أقسام أقل من الحد). كل محاولة نداء منطقي
+  // لوحده بيعدّي على سقف الـAI العام في generateContent، فالإصلاح
+  // جوه حدود الإنفاق مش براها. فشل الإصلاح = SummaryRejectedError
+  // والمستدعي بيردّ الحصة وبيقول رسالة واضحة.
+  let repairNote: string | null = null;
+  for (let attempt = 0; ; attempt += 1) {
+    const attemptParts = repairNote
+      ? [...parts, { text: repairNote }]
+      : parts;
+    const response = await generateContent(ai, {
+      model: "",
+      contents: [{ role: "user", parts: attemptParts }],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: summaryResponseSchema,
+        temperature: input.kind === "advanced" || input.kind === "detailed" ? 0.2 : 0.35,
+      },
+    }, undefined, { feature: "summary", validate: (text) => { parseJson(text, summaryContentSchema); } });
 
-  let parsed: SummaryContent;
-  try {
-    parsed = parseJson(response.text, summaryContentSchema);
-  } catch (error) {
-    throw new SummaryRejectedError(error instanceof Error ? error.message : String(error));
-  }
+    let parsed: SummaryContent;
+    try {
+      parsed = parseJson(response.text, summaryContentSchema);
+    } catch (error) {
+      throw new SummaryRejectedError(error instanceof Error ? error.message : String(error));
+    }
 
-  const content = dedupeSummaryLists(parsed);
-  try {
+    const content = dedupeSummaryLists(parsed);
     // التراخي في الاكتمال لمصدر قصير وفّره المستخدم بس؛ البنك
     // والموضوع فقط ملخصات كاملة بأقسامها ومصطلحاتها.
-    assertSummaryComplete(
-      content,
+    const issues = summaryCompletenessIssues(
+      {
+        keyPoints: content.key_points.length,
+        sections: content.sections.length,
+        definitions: content.definitions.length,
+        teachingPlan: content.teaching_plan.length,
+        markingNotes: content.marking_notes.length,
+      },
       input.kind,
-      hasFile || (hasText && sourceKind !== "bank")
+      hasUserSource
     );
-  } catch (error) {
-    throw new SummaryRejectedError(error instanceof Error ? error.message : String(error));
-  }
-  return content;
-}
-
-/**
- * ملخص ناقص أحسن منه ملخص فاضي: لو النوع مطلبش حاجة معينة، التوليد فشل
- * ونقول للطالب يحاول تاني، بدل ما نسلّم صفحة فيها عنوان ومفيش تحته حاجة.
- */
-function assertSummaryComplete(
-  content: SummaryContent,
-  kind: SummaryKindId,
-  hasSource: boolean
-): void {
-  const need = (ok: boolean, message: string) => {
-    if (!ok) throw new Error(message);
-  };
-  need(content.key_points.length >= 3, "الملخص رجع من غير نقاط كفاية.");
-  if (kind === "quick") return;
-  need(content.key_points.length >= 4, "الملخص رجع من غير نقاط كفاية.");
-  if (kind === "simple") {
-    // مع ملف، المصطلحات تيجي من الملف فقط: ملف صفحة واحدة فيه قانونان
-    // مبيعرفش يعرّف ثلاثة مصطلحات، ورفضه هنا كان بيرفض ملخصًا سليمًا.
-    if (!hasSource) need(content.definitions.length >= 2, "الملخص البسيط رجع من غير مصطلحات.");
-    return;
-  }
-  // مع مصدر قصير، قسمان يغطيان الملف فعلًا أفضل من أربعة فيهم حشو.
-  need(content.sections.length >= (hasSource ? 1 : 3), "الملخص رجع من غير أقسام كفاية.");
-  if (!hasSource) need(content.definitions.length >= 3, "الملخص رجع من غير مصطلحات كفاية.");
-  if (kind === "advanced") {
-    need(content.teaching_plan.length >= 3, "الملخص المتقدم رجع من غير خطة شرح.");
-    need(content.marking_notes.length >= 2, "الملخص المتقدم رجع من غير ملاحظات تصحيح.");
+    if (issues.length === 0) return content;
+    if (!shouldRepairSummary({ sourceKind, attempt })) {
+      throw new SummaryRejectedError(`الملخص رجع ناقص: ${issues.join("؛ ")}`);
+    }
+    console.warn(`summary incomplete, one repair attempt: ${issues.join("; ")}`);
+    repairNote = summaryRepairInstruction(issues, input.kind, hasUserSource);
   }
 }
 

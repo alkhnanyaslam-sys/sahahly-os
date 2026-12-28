@@ -429,7 +429,7 @@ export default function AssessmentsManager({
       >
 
         {assessments.length > 0 ? (
-          <div className="nz-tbl-wrap" style={{ border: 0, borderRadius: 0, boxShadow: "none" }}>
+          <div className="nz-tbl-wrap nz-assessments-tbl" style={{ border: 0, borderRadius: 0, boxShadow: "none" }}>
             <table className="w-full border-collapse text-sm tabular-nums">
               <thead>
                 <tr>
@@ -449,17 +449,17 @@ export default function AssessmentsManager({
                     assessment.deadline !== null && new Date(assessment.deadline).getTime() < now;
                   return (
                     <tr key={assessment.id}>
-                      <td><span className="flex items-center gap-2.5 font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]"><IconTile icon="clipboard" tone="blue" size="sm" />{assessment.title}</span></td>
-                      <td>
+                      <td data-label="العنوان"><span className="flex items-center gap-2.5 font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]"><IconTile icon="clipboard" tone="blue" size="sm" />{assessment.title}</span></td>
+                      <td data-label="النوع">
                         <StatusPill tone="blue" dot={false}>{TYPE_LABELS[assessment.type]}</StatusPill>
                       </td>
-                      <td>
+                      <td data-label="المجموعة">
                         {assessment.group_id
                           ? groupNameById.get(assessment.group_id) ?? "—"
                           : "كل المجموعات"}
                       </td>
-                      <td>{toArabicDigits(assessment.total_marks)}</td>
-                      <td>
+                      <td data-label="الدرجة">{toArabicDigits(assessment.total_marks)}</td>
+                      <td data-label="الموعد النهائي">
                         {assessment.deadline ? (
                           <span className={expired ? "text-danger-700" : ""}>
                             {formatDateTimeAr(assessment.deadline)}
@@ -469,7 +469,7 @@ export default function AssessmentsManager({
                           "بدون موعد"
                         )}
                       </td>
-                      <td>
+                      <td data-label="نموذج الإجابة">
                         {assessment.mark_scheme_url ? (
                           // سطر واحد: عنصرين فوق بعض كانوا بيعملوا صف طويل ومزدحم
                           // في عمود ضيق، والقارئ محتاج يعرف حالة النموذج في نظرة.
@@ -486,8 +486,8 @@ export default function AssessmentsManager({
                           <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">غير مرفوع</span>
                         )}
                       </td>
-                      <td>{toArabicDigits(assessment.submissions_count)}</td>
-                      <td>
+                      <td data-label="التسليمات">{toArabicDigits(assessment.submissions_count)}</td>
+                      <td data-label="إجراءات">
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
                             href={`/dashboard/assessments/${assessment.id}/questions`}

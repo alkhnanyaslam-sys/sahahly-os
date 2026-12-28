@@ -11,6 +11,7 @@ import {
 import {
   cleanPartialLabel,
   parseTeacherBankScope,
+  partialSelectionOrFilter,
 } from "@/lib/teacher-bank-core";
 
 export const runtime = "nodejs";
@@ -74,6 +75,7 @@ export async function GET(request: Request) {
   const subject = lockedSubject as string;
 
   let lessonKeys: string[] = [];
+  let topics: string[] = [];
   let understanding: string | null = null;
   if (partialIds.length > 0) {
     const resolved = await resolvePartialSelection(admin, {
@@ -84,6 +86,9 @@ export async function GET(request: Request) {
     });
     if (!resolved.ok) return resolved.response;
     lessonKeys = resolved.selection.lessonKeys;
+    // رياضيات اختيارها بالموضوعات (lesson_key فاضي): تجاهلها كان
+    // بيخلي اختيار جزئية يرجّع البنك كله من غير فلتر.
+    topics = resolved.selection.topics;
     understanding = resolved.selection.understanding;
   }
 
@@ -96,44 +101,116 @@ export async function GET(request: Request) {
     return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 503 });
   }
   const language = contentLanguageOf(subject);
-  let query = admin
-    .from("question_bank")
-    .select(
-      "id, subject, grade, system, track, lesson_key, topic, format, question, marks, answer_status, source, options, has_figure, figures, language, check_status, cross_confirmed_by, check_note, needs_figure",
-      { count: "exact" }
-    )
-    .eq("subject", subject)
-    .or(`language.is.null,language.eq.${language}`)
-    .not("model_answer", "is", null)
-    .or("row_state.is.null,row_state.eq.ready")
-    .eq("figure_quarantined", false)
-    .or("preferred.is.null,preferred.eq.true")
-    .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
-    .or("answer_confirmed.is.null,answer_confirmed.eq.true")
-    .not("key_multi", "is", true)
-    .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null")
-    .order("id", { ascending: true })
-    .range(offset, offset + limit - 1);
-  for (const filter of gradeScopeOrFilters(scope)) query = query.or(filter);
+  const COLUMNS =
+    "id, subject, grade, system, track, lesson_key, topic, format, question, marks, answer_status, source, options, has_figure, figures, language, check_status, cross_confirmed_by, check_note, needs_figure";
+  const buildQuery = (columns: string, withCount = false) => {
+    let query = admin
+      .from("question_bank")
+      .select(columns, withCount ? { count: "exact" } : undefined)
+      .eq("subject", subject)
+      .or(`language.is.null,language.eq.${language}`)
+      .not("model_answer", "is", null)
+      .or("row_state.is.null,row_state.eq.ready")
+      .eq("figure_quarantined", false)
+      .or("preferred.is.null,preferred.eq.true")
+      .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
+      .or("answer_confirmed.is.null,answer_confirmed.eq.true")
+      .not("key_multi", "is", true)
+      .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null");
+    for (const filter of gradeScopeOrFilters(scope)) query = query.or(filter);
+    // المنشور العام + أسئلة المدرس نفسه المحجوزة للمراجعة (له وحده).
+    query = officialOnly
+      ? query.eq("answer_status", "official")
+      : query.or(
+          `answer_status.in.(official,derived,published_third_party),and(answer_status.eq.held,source.eq.teacher_entry,updated_by.eq.teacher:${auth.userId})`
+        );
+    if (format) query = query.eq("format", format);
+    if (search) {
+      // بحث نصي في السؤال؛ رموز PostgREST/ILIKE بتتهرّب عشان البحث ما يتحولش لفلتر.
+      const escaped = search.replace(/[%_\\]/g, "\\$&");
+      query = query.ilike("question", `%${escaped}%`);
+    }
+    return query;
+  };
 
-  // المنشور العام + أسئلة المدرس نفسه المحجوزة للمراجعة (له وحده).
-  query = officialOnly
-    ? query.eq("answer_status", "official")
-    : query.or(
-        `answer_status.in.(official,derived,published_third_party),and(answer_status.eq.held,source.eq.teacher_entry,updated_by.eq.teacher:${auth.userId})`
-      );
-  if (lessonKeys.length > 0) query = query.in("lesson_key", lessonKeys);
-  else if (legacyLessonKey) query = query.eq("lesson_key", legacyLessonKey);
-  if (format) query = query.eq("format", format);
-  if (search) {
-    // بحث نصي في السؤال؛ رموز PostgREST/ILIKE بتتهرّب عشان البحث ما يتحولش لفلتر.
-    const escaped = search.replace(/[%_\\]/g, "\\$&");
-    query = query.ilike("question", `%${escaped}%`);
-  }
-
-  const { data, error, count } = await query;
-  if (error) {
-    return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
+  // اختيار جزئيات كبيرة (بند مطوي بموضوعات كتير) ما يتحطش في
+  // شرط واحد: الرابط بيعدّي حد الخادم ويرجع 500. فوق ٥٠ قيمة
+  // بنجيب المعرفات على دفعات وندمجها بلا تكرار، والعدد والصفحة
+  // من الدمج نفسه فمفيش صف بيضيع ولا بيتحسب مرتين.
+  const selectionValues = [
+    ...lessonKeys.map((value) => ({ kind: "key" as const, value })),
+    ...topics.map((value) => ({ kind: "topic" as const, value })),
+  ];
+  let data: unknown[] | null = null;
+  let count: number | null = null;
+  if (selectionValues.length <= 50) {
+    let query = buildQuery(COLUMNS, true)
+      .order("id", { ascending: true })
+      .range(offset, offset + limit - 1);
+    const selectionFilter = partialSelectionOrFilter(lessonKeys, topics);
+    if (selectionFilter) query = query.or(selectionFilter);
+    else if (legacyLessonKey) query = query.eq("lesson_key", legacyLessonKey);
+    const result = await query;
+    if (result.error) {
+      return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
+    }
+    data = result.data as unknown[] | null;
+    count = result.count;
+  } else {
+    const chunks: { keys: string[]; topics: string[] }[] = [];
+    for (let i = 0; i < selectionValues.length; i += 50) {
+      const slice = selectionValues.slice(i, i + 50);
+      chunks.push({
+        keys: slice.filter((item) => item.kind === "key").map((item) => item.value),
+        topics: slice.filter((item) => item.kind === "topic").map((item) => item.value),
+      });
+    }
+    const idByKey = new Map<string, unknown>();
+    for (let start = 0; start < chunks.length; start += 6) {
+      const batches = await Promise.all(
+        chunks.slice(start, start + 6).map(async (chunk) => {
+          const filter = partialSelectionOrFilter(chunk.keys, chunk.topics);
+          const ids: unknown[] = [];
+          for (let from = 0; ; from += 1000) {
+            let query = buildQuery("id")
+              .order("id", { ascending: true })
+              .range(from, from + 999);
+            if (filter) query = query.or(filter);
+            const result = await query;
+            if (result.error) throw new Error(result.error.message);
+            const rows = (result.data ?? []) as unknown as { id: unknown }[];
+            ids.push(...rows.map((row) => row.id));
+            if (rows.length < 1000) break;
+          }
+          return ids;
+        })
+      ).catch(() => null);
+      if (!batches) {
+        return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
+      }
+      for (const ids of batches) {
+        for (const id of ids) idByKey.set(String(id), id);
+      }
+    }
+    const sortedIds = [...idByKey.values()].sort((a, b) => {
+      const na = Number(a);
+      const nb = Number(b);
+      if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+      return String(a).localeCompare(String(b));
+    });
+    count = sortedIds.length;
+    const pageIds = sortedIds.slice(offset, offset + limit);
+    if (pageIds.length === 0) {
+      data = [];
+    } else {
+      const result = await buildQuery(COLUMNS)
+        .in("id", pageIds as never[])
+        .order("id", { ascending: true });
+      if (result.error) {
+        return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
+      }
+      data = result.data as unknown[] | null;
+    }
   }
 
   const raw = (data ?? []) as unknown as Record<string, unknown>[];

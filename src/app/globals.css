@@ -2592,6 +2592,21 @@ html.dark .nz-tbl-wrap{background:#131e33}
 .nz-tbl-wrap th,.nz-tbl-wrap td{padding:.8rem 1rem;text-align:right;border-bottom:1px solid var(--nz-line2);white-space:nowrap}
 .nz-tbl-wrap th{color:var(--nz-muted);font-size:.8rem;font-weight:700}
 .nz-tbl-wrap tr:last-child td{border-bottom:0}
+/* تقييمات على الهاتف: الجدول ٨ أعمدة nowrap كان عرضه ~1390px على
+   شاشة 360، فالإجراءات بره الشاشة والصفحة بتتزاح بتمرير أفقي.
+   تحت 700px كل تقييم بطاقة مكدسة بعنوان كل حقل، بلا تمرير أفقي
+   وبلا حذف أي عمود. سطح المكتب زي الديمو بالحرف. */
+@media(max-width:699px){
+.nz-assessments-tbl{overflow-x:visible}
+.nz-assessments-tbl table,.nz-assessments-tbl tbody,.nz-assessments-tbl tr,.nz-assessments-tbl td{display:block;width:100%}
+.nz-assessments-tbl thead{display:none}
+.nz-assessments-tbl tr{padding:.55rem 1rem .8rem;border-bottom:1px solid var(--nz-line2)}
+.nz-assessments-tbl tr:last-child{border-bottom:0}
+.nz-assessments-tbl td{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.38rem 0;border-bottom:0;white-space:normal;overflow-wrap:anywhere}
+.nz-assessments-tbl td::before{content:attr(data-label);flex:none;color:var(--nz-muted);font-size:.78rem;font-weight:700}
+.nz-assessments-tbl td:first-child{padding-top:.55rem}
+.nz-assessments-tbl td:first-child::before{display:none}
+}
 .nz-pill2{display:inline-flex;align-items:center;gap:.3rem;font-size:.76rem;font-weight:700;padding:.16rem .6rem;border-radius:99px;white-space:nowrap}
 .nz-pill2.green{background:var(--nz-green-soft);color:#14663a}.nz-pill2.amber{background:var(--nz-amber-soft);color:#92600d}
 .nz-pill2.rose{background:var(--nz-rose-soft);color:#b02a45}.nz-pill2.blue{background:var(--nz-blue-soft);color:var(--nz-blue-d)}
