@@ -3,8 +3,6 @@ import { ApiAuthError, getPlatformAdmin, requireApiAdminScope, type AdminScope }
 import { auditOwnerAction, isSameOrigin, ownerJson, ownerTimeout } from "@/lib/owner-center";
 import {
   isDocumentedAllowedSourceBook,
-  isMinistrySourceName,
-  INTERNAL_SOURCE_BOOK,
   type SourceBookGateRow,
 } from "@/lib/source-books";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -175,15 +173,10 @@ export function sourcePublishable(
   const name = (sourceBook ?? "").trim();
   if (!name)
     return { ok: false, reason: "السؤال بلا مصدر مسجل، فلا يُنشر حتى يُوثّق مصدره." };
-  if (name === INTERNAL_SOURCE_BOOK) {
-    const row = sourceBooks.find((book) => book.name === name);
-    if (row && row.serving === false)
-      return { ok: false, reason: "المصدر الداخلي مقفول حاليًا (serving=false)." };
-    return { ok: true };
-  }
   const row = sourceBooks.find((book) => book.name === name);
+  // لا نشر بالاسم وحده — لا «داخلي» ولا بادئة وزارة: لازم صف مسجل في
+  // source_books وموثّق مسموح. الاسم المكتوب في ملف استيراد مش توثيق.
   if (!row) {
-    if (isMinistrySourceName(name)) return { ok: true };
     return {
       ok: false,
       reason: `المصدر «${name}» غير مسجل في سجل المصادر، فلا يُنشر حتى يُوثّق ترخيصه.`,

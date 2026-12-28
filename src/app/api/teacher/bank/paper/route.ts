@@ -108,6 +108,7 @@ export async function POST(request: Request) {
         sourceBook: input.source_book ?? null,
         format: input.format ?? null,
         officialOnly: input.official_only ?? false,
+        teacherId: auth.userId,
       });
     }
   } catch {
@@ -149,6 +150,7 @@ export async function POST(request: Request) {
     // بتطلع بأرقام مختلفة على حسب مين بعت الطلب.
     allowFigures: input.allow_figures ?? true,
     officialOnly: input.official_only ?? false,
+    teacherId: auth.userId,
   };
 
   // الترتيب اللي جاي من قاعدة البيانات ثابت (بالـ id)، والاختيار بيمشي عليه
@@ -319,7 +321,7 @@ export async function POST(request: Request) {
 
 /** الصفوف اللي الورقة ممكن تختار منها، بنفس شروط الطباعة. */
 const POOL_COLUMNS =
-  "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, accepted_indices, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts, answer_confirmed, row_state, carries_question";
+  "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, accepted_indices, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, updated_by, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts, answer_confirmed, row_state, carries_question";
 
 /** لغة المادة المطلوبة، والافتراضي عربي. */
 async function subjectLanguageOf(
@@ -338,6 +340,7 @@ async function readPool(
     sourceBook?: string | null;
     format?: string | null;
     officialOnly?: boolean;
+    teacherId?: string | null;
   }
 ): Promise<BankQuestion[]> {
   const PAGE = 500;
@@ -349,7 +352,11 @@ async function readPool(
       .from("question_bank")
       .select(POOL_COLUMNS)
       .eq("subject", opts.subject)
-      .in("answer_status", ["official", "derived", "published_third_party"])
+      .or(
+        opts.officialOnly
+          ? "answer_status.eq.official"
+          : `answer_status.in.(official,derived,published_third_party),and(answer_status.eq.held,source.eq.teacher_entry,updated_by.eq.teacher:${opts.teacherId ?? ""})`
+      )
       // السؤال بأجزاء بيحمل إجابته في الأجزاء، وحقل الإجابة الواحدة بتاعه
       // فاضي بالتصميم — فالشرط القديم كان بيستبعده قبل ما الاختيار يشوفه خالص.
       .or("model_answer.not.is.null,parts.not.is.null")
@@ -379,7 +386,6 @@ async function readPool(
     if (opts.lessonKey) page = page.eq("lesson_key", opts.lessonKey);
     if (opts.sourceBook) page = page.eq("source_book", opts.sourceBook);
     if (opts.format) page = page.eq("format", opts.format);
-    if (opts.officialOnly) page = page.eq("answer_status", "official");
     const { data, error } = await page;
     if (error) throw new Error(error.message);
     const batch = (data ?? []) as unknown as BankQuestion[];
@@ -431,6 +437,7 @@ export async function GET(request: Request) {
       sourceBook,
       format,
       officialOnly,
+      teacherId: auth.userId,
     });
   } catch {
     return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 500 });
@@ -446,10 +453,10 @@ export async function GET(request: Request) {
   let blockedFigureText = 0;
   let blockedOther = 0;
   for (const row of rows) {
-    const verdict = isPrintable(row, allowFigures);
+    const verdict = isPrintable(row, allowFigures, auth.userId);
     // نفس الصف بيتحسب بالحكمين: اللي بيطبع دلوقتي، واللي بيطبع لو الأشكال مفتوحة.
     // الحقل ده كان بياخد نفس قيمة printable، يعني اسم بيوعد برقم مش موجود.
-    if ((allowFigures ? verdict : isPrintable(row, true)).ok) printableWithFigures += 1;
+    if ((allowFigures ? verdict : isPrintable(row, true, auth.userId)).ok) printableWithFigures += 1;
     if (verdict.ok) {
       printable += 1;
       continue;

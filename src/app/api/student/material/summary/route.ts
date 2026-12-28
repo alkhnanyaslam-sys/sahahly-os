@@ -4,7 +4,7 @@ import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth"
 import { allowRequest } from "@/lib/rate-limit";
 import { summarizeMaterial } from "@/lib/gemini";
 import { aiErrorCode, logAiError } from "@/lib/ai-errors";
-import { styleGuideForStudent } from "@/lib/external-books";
+import { containsStyleGuideOverlap, styleGuideForStudent } from "@/lib/external-books";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -98,6 +98,10 @@ export async function POST(request: Request) {
       truncated: Boolean(row.text_truncated),
       styleGuide: styleGuide.prompt || null,
     });
+
+    if (containsStyleGuideOverlap(JSON.stringify(summary), styleGuide.passages)) {
+      return Response.json({ error: "مقدرناش نعمل الملخص. جرّب تاني." }, { status: 502 });
+    }
 
     await admin
       .from("student_materials")
