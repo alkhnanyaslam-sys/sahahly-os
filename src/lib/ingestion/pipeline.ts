@@ -10,6 +10,7 @@ import {
 import { solveQuestion, type SolveOutcome } from "./solve";
 import { validateBatch, type ValidationIssue } from "./validate";
 import { questionFingerprint } from "./dedup";
+import { isAiGlobalDailyCapError } from "../ai-global-cap-policy";
 
 /**
  * خط معالجة ملف واحد أو طابور ملفات: حقوق أولًا، ثم استخراج بأجزاء مع
@@ -276,7 +277,9 @@ async function withRetries<T>(
     } catch (error) {
       lastError = error;
       const message = error instanceof Error ? error.message : String(error);
-      // أخطاء مش هتتصلح بإعادة: حقوق، مفتاح غايب، JSON تالف من المصدر.
+      // أخطاء مش هتتصلح بإعادة: حقوق، مفتاح غايب، JSON تالف من المصدر،
+      // وبلوغ سقف الإنفاق اليومي (الإعادة بكره، والتقدم محفوظ للاستئناف).
+      if (isAiGlobalDailyCapError(error)) throw error;
       if (/rights_not_cleared|GEMINI_API_KEY|ليس JSON/.test(message)) throw error;
       if (attempt < maxRetries) await sleep(delayMs * (attempt + 1));
     }

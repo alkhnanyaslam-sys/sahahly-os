@@ -18,6 +18,7 @@
  * على إنه متحقق.
  */
 import { GoogleGenAI, Type } from "@google/genai";
+import { assertAiGlobalDailyCap } from "@/lib/ai-global-cap";
 
 /**
  * الشكل المشترك للسؤال في بوابة المصدر. المسار بيسمّي الحقل question،
@@ -148,6 +149,19 @@ async function judgeBatch(
   ].join("\n");
 
   const model = (process.env.GROUNDING_MODEL ?? "").trim() || DEFAULT_MODEL;
+
+  // سقف الإنفاق العالمي اليومي: نداء منطقي لكل دفعة فحص مصدر. بلوغ
+  // السقف = الفحص ما اشتغلش، فالأسئلة «مش متأكد إنها من المادة» زي أي
+  // فشل فحص (الفشل بيتقفل)، من غير إنفاق.
+  try {
+    await assertAiGlobalDailyCap("quiz_grounding");
+  } catch {
+    return questions.map(() => ({
+      grounded: false,
+      reason: "فحص المصدر مش اشتغل دلوقتي، فالسؤال ده مش متأكد إنه من المادة.",
+      overlap: 0,
+    }));
+  }
 
   // إعادة المحاولة على 429: الحصة المجانية 15 طلب في الدقيقة، والفشل العابر
   // مش معناه إن السؤال مش من المادة. من غير الإعادة، طالب بياخد «مش من

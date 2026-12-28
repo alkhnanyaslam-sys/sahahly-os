@@ -1,14 +1,18 @@
 import { z } from "zod";
 import { GoogleGenAI } from "@google/genai";
 import { failoverAcrossProviders } from "@/lib/ai-router";
+import { assertAiGlobalDailyCap } from "@/lib/ai-global-cap";
 import { groundQuotes, normalizeForMatch } from "@/lib/summary-ground";
 
 /**
  * طبقة الذكاء الاصطناعي للمسابقة.
  *
- * مفيش نداء لموديل من أي مكوّن واجهة، ومفيش سلسلة مزوّدين تانية: كل حاجة
- * بتعدّي من ai-router القائم (failoverAcrossProviders) بنفس ترتيب المزوّدين
- * ونفس السجل في ai_provider_log.
+ * مفيش نداء لموديل من أي مكوّن واجهة. التصنيف والجودة بيبدأوا بجيميني
+ * مباشرة (geminiJson) والباقي احتياط من ai-router القائم
+ * (failoverAcrossProviders) بنفس ترتيب المزوّدين ونفس السجل في
+ * ai_provider_log. كل دالة هنا نداء منطقي واحد على سقف الإنفاق العالمي
+ * اليومي (ai-global-cap): العدّ عند دخول الدالة، قبل جيميني والاحتياط
+ * معًا، عشان خطأ السقف ما يتبلعش في catch ويهرب لمزوّد تاني.
  *
  * مرحلة استخراج النص من الملف (PDF/صورة) بتاعة العامل، وبتستخدم
  * transcribeStudentPaper الموجودة في src/lib/gemini.ts. الملفات نفسها مش
@@ -161,6 +165,7 @@ export async function classifyDocument(input: {
   gradeHint?: string | null;
   trackHint?: string | null;
 }): Promise<Classification> {
+  await assertAiGlobalDailyCap("contest_document_classification");
   const excerpt = stripFileMarkers(input.text.slice(0, 12000));
   try {
     const raw = await geminiJson(
@@ -213,6 +218,7 @@ export async function classifyDocument(input: {
  * على درجة مش على ادعاء، فدرجة بلا دليل مش مقبولة.
  */
 export async function assessQuality(input: { text: string }): Promise<Quality> {
+  await assertAiGlobalDailyCap("contest_quality_assessment");
   const excerpt = stripFileMarkers(input.text.slice(0, 12000));
   try {
     const raw = await geminiJson(
@@ -280,6 +286,7 @@ export async function summarizeDocument(input: {
   text: string;
   subject?: string | null;
 }): Promise<{ summary: ContestSummary; verified: number; dropped: number }> {
+  await assertAiGlobalDailyCap("contest_summary_generation");
   const result = await failoverAcrossProviders({
     feature: "contest_summary_generation",
     system: `${GUARD}\nأنت تكتب ملخصًا عربيًا للمراجعة، مقتبسًا من النص فقط. أعد JSON فقط.`,
