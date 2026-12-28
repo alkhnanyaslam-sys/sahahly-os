@@ -17,16 +17,63 @@ const ORPHAN_AFTER_HOURS = 24;
 
 const PAGE = 1000;
 
-/** قراءة كل الصفوف بتصفح: PostgREST بيقطع عند 1000 بصمت، والكنس على قراءة ناقصة يمسح ملفات حية. */
-async function fetchAllRows<T>(table: string, columns: string): Promise<T[]> {
+/**
+ * قراءة كل الصفوف بتصفح مرتب ثابت: PostgREST بيقطع عند 1000 بصمت،
+ * والتصفح بـrange من غير ORDER BY ممكن يكرر صفوف ويسيب صفوف بين
+ * الصفحات — والكنس التدميري اللي بيبني على القراءة دي كان ممكن يمسح
+ * ملفات حية شايفها يتيمة. الترتيب بمفتاح فريد ثابت شرط قبل أي حذف.
+ */
+async function fetchAllRows<T>(
+  table: string,
+  columns: string,
+  orderColumn: string
+): Promise<T[]> {
+  if (!/^[a-z_][a-z0-9_]*$/.test(orderColumn)) {
+    throw new Error(`عمود ترتيب غير آمن: ${orderColumn}`);
+  }
   const admin = createAdminClient();
   const rows: T[] = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await admin.from(table).select(columns).range(from, from + PAGE - 1);
+    const { data, error } = await admin
+      .from(table)
+      .select(columns)
+      .order(orderColumn, { ascending: true })
+      .range(from, from + PAGE - 1);
     if (error) throw new Error(`تعذر قراءة ${table}: ${error.message}`);
     rows.push(...((data ?? []) as T[]));
     if (!data || data.length < PAGE) return rows;
   }
+}
+
+async function referencedRawPaths(): Promise<Set<string>> {
+  const submissions = await fetchAllRows<{ raw_files_urls?: string[] | null }>(
+    "submissions",
+    "id, raw_files_urls",
+    "id"
+  );
+  const referenced = new Set<string>();
+  for (const row of submissions ?? []) {
+    for (const url of row.raw_files_urls ?? []) referenced.add(url);
+  }
+  return referenced;
+}
+
+async function ownerIds(): Promise<{ studentIds: Set<string>; teacherIds: Set<string> }> {
+  const studentRows = await fetchAllRows<{ id: string }>("students", "id", "id");
+  const studentIds = new Set((studentRows ?? []).map((r) => r.id));
+  // الطالب اللي سجّل بنفسه: معرّفه user_id في student_profiles، ومفيش صف ليه
+  // في جدول المدرّس. من غيره ملفاته هتتمسح وهي شغالة.
+  const profileRows = await fetchAllRows<{ user_id: string | null }>(
+    "student_profiles",
+    "user_id",
+    "user_id"
+  );
+  for (const row of profileRows ?? []) {
+    if (row.user_id) studentIds.add(row.user_id);
+  }
+  const teacherRows = await fetchAllRows<{ id: string }>("teachers", "id", "id");
+  const teacherIds = new Set((teacherRows ?? []).map((r) => r.id));
+  return { studentIds, teacherIds };
 }
 
 /** سرد مجلد Storage كاملًا بتصفح offset بدل أول 1000 بس. */
@@ -70,22 +117,14 @@ export interface OrphanSweep {
 export async function removeOrphanUploads(): Promise<OrphanSweep> {
   const admin = createAdminClient();
 
-  const submissions = await fetchAllRows<{ raw_files_urls?: string[] | null }>(
-    "submissions",
-    "raw_files_urls"
-  );
-
-  const referenced = new Set<string>();
-  for (const row of submissions ?? []) {
-    const urls = (row as { raw_files_urls?: string[] | null }).raw_files_urls ?? [];
-    for (const url of urls) referenced.add(url);
-  }
+  const referenced = await referencedRawPaths();
 
   // بنقرا المجلدات بمستوى واحد: {student_id}/{assessment_id}/{file}
   const folders = await listAll(RAW_BUCKET, "");
 
   const cutoff = Date.now() - ORPHAN_AFTER_HOURS * 60 * 60 * 1000;
   const removed: string[] = [];
+  const candidates: string[] = [];
   let scanned = 0;
   let keptReferenced = 0;
 
@@ -104,9 +143,22 @@ export async function removeOrphanUploads(): Promise<OrphanSweep> {
         }
         const createdAt = file.created_at ? Date.parse(file.created_at) : NaN;
         if (!Number.isFinite(createdAt) || createdAt > cutoff) continue;
-        const { error: removeError } = await admin.storage.from(RAW_BUCKET).remove([path]);
-        if (!removeError) removed.push(path);
+        candidates.push(path);
       }
+    }
+  }
+
+  // إعادة تحقق قبل الحذف مباشرة: تسليم اتعمل أثناء المسح ممكن يشاور
+  // على ملف كان مرشحًا للحذف. اللي بقى مرجعيًا في القراءة التانية يفضل.
+  if (candidates.length > 0) {
+    const stillReferenced = await referencedRawPaths();
+    for (const path of candidates) {
+      if (stillReferenced.has(path)) {
+        keptReferenced += 1;
+        continue;
+      }
+      const { error: removeError } = await admin.storage.from(RAW_BUCKET).remove([path]);
+      if (!removeError) removed.push(path);
     }
   }
 
@@ -134,19 +186,7 @@ export async function removeOwnerlessFiles(): Promise<OwnerlessSweep> {
   const removed: string[] = [];
   let scanned = 0;
 
-  const studentRows = await fetchAllRows<{ id: string }>("students", "id");
-  const studentIds = new Set((studentRows ?? []).map((r) => (r as { id: string }).id));
-
-  // الطالب اللي سجّل بنفسه: معرّفه user_id في student_profiles، ومفيش صف ليه
-  // في جدول المدرّس. من غيره ملفاته هتتمسح وهي شغالة.
-  const profileRows = await fetchAllRows<{ user_id: string | null }>("student_profiles", "user_id");
-  for (const row of profileRows ?? []) {
-    const ownerId = (row as { user_id: string | null }).user_id;
-    if (ownerId) studentIds.add(ownerId);
-  }
-
-  const teacherRows = await fetchAllRows<{ id: string }>("teachers", "id");
-  const teacherIds = new Set((teacherRows ?? []).map((r) => (r as { id: string }).id));
+  const { studentIds, teacherIds } = await ownerIds();
 
   const buckets = [RAW_BUCKET, ...TEACHER_BUCKETS];
   for (const bucket of buckets) {
@@ -171,6 +211,10 @@ export async function removeOwnerlessFiles(): Promise<OwnerlessSweep> {
         paths.push(`${ownerId}/${item.name}`);
       }
       if (paths.length === 0) continue;
+      // إعادة تحقق قبل الحذف مباشرة: مالك اتسجل أثناء المسح ملفاته تفضل.
+      const fresh = await ownerIds();
+      const freshKnown = bucket === RAW_BUCKET ? fresh.studentIds : fresh.teacherIds;
+      if (freshKnown.has(ownerId)) continue;
       const { error } = await admin.storage.from(bucket).remove(paths);
       if (!error) removed.push(...paths.map((path) => `${bucket}/${path}`));
     }

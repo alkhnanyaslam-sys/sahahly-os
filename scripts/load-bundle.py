@@ -15,7 +15,7 @@ Usage:
       [--figs figs.zip|figs/dir] [--manifest VERIFIED.txt] [--batch NAME] [--dry-run]
 
 What it does, in order:
-  1. runs the bundle's own manifest check if it ships one (exit 0 required);
+  1. verifies the manifest internally (bundle-supplied code is NEVER executed);
   2. runs the load gate (`scripts/gate_rows.py` -> `src/lib/load-gate.ts`) on
      every row that would be published, in the bank's column shape, before
      any upload or database write; a gate hold refuses the whole bundle;
@@ -38,7 +38,7 @@ not the shelf.
 Every write is guarded on the value it expects, so a wrong bundle refuses
 instead of shifting data. Nothing is deleted; a row it cannot place is held.
 """
-import argparse, hashlib, json, os, re, subprocess, sys, tempfile, time, zipfile
+import argparse, hashlib, json, os, re, sys, tempfile, time, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -94,9 +94,15 @@ def esc(value):
     return "'" + str(value).replace("'", "''") + "'"
 
 
+MAX_FIGURE_BYTES = 20 * 1024 * 1024
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
 def upload(path):
     import urllib.request, urllib.error
     data = open(path, "rb").read()
+    if len(data) > MAX_FIGURE_BYTES or not data.startswith(PNG_SIGNATURE):
+        raise SystemExit("refusing to upload %s: not a PNG within the size cap" % os.path.basename(path))
     obj = "figs/" + hashlib.sha1(data).hexdigest()[:16] + ".png"
     req = urllib.request.Request(
         SUPABASE_URL + "/storage/v1/object/" + BUCKET + "/" + obj,
@@ -379,6 +385,64 @@ INSERT_COLUMNS = [
 ]
 
 
+def verify_manifest_internal(manifest_path):
+    """تحقق داخلي من الـmanifest من غير تنفيذ أي كود جاي من الحزمة.
+
+    الحزمة ممكن تشيل manifest_check.py جنب الـmanifest؛ الملف ده بيانات
+    غير موثوقة ومبيتنفّذش أبدًا مهما كان محتواه (كان بيتنفّذ ببيئة المشغّل
+    اللي فيها PAT ومفتاح الخدمة). الفحص هنا: الملف موجود ومش فاضي، سطور
+    الصور بصيغة VERIFIED (اسم.png WxH bytes) أسماؤها basename نضيفة من
+    غير تكرار، وسطر SUPERSEDED لو موجود حسابه سليم.
+    """
+    bundle_checker = os.path.join(os.path.dirname(os.path.abspath(manifest_path)), "manifest_check.py")
+    if os.path.exists(bundle_checker):
+        print("manifest: bundle-supplied manifest_check.py present - NOT executed (untrusted code)")
+    try:
+        text = open(manifest_path, encoding="utf-8").read()
+    except OSError as exc:
+        raise SystemExit("manifest unreadable: %s" % exc)
+    if not text.strip():
+        raise SystemExit("manifest check failed: manifest is empty - bundle not loaded")
+    problems = []
+    seen = set()
+    entries = 0
+    line_pat = re.compile(r"^(?:q\d+[ab]?\s+)?(\S+\.png)\s+(\d+)x(\d+)\s+(\d+) B\b")
+    for line in text.splitlines():
+        match = line_pat.match(line.strip())
+        if not match:
+            continue
+        entries += 1
+        name = match.group(1)
+        if name != os.path.basename(name) or ".." in name.split("/"):
+            problems.append("figure name escapes the bundle: %s" % name)
+        if name in seen:
+            problems.append("figure recorded twice: %s" % name)
+        seen.add(name)
+        if int(match.group(2)) == 0 or int(match.group(3)) == 0 or int(match.group(4)) == 0:
+            problems.append("figure with zero dimensions/bytes: %s" % name)
+    decl = re.search(r"^SUPERSEDED[ \t]+(\d+)(?:[ \t]+kept=(\d+)[ \t]+overwritten=(\d+))?", text, re.M)
+    if decl and decl.group(2) is not None:
+        if int(decl.group(2)) + int(decl.group(3)) != int(decl.group(1)):
+            problems.append("SUPERSEDED counts do not add up")
+    if problems:
+        for problem in problems:
+            print("  manifest FAIL", problem)
+        raise SystemExit("manifest check failed - bundle not loaded")
+    print("manifest: internal check ok (%d figure entr%s recorded)" % (entries, "y" if entries == 1 else "ies"))
+
+
+def extract_figs_zip(zip_path, dest):
+    """فك zip الصور مع حصر كل عضو جوه مجلد الفك (لا zip-slip)."""
+    dest_real = os.path.realpath(dest)
+    with zipfile.ZipFile(zip_path) as archive:
+        for member in archive.infolist():
+            target = os.path.realpath(os.path.join(dest_real, member.filename))
+            if target != dest_real and not target.startswith(dest_real + os.sep):
+                raise SystemExit("refusing zip member escaping the bundle dir: %s" % member.filename)
+            archive.extract(member, dest_real)
+
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rows", action="append", required=True)
@@ -393,18 +457,11 @@ def main():
     if args.figs:
         if args.figs.endswith(".zip"):
             fig_dir = tempfile.mkdtemp(prefix="bundle-figs-")
-            zipfile.ZipFile(args.figs).extractall(fig_dir)
+            extract_figs_zip(args.figs, fig_dir)
         else:
             fig_dir = args.figs
     if args.manifest:
-        checker = os.path.join(os.path.dirname(args.manifest), "manifest_check.py")
-        if os.path.exists(checker):
-            print("manifest:", " ".join([sys.executable, checker, args.rows[0], args.manifest]))
-            done = subprocess.run([sys.executable, checker, args.rows[0], args.manifest])
-            if done.returncode != 0:
-                raise SystemExit("manifest check failed - bundle not loaded")
-        else:
-            print("manifest: no manifest_check.py beside it, skipped")
+        verify_manifest_internal(args.manifest)
 
     rows = [normalise(json.loads(line)) for path in args.rows for line in open(path)]
     print("rows in bundle:", len(rows))
@@ -412,10 +469,14 @@ def main():
 
     by_name = {}
     if fig_dir:
+        fig_root = os.path.realpath(fig_dir)
         for root, _dirs, files in os.walk(fig_dir):
             for name in files:
                 if name.lower().endswith(".png"):
-                    by_name[name] = os.path.join(root, name)
+                    full = os.path.realpath(os.path.join(root, name))
+                    # صورة (أو رابط رمزي) بتخرج بره مجلد الحزمة مبتترفعش.
+                    if full.startswith(fig_root + os.sep):
+                        by_name[name] = full
 
     run_gate(rows, by_name)
 

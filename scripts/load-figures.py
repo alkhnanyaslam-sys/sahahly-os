@@ -25,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 import urllib.parse
@@ -32,6 +33,8 @@ import urllib.request
 
 BUCKET = "question-figures"
 FIG_DIR = "2026-physics-figures"
+MAX_FIGURE_BYTES = 20 * 1024 * 1024
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 def env() -> tuple[str, str]:
@@ -81,6 +84,19 @@ def resolve(record: dict, by_key: dict, by_ref: dict) -> tuple[dict | None, str]
     return None, f"no row for {row_id} in either id space"
 
 
+def contained_figure_path(plan_path: str, declared: str) -> str | None:
+    """المسار المعلن في الخطة محصور جوه مجلد الخطة، أو None لو بيخرج.
+
+    الخطة بيانات جاية من بره: مسار مطلق أو ../ أو رابط رمزي لبره كان
+    بيخلي اللودر يرفع أي ملف محلي للتخزين.
+    """
+    if not declared or os.path.isabs(declared):
+        return None
+    plan_dir = os.path.realpath(os.path.dirname(os.path.abspath(plan_path)))
+    path = os.path.realpath(os.path.join(plan_dir, declared))
+    return path if path.startswith(plan_dir + os.sep) else None
+
+
 def main() -> int:
     args = sys.argv[1:]
     if "--plan" not in args:
@@ -106,11 +122,20 @@ def main() -> int:
         if not row:
             refused.append((rec.get("row"), why))
             continue
-        path = rec.get("path") or os.path.join(os.path.dirname(plan_path), rec["file"])
+        # الخطة بيانات جاية من بره: المسار لازم يفضل جوه مجلد الخطة بعد
+        # حل الروابط الرمزية، وإلا ملف محلي أيًا كان بيترفع للتخزين.
+        declared = rec.get("path") or rec.get("file") or ""
+        path = contained_figure_path(plan_path, declared)
+        if path is None:
+            refused.append((rec.get("row"), f"figure path escapes the plan directory: {declared}"))
+            continue
         if not os.path.exists(path):
             refused.append((rec.get("row"), f"file missing: {path}"))
             continue
         data = open(path, "rb").read()
+        if len(data) > MAX_FIGURE_BYTES or not data.startswith(PNG_SIGNATURE) or len(data) < 24:
+            refused.append((rec.get("row"), "not a PNG within the size cap"))
+            continue
         if rec.get("md5") and hashlib.md5(data).hexdigest() != rec["md5"]:
             refused.append((rec.get("row"), "md5 mismatch"))
             continue
@@ -122,7 +147,8 @@ def main() -> int:
             "box_unit": "px",
             "dpi": rec.get("dpi", 800),
             "page": rec.get("page"),
-            "path": f"{FIG_DIR}/{os.path.splitext(rec['file'])[0]}-recut.png",
+            # مسار التخزين من basename معقّم بس، مش من اسم الخطة الخام.
+            "path": f"{FIG_DIR}/{re.sub(r'[^A-Za-z0-9._-]+', '_', os.path.splitext(os.path.basename(str(rec.get('file') or 'figure')))[0])}-recut.png",
             "sha256": hashlib.sha256(data).hexdigest(),
         }
         for field in ("figure_quality", "quality_reason", "source_artefact"):
@@ -154,7 +180,7 @@ def main() -> int:
         urllib.request.urlopen(req, timeout=120)
         body = json.dumps({"figures": [r["fig"]], "needs_figure": False}, ensure_ascii=False).encode()
         req = urllib.request.Request(
-            f"{url}/rest/v1/question_bank?id=eq.{r['id']}",
+            f"{url}/rest/v1/question_bank?id=eq.{urllib.parse.quote(str(r['id']), safe='')}",
             data=body,
             method="PATCH",
             headers={

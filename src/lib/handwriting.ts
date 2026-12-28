@@ -32,12 +32,32 @@ function objectPath(teacherId: string, submissionId: string): string {
   return `${teacherId}/${submissionId}.txt`;
 }
 
-/** ينشئ حاوية النصوص مرة واحدة لو مش موجودة (نفس إعداد التخزين، مش تغيير في البيانات). */
+/**
+ * حاوية النصوص لازم تكون private قبل أي قراءة/كتابة، في كل مرة.
+ * حاوية موجودة من قبل (أو اتقلبت public) كانت بتعدي من غير فحص ونصوص
+ * أوراق الطلاب بتتكتب فيها بمسارات متوقعة. لو مش قادرين نثبت إنها
+ * private بنرفض — النقل يفشل بأمان والتصحيح يرجع لصور الورقة.
+ */
 async function ensureBucket(): Promise<void> {
   const admin = createAdminClient();
   const { data } = await admin.storage.getBucket(BUCKET);
-  if (data) return;
-  await admin.storage.createBucket(BUCKET, { public: false, allowedMimeTypes: ALLOWED_TYPES });
+  if (data) {
+    if (data.public !== false) {
+      throw new Error(`مخزن نصوص الأوراق ${BUCKET} مش private — رفض الاستخدام.`);
+    }
+    return;
+  }
+  const { error } = await admin.storage.createBucket(BUCKET, {
+    public: false,
+    allowedMimeTypes: ALLOWED_TYPES,
+  });
+  if (error && !/already exists|duplicate/i.test(error.message)) {
+    throw new Error(`تعذر تجهيز مخزن نصوص الأوراق: ${error.message}`);
+  }
+  const verify = await admin.storage.getBucket(BUCKET);
+  if (!verify.data || verify.data.public !== false) {
+    throw new Error(`تعذر إثبات أن مخزن نصوص الأوراق ${BUCKET} private — رفض الاستخدام.`);
+  }
 }
 
 /**
@@ -55,6 +75,7 @@ export async function getPaperTranscript(args: {
   const sourceHash = sha256(args.pages);
 
   try {
+    await ensureBucket();
     const { data: blob } = await admin.storage.from(BUCKET).download(path);
     if (blob) {
       const parsed = JSON.parse(await blob.text()) as PaperTranscript;

@@ -64,6 +64,8 @@ export interface BackupManifest {
   /** قفل تعاوني: استدعاء واحد يقدّم النسخة في المرة. */
   leaseUntil: string | null;
   inventorySource: "rpc" | "fallback";
+  /** سبب عدم الاكتمال لو الحالة failed (جداول فاشلة أو جرد غير مثبت). */
+  error?: string | null;
   tables: BackupTableState[];
   verify: BackupVerifyState;
 }
@@ -206,6 +208,8 @@ const FALLBACK_PK: Record<string, string[]> = {
 };
 
 export const FALLBACK_BACKUP_TABLES: string[] = [
+  "academic_terms",
+  "academic_years",
   "account_entitlements",
   "admin_audit_log",
   "ai_provider_log",
@@ -216,6 +220,10 @@ export const FALLBACK_BACKUP_TABLES: string[] = [
   "attendance",
   "bank_chapters_cache",
   "bank_subjects_cache",
+  "billing_events",
+  "billing_invoices",
+  "billing_plans",
+  "billing_subscriptions",
   "broadcasts",
   "content_fingerprints",
   "content_processing_jobs",
@@ -229,6 +237,11 @@ export const FALLBACK_BACKUP_TABLES: string[] = [
   "contest_uploads",
   "contest_whatsapp_events",
   "contests",
+  "curricula",
+  "curriculum_node_aliases",
+  "curriculum_nodes",
+  "curriculum_skills",
+  "curriculum_subjects",
   "education_grades",
   "education_stages",
   "education_systems",
@@ -240,12 +253,16 @@ export const FALLBACK_BACKUP_TABLES: string[] = [
   "external_books",
   "group_invites",
   "groups",
+  "growth_attributions",
+  "growth_commissions",
+  "growth_referral_codes",
   "ingestion_files",
   "ingestion_jobs",
   "ingestion_logs",
   "ingestion_question_links",
   "ingestion_settings",
   "library_books",
+  "learning_outcomes",
   "library_indexes",
   "login_attempts",
   "mail_quota",
@@ -261,6 +278,7 @@ export const FALLBACK_BACKUP_TABLES: string[] = [
   "printable_counts_cache",
   "push_subscriptions",
   "question_bank",
+  "question_curriculum_links",
   "question_grades",
   "question_staging",
   "quiz_answer_keys",
@@ -280,6 +298,8 @@ export const FALLBACK_BACKUP_TABLES: string[] = [
   "subject_grades",
   "subjects",
   "submissions",
+  "subscription_events",
+  "subscriptions",
   "support_tickets",
   "teacher_summaries",
   "teacher_whatsapp_settings",

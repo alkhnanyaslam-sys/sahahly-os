@@ -15,9 +15,20 @@
 
 التشغيل: python3 bank_sweep.py [--since ISO] [--limit N]
 """
-import json, os, re, sys, time, urllib.request
+import datetime, json, os, re, sys, time, urllib.request
 
-PAT = open("/tmp/sb.pat").read().strip()
+def management_pat():
+    """السر من البيئة بس، ووقت الاستخدام بس.
+
+    كان بيقرا من ملف بمسار متوقع في /tmp عند الاستيراد (حتى في --self-test): ملف
+    بمسار متوقع في /tmp أي حد يقدر ينسخه وياخد SQL كامل على الإنتاج.
+    """
+    pat = os.environ.get("SUPABASE_MANAGEMENT_PAT") or os.environ.get("SUPABASE_ACCESS_TOKEN")
+    if not pat or not pat.strip():
+        raise SystemExit(
+            "SUPABASE_MANAGEMENT_PAT is not set in the environment - "
+            "refusing to read a management PAT from a file")
+    return pat.strip()
 API = "https://api.supabase.com/v1/projects/txendrbonbhrmakopbfc/database/query"
 STATE = "/workspace/qa/sweep-state.json"
 AR = {ord(c): str(i) for i, c in enumerate("٠١٢٣٤٥٦٧٨٩")}
@@ -28,7 +39,7 @@ LETTERS = {"أ": 0, "ا": 0, "ب": 1, "ج": 2, "د": 3, "هـ": 4, "ه": 4,
 def sql(q):
     body = json.dumps({"query": q}).encode()
     req = urllib.request.Request(API, data=body, headers={
-        "Authorization": "Bearer " + PAT, "Content-Type": "application/json"}, method="POST")
+        "Authorization": "Bearer " + management_pat(), "Content-Type": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=120) as r:
         return json.loads(r.read().decode())
 
@@ -55,7 +66,29 @@ COLS = ("id, subject, format, correct_index, key_letter, key_multi, key_cell_tex
         "left(question,300) as question, created_at")
 
 
+def canonical_since(value):
+    """تحقق صارم من since قبل ما يدخل SQL.
+
+    القيمة جاية من ملف حالة أو CLI وبتتحط في استعلام Management API؛
+    أي حاجة مش timestamp ISO سليم بتترفض، واللي بيعدي بيطلع بصيغة
+    canonical من datetime نفسه، فمفيش حرف يقدر يكسر الـstring literal.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise SystemExit("invalid --since value: %r" % (value,))
+    text = value.strip()
+    try:
+        parsed = datetime.datetime.fromisoformat(text.replace("Z", "+00:00") if text.endswith("Z") else text)
+    except ValueError:
+        raise SystemExit("invalid --since timestamp (ISO expected): %r" % (value,))
+    return parsed.isoformat()
+
+
 def fetch(limit=None, since=None):
+    since = canonical_since(since)
+    if limit is not None and (not isinstance(limit, int) or isinstance(limit, bool) or limit <= 0):
+        raise SystemExit("invalid --limit value: %r" % (limit,))
     out = []
     page = 0
     while True:
@@ -433,6 +466,32 @@ def self_test():
         ok += 1 if good else 0
         bad += 0 if good else 1
         print(f"{'ok  ' if good else 'FAIL'} {check} {name} (متوقع {'إنذار' if must_fire else 'سكوت'})")
+    for raw, must in [("2026-12-28T07:00:00+02:00", True), ("2026-12-28", True),
+                      ("2026-12-28T07:00:00Z", True),
+                      ("2026-12-28' or '1'='1", False),
+                      ("x'; delete from question_bank; --", False), ("", False), (123, False)]:
+        try:
+            canonical_since(raw)
+            got = True
+        except SystemExit:
+            got = False
+        good = got == must
+        ok += 1 if good else 0
+        bad += 0 if good else 1
+        print(f"{'ok  ' if good else 'FAIL'} since validation {raw!r} (متوقع {'قبول' if must else 'رفض'})")
+    saved_pat = {k: os.environ.pop(k, None) for k in ("SUPABASE_MANAGEMENT_PAT", "SUPABASE_ACCESS_TOKEN")}
+    try:
+        management_pat()
+        pat_refused = False
+    except SystemExit:
+        pat_refused = True
+    finally:
+        for k, v in saved_pat.items():
+            if v is not None:
+                os.environ[k] = v
+    ok += 1 if pat_refused else 0
+    bad += 0 if pat_refused else 1
+    print(f"{'ok  ' if pat_refused else 'FAIL'} PAT from environment only (no file fallback)")
     n = sql(FIG_NEGATIVE)[0]["n"]
     good = n > 0
     ok += 1 if good else 0
@@ -452,13 +511,17 @@ def main():
     since = None
     for i, a in enumerate(sys.argv):
         if a == "--limit":
-            limit = int(sys.argv[i + 1])
+            try:
+                limit = int(sys.argv[i + 1])
+            except (IndexError, ValueError):
+                raise SystemExit("invalid --limit value")
         if a == "--since":
             since = sys.argv[i + 1]
     t0 = time.time()
     full = "--full" in sys.argv
     if not since and not full and os.path.exists(STATE):
         since = json.load(open(STATE)).get("last_sweep")
+    since = canonical_since(since)
     rows = fetch(limit=limit, since=since)
     # نفس فلتر التطبيق بالظبط (src/app/api/teacher/bank/paper/route.ts): "official" و"derived"
     # بيتخدموا ومانوش في القايمة القديمة، فـ1,712 صف كانوا خارج المسح خالص.
