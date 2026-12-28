@@ -140,6 +140,32 @@ export async function runAiGrading(
       throw new Error("لا توجد صور مرفوعة لهذا التسليم.");
     }
 
+    // دفاع أخير قبل التحميل المتوازي والإرسال للموديل: تسليم قديم أو
+    // متلاعب فيه بعدد صفحات ضخم بيروح مراجعة يدوية بدل ما يتحمّل كله
+    // في الذاكرة ويتبعت base64 في طلب واحد. الحد الجديد عند الرفع
+    // أصغر من كده أصلًا (20–40 صفحة للتسليم كله).
+    if (fileRefs.length > 40) {
+      await admin
+        .from("submissions")
+        .update({
+          status: "needs_review",
+          ai_score: null,
+          final_score: null,
+          ai_feedback_summary: `التسليم فيه ${fileRefs.length} ملف، فوق حد التصحيح الآلي. راجع الورقة يدويًا.`,
+        })
+        .eq("id", submissionId);
+      return {
+        ok: true,
+        submissionId,
+        questionsCount: 0,
+        markSchemeCache: "none",
+        paperTranscript: "failed",
+        paperTranscriptError: "عدد ملفات التسليم فوق حد التصحيح الآلي.",
+        paperTranscriptText: null,
+        questions: [],
+      };
+    }
+
     const studentPages = await Promise.all(
       fileRefs.map((ref) => downloadFromStorage(ref, "raw-submissions"))
     );

@@ -192,6 +192,9 @@ async function parseImportFile(file: File): Promise<ImportRow[]> {
   }
 
   const headerRow = worksheet.getRow(1);
+  if (headerRow.cellCount > 64) {
+    throw new Error("Workbook exceeds the supported column limit.");
+  }
   const headers = Array.from({ length: headerRow.cellCount }, (_, index) =>
     headerRow.getCell(index + 1).text
   );

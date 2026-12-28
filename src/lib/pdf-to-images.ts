@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 // استيراد ثابت لملف الـworker عشان يتضمّن في دالة السيرفر؛ pdfjs بیحمّله وقت التشغيل.
 import "pdfjs-dist/legacy/build/pdf.worker.mjs";
 import { createAdminClient } from "@/lib/supabase/server";
+import { cappedViewport } from "@/lib/pdf-render";
 
 /**
  * تحويل ورقة الطالب المرفوعة كـPDF إلى صور صفحات.
@@ -61,10 +62,16 @@ export async function convertPdfToImages(
       useSystemFonts: false,
     } as never).promise;
 
-    const pageCount = Math.min(doc.numPages, maxPages);
+    // مفيش قصّ صامت: ملف فوق السقف بيترفض كتحويل (الـPDF يفضل مكانه
+    // والورقة تروح مراجعة يدوية) بدل ما صفحات الطالب الأخيرة تضيع
+    // والتصحيح يشتغل على ورقة ناقصة.
+    if (doc.numPages > maxPages) {
+      throw new Error(`الملف فيه ${doc.numPages} صفحة، والحد ${maxPages} صفحة للتسليم الواحد.`);
+    }
+    const pageCount = doc.numPages;
     for (let index = 1; index <= pageCount; index += 1) {
       const page = await doc.getPage(index);
-      const viewport = page.getViewport({ scale: RENDER_SCALE });
+      const viewport = cappedViewport(page, RENDER_SCALE);
       const canvas = createCanvas(
         Math.ceil(viewport.width),
         Math.ceil(viewport.height),

@@ -43,6 +43,8 @@ export function ImportQuestions() {
     setProblems([]);
     setFileName(file.name);
     try {
+      // سقف قبل القراءة: ملف ضخم كان بيتحمّل كله في ذاكرة التبويب.
+      if (file.size > 5 * 1024 * 1024) throw new Error("حجم الملف أكبر من 5 ميجابايت.");
       const text = await file.text();
       let parsed: RawRow[] = [];
       if (file.name.toLowerCase().endsWith(".json")) {

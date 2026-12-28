@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { cappedViewport } from "@/lib/pdf-render";
 
 /**
  * قراءة ملف PDF بالرؤية لما النص المستخرج يطلع تالف.
@@ -58,7 +59,7 @@ export async function transcribePdfWithVision(
 
   const renderPage = async (n: number): Promise<string> => {
     const page = await doc.getPage(n);
-    const viewport = page.getViewport({ scale: 2 });
+    const viewport = cappedViewport(page, 2);
     const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
     await page.render({ canvasContext: canvas.getContext("2d"), viewport, canvas }).promise;
     const base64 = canvas.toBuffer("image/png").toString("base64");

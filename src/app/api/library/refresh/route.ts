@@ -58,12 +58,51 @@ export async function POST() {
   for (const row of rows) {
     const checkedAt = new Date().toISOString();
     try {
-      const response = await fetch(row.index_url, {
+      // الرابط من قاعدة البيانات: https عام فقط، لا عناوين داخلية/محلية،
+      // وردّ بحجم مسقوف — صف متلاعب فيه ما يبقاش SSRF ولا قنبلة ذاكرة.
+      const target = new URL(row.index_url);
+      const host = target.hostname.toLowerCase();
+      const privateHost =
+        host === "localhost" ||
+        host.endsWith(".local") ||
+        host.endsWith(".internal") ||
+        /^127\./.test(host) ||
+        /^10\./.test(host) ||
+        /^192\.168\./.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+        host === "169.254.169.254" ||
+        host === "::1" ||
+        host.startsWith("[::1]");
+      if (target.protocol !== "https:" || privateHost) {
+        throw new Error("رابط الفهرس مش https عام مسموح.");
+      }
+      const response = await fetch(target, {
         headers: { "User-Agent": "NazemlyLibrary/1.0 (+https://sahahly-os.vercel.app/library)" },
         signal: AbortSignal.timeout(15_000),
         cache: "no-store",
+        redirect: "error",
       });
-      const text = await response.text();
+      const declared = Number(response.headers.get("content-length") ?? "");
+      if (Number.isFinite(declared) && declared > 2 * 1024 * 1024) {
+        throw new Error("رد الفهرس أكبر من الحد المسموح.");
+      }
+      let text = "";
+      if (response.body) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let received = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          received += value.byteLength;
+          if (received > 2 * 1024 * 1024) {
+            await reader.cancel().catch(() => {});
+            throw new Error("رد الفهرس أكبر من الحد المسموح.");
+          }
+          text += decoder.decode(value, { stream: true });
+        }
+        text += decoder.decode();
+      }
       let rowCount: number | null = null;
       if (response.ok) {
         try {
