@@ -19,7 +19,8 @@
     "check:reading": "node scripts/reading-mode-selftest.mjs",
     "check:seo-a11y": "node scripts/check-public-seo-a11y.mjs",
     "check:whatsapp": "tsx scripts/whatsapp-link-selftest.ts",
-    "check:same-origin": "tsx scripts/same-origin-selftest.ts"
+    "check:same-origin": "tsx scripts/same-origin-selftest.ts",
+    "check:exam-generator": "tsx scripts/exam-generator-selftest.ts"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",

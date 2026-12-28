@@ -113,9 +113,19 @@ const SUBJECTS: string[] = [...CANONICAL_SUBJECTS];
  * والدرجة، والبنك بيرد بأسئلة موجودة أو بيقول بالنص إنه مش كفاية.
  * ورقة الإجابة فيها وسم لكل إجابة: رسمية ولا مستخرجة.
  */
-export default function BankPaper() {
+export default function BankPaper({
+  lockedSubject,
+  generatorMode = false,
+}: {
+  /** مادة المدرس من جلسته: في المولّد مفيش اختيار مادة تانية. */
+  lockedSubject?: string;
+  generatorMode?: boolean;
+} = {}) {
   const [stage, setStage] = useState<StageKey>("secondary");
-  const [subject, setSubject] = useState(SUBJECTS[0]);
+  const [subject, setSubject] = useState(lockedSubject ?? SUBJECTS[0]);
+  const [grade, setGrade] = useState(3);
+  const [system, setSystem] = useState("general");
+  const [track, setTrack] = useState("");
   const [lessonKey, setLessonKey] = useState("");
   // مفاتيح الدروس الموجودة فعلًا في المادة المختارة. القايمة دي بتحوّل خانة
   // الدرس من نص حر لازم المدرس يحفظ مفتاحه بالحرف، لقايمة يختار منها؛ ولو
@@ -161,7 +171,14 @@ export default function BankPaper() {
     let alive = true;
     void (async () => {
       try {
-        const response = await fetch(`/api/teacher/bank/lessons?subject=${encodeURIComponent(subject)}`);
+        const lessonParams = new URLSearchParams({ subject });
+        if (generatorMode) {
+          lessonParams.set("generator_mode", "1");
+          lessonParams.set("grade", String(grade));
+          lessonParams.set("system", system);
+          if (track) lessonParams.set("track", track);
+        }
+        const response = await fetch(`/api/teacher/bank/lessons?${lessonParams.toString()}`);
         if (!response.ok) throw new Error("lessons");
         const payload = (await response.json()) as { lessons?: { key: string; source_book: string | null; count: number }[] };
         if (!alive) return;
@@ -179,11 +196,17 @@ export default function BankPaper() {
     return () => {
       alive = false;
     };
-  }, [subject]);
+  }, [subject, generatorMode, grade, system, track]);
 
   useEffect(() => {
     let alive = true;
     const params = new URLSearchParams({ subject });
+    if (generatorMode) {
+      params.set("generator_mode", "1");
+      params.set("grade", String(grade));
+      params.set("system", system);
+      if (track) params.set("track", track);
+    }
     if (lessonKey.trim()) params.set("lesson_key", lessonKey.trim());
     if (lessonKey.trim() && lessonSourceBook.trim()) params.set("source_book", lessonSourceBook.trim());
     if (format !== "all") params.set("format", format);
@@ -226,7 +249,7 @@ export default function BankPaper() {
     return () => {
       alive = false;
     };
-  }, [subject, lessonKey, lessonSourceBook, format, officialOnly, allowFigures]);
+  }, [subject, lessonKey, lessonSourceBook, format, officialOnly, allowFigures, generatorMode, grade, system, track]);
 
   async function buildPaper() {
     setLoading(true);
@@ -246,6 +269,10 @@ export default function BankPaper() {
           official_only: officialOnly,
           difficulty: difficulty === "all" ? null : difficulty,
           variants: variantCount,
+          generator_mode: generatorMode,
+          grade: generatorMode ? grade : null,
+          system: generatorMode ? system : null,
+          track: generatorMode && track ? track : null,
         }),
       });
       const data = (await response.json()) as PaperResponse;
@@ -328,6 +355,7 @@ export default function BankPaper() {
             <select
               className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full"
               value={subject}
+              disabled={generatorMode}
               onChange={(event) => setSubject(event.target.value)}
             >
               {SUBJECTS.map((item) => (
@@ -338,8 +366,39 @@ export default function BankPaper() {
             </select>
           </label>
 
+          {generatorMode && (
+            <>
+              <label className="block text-sm">
+                <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الصف</span>
+                <select className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] outline-none focus:border-[#1457e6]" value={grade} onChange={(e) => setGrade(Number(e.target.value))}>
+                  <option value={1}>الأول الثانوي</option>
+                  <option value={2}>الثاني الثانوي</option>
+                  <option value={3}>الثالث الثانوي</option>
+                </select>
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">النظام</span>
+                <select className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] outline-none focus:border-[#1457e6]" value={system} onChange={(e) => setSystem(e.target.value)}>
+                  <option value="general">التعليم العام</option>
+                  <option value="baccalaureate">البكالوريا المصرية</option>
+                </select>
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الشعبة</span>
+                <select className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] outline-none focus:border-[#1457e6]" value={track} onChange={(e) => setTrack(e.target.value)}>
+                  <option value="">مشترك / كل الشعب</option>
+                  <option value="علمي">علمي</option>
+                  <option value="أدبي">أدبي</option>
+                  <option value="الطب وعلوم الحياة">الطب وعلوم الحياة</option>
+                  <option value="الهندسة وعلوم الحاسب">الهندسة وعلوم الحاسب</option>
+                  <option value="الآداب والفنون">الآداب والفنون</option>
+                </select>
+              </label>
+            </>
+          )}
+
           <label className="block text-sm">
-            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الدرس (اختياري)</span>
+            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">{generatorMode ? "الجزئية (اختياري)" : "الدرس (اختياري)"}</span>
             {lessons.length > 0 ? (
               <select
                 className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full"
@@ -506,7 +565,7 @@ export default function BankPaper() {
             className="nz-btn nz-sm px-5 py-2.5"
           >
             {loading ? <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" /> : <DemoIcon name="doc" size={16} aria-hidden="true" />}
-            ابنِ الورقة من البنك
+            {generatorMode ? "ولّد الامتحان من البنك" : "ابنِ الورقة من البنك"}
           </button>
 
           {questions.length > 0 && (
