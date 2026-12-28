@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { firstZodError, newPasswordSchema } from "@/lib/validation";
 import AuthShell, { DemoIcon } from "@/components/AuthShell";
 import { DemoSpinner } from "@/components/DemoIcon";
+import PasswordStrength from "@/components/PasswordStrength";
 
 type Stage = "checking" | "ready" | "no-session";
 
@@ -139,13 +140,6 @@ export default function ResetPasswordPage() {
     }
   }
 
-  const strength =
-    password.length < 8
-      ? "قصيرة — كمّلها 8 على الأقل"
-      : /[A-Z]/.test(password) && /\d/.test(password)
-        ? "قوية ✓"
-        : "مقبولة — زوّد رقم وحرف كبير تبقى أقوى";
-
   return (
     <AuthShell
       audience="student"
@@ -211,7 +205,9 @@ export default function ResetPasswordPage() {
               onChange={(event) => setPassword(event.target.value)}
               disabled={loading}
               required
+              aria-describedby="reset-password-strength"
             />
+            <PasswordStrength password={password} id="reset-password-strength" />
           </div>
           <div className="field">
             <label htmlFor="confirm-password">تأكيد كلمة السر</label>
@@ -226,7 +222,6 @@ export default function ResetPasswordPage() {
               required
             />
           </div>
-          <p className="small muted">قوة كلمة السر: {password ? strength : "—"}</p>
 
           {error ? (
             <p role="alert" className="warn-strip">
