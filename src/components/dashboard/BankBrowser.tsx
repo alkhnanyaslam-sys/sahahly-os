@@ -6,20 +6,26 @@ import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/Teac
 import { toArabicDigits } from "@/lib/utils";
 import { answerProvenance } from "@/lib/answer-provenance";
 import { bidiText } from "@/lib/bidi";
-import { SUBJECTS } from "@/config/subjects";
-import { lessonLabel } from "@/lib/lesson-label";
+import {
+  BankScopeFields,
+  LockedSubjectField,
+  PartialMultiSelect,
+  type PublicPartial,
+} from "@/components/dashboard/TeacherBankScope";
+import type { TeacherBankScope } from "@/lib/teacher-bank-core";
 
 interface Row {
   id: string;
   subject: string;
-  stage: string | null;
-  lesson_key: string | null;
+  grade: number | null;
+  system: string | null;
+  track: string | null;
+  partial_label: string | null;
   format: string;
   question: string;
   marks: number | null;
   answer_status: string;
   source: string | null;
-  source_page: number | null;
   options_count: number;
   has_figure: boolean;
   figures_count: number;
@@ -42,14 +48,21 @@ const FORMATS: { value: string; label: string }[] = [
 ];
 
 /**
- * بنك الأسئلة — قراءة بس.
- *
- * المدرس بيشوف اللي في البنك وبيضيّق عليه بنفس فلاتر الورقة، ومفيش هنا
- * إدخال سؤال: المنصة هي اللي بتجيب، والمدرس بيختار.
+ * بنك أسئلة المدرس — قراءة بس، ومقفول على مادته بس (قاعدة إسلام:
+ * «مدرس اختار مادة مفيش غير المادة دي بس جوه»): مفيش اختيار مادة،
+ * والنطاق صف/نظام/شعبة واحد، والجزئيات قائمة منهجية نظيفة
+ * اختيارها متعدد ومدمج.
  */
-export default function BankBrowser() {
-  const [subject, setSubject] = useState<string>(SUBJECTS[0]);
-  const [lessonKey, setLessonKey] = useState("");
+export default function BankBrowser({ lockedSubject }: { lockedSubject: string }) {
+  const subject = lockedSubject;
+  const [scope, setScope] = useState<TeacherBankScope>({
+    grade: 3,
+    system: "general",
+    track: null,
+  });
+  const [partials, setPartials] = useState<PublicPartial[]>([]);
+  const [partialsLoading, setPartialsLoading] = useState(false);
+  const [selectedPartialIds, setSelectedPartialIds] = useState<string[]>([]);
   const [format, setFormat] = useState("");
   const [officialOnly, setOfficialOnly] = useState(true);
   const [search, setSearch] = useState("");
@@ -68,12 +81,17 @@ export default function BankBrowser() {
     try {
       const params = new URLSearchParams({
         subject,
+        grade: String(scope.grade),
+        system: scope.system,
         format,
         official_only: officialOnly ? "1" : "0",
         limit: String(PAGE_SIZE),
         offset: String(page * PAGE_SIZE),
       });
-      if (lessonKey.trim()) params.set("lesson_key", lessonKey.trim());
+      if (scope.track) params.set("track", scope.track);
+      if (selectedPartialIds.length > 0) {
+        params.set("partial_ids", selectedPartialIds.join(","));
+      }
       if (search.trim()) params.set("q", search.trim());
       const response = await fetch(`/api/teacher/bank/browse?${params.toString()}`);
       const payload = await response.json().catch(() => null);
@@ -92,9 +110,40 @@ export default function BankBrowser() {
     } finally {
       if (seq === requestSeq.current) setLoading(false);
     }
-  }, [subject, lessonKey, format, officialOnly, search, page]);
+  }, [subject, scope, selectedPartialIds, format, officialOnly, search, page]);
 
-  // تأخير بسيط: الكتابة في البحث/الدرس ما تبعتش طلب مع كل حرف.
+  useEffect(() => {
+    let alive = true;
+    setPartialsLoading(true);
+    void (async () => {
+      try {
+        const params = new URLSearchParams({
+          subject,
+          grade: String(scope.grade),
+          system: scope.system,
+        });
+        if (scope.track) params.set("track", scope.track);
+        const response = await fetch(`/api/teacher/bank/lessons?${params.toString()}`);
+        if (!response.ok) throw new Error("partials");
+        const payload = (await response.json()) as { partials?: PublicPartial[] };
+        if (!alive) return;
+        const list = Array.isArray(payload.partials) ? payload.partials : [];
+        setPartials(list);
+        setSelectedPartialIds((current) =>
+          current.filter((id) => list.some((item) => item.id === id))
+        );
+      } catch {
+        if (alive) setPartials([]);
+      } finally {
+        if (alive) setPartialsLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [subject, scope]);
+
+  // تأخير بسيط: الكتابة في البحث ما تبعتش طلب مع كل حرف.
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 350);
     return () => window.clearTimeout(timer);
@@ -127,7 +176,7 @@ export default function BankBrowser() {
   }
 
   function clearFilters() {
-    setLessonKey("");
+    setSelectedPartialIds([]);
     setFormat("");
     setSearch("");
     setOfficialOnly(true);
@@ -136,25 +185,17 @@ export default function BankBrowser() {
 
   return (
     <div className="space-y-5">
-      <SectionCard title="تصفية بنك الأسئلة" subtitle="المادة والدرس ونوع السؤال ومصدر الإجابة" icon="sliders" tone="violet" bodyClassName="space-y-4 p-4 sm:p-5">
+      <SectionCard title="تصفية بنك الأسئلة" subtitle={`مادتك ${subject} بس — الصف والنظام والشعبة والجزئيات ونوع السؤال`} icon="sliders" tone="violet" bodyClassName="space-y-4 p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="block text-sm">
-            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">المادة</span>
-            <select className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full" value={subject} onChange={(e) => { setSubject(e.target.value); setPage(0); }}>
-              {SUBJECTS.map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الدرس (اختياري)</span>
-            <input
-              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full"
-              value={lessonKey}
-              onChange={(e) => { setLessonKey(e.target.value); setPage(0); }}
-              placeholder="مفتاح الدرس زي ما هو في البنك"
-            />
-          </label>
+          <LockedSubjectField subject={subject} />
+          <BankScopeFields
+            scope={scope}
+            onChange={(next) => {
+              setScope(next);
+              setSelectedPartialIds([]);
+              setPage(0);
+            }}
+          />
           <label className="block text-sm">
             <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">نوع السؤال</span>
             <select className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 w-full" value={format} onChange={(e) => { setFormat(e.target.value); setPage(0); }}>
@@ -173,6 +214,15 @@ export default function BankBrowser() {
             إجابات من الوزارة بس
           </label>
         </div>
+        <PartialMultiSelect
+          partials={partials}
+          selectedIds={selectedPartialIds}
+          onChange={(ids) => {
+            setSelectedPartialIds(ids);
+            setPage(0);
+          }}
+          loading={partialsLoading}
+        />
         <label className="block text-sm">
           <span className="mb-1 block text-[light-dark(#334155,#c3d2ea)]">بحث في نص السؤال (اختياري)</span>
           <input
@@ -206,13 +256,12 @@ export default function BankBrowser() {
           </div>
         )}
         {rows.length === 0 && !loading && (
-          <EmptyState icon="book" tone="violet" title="مفيش أسئلة بالفلتر ده" body="جرّب مادة تانية أو شيل فلتر الدرس أو وسّع البحث." />
+          <EmptyState icon="book" tone="violet" title="مفيش أسئلة بالفلتر ده" body="شيل تحديد الجزئيات أو وسّع البحث — البنك على مادتك بس." />
         )}
         {rows.map((row) => {
           const provenance = answerProvenance({
             status: row.answer_status,
             source: row.source,
-            sourcePage: row.source_page,
             checkStatus: row.check_status,
           });
           return (
@@ -270,7 +319,7 @@ export default function BankBrowser() {
                 {row.has_figure && row.figures_count === 0 && (
                   <StatusPill tone="danger">محتاج شكل ومفيش شكل مرفوع</StatusPill>
                 )}
-                {row.lesson_key && <span>{lessonLabel(row.lesson_key)}</span>}
+                {row.partial_label && <span>{row.partial_label}</span>}
               </div>
               <p className="font-semibold leading-8 text-[light-dark(#0a1e46,#f2f6ff)]">{bidiText(row.question)}</p>
               {/* ملاحظة الوزارة داخلية: بتفضل في قاعدة البيانات وبتتخفي عن المدرس، زي قرار المالك 08:50. */}

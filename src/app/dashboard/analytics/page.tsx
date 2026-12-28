@@ -13,6 +13,8 @@ import WhatsAppQueueSender from "@/components/dashboard/WhatsAppQueueSender";
 import { EmptyState, ProgressBar, SectionCard } from "@/components/dashboard/TeacherUI";
 import { currentMonthKey, formatMonthLabel, toArabicDigits } from "@/lib/utils";
 import { renderTemplate } from "@/lib/whatsapp-link";
+import TeacherSubjectLockNotice from "@/components/dashboard/TeacherSubjectLockNotice";
+import { teacherSubjectPageViolation } from "@/lib/teacher-subject-lock-server";
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +33,22 @@ interface QuestionAggregate {
 export default async function AnalyticsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ assessment?: string }>;
+  searchParams: Promise<{ assessment?: string; subject?: string; language?: string }>;
 }) {
   const auth = await requirePermission("analytics.view");
-  const { assessment: requestedId } = await searchParams;
+  const params = await searchParams;
+  // إحصاءات مادته بس: طلب مادة/لغة تانية ما يحسبش ولا يعرض حاجة.
+  const subjectViolation = await teacherSubjectPageViolation(auth.teacherId, params);
+  if (subjectViolation) {
+    return (
+      <TeacherSubjectLockNotice
+        title="تحليل نقاط الضعف"
+        message={subjectViolation}
+        backHref="/dashboard/analytics"
+      />
+    );
+  }
+  const { assessment: requestedId } = params;
   const admin = createAdminClient();
 
   const { data: assessments } = await admin

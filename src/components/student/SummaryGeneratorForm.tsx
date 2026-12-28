@@ -26,9 +26,9 @@ export default function SummaryGeneratorForm({
   const [subject, setSubject] = useState(defaultSubject);
   const [topic, setTopic] = useState("");
   const [kind, setKind] = useState<StudentSummaryKind>("detailed");
-  const [source, setSource] = useState<"material" | "topic">(
-    materials.length > 0 ? "material" : "topic"
-  );
+  // اسم الموضوع وحده كافٍ لتوليد فوري؛ الملف والنص اختياريان.
+  const [source, setSource] = useState<"topic" | "material" | "text">("topic");
+  const [sourceText, setSourceText] = useState("");
   const [materialId, setMaterialId] = useState(materials[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [paymentNeeded, setPaymentNeeded] = useState(false);
@@ -52,6 +52,10 @@ export default function SummaryGeneratorForm({
       setError("اكتب الدرس أو الموضوع.");
       return;
     }
+    if (source === "text" && !sourceText.trim()) {
+      setError("الزق نص المادة، أو اختار «موضوع فقط».");
+      return;
+    }
 
     setGenerating(true);
     try {
@@ -62,6 +66,7 @@ export default function SummaryGeneratorForm({
           subject,
           kind,
           ...(source === "material" ? { material_id: materialId } : {}),
+          ...(source === "text" ? { source_text: sourceText.trim() } : {}),
           ...(topic.trim() ? { topic: topic.trim() } : {}),
         }),
       });
@@ -119,8 +124,20 @@ export default function SummaryGeneratorForm({
       </div>
 
       <fieldset>
-        <legend className="label">الملخص من إيه؟</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <legend className="label">الملخص من إيه؟ (المصدر اختياري)</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => setSource("topic")}
+            aria-pressed={source === "topic"}
+            data-state={source === "topic" ? "selected" : undefined}
+            className="option h-full flex-col items-start gap-0"
+          >
+            <span className="text-sm font-bold text-ink">موضوع فقط</span>
+            <span className="mt-1 block text-xs leading-5 text-ink-muted">
+              اكتب اسم الدرس بس وهيتولّد فورًا، من بنك أسئلة نظملي الموثّق قدر الإمكان.
+            </span>
+          </button>
           <button
             type="button"
             onClick={() => setSource("material")}
@@ -129,9 +146,7 @@ export default function SummaryGeneratorForm({
             data-state={source === "material" ? "selected" : undefined}
             className="option h-full flex-col items-start gap-0 disabled:opacity-50"
           >
-            <span className="text-sm font-bold text-ink">
-              من ملف من ملفاتي
-            </span>
+            <span className="text-sm font-bold text-ink">من ملف من ملفاتي</span>
             <span className="mt-1 block text-xs leading-5 text-ink-muted">
               {materials.length > 0
                 ? "الملخص من نص الملف نفسه، وممكن تشوف الاقتباس اللي جاي منه."
@@ -140,16 +155,14 @@ export default function SummaryGeneratorForm({
           </button>
           <button
             type="button"
-            onClick={() => setSource("topic")}
-            aria-pressed={source === "topic"}
-            data-state={source === "topic" ? "selected" : undefined}
+            onClick={() => setSource("text")}
+            aria-pressed={source === "text"}
+            data-state={source === "text" ? "selected" : undefined}
             className="option h-full flex-col items-start gap-0"
           >
-            <span className="text-sm font-bold text-ink">
-              ملخص عام
-            </span>
+            <span className="text-sm font-bold text-ink">من نص ألصقه</span>
             <span className="mt-1 block text-xs leading-5 text-ink-muted">
-              من غير ملف. الملخص بيتكتب من معرفة عامة، ومش من مذكرتك.
+              الزق نص الدرس، والملخص منه هو والاقتباسات متحققة منه.
             </span>
           </button>
         </div>
@@ -173,6 +186,23 @@ export default function SummaryGeneratorForm({
               </option>
             ))}
           </select>
+        </div>
+      ) : null}
+
+      {source === "text" ? (
+        <div>
+          <label htmlFor="summary-source-text" className="label">
+            نص المادة
+          </label>
+          <textarea
+            id="summary-source-text"
+            className="input min-h-32"
+            placeholder="الزق نص الدرس هنا"
+            value={sourceText}
+            onChange={(event) => setSourceText(event.target.value)}
+            maxLength={20000}
+          />
+          <p className="mt-1 text-xs text-ink-muted">حتى 20 ألف حرف.</p>
         </div>
       ) : null}
 

@@ -9,6 +9,8 @@ import GradingWorkspace, {
   type WorkspacePage,
 } from "@/components/dashboard/GradingWorkspace";
 import type { BoundingBox } from "@/types/database";
+import TeacherSubjectLockNotice from "@/components/dashboard/TeacherSubjectLockNotice";
+import { teacherSubjectPageViolation } from "@/lib/teacher-subject-lock-server";
 
 export const dynamic = "force-dynamic";
 
@@ -22,11 +24,26 @@ function pageKind(path: string): WorkspacePage["kind"] {
 
 export default async function GradingReviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ subject?: string; language?: string }>;
 }) {
   const auth = await requirePermission("grading.review");
   const { id } = await params;
+  const subjectViolation = await teacherSubjectPageViolation(
+    auth.teacherId,
+    await searchParams
+  );
+  if (subjectViolation) {
+    return (
+      <TeacherSubjectLockNotice
+        title="التصحيح اليدوي"
+        message={subjectViolation}
+        backHref={`/dashboard/grading/${id}`}
+      />
+    );
+  }
 
   const idCheck = uuidSchema.safeParse(id);
   if (!idCheck.success) notFound();

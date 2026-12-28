@@ -8,6 +8,7 @@ import { bidi } from "@/lib/text-dir";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import { SUMMARY_KINDS, STUDENT_SUMMARY_KINDS, kindLabel } from "@/lib/summary-kinds";
+import { summarySourceLabel } from "@/lib/summary-source-core";
 
 export const metadata: Metadata = { title: "ملخصاتي" };
 export const dynamic = "force-dynamic";
@@ -59,7 +60,7 @@ export default async function SummariesPage() {
                   {row.topic || row.subject}
                 </h3>
                 <p className="card-sub">
-                  ملخص {kindLabel(row.kind)} · {row.source_kind === "material" ? "من ملف" : "عام من غير ملف"}
+                  ملخص {kindLabel(row.kind)} · المصدر: {summarySourceLabel(row.source_kind)}
                 </p>
                 <div style={{ display: "flex", gap: ".5rem", marginTop: ".9rem", flexWrap: "wrap" }}>
                   <Link href={`/student/summaries/${row.id}`} className="btn sm" style={{ textDecoration: "none" }}>

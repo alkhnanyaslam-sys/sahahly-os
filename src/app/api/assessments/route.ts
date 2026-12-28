@@ -5,6 +5,10 @@ import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { extractRubric, fetchAsInlineFile } from "@/lib/gemini";
 import { assessmentSchema, firstZodError, uuidSchema } from "@/lib/validation";
 import { sendPushToUsers, studentPortalIdsForTeacher } from "@/lib/web-push";
+import {
+  guardTeacherSubjectRequest,
+  guardTeacherSubjectText,
+} from "@/lib/teacher-subject-lock-server";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -121,6 +125,14 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
+  // قفل المادة: طلب صريح بمادة/لغة تانية، أو عنوان بيذكر مادة تانية،
+  // بيترفض 403 قبل أي إنشاء. التقييم بلا مادة وصفية أصلًا وبيتبع
+  // مدرسه، فالعنوان النضيف بيعدي وبياناته التاريخية ما بتتلمسش.
+  const subjectGuard =
+    (await guardTeacherSubjectRequest(auth.teacherId, body as Record<string, unknown>)) ??
+    (await guardTeacherSubjectText(auth.teacherId, input.title, "إنشاء تقييم"));
+  if (subjectGuard) return subjectGuard;
+
   const admin = createAdminClient();
 
   if (input.group_id) {
@@ -224,7 +236,7 @@ export async function PATCH(request: Request) {
 
   const { data: current } = await admin
     .from("assessments")
-    .select("id, mark_scheme_url, total_marks")
+    .select("id, title, mark_scheme_url, total_marks")
     .eq("id", idCheck.data)
     .eq("teacher_id", auth.teacherId)
     .maybeSingle();
@@ -232,6 +244,16 @@ export async function PATCH(request: Request) {
   if (!current) {
     return Response.json({ error: "مفيش واجب بالبيانات دي." }, { status: 404 });
   }
+
+  // قفل المادة في التعديل: طلب صريح بمادة تانية مرفوض دايمًا، والعنوان
+  // الجديد لو بيذكر مادة تانية مرفوض — لكن عنوان تاريخي ثابت ما يمنعش
+  // تعديل الدرجات/الموعد، عشان بياناته المشروعة ما تتكسرش.
+  const subjectGuard =
+    (await guardTeacherSubjectRequest(auth.teacherId, body as Record<string, unknown>)) ??
+    (input.title !== String(current.title ?? "").trim()
+      ? await guardTeacherSubjectText(auth.teacherId, input.title, "تعديل تقييم")
+      : null);
+  if (subjectGuard) return subjectGuard;
 
   if (input.group_id) {
     const { data: group } = await admin
@@ -305,6 +327,8 @@ export async function DELETE(request: Request) {
   if (!auth) return response;
 
   const url = new URL(request.url);
+  const subjectGuard = await guardTeacherSubjectRequest(auth.teacherId, url.searchParams);
+  if (subjectGuard) return subjectGuard;
   const idCheck = uuidSchema.safeParse(url.searchParams.get("id"));
   if (!idCheck.success) {
     return Response.json({ error: "الواجب مش مظبوط. حدّث الصفحة وجرّب تاني." }, { status: 400 });

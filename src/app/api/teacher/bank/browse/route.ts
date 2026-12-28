@@ -1,15 +1,28 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { hiddenSourceBooks, inList } from "@/lib/source-books";
+import { gradeScopeOrFilters } from "@/lib/question-grade-core";
+import { contentLanguageOf } from "@/lib/question-language-core";
+import {
+  resolveLockedTeacherSubject,
+  resolvePartialSelection,
+  subjectLockError,
+} from "@/lib/teacher-subject-lock";
+import {
+  cleanPartialLabel,
+  parseTeacherBankScope,
+} from "@/lib/teacher-bank-core";
 
 export const runtime = "nodejs";
 
 /**
- * بنك الأسئلة: قراءة بس.
+ * بنك أسئلة المدرس: قراءة بس، ومقفول على مادته بس.
  *
- * قرار المالك (20 ديسمبر، 3:46 ص): المدرس بيختار، والمنصة بتجيب. مش بيكتب
- * سؤال. فالصفحة دي بتوريه اللي في البنك بنفس فلاتر الورقة، ومفيش فيها
- * إدخال. الصفوف اللي من غير إجابة مش بتظهر هنا خالص: مش منشورة للمدرس.
+ * قاعدة إسلام: «مدرس اختار مادة مفيش غير المادة دي بس جوه». المادة
+ * من حساب المدرس، وطلب مادة تانية 403، والتصفح في نطاق
+ * صف/نظام/شعبة واحد وبلغة المادة، والجزئيات اختيار متعدد مدمج
+ * من القايمة النظيفة. الصفوف اللي من غير إجابة مش بتظهر، والمفتاح
+ * الخام واسم المصدر ما بيطلعوش في الرد.
  */
 export async function GET(request: Request) {
   let auth;
@@ -25,16 +38,55 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
-  const subject = (url.searchParams.get("subject") ?? "").trim();
   const stage = (url.searchParams.get("stage") ?? "").trim();
-  const lessonKey = (url.searchParams.get("lesson_key") ?? "").trim();
+  if (stage && stage !== "secondary") {
+    return Response.json(
+      { error: "بنك المدرس للمرحلة الثانوية في مادتك بس، ومفيش مرحلة تانية جواه." },
+      { status: 403 }
+    );
+  }
+  const scope = parseTeacherBankScope({
+    grade: url.searchParams.get("grade"),
+    system: url.searchParams.get("system"),
+    track: url.searchParams.get("track"),
+  });
+  if (!scope) {
+    return Response.json({ error: "الصف أو النظام أو الشعبة مش مظبوطين." }, { status: 400 });
+  }
   const format = (url.searchParams.get("format") ?? "").trim();
   const officialOnly = url.searchParams.get("official_only") === "1";
   const search = (url.searchParams.get("q") ?? "").trim().slice(0, 120);
   const limit = Math.min(100, Math.max(10, Number(url.searchParams.get("limit") ?? 30) || 30));
   const offset = Math.min(100_000, Math.max(0, Math.floor(Number(url.searchParams.get("offset") ?? 0) || 0)));
+  const partialIds = (url.searchParams.get("partial_ids") ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean)
+    .slice(0, 40);
+  // مفتاح درس خام من عميل قديم: بيتحقق إنه جوه مادة المدرس ونطاقه
+  // بالاستعلام نفسه تحت، فمش بيفتح مادة ولا صف تاني.
+  const legacyLessonKey = (url.searchParams.get("lesson_key") ?? "").trim();
 
   const admin = createAdminClient();
+  const lockedSubject = await resolveLockedTeacherSubject(admin, auth.teacherId);
+  const lockError = subjectLockError(lockedSubject, url.searchParams.get("subject"));
+  if (lockError) return lockError;
+  const subject = lockedSubject as string;
+
+  let lessonKeys: string[] = [];
+  let understanding: string | null = null;
+  if (partialIds.length > 0) {
+    const resolved = await resolvePartialSelection(admin, {
+      subject,
+      scope,
+      teacherUserId: auth.userId,
+      partialIds,
+    });
+    if (!resolved.ok) return resolved.response;
+    lessonKeys = resolved.selection.lessonKeys;
+    understanding = resolved.selection.understanding;
+  }
+
   // نفس بوابات الورقة: كتاب مقفول serving أو صف محجوب/مرفوض/محجور الشكل
   // ما يظهرش للمدرس على إنه جاهز. فشل قراءة البوابة بيقفل (fail-closed).
   let hidden: string[];
@@ -43,12 +95,15 @@ export async function GET(request: Request) {
   } catch {
     return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 503 });
   }
+  const language = contentLanguageOf(subject);
   let query = admin
     .from("question_bank")
     .select(
-      "id, subject, stage, lesson_key, format, question, marks, answer_status, source, source_page, options, has_figure, figures, language, check_status, cross_confirmed_by, check_note, needs_figure",
+      "id, subject, grade, system, track, lesson_key, topic, format, question, marks, answer_status, source, options, has_figure, figures, language, check_status, cross_confirmed_by, check_note, needs_figure",
       { count: "exact" }
     )
+    .eq("subject", subject)
+    .or(`language.is.null,language.eq.${language}`)
     .not("model_answer", "is", null)
     .or("row_state.is.null,row_state.eq.ready")
     .eq("figure_quarantined", false)
@@ -59,6 +114,7 @@ export async function GET(request: Request) {
     .or(hidden.length > 0 ? `source_book.is.null,source_book.not.in.${inList(hidden)}` : "source_book.not.is.null,source_book.is.null")
     .order("id", { ascending: true })
     .range(offset, offset + limit - 1);
+  for (const filter of gradeScopeOrFilters(scope)) query = query.or(filter);
 
   // المنشور العام + أسئلة المدرس نفسه المحجوزة للمراجعة (له وحده).
   query = officialOnly
@@ -66,9 +122,8 @@ export async function GET(request: Request) {
     : query.or(
         `answer_status.in.(official,derived,published_third_party),and(answer_status.eq.held,source.eq.teacher_entry,updated_by.eq.teacher:${auth.userId})`
       );
-  if (subject) query = query.eq("subject", subject);
-  if (stage) query = query.eq("stage", stage);
-  if (lessonKey) query = query.eq("lesson_key", lessonKey);
+  if (lessonKeys.length > 0) query = query.in("lesson_key", lessonKeys);
+  else if (legacyLessonKey) query = query.eq("lesson_key", legacyLessonKey);
   if (format) query = query.eq("format", format);
   if (search) {
     // بحث نصي في السؤال؛ رموز PostgREST/ILIKE بتتهرّب عشان البحث ما يتحولش لفلتر.
@@ -84,17 +139,29 @@ export async function GET(request: Request) {
   const raw = (data ?? []) as unknown as Record<string, unknown>[];
   const rows = raw.map((r) => {
     const options = Array.isArray(r.options) ? (r.options as unknown[]) : [];
+    const source = typeof r.source === "string" ? r.source : null;
     return {
       id: r.id,
       subject: r.subject,
-      stage: r.stage,
-      lesson_key: r.lesson_key,
+      grade: (r.grade as number | null) ?? null,
+      system: (r.system as string | null) ?? null,
+      track: (r.track as string | null) ?? null,
+      // اسم الجزئية النظيف بس؛ المفتاح الخام فيه اسم مصدر/نموذج.
+      partial_label: cleanPartialLabel(
+        typeof r.lesson_key === "string" ? r.lesson_key : null,
+        typeof r.topic === "string" ? r.topic : null
+      ),
       format: r.format,
       question: r.question,
       marks: r.marks,
       answer_status: r.answer_status,
-      source: r.source,
-      source_page: r.source_page,
+      // نوع المصدر لوسم الإجابة بس، مش اسمه.
+      source:
+        source === "teacher_entry"
+          ? "teacher_entry"
+          : source && /وزار|moe\.gov|ministry/i.test(source)
+            ? "ministry"
+            : "published",
       options_count: options.length,
       language: (r.language as string | null) ?? null,
       check_status: (r.check_status as string | null) ?? null,
@@ -106,5 +173,15 @@ export async function GET(request: Request) {
     };
   });
 
-  return Response.json({ ok: true, total: count ?? rows.length, offset, limit, has_more: offset + rows.length < (count ?? rows.length), rows });
+  return Response.json({
+    ok: true,
+    subject,
+    scope,
+    understanding,
+    total: count ?? rows.length,
+    offset,
+    limit,
+    has_more: offset + rows.length < (count ?? rows.length),
+    rows,
+  });
 }

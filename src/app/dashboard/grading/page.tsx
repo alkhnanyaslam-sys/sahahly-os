@@ -8,6 +8,8 @@ import type { SubmissionStatus } from "@/types/database";
 import PageHeader from "@/components/dashboard/PageHeader";
 import { EmptyState } from "@/components/dashboard/TeacherUI";
 import { sweepStaleSubmissions } from "@/lib/maintenance";
+import TeacherSubjectLockNotice from "@/components/dashboard/TeacherSubjectLockNotice";
+import { teacherSubjectPageViolation } from "@/lib/teacher-subject-lock-server";
 
 export const dynamic = "force-dynamic";
 
@@ -34,9 +36,18 @@ function parseFilter(value: string | undefined): FilterKey {
 export default async function GradingQueuePage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; subject?: string; language?: string }>;
 }) {
   const auth = await requirePermission("grading.review");
+  const subjectViolation = await teacherSubjectPageViolation(
+    auth.teacherId,
+    await searchParams
+  );
+  if (subjectViolation) {
+    return (
+      <TeacherSubjectLockNotice title="التصحيح اليدوي" message={subjectViolation} backHref="/dashboard/grading" />
+    );
+  }
   // بعد فحص الصلاحية بس، ومقيّدة بمدرس الجلسة: أي ورقة علّقت في التصحيح
   // الآلي أكتر من ربع ساعة بتظهر هنا مراجعة يدوية بسبب واضح.
   await sweepStaleSubmissions(auth.teacherId).catch(() => undefined);

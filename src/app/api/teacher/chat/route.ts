@@ -22,6 +22,10 @@ import {
 } from "@/lib/chat-agent-core";
 import { normalizeArabic } from "@/lib/student-chat-core";
 import { whatsappUrl } from "@/lib/whatsapp-link";
+import {
+  guardTeacherSubjectRequest,
+  guardTeacherSubjectText,
+} from "@/lib/teacher-subject-lock-server";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -44,6 +48,8 @@ const bodySchema = z.object({
 
 interface TeacherFacts {
   teacherName: string;
+  /** مادة المدرس المسجلة — نطاق الشات كله، ومفيش توليد براها. */
+  teacherSubject: string;
   activeStudents: number | null;
   groups: { name: string; students: number }[] | null;
   absencesToday: number | null;
@@ -120,13 +126,13 @@ async function collectFacts(
             .gte("session_date", thirtyDaysAgo)
             .limit(5000)
         : Promise.resolve({ data: null }),
-      canBilling
-        ? // eslint-disable-next-line
-          (admin.from("teachers") as any)
-            .select("plan, subscription_status, trial_ends_at")
-            .eq("id", teacherId)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
+      // المادة بتتقرا دايمًا (نطاق الشات)، والخطة ما بتتعرضش في
+      // الحقائق إلا بصلاحية الفوترة زي ما كانت.
+      // eslint-disable-next-line
+      (admin.from("teachers") as any)
+        .select("subject, plan, subscription_status, trial_ends_at")
+        .eq("id", teacherId)
+        .maybeSingle(),
       canBilling
         ? Promise.all([ensureTeacherCode(teacherId), teacherGrowthStats(teacherId)])
         : Promise.resolve(null),
@@ -262,11 +268,12 @@ async function collectFacts(
       : null;
 
   const teacherRow = teacherResult.data as {
+    subject: string | null;
     plan: string | null;
     subscription_status: string | null;
     trial_ends_at: string | null;
   } | null;
-  const plan: TeacherFacts["plan"] = teacherRow
+  const plan: TeacherFacts["plan"] = canBilling && teacherRow
     ? {
         name: teacherRow.plan ?? "starter",
         status: teacherRow.subscription_status,
@@ -276,6 +283,7 @@ async function collectFacts(
 
   return {
     teacherName,
+    teacherSubject: (teacherRow?.subject ?? "").trim(),
     activeStudents: students ? students.length : null,
     groups,
     absencesToday: attendance ? attendance.filter((row) => row.status === "absent").length : null,
@@ -296,6 +304,9 @@ async function collectFacts(
 
 function factsText(facts: TeacherFacts): string {
   const lines: string[] = [`المدرس: ${facts.teacherName}`];
+  if (facts.teacherSubject) {
+    lines.push(`مادة المدرس المسجلة: ${facts.teacherSubject} — كل الشغل والتحليل والإنشاء على المادة دي بس، وممنوع توليد أو شرح مادة تانية.`);
+  }
   if (facts.activeStudents !== null) lines.push(`الطلاب النشطون: ${facts.activeStudents}`);
   if (facts.groups) {
     lines.push(
@@ -443,7 +454,7 @@ async function modelReply(
       history,
       message,
       capabilities:
-        "إنشاء مجموعة، إنشاء واجب/كويز إلكتروني بعد تأكيد، بحث طالب بالاسم، تجهيز تقرير واتساب لولي أمر يفتح من رقم المدرس نفسه، وتحليل الحضور والمدفوعات والمجموعات من بياناته",
+        `إنشاء مجموعة، إنشاء واجب/كويز إلكتروني بعد تأكيد، بحث طالب بالاسم، تجهيز تقرير واتساب لولي أمر يفتح من رقم المدرس نفسه، وتحليل الحضور والمدفوعات والمجموعات من بياناته${facts.teacherSubject ? ` — وكل ده في مادته المسجلة (${facts.teacherSubject}) بس، وممنوع توليد أو شرح أي مادة تانية` : ""}`,
     });
     const text = await Promise.race([
       coachReply({ prompt, feature: "teacher-chat" }),
@@ -617,6 +628,22 @@ export async function POST(request: Request) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
   }
 
+  // قفل المادة قبل الحصة والنموذج: طلب صريح بمادة/لغة تانية، أو رسالة
+  // بتذكر مادة تانية (شرح/إنشاء/بحث)، بيترفض 403 ومفيش توليد بيحصل
+  // ولا حصة بتتخصم. عنوان واجب مقترح في دور فات وبيتأكد دلوقتي
+  // بيتحرس برضه، عشان السجل ما يبقاش باب خلفي لمادة تانية.
+  const history = sanitizeHistory(parsed.data.history);
+  const subjectGuard =
+    (await guardTeacherSubjectRequest(auth.teacherId, body as Record<string, unknown>)) ??
+    (await guardTeacherSubjectText(auth.teacherId, parsed.data.message, "طلب في الشات"));
+  if (subjectGuard) return subjectGuard;
+  if (isConfirmation(parsed.data.message)) {
+    const lastAssistant = [...history].reverse().find((t) => t.role === "assistant")?.text ?? "";
+    const proposedTitle = lastAssistant.includes("أكد الإنشاء") ? extractQuoted(lastAssistant) : null;
+    const titleGuard = await guardTeacherSubjectText(auth.teacherId, proposedTitle, "إنشاء كويز");
+    if (titleGuard) return titleGuard;
+  }
+
   // كل رسالة = جمع حقائق من القاعدة + نداء Gemini. حدود الباقة من
   // plan-limits (يومي وشهري)، وفوقها 12/دقيقة ضد الإغراق.
   if (!(await allowRequest("teacher-chat-minute", auth.userId, 60, 12))) {
@@ -636,7 +663,6 @@ export async function POST(request: Request) {
   }
 
   try {
-    const history = sanitizeHistory(parsed.data.history);
     const action = await executeAction(auth, parsed.data.message, history);
     if (action) return Response.json(action);
     const facts = await collectFacts(auth.teacherId, auth.name, auth.role);

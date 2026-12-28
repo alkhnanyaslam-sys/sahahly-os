@@ -1,27 +1,22 @@
 import { requireFullAccess, requirePermission } from "@/lib/auth";
 import BankPaper from "@/components/dashboard/BankPaper";
 import PageHeader from "@/components/dashboard/PageHeader";
-import { canonicalSubject } from "@/config/subjects";
-import { createAdminClient } from "@/lib/supabase/server";
+import {
+  NO_SUBJECT_MESSAGE,
+  lockedSubjectForTeacherPage,
+} from "@/lib/teacher-subject-lock";
 
 export const dynamic = "force-dynamic";
 
 /**
- * «اعمل ورقة أسئلة» مفتوحة على مادة المدرس المختارة بس (قرار إسلام،
- * 29 ديسمبر 2026): نفس قفل مولّد الامتحانات بالظبط — المادة من جلسة
- * المدرس، ومفيش اختيار مادة تانية في الواجهة، والخادم بيرفض أي طلب
- * لمادة غيرها 403 في الورقة والعدّاد والجزئيات.
+ * ورقة أسئلة من بنك مادة المدرس بس (قاعدة إسلام: «مدرس اختار مادة
+ * مفيش غير المادة دي بس جوه»). المادة من حسابه، ومفيش مادة تانية
+ * بتظهر، ولو مادته مش مسجلة الورقة مقفولة لحد ما تتسجل.
  */
 export default async function BankPaperPage() {
   await requireFullAccess();
   const auth = await requirePermission("exam_generator.use");
-  const admin = createAdminClient();
-  const { data: teacher } = await admin
-    .from("teachers")
-    .select("subject")
-    .eq("id", auth.teacherId)
-    .maybeSingle<{ subject: string | null }>();
-  const subject = canonicalSubject(teacher?.subject ?? "");
+  const subject = await lockedSubjectForTeacherPage(auth.teacherId);
 
   return (
     <div className="space-y-5">
@@ -31,15 +26,13 @@ export default async function BankPaperPage() {
           title="اعمل ورقة أسئلة"
           subtitle={
             subject
-              ? `ورقة من بنك ${subject} بس — حدد الصف والنظام والشعبة والجزئية والمستوى، وكل سؤال بيعدّي بوابة تحقق قبل ما يظهر لك.`
-              : "مادة المدرس مش مسجلة في حسابك، فالورقة مقفولة لحد ما تتسجل."
+              ? `ورقة من بنك ${subject} بس — حدد الصف والنظام والشعبة والجزئيات، أو اكتب عاوز الاختبار على إيه بالظبط.`
+              : NO_SUBJECT_MESSAGE
           }
         />
       </div>
 
-      {subject ? (
-        <BankPaper lockedSubject={subject} generatorMode buildLabel="ابنِ الورقة من البنك" />
-      ) : null}
+      {subject ? <BankPaper lockedSubject={subject} /> : null}
     </div>
   );
 }

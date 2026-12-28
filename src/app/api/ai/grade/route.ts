@@ -5,6 +5,7 @@ import { runAiGrading } from "@/lib/ai-grading";
 import { allowRequest } from "@/lib/rate-limit";
 import { aiGradeSchema, firstZodError } from "@/lib/validation";
 import type { SubmissionStatus } from "@/types/database"; // عدّل المسار حسب مكان ملف الأنواع عندك
+import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -83,6 +84,14 @@ export async function POST(request: Request) {
         return Response.json({ error: "وصلت لحد التصحيح في الساعة. استنى شوية وجرّب تاني." }, { status: 429 });
       }
       teacherId = context.teacherId;
+      // قفل المادة: طلب تصحيح صريح بمادة/لغة تانية بيترفض 403.
+      // الاستدعاء الداخلي للنظام مش طلب مدرس، فمش بيتحرس هنا —
+      // مادة التصحيح نفسها بتتاخد من سجل المدرس في ai-grading.
+      const subjectGuard = await guardTeacherSubjectRequest(
+        teacherId,
+        body as Record<string, unknown>
+      );
+      if (subjectGuard) return subjectGuard;
     } catch (error) {
       const response = authErrorResponse(error);
       if (response) return response;

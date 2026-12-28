@@ -29,6 +29,7 @@ export default function TeacherSearch({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [remote, setRemote] = useState<SearchResult[]>([]);
+  const [remoteError, setRemoteError] = useState("");
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -68,6 +69,7 @@ export default function TeacherSearch({
     const term = query.trim();
     if (!open || term.length < 2) {
       setRemote([]);
+      setRemoteError("");
       return;
     }
     setBusy(true);
@@ -76,10 +78,17 @@ export default function TeacherSearch({
         const response = await fetch(`/api/teacher/search?q=${encodeURIComponent(term)}`, {
           cache: "no-store",
         });
-        const data = (await response.json().catch(() => ({}))) as { results?: SearchResult[] };
+        const data = (await response.json().catch(() => ({}))) as {
+          results?: SearchResult[];
+          error?: string;
+        };
         setRemote(response.ok && Array.isArray(data.results) ? data.results : []);
+        // قفل المادة بيرجع 403 برسالة واضحة: تظهر زي ما هي بدل
+        // «مفيش نتائج» المضللة، ومفيش نتيجة مادة تانية بتتعرض.
+        setRemoteError(!response.ok && data.error ? data.error : "");
       } catch {
         setRemote([]);
+        setRemoteError("");
       } finally {
         setBusy(false);
       }
@@ -139,8 +148,8 @@ export default function TeacherSearch({
           </li>
         ))}
         {results.length === 0 ? (
-          <li className="px-3 py-4 text-sm text-[light-dark(#5d6d8c,#a9b8d2)]">
-            {busy ? "بندور في بياناتك..." : "مفيش نتائج مطابقة — جرّب كلمة تانية."}
+          <li className="px-3 py-4 text-sm text-[light-dark(#5d6d8c,#a9b8d2)]" role={remoteError ? "alert" : undefined}>
+            {busy ? "بندور في بياناتك..." : remoteError || "مفيش نتائج مطابقة — جرّب كلمة تانية."}
           </li>
         ) : null}
       </ul>

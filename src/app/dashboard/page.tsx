@@ -19,6 +19,8 @@ import {
   formatScore,
   toArabicDigits,
 } from "@/lib/utils";
+import TeacherSubjectLockNotice from "@/components/dashboard/TeacherSubjectLockNotice";
+import { teacherSubjectPageViolation } from "@/lib/teacher-subject-lock-server";
 
 export const dynamic = "force-dynamic";
 
@@ -28,8 +30,21 @@ interface TrendPoint {
   total: number;
 }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ subject?: string; language?: string }>;
+}) {
   const auth = await requirePermission("dashboard.view");
+  const subjectViolation = await teacherSubjectPageViolation(
+    auth.teacherId,
+    await searchParams
+  );
+  if (subjectViolation) {
+    return (
+      <TeacherSubjectLockNotice title="الرئيسية" message={subjectViolation} backHref="/dashboard" />
+    );
+  }
   const admin = createAdminClient();
   const teacherId = auth.teacherId;
   const month = currentMonthKey();

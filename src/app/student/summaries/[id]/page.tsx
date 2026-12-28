@@ -8,6 +8,7 @@ import SummaryArticle, { parseSummaryContent } from "@/components/SummaryArticle
 import DemoIcon from "@/components/student/DemoIcon";
 import PrintButton from "@/components/PrintButton";
 import ReadingProgress from "@/components/visual/ReadingProgress";
+import { summarySourceLabel, type SummarySourceKind } from "@/lib/summary-source-core";
 
 export const metadata: Metadata = { title: "ملخص" };
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ interface Row {
   subject: string;
   topic: string | null;
   kind: string;
-  source_kind: "material" | "topic";
+  source_kind: SummarySourceKind;
   source_material_id: string | null;
   source_label: string;
   content: unknown;

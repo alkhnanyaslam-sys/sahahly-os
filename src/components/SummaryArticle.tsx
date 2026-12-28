@@ -3,6 +3,7 @@ import { bidi, isolateNotation } from "@/lib/text-dir";
 import { toArabicDigits } from "@/lib/utils";
 import PrintButton from "@/components/PrintButton";
 import { kindLabel } from "@/lib/summary-kinds";
+import { summarySourceLabel, type SummarySourceKind } from "@/lib/summary-source-core";
 import { DemoIcon } from "@/components/DemoIcon";
 import ReadingShell from "@/components/ReadingMode";
 
@@ -191,7 +192,7 @@ export default function SummaryArticle({
 }: {
   content: SummaryContentShape;
   kind: string;
-  sourceKind: "material" | "topic" | "file" | "text";
+  sourceKind: SummarySourceKind;
   sourceLabel: string;
   truncated?: boolean;
   /** المصدر قصير: الصفحة تقول كده بدل ما الملخص يبان ناقص. */
@@ -223,21 +224,26 @@ export default function SummaryArticle({
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
           <p className="flex items-center gap-2 text-sm font-bold text-amber-900">
             <DemoIcon name="info" size={16} />
-            ملخص عام من غير مادة مرفوعة
+            المصدر: موضوع فقط
           </p>
           <p className="nz-reading-small mt-1 text-amber-900">
-            الملخص ده اتكتب من معرفة عامة في المادة، مش من مذكرتك ولا من كتابك، وممكن يختلف عن اللي
-            مدرسك بيشرحه. ارفع ملف المادة من «موادي» واعمل ملخص من الملف، عشان يطلع على اللي بتحضره فعلًا.
+            الملخص ده اتولّد من اسم الموضوع بس، من غير ملف أو نص مرفق، ومش من مذكرتك ولا من كتابك،
+            وممكن يختلف عن اللي مدرسك بيشرحه. لو عايزه من مادتك أنت، اعمل ملخصًا من ملف أو نص.
           </p>
         </div>
       ) : (
         <div className="mt-4 rounded-xl border border-line bg-surface-muted px-4 py-3">
           <p className="flex items-center gap-2 text-xs font-semibold text-ink-soft">
             <DemoIcon name="doc" size={14} />
-            المصدر:{" "}
-            <span className="font-bold text-ink">
-              <Text value={sourceLabel} />
-            </span>
+            المصدر: {summarySourceLabel(sourceKind)}
+            {sourceLabel && sourceLabel !== summarySourceLabel(sourceKind) ? (
+              <>
+                {" — "}
+                <span className="font-bold text-ink">
+                  <Text value={sourceLabel} />
+                </span>
+              </>
+            ) : null}
           </p>
           {verifiedQuotes > 0 ? (
             <p className="nz-reading-small mt-1 text-ink-muted">
@@ -247,10 +253,15 @@ export default function SummaryArticle({
                 : "اقتباس من الملف، متأكدين إنه موجود فيه حرفيًا."}
             </p>
           ) : null}
+          {sourceKind === "bank" ? (
+            <p className="nz-reading-small mt-1 text-ink-muted">
+              اتبنى على مادة موثّقة من بنك الأسئلة عن الموضوع، من غير اقتباسات منقولة.
+            </p>
+          ) : null}
           {droppedQuotes > 0 ? (
             <p className="nz-reading-small mt-1 flex items-start gap-1.5 text-amber-800">
               <DemoIcon name="alert" size={13} className="mt-0.5 shrink-0" />
-              {toArabicDigits(droppedQuotes)} اقتباس مش موجود في الملف، فاتشال قبل ما يوصلك.
+              {toArabicDigits(droppedQuotes)} اقتباس مش متأكدين منه، فاتشال قبل ما يوصلك.
             </p>
           ) : null}
           {truncated ? (
@@ -391,10 +402,12 @@ export default function SummaryArticle({
 
       <footer className="nz-reading-small mt-8 border-t border-line pt-3 text-ink-muted">
         {sourceKind === "topic"
-          ? "ملخص عام مكتوب بالذكاء الاصطناعي، مش من مادة مرفوعة ولا من كتابك. راجعه مع مذكرتك قبل ما تعتمد عليه."
-          : isTeacher
-            ? "ملخص مكتوب بالذكاء الاصطناعي من المصدر ده. راجعه على المصدر نفسه قبل ما تعتمد عليه في التحضير."
-            : "ملخص مكتوب بالذكاء الاصطناعي من الملف ده. راجعه على الملف نفسه قبل ما تعتمد عليه في المذاكرة."}
+          ? "ملخص مكتوب بالذكاء الاصطناعي من اسم الموضوع فقط، مش من مادة مرفوعة ولا من كتابك. راجعه مع مذكرتك قبل ما تعتمد عليه."
+          : sourceKind === "bank"
+            ? "ملخص مكتوب بالذكاء الاصطناعي ومتأرّض بمادة موثّقة من بنك أسئلة نظملي. راجعه مع مذكرتك قبل ما تعتمد عليه."
+            : isTeacher
+              ? "ملخص مكتوب بالذكاء الاصطناعي من المصدر ده. راجعه على المصدر نفسه قبل ما تعتمد عليه في التحضير."
+              : "ملخص مكتوب بالذكاء الاصطناعي من المصدر ده. راجعه على المصدر نفسه قبل ما تعتمد عليه في المذاكرة."}
       </footer>
     </article>
     </ReadingShell>

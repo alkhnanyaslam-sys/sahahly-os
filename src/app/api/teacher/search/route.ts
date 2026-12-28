@@ -1,5 +1,9 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, hasPermission, requireApiAuth } from "@/lib/auth";
+import {
+  guardTeacherSubjectRequest,
+  guardTeacherSubjectText,
+} from "@/lib/teacher-subject-lock-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,6 +15,13 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     const auth = await requireApiAuth("dashboard.view");
+    // قفل المادة: بحث صريح بمادة/لغة تانية بيترفض 403 قبل أي استعلام،
+    // فمفيش نتيجة من مادة غير مادته تظهر أصلًا.
+    const subjectGuard = await guardTeacherSubjectRequest(
+      auth.teacherId,
+      new URL(request.url).searchParams
+    );
+    if (subjectGuard) return subjectGuard;
     // فواصل PostgREST في or() بتتشال قبل بناء النمط، فبحث المستخدم
     // ما يقدرش يضيف شروط فلترة من عنده (حقن فلتر).
     const query = (new URL(request.url).searchParams.get("q") ?? "")
@@ -18,6 +29,12 @@ export async function GET(request: Request) {
       .trim()
       .slice(0, 80);
     if (query.length < 2) return Response.json({ results: [] });
+
+    // نص البحث نفسه لو بيذكر مادة تانية صراحة («الكيمياء»، «واجب
+    // التاريخ») يبقى بحث بمادة تانية وبيترفض، حتى لو عنده عنوان
+    // تاريخي بنفس الاسم — البحث الجديد على مادته بس.
+    const textGuard = await guardTeacherSubjectText(auth.teacherId, query, "بحث");
+    if (textGuard) return textGuard;
 
     const admin = createAdminClient();
     const pattern = `%${query.replace(/[%_\\]/g, "\\$&")}%`;

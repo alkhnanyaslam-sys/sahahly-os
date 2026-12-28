@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { parseCsvQuestions, parsePastedQuestions } from "@/lib/quiz-import";
+import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
 
 export const runtime = "nodejs";
 
@@ -34,11 +35,19 @@ async function ownedAssessment(assessmentId: string, teacherId: string) {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { auth, response } = await authorize();
   if (!auth) return response;
+
+  // قفل المادة: أسئلة التقييم بلا مادة وصفية وبتتبع مدرسها، فالطلب
+  // الصريح بمادة/لغة تانية بس هو اللي بيترفض 403.
+  const subjectGuard = await guardTeacherSubjectRequest(
+    auth.teacherId,
+    new URL(request.url).searchParams
+  );
+  if (subjectGuard) return subjectGuard;
 
   const { id } = await context.params;
   const assessment = await ownedAssessment(id, auth.teacherId);
@@ -87,6 +96,12 @@ export async function POST(
       { status: 400 }
     );
   }
+
+  const subjectGuard = await guardTeacherSubjectRequest(
+    auth.teacherId,
+    body as Record<string, unknown>
+  );
+  if (subjectGuard) return subjectGuard;
 
   const result =
     parsed.data.format === "csv"
