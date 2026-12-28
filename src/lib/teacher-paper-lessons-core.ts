@@ -265,7 +265,10 @@ export function matchPaperLessons(
     .filter((lesson) => !coveredChapters.has(lesson.label.split(" — ")[0]?.trim() ?? ""))
     .map((lesson) => {
       const labelNorm = normalizeArabic(lesson.label);
-      const labelTokens = tokensOf(lesson.label);
+      // الدرجة على اسم الجزئية نفسه لا الباب: «التفاضل» في الطلب لا
+      // يجلب كل جزئيات باب التفاضل، وطلب الباب الكامل له مساره فوق.
+      const lessonPart = lesson.label.split(" — ")[1] ?? lesson.label;
+      const labelTokens = tokensOf(lessonPart);
       let score = 0;
       if (labelNorm && normalized.includes(labelNorm)) score += 10;
       for (const token of labelTokens) {

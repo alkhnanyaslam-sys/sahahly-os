@@ -506,6 +506,23 @@ async function readPool(
     generatorScope?: GeneratorScope | null;
   }
 ): Promise<BankQuestion[]> {
+  const selectionTopicsAll = opts.generatorScope?.selectionTopics ?? [];
+  if (selectionTopicsAll.length > 50 && opts.generatorScope) {
+    const chunks: BankQuestion[] = [];
+    for (let i = 0; i < selectionTopicsAll.length; i += 50) {
+      chunks.push(
+        ...(await readPool(admin, {
+          ...opts,
+          generatorScope: {
+            ...opts.generatorScope,
+            selectionTopics: selectionTopicsAll.slice(i, i + 50),
+            selectionLessonKeys: i === 0 ? opts.generatorScope.selectionLessonKeys : [],
+          },
+        }))
+      );
+    }
+    return chunks;
+  }
   const PAGE = 500;
   const MAX_ROWS = 5000;
   const hidden = await hiddenSourceBooks(admin);
@@ -746,7 +763,7 @@ export async function GET(request: Request) {
   {
     const topics = generatorScope.selectionTopics ?? [];
     const keys = generatorScope.selectionLessonKeys ?? [];
-    if (topics.length > 0 || keys.length > 0) {
+    if ((topics.length > 0 || keys.length > 0) && topics.length <= 50) {
       figureQuery = figureQuery.or(
         [
           ...(topics.length ? [`topic.in.${inList(topics)}`] : []),
