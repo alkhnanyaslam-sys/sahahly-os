@@ -11,13 +11,31 @@ import { DemoExplorer, DemoLogoLock } from "@/components/entry/DemoArt";
  * مسار منقط بنقطة برتقالية متحركة (splash-path)، شريط تقدم متدرج
  * splash-bar بلا نسبة مئوية، وزر شفاف بإطار
  * «تخطي الشرح والدخول على طول ←». مدة 4 ثوانٍ مع تخطي (طلب إسلام).
- * بتظهر مع كل فتح كامل للمنصة (رئيسية/دخول/لوحات) زي الديمو،
+ * بتظهر مرة واحدة بس في الجلسة (sessionStorage nz-splash-seen + حارس
+ * قبل أول رسم في layout فلا وميض ولا تكرار مع التنقل الكامل)،
  * سواء فيه جلسة مسجلة أو لا، ومن أول رسم للصفحة مش بعد الترطيب.
  * تقليل الحركة: 60ms (في المرجع .splash مخفية مع reduced-motion).
  */
 // 4 ثوانٍ كاملة ثم تختفي، وشريط التقدم بنفس المدة في globals.css
 const SPLASH_MS = 4000;
 const REDUCED_MS = 60;
+const SEEN_KEY = "nz-splash-seen";
+
+function splashSeen() {
+  try {
+    return window.sessionStorage.getItem(SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markSplashSeen() {
+  try {
+    window.sessionStorage.setItem(SEEN_KEY, "1");
+  } catch {
+    /* التخزين غير متاح: السبلاش هتظهر تاني مع التنقل الكامل بس */
+  }
+}
 
 function prefersReducedMotion() {
   return (
@@ -44,23 +62,35 @@ export default function SplashIntro() {
   const skipRef = useRef<HTMLButtonElement | null>(null);
   const startedRef = useRef(false);
 
+  const dismiss = () => {
+    markSplashSeen();
+    setVisible(false);
+  };
+
   useEffect(() => {
     if (startedRef.current || !pathname) return;
     startedRef.current = true;
-    if (!isEntryPath(pathname)) {
+    if (!isEntryPath(pathname) || splashSeen()) {
       setVisible(false);
       return;
     }
+    // اتشافت خلاص في الجلسة دي: علّم من دلوقتي عشان أي تنقل كامل
+    // بعد كده ما يعيدهاش (من غير ما نخفيها في العرض الحالي).
+    markSplashSeen();
     const duration = prefersReducedMotion() ? REDUCED_MS : SPLASH_MS;
     const timer = window.setTimeout(() => setVisible(false), duration);
     return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
   useEffect(() => {
     if (!visible) return;
+    // لو اتشافت قبل كده في الجلسة، الحارس في layout مخفيها أصلًا:
+    // ما نركّزش على زر التخطي ولا نقفل تمرير الصفحة.
+    if (document.documentElement.dataset.nzSplash === "seen") return;
     skipRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setVisible(false);
+      if (event.key === "Escape") dismiss();
     };
     document.addEventListener("keydown", onKey);
     const previousOverflow = document.body.style.overflow;
@@ -106,7 +136,7 @@ export default function SplashIntro() {
           ref={skipRef}
           type="button"
           className="nz-splash-skip"
-          onClick={() => setVisible(false)}
+          onClick={dismiss}
         >
           تخطي الشرح والدخول على طول ←
         </button>

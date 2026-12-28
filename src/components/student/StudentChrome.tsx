@@ -299,7 +299,7 @@ export default function StudentChrome({
       {showFab ? (
         <Link
           href="/student/chat"
-          className="x-fab student"
+          className="x-fab student nz-floatable"
           aria-label="مساعد المذاكرة"
           title="مساعد المذاكرة — مدرسك المصري"
         >

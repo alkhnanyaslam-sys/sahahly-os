@@ -7,6 +7,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 import CopyGuard from "@/components/CopyGuard";
 import SplashIntro from "@/components/SplashIntro";
 import WhatsAppCta from "@/components/WhatsAppCta";
+import FloatingScrollGuard from "@/components/FloatingScrollGuard";
 import ToastProvider from "@/components/Toast";
 
 const plexArabic = IBM_Plex_Sans_Arabic({
@@ -95,6 +96,14 @@ export default async function RootLayout({
       className={`${plexArabic.variable} ${rubik.variable}`}
     >
       <head>
+        {/* سبلاش مرة واحدة بالجلسة: لو اتشافت، علّم قبل أول رسم عشان
+            globals.css يخفيها فورًا — لا وميض ولا تكرار مع التنقل. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(sessionStorage.getItem('nz-splash-seen')==='1')document.documentElement.dataset.nzSplash='seen';}catch(e){}",
+          }}
+        />
         {/* التقاط حدث التثبيت من أول لحظة قبل ما أي زر يتركب، وتسجيل
             service worker عشان المتصفح يعرض التثبيت المباشر فعلًا. */}
         <script
@@ -121,6 +130,7 @@ export default async function RootLayout({
         <CopyGuard />
         <ToastProvider><ChromeGate platformName={platformName}>{children}</ChromeGate></ToastProvider>
         <WhatsAppCta />
+        <FloatingScrollGuard />
       </body>
     </html>
   );

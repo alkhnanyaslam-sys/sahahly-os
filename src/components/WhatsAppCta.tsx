@@ -31,6 +31,9 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
   // داخل لوحة المدرس لا معنى لدعوة اشتراك: المدرس هو من يُدفع له.
   const onDashboard =
     (pathname?.startsWith("/dashboard") ?? false) || (pathname?.startsWith("/owner") ?? false);
+  // صفحات الطالب فيها شريط سفلي على الهاتف: واتساب/تيليجرام فوقه مش فوقه
+  // (نفس ارتفاع زر شات الطالب)، وسطح المكتب كما هو.
+  const onStudent = pathname?.startsWith("/student") ?? false;
   // اللاندنج زي الديمو: زر واتساب عائم أسفل اليمين، ظاهر دايمًا حتى فوق الفوتر.
   const [visible, setVisible] = useState(false);
   const [pos, setPos] = useState<Pos | null>(null);
@@ -114,11 +117,15 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
       rel="noopener noreferrer"
       aria-label="قناة نظملي على تيليجرام"
       title="قناة نظملي على تيليجرام"
-      className={`no-print fixed bottom-[calc(1.2rem+env(safe-area-inset-bottom)+4.25rem)] right-[1.2rem] z-[109] inline-flex h-14 w-14 select-none items-center justify-center rounded-full border-[3px] border-white bg-[#229ED9] text-white shadow-[0_14px_30px_-10px_rgba(34,158,217,.65)] transition-all duration-200 hover:bg-[#1b8ac2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#229ED9] ${
+      className={`nz-floatable no-print fixed right-[1.2rem] z-[109] inline-flex h-12 w-12 select-none items-center justify-center rounded-full border-[3px] border-white bg-[#229ED9] text-white shadow-[0_14px_30px_-10px_rgba(34,158,217,.65)] transition-all duration-200 hover:bg-[#1b8ac2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#229ED9] min-[821px]:h-14 min-[821px]:w-14 ${
+        onStudent
+          ? "bottom-[calc(5.2rem+env(safe-area-inset-bottom)+3.75rem)] min-[821px]:bottom-[calc(1.2rem+env(safe-area-inset-bottom)+4.25rem)]"
+          : "bottom-[calc(1.2rem+env(safe-area-inset-bottom)+3.75rem)] min-[821px]:bottom-[calc(1.2rem+env(safe-area-inset-bottom)+4.25rem)]"
+      } ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
       }`}
     >
-      <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="pointer-events-none">
+      <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="pointer-events-none h-[30px] w-[30px] min-[821px]:h-9 min-[821px]:w-9">
         <circle cx="12" cy="12" r="10" fill="#229ED9" />
         <path
           fill="#fff"
@@ -148,14 +155,18 @@ export default function WhatsAppCta({ variant }: { variant?: WhatsAppVariant }) 
           ? { left: pos.x, top: pos.y, right: "auto", bottom: "auto", touchAction: "none" }
           : { touchAction: "none" }
       }
-      className={`no-print fixed z-[109] inline-flex h-14 w-14 cursor-grab touch-none select-none items-center justify-center rounded-full border-[3px] border-white bg-[#1faa55] text-white shadow-[0_14px_30px_-10px_rgba(31,170,85,.65)] transition-colors duration-200 hover:bg-[#178a44] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-whatsapp-deep active:cursor-grabbing ${
-        pos ? "" : "bottom-[calc(1.2rem+env(safe-area-inset-bottom))] right-[1.2rem]"
+      className={`nz-floatable no-print fixed z-[109] inline-flex h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-full border-[3px] border-white bg-[#1faa55] text-white shadow-[0_14px_30px_-10px_rgba(31,170,85,.65)] transition-colors duration-200 hover:bg-[#178a44] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-whatsapp-deep active:cursor-grabbing min-[821px]:h-14 min-[821px]:w-14 ${
+        pos
+          ? ""
+          : onStudent
+            ? "bottom-[calc(5.2rem+env(safe-area-inset-bottom))] right-[1.2rem] min-[821px]:bottom-[calc(1.2rem+env(safe-area-inset-bottom))]"
+            : "bottom-[calc(1.2rem+env(safe-area-inset-bottom))] right-[1.2rem]"
       } ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
       } ${dragging ? "scale-110 shadow-[0_18px_36px_-8px_rgba(31,170,85,.8)]" : ""}`}
     >
       {/* أيقونة واتساب نفسها من الديمو حرفيًا (xBrandIcon whatsapp) */}
-      <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="pointer-events-none">
+      <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="pointer-events-none h-[30px] w-[30px] min-[821px]:h-9 min-[821px]:w-9">
         <circle cx="12" cy="12" r="10" fill="#25D366" />
         <path
           fill="#fff"

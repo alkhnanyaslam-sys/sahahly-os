@@ -83,7 +83,7 @@ export default function OwnerChat() {
         onClick={() => setOpen(true)}
         aria-label="افتح مساعد المالك"
         title="مساعد المالك"
-        className="no-print fixed bottom-[5.4rem] end-[1.2rem] z-[110] grid size-[60px] place-items-center rounded-full border-[3px] border-white bg-[linear-gradient(140deg,#7b5cff,#1457e6_60%,#0bb39a)] text-white shadow-[0_14px_30px_-10px_rgba(20,87,230,.65)] lg:bottom-[1.2rem]"
+        className="nz-floatable no-print fixed bottom-[5.4rem] end-[1.2rem] z-[110] grid size-12 min-[821px]:size-[60px] place-items-center rounded-full border-[3px] border-white bg-[linear-gradient(140deg,#7b5cff,#1457e6_60%,#0bb39a)] text-white shadow-[0_14px_30px_-10px_rgba(20,87,230,.65)] lg:bottom-[1.2rem]"
       >
         <DemoIcon name="message" size={28} aria-hidden="true" />
       </button>
