@@ -175,7 +175,7 @@ export default function ServiceStatus({
                 </p>
                 <p className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-ink-muted">رقم واتساب الدعم</span>
-                  <b dir="ltr">+20 101 629 5024</b>
+                  <b dir="ltr">01064138526</b>
                 </p>
               </div>
               <p className="mt-3 text-sm text-ink-muted">
