@@ -56,12 +56,13 @@ export async function hasFullAccess(kind: PackageKind, subjectId: string): Promi
   const admin = createAdminClient();
   const { data } = await admin
     .from("account_entitlements")
-    .select("full_access")
+    .select("full_access, status")
     .eq("kind", kind)
     .eq("subject_id", subjectId)
     .abortSignal(AbortSignal.timeout(5000))
-    .maybeSingle<{ full_access: boolean | null }>();
-  return data?.full_access === true;
+    .maybeSingle<{ full_access: boolean | null; status: string | null }>();
+  // حساب موقوف لا يحتفظ بتجاوز الوصول الكامل.
+  return data?.full_access === true && data.status !== "stopped";
 }
 
 /** الباقة مسموحة لو شغالة، أو لو الحساب عنده وصول كامل. */

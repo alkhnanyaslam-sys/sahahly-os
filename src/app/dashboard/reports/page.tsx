@@ -1,6 +1,6 @@
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requirePermission } from "@/lib/auth";
+import { hasPermission, requirePermission } from "@/lib/auth";
 import { currentMonthKey, formatMonthLabel } from "@/lib/utils";
 import { monthKeySchema } from "@/lib/validation";
 import StudentReports, {
@@ -39,6 +39,10 @@ export default async function StudentReportsPage({
   searchParams: Promise<{ month?: string }>;
 }) {
   const auth = await requirePermission("analytics.view");
+  // أكواد الطلاب (بيانات دخول) وهواتف الأولياء وروابط الأوراق الموقعة
+  // وطابور واتساب: students.manage بس. analytics.view وحدها (grader)
+  // تشوف الأرقام والحضور من غير أي بيانات اتصال أو أكواد أو ملفات.
+  const canStudentData = hasPermission(auth.role, "students.manage");
   const { month: requestedMonth } = await searchParams;
   const currentMonth = currentMonthKey();
   const month = monthKeySchema.safeParse(requestedMonth).success
@@ -47,10 +51,11 @@ export default async function StudentReportsPage({
   const { start, end } = getMonthRange(month);
   const admin = createAdminClient();
 
+  const studentsQuery = canStudentData
+    ? admin.from("students").select("id, name, student_code, is_active, parent_phone, group_id")
+    : admin.from("students").select("id, name, is_active, group_id");
   const [studentsResult, attendanceResult, assessmentsResult] = await Promise.all([
-    admin
-      .from("students")
-      .select("id, name, student_code, is_active, parent_phone, group_id")
+    studentsQuery
       .eq("teacher_id", auth.teacherId)
       .order("name", { ascending: true })
       .limit(STUDENTS_LIMIT),
@@ -114,7 +119,7 @@ export default async function StudentReportsPage({
     }
   }
 
-  const gradedPaths = Array.from(
+  const gradedPaths = !canStudentData ? [] : Array.from(
     new Set(
       Array.from(latestSubmissionByStudent.values())
         .map((submission) => submission.graded_pdf_url)
@@ -149,9 +154,9 @@ export default async function StudentReportsPage({
     return {
       studentId: student.id,
       name: student.name,
-      studentCode: student.student_code,
+      studentCode: canStudentData ? ((student as { student_code?: string }).student_code ?? "") : "",
       isActive: student.is_active,
-      parentPhone: student.parent_phone ?? null,
+      parentPhone: canStudentData ? ((student as { parent_phone?: string | null }).parent_phone ?? null) : null,
       attendance: counts,
       totalSessions: counts.present + counts.absent + counts.late + counts.makeup_session,
       paper: submission
@@ -286,6 +291,7 @@ export default async function StudentReportsPage({
         </div>
       ) : null}
 
+      {canStudentData ? (
       <section className="nz-tcard" id="parent-reports">
         <h3 style={{ display: "flex", alignItems: "center", gap: ".45rem" }}>
           <DemoIcon name="mail" size={19} /> تقارير واتساب لأولياء الأمور
@@ -294,6 +300,7 @@ export default async function StudentReportsPage({
           معاينة الرسالة قبل الإرسال، والإرسال من واتسابك انت واحدًا تلو الآخر — مفيش إرسال تلقائي.
         </p>
       </section>
+      ) : null}
 
       <div id="reports-table" />
 
@@ -310,6 +317,7 @@ export default async function StudentReportsPage({
         currentMonthLabel={formatMonthLabel(month)}
       />
 
+      {canStudentData ? (
       <WhatsAppQueueSender
         title="ابعت التقرير الشهري لأولياء الأمور على واتساب"
         emptyText="مفيش طلاب نشطين تبعتلهم تقرير الشهر ده."
@@ -330,6 +338,7 @@ export default async function StudentReportsPage({
             };
           })}
       />
+      ) : null}
     </div>
   );
 }

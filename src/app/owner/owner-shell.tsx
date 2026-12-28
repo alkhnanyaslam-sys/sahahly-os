@@ -262,7 +262,7 @@ export function OwnerShell({
   }, [isLoginPage]);
 
   useEffect(() => {
-    if (isLoginPage) return;
+    if (isLoginPage || !scopes.includes("notifications.manage")) return;
     let cancelled = false;
     fetch("/api/owner/notifications")
       .then(async (response) => {
@@ -274,7 +274,7 @@ export function OwnerShell({
     return () => {
       cancelled = true;
     };
-  }, [isLoginPage]);
+  }, [isLoginPage, scopes]);
 
   async function signOut() {
     setIsSigningOut(true);
@@ -372,17 +372,21 @@ export function OwnerShell({
               ابحث عن قسم أو طالب أو مدرس…
               <kbd dir="ltr">Ctrl + K</kbd>
             </button>
-            <Link href="/owner/notifications?view=notifications" className="nz-x-btn teal">
-              <DemoIcon name="bell" size={16} />
-              إشعار للطلاب والمدرسين
-            </Link>
-            <Link
-              href="/owner/notifications?view=announcements"
-              className="nz-x-btn amber"
-            >
-              <DemoIcon name="spark" size={16} />
-              إعلان
-            </Link>
+            {scopes.includes("notifications.manage") ? (
+              <>
+                <Link href="/owner/notifications?view=notifications" className="nz-x-btn teal">
+                  <DemoIcon name="bell" size={16} />
+                  إشعار للطلاب والمدرسين
+                </Link>
+                <Link
+                  href="/owner/notifications?view=announcements"
+                  className="nz-x-btn amber"
+                >
+                  <DemoIcon name="spark" size={16} />
+                  إعلان
+                </Link>
+              </>
+            ) : null}
             <ThemeToggle variant="owner" hideLabel />
             <div className="relative shrink-0">
               <button

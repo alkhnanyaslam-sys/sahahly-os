@@ -1,4 +1,4 @@
-import { requireAuth } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sentNotifications } from "@/lib/notifications";
 import { formatDateTimeAr } from "@/lib/utils";
@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
  * لكل طالب على حدة. لا إرسال تلقائي من السيرفر.
  */
 export default async function NotificationsPage() {
-  const auth = await requireAuth();
+  // هواتف الطلاب/الأولياء بيانات طلاب: students.manage بس (grader ممنوع).
+  const auth = await requirePermission("students.manage");
   const admin = createAdminClient();
 
   const [{ data: groups }, sent] = await Promise.all([
@@ -30,7 +31,7 @@ export default async function NotificationsPage() {
   const recipients: Record<string, { name: string; phone: string }[]> = {};
   for (const item of sent) {
     const list = (students ?? []).filter((student) =>
-      item.audience === "all" ? true : student.group_id === null ? false : true
+      item.audience === "all" ? true : student.group_id === item.groupId
     );
     recipients[item.id] = list
       .map((student) => ({

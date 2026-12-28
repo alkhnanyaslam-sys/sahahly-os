@@ -62,6 +62,20 @@ export default async function OwnerDashboardPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const actor = await requireAdminScope("dashboard.view");
+  // كل قسم واستعلامه بنطاقه: dashboard.view وحدها لا تعرض تدقيقًا ولا
+  // مستخدمين ولا اشتراكات ولا استيرادًا لأدوار خارج نطاقها.
+  const can = (scope: AdminScope) => adminHasScope(actor, scope);
+  const canUsers = can("users.view");
+  const canContent = can("content.view");
+  const canBooks = can("books.view");
+  const canQuizzes = can("quizzes.view");
+  const canSubs = can("subscriptions.manage") || can("payments.view");
+  const canJobs = can("ingestion.manage") || can("jobs.view");
+  const canAudit = can("audit.view");
+  const canNotif = can("notifications.manage");
+  const emptyCount = Promise.resolve({ count: null, error: false });
+  const emptyPaged = Promise.resolve({ rows: [] as string[], truncated: false, error: false });
+  const emptyRows = Promise.resolve({ data: [] as never[], error: null });
   const params = await searchParams;
   const range = ownerRange(params);
   const admin = createAdminClient();
@@ -72,7 +86,7 @@ export default async function OwnerDashboardPage({
   const nowIso = new Date().toISOString();
 
   // عدّاد إجمالي + فترة + فترة سابقة لجدول مؤرخ (head:true فقط).
-  const dated = (tableName: string, idColumn = "id") => [
+  const dated = (tableName: string, idColumn = "id", allowed = true) => !allowed ? [emptyCount, emptyCount, emptyCount] as const : [
     countRows(table(admin, tableName).select(idColumn, { count: "exact", head: true })),
     countRows(
       table(admin, tableName)
@@ -99,63 +113,63 @@ export default async function OwnerDashboardPage({
     teacherStamps, profileStamps, quizStamps,
     auditRows, latestTeachers, latestProfiles, latestQuizzes,
   ] = await Promise.all([
-    ...dated("teachers"),
-    ...dated("student_profiles", "user_id"),
-    ...dated("students"),
-    countRows(table(admin, "quiz_sessions").select("id", { count: "exact", head: true })),
-    countRows(
+    ...dated("teachers", "id", canUsers),
+    ...dated("student_profiles", "user_id", canUsers),
+    ...dated("students", "id", canUsers),
+    canQuizzes ? countRows(table(admin, "quiz_sessions").select("id", { count: "exact", head: true })) : emptyCount,
+    canQuizzes ? countRows(
       table(admin, "quiz_sessions").select("id", { count: "exact", head: true }).eq("status", "submitted")
-    ),
-    countRows(
+    ) : emptyCount,
+    canQuizzes ? countRows(
       table(admin, "quiz_sessions")
         .select("id", { count: "exact", head: true })
         .eq("status", "submitted")
         .gte("finished_at", fromIso)
         .lt("finished_at", toIso)
-    ),
-    countRows(
+    ) : emptyCount,
+    canQuizzes ? countRows(
       table(admin, "quiz_sessions")
         .select("id", { count: "exact", head: true })
         .eq("status", "submitted")
         .gte("finished_at", prevFromIso)
         .lt("finished_at", prevToIso)
-    ),
-    countRows(table(admin, "source_books").select("id", { count: "exact", head: true })),
-    countRows(table(admin, "library_books").select("id", { count: "exact", head: true })),
-    countRows(
+    ) : emptyCount,
+    canBooks ? countRows(table(admin, "source_books").select("id", { count: "exact", head: true })) : emptyCount,
+    canBooks ? countRows(table(admin, "library_books").select("id", { count: "exact", head: true })) : emptyCount,
+    canSubs ? countRows(
       table(admin, "account_entitlements")
         .select("id", { count: "exact", head: true })
         .eq("status", "active")
         .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
-    ),
-    countRows(
+    ) : emptyCount,
+    canJobs ? countRows(
       table(admin, "ingestion_jobs")
         .select("id", { count: "exact", head: true })
         .in("status", ["QUEUED", "PROCESSING"])
-    ),
-    bankSubjectsCache(admin),
-    printableCache(admin),
-    fetchTimestamps(admin, "teachers", "created_at", range.from, range.to),
-    fetchTimestamps(admin, "student_profiles", "created_at", range.from, range.to),
-    fetchTimestamps(admin, "quiz_sessions", "finished_at", range.from, range.to, (q) =>
+    ) : emptyCount,
+    canContent ? bankSubjectsCache(admin) : Promise.resolve({ rows: [], total: 0, computedAt: null, error: false }),
+    canContent ? printableCache(admin) : Promise.resolve({ printable: 0, waiting: 0, computedAt: null, empty: true, error: false }),
+    canUsers ? fetchTimestamps(admin, "teachers", "created_at", range.from, range.to) : emptyPaged,
+    canUsers ? fetchTimestamps(admin, "student_profiles", "created_at", range.from, range.to) : emptyPaged,
+    canQuizzes ? fetchTimestamps(admin, "quiz_sessions", "finished_at", range.from, range.to, (q) =>
       q.eq("status", "submitted")
-    ),
-    recentAudit(admin),
-    table(admin, "teachers")
+    ) : emptyPaged,
+    canAudit ? recentAudit(admin) : Promise.resolve([] as AuditRow[]),
+    canUsers ? table(admin, "teachers")
       .select("id, name, subject, created_at")
       .order("created_at", { ascending: false })
       .limit(5)
-      .abortSignal(ownerTimeout()),
-    table(admin, "student_profiles")
+      .abortSignal(ownerTimeout()) : emptyRows,
+    canUsers ? table(admin, "student_profiles")
       .select("user_id, full_name, country, created_at")
       .order("created_at", { ascending: false })
       .limit(5)
-      .abortSignal(ownerTimeout()),
-    table(admin, "quiz_sessions")
+      .abortSignal(ownerTimeout()) : emptyRows,
+    canQuizzes ? table(admin, "quiz_sessions")
       .select("id, subject, status, score, num_questions, created_at")
       .order("created_at", { ascending: false })
       .limit(5)
-      .abortSignal(ownerTimeout()),
+      .abortSignal(ownerTimeout()) : emptyRows,
   ]);
 
   const grain = autoGrain(range.from, range.to);
@@ -218,12 +232,16 @@ export default async function OwnerDashboardPage({
         }
       />
       <div className="nz-x-quick" id="x-owner-quick">
-        <Link href="/owner/notifications?view=notifications" className="nz-x-btn teal">
-          <DemoIcon name="bell" size={18} /> إشعارات الطلاب والمدرسين
-        </Link>
-        <Link href="/owner/notifications?view=announcements" className="nz-x-btn amber">
-          <DemoIcon name="spark" size={18} /> إعلان في المنصة
-        </Link>
+        {canNotif ? (
+          <>
+            <Link href="/owner/notifications?view=notifications" className="nz-x-btn teal">
+              <DemoIcon name="bell" size={18} /> إشعارات الطلاب والمدرسين
+            </Link>
+            <Link href="/owner/notifications?view=announcements" className="nz-x-btn amber">
+              <DemoIcon name="spark" size={18} /> إعلان في المنصة
+            </Link>
+          </>
+        ) : null}
         <OwnerTourButton />
         <ThemeToggle variant="owner" />
         {quickActions.map(({ href, label, icon }) => (
@@ -234,12 +252,13 @@ export default async function OwnerDashboardPage({
         ))}
       </div>
       <div className="nz-x-metrics">
-        <Metric label="الطلاب" href="/owner/students" value={platformTotal.count === null ? "—" : formatNumber(platformTotal.count)} detail={periodDetail(platformPeriod.count)} />
-        <Metric label="المدرسون" href="/owner/teachers" value={teachersTotal.count === null ? "—" : formatNumber(teachersTotal.count)} detail={periodDetail(teachersPeriod.count)} />
-        <Metric label="أسئلة البنك" href="/owner/questions" value={subjectsCache.error || subjectsCache.rows.length === 0 ? "—" : formatNumber(subjectsCache.total)} detail={subjectsCache.rows.length ? `جاهز في ${formatNumber(subjectsCache.rows.length)} مادة` : "كاش الملخص غير متاح حاليًا"} />
-        <Metric label="اشتراكات مفعّلة" href="/owner/subscriptions" value={activeEntitlements.count === null ? "—" : formatNumber(activeEntitlements.count)} detail="تفعيل واتساب يدوي" />
+        {canUsers ? <Metric label="الطلاب" href="/owner/students" value={platformTotal.count === null ? "—" : formatNumber(platformTotal.count)} detail={periodDetail(platformPeriod.count)} /> : null}
+        {canUsers ? <Metric label="المدرسون" href="/owner/teachers" value={teachersTotal.count === null ? "—" : formatNumber(teachersTotal.count)} detail={periodDetail(teachersPeriod.count)} /> : null}
+        {canContent ? <Metric label="أسئلة البنك" href="/owner/questions" value={subjectsCache.error || subjectsCache.rows.length === 0 ? "—" : formatNumber(subjectsCache.total)} detail={subjectsCache.rows.length ? `جاهز في ${formatNumber(subjectsCache.rows.length)} مادة` : "كاش الملخص غير متاح حاليًا"} /> : null}
+        {canSubs ? <Metric label="اشتراكات مفعّلة" href="/owner/subscriptions" value={activeEntitlements.count === null ? "—" : formatNumber(activeEntitlements.count)} detail="تفعيل واتساب يدوي" /> : null}
       </div>
       <div className="nz-x-grid nz-x-g-main" style={{ marginBottom: "1rem" }}>
+        {canUsers ? (
         <OwnerCard title={`نمو الطلاب (${range.label})`}>
           {profileStamps.error ? (
             <EmptyState title="تعذّر تحميل بيانات النمو" description="جرّب تحديث الصفحة بعد شوية." />
@@ -259,6 +278,8 @@ export default async function OwnerDashboardPage({
             </div>
           )}
         </OwnerCard>
+        ) : null}
+        {canAudit ? (
         <OwnerCard title="أحدث نشاط">
           <OwnerRows
             emptyText="لا يوجد نشاط إداري مسجل بعد."
@@ -272,33 +293,34 @@ export default async function OwnerDashboardPage({
             سجل النشاط والأمان كاملًا
           </Link>
         </OwnerCard>
+        ) : null}
       </div>
       <section aria-label="مؤشرات المنصة" className="nz-x-metrics">
-        <Stat
+        {canUsers ? (<Stat
           icon="users" tone="brand"
           label="المدرسون"
           value={value(teachersTotal.count)}
           detail={periodDetail(teachersPeriod.count)}
           delta={delta(teachersPeriod.count, teachersPrev.count)}
           href="/owner/teachers"
-        />
-        <Stat
+        />) : null}
+        {canUsers ? (<Stat
           icon="grad" tone="teal"
           label="طلاب المنصة"
           value={value(platformTotal.count)}
           detail={periodDetail(platformPeriod.count)}
           delta={delta(platformPeriod.count, platformPrev.count)}
           href="/owner/students"
-        />
-        <Stat
+        />) : null}
+        {canUsers ? (<Stat
           icon="landmark" tone="violet"
           label="طلاب السناتر"
           value={value(centerTotal.count)}
           detail={periodDetail(centerPeriod.count)}
           delta={delta(centerPeriod.count, centerPrev.count)}
           href="/owner/students"
-        />
-        <Stat
+        />) : null}
+        {canContent ? (<Stat
           icon="database" tone="brand"
           label="أسئلة البنك الجاهزة"
           value={subjectsCache.error || subjectsCache.rows.length === 0 ? "—" : subjectsCache.total}
@@ -312,8 +334,8 @@ export default async function OwnerDashboardPage({
                   }`
           }
           href="/owner/questions"
-        />
-        <Stat
+        />) : null}
+        {canContent ? (<Stat
           icon="clock" tone="violet"
           label="أسئلة بانتظار الجاهزية"
           value={printable.error || printable.empty ? "—" : printable.waiting}
@@ -325,8 +347,8 @@ export default async function OwnerDashboardPage({
                 : `مقابل ${formatNumber(printable.printable)} جاهزة للطالب العادي`
           }
           href="/owner/quality"
-        />
-        <Stat
+        />) : null}
+        {canBooks ? (<Stat
           icon="book" tone="navy"
           label="الكتب والمصادر"
           value={value(booksTotal)}
@@ -334,16 +356,16 @@ export default async function OwnerDashboardPage({
             libraryBooks.count === null ? "—" : formatNumber(libraryBooks.count)
           }`}
           href="/owner/books"
-        />
-        <Stat
+        />) : null}
+        {canQuizzes ? (<Stat
           icon="clipboard" tone="teal"
           label="اختبارات الطلاب"
           value={value(quizTotal.count)}
           detail={`مكتملة ${quizSubmittedTotal.count === null ? "—" : formatNumber(quizSubmittedTotal.count)} · ${periodDetail(quizSubmittedPeriod.count)}`}
           delta={delta(quizSubmittedPeriod.count, quizSubmittedPrev.count)}
           href="/owner/quizzes"
-        />
-        <Stat
+        />) : null}
+        {canSubs ? (<Stat
           icon="crown" tone="brand"
           label="اشتراكات مفعّلة"
           value={value(activeEntitlements.count)}
@@ -353,8 +375,8 @@ export default async function OwnerDashboardPage({
               : "استحقاقات نشطة وسارية الآن"
           }
           href="/owner/subscriptions"
-        />
-        <Stat
+        />) : null}
+        {canJobs ? (<Stat
           icon="bot" tone="navy"
           label="مهام استيراد معلّقة"
           value={value(pendingJobs.count)}
@@ -364,7 +386,7 @@ export default async function OwnerDashboardPage({
               : "في الانتظار أو قيد المعالجة الآن"
           }
           href="/owner/ingestion"
-        />
+        />) : null}
       </section>
 
       {truncated ? (
@@ -375,6 +397,7 @@ export default async function OwnerDashboardPage({
       ) : null}
 
       <section className="grid gap-4 xl:grid-cols-2">
+        {canUsers ? (
         <SectionCard
           title="نمو المستخدمين"
           description={`تسجيلات المدرسين وطلاب المنصة — ${range.label}.`}
@@ -393,7 +416,9 @@ export default async function OwnerDashboardPage({
             />
           )}
         </SectionCard>
+        ) : null}
 
+        {canQuizzes ? (
         <SectionCard
           title="اختبارات مكتملة"
           description={`جلسات سلّمها الطلاب فعلًا — ${range.label}.`}
@@ -410,9 +435,11 @@ export default async function OwnerDashboardPage({
             />
           )}
         </SectionCard>
+        ) : null}
       </section>
 
       <section className="grid gap-4 xl:grid-cols-2">
+        {canContent ? (
         <SectionCard
           title="توزيع الأسئلة على المواد"
           description="من كاش ملخص البنك — أكبر 10 مواد."
@@ -432,7 +459,9 @@ export default async function OwnerDashboardPage({
             />
           )}
         </SectionCard>
+        ) : null}
 
+        {canAudit ? (
         <SectionCard
           title="أحدث النشاط الإداري"
           description="من سجل تدقيق المالك."
@@ -462,10 +491,12 @@ export default async function OwnerDashboardPage({
             />
           )}
         </SectionCard>
+        ) : null}
       </section>
 
       <section className="grid gap-4 lg:grid-cols-3">
-        <SectionCard
+        {canUsers ? (
+<SectionCard
           title="أحدث المدرسين"
           icon="users"
           tone="brand"
@@ -484,8 +515,10 @@ export default async function OwnerDashboardPage({
             />
           )}
         </SectionCard>
+        ) : null}
 
-        <SectionCard
+        {canUsers ? (
+<SectionCard
           title="أحدث طلاب المنصة"
           icon="grad"
           tone="teal"
@@ -504,8 +537,10 @@ export default async function OwnerDashboardPage({
             />
           )}
         </SectionCard>
+        ) : null}
 
-        <SectionCard
+        {canQuizzes ? (
+<SectionCard
           title="أحدث الاختبارات"
           icon="clipboard"
           tone="violet"
@@ -527,6 +562,7 @@ export default async function OwnerDashboardPage({
             />
           )}
         </SectionCard>
+        ) : null}
       </section>
     </main>
   );

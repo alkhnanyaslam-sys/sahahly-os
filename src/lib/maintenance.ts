@@ -88,11 +88,23 @@ async function listAll(bucket: string, prefix: string) {
   }
 }
 
-export async function sweepStaleSubmissions(): Promise<number> {
+export async function sweepStaleSubmissions(teacherId?: string): Promise<number> {
   const admin = createAdminClient();
   const cutoff = new Date(Date.now() - STALE_AFTER_MINUTES * 60 * 1000).toISOString();
 
-  const { data, error } = await admin
+  // من صفحة مدرس: تقييماته بس. الكرون وحده بيمرّر من غير مدرس (شامل).
+  let assessmentIds: string[] | null = null;
+  if (teacherId) {
+    const { data: assessments, error: assessmentsError } = await admin
+      .from("assessments")
+      .select("id")
+      .eq("teacher_id", teacherId);
+    if (assessmentsError) throw new Error(`تعذر تحويل الأوراق المعلّقة: ${assessmentsError.message}`);
+    assessmentIds = (assessments ?? []).map((row) => row.id as string);
+    if (assessmentIds.length === 0) return 0;
+  }
+
+  let query = admin
     .from("submissions")
     .update({
       status: "needs_review",
@@ -100,8 +112,9 @@ export async function sweepStaleSubmissions(): Promise<number> {
         "التصحيح الآلي ماخلصش في الوقت المتوقع. الورقة محتاجة مراجعة يدوية عشان الدرجة تطلع صح.",
     })
     .eq("status", "pending_ai")
-    .lt("submitted_at", cutoff)
-    .select("id");
+    .lt("submitted_at", cutoff);
+  if (assessmentIds) query = query.in("assessment_id", assessmentIds);
+  const { data, error } = await query.select("id");
 
   if (error) throw new Error(`تعذر تحويل الأوراق المعلّقة: ${error.message}`);
   return data?.length ?? 0;
