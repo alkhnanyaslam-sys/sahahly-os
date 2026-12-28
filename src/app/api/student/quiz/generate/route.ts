@@ -363,7 +363,11 @@ export async function POST(request: Request) {
       .insert({
         user_id: student.userId,
         subject: input.subject,
-        topic: input.topic || null,
+        // الفصل بيتسجّل على الجلسة لما الكويز لفصل واحد بس (أو موضوع
+        // صريح): ده مصدر «وسام إكمال الفصل» في لوحة الطالب. كويز
+        // متعدد الفصول أو المنهج كله مالوش فصل واحد يُنسب له، فيفضل
+        // null بصدق بدل نسبة إنجاز لفصل ما اتحلّش لوحده.
+        topic: input.topic || (wantedTopics.length === 1 ? wantedTopics[0] : null),
         language: student.studyLanguage,
         difficulty: input.difficulty,
         num_questions: picked.length,
