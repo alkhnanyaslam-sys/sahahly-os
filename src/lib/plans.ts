@@ -149,7 +149,7 @@ export function studentPlans(currency = "EGP"): Plan[] {
   {
     id: "camp",
     name: "معسكر التفوق",
-    audience: "الأكثر طلباً",
+    audience: "لأيام المراجعة الأخيرة قبل الامتحان",
     pitch: "للمراجعة النهائية قبل الامتحان: ملفات أكبر، كويزات أكتر، وتقارير مستوى أسبوعية.",
     price: egp(studentTier("camp").monthly),
     priceNote: `${unit} / شهريًا`,
