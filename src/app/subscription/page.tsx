@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getAuthContext } from "@/lib/auth";
 import { activationHref } from "@/lib/wa-link";
-import { EXTRA_PAPERS, TEACHER_TIERS, egp, priceSentence, tierPriceLabel } from "@/lib/pricing";
+import { egp, tierPriceLabel } from "@/lib/pricing";
+import { livePriceSentence, livePricing } from "@/lib/live-pricing";
 import { DemoIcon } from "@/components/DemoIcon";
 
 export const metadata: Metadata = { title: "الاشتراك", robots: { index: false, follow: false } };
@@ -17,7 +18,8 @@ export default async function SubscriptionPage() {
   const auth = await getAuthContext();
   const name = auth?.name ?? "حسابي";
   const state = auth?.trialEnded ? "فترة التجربة خلصت" : "الاشتراك انتهى";
-  const sentence = priceSentence("teacher", null);
+  const pricing = await livePricing();
+  const sentence = await livePriceSentence("teacher");
   const href = activationHref({ kind: "teacher", name, state, priceSentence: sentence });
 
   return (
@@ -31,7 +33,7 @@ export default async function SubscriptionPage() {
           جاهزة، ومفيش دفع على الموقع.
         </p>
         <div className="mt-6 divide-y divide-line border-y border-line text-right">
-          {TEACHER_TIERS.map((tier) => (
+          {pricing.teacher.map((tier) => (
             <div
               key={tier.id}
               className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 py-3"
@@ -48,7 +50,7 @@ export default async function SubscriptionPage() {
             </div>
           ))}
           <p className="text-xs leading-6 text-ink-muted">
-            أوراق تصحيح زيادة: {EXTRA_PAPERS.papers} ورقة بـ{EXTRA_PAPERS.price} جنيه.
+            أوراق تصحيح زيادة: {pricing.extraPapers.papers} ورقة بـ{pricing.extraPapers.price} جنيه.
           </p>
         </div>
         <Link href="/dashboard/billing" className="btn btn-primary mt-6 w-full px-6 py-3 sm:w-auto">

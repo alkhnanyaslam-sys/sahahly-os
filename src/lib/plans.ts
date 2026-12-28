@@ -3,18 +3,18 @@
  * الأسعار نفسها بتتقرا من pricing.ts، والصفحة دي بتضيف الجمهور والمميزات والزرار.
  */
 
-import { EXTRA_PAPERS, STUDENT_TERM, STUDENT_TIERS, TEACHER_TIERS, egp } from "@/lib/pricing";
+import { FALLBACK_PRICING, egp, type PricingShape } from "@/lib/pricing";
 import { PLAN_LIMITS, STUDENT_LIMITS } from "@/lib/plan-limits";
 import { currencyLabel } from "@/lib/platform-settings-core";
 
-const teacherTier = (id: string) => {
-  const tier = TEACHER_TIERS.find((item) => item.id === id);
+const teacherTier = (pricing: PricingShape, id: string) => {
+  const tier = pricing.teacher.find((item) => item.id === id);
   if (!tier) throw new Error(`Unknown teacher tier: ${id}`);
   return tier;
 };
 
-const studentTier = (id: string) => {
-  const tier = STUDENT_TIERS.find((item) => item.id === id);
+const studentTier = (pricing: PricingShape, id: string) => {
+  const tier = pricing.student.find((item) => item.id === id);
   if (!tier) throw new Error(`Unknown student tier: ${id}`);
   return tier;
 };
@@ -39,8 +39,8 @@ export interface Plan {
  * والوحدة المعروضة هي اللي بتتغير. التفعيل دايمًا عبر واتساب —
  * مفيش بوابة دفع على المنصة.
  */
-export function teacherPlanNote(currency = "EGP"): string {
-  return `لو احتجت أوراق تصحيح إضافية في أي شهر، تقدر تضيف ${EXTRA_PAPERS.papers} ورقة بـ ${EXTRA_PAPERS.price} ${currencyLabel(currency)} فقط. التفعيل عبر واتساب.`;
+export function teacherPlanNote(currency = "EGP", pricing: PricingShape = FALLBACK_PRICING): string {
+  return `لو احتجت أوراق تصحيح إضافية في أي شهر، تقدر تضيف ${pricing.extraPapers.papers} ورقة بـ ${pricing.extraPapers.price} ${currencyLabel(currency)} فقط. التفعيل عبر واتساب.`;
 }
 
 export const TEACHER_PLAN_NOTE = teacherPlanNote();
@@ -48,7 +48,7 @@ export const TEACHER_PLAN_NOTE = teacherPlanNote();
 export const STUDENT_PLAN_NOTE =
   `الأسعار شهرية أو ترم للمذاكرة الذكية، والتفعيل عبر واتساب بعد ما تعمل حسابك — مفيش بوابة دفع.`;
 
-export function teacherPlans(currency = "EGP"): Plan[] {
+export function teacherPlans(currency = "EGP", pricing: PricingShape = FALLBACK_PRICING): Plan[] {
   const unit = currencyLabel(currency);
   return [
   {
@@ -56,10 +56,10 @@ export function teacherPlans(currency = "EGP"): Plan[] {
     name: "البداية",
     audience: "للمدرس الفردي والمجموعات الصغيرة",
     pitch: "مناسبة ليك لو بتبدأ تنظم شغلك وتستغنى عن الدفاتر الورقية.",
-    price: egp(teacherTier("starter").monthly),
+    price: egp(teacherTier(pricing, "starter").monthly),
     limits: `${PLAN_LIMITS.starter.maxActiveStudents} طالب نشط · ${PLAN_LIMITS.starter.maxPapersPerMonth} ورقة تصحيح شهريًا`,
     priceNote: `${unit} / شهريًا`,
-    yearly: `أو ${egp(teacherTier("starter").yearly ?? 0)} ${unit} سنويًا — شهرين مجانًا`,
+    yearly: `أو ${egp(teacherTier(pricing, "starter").yearly ?? 0)} ${unit} سنويًا — شهرين مجانًا`,
     features: [
       `حتى ${PLAN_LIMITS.starter.maxActiveStudents} طالب نشط.`,
       "تسجيل الحضور والغياب بالكود.",
@@ -74,10 +74,10 @@ export function teacherPlans(currency = "EGP"): Plan[] {
     name: "الاحتراف",
     audience: "للمدرس المشهور",
     pitch: "كل أدوات النظام مفتوحة عشان توفر وقتك ووقت فريقك وتتابع مستوى كل طالب بدقة.",
-    price: egp(teacherTier("pro").monthly),
+    price: egp(teacherTier(pricing, "pro").monthly),
     limits: `${PLAN_LIMITS.pro.maxActiveStudents} طالب نشط · ${PLAN_LIMITS.pro.maxPapersPerMonth?.toLocaleString("en-US")} ورقة تصحيح شهريًا`,
     priceNote: `${unit} / شهريًا`,
-    yearly: `أو ${egp(teacherTier("pro").yearly ?? 0)} ${unit} سنويًا — شهرين مجانًا`,
+    yearly: `أو ${egp(teacherTier(pricing, "pro").yearly ?? 0)} ${unit} سنويًا — شهرين مجانًا`,
     popular: true,
     features: [
       `حتى ${PLAN_LIMITS.pro.maxActiveStudents} طالب نشط.`,
@@ -111,7 +111,7 @@ export function teacherPlans(currency = "EGP"): Plan[] {
 
 export const TEACHER_PLANS: Plan[] = teacherPlans();
 
-export function studentPlans(currency = "EGP"): Plan[] {
+export function studentPlans(currency = "EGP", pricing: PricingShape = FALLBACK_PRICING): Plan[] {
   const unit = currencyLabel(currency);
   return [
   {
@@ -134,9 +134,9 @@ export function studentPlans(currency = "EGP"): Plan[] {
     name: "المذاكرة الذكية",
     audience: "لمذاكرة منتظمة على مدار الشهر",
     pitch: "لمذاكرة منتظمة على مدار الشهر: تلخيص واختبارات ومراجعة متباعدة لكل المواد.",
-    price: egp(studentTier("smart").monthly),
+    price: egp(studentTier(pricing, "smart").monthly),
     priceNote: `${unit} / شهريًا`,
-    yearly: `أو ${egp(STUDENT_TERM.price)} ${unit} للترم كامل (${STUDENT_TERM.days} يوم)`,
+    yearly: `أو ${egp(pricing.term.price)} ${unit} للترم كامل (${pricing.term.days} يوم)`,
     features: [
       `تلخيص حتى ${STUDENT_LIMITS.smart.filesPerMonth} ملفات PDF شهريًا (بحد أقصى ${STUDENT_LIMITS.smart.pdfPagesPerFile} صفحة للملف).`,
       `توليد حتى ${STUDENT_LIMITS.smart.quizzesPerMonth} كويز شهريًا من مذكراتك (${STUDENT_LIMITS.smart.questionsPerQuiz} أسئلة للكويز).`,
@@ -151,7 +151,7 @@ export function studentPlans(currency = "EGP"): Plan[] {
     name: "معسكر التفوق",
     audience: "لأيام المراجعة الأخيرة قبل الامتحان",
     pitch: "للمراجعة النهائية قبل الامتحان: ملفات أكبر، كويزات أكتر، وتقارير مستوى أسبوعية.",
-    price: egp(studentTier("camp").monthly),
+    price: egp(studentTier(pricing, "camp").monthly),
     priceNote: `${unit} / شهريًا`,
     popular: true,
     features: [

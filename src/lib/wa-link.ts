@@ -1,5 +1,8 @@
 /** رابط واتساب جاهز للزائر: رقم المنتج ورسالة تُعرّف المرسل. لا يجمع بيانات ولا يدفع. */
+/** مصدر رقم الدعم والتفعيل الواحد — أي شاشة تقرأ من هنا، لا نسخ ثابتة. */
 export const WHATSAPP_NUMBER = "201064138526";
+export const SUPPORT_PHONE_DISPLAY = `0${WHATSAPP_NUMBER.slice(2)}`;
+export const SUPPORT_WHATSAPP_HREF = `https://wa.me/${WHATSAPP_NUMBER}`;
 
 export const WHATSAPP_MESSAGES = {
   teacher: "السلام عليكم، أنا مدرس/صاحب سنتر وعايز أعرف أكتر عن NAZEMLY OS والاشتراك.",

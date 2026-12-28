@@ -1,6 +1,6 @@
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { activationHref } from "@/lib/wa-link";
-import { priceSentence } from "@/lib/pricing";
+
 
 /**
  * بانر ثابت يظهر لما التجربة تخلص أو الاشتراك ينتهي: بيقول السعر الحالي
@@ -10,12 +10,14 @@ export default function SubscriptionBanner({
   kind,
   name,
   state,
+  sentence,
 }: {
   kind: "teacher" | "student";
   name: string;
   state: string;
+  /** جملة السعر الحية من السيرفر (billing_plans) — لا رقم ثابت هنا. */
+  sentence: string;
 }) {
-  const sentence = priceSentence(kind, null);
   const href = activationHref({ kind, name, state, priceSentence: sentence });
 
   return (

@@ -17,7 +17,7 @@ function walk(dir) {
 }
 walk("src"); walk("public");
 const footer = readFileSync("src/components/Footer.tsx", "utf8");
-if (!footer.includes("01064138526")) bad.push("Footer missing current support number");
+if (!footer.includes("SUPPORT_PHONE_DISPLAY")) bad.push("Footer must read support number from wa-link single source");
 if (bad.length) { console.error("support-number guard failed:", bad); process.exit(1); }
 console.log("support-number guard ok");
 

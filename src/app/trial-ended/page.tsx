@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { DemoIcon } from "@/components/DemoIcon";
+import { WHATSAPP_NUMBER } from "@/lib/wa-link";
 
 export const metadata: Metadata = {
   title: "انتهت فترة التجربة",
   robots: { index: false, follow: false },
 };
 
-const WHATSAPP = `https://wa.me/201064138526?text=${encodeURIComponent(
+const WHATSAPP = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
   "السلام عليكم، حسابي على NAZEMLY OS انتهت فترة تجربته وعايز أفعّله."
 )}`;
 

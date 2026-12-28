@@ -7,6 +7,7 @@ import {
   isSupportOpenNow,
 } from "@/lib/support-hours";
 import { DemoIcon } from "@/components/DemoIcon";
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP_HREF } from "@/lib/wa-link";
 
 type Status =
   | { state: "loading" }
@@ -175,7 +176,7 @@ export default function ServiceStatus({
                 </p>
                 <p className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-ink-muted">رقم واتساب الدعم</span>
-                  <b dir="ltr">01064138526</b>
+                  <b dir="ltr">{SUPPORT_PHONE_DISPLAY}</b>
                 </p>
               </div>
               <p className="mt-3 text-sm text-ink-muted">
@@ -184,7 +185,7 @@ export default function ServiceStatus({
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <a
                   className="nz-ghost-btn"
-                  href="https://wa.me/201064138526"
+                  href={SUPPORT_WHATSAPP_HREF}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 import { createAdminClient } from "@/lib/supabase/server";
 import { currentMonthKey } from "@/lib/utils";
 import UsageBeacon from "@/components/UsageBeacon";
+import { livePriceSentence } from "@/lib/live-pricing";
 
 const ROLE_LABELS: Record<AppRole, string> = {
   owner: "المدرس (صاحب الحساب)",
@@ -77,6 +78,7 @@ export default async function DashboardLayout({
             kind="teacher"
             name={auth.name}
             state={auth.trialEnded ? "فترة التجربة خلصت" : "الاشتراك انتهى"}
+            sentence={await livePriceSentence("teacher")}
           />
         ) : null}
         {children}

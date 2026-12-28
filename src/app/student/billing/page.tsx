@@ -3,7 +3,7 @@ import { requireStudent } from "@/lib/student-auth";
 import { studentPlanFor } from "@/lib/student-plan";
 import { billingPlans, currentSubscription, paymentDetails, subjectInvoices } from "@/lib/billing-server";
 import { activationHref } from "@/lib/wa-link";
-import { priceSentence } from "@/lib/pricing";
+import { livePriceSentence } from "@/lib/live-pricing";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import BillingClient from "@/components/billing/BillingClient";
@@ -50,12 +50,11 @@ export default async function StudentBillingPage() {
           kind: "student",
           name: student.fullName,
           state: `الباقة الحالية: ${planContext.label}`,
-          priceSentence: priceSentence("student", null),
+          priceSentence: await livePriceSentence("student"),
         })}
       />
       <p className="small muted mt">
-        الأسعار المعتمدة: مجاني، أو 99 جنيه في الشهر، أو 449 جنيه للترم (180 يوم)،
-        والمعسكر 149 جنيه. التفعيل يدوي على واتساب المنصة، ولو معاك كود برومو من
+        {await livePriceSentence("student")} التفعيل يدوي على واتساب المنصة، ولو معاك كود برومو من
         مدرسك اكتبه عند الدفع عشان يتحسب لك خصم 20% على أول دفع بس. استرداد الترم:
         إلغاء خلال 14 يومًا يسترد المدفوع ناقص الشهور المستخدمة بسعر شهري، وبعدها
         لا استرداد ويكمل الحساب لنهاية الترم.

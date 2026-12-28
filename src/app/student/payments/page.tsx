@@ -5,12 +5,12 @@ import { requireStudent } from "@/lib/student-auth";
 import { formatDateAr, formatEGP, formatMonthLabel, formatNumber } from "@/lib/utils";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import { activationHref } from "@/lib/wa-link";
-import { priceSentence } from "@/lib/pricing";
+import { livePriceSentence } from "@/lib/live-pricing";
 import WhatsAppAction from "@/components/dashboard/WhatsAppAction";
 import { studentDraft } from "@/lib/whatsapp-link";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
-import { subscriptionPriceSentence, trialSentence, trialState } from "@/lib/student-trial";
+import { trialSentence, trialState } from "@/lib/student-trial";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import DemoIcon from "@/components/student/DemoIcon";
 import { PricingQuick } from "@/components/student/DemoBodies";
@@ -155,7 +155,7 @@ export default async function StudentPaymentsPage() {
       </p>
       <div className={`${trial.expired ? "alert-warning" : "alert-info"}`} style={{ marginTop: "1rem" }}>
         <p style={{ fontWeight: 600 }}>{trialSentence(trial)}</p>
-        <p className="small">{subscriptionPriceSentence(settings.currency)}</p>
+        <p className="small">{await livePriceSentence("student", settings.currency)}</p>
       </div>
       <p className="card-sub" style={{ marginTop: "1rem" }}>
         الاشتراك للمنصة، مش للمدرس: سجّل طلب التفعيل من{" "}
@@ -182,7 +182,7 @@ export default async function StudentPaymentsPage() {
             kind: "student",
             name: student.fullName,
             state: trial.expired ? "التجربة خلصت" : trialSentence(trial),
-            priceSentence: priceSentence("student", null, settings.currency),
+            priceSentence: await livePriceSentence("student", settings.currency),
           })}
           target="_blank"
           rel="noopener noreferrer"
@@ -257,7 +257,7 @@ export default async function StudentPaymentsPage() {
                         kind: "student",
                         name: student.fullName,
                         state: proofSent ? "الطلب مستني مراجعة" : "مستني التفعيل",
-                        priceSentence: priceSentence("student", null, settings.currency),
+                        priceSentence: await livePriceSentence("student", settings.currency),
                       })}
                       target="_blank"
                       rel="noopener noreferrer"

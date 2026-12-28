@@ -3,7 +3,7 @@ import DemoIcon from "@/components/dashboard/DemoIcon";
 import { requirePermission } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { teacherGrowthStats } from "@/lib/growth-server";
-import { TEACHER_TIERS } from "@/lib/pricing";
+import { livePricing } from "@/lib/live-pricing";
 import { formatEGP, toArabicDigits } from "@/lib/utils";
 import PageHeader from "@/components/dashboard/PageHeader";
 import { DemoMetric } from "@/components/dashboard/TeacherDemo";
@@ -39,7 +39,8 @@ export default async function TeacherGrowthPage() {
     teacherGrowthStats(auth.teacherId),
   ]);
   const planId = (teacher?.plan ?? "").toLowerCase();
-  const currentTier = TEACHER_TIERS.find((t) => planId.includes(t.id)) ?? null;
+  const pricing = await livePricing();
+  const currentTier = pricing.teacher.find((t) => planId.includes(t.id)) ?? null;
   const commissionDue = stats.commissionPending + stats.commissionApproved;
 
   return (
@@ -121,7 +122,7 @@ export default async function TeacherGrowthPage() {
       </div>
 
       <div className="nz-g3" style={{ marginTop: "1rem" }}>
-        {TEACHER_TIERS.map((tier) => {
+        {pricing.teacher.map((tier) => {
           const isCurrent = currentTier?.id === tier.id;
           return (
             <section

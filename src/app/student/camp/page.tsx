@@ -9,6 +9,7 @@ import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import { subjectLabel } from "@/lib/utils";
 import DemoIcon from "@/components/student/DemoIcon";
+import { liveTierPrice } from "@/lib/live-pricing";
 
 export const metadata: Metadata = { title: "المعسكر" };
 export const dynamic = "force-dynamic";
@@ -80,6 +81,7 @@ export default async function CampPage() {
     )
     .sort((a, b) => a.daysLeft - b.daysLeft);
 
+  const campPrice = await liveTierPrice("student", "camp");
   const upcoming = plans.filter((p) => p.state !== "exam-passed");
   const past = plans.filter((p) => p.state === "exam-passed");
 
@@ -99,7 +101,7 @@ export default async function CampPage() {
           14 يوم مراجعة + امتحانات محاكاة كاملة + تصحيح ومتابعة يومية، مبنية على أخطاءك ومواعيد امتحاناتك الحقيقية.
         </p>
         <Link href="/student/billing" className="btn white" style={{ textDecoration: "none" }}>
-          اشترك في المعسكر — 149 ج.م
+          اشترك في المعسكر{campPrice ? ` — ${campPrice} ج.م` : ""}
         </Link>
       </section>
       <div className="grid g2">

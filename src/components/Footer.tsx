@@ -7,6 +7,7 @@ import AccessibilitySettings from "@/components/AccessibilitySettings";
 import InstallApp from "@/components/InstallApp";
 import ServiceStatus from "@/components/entry/ServiceStatus";
 import { SUPPORT_HOURS_TEXT, SUPPORT_REPLY_TEXT } from "@/lib/support-hours";
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP_HREF } from "@/lib/wa-link";
 
 /**
  * فوتر الديمو v10 حرفيًا (xFooterHTML + y-foot-extra في index.html):
@@ -19,8 +20,8 @@ import { SUPPORT_HOURS_TEXT, SUPPORT_REPLY_TEXT } from "@/lib/support-hours";
  */
 export const BRAND_TAGLINE = "نظّم واطمن";
 export const SUPPORT_EMAIL = "nazmleyy.os@gmail.com";
-export const SUPPORT_WHATSAPP = "https://wa.me/201064138526";
-export const SUPPORT_PHONE_DISPLAY = "01064138526";
+export const SUPPORT_WHATSAPP = SUPPORT_WHATSAPP_HREF;
+export { SUPPORT_PHONE_DISPLAY };
 
 function SocialLink({
   name,
@@ -226,7 +227,7 @@ export default function Footer({
             href={SUPPORT_WHATSAPP}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="واتساب إسلام 01064138526"
+            aria-label={`واتساب إسلام ${SUPPORT_PHONE_DISPLAY}`}
             title="واتساب إسلام"
           >
             Eslam

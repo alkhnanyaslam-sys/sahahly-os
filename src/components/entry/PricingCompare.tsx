@@ -7,7 +7,7 @@ import {
   type StudentLimits,
   type TeacherPlanId,
 } from "@/lib/plan-limits";
-import { STUDENT_TERM, egp } from "@/lib/pricing";
+import { egp } from "@/lib/pricing";
 import { currencyLabel } from "@/lib/platform-settings-core";
 
 /**
@@ -211,7 +211,7 @@ const STUDENT_REVIEW: Record<string, string> = {
   camp: "نشط بالكامل + تقارير مستوى أسبوعية",
 };
 
-function studentColumns(plans: Plan[], currency: string): StudentColumn[] {
+function studentColumns(plans: Plan[], currency: string, term: { price: number; days: number }): StudentColumn[] {
   const unit = currencyLabel(currency);
   const columns: StudentColumn[] = [];
   for (const plan of plans) {
@@ -229,15 +229,15 @@ function studentColumns(plans: Plan[], currency: string): StudentColumn[] {
       review: STUDENT_REVIEW[plan.id] ?? "—",
     });
     // باقة الترم: نفس صلاحيات «المذاكرة الذكية» لمدة الترم كله،
-    // وبتظهر وبتختفي معاها لأنها مربوطة بيها في STUDENT_TERM.
-    if (plan.id === STUDENT_TERM.planId) {
+    // وبتظهر وبتختفي معاها، وسعرها حي من billing_plans.
+    if (plan.id === "smart") {
       columns.push({
         key: "term",
-        name: STUDENT_TERM.name,
+        name: "المذاكرة الذكية — ترم",
         audience: "نفس صلاحيات المذاكرة الذكية لترم كامل",
-        price: egp(STUDENT_TERM.price),
+        price: egp(term.price),
         priceNote: `${unit} للترم كامل`,
-        duration: `${STUDENT_TERM.days} يوم`,
+        duration: `${term.days} يوم`,
         limits,
         review: STUDENT_REVIEW[plan.id] ?? "—",
       });
@@ -246,8 +246,8 @@ function studentColumns(plans: Plan[], currency: string): StudentColumn[] {
   return columns;
 }
 
-function studentTable(plans: Plan[], currency: string): { columns: Column[]; rows: Row[] } {
-  const columns = studentColumns(plans, currency);
+function studentTable(plans: Plan[], currency: string, term: { price: number; days: number }): { columns: Column[]; rows: Row[] } {
+  const columns = studentColumns(plans, currency, term);
   const rows: Row[] = [
     {
       label: "السعر",
@@ -309,13 +309,15 @@ export default function PricingCompare({
   teacherPlans,
   studentPlans,
   currency = "EGP",
+  term = { price: 0, days: 180 },
 }: {
   teacherPlans: Plan[];
   studentPlans: Plan[];
   currency?: string;
+  term?: { price: number; days: number };
 }) {
   const teachers = teacherTable(teacherPlans);
-  const students = studentTable(studentPlans, currency);
+  const students = studentTable(studentPlans, currency, term);
   if (teachers.columns.length < 2 && students.columns.length < 2) return null;
 
   return (

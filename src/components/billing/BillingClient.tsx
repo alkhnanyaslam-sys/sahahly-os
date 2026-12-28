@@ -335,10 +335,10 @@ export default function BillingClient(props: Props) {
 
       <section aria-label="الباقات والأسعار" style={st ? { order: 1 } : undefined} className={st ? "grid g3" : "grid items-stretch gap-3 md:grid-cols-3"}>
         {visiblePlans.map((plan) => (
-          <article key={`${plan.code}-${plan.duration_days}`} style={st ? { textAlign: "center", ...(plan.price_amount === 99 ? { border: "2px solid var(--d-blue)" } : {}), ...(plan.name === props.currentPlanLabel ? { outline: "2px solid var(--d-teal)", outlineOffset: -2 } : {}) } : undefined} className={st ? "card" : `card card-hover flex flex-col space-y-3 p-5 ${plan.name === props.currentPlanLabel ? "border-[var(--primary)] ring-2 ring-[var(--primary-soft)]" : ""}`}>
+          <article key={`${plan.code}-${plan.duration_days}`} style={st ? { textAlign: "center", ...(plan.code === "smart" && plan.duration_days <= 31 ? { border: "2px solid var(--d-blue)" } : {}), ...(plan.name === props.currentPlanLabel ? { outline: "2px solid var(--d-teal)", outlineOffset: -2 } : {}) } : undefined} className={st ? "card" : `card card-hover flex flex-col space-y-3 p-5 ${plan.name === props.currentPlanLabel ? "border-[var(--primary)] ring-2 ring-[var(--primary-soft)]" : ""}`}>
             {st ? (
               <>
-                {plan.price_amount === 99 ? (
+                {plan.code === "smart" && plan.duration_days <= 31 ? (
                   <span className="pill blue">الأكثر اختيارًا</span>
                 ) : (
                   <span className="pill grey">خطة</span>
@@ -351,11 +351,11 @@ export default function BillingClient(props: Props) {
                   {plan.description ??
                     (plan.price_amount === 0
                       ? "بنك أسئلة محدود + هدف يومي"
-                      : plan.price_amount === 99
+                      : plan.code === "smart" && plan.duration_days <= 31
                         ? "كل الأقسام + بنك كامل + مساعد مذاكرة"
-                        : plan.price_amount === 449
-                          ? "180 يوم نشط + المعسكر + أولوية دعم"
-                          : plan.price_amount === 149
+                        : plan.code === "smart"
+                          ? `${plan.duration_days} يوم نشط + المعسكر + أولوية دعم`
+                          : plan.code === "camp"
                             ? "مراجعة نهائية مركزة قبل الامتحان"
                             : planPriceLabel(plan))}
                 </p>

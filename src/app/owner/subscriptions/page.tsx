@@ -4,7 +4,8 @@ import Link from "next/link";
 import { requireAdminScope } from "@/lib/auth";
 import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import { countTable, namesFor, table } from "@/lib/owner-people";
-import { STUDENT_PLANS, TEACHER_PLANS } from "@/lib/plans";
+import { studentPlans, teacherPlans } from "@/lib/plans";
+import { livePriceSentence, livePricing } from "@/lib/live-pricing";
 import { packagesState } from "@/lib/packages";
 import { entitlementState, type EntitlementRow } from "@/lib/entitlements";
 import { Field, FilterForm, Pagination, Stat } from "@/components/owner/ui";
@@ -64,6 +65,9 @@ export default async function OwnerSubscriptionsPage({
       detail: [s.student_phone ?? s.parent_phone, s.student_code ? `كود ${s.student_code}` : null].filter(Boolean).join(" • ") || null,
     })),
   ];
+  const pricing = await livePricing();
+  const TEACHER_PLANS = teacherPlans("EGP", pricing);
+  const STUDENT_PLANS = studentPlans("EGP", pricing);
   const exportQuery = new URLSearchParams(
     Object.entries(sp).filter(([k, v]) => v && k !== "page") as [string, string][]
   ).toString();
@@ -106,9 +110,9 @@ export default async function OwnerSubscriptionsPage({
           <Link href="/#pricing" className="nz-x-ghost">معاينة صفحة الأسعار للطالب والمدرس</Link>
         </div>
         <p className="small" style={{ color: "var(--x-muted)", marginTop: ".8rem" }}>
-          الأسعار: طالب مجاني / 99 شهري / ترم 449 لـ180 يوم / معسكر 149؛ مدرس 499 أو 4,990 سنوي، برو 1,299 أو 12,990 سنوي، سنتر بالاتفاق.
+          {await livePriceSentence("student")} {await livePriceSentence("teacher")}
           استرداد الترم: إلغاء خلال 14 يومًا يسترد المدفوع ناقص الشهور المستخدمة بسعر شهري، وبعدها لا استرداد ويكمل الحساب لنهاية الترم.
-          حالة التشغيل من platform_settings.packages وتتغير من صفحة الحسابات والتفعيل؛ الأسعار مصدرها الكود (pricing.ts).
+          حالة التشغيل من platform_settings.packages وتتغير من صفحة الحسابات والتفعيل؛ الأسعار مصدرها الحي billing_plans وبتسمع في كل الشاشات.
         </p>
       </OwnerCard>
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { activationHref } from "@/lib/wa-link";
-import { priceSentence } from "@/lib/pricing";
+import { livePriceSentence } from "@/lib/live-pricing";
 import { DemoIcon } from "@/components/DemoIcon";
 
 export const metadata: Metadata = {
@@ -13,12 +13,12 @@ export const metadata: Metadata = {
  * صفحة الحساب الموقوف: بتظهر بدل صفحة الدخول لما الإدارة توقف الحساب.
  * مفيش تفاصيل عن السبب هنا (السبب بيتقال على واتساب)، ومفيش أي دفع على الموقع.
  */
-export default function SuspendedPage() {
+export default async function SuspendedPage() {
   const href = activationHref({
     kind: "teacher",
     name: "صاحب حساب موقوف",
     state: "الحساب موقوف",
-    priceSentence: priceSentence("teacher", null),
+    priceSentence: await livePriceSentence("teacher"),
   });
 
   return (
