@@ -12,6 +12,8 @@ import {
 } from "@/lib/pdf-grader";
 import type { BoundingBox } from "@/types/database";
 import { aiErrorMessage, logAiError } from "@/lib/ai-errors";
+import { after } from "next/server";
+import { sendPushToUsers } from "@/lib/web-push";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -267,6 +269,28 @@ export async function POST(
       { status: 500 }
     );
   }
+
+  // إشعار ويب بموافقة الطالب فقط: نتيجته اتعتمدت وبقت جاهزة.
+  after(async () => {
+    const { data: studentRow } = await admin
+      .from("students")
+      .select("portal_user_id")
+      .eq("id", submission.student_id)
+      .maybeSingle();
+    if (studentRow?.portal_user_id) {
+      await sendPushToUsers(
+        [studentRow.portal_user_id as string],
+        "result",
+        {
+          title: "نتيجتك جاهزة",
+          body: "اتعتمد تصحيح تسليمك. افتح النتائج عشان تشوف درجتك وملاحظات مدرسك.",
+          url: "/student/results",
+          tag: `result-${submissionId}`,
+        },
+        `result:${submissionId}`
+      );
+    }
+  });
 
   return Response.json(
     {

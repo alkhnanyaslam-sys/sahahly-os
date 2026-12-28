@@ -14,6 +14,7 @@ import { personalizationFor } from "@/lib/student-personalization";
 import { studentPlanFor } from "@/lib/student-plan";
 import { unreadCountForStudent } from "@/lib/notifications";
 import { createAdminClient } from "@/lib/supabase/server";
+import UsageBeacon from "@/components/UsageBeacon";
 
 /**
  * تخطيط قسم الطالب: علامة مائية خفيفة بكود الجلسة فوق المحتوى التعليمي،
@@ -46,6 +47,7 @@ export default async function StudentLayout({ children }: { children: ReactNode 
   return (
     <div className={scope}>
       <SessionWatermark userId={student.userId} />
+      <UsageBeacon />
       <StudentChrome
         fullName={student.fullName}
         email={student.email}

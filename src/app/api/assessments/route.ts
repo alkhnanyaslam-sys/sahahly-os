@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { extractRubric, fetchAsInlineFile } from "@/lib/gemini";
 import { assessmentSchema, firstZodError, uuidSchema } from "@/lib/validation";
+import { sendPushToUsers, studentPortalIdsForTeacher } from "@/lib/web-push";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -166,6 +167,22 @@ export async function POST(request: Request) {
   if (error || !data) {
     return Response.json({ error: "مقدرناش نعمل الواجب. جرّب تاني." }, { status: 500 });
   }
+
+  // إشعار ويب بموافقة الطالب فقط: واجب جديد لطلاب المجموعة/المدرس.
+  after(async () => {
+    const userIds = await studentPortalIdsForTeacher(auth.teacherId, input.group_id ?? null);
+    await sendPushToUsers(
+      userIds,
+      "homework",
+      {
+        title: "واجب جديد",
+        body: input.title,
+        url: "/student/assessments",
+        tag: `homework-${data.id}`,
+      },
+      `homework:${data.id}`
+    );
+  });
 
   if (scheme.path) {
     const schemePath = scheme.path;

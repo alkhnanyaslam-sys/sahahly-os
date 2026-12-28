@@ -7,6 +7,7 @@ import TeacherChat from "@/components/dashboard/TeacherChat";
 import Footer from "@/components/Footer";
 import { createAdminClient } from "@/lib/supabase/server";
 import { currentMonthKey } from "@/lib/utils";
+import UsageBeacon from "@/components/UsageBeacon";
 
 const ROLE_LABELS: Record<AppRole, string> = {
   owner: "المدرس (صاحب الحساب)",
@@ -82,6 +83,7 @@ export default async function DashboardLayout({
         <Footer variant="compact" />
       </main>
       <TeacherChat />
+      <UsageBeacon />
     </div>
   );
 }
