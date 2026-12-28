@@ -42,6 +42,7 @@ interface StudentPaymentRow {
 export default async function StudentPaymentsPage() {
   const student = await requireStudent();
   const settings = await getPlatformSettings();
+  const priceSentence = await livePriceSentence("student", settings.currency);
   const trial = trialState(student.createdAt, new Date(), settings.trialDays);
   const admin = createAdminClient();
 
@@ -101,6 +102,10 @@ export default async function StudentPaymentsPage() {
     (codesResult.data ?? []).map((row) => [row.id as string, (row.student_code as string) ?? ""])
   );
 
+  // جملة السعر الحية مرة واحدة قبل العرض: نداءاتها جوه JSX ومنها واحد
+  // جوه requests.map (callback متزامن ما ينفعش فيه await).
+  const studentPriceSentence = await livePriceSentence("student", settings.currency);
+
   return (
     <PageShell>
       <PricingQuick />
@@ -155,7 +160,7 @@ export default async function StudentPaymentsPage() {
       </p>
       <div className={`${trial.expired ? "alert-warning" : "alert-info"}`} style={{ marginTop: "1rem" }}>
         <p style={{ fontWeight: 600 }}>{trialSentence(trial)}</p>
-        <p className="small">{await livePriceSentence("student", settings.currency)}</p>
+        <p className="small">{studentPriceSentence}</p>
       </div>
       <p className="card-sub" style={{ marginTop: "1rem" }}>
         الاشتراك للمنصة، مش للمدرس: سجّل طلب التفعيل من{" "}
@@ -182,7 +187,7 @@ export default async function StudentPaymentsPage() {
             kind: "student",
             name: student.fullName,
             state: trial.expired ? "التجربة خلصت" : trialSentence(trial),
-            priceSentence: await livePriceSentence("student", settings.currency),
+            priceSentence: studentPriceSentence,
           })}
           target="_blank"
           rel="noopener noreferrer"
@@ -257,7 +262,7 @@ export default async function StudentPaymentsPage() {
                         kind: "student",
                         name: student.fullName,
                         state: proofSent ? "الطلب مستني مراجعة" : "مستني التفعيل",
-                        priceSentence: await livePriceSentence("student", settings.currency),
+                        priceSentence: studentPriceSentence,
                       })}
                       target="_blank"
                       rel="noopener noreferrer"

@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
-import { limitsFor } from "@/lib/plan-limits";
+import { teacherPlanFor } from "@/lib/teacher-plan";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, studentSchema, uuidSchema } from "@/lib/validation";
 import { normalizeEgyptPhone } from "@/lib/utils";
@@ -84,13 +84,8 @@ export async function POST(request: Request) {
   // فرض حد الباقة: نفس الرقم اللي مكتوب على صفحة الأسعار.
   // الطلاب النشطين بس هما اللي بيتحسبوا.
   if (input.is_active !== false) {
-    const { data: teacherRow } = await admin
-      .from("teachers")
-      .select("plan")
-      .eq("id", auth.teacherId)
-      .maybeSingle();
-
-    const limits = limitsFor(teacherRow?.plan as string | null);
+    // الباقة الفعلية: مدفوع خلص = حدود البداية، مش حدود المدفوع للأبد.
+    const { limits } = await teacherPlanFor(auth.teacherId);
 
     if (limits.maxActiveStudents !== null) {
       const { count } = await admin
@@ -208,8 +203,7 @@ export async function PATCH(request: Request) {
     const { data: current } = await admin
       .from("students").select("is_active").eq("id", idCheck.data).eq("teacher_id", auth.teacherId).maybeSingle();
     if (current && !current.is_active) {
-      const { data: teacherRow } = await admin.from("teachers").select("plan").eq("id", auth.teacherId).maybeSingle();
-      const limits = limitsFor(teacherRow?.plan as string | null);
+      const { limits } = await teacherPlanFor(auth.teacherId);
       if (limits.maxActiveStudents !== null) {
         const { count } = await admin.from("students").select("id", { count: "exact", head: true })
           .eq("teacher_id", auth.teacherId).eq("is_active", true);

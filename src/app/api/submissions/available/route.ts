@@ -2,7 +2,7 @@ import { z } from "zod";
 import { allowRequest, clientKey } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 import { firstZodError, studentCodeSchema } from "@/lib/validation";
-import { limitsFor } from "@/lib/plan-limits";
+import { teacherPlanFor } from "@/lib/teacher-plan";
 
 export const runtime = "nodejs";
 
@@ -66,12 +66,8 @@ export async function POST(request: Request) {
   }
 
   // سقف صفحات الملف الواحد لطلاب المدرس: من باقة المدرس، مش من باقة الطالب.
-  const { data: teacherPlanRow } = await admin
-    .from("teachers")
-    .select("plan")
-    .eq("id", student.teacher_id)
-    .maybeSingle<{ plan: string | null }>();
-  const pageCap = limitsFor(teacherPlanRow?.plan ?? null).pdfPagesPerFile;
+  const { limits: teacherLimits } = await teacherPlanFor(student.teacher_id);
+  const pageCap = teacherLimits.pdfPagesPerFile;
 
   let groupName: string | null = null;
   let assessmentsQuery = admin

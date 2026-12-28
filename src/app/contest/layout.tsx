@@ -1,16 +1,24 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
 import { getContestContext } from "@/lib/contest/auth";
 import { DemoIcon } from "@/components/DemoIcon";
 
+const contestBase = publicMetadata({
+  title: "مسابقة نظملي",
+  description:
+    "ارفع مذكراتك وملخصاتك وأسئلتك، واكسب نقاطًا على المحتوى الجديد المفيد بعد المراجعة. مسابقة طلاب الثانوية العامة داخل سناترهم.",
+  path: "/contest",
+  ogTitle: "مسابقة نظملي",
+});
+
 export const metadata: Metadata = {
+  ...contestBase,
   title: {
     default: "مسابقة نظملي",
     template: "%s | مسابقة نظملي",
   },
-  description:
-    "ارفع مذكراتك وملخصاتك وأسئلتك، واكسب نقاطًا على المحتوى الجديد المفيد بعد المراجعة. مسابقة طلاب الثانوية العامة داخل سناترهم.",
 };
 
 const NAV = [

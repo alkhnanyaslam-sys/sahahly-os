@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { SIDEBAR_ITEMS } from "@/components/dashboard/teacherSections";
+import { isTypingTarget } from "@/lib/keyboard";
 
 interface SearchResult {
   kind: string;
@@ -40,6 +41,7 @@ export default function TeacherSearch({
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        if (!open && isTypingTarget(event)) return;
         event.preventDefault();
         setOpen(true);
       }
@@ -47,7 +49,7 @@ export default function TeacherSearch({
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [open]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();

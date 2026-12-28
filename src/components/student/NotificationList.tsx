@@ -17,6 +17,8 @@ import type { StudentNotification } from "@/lib/notifications";
 const CATS = ["الكل", "واجبات", "نتائج", "غياب", "اشتراك", "إعلانات"] as const;
 
 function categoryOf(item: StudentNotification): (typeof CATS)[number] {
+  // إعلان مالك المنصة تصنيفه «إعلانات» دائمًا، مهما كان نصه.
+  if (item.source === "platform") return "إعلانات";
   const text = `${item.title} ${item.body}`;
   if (/واجب|تكليف|اختبار قصير/.test(text)) return "واجبات";
   if (/نتيجة|درجة|جولة|كويز/.test(text)) return "نتائج";
@@ -95,16 +97,17 @@ export default function NotificationList({
         <EmptyState
           demoIcon="bell"
           title={items.length === 0 ? "مفيش إشعارات لحد دلوقتي" : `مفيش إشعارات ${cat} دلوقتي`}
-          description="أي رسالة من مدرسك هتظهر هنا."
+          description="رسائل مدرسك وإعلانات المنصة هتظهر هنا."
         />
       ) : (
         <section className="card" aria-label="إشعاراتك">
           <div className="rows">
             {shown.map((item) => {
               const c = categoryOf(item);
-              const wa = teacher?.phone
-                ? whatsappUrl(teacher.phone, `بخصوص إشعار «${item.title}»`)
-                : null;
+              const wa =
+                item.source === "teacher" && teacher?.phone
+                  ? whatsappUrl(teacher.phone, `بخصوص إشعار «${item.title}»`)
+                  : null;
               return (
                 <div className="row-item" key={item.id}>
                   <span

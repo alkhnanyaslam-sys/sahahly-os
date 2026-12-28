@@ -100,6 +100,32 @@ export default function BankBrowser() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // سحب سؤال كتبه المدرس بنفسه ولسه بانتظار المراجعة — الخادم بيتحقق من
+  // الملكية والحالة، والزر هنا بيظهر بس على الصفوف اللي ينطبق عليها الشرط.
+  async function deleteOwnQuestion(row: Row) {
+    if (!window.confirm("تحذف سؤالك ده؟ هو لسه بانتظار المراجعة ومش منشور للطلاب.")) return;
+    setDeletingId(row.id);
+    setError(null);
+    try {
+      const response = await fetch(`/api/teacher/bank/questions?id=${encodeURIComponent(row.id)}`, {
+        method: "DELETE",
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(payload?.error ?? "مقدرناش نحذف السؤال. جرّب تاني.");
+        return;
+      }
+      setRows((current) => current.filter((item) => item.id !== row.id));
+      setTotal((current) => Math.max(0, current - 1));
+    } catch {
+      setError("الشبكة قطعت. جرّب تاني.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   function clearFilters() {
     setLessonKey("");
     setFormat("");
@@ -198,7 +224,7 @@ export default function BankBrowser() {
                       ? "success"
                       : provenance.tone === "published"
                         ? "blue"
-                        : provenance.tone === "question_official"
+                        : provenance.tone === "question_official" || provenance.tone === "teacher"
                           ? "amber"
                           : "danger"
                   }
@@ -210,6 +236,16 @@ export default function BankBrowser() {
                 {row.options_count > 0 && <span>{row.options_count} اختيارات</span>}
                 {row.language === "en" && (
                   <StatusPill tone="quiet" dot={false}>إنجليزي</StatusPill>
+                )}
+                {row.source === "teacher_entry" && row.answer_status === "held" && (
+                  <button
+                    type="button"
+                    className="nz-ghost-btn px-3 py-1 text-xs"
+                    disabled={deletingId === row.id}
+                    onClick={() => void deleteOwnQuestion(row)}
+                  >
+                    {deletingId === row.id ? "بيتحذف…" : "احذف سؤالي"}
+                  </button>
                 )}
                 {row.cross_confirmed && (
                   <StatusPill tone="success">متأكد من نسختين (عربي وإنجليزي)</StatusPill>

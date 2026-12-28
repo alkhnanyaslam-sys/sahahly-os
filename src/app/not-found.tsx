@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { DemoIcon } from "@/components/DemoIcon";
+import { publicMetadata } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = publicMetadata({
   title: "الصفحة مش موجودة",
-};
+  description: "الصفحة اللي بتدور عليها مش موجودة على نظملي.",
+  index: false,
+});
 
 export default function NotFound() {
   return (

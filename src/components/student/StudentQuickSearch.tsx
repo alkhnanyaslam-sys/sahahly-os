@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import DemoIcon, { type DemoIconName } from "@/components/student/DemoIcon";
 import { STUDENT_SECTIONS } from "@/components/student/StudentSections";
 import ModalPortal from "@/components/ModalPortal";
+import { isTypingTarget } from "@/lib/keyboard";
 
 /**
  * بحث فوري (عينة المرحلة 1): Ctrl+K بيفتح لوحة نتائج أثناء الكتابة
@@ -74,6 +75,8 @@ export default function StudentQuickSearch({ subjects = [] }: { subjects?: strin
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        // البحث مقفول وبيكتب في حقل: ما نخطفش الكتابة. مفتوح: Ctrl+K يقفله.
+        if (!open && isTypingTarget(event)) return;
         event.preventDefault();
         setOpen((value) => !value);
       }
@@ -81,7 +84,7 @@ export default function StudentQuickSearch({ subjects = [] }: { subjects?: strin
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [open]);
 
   useEffect(() => {
     if (open) {

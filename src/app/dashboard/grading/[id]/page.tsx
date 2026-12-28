@@ -69,6 +69,7 @@ export default async function GradingReviewPage({
         .from("students")
         .select("name, student_code, parent_phone, student_phone")
         .eq("id", submission.student_id)
+        .eq("teacher_id", auth.teacherId)
         .maybeSingle(),
       admin
         .from("question_grades")
@@ -88,6 +89,12 @@ export default async function GradingReviewPage({
             .createSignedUrl(submission.graded_pdf_url, SIGNED_URL_TTL_SECONDS)
         : Promise.resolve({ data: null }),
     ]);
+
+  const { data: waSettings } = await admin
+    .from("teacher_whatsapp_settings")
+    .select("message_templates")
+    .eq("teacher_id", auth.teacherId)
+    .maybeSingle<{ message_templates: Record<string, string> | null }>();
 
   const { data: teacherRow } = await admin
     .from("teachers")
@@ -150,6 +157,7 @@ export default async function GradingReviewPage({
         grades={grades}
         gradedPdfUrl={gradedPdfUrl}
         canApprove={canApprove}
+        resultTemplate={waSettings?.message_templates?.result ?? null}
       />
     </div>
   );

@@ -82,6 +82,12 @@ export interface StudentLimits {
   examRoundsPerDay: number | null;
   /** أقصى عدد خطط مذاكرة في الشهر. null = بلا حد. */
   studyPlansPerMonth: number | null;
+  /**
+   * عدد أحدث الأخطاء اللي جدول المراجعة نشط لها. null = كل الأخطاء.
+   * المجانية «آخر 10 أخطاء فقط» زي ما مكتوب على بطاقة الأسعار، والفرض
+   * في مسار المراجعة نفسه مش في العرض بس.
+   */
+  mistakesVisible: number | null;
 }
 
 /**
@@ -94,9 +100,9 @@ export interface StudentLimits {
  * مش العكس.
  */
 export const STUDENT_LIMITS: Record<StudentPlanId, StudentLimits> = {
-  free: { pdfPagesPerFile: 2, filesPerMonth: 2, filesLifetime: true, quizzesPerMonth: 3, bankQuizzesPerDay: 2, questionsPerQuiz: 10, examRoundsPerDay: 2, studyPlansPerMonth: 1 },
-  smart: { pdfPagesPerFile: 20, filesPerMonth: 8, quizzesPerMonth: 15, bankQuizzesPerDay: null, questionsPerQuiz: 10, examRoundsPerDay: null, studyPlansPerMonth: 3 },
-  camp: { pdfPagesPerFile: 40, filesPerMonth: 20, quizzesPerMonth: 40, bankQuizzesPerDay: null, questionsPerQuiz: 15, examRoundsPerDay: null, studyPlansPerMonth: null },
+  free: { pdfPagesPerFile: 2, filesPerMonth: 2, filesLifetime: true, quizzesPerMonth: 3, bankQuizzesPerDay: 2, questionsPerQuiz: 10, examRoundsPerDay: 2, studyPlansPerMonth: 1, mistakesVisible: 10 },
+  smart: { pdfPagesPerFile: 20, filesPerMonth: 8, quizzesPerMonth: 15, bankQuizzesPerDay: null, questionsPerQuiz: 10, examRoundsPerDay: null, studyPlansPerMonth: 3, mistakesVisible: null },
+  camp: { pdfPagesPerFile: 40, filesPerMonth: 20, quizzesPerMonth: 40, bankQuizzesPerDay: null, questionsPerQuiz: 15, examRoundsPerDay: null, studyPlansPerMonth: null, mistakesVisible: null },
 };
 
 export const STUDENT_PLAN_LABELS: Record<StudentPlanId, string> = {
@@ -112,4 +118,62 @@ export function normalizeStudentPlan(raw: string | null | undefined): StudentPla
 
 export function studentLimitsFor(plan: string | null | undefined): StudentLimits {
   return STUDENT_LIMITS[normalizeStudentPlan(plan)];
+}
+
+/* ================== الباقة الفعلية بعد انتهاء المدفوع ================== */
+
+/** آخر اشتراك فوترة كما يقراه حسم الباقة. */
+export interface LatestSubscription {
+  plan_code: string;
+  status: string;
+  ends_at: string | null;
+}
+
+/** اشتراك خلص فعليًا: ملغي/منتهٍ/موقوف، أو نشط ونهايته عدّت. */
+export function subscriptionEnded(
+  sub: LatestSubscription | null | undefined,
+  now: Date = new Date()
+): boolean {
+  if (!sub) return false;
+  if (sub.status === "cancelled" || sub.status === "expired" || sub.status === "suspended") {
+    return true;
+  }
+  return (
+    sub.status === "active" &&
+    Boolean(sub.ends_at) &&
+    Date.parse(sub.ends_at as string) <= now.getTime()
+  );
+}
+
+/**
+ * باقة الطالب الفعلية: المدفوعة اللي جت من اشتراك فوترة وخلصت ترجع
+ * مجانية بحدودها (والبيانات زي ما هي)، واللي المالك حطها يدويًا من
+ * غير اشتراك فوترة ما بتتلمسش.
+ */
+export function resolveStudentPlan(
+  stored: string | null | undefined,
+  sub: LatestSubscription | null | undefined,
+  now: Date = new Date()
+): StudentPlanId {
+  const plan = normalizeStudentPlan(stored);
+  if (!sub) return plan;
+  if (subscriptionEnded(sub, now) && sub.plan_code === plan) return "free";
+  return plan;
+}
+
+/**
+ * باقة المدرس الفعلية بنفس القاعدة: pro/center اللي جت من اشتراك
+ * فوترة وخلصت ترجع لحدود البداية (المجانية الدائمة للمدرس)، مش تفضل
+ * بحدود المدفوع للأبد لمجرد إن عمود teachers.plan ما اتصفّرش.
+ * باقة حطها المالك يدويًا من غير اشتراك فوترة ما بتتلمسش.
+ */
+export function resolveTeacherPlan(
+  stored: string | null | undefined,
+  sub: LatestSubscription | null | undefined,
+  now: Date = new Date()
+): TeacherPlanId {
+  const plan = normalizePlan(stored);
+  if (!sub) return plan;
+  if (subscriptionEnded(sub, now) && sub.plan_code === plan) return "starter";
+  return plan;
 }

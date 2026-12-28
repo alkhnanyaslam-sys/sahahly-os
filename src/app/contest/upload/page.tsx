@@ -1,9 +1,16 @@
+import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { requireParticipant } from "@/lib/contest/auth";
 import UploadClient from "./upload-client";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "ارفع ملفاتك" };
+export const metadata = publicMetadata({
+  title: "ارفع ملفاتك",
+  description: "ارفع مذكرتك أو ملخصك أو بنك أسئلتك لمسابقة نظملي للمراجعة.",
+  path: "/contest/upload",
+  ogTitle: "ارفع ملفاتك | مسابقة نظملي",
+  index: false,
+});
 
 export default async function UploadPage() {
   const { contest, participant } = await requireParticipant();

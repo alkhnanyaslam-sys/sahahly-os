@@ -73,9 +73,9 @@ export default async function AttendancePage() {
         .order("session_date", { ascending: false }),
       admin
         .from("teacher_whatsapp_settings")
-        .select("whatsapp_number")
+        .select("whatsapp_number, message_templates")
         .eq("teacher_id", auth.teacherId)
-        .maybeSingle<{ whatsapp_number: string | null }>(),
+        .maybeSingle<{ whatsapp_number: string | null; message_templates: Record<string, string> | null }>(),
     ]);
 
   const todayCount = (todayResult.data ?? []).length;
@@ -165,7 +165,13 @@ export default async function AttendancePage() {
 
       <div id="attendance-scanner" className="space-y-5" style={{ marginTop: "1.5rem" }}>
         <AttendanceScanner groups={options} initialTodayCount={todayCount} />
-        <TodayAbsences dateLabel={formatDateAr(new Date())} rows={absences} students={pickable} />
+        <TodayAbsences
+          dateLabel={formatDateAr(new Date())}
+          rows={absences}
+          students={pickable}
+          absenceTemplate={waResult.data?.message_templates?.absence ?? null}
+          teacherWhatsappNumber={waResult.data?.whatsapp_number ?? null}
+        />
       </div>
     </div>
   );

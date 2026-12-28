@@ -8,6 +8,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
 import { formatNumber } from "@/lib/utils";
 import ModalPortal from "@/components/ModalPortal";
+import { isTypingTarget } from "@/lib/keyboard";
 
 /**
  * هيكل مركز تحكم المالك: Sidebar بمجموعات قابلة للطي (درج على الموبايل)،
@@ -253,13 +254,14 @@ export function OwnerShell({
     if (isLoginPage) return;
     function onKeyDown(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        if (!searchOpen && isTypingTarget(event)) return;
         event.preventDefault();
         setSearchOpen(true);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isLoginPage]);
+  }, [isLoginPage, searchOpen]);
 
   useEffect(() => {
     if (isLoginPage || !scopes.includes("notifications.manage")) return;

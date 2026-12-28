@@ -61,11 +61,10 @@ export default function PushOptIn() {
       try {
         const registration = await navigator.serviceWorker.ready;
         const existing = await registration.pushManager.getSubscription();
-        const query = existing
-          ? `?endpoint=${encodeURIComponent(existing.endpoint)}`
-          : "";
-        const response = await fetch(`/api/push/subscribe${query}`, {
+        // الـ endpoint قدرة وصول للجهاز: في هيدر مش في رابط بيتلوّج.
+        const response = await fetch("/api/push/subscribe", {
           credentials: "include",
+          headers: existing ? { "x-push-endpoint": existing.endpoint } : undefined,
         });
         const data = (await response.json()) as {
           configured?: boolean;
@@ -119,12 +118,29 @@ export default function PushOptIn() {
         return;
       }
       const registration = await navigator.serviceWorker.ready;
-      const subscription =
-        (await registration.pushManager.getSubscription()) ??
-        (await registration.pushManager.subscribe({
+      let subscription = await registration.pushManager.getSubscription();
+      let createdHere = false;
+      if (subscription) {
+        // اشتراك قديم بمفتاح VAPID مختلف (تدوير مفاتيح) عمره ما هيستقبل:
+        // نلغيه ونعمل اشتراك جديد بالمفتاح الحالي بدل حفظ اشتراك ميت.
+        const currentKey = subscription.options.applicationServerKey;
+        const wanted = urlBase64ToUint8Array(config.publicKey);
+        const sameKey =
+          currentKey !== null &&
+          currentKey.byteLength === wanted.byteLength &&
+          new Uint8Array(currentKey).every((byte, i) => byte === wanted[i]);
+        if (!sameKey) {
+          await subscription.unsubscribe().catch(() => false);
+          subscription = null;
+        }
+      }
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: urlBase64ToUint8Array(config.publicKey) as BufferSource,
-        }));
+        });
+        createdHere = true;
+      }
       const response = await fetch("/api/push/subscribe", {
         method: "POST",
         credentials: "include",
@@ -132,6 +148,8 @@ export default function PushOptIn() {
         body: JSON.stringify({ ...subscription.toJSON(), prefs }),
       });
       if (!response.ok) {
+        // الحفظ فشل: ما نسيبش اشتراك متصفح يتيم الخادم ما يعرفوش.
+        if (createdHere) await subscription.unsubscribe().catch(() => false);
         const data = (await response.json().catch(() => ({}))) as { error?: string };
         throw new Error(data.error ?? "مقدرناش نفعّل الإشعارات.");
       }
@@ -150,12 +168,18 @@ export default function PushOptIn() {
       const registration = await navigator.serviceWorker.ready;
       const existing = await registration.pushManager.getSubscription();
       if (existing) {
-        await fetch("/api/push/subscribe", {
+        const response = await fetch("/api/push/subscribe", {
           method: "DELETE",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ endpoint: existing.endpoint }),
         }).catch(() => null);
+        if (!response?.ok) {
+          // الخادم لسه عنده الاشتراك: ما ندّعيش الإلغاء ولا نقطع المتصفح.
+          setState("on");
+          setMessage("مقدرناش نلغي الاشتراك من الخادم. جرّب تاني.");
+          return;
+        }
         await existing.unsubscribe().catch(() => false);
       }
       setState("off");
@@ -169,6 +193,9 @@ export default function PushOptIn() {
   async function flipPref(key: keyof Prefs) {
     const next = { ...prefs, [key]: !prefs[key] };
     setPrefs(next);
+    // لسه مش مفعّل: الاختيار محلي وبيتبعت مع التفعيل نفسه،
+    // فالمستخدم يختار فئاته قبل ما يوافق مش بعدها.
+    if (state !== "on") return;
     try {
       const registration = await navigator.serviceWorker.ready;
       const existing = await registration.pushManager.getSubscription();
@@ -231,13 +258,13 @@ export default function PushOptIn() {
                   gap: ".6rem",
                   fontSize: ".9rem",
                   minHeight: "2.5rem",
-                  cursor: state === "on" ? "pointer" : "default",
+                  cursor: state === "busy" ? "wait" : "pointer",
                 }}
               >
                 <input
                   type="checkbox"
                   checked={prefs[item.key]}
-                  disabled={state !== "on"}
+                  disabled={state === "busy"}
                   onChange={() => void flipPref(item.key)}
                   style={{ width: "1.15rem", height: "1.15rem", accentColor: "#0e7c86" }}
                 />

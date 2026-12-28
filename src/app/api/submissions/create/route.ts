@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { allowRequest, clientKey } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
-import { limitsFor } from "@/lib/plan-limits";
+import { teacherPlanFor } from "@/lib/teacher-plan";
 import { teacherPapersThisMonth } from "@/lib/teacher-usage";
 import { packageAllowed, packageOffMessage } from "@/lib/packages";
 import { convertPdfToImages } from "@/lib/pdf-to-images";
@@ -266,13 +266,7 @@ export async function POST(request: Request) {
   // فرض حد الأوراق الشهرية: نفس الرقم اللي على صفحة الأسعار (300 / 1,500 / مفتوح).
   // والرصيد بيتحسب بدالة واحدة بتقراها اللوحة كمان، فمفيش رقمين مختلفين.
   {
-    const { data: teacherRow } = await admin
-      .from("teachers")
-      .select("plan")
-      .eq("id", assessment.teacher_id)
-      .maybeSingle();
-
-    const limits = limitsFor(teacherRow?.plan as string | null);
+    const { plan: effectivePlan, limits } = await teacherPlanFor(assessment.teacher_id);
     teacherPageCap = limits.pdfPagesPerFile;
 
     // الباقة المقفولة من إعدادات المالك بتترفض هنا، في نفس لحظة التسليم.
@@ -281,7 +275,7 @@ export async function POST(request: Request) {
       pro: "الاحتراف",
       center: "المؤسسات",
     };
-    const planId = String(teacherRow?.plan ?? "starter");
+    const planId = effectivePlan;
     if (!(await packageAllowed("teacher", planId, assessment.teacher_id))) {
       return Response.json(
         { error: packageOffMessage("teacher", planLabels[planId] ?? "البداية") },

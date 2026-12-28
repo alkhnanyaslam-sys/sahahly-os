@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { isIP } from "node:net";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import {
   createOwnerSessionToken,
   OWNER_SESSION_COOKIE,
@@ -10,6 +10,7 @@ import { OWNER_EMAIL } from "@/lib/owner-email";
 import { isAdminRole } from "@/lib/admin-roles";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { clientKey } from "@/lib/rate-limit";
+import { alertOwnerThrottled } from "@/lib/owner-alert";
 
 export const runtime = "nodejs";
 
@@ -68,6 +69,31 @@ async function completeLoginAttempt(
   } catch {
     return false;
   }
+}
+
+/**
+ * تنبيه المالك عند حظر محاولات دخوله (بند أمن ٨): الحظر بيحصل بعد
+ * فشل متكرر (٥ للزوج IP+بريد أو ٢٥ عالميًا في ١٥ دقيقة)، فهو إشارة
+ * نشاط مشبوه تستاهل بريدًا. مقيد ببريد المالك نفسه عشان تخمين بريد
+ * عشوائي ما يعملش ضوضاء، ومخنوق لتنبيه واحد في الساعة عبر عدّاد
+ * دائم. النص بلا بريد محاوَل ولا كلمة سر ولا كود ولا User-Agent —
+ * الوقت وعنوان IP ونهاية القفل بس. بيتبعت بعد الرد (after) عشان
+ * زمن البريد ما يبقاش إشارة توقيت ولا يعطّل الرد العام.
+ */
+function notifyOwnerLoginLockout(
+  email: string,
+  ipAddress: string,
+  lockedUntil: string | null
+) {
+  if (email !== OWNER_EMAIL) return;
+  const until = lockedUntil ?? "غير معروف";
+  after(async () => {
+    await alertOwnerThrottled(
+      "owner-login-lockout",
+      "تنبيه أمني: حظر محاولات دخول بوابة الإدارة — نظملي",
+      `اتحظرت محاولات دخول بوابة الإدارة بعد فشل متكرر.\n\nالوقت: ${new Date().toISOString()}\nعنوان IP: ${ipAddress}\nالقفل لحد: ${until}\n\nلو ده مش انت، غيّر كلمة السر وفعّل التحقق الإضافي (TOTP) من صفحة أمان المالك. التنبيه ده بيتبعت مرة واحدة في الساعة كحد أقصى مهما استمرت المحاولات.`
+    );
+  });
 }
 
 function jsonError(status = 401) {
@@ -209,7 +235,10 @@ async function loginWithPassword(
         ? claimData[0] as AttemptClaim | undefined
         : undefined;
       if (!claim) return jsonError();
-      if (!claim.attempt_id) return jsonError(429);
+      if (!claim.attempt_id) {
+        notifyOwnerLoginLockout(email, ipAddress, claim.locked_until);
+        return jsonError(429);
+      }
       attemptId = claim.attempt_id;
     }
 
@@ -352,7 +381,10 @@ async function loginWithTotp(request: NextRequest, code: string) {
         ? (claimData[0] as AttemptClaim | undefined)
         : undefined;
       if (!claim) return jsonError();
-      if (!claim.attempt_id) return jsonError(429);
+      if (!claim.attempt_id) {
+        notifyOwnerLoginLockout(email, ipAddress, claim.locked_until);
+        return jsonError(429);
+      }
       attemptId = claim.attempt_id;
     }
 

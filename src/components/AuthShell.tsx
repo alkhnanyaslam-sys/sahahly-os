@@ -16,6 +16,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import DemoIcon, { DemoExplorer, DemoLogoLock, DemoLogoMark, type DemoIconName } from "@/components/DemoIcon";
 import { subjectStyle } from "@/config/subject-style";
 import ModalPortal from "@/components/ModalPortal";
+import { isTypingTarget } from "@/lib/keyboard";
 
 export { DemoIcon };
 import Link from "next/link";
@@ -147,6 +148,7 @@ export default function AuthShell({
     setIsDark(document.documentElement.classList.contains("dark"));
     function onKey(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        if (!searchOpen && isTypingTarget(e)) return;
         e.preventDefault();
         setSearchOpen(true);
       }
@@ -154,7 +156,7 @@ export default function AuthShell({
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, []);
+  }, [searchOpen]);
 
   function toggleDark() {
     const next = !document.documentElement.classList.contains("dark");

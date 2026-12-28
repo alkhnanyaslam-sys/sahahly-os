@@ -26,10 +26,17 @@ export default function WhatsAppQueueSender({
   title,
   items,
   emptyText = "مفيش حد تبعتله دلوقتي.",
+  teacherWhatsappNumber,
 }: {
   title: string;
   items: WhatsAppQueueItem[];
   emptyText?: string;
+  /**
+   * رقم المدرس المربوط بحسابه. null = مش مربوط: الطابور يقف لحد ما يربط
+   * رقمه، عشان wa.me ما يفتحش من أي حساب واتساب مسجل على الجهاز.
+   * undefined = صفحة لسه ما بتمررش الرقم (سلوك قديم).
+   */
+  teacherWhatsappNumber?: string | null;
 }) {
   const [index, setIndex] = useState(0);
   const [sent, setSent] = useState(0);
@@ -90,12 +97,29 @@ export default function WhatsAppQueueSender({
       <p className="text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
         الرسائل بتتفتح واحدة واحدة في واتسابك على محادثة ولي الأمر، وإنت اللي بتضغط إرسال،
         وتقدر تتخطى أي حد وتكمل.
+        {teacherWhatsappNumber ? (
+          <>
+            {" "}رقمك المربوط:{" "}
+            <span dir="ltr" className="font-bold">+{teacherWhatsappNumber}</span>{" "}
+            — اتأكد إن واتساب الجهاز مسجل بنفس الرقم قبل ما تبدأ، لأن الرابط بيفتح
+            الحساب المسجل على الجهاز.
+          </>
+        ) : null}
       </p>
+
+      {teacherWhatsappNumber === null ? (
+        <p className="mt-4 rounded-[14px] border-[1.5px] border-[light-dark(#f3ddae,#6b5218)] bg-[light-dark(#fff8ec,#2a2110)] px-4 py-3 text-sm font-semibold leading-7 text-[light-dark(#92600d,#f2c169)]" role="status">
+          اربط رقم واتسابك الأول من{" "}
+          <a href="/dashboard/settings" className="font-extrabold underline">الإعدادات</a>{" "}
+          عشان التقارير تطلع من رقمك إنت، مش من أي حساب واتساب مفتوح على الجهاز.
+        </p>
+      ) : null}
 
       {!started ? (
         <button
           type="button"
-          className="nz-btn nz-teal nz-sm mt-4 min-h-11 px-4"
+          className="nz-btn nz-teal nz-sm mt-4 min-h-11 px-4 disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={teacherWhatsappNumber === null}
           onClick={() => setStarted(true)}
         >
           <DemoIcon name="message" size={16} aria-hidden="true" />

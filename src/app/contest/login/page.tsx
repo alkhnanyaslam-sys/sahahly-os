@@ -1,10 +1,17 @@
+import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getContestContext } from "@/lib/contest/auth";
 import ContestLoginForm from "./login-form";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "دخول المسابقة" };
+export const metadata = publicMetadata({
+  title: "دخول المسابقة",
+  description: "ادخل مسابقة نظملي بنفس حسابك على المنصة.",
+  path: "/contest/login",
+  ogTitle: "دخول المسابقة | مسابقة نظملي",
+  index: false,
+});
 
 export default async function ContestLoginPage() {
   const context = await getContestContext();

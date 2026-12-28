@@ -60,6 +60,29 @@ export const FAIL_CLOSED_BUCKETS: ReadonlySet<string> = new Set([
   "teacher-signup",
   "teacher-signup-email",
   // تحقق إضافي للمالك وOTP المسابقة
+  // تنبيه أمني للمالك: عطل العدّاد = مفيش بريد (ضد الإغراق)
+  "owner-security-alert",
+  // تسجيل إرسال واتساب: كان غير مسجل (fail-closed ضمنيًا)، التسجيل
+  // الصريح بيحفظ نفس السلوك وبيعدي اختبار اكتمال التسجيل
+  "grading-whatsapp-log",
+  // buckets كانت مستخدمة وغير مسجلة (fail-closed ضمنيًا): التسجيل
+  // الصريح هنا بيحفظ نفس السلوك الحالي حرفيًا من غير أي تغيير،
+  // وبيخلي اختبار اكتمال التسجيل يعدي. نقل أي واحدة لقائمة
+  // fail-open قرار منفصل محتاج تقييم حساسية كل مسار.
+  "internal-ai-check",
+  "owner-chat",
+  "push-prefs",
+  "push-subscribe",
+  "push-unsubscribe",
+  "student-assessment-submit",
+  "student-bank-browse",
+  "student-bank-reveal",
+  "student-material-upload-url",
+  "submission-create-student",
+  "submission-create-student-assessment",
+  "submission-upload-student",
+  "submission-upload-student-assessment",
+  "usage-beacon",
   "contest-otp",
   "contest-otp-link",
   "contest-otp-verify",

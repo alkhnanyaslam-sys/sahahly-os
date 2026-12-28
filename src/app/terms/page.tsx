@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import DemoHeader from "@/components/entry/DemoHeader";
 import { egp, type PricingShape } from "@/lib/pricing";
@@ -6,11 +7,12 @@ import { livePricing } from "@/lib/live-pricing";
 import { SUPPORT_PHONE_DISPLAY } from "@/lib/wa-link";
 import { DemoIcon } from "@/components/DemoIcon";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicMetadata({
   title: "شروط الاستخدام",
   description:
     "شروط استخدام NAZEMLY OS: الحساب، التجربة المجانية، الأسعار والدفع، ملكية المحتوى، وحدود التصحيح الآلي.",
-};
+  path: "/terms",
+});
 
 const UPDATED = "25 ديسمبر 2026";
 

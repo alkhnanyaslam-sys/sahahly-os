@@ -1,6 +1,6 @@
 import { currentUserRole } from "@/lib/current-role";
 import { isSameOrigin } from "@/lib/owner-center";
-import { isUsageEvent, recordUsage } from "@/lib/usage-analytics";
+import { isUsageEvent, recordUsage, usageEventMatchesRole } from "@/lib/usage-analytics";
 import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "الطلب مش مظبوط." }, { status: 400 });
   }
   const event = (body as { event?: unknown } | null)?.event;
-  if (!isUsageEvent(event)) {
+  if (!isUsageEvent(event) || !usageEventMatchesRole(event, user.role)) {
     return Response.json({ error: "حدث غير معروف." }, { status: 400 });
   }
   // حد سخي ضد الإساءة؛ العدّ نفسه مجمّع ولا يحمل هوية.

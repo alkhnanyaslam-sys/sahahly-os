@@ -50,7 +50,7 @@ export default function ChromeGate({
 
   return (
     <>
-      <div className="flex-1">{children}</div>
+      <div id="main-content" tabIndex={-1} className="flex-1">{children}</div>
       {ownerPreview && inPreviewArea ? (
         <Link href="/owner" onClick={() => { try { window.localStorage.removeItem("nz_owner_preview"); } catch {} }} className="btn btn-primary fixed bottom-5 start-5 z-50 shadow-raised">
           <DemoIcon name="shield" size={16} />

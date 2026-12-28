@@ -7,6 +7,7 @@ import { verifyQuestionsSemantically } from "@/lib/exam-verifier";
 import { z } from "zod";
 import type { AiRubric, BoundingBox } from "@/types/database";
 import { dedupeSummaryLists } from "@/lib/summary-ground";
+import { reconcileQuestionMarks } from "@/lib/grading-marks";
 import { aiErrorCode } from "@/lib/ai-errors";
 import {
   failoverAcrossProviders,
@@ -322,16 +323,16 @@ export async function gradeSubmission(
   const result = parseJson(response.text, gradingResultSchema);
 
   const maxPage = Math.max(0, input.studentPages.length - 1);
-  const questions = result.questions.map((q) => {
-    const maxMark = q.max_mark;
-    const awarded = Math.min(q.awarded_mark, maxMark);
-    return {
-      ...q,
-      awarded_mark: awarded,
-      is_correct: q.is_correct && awarded >= maxMark,
-      page_index: Math.min(q.page_index ?? 0, maxPage),
-    };
-  });
+  // مطابقة حتمية: مجموع نهايات الأسئلة ما يتجاوزش الدرجة الكلية،
+  // ودرجات الـ rubric المعتمد هي المرجع لو مجموعها يساوي الكلي.
+  const questions = reconcileQuestionMarks(
+    result.questions,
+    input.totalMarks,
+    input.rubric ?? null
+  ).map((q) => ({
+    ...q,
+    page_index: Math.min(q.page_index ?? 0, maxPage),
+  }));
 
   return { ...result, questions };
 }

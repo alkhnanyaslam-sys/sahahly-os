@@ -36,7 +36,9 @@ export default function UsageBeacon() {
     );
     if (!match) return;
     const event = match[1];
-    const day = new Date().toISOString().slice(0, 10);
+    const day = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Cairo",
+    }).format(new Date());
     const key = `nazemly-usage:${day}:${event}`;
     try {
       if (window.sessionStorage.getItem(key)) return;

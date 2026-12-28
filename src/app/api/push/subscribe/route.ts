@@ -55,7 +55,8 @@ export async function GET(request: Request) {
   const { error, user } = await guard();
   if (error || !user) return error;
   const publicKey = await vapidPublicKey();
-  const endpoint = new URL(request.url).searchParams.get("endpoint");
+  // الـ endpoint في هيدر مش query: الروابط بتتلوّج وهو قدرة وصول للجهاز.
+  const endpoint = request.headers.get("x-push-endpoint");
   let prefs: Record<string, boolean> | null = null;
   if (endpoint) {
     const admin = createAdminClient();
@@ -90,6 +91,24 @@ export async function POST(request: Request) {
     return json({ error: "إشعارات الويب لسه مش مهيأة على المنصة." }, 503);
   }
   const admin = createAdminClient();
+  // نفس الجهاز بحساب تاني (مشاركة جهاز) مفاتيحه هي هي فبينتقل له؛
+  // لكن endpoint معروف لغير صاحبه بمفاتيح مختلفة = محاولة خطف/تعطيل
+  // اشتراك غيره، فتترفض بدل ما تكتب فوقه.
+  // eslint-disable-next-line
+  const { data: existingRow } = await (admin as any)
+    .from("push_subscriptions")
+    .select("user_id, p256dh, auth")
+    .eq("endpoint", parsed.data.endpoint)
+    .abortSignal(AbortSignal.timeout(5000))
+    .maybeSingle();
+  if (
+    existingRow &&
+    existingRow.user_id !== user.userId &&
+    (existingRow.p256dh !== parsed.data.keys.p256dh ||
+      existingRow.auth !== parsed.data.keys.auth)
+  ) {
+    return json({ error: "الاشتراك ده مربوط بجهاز تاني." }, 409);
+  }
   // eslint-disable-next-line
   const { error: upsertError } = await (admin as any).from("push_subscriptions").upsert(
     {
@@ -119,6 +138,9 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const { error, user } = await guard(request);
   if (error || !user) return error;
+  if (!(await allowRequest("push-prefs", user.userId, 3600, 60))) {
+    return json({ error: "محاولات كتير. استنى شوية وجرّب تاني." }, 429);
+  }
   let body: unknown;
   try {
     body = await request.json();
@@ -144,6 +166,9 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   const { error, user } = await guard(request);
   if (error || !user) return error;
+  if (!(await allowRequest("push-unsubscribe", user.userId, 3600, 30))) {
+    return json({ error: "محاولات كتير. استنى شوية وجرّب تاني." }, 429);
+  }
   let body: unknown;
   try {
     body = await request.json();

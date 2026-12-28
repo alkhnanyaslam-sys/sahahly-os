@@ -60,7 +60,9 @@ export async function GET(_request: NextRequest) {
     .limit(5000);
 
   if (error) {
-    return NextResponse.json({ error: `تعذر قراءة التسليمات: ${error.message}` }, { status: 500, headers: HEADERS });
+    // الخطأ الخام للتسجيل الخادمي بس، والرد رسالة عامة (بند أمن ٢٠).
+    console.error("[owner/cleanup] submissions read failed:", error.message);
+    return NextResponse.json({ error: "تعذر قراءة التسليمات. حاول تاني بعد شوية." }, { status: 500, headers: HEADERS });
   }
 
   const cutoff = daysAgo(PAPER_RETENTION_DAYS);

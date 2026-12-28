@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { resolveCorrectIndex } from "@/lib/answer-index";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
+import { studentPlanFor, visibleMistakeIds } from "@/lib/student-plan";
 
 export const runtime = "nodejs";
 
@@ -39,23 +40,34 @@ export async function GET() {
   }
 
   const admin = createAdminClient();
-  const { data, error } = await admin
+  // حد الباقة: المجانية جدولها نشط لآخر 10 أخطاء بس (وعد بطاقة
+  // الأسعار)، والمدفوعة لكل الأخطاء. الفرض هنا في المسار نفسه.
+  const plan = await studentPlanFor(student.userId);
+  const visibleIds = await visibleMistakeIds(student.userId, plan);
+  if (visibleIds !== null && visibleIds.length === 0) {
+    return Response.json({ ok: true, due: 0, questions: [] });
+  }
+  let dueQuery = admin
     .from("student_mistakes")
     .select("id, subject, topic, question, options, format, model_answer, scoring_points, answer_status")
     .eq("user_id", student.userId)
     .lte("last_seen_at", new Date().toISOString())
     .order("last_seen_at", { ascending: true })
     .limit(DUE_LIMIT);
+  if (visibleIds !== null) dueQuery = dueQuery.in("id", visibleIds);
+  const { data, error } = await dueQuery;
 
   if (error) {
     return Response.json({ error: "مقدرناش نحمّل أسئلة المراجعة. جرّب تاني." }, { status: 500 });
   }
 
-  const { count } = await admin
+  let countQuery = admin
     .from("student_mistakes")
     .select("id", { count: "exact", head: true })
     .eq("user_id", student.userId)
     .lte("last_seen_at", new Date().toISOString());
+  if (visibleIds !== null) countQuery = countQuery.in("id", visibleIds);
+  const { count } = await countQuery;
 
   // سؤال مكتوب بلا نقاط تصحيح مالوش كارت مراجعة: الطالب بيكتب إجابة، يشوف
   // الإجابة، ومايلاقيش حاجة يقيّم بيها نفسه ولا طريقة يخلّص بيها الكارت.
@@ -104,6 +116,16 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
+  // نفس حد آخر 10 أخطاء للمجانية: إجابة مباشرة بمعرف خطأ قديم بره
+  // المجموعة المرئية بتترفض، مش بس بتختفي من القائمة.
+  const plan = await studentPlanFor(student.userId);
+  const visibleIds = await visibleMistakeIds(student.userId, plan);
+  if (visibleIds !== null && !visibleIds.includes(parsed.data.question_id)) {
+    return Response.json(
+      { error: "الخطأ ده بره آخر 10 أخطاء في الباقة المجانية. رقّي باقتك عشان جدول المراجعة يشتغل على كل أخطائك." },
+      { status: 403 }
+    );
+  }
   const { data: row, error } = await admin
     .from("student_mistakes")
     .select("id, format, correct_index, explanation, times_right, times_wrong, model_answer, scoring_points")

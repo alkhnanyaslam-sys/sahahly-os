@@ -31,10 +31,9 @@ export async function GET(request: Request) {
     .rpc("refresh_printable_counts_cache")
     .abortSignal(AbortSignal.timeout(240_000));
   if (error) {
-    return Response.json(
-      { ok: false, error: error.message ?? "refresh failed" },
-      { status: 500 }
-    );
+    // الخطأ الخام للتسجيل الخادمي بس، والرد رسالة عامة (بند أمن ٢٠).
+    console.error("[cron/counts] printable counts refresh failed:", error.message);
+    return Response.json({ ok: false, error: "refresh failed" }, { status: 500 });
   }
   const summaries = await client
     .rpc("refresh_bank_summaries")
@@ -54,9 +53,21 @@ export async function GET(request: Request) {
   const chaptersOwner = await chaptersClient
     .rpc("refresh_bank_chapters_cache", { p_gate_open: true })
     .abortSignal(AbortSignal.timeout(240_000));
+  if (summaries.error) {
+    console.error("[cron/counts] bank summaries refresh failed:", summaries.error.message);
+  }
+  if (chaptersRegular.error) {
+    console.error("[cron/counts] chapters refresh failed:", chaptersRegular.error.message);
+  }
+  if (chaptersOwner.error) {
+    console.error("[cron/counts] owner chapters refresh failed:", chaptersOwner.error.message);
+  }
   revalidateTag("printable-counts");
   revalidateTag("bank-subjects");
   revalidateTag("ministry-counts");
+  // خريطة المواد المرجعية بتتزرع بهجرات بره التطبيق (بكالوريا 071):
+  // إبطال يومي على الأقل عشان زرع ما يفضلش مختفي ورا كاش الخيارات.
+  revalidateTag("signup-options");
   return Response.json({
     ok: true,
     rows: data,

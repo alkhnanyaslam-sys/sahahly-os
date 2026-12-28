@@ -99,9 +99,9 @@ export interface StudentTrackContext {
 // دلوقتي: Data Cache مشترك ٣٠ دقيقة (stale بيتخدم أثناء التحديث)،
 // صفحات متوازية بحد ٦، ومهلة إلغاء لكل صفحة. فشل أي صفحة بيرمي بدل
 // عدّاد ناقص صامت بيتخزن ويكدب على الطالب.
-async function loadPrintableCounts(
+async function loadPrintableCountsFromTable(
   bookGateOpen: boolean
-): Promise<[string, SubjectCount][]> {
+): Promise<[string, SubjectCount][] | null> {
   // جدول ملخص في قاعدة البيانات (migration 048) بيتحسب بـSQL مرة واحدة
   // وبيتحدث بـcron يومي: قراءته ~٣٠ صف. المسح الكامل من التطبيق كان
   // بيفشل تحت ضغط القاعدة فالكاش عمره ما سخن والعدّاد وقع/كذب.
@@ -151,14 +151,34 @@ async function loadPrintableCounts(
       return toEntries(legacy.data as unknown as CacheRow[]);
     }
   }
-  const counts = await computePrintableCountsBySubject(bookGateOpen);
-  return [...counts.entries()];
+  return null;
 }
 
-const cachedPrintableCounts = unstable_cache(loadPrintableCounts, ["printable-counts-v4"], {
-  revalidate: 1800,
-  tags: ["printable-counts"],
-});
+// قبول أولى/تانية (28 ديسمبر 2026): جدول الملخص كان صح (رياضيات
+// أولى 809) والطالب شاف صفر، لأن القراءة كلها كانت ورا Data Cache
+// بنص ساعة اتعبّى قبل التحميل ومحدش أبطله بعده. قراءة الجدول نفسها
+// ~150 صف رخيصة، فبتتقرا مباشرة كل طلب وتبان فور تحديث الملخص؛
+// اللي يفضل مخزّن هو المسح الثقيل الاحتياطي بس، لما الجدول فاضي
+// أو القراءة تقع.
+const cachedHeavyPrintableCounts = unstable_cache(
+  async (bookGateOpen: boolean): Promise<[string, SubjectCount][]> => [
+    ...(await computePrintableCountsBySubject(bookGateOpen)).entries(),
+  ],
+  ["printable-counts-heavy-v5"],
+  {
+    revalidate: 1800,
+    tags: ["printable-counts"],
+  }
+);
+
+async function loadPrintableCounts(
+  bookGateOpen: boolean
+): Promise<[string, SubjectCount][]> {
+  return (
+    (await loadPrintableCountsFromTable(bookGateOpen)) ??
+    cachedHeavyPrintableCounts(bookGateOpen)
+  );
+}
 
 /** نطاق تالتة القديم الافتراضي لما المستدعي معندوش طالب بعينه. */
 export const LEGACY_GRADE_SCOPE: StudentGradeScope = {
@@ -176,7 +196,7 @@ export async function printableCountsBySubject(
   bookGateOpen = false,
   scope: StudentGradeScope = LEGACY_GRADE_SCOPE
 ): Promise<Map<string, SubjectCount>> {
-  const entries = await cachedPrintableCounts(bookGateOpen);
+  const entries = await loadPrintableCounts(bookGateOpen);
   const counts = new Map<string, SubjectCount>();
   for (const [key, value] of entries) {
     const [subject, language, grade, system, track] = key.split("\u0000");

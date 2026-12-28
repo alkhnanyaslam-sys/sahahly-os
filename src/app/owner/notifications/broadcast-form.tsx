@@ -117,7 +117,13 @@ export function BroadcastForm({
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? "مقدرناش نحفظ الإعلان.");
-      setSuccess(status === "published" ? "اتنشر الإعلان وبقى ساري في قناته." : "اتحفظت المسودة.");
+      setSuccess(
+        status === "published"
+          ? deliveryChannel === "whatsapp"
+            ? "اتنشر الإعلان، بس قناته واتساب بس: مش هيظهر داخل المنصة ومفيش إرسال واتساب تلقائي."
+            : "اتنشر الإعلان وهيظهر في إشعارات المستهدفين داخل المنصة."
+          : "اتحفظت المسودة ومش هتظهر لحد لحد ما تنشرها."
+      );
       setTitle("");
       setBody("");
       setStartsAt("");

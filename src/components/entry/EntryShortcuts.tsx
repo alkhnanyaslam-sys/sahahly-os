@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DemoIcon, type DemoIconName } from "@/components/DemoIcon";
 import { PLAY_EXPLAINER_EVENT } from "@/components/entry/Explainer24";
+import { isTypingTarget } from "@/lib/keyboard";
 
 /**
  * اختصارات الديمو على اللاندنج شغالة فعليًا:
@@ -28,17 +29,20 @@ export default function EntryShortcuts() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const typing =
-        target?.tagName === "INPUT" ||
-        target?.tagName === "TEXTAREA" ||
-        target?.isContentEditable;
+      if (event.key === "Escape") {
+        setSearchOpen(false);
+        return;
+      }
+      const typing = isTypingTarget(event);
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        // جوه حقل كتابة الاختصار مش لينا — ما نخطفش الكتابة.
+        if (typing) return;
         event.preventDefault();
         setSearchOpen(true);
         return;
       }
-      if (!event.altKey || typing) return;
+      // AltGr بييجي Ctrl+Alt: حرف خاص أثناء الكتابة مش اختصار.
+      if (!event.altKey || event.ctrlKey || event.metaKey || typing) return;
       const key = event.key.toLowerCase();
       if (key === "a") {
         event.preventDefault();

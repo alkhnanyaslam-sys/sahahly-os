@@ -1,9 +1,18 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { publicMetadata } from "@/lib/seo";
 import { getAuthContext } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import SignOutNotice from "./sign-out-notice";
 import AuthShell from "@/components/AuthShell";
 import LoginForm from "./login-form";
+
+export const metadata: Metadata = publicMetadata({
+  title: "دخول المدرس",
+  description: "سجّل دخولك كمدرس أو سنتر على نظملي لإدارة مجموعاتك وحضورك وتقييماتك.",
+  path: "/login",
+  index: false,
+});
 
 export const dynamic = "force-dynamic";
 
