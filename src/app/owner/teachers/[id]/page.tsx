@@ -110,7 +110,7 @@ export default async function OwnerTeacherDetailPage({
       <Link href="/owner/teachers" className="nz-x-ghost">
         <DemoIcon name="arrow" className="h-4 w-4" /> رجوع للمدرسين
       </Link>
-      <OwnerHead title={teacher.name} sub={`${teacher.subject ?? "بدون مادة"} · سجّل ${formatDateAr(teacher.created_at)}`}extra={<>
+      <OwnerHead back={false} title={teacher.name} sub={`${teacher.subject ?? "بدون مادة"} · سجّل ${formatDateAr(teacher.created_at)}`}extra={<>
         {teacher.is_suspended ? <Tone tone="danger">الحساب موقوف</Tone> : null}
         <Tone tone="brand">باقة {TEACHER_PLAN_LABELS[teacher.plan] ?? teacher.plan}</Tone>
         <Tone tone={teacher.subscription_status === "active" ? "success" : teacher.subscription_status === "trial" ? "warning" : "quiet"}>

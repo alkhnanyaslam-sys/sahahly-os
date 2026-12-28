@@ -60,6 +60,7 @@ export default function NotificationList({
 
   return (
     <>
+      <StudentSections variant="bar" />
       <div className="x-panel" id="x-notif-cats">
         <h3>
           <DemoIcon name="bell" /> إشعاراتك مصنفة
@@ -79,7 +80,6 @@ export default function NotificationList({
           ))}
         </div>
       </div>
-      <StudentSections variant="bar" />
       <PageHeader
         demoIcon="bell"
         title="الإشعارات"

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { SectionTabs } from "@/components/owner/ui";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -54,6 +55,7 @@ export default async function OwnerAccountsPage() {
     <main className="space-y-4">
       <SectionTabs active="/owner/accounts" items={[{ href: "/owner/billing", label: "تفعيل واتساب" }, { href: "/owner/payments", label: "المدفوعات" }, { href: "/owner/accounts", label: "الحسابات والتفعيل" }]} />
       <section>
+        <Link href="/owner" className="nz-back-bar">رجوع للنظرة العامة</Link>
         <h1 className="title">الحسابات والتفعيل</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 nz-x-muted">
           كل المدرسين والطلاب في مكان واحد. فعّل شهر أو 3 شهور، مدّد، أو أوقف. التفعيل بيكتب

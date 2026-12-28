@@ -14,15 +14,25 @@ export function OwnerHead({
   icon: Icon,
   extra,
   filter = true,
+  back = true,
 }: {
   title: string;
   sub?: string;
   icon?: DemoIconName;
   extra?: React.ReactNode;
   filter?: boolean;
+  /** رجوع صريح للنظرة العامة في كل قسم (سجل التعديلات 20)؛ الرئيسية والصفحات الفرعية اللي عندها رجوعها الخاص بتقفله. */
+  back?: boolean;
 }) {
   return (
-    <div className="nz-page-head">
+    <>
+      {back ? (
+        <Link href="/owner" className="nz-back-bar">
+          <DemoIcon name="arrow" size={16} className="-scale-x-100" />
+          رجوع للنظرة العامة
+        </Link>
+      ) : null}
+      <div className="nz-page-head">
       <div className="min-w-0">
         <h1>
           {title}
@@ -34,7 +44,8 @@ export function OwnerHead({
         {filter ? <OwnerFilter /> : null}
         {extra}
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 

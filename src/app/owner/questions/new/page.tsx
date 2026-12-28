@@ -31,7 +31,7 @@ export default async function OwnerQuestionNewPage() {
 
   return (
     <div className="space-y-5">
-      <OwnerHead
+      <OwnerHead back={false}
         title="إضافة سؤال جديد"
         sub="تحقق كامل قبل الحفظ: مادة وموضوع و4 اختيارات وإجابة وشرح. الافتراضي محجوز للمراجعة (held)، والنشر اختيار صريح لمصدر موثّق فقط."
       extra={<>

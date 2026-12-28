@@ -47,7 +47,7 @@ export default async function StudentHomeworkPage() {
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader demoIcon="clipboard" title="واجبات واختبارات المدرس"
+      <PageHeader demoIcon="clipboard" title="واجبات المدرس"
         description="اللي مدرسينك بعتوه ليك — سلّم قبل الموعد." className="mt-5" />
       {items.length ? (
         <div className="grid" style={{ gap: ".9rem" }}>

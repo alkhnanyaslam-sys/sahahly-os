@@ -74,7 +74,7 @@ export default async function OwnerQuestionDetailPage({
   if (error) {
     return (
       <div className="space-y-5">
-        <OwnerHead title="تفاصيل السؤال" />
+        <OwnerHead back={false} title="تفاصيل السؤال" />
         <p role="alert" className="nz-x-alert error">
           تعذّرت قراءة السؤال — القاعدة مشغولة غالبًا. أعد التحميل.
         </p>
