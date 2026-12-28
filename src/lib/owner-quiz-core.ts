@@ -81,13 +81,17 @@ export function buildOwnerQuizRows(
 
   orderedIds.forEach((id, index) => {
     const question = byId.get(id) as BankQuestionForOwnerQuiz;
-    const options = Array.isArray(question.options)
-      ? question.options.filter((option): option is string => typeof option === "string" && option.trim().length > 0)
-      : [];
+    // بلا فلترة: حذف خيار فاضي قبل الصح كان بيزيح correct_index على
+    // خيار تاني. أي خيار ناقص = سؤال غير صالح للبناء.
+    const options = Array.isArray(question.options) ? question.options : [];
+    const optionsValid = options.every(
+      (option): option is string => typeof option === "string" && option.trim().length > 0
+    );
     const correct = question.correct_index;
     if (question.has_figure || question.needs_figure) figureIds.push(id);
     if (
       !question.question?.trim() ||
+      !optionsValid ||
       options.length < 2 ||
       typeof correct !== "number" ||
       !Number.isInteger(correct) ||

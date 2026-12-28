@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, uuidSchema } from "@/lib/validation";
 import { gradeDraft, normalizeWhatsAppNumber } from "@/lib/whatsapp-link";
+import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -40,6 +41,9 @@ export async function POST(request: Request) {
     return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
   }
 
+  if (!(await allowRequest("grading-whatsapp-log", auth.teacherId, 3600, 120))) {
+    return Response.json({ error: "عمليات كتير في وقت قصير. استنى شوية." }, { status: 429 });
+  }
   const admin = createAdminClient();
 
   const { data: submission } = await admin

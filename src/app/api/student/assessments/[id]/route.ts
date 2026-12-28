@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
+import { allowRequest } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -117,6 +118,11 @@ export async function POST(
   }
 
   const { id } = await context.params;
+  // سقف تسليم لكل طالب/اختبار: الدرجة بترجع مع كل تسليم، فإعادة
+  // التسليم بلا سقف بتحولها لأوراكل تخمين قبل اعتماد المدرس.
+  if (!(await allowRequest("student-assessment-submit", `${student.userId}:${id}`, 86_400, 5))) {
+    return Response.json({ error: "وصلت لحد مرات التسليم النهاردة. كلّم مدرسك لو محتاج تعديل." }, { status: 429 });
+  }
   const access = await studentAccess(student.userId);
   if (!access) {
     return Response.json({ error: "مفيش صف طالب مربوط بحسابك. كلّم مدرسك." }, { status: 404 });

@@ -61,10 +61,17 @@ export async function GET() {
   // الإجابة، ومايلاقيش حاجة يقيّم بيها نفسه ولا طريقة يخلّص بيها الكارت.
   // (scoring_points فاضي في البنك كله دلوقتي، فده بيشيل الأسئلة المكتوبة من
   // قائمة المراجعة لحد ما النقاط تتكتب - وهو أحسن من كارت مسدود.)
-  const questions = ((data ?? []) as { format?: string | null; scoring_points?: unknown }[]).filter(
+  const questions = ((data ?? []) as Record<string, unknown>[]).filter(
     (row) =>
       (row.format ?? "mcq") === "mcq" ||
       (Array.isArray(row.scoring_points) && row.scoring_points.length > 0)
+  ).map((row) =>
+    // اختيار من متعدد: الإجابة النموذجية ما تخرجش قبل ما الطالب يجاوب
+    // (POST بيرجّع الصح والشرح بعد الإجابة). المكتوب بيحتاج النموذج
+    // للتقييم الذاتي، فبيفضل زي ما الواجهة مصمماها.
+    (row.format ?? "mcq") === "mcq"
+      ? { ...row, model_answer: null, scoring_points: null }
+      : row
   );
   return Response.json({ ok: true, due: count ?? 0, questions });
 }

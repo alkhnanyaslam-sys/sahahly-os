@@ -58,6 +58,12 @@ export function swrCache<K, T>(
     const promise = loader(key)
       .then((value) => {
         entries.set(key, { at: Date.now(), value });
+        // سقف ذاكرة: مفاتيح غير متوقعة ما تكبّرش الخريطة بلا نهاية.
+        while (entries.size > 200) {
+          const oldest = entries.keys().next().value;
+          if (oldest === undefined) break;
+          entries.delete(oldest);
+        }
         return value;
       })
       .finally(() => {

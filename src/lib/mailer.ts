@@ -161,6 +161,9 @@ async function sendViaSmtp(mail: Mail): Promise<void> {
       port: account.port,
       secure: account.secure,
       auth: { user: account.user, pass: account.pass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
     });
 
     try {
@@ -218,6 +221,7 @@ export async function sendMail(mail: Mail): Promise<void> {
         text: mail.text,
         html: mail.html,
       }),
+      signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) {
       throw new Error(`RESEND_${response.status}`);

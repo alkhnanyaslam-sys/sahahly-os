@@ -133,6 +133,13 @@ export async function POST(
   }
 
   const admin = createAdminClient();
+  // استبدال الأسئلة بعد وجود محاولات بيعيد تفسير إجابات مسجلة على
+  // أسئلة تانية. التصحيح بعد التسليم محتاج اختبار جديد.
+  const { count: attemptCount } = await admin
+    .from("assessment_attempts").select("id", { count: "exact", head: true }).eq("assessment_id", id);
+  if ((attemptCount ?? 0) > 0) {
+    return Response.json({ error: "فيه طلاب سلّموا الاختبار ده خلاص، فأسئلته ما تتغيرش. اعمل اختبار جديد لو محتاج تعديل." }, { status: 409 });
+  }
   const rows = result.questions.map((question, index) => ({
     assessment_id: id,
     position: index + 1,

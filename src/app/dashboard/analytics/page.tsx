@@ -1,7 +1,7 @@
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/server";
-import { requirePermission } from "@/lib/auth";
+import { hasPermission, requirePermission } from "@/lib/auth";
 import { formatPercentValue, percent } from "@/lib/utils";
 import AnalyticsCharts, {
   type AssessmentAveragePoint,
@@ -218,8 +218,11 @@ export default async function AnalyticsPage({
       submissionList.filter((sub) => sub.assessment_id === selected.id).map((sub) => sub.student_id)
     )
   );
+  // أرقام أولياء الأمور للي عنده students.manage بس: الـgrader بيحلل
+  // النتائج (analytics.view) من غير ما توصله أرقام تواصل.
+  const canSeeParentPhones = hasPermission(auth.role, "students.manage");
   const { data: weaknessStudents } =
-    weakestTopic && selectedStudentIds.length > 0
+    canSeeParentPhones && weakestTopic && selectedStudentIds.length > 0
       ? await admin
           .from("students")
           .select("id, name, parent_phone")
@@ -251,7 +254,7 @@ export default async function AnalyticsPage({
         weakTopics={weakTopics}
       />
 
-      {weakestTopic ? (
+      {canSeeParentPhones && weakestTopic ? (
         <WhatsAppQueueSender
           title={`ابعت تنبيه الضعف في «${weakestTopic}» لأولياء الأمور`}
           emptyText="مفيش أولياء أمور تبعتلهم تنبيه الضعف دلوقتي."
