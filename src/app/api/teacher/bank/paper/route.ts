@@ -25,6 +25,8 @@ const bodySchema = z.object({
   count: z.number().int().min(1).max(60),
   total_marks: z.number().min(1).max(200),
   allow_figures: z.boolean().optional(),
+  // مستوى الصعوبة اللي المدرس اختاره؛ غيابه = الكل بلا حصص نطاق.
+  difficulty: z.enum(["easy", "medium", "hard", "expert"]).nullable().optional(),
   official_only: z.boolean().optional(),
   variants: z.number().int().min(1).max(4).optional(),
   // أداة تطوير بس: تطبع صفوفًا بعينها بدل الاختيار العشوائي، عشان يتحقق
@@ -151,6 +153,7 @@ export async function POST(request: Request) {
     allowFigures: input.allow_figures ?? true,
     officialOnly: input.official_only ?? false,
     teacherId: auth.userId,
+    difficulty: input.difficulty ?? null,
   };
 
   // الترتيب اللي جاي من قاعدة البيانات ثابت (بالـ id)، والاختيار بيمشي عليه
@@ -212,7 +215,8 @@ export async function POST(request: Request) {
     .eq("subject", input.subject)
     .in("answer_status", ["official", "derived", "published_third_party"])
     .not("model_answer", "is", null)
-    .eq("needs_figure", true);
+    .eq("needs_figure", true)
+    .is("figures", null);
   const figureWaiting = figureWaitingRaw ?? 0;
 
   // تجميع القطعة: القطعة بتتطبع مرة واحدة فوق مجموعتها، فلازم أسئلتها تبقى
@@ -305,6 +309,9 @@ export async function POST(request: Request) {
         source_page: row.source_page,
       })),
       count: result.count,
+      // خلط الورقة الفعلي (صور/مستوى) محسوب من اللي اتختار، عشان
+      // المدرس يشوف النسبة الحقيقية لو الصور في الجزئية أقل من ٢٥٪.
+      mix: result.mix,
       skipped: [
         ...droppedForPassage,
         ...(figureWaiting > 0
@@ -322,6 +329,9 @@ export async function POST(request: Request) {
 /** الصفوف اللي الورقة ممكن تختار منها، بنفس شروط الطباعة. */
 const POOL_COLUMNS =
   "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, accepted_indices, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, updated_by, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts, answer_confirmed, row_state, carries_question";
+// عمود difficulty بييجي مع هجرة 073؛ قبل تطبيقها القراءة بيه بتفشل
+// فبركة الورقة بترجع للأعمدة القديمة والمستوى من level لو حرفي.
+const POOL_COLUMNS_WITH_DIFFICULTY = POOL_COLUMNS + ", difficulty";
 
 /** لغة المادة المطلوبة، والافتراضي عربي. */
 async function subjectLanguageOf(
@@ -347,10 +357,11 @@ async function readPool(
   const MAX_ROWS = 5000;
   const hidden = await hiddenSourceBooks(admin);
   let rows: BankQuestion[] = [];
+  let withDifficulty = true;
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
     let page = admin
       .from("question_bank")
-      .select(POOL_COLUMNS)
+      .select(withDifficulty ? POOL_COLUMNS_WITH_DIFFICULTY : POOL_COLUMNS)
       .eq("subject", opts.subject)
       .or(
         opts.officialOnly
@@ -360,10 +371,13 @@ async function readPool(
       // السؤال بأجزاء بيحمل إجابته في الأجزاء، وحقل الإجابة الواحدة بتاعه
       // فاضي بالتصميم — فالشرط القديم كان بيستبعده قبل ما الاختيار يشوفه خالص.
       .or("model_answer.not.is.null,parts.not.is.null")
-      // الصفوف اللي محتاجة شكل أو خريطة أو جدول مش بتدخل ورقة: الورقة مش
-      // بترسم شكل، فالسؤال ده مش بيتحل من الورقة. بتتعد لوحدها في skipped
-      // عشان يبان كام سؤال مستني الشكل.
-      .or("needs_figure.is.null,needs_figure.eq.false")
+      // الصف اللي محتاج شكل و**شكله مرفوع** بيدخل الورقة وبيتطبع
+      // بشكله المقصوص — ده شرط نسبة الـ٢٥٪ صور (قرار إسلام 28 ديسمبر
+      // 2026). اللي محتاج شكل ومفيش شكل مرفوع هو اللي بره، وبيتعد
+      // لوحده في skipped عشان يبان كام سؤال مستني الشكل. قبل كده
+      // الشرط كان بيستبعد كل needs_figure حتى المرفوع شكله، فأسئلة
+      // الصور الحقيقية عمرها ما وصلت ورقة مدرس.
+      .or("needs_figure.is.null,needs_figure.eq.false,figures.not.is.null")
       // الشكل المرفوع نفسه في محل شك (حبر ممسوح أو ملف اتكتب عليه): الصف كله
       // بره الورقة لحد ما الشكل يتقطع تاني ويتثبت. ده مش «مستني شكل» — ده
       // «شكل موجود ومش موثوق»، وعشان كده عمود منفصل.
@@ -386,7 +400,13 @@ async function readPool(
     if (opts.lessonKey) page = page.eq("lesson_key", opts.lessonKey);
     if (opts.sourceBook) page = page.eq("source_book", opts.sourceBook);
     if (opts.format) page = page.eq("format", opts.format);
-    const { data, error } = await page;
+    let { data, error } = await page;
+    if (error && withDifficulty && from === 0) {
+      // هجرة 073 لسه ما اتطبقتش: نفس الصفحة من غير عمود الصعوبة.
+      withDifficulty = false;
+      from -= PAGE;
+      continue;
+    }
     if (error) throw new Error(error.message);
     const batch = (data ?? []) as unknown as BankQuestion[];
     rows = rows.concat(batch);
@@ -483,6 +503,9 @@ export async function GET(request: Request) {
     .in("answer_status", ["official", "derived", "published_third_party"])
     .or("model_answer.not.is.null,parts.not.is.null")
     .eq("needs_figure", true)
+    // المستني بجد هو اللي شكله مش مرفوع؛ المرفوع شكله بقى داخل
+    // البركة وبيتطبع، فعدّه «مستني» كان هيكذب على المدرس.
+    .is("figures", null)
     .eq("figure_quarantined", false)
     .not("key_multi", "is", true)
     .or(`language.is.null,language.eq.${subjectLanguage}`);

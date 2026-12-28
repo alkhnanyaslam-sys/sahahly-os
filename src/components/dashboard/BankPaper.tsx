@@ -89,6 +89,8 @@ interface PaperResponse {
   shortfall?: { message: string; missingQuestions: number; missingMarks: number } | null;
   variants?: PaperVariant[];
   skipped?: { id: string; reason: string }[];
+  /** خلط الورقة الفعلي: نسبة الصور وتوزيع المستوى زي ما طلعوا. */
+  mix?: { note: string; imagePercent: number; imageShortfall: boolean };
 }
 
 type StageKey = "primary" | "prep" | "secondary";
@@ -130,6 +132,9 @@ export default function BankPaper() {
   // كان بيحرم الورقة من كل سؤال شكله هو نص السؤال، من غير ما حد يختار كده.
   const [allowFigures, setAllowFigures] = useState(true);
   const [format, setFormat] = useState("all");
+  // مستوى الصعوبة اللي المدرس يحدده؛ «الكل» بلا حصص نطاق. نسبة
+  // الصور ٢٥٪ بتتطبق طول ما الأشكال مسموحة، والفعلي بيظهر بعد البناء.
+  const [difficulty, setDifficulty] = useState("all");
   const [officialOnly, setOfficialOnly] = useState(false);
   const [variantCount, setVariantCount] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -239,6 +244,7 @@ export default function BankPaper() {
           allow_figures: allowFigures,
           format: format === "all" ? null : format,
           official_only: officialOnly,
+          difficulty: difficulty === "all" ? null : difficulty,
           variants: variantCount,
         }),
       });
@@ -453,6 +459,24 @@ export default function BankPaper() {
             </select>
           </label>
 
+          <label className="block text-sm">
+            <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">مستوى الصعوبة</span>
+            <select
+              className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60"
+              value={difficulty}
+              onChange={(event) => setDifficulty(event.target.value)}
+            >
+              <option value="all">الكل</option>
+              <option value="easy">سهل</option>
+              <option value="medium">متوسط</option>
+              <option value="hard">صعب</option>
+              <option value="expert">متفوق</option>
+            </select>
+            <span className="mt-1 block text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
+              الأسئلة عشوائية نص وصور: ٢٥٪ بصور بقدر التوفر، ومتدرجة حسب المستوى.
+            </span>
+          </label>
+
           <label className="flex min-h-11 items-center gap-2 text-sm text-[light-dark(#334155,#c3d2ea)]">
             <input
               type="checkbox"
@@ -509,6 +533,12 @@ export default function BankPaper() {
           </p>
         )}
       </SectionCard>
+
+      {result?.mix && questions.length > 0 && (
+        <section className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#c3d4f5,#35507f)] bg-[light-dark(#f5f9ff,#101b31)] text-[light-dark(#0d43b8,#9dc2ff)] no-print flex-col p-4" role="note">
+          <p>{result.mix.note}</p>
+        </section>
+      )}
 
       {skippedGroups.length > 0 && (
         <section className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3ddae,#6b5218)] bg-[light-dark(#fff8ec,#2a2110)] text-[light-dark(#92600d,#f2c169)] no-print flex-col p-4">

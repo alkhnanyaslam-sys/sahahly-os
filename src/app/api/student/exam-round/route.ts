@@ -7,12 +7,15 @@ import { drawQuestions } from "@/lib/question-bank";
 import { firstZodError } from "@/lib/validation";
 import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
 import { canReadBooks } from "@/lib/books-gate";
+import { figurePathsOf, signFigurePaths } from "@/lib/quiz-figures";
 
 export const runtime = "nodejs";
 
 const bodySchema = z.object({
   subject: z.string().trim().min(2).max(100),
   count: z.number().int().min(3).max(15).optional(),
+  /** مستوى الصعوبة اللي الطالب اختاره؛ غيابه = متوسط. */
+  difficulty: z.enum(["easy", "medium", "hard", "expert"]).default("medium"),
   /** اختياري: جولة من ورقة سنة معينة أو لمرحلة معينة. */
   stage: z.string().trim().min(2).max(60).optional(),
   year: z.number().int().min(1990).max(2100).optional(),
@@ -74,8 +77,9 @@ export async function POST(request: Request) {
     }
   }
 
-  const questions = await drawQuestions(admin, {
+  const { questions, mix } = await drawQuestions(admin, {
     subject: parsed.data.subject,
+    level: parsed.data.difficulty,
     stage: parsed.data.stage,
     year: parsed.data.year,
     count: parsed.data.count ?? 8,
@@ -92,11 +96,22 @@ export async function POST(request: Request) {
     );
   }
 
+  // أشكال الأسئلة بتتوقّع وقت بدء الجولة وبتتبعت مع السؤال: سؤال
+  // صورة من غير صورته مش سؤال. المسار اللي مش في المخزن بيتحذف من
+  // العرض بدل رابط مكسور.
+  const signedFigures = await signFigurePaths(
+    admin as never,
+    questions.flatMap((q) => figurePathsOf(q.figures))
+  );
   const publicQuestions = questions.map((q, index) => ({
     id: index + 1,
     format: q.format,
     question: q.question,
     options: q.options,
+    figures: figurePathsOf(q.figures)
+      .map((path) => signedFigures.get(path))
+      .filter((url): url is string => Boolean(url))
+      .map((url) => ({ url })),
   }));
 
   // eslint-disable-next-line
@@ -117,5 +132,5 @@ export async function POST(request: Request) {
     return Response.json({ error: "مقدرناش نبدأ الجولة. جرّب تاني." }, { status: 500 });
   }
 
-  return Response.json({ ok: true, round_id: roundId, subject: parsed.data.subject, questions: publicQuestions });
+  return Response.json({ ok: true, round_id: roundId, subject: parsed.data.subject, questions: publicQuestions, mix });
 }
