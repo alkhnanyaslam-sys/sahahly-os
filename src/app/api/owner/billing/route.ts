@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { BILLING_PLANS_TAG } from "@/lib/live-pricing";
 import { createAdminClient } from "@/lib/supabase/server";
 import { guardOwnerApiActor, anyTable } from "@/lib/owner-ops";
 import { auditOwnerAction, ownerJson, ownerTimeout } from "@/lib/owner-center";
@@ -163,6 +165,9 @@ export async function POST(request: Request) {
         duplicate ? 409 : 500
       );
     }
+    // أي تغيير سعر يسمع فورًا في كل الشاشات: إبطال كاش الأسعار الحية.
+    revalidateTag(BILLING_PLANS_TAG);
+    revalidatePath("/", "layout");
     await auditOwnerAction({
       action: input.id ? "billing.plan.update" : "billing.plan.create",
       entityType: "billing_plan",

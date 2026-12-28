@@ -1,3 +1,5 @@
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP_HREF } from "@/lib/wa-link";
+
 export type SocialPlatform = "github" | "linkedin" | "facebook" | "whatsapp" | "telegram";
 
 export interface SocialLink {
@@ -54,8 +56,8 @@ export const siteConfig: SiteConfig = {
       },
       {
         platform: "whatsapp",
-        label: "WhatsApp: 01064138526",
-        href: "https://wa.me/201064138526",
+        label: `WhatsApp: ${SUPPORT_PHONE_DISPLAY}`,
+        href: SUPPORT_WHATSAPP_HREF,
       },
     ],
   },

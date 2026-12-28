@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { normalizePlan } from "@/lib/plan-limits";
 import { billingPlans, currentSubscription, paymentDetails, subjectInvoices } from "@/lib/billing-server";
 import { activationHref } from "@/lib/wa-link";
-import { priceSentence } from "@/lib/pricing";
+import { livePriceSentence } from "@/lib/live-pricing";
 import PageHeader from "@/components/dashboard/PageHeader";
 import BillingClient from "@/components/billing/BillingClient";
 
@@ -61,7 +61,7 @@ export default async function TeacherBillingPage() {
           kind: "teacher",
           name: auth.name,
           state: `الباقة الحالية: ${currentLabel}`,
-          priceSentence: priceSentence("teacher", null),
+          priceSentence: await livePriceSentence("teacher"),
         })}
       />
     </div>

@@ -4,7 +4,9 @@
  * المنصة هي اللي بتحصّل من المدرس ومن الطالب، والاتفاق بيتم على واتساب فقط:
  * مفيش بوابة دفع على الموقع ومفيش سحب تلقائي من أي بطاقة.
  *
- * أي رقم سعر في المنتج لازم يقرأ من هنا — مفيش رقم مكتوب في أي شاشة لوحده.
+ * الأرقام هنا fallback بس: المصدر الحي الواحد هو billing_plans في
+ * القاعدة عبر live-pricing.ts، وأي شاشة بتعرض سعر تقرأ منه. الأرقام
+ * دي بتظهر بس لو القاعدة مش متاحة، عشان ما نعرضش سعر غلط.
  */
 
 import { currencyLabel } from "@/lib/platform-settings-core";
@@ -67,20 +69,35 @@ export function entryPrice(kind: PayerKind): number {
  * جملة السعر الجاهزة لرسالة واتساب أو لشاشة الاشتراك.
  * المعامل الثاني محفوظ للتوافق مع النداءات القديمة ومش بيغيّر حاجة.
  */
-export function priceSentence(
+export interface PricingShape {
+  teacher: PriceTier[];
+  student: PriceTier[];
+  term: { price: number; days: number };
+  extraPapers: { papers: number; price: number };
+}
+
+export const FALLBACK_PRICING: PricingShape = {
+  teacher: TEACHER_TIERS,
+  student: STUDENT_TIERS,
+  term: { price: STUDENT_TERM.price, days: STUDENT_TERM.days },
+  extraPapers: { papers: EXTRA_PAPERS.papers, price: EXTRA_PAPERS.price },
+};
+
+/** جملة السعر من شكل أسعار معطى — الحي من live-pricing أو fallback. */
+export function priceSentenceFrom(
   kind: PayerKind,
-  _trialEndsAt?: string | Date | null,
+  pricing: PricingShape,
   currency = "EGP"
 ): string {
   const unit = currencyLabel(currency);
   if (kind === "teacher") {
-    const starter = TEACHER_TIERS.find((tier) => tier.id === "starter");
-    const pro = TEACHER_TIERS.find((tier) => tier.id === "pro");
+    const starter = pricing.teacher.find((tier) => tier.id === "starter");
+    const pro = pricing.teacher.find((tier) => tier.id === "pro");
     return [
       `باقات المدرس: البداية ${egp(starter?.monthly ?? 0)} ${unit} في الشهر (أو ${egp(starter?.yearly ?? 0)} في السنة)،`,
       `الاحتراف ${egp(pro?.monthly ?? 0)} ${unit} في الشهر (أو ${egp(pro?.yearly ?? 0)} في السنة)،`,
       "والسنتر والمؤسسات السعر بالاتفاق.",
-      `ولو محتاج أوراق تصحيح زيادة: ${EXTRA_PAPERS.papers} ورقة بـ${EXTRA_PAPERS.price} ${unit}.`,
+      `ولو محتاج أوراق تصحيح زيادة: ${pricing.extraPapers.papers} ورقة بـ${pricing.extraPapers.price} ${unit}.`,
     ].join(" ");
   }
   const smart = STUDENT_TIERS.find((tier) => tier.id === "smart");

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import DemoHeader from "@/components/entry/DemoHeader";
-import { EXTRA_PAPERS, STUDENT_TERM, STUDENT_TIERS, TEACHER_TIERS, egp } from "@/lib/pricing";
+import { egp, type PricingShape } from "@/lib/pricing";
+import { livePricing } from "@/lib/live-pricing";
+import { SUPPORT_PHONE_DISPLAY } from "@/lib/wa-link";
 import { DemoIcon } from "@/components/DemoIcon";
 
 export const metadata: Metadata = {
@@ -14,7 +16,8 @@ const UPDATED = "25 ديسمبر 2026";
 
 type Section = { id: string; title: string; body: string[]; list?: string[] };
 
-const SECTIONS: Section[] = [
+function sections(pricing: PricingShape): Section[] {
+  return [
   {
     id: "service",
     title: "الخدمة",
@@ -47,11 +50,11 @@ const SECTIONS: Section[] = [
       "الأسعار بالجنيه المصري، وبتتدفع مقابل استخدام الحساب شهريًا أو سنويًا:",
     ],
     list: [
-      `باقة البداية: ${egp(TEACHER_TIERS.find((tier) => tier.id === "starter")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(TEACHER_TIERS.find((tier) => tier.id === "starter")?.yearly ?? 0)} جنيه سنويًا (شهرين مجانًا).`,
-      `باقة الاحتراف: ${egp(TEACHER_TIERS.find((tier) => tier.id === "pro")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(TEACHER_TIERS.find((tier) => tier.id === "pro")?.yearly ?? 0)} جنيه سنويًا (شهرين مجانًا).`,
+      `باقة البداية: ${egp(pricing.teacher.find((tier) => tier.id === "starter")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(pricing.teacher.find((tier) => tier.id === "starter")?.yearly ?? 0)} جنيه سنويًا (شهرين مجانًا).`,
+      `باقة الاحتراف: ${egp(pricing.teacher.find((tier) => tier.id === "pro")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(pricing.teacher.find((tier) => tier.id === "pro")?.yearly ?? 0)} جنيه سنويًا (شهرين مجانًا).`,
       "باقة السنتر والمؤسسات: السعر بالاتفاق.",
-      `أوراق تصحيح إضافية: ${EXTRA_PAPERS.papers} ورقة بـ ${EXTRA_PAPERS.price} جنيه.`,
-      `باقات الطالب: مجانًا، أو ${egp(STUDENT_TIERS.find((tier) => tier.id === "smart")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(STUDENT_TIERS.find((tier) => tier.id === "camp")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(STUDENT_TERM.price)} جنيه للترم (${STUDENT_TERM.days} يوم) للمذاكرة الذكية.`,
+      `أوراق تصحيح إضافية: ${pricing.extraPapers.papers} ورقة بـ ${pricing.extraPapers.price} جنيه.`,
+      `باقات الطالب: مجانًا، أو ${egp(pricing.student.find((tier) => tier.id === "smart")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(pricing.student.find((tier) => tier.id === "camp")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(pricing.term.price)} جنيه للترم (${pricing.term.days} يوم) للمذاكرة الذكية.`,
       "تغيير الأسعار يسري على الاشتراكات والتجديدات الجديدة فقط؛ الاشتراك المدفوع والفاتورة الصادرة قبل التغيير يفضلوا بسعرهم لحد نهاية مدتهم.",
     ],
   },
@@ -81,7 +84,7 @@ const SECTIONS: Section[] = [
       "الاسترداد الكامل: لو دفعت وحصل خطأ في التفعيل من عندنا، أو الخدمة ما اشتغلتش على حسابك بسبب عطل عندنا وما اتصلحش خلال 48 ساعة من بلاغك، تسترد المبلغ كاملًا.",
       "الاشتراك الشهري: لو طلبت الإلغاء خلال أول 7 أيام من التفعيل وما استخدمتش الخدمة استخدامًا فعليًا (تصحيح أوراق أو امتحانات منشورة لطلاب)، تسترد المبلغ كاملًا. بعد كده يفضل الاشتراك شغال لآخر الشهر من غير استرداد عن المدة المتبقية.",
       "الاشتراك السنوي: لو طلبت الإلغاء خلال أول 14 يومًا تسترد المبلغ بعد خصم قيمة الشهور المستخدمة بسعر الاشتراك الشهري. بعد 14 يومًا لا يوجد استرداد، ويفضل الحساب شغال لآخر المدة.",
-      `باقة ترم الطالب (${egp(STUDENT_TERM.price)} جنيهًا لمدة ${STUDENT_TERM.days} يومًا): لو طلبت الإلغاء خلال أول 14 يومًا من التفعيل تسترد المبلغ المدفوع فعليًا بعد خصم قيمة الشهور المستخدمة بسعر المذاكرة الذكية الشهري. بعد 14 يومًا لا يوجد استرداد عن المدة المتبقية، ويفضل الحساب شغال لآخر مدة الترم.`,
+      `باقة ترم الطالب (${egp(pricing.term.price)} جنيهًا لمدة ${pricing.term.days} يومًا): لو طلبت الإلغاء خلال أول 14 يومًا من التفعيل تسترد المبلغ المدفوع فعليًا بعد خصم قيمة الشهور المستخدمة بسعر المذاكرة الذكية الشهري. بعد 14 يومًا لا يوجد استرداد عن المدة المتبقية، ويفضل الحساب شغال لآخر مدة الترم.`,
       "طريقة الاسترداد: بنفس وسيلة الدفع اللي دفعت بيها (محفظة إلكترونية أو تحويل)، خلال 7 أيام عمل من اعتماد الطلب، وبنبعت لك تأكيد على واتساب.",
       "رصيد أوراق التصحيح الإضافية غير المستخدم قابل للاسترداد مع إلغاء الاشتراك خلال نفس مدد الاسترداد أعلاه.",
     ],
@@ -135,12 +138,14 @@ const SECTIONS: Section[] = [
     title: "القانون والتغييرات",
     body: [
       "الشروط دي بتخضع لقانون جمهورية مصر العربية. أي تغيير بننشره على الصفحة دي بتاريخ جديد، والتغيير بيسري من تاريخ النشر.",
-      "لو عندك سؤال عن الشروط، كلّمنا على واتساب 01064138526.",
+      "لو عندك سؤال عن الشروط، كلّمنا على واتساب " + SUPPORT_PHONE_DISPLAY + ".",
     ],
   },
-];
+  ];
+}
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const SECTIONS = sections(await livePricing());
   return (
     <>
       <DemoHeader skipHref="/#choose" />

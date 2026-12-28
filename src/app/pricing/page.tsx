@@ -6,6 +6,7 @@ import { packagesState } from "@/lib/packages";
 import { getPlatformSettings } from "@/lib/platform-settings";
 import { studentPlans, teacherPlans, teacherPlanNote, STUDENT_PLAN_NOTE } from "@/lib/plans";
 import { whatsappHref } from "@/lib/wa-link";
+import { livePricing } from "@/lib/live-pricing";
 
 /**
  * صفحة الأسعار المستقلة بشكل الديمو (هيدر/فوتر الديمو) — الأسعار
@@ -30,6 +31,7 @@ export default async function PricingPage() {
     ]),
     getPlatformSettings(),
   ]);
+  const pricing = await livePricing();
   const disabled = [
     ...Object.entries(state?.teacher ?? {})
       .filter(([, enabled]) => enabled === false)
@@ -38,10 +40,10 @@ export default async function PricingPage() {
       .filter(([, enabled]) => enabled === false)
       .map(([id]) => `student:${id}`),
   ];
-  const visibleTeacherPlans = teacherPlans(settings.currency).filter(
+  const visibleTeacherPlans = teacherPlans(settings.currency, pricing).filter(
     (plan) => !disabled.includes(`teacher:${plan.id}`)
   );
-  const visibleStudentPlans = studentPlans(settings.currency).filter(
+  const visibleStudentPlans = studentPlans(settings.currency, pricing).filter(
     (plan) => !disabled.includes(`student:${plan.id}`)
   );
 
@@ -60,7 +62,7 @@ export default async function PricingPage() {
         <PricingExperience
           teacher={{
             plans: visibleTeacherPlans,
-            note: teacherPlanNote(settings.currency),
+            note: teacherPlanNote(settings.currency, pricing),
           }}
           student={{
             plans: visibleStudentPlans,
@@ -75,6 +77,7 @@ export default async function PricingPage() {
           teacherPlans={visibleTeacherPlans}
           studentPlans={visibleStudentPlans}
           currency={settings.currency}
+          term={pricing.term}
         />
       </main>
     </>

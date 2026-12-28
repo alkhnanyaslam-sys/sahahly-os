@@ -286,7 +286,7 @@ export function PlatformSettingsForm({
             عنوان المتصفح: <bdi>{draft.platformName.trim() || initial.platformName} | نظام المدرس والسنتر والطالب</bdi>
           </li>
           <li>
-            مثال سعر: باقة البداية {formatMoney(499, previewCurrency)} / شهريًا
+            مثال على شكل السعر بالعملة المختارة: {formatMoney(100, previewCurrency)} / شهريًا
             {previewCurrency !== "EGP" ? ` (الوحدة ${currencyLabel(previewCurrency)} بدل جنيه)` : ""}
           </li>
           <li>

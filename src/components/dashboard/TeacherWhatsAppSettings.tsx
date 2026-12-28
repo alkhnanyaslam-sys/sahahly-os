@@ -4,6 +4,7 @@ import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useCallback, useEffect, useState } from "react";
 import { SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { formatDateAr } from "@/lib/utils";
+import { SUPPORT_PHONE_DISPLAY } from "@/lib/wa-link";
 
 interface SettingsState {
   available: boolean;
@@ -207,7 +208,7 @@ export default function TeacherWhatsAppSettings({ teacherName }: { teacherName: 
       <p className="mt-3 text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
         ده رقمك إنت، ومحدش تاني من المدرسين يقدر يشوفه أو يستخدمه. المنصة ما بتبعتش من
         رقمك أبدًا ولا تلقائيًا: النتائج والتقارير والغياب والاشتراك بتتفتح رسالة جاهزة في
-        واتسابك على محادثة ولي الأمر. رقم دعم وتفعيل المنصة 01064138526 منفصل تمامًا ومش بيُستخدم لنتائجك أبدًا.
+        واتسابك على محادثة ولي الأمر. رقم دعم وتفعيل المنصة {SUPPORT_PHONE_DISPLAY} منفصل تمامًا ومش بيُستخدم لنتائجك أبدًا.
       </p>
 
       {loadError ? (
