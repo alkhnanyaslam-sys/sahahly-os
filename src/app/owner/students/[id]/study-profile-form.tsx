@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import DemoIcon from "@/components/owner/DemoIcon";
 import { useRouter } from "next/navigation";
+import { SECOND_LANGUAGES, type SecondLanguageCode } from "@/lib/second-language-core";
 
 /**
  * تعديل الملف الدراسي للطالب (نظام/مرحلة/صف/شعبة/سنة/ترم) من لوحة
@@ -19,6 +20,7 @@ export type StudyProfileValue = {
   trackId: string | null;
   academicYearId: string | null;
   currentTerm: "term1" | "term2" | "full_year" | null;
+  secondLanguage: SecondLanguageCode | null;
 };
 
 const TERM_LABELS = {
@@ -76,6 +78,7 @@ export function StudyProfileForm({
     ["الشعبة", labelOf(tracks, v.trackId)],
     ["السنة الدراسية", labelOf(academicYears, v.academicYearId)],
     ["الترم", v.currentTerm ? TERM_LABELS[v.currentTerm] : "غير محدد"],
+    ["اللغة الثانية", SECOND_LANGUAGES.find((l) => l.code === v.secondLanguage)?.label ?? "غير محددة"],
   ] as const;
 
   const changed =
@@ -84,7 +87,8 @@ export function StudyProfileForm({
     value.gradeId !== current.gradeId ||
     value.trackId !== current.trackId ||
     value.academicYearId !== current.academicYearId ||
-    value.currentTerm !== current.currentTerm;
+    value.currentTerm !== current.currentTerm ||
+    value.secondLanguage !== current.secondLanguage;
 
   async function submit() {
     setBusy(true);
@@ -225,6 +229,24 @@ export function StudyProfileForm({
             <option value="">غير محدد</option>
             {Object.entries(TERM_LABELS).map(([term, label]) => (
               <option key={term} value={term}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="nz-x-label">اللغة الثانية</span>
+          <select
+            className={selectClass}
+            value={value.secondLanguage ?? ""}
+            onChange={(event) =>
+              setValue((v) => ({
+                ...v,
+                secondLanguage: (event.target.value || null) as SecondLanguageCode | null,
+              }))
+            }
+          >
+            <option value="">غير محددة</option>
+            {SECOND_LANGUAGES.map((lang) => (
+              <option key={lang.code} value={lang.code}>{lang.label}</option>
             ))}
           </select>
         </label>

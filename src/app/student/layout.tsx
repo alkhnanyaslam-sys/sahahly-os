@@ -52,6 +52,7 @@ export default async function StudentLayout({ children }: { children: ReactNode 
         gradeName={personalization?.gradeName ?? null}
         trackName={personalization?.trackName ?? null}
         googlePending={false}
+        needsSecondLanguage={Boolean(personalization?.needsSecondLanguage)}
         planLabel={plan?.label ?? null}
         mistakesDue={dueResult}
         unread={unread}

@@ -7,6 +7,7 @@ import { WHATSAPP_NUMBER } from "@/lib/wa-link";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import DemoIcon from "@/components/student/DemoIcon";
+import { secondLanguageLabel } from "@/lib/second-language-core";
 
 export const dynamic = "force-dynamic";
 
@@ -30,13 +31,14 @@ export default async function TrackPage() {
   const [{ data: profile }, options] = await Promise.all([
     admin
       .from("student_profiles")
-      .select("system_id, stage_id, grade_id, track_id")
+      .select("system_id, stage_id, grade_id, track_id, second_language")
       .eq("user_id", student.userId)
       .maybeSingle<{
         system_id: string | null;
         stage_id: string | null;
         grade_id: string | null;
         track_id: string | null;
+        second_language: string | null;
       }>(),
     signupOptions().catch(() => null),
   ]);
@@ -49,7 +51,7 @@ export default async function TrackPage() {
       (grade.has_tracks || options?.tracks.some((row) => row.grade_id === grade.id))
   );
   const complete = Boolean(grade && (!gradeHasTracks || profile?.track_id));
-  if (!complete) redirect("/student/onboarding");
+  if (!complete || !profile?.second_language) redirect("/student/onboarding");
 
   const stage = options?.stages.find((row) => row.id === grade!.stage_id) ?? null;
   const system =
@@ -78,6 +80,7 @@ export default async function TrackPage() {
     ["المرحلة", stage?.name ?? "—"],
     ["الصف", grade!.name],
     ...(gradeHasTracks ? [["الشعبة", track?.name ?? "—"] as [string, string]] : []),
+    ["اللغة الثانية", secondLanguageLabel(profile?.second_language) ?? "—"],
     ["الترم", TERM_LABELS[term] ?? TERM_LABELS.full_year!],
   ];
 
@@ -99,7 +102,7 @@ export default async function TrackPage() {
           ))}
         </div>
         <p className="warn-strip profile-warn" role="note" style={{ marginTop: "1rem" }}>
-          <DemoIcon name="lock" /> <b>بيانات الصف مقفولة:</b> بيانات الصف والنظام والشعبة والترم
+          <DemoIcon name="lock" /> <b>بيانات الصف مقفولة:</b> بيانات الصف والنظام والشعبة واللغة الثانية والترم
           مش بتتغيّر من حسابك بعد التأكيد، عشان موادك واختباراتك تفضل مظبوطة. لو فيها غلطة،
           تواصل مع دعم نظملي وهنراجعها معاك.
         </p>

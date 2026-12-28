@@ -32,7 +32,31 @@ check("science has physics", subjectInPersonalization(sci, "الفيزياء"));
 check("science NO math", !subjectInPersonalization(sci, "الرياضيات"));
 check("science NO math bare", !subjectInPersonalization(sci, "رياضيات"));
 check("science NO history", !subjectInPersonalization(sci, "التاريخ"));
-check("science subject count 15", sci.subjects.length === 15);
+// بلا لغة ثانية مختارة: ولا مادة لغة ثانية بتظهر لحد ما يختار.
+check("science needs second language", sci.needsSecondLanguage);
+check("science NO french before choice", !subjectInPersonalization(sci, "اللغة الفرنسية"));
+check("science NO generic before choice", !subjectInPersonalization(sci, "اللغة الأجنبية الثانية"));
+check("science subject count 9 before choice", sci.subjects.length === 9);
+
+// ألماني: الألمانية بس، لا فرنساوي ولا العامة.
+const sciDe = personalizationFromOptions(options, grade3.id, science.id, "de");
+check("german chosen", sciDe.secondLanguage === "de" && !sciDe.needsSecondLanguage);
+check("german has german", subjectInPersonalization(sciDe, "اللغة الألمانية"));
+check("german NO french", !subjectInPersonalization(sciDe, "اللغة الفرنسية"));
+check("german NO italian", !subjectInPersonalization(sciDe, "اللغة الإيطالية"));
+check("german NO generic", !subjectInPersonalization(sciDe, "اللغة الأجنبية الثانية"));
+check("german subject count 10", sciDe.subjects.length === 10);
+
+// فرنساوي للمقارنة: الفرنسية بس.
+const sciFr = personalizationFromOptions(options, grade3.id, science.id, "fr");
+check("french has french", subjectInPersonalization(sciFr, "اللغة الفرنسية"));
+check("french NO german", !subjectInPersonalization(sciFr, "اللغة الألمانية"));
+
+// أولى ثانوي: الخريطة فيها العامة بس، فبتتبدل بلغة الطالب المختارة.
+const firstDe = personalizationFromOptions(options, grade1.id, null, "de");
+check("grade1 german replaces generic", subjectInPersonalization(firstDe, "اللغة الألمانية"));
+check("grade1 NO generic after choice", !subjectInPersonalization(firstDe, "اللغة الأجنبية الثانية"));
+check("grade1 NO french", !subjectInPersonalization(firstDe, "اللغة الفرنسية"));
 
 // علمي رياضة: الرياضيات موجودة، الأحياء بره.
 const math = personalizationFromOptions(options, grade3.id, mathTrack.id);
@@ -43,7 +67,7 @@ check("math track NO biology", !subjectInPersonalization(math, "الأحياء")
 const first = personalizationFromOptions(options, grade1.id, null);
 check("grade1 complete without track", first.complete);
 check("grade1 has math", subjectInPersonalization(first, "الرياضيات"));
-check("grade1 subjects 11", first.subjects.length === 11);
+check("grade1 subjects 10 before choice", first.subjects.length === 10);
 
 // ملف ناقص: صف له شعب بلا شعبة، أو بلا صف أصلًا.
 const noTrack = personalizationFromOptions(options, grade3.id, null);

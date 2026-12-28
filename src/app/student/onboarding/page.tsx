@@ -6,6 +6,12 @@ import AuthShell, { DemoIcon, subjectDef } from "@/components/AuthShell";
 import { createClient } from "@/lib/supabase/client";
 import { DemoSpinner } from "@/components/DemoIcon";
 import { BRAND_TOKENS } from "@/config/palette";
+import {
+  SECOND_LANGUAGES,
+  isSecondLanguageSubjectName,
+  secondLanguageSubjectName,
+  type SecondLanguageCode,
+} from "@/lib/second-language-core";
 
 /**
  * تأهيل الطالب — خطوات الديمو 3/4/5 حرفيًا:
@@ -37,6 +43,8 @@ interface ProfileState {
   email: string | null;
   exists: boolean;
   complete: boolean;
+  second_language?: string | null;
+  needs_second_language?: boolean;
   current_term: string;
   profile: {
     full_name: string;
@@ -81,7 +89,8 @@ function gradeLevel(name: string): number | null {
 
 export default function StudentOnboardingPage() {
   const router = useRouter();
-  const [step, setStep] = useState(0); // 0 صف، 1 نظام، 2 جاهزية
+  const [step, setStep] = useState(0); // 0 صف، 1 نظام، 2 لغة ثانية، 3 جاهزية
+  const [languageOnly, setLanguageOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [options, setOptions] = useState<Options | null>(null);
@@ -97,6 +106,7 @@ export default function StudentOnboardingPage() {
   const [systemKind, setSystemKind] = useState<"general" | "bacc">("general");
   const [trackId, setTrackId] = useState("");
   const [term, setTerm] = useState("term1");
+  const [secondLanguage, setSecondLanguage] = useState<SecondLanguageCode | "">("");
   const [acknowledged, setAcknowledged] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -119,9 +129,15 @@ export default function StudentOnboardingPage() {
         const optionsData = (await optionsRes.json()) as Options;
         const profileData = (await profileRes.json()) as ProfileState;
         if (!alive) return;
-        if (profileData.complete) {
+        if (profileData.complete && !profileData.needs_second_language) {
           router.replace("/student");
           return;
+        }
+        // طالب حالي مكتمل وبلا لغة ثانية: خطوة اللغة بس، من غير ما
+        // يعيد التأهيل أو جلسته تتكسر.
+        if (profileData.complete && profileData.needs_second_language) {
+          setLanguageOnly(true);
+          setStep(2);
         }
         setOptions(optionsData);
         setProfileState(profileData);
@@ -206,12 +222,18 @@ export default function StudentOnboardingPage() {
         )
         .map((row) => row.subject_id)
     );
-    return options.subjects
+    const chosenSubject = secondLanguageSubjectName(secondLanguage || null);
+    const names = options.subjects
       .filter(
         (s) => ids.has(s.id) && (s.language === language || alwaysAllowed.has(s.name))
       )
-      .map((s) => s.name);
-  }, [options, grade, selectedTrack, language]);
+      .map((s) => s.name)
+      // مواد اللغات الثانية غير لغته ما بتظهرش؛ وبلا اختيار لسه
+      // ما بتظهرش أي واحدة لحد ما يختار في خطوتها.
+      .filter((name) => !isSecondLanguageSubjectName(name) || name === chosenSubject);
+    if (chosenSubject && !names.includes(chosenSubject)) names.push(chosenSubject);
+    return names;
+  }, [options, grade, selectedTrack, language, secondLanguage]);
 
   function validateStep(): string | null {
     if (step === 0) {
@@ -229,6 +251,7 @@ export default function StudentOnboardingPage() {
       if (!grade) return "اختار صفك على النظام ده.";
       if (gradeHasTracks && !selectedTrack) return "اختار الشعبة.";
     }
+    if (step === 2 && !secondLanguage) return "اختار لغتك الثانية.";
     return null;
   }
 
@@ -239,12 +262,48 @@ export default function StudentOnboardingPage() {
       return;
     }
     setError(null);
-    setStep((s) => Math.min(s + 1, 2));
+    setStep((s) => Math.min(s + 1, 3));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting || !grade) return;
+    if (submitting) return;
+    if (languageOnly) {
+      if (!secondLanguage) {
+        setError("اختار لغتك الثانية.");
+        return;
+      }
+      if (!acknowledged) {
+        setError("لازم تقرّ إن لغتك الثانية صحيحة قبل التأكيد.");
+        return;
+      }
+      setSubmitting(true);
+      setError(null);
+      try {
+        const response = await fetch("/api/student/second-language", {
+          method: "POST",
+          signal: AbortSignal.timeout(20_000),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            second_language: secondLanguage,
+            acknowledged: true,
+          }),
+        });
+        const body = (await response.json().catch(() => ({}))) as { error?: string };
+        if (!response.ok) {
+          setError(body.error ?? "مقدرناش نحفظ لغتك الثانية. جرّب تاني.");
+          setSubmitting(false);
+          return;
+        }
+        router.replace("/student");
+        router.refresh();
+      } catch {
+        setError("مفيش اتصال. جرّب تاني.");
+        setSubmitting(false);
+      }
+      return;
+    }
+    if (!grade) return;
     if (!acknowledged) {
       setError("لازم تقرّ إن بيانات صفك صحيحة قبل ما تبدأ.");
       return;
@@ -272,6 +331,7 @@ export default function StudentOnboardingPage() {
           grade_id: grade.id,
           track_id: gradeHasTracks ? trackId : null,
           current_term: term,
+          second_language: secondLanguage,
         }),
       });
       const body = (await response.json().catch(() => ({}))) as { error?: string };
@@ -293,6 +353,7 @@ export default function StudentOnboardingPage() {
   const bubbles = [
     "اختر صفك، وكل موادك هتتفتح لوحدها جوه المنصة — من غير ما تختار مادة مادة.",
     "كده قربنا نخلص! حدد نظامك وشعبتك وهنجهز لك كل حاجة على مقاسك.",
+    "لغتك الثانية هي اللي هتظهر لك في موادك — اختارها صح من الأول.",
     "دي لحظة الانطلاق! اضغط «ابدأ التعلم» وخلينا نبدأ أول خطوة في الرحلة",
   ];
 
@@ -446,6 +507,87 @@ export default function StudentOnboardingPage() {
             </button>
           </div>
         </>
+      ) : step === 2 ? (
+        <form onSubmit={languageOnly ? handleSubmit : (e) => { e.preventDefault(); next(); }} noValidate>
+          <h1>
+            لغتك الثانية <DemoIcon name="book" />
+          </h1>
+          <p className="sub">
+            {languageOnly
+              ? "أهلًا بيك تاني! حدّد لغتك الثانية عشان موادك تظهر لك مظبوطة — دي خطوة واحدة وحسابك زي ما هو."
+              : "اختار اللغة الثانية اللي بتدرسها، وهي بس اللي هتظهر لك في موادك واختباراتك."}
+          </p>
+          <p className="warn-strip profile-warn" role="alert">
+            <DemoIcon name="lock" /> <b>راجع كويس:</b> لغتك الثانية بتتسجل مع
+            بيانات صفك، وبعد التأكيد <b>مش هتقدر تغيّرها من حساب الطالب</b>.
+          </p>
+          <span className="lbl">اللغة الثانية</span>
+          <div className="chips" role="group" aria-label="اللغة الثانية">
+            {SECOND_LANGUAGES.map((item) => (
+              <button
+                key={item.code}
+                type="button"
+                className={`chip${secondLanguage === item.code ? " on" : ""}`}
+                aria-pressed={secondLanguage === item.code}
+                onClick={() => setSecondLanguage(item.code)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {languageOnly ? (
+            <div className="profile-lock-warn" role="alert" style={{ marginTop: "1rem" }}>
+              <button
+                type="button"
+                className={`profile-ack${acknowledged ? " on" : ""}`}
+                aria-pressed={acknowledged}
+                onClick={() => setAcknowledged((v) => !v)}
+              >
+                <span className="ack-box">
+                  {acknowledged ? <DemoIcon name="check" /> : null}
+                </span>
+                <span>
+                  أقرّ إن لغتي الثانية صحيحة، وفاهم إني مش هقدر أغيّرها بعد التأكيد.
+                </span>
+              </button>
+            </div>
+          ) : null}
+          {error ? (
+            <p role="alert" className="warn-strip">
+              {error}
+            </p>
+          ) : null}
+          <div className="ob-nav">
+            {!languageOnly ? (
+              <button
+                type="button"
+                className="back-btn"
+                onClick={() => {
+                  setError(null);
+                  setStep(1);
+                }}
+              >
+                → رجوع
+              </button>
+            ) : null}
+            <button
+              type="submit"
+              className="btn"
+              disabled={submitting || !secondLanguage || (languageOnly && !acknowledged)}
+            >
+              {submitting ? (
+                <>
+                  <DemoSpinner size={16} />
+                  بيحفظ…
+                </>
+              ) : languageOnly ? (
+                "تأكيد لغتي الثانية"
+              ) : (
+                "التالي ←"
+              )}
+            </button>
+          </div>
+        </form>
       ) : step === 1 ? (
         <>
           <h1>
@@ -586,6 +728,13 @@ export default function StudentOnboardingPage() {
               </b>
             </div>
             <div className="row">
+              <span className="muted">اللغة الثانية</span>
+              <b>
+                {SECOND_LANGUAGES.find((item) => item.code === secondLanguage)
+                  ?.label ?? "—"}
+              </b>
+            </div>
+            <div className="row">
               <span className="muted">الترم</span>
               <b>
                 {term === "term1"
@@ -635,7 +784,7 @@ export default function StudentOnboardingPage() {
               الأخيرة
             </b>
             <p>
-              الصف والنظام والشعبة والسنة والترم اللي فوق هم اللي هيحددوا موادك
+              الصف والنظام والشعبة واللغة الثانية والسنة والترم اللي فوق هم اللي هيحددوا موادك
               ومنهجك. لو أي معلومة غلط ارجع وصححها دلوقتي، لأن{" "}
               <b>بعد التأكيد ممنوع تغييرها من حساب الطالب</b>.
             </p>
@@ -649,7 +798,7 @@ export default function StudentOnboardingPage() {
                 {acknowledged ? <DemoIcon name="check" /> : null}
               </span>
               <span>
-                أقرّ إن معلومات صفي ونظامي وشعبتي وسنتي وترمي صحيحة، وفاهم إني مش هقدر
+                أقرّ إن معلومات صفي ونظامي وشعبتي ولغتي الثانية وسنتي وترمي صحيحة، وفاهم إني مش هقدر
                 أغيّرها بعد التأكيد.
               </span>
             </button>
@@ -667,7 +816,7 @@ export default function StudentOnboardingPage() {
               className="back-btn"
               onClick={() => {
                 setError(null);
-                setStep(1);
+                setStep(2);
               }}
             >
               → رجوع

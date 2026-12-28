@@ -4,6 +4,7 @@ import { firstZodError } from "@/lib/validation";
 import { signupOptions } from "@/lib/signup-options";
 import { normalizeEgyptPhone } from "@/lib/utils";
 import { recordAttribution } from "@/lib/growth-server";
+import { SECOND_LANGUAGE_CODES } from "@/lib/second-language-core";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,11 @@ const onboardingSchema = z.object({
   grade_id: uuid,
   track_id: uuid.nullable().optional(),
   current_term: z.enum(["term1", "term2", "full_year"]).optional(),
+  // اللغة الثانية شرط في التأهيل: الطالب بيحددها وهو بيسجل وبتتقفل
+  // مع الصف/الشعبة بعد التأكيد (تغييرها للمالك فقط).
+  second_language: z.enum(SECOND_LANGUAGE_CODES, {
+    errorMap: () => ({ message: "اختار لغتك الثانية (فرنساوي/ألماني/إيطالي/إسباني/صيني)." }),
+  }),
   referral_code: z.string().trim().max(24).optional(),
 });
 
@@ -65,22 +71,42 @@ interface ProfileRow {
   stage_id: string | null;
   grade_id: string | null;
   track_id: string | null;
+  second_language: string | null;
 }
 
 const PROFILE_COLUMNS =
+  "user_id, full_name, age, study_language, whatsapp, country, system_id, stage_id, grade_id, track_id, second_language";
+const PROFILE_COLUMNS_LEGACY =
   "user_id, full_name, age, study_language, whatsapp, country, system_id, stage_id, grade_id, track_id";
+
+/** قراءة الملف؛ قبل هجرة 060 عمود اللغة الثانية مش موجود فنقرا بدونه. */
+async function readProfile(userId: string): Promise<ProfileRow | null> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("student_profiles")
+    .select(PROFILE_COLUMNS)
+    .eq("user_id", userId)
+    .maybeSingle<ProfileRow>();
+  if (!error) return data;
+  const fallback = await admin
+    .from("student_profiles")
+    .select(PROFILE_COLUMNS_LEGACY)
+    .eq("user_id", userId)
+    .maybeSingle<Omit<ProfileRow, "second_language">>();
+  if (fallback.error) throw fallback.error;
+  return fallback.data ? { ...fallback.data, second_language: null } : null;
+}
 
 export async function GET() {
   const user = await sessionUser();
   if (!user) return fail("لازم تسجّل دخول الأول.", 401);
 
-  const admin = createAdminClient();
-  const { data: profile, error } = await admin
-    .from("student_profiles")
-    .select(PROFILE_COLUMNS)
-    .eq("user_id", user.id)
-    .maybeSingle<ProfileRow>();
-  if (error) return fail("مقدرناش نقرا ملفك دلوقتي. جرّب تاني.", 500);
+  let profile: ProfileRow | null;
+  try {
+    profile = await readProfile(user.id);
+  } catch {
+    return fail("مقدرناش نقرا ملفك دلوقتي. جرّب تاني.", 500);
+  }
 
   const options = await signupOptions().catch(() => null);
   const grade = profile?.grade_id
@@ -101,6 +127,10 @@ export async function GET() {
     exists: Boolean(profile),
     complete,
     locked: complete,
+    second_language: profile?.second_language ?? null,
+    // طالب حالي مكتمل الصف وبلا لغة ثانية: يُطلب منه الاختيار عند
+    // أول دخول من غير ما جلسته أو حسابه يتكسروا.
+    needs_second_language: complete && !profile?.second_language,
     current_term:
       term === "term1" || term === "term2" || term === "full_year"
         ? term
@@ -116,6 +146,7 @@ export async function GET() {
           stage_id: profile.stage_id,
           grade_id: profile.grade_id,
           track_id: profile.track_id,
+          second_language: profile.second_language,
         }
       : null,
   });
@@ -140,12 +171,12 @@ export async function POST(request: Request) {
   const d = parsed.data;
 
   const admin = createAdminClient();
-  const { data: existing, error: readError } = await admin
-    .from("student_profiles")
-    .select(PROFILE_COLUMNS)
-    .eq("user_id", user.id)
-    .maybeSingle<ProfileRow>();
-  if (readError) return fail("مقدرناش نقرا ملفك دلوقتي. جرّب تاني.", 500);
+  let existing: ProfileRow | null;
+  try {
+    existing = await readProfile(user.id);
+  } catch {
+    return fail("مقدرناش نقرا ملفك دلوقتي. جرّب تاني.", 500);
+  }
 
   // تسلسل النظام > المرحلة > الصف > الشعبة من كاش الخيارات المرجعي.
   const options = await signupOptions();
@@ -193,6 +224,24 @@ export async function POST(request: Request) {
           "onboarding_locked"
         );
       }
+      // اللغة الثانية مقفولة زي الصف: مختلفة عن المسجلة = رفض.
+      if (
+        existing.second_language &&
+        existing.second_language !== d.second_language
+      ) {
+        return fail(
+          "لغتك الثانية متسجلة ومش بتتغيّر من حسابك. لو فيها غلطة، تواصل مع دعم نظملي.",
+          403,
+          "onboarding_locked"
+        );
+      }
+      if (!existing.second_language) {
+        const { error } = await admin
+          .from("student_profiles")
+          .update({ second_language: d.second_language } as never)
+          .eq("user_id", user.id);
+        if (error) return fail("مقدرناش نحفظ لغتك الثانية. جرّب تاني.", 500);
+      }
       return Response.json({ ok: true, already_complete: true });
     }
   }
@@ -203,6 +252,7 @@ export async function POST(request: Request) {
     stage_id: grade.stage_id,
     grade_id: grade.id,
     track_id: track?.id ?? null,
+    second_language: d.second_language,
   };
 
   if (existing) {
