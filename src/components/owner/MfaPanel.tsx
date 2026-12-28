@@ -140,7 +140,7 @@ export default function MfaPanel() {
           {qrCode ? (
             // رمز QR بييجي من Supabase كصورة SVG مضمّنة لعامل التسجيل ده بس.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={qrCode} alt="رمز تسجيل تطبيق المصادقة" width={180} height={180} />
+            <img src={qrCode} alt="رمز تسجيل تطبيق المصادقة" width={180} height={180} decoding="async" />
           ) : null}
           {secret ? (
             <p className="text-xs nz-x-muted">

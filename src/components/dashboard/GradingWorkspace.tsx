@@ -371,6 +371,7 @@ export default function GradingWorkspace({
                   alt={`صفحة ${pageIndex + 1} من ورقة الطالب`}
                   decoding="async"
                   fetchPriority="high"
+                  style={{ aspectRatio: "auto 3 / 4" }}
                   className="nz-qr-white block h-auto w-full rounded-[12px] border border-[light-dark(#e2e8f4,#263453)]"
                 />
                 {pageGrades.map((grade) => {

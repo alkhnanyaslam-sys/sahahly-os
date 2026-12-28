@@ -203,6 +203,7 @@ export default function AttendanceQrCard() {
                 alt="كود حضور متجدد يمسحه المدرس"
                 width={220}
                 height={220}
+                decoding="async"
                 style={{ width: "min(220px, 64vw)", height: "auto" }}
               />
             ) : (

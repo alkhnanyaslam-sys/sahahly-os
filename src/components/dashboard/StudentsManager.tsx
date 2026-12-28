@@ -653,7 +653,7 @@ export default function StudentsManager({
         cards.push(`
           <div class="card">
             <div class="group">${escapeHtml(group.name)}</div>
-            <img src="${dataUrl}" alt="QR" />
+            <img src="${dataUrl}" alt="QR" width="130" height="130" />
             <div class="name">${escapeHtml(student.name)}</div>
             <div class="code">${escapeHtml(student.student_code)}</div>
           </div>`);

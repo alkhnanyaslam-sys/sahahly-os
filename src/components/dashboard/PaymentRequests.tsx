@@ -418,6 +418,10 @@ export default function PaymentRequests({
                           <img
                             src={row.proofUrl}
                             alt={`إثبات تحويل ${row.studentName}`}
+                            width={64}
+                            height={64}
+                            loading="lazy"
+                            decoding="async"
                             className="mb-1.5 h-16 w-16 rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] object-cover"
                           />
                         ) : null}

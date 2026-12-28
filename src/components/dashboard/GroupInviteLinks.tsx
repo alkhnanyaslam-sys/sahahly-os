@@ -208,7 +208,7 @@ export default function GroupInviteLinks({ cards }: { cards: GroupCardMeta[] }) 
                     {qrs[card.id] ? (
                       <figure className="space-y-2 rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] p-2.5 text-center">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={qrs[card.id]} alt={`QR انضمام مجموعة ${card.name}`} width={120} height={120} className="rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] nz-qr-white p-2" />
+                        <img src={qrs[card.id]} alt={`QR انضمام مجموعة ${card.name}`} width={120} height={120} loading="lazy" decoding="async" className="rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] nz-qr-white p-2" />
                         <a href={qrs[card.id]} download={`nazemly-join-${group.invite.token}.png`} className="nz-ghost-btn min-h-11 px-3">
                           <DemoIcon name="download" size={15} /> نزّل QR
                         </a>
