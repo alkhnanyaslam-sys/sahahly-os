@@ -11,6 +11,7 @@ import VerifyEmailStep from "@/components/VerifyEmailStep";
 import GoogleAuthButton from "@/components/GoogleAuthButton";
 import { subjectLabel } from "@/lib/utils";
 import { DemoSpinner } from "@/components/DemoIcon";
+import PasswordStrength from "@/components/PasswordStrength";
 
 /**
  * إنشاء حساب المدرس — شاشة الديمو حرفيًا (خطوة 1 من 5):
@@ -325,7 +326,9 @@ function TeacherSignupInner() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={loading}
+                  aria-describedby="teacher-password-strength"
                 />
+                <PasswordStrength password={password} id="teacher-password-strength" />
               </div>
             </div>
             {error ? (

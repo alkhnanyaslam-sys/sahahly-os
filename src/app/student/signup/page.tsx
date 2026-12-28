@@ -9,6 +9,7 @@ import VerifyEmailStep from "@/components/VerifyEmailStep";
 import RegistrationClosedBanner from "@/components/RegistrationClosedBanner";
 import GoogleAuthButton from "@/components/student/GoogleAuthButton";
 import { DemoSpinner } from "@/components/DemoIcon";
+import PasswordStrength from "@/components/PasswordStrength";
 
 /**
  * إنشاء حساب الطالب — شاشة الديمو حرفيًا (خطوة 1 من 5):
@@ -202,7 +203,9 @@ export default function StudentSignupPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={submitting}
+                  aria-describedby="student-password-strength"
                 />
+                <PasswordStrength password={password} id="student-password-strength" />
               </div>
             </div>
             {error ? (
