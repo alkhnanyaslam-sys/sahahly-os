@@ -71,6 +71,7 @@ export default async function SettingsPage() {
         { label: "عمولة مستحقة قابلة للصرف", value: formatEGP(growthStats.commissionPayable), icon: "receipt", tone: "teal" as TeacherTone },
         { label: "عمولة معتمدة", value: formatEGP(growthStats.commissionApproved), icon: "receipt", tone: "teal" as TeacherTone },
         { label: "عمولة اتصرفت", value: formatEGP(growthStats.commissionPaid), icon: "coins", tone: "violet" as TeacherTone },
+        { label: "عمولة ملغاة قبل صرفها", value: formatEGP(growthStats.commissionCancelled), icon: "receipt", tone: "danger" as TeacherTone },
       ]
     : [];
 

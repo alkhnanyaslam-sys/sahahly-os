@@ -16,7 +16,7 @@ import {
   type PaymentDetails,
 } from "@/lib/billing";
 import { formatDateAr, formatEGP } from "@/lib/utils";
-import type { FoundingOffer } from "@/lib/pricing";
+import { FOUNDING_OFFER, type FoundingOffer } from "@/lib/pricing";
 import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 
 export interface OwnerInvoice extends BillingInvoice {
@@ -170,7 +170,7 @@ export default function OwnerBillingClient(props: Props) {
         )}
       </SectionCard>
 
-      <SectionCard title="عرض التأسيس" subtitle={`الحالة: ${props.foundingOffer.active ? "شغال" : "منتهي/مقفول"} · اتحجز ${props.foundingOffer.claimed} من ${props.foundingOffer.studentCap ?? "—"} · المتبقي ${props.foundingOffer.remaining ?? "—"}. بعده سعر القائمة فعلًا، وتجديد ذكية فوج التأسيس مقفل 6 شهور.`} icon="gift" tone="amber" bodyClassName="space-y-3 p-4 sm:p-5">
+      <SectionCard title="عرض التأسيس" subtitle={`الحالة: ${props.foundingOffer.active ? "شغال" : "منتهي/مقفول"} · اتحجز ${props.foundingOffer.claimed} من ${props.foundingOffer.studentCap ?? "—"} · المتبقي ${props.foundingOffer.remaining ?? "—"}. بعده سعر القائمة فعلًا، وتجديد ذكية فوج التأسيس مقفل ${FOUNDING_OFFER.foundingRenewalSmart} جنيهًا لمدة ${FOUNDING_OFFER.foundingLockMonths} شهور.`} icon="gift" tone="amber" bodyClassName="space-y-3 p-4 sm:p-5">
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex items-center gap-2 text-sm font-bold nz-x-ink">
             <input type="checkbox" checked={offerEnabled} onChange={(e) => setOfferEnabled(e.target.checked)} />

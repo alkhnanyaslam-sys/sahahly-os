@@ -258,12 +258,14 @@ export interface TeacherGrowthStats {
   commissionPayable: number;
   commissionApproved: number;
   commissionPaid: number;
+  commissionCancelled: number;
 }
 
 export async function teacherGrowthStats(teacherId: string): Promise<TeacherGrowthStats> {
   const empty: TeacherGrowthStats = {
     attributed: 0, requests: 0, paid: 0, revenue: 0,
     commissionPending: 0, commissionPayable: 0, commissionApproved: 0, commissionPaid: 0,
+    commissionCancelled: 0,
   };
   try {
     const [attr, invoices, commissions] = await Promise.all([
@@ -297,6 +299,7 @@ export async function teacherGrowthStats(teacherId: string): Promise<TeacherGrow
       else if (effective === "payable") stats.commissionPayable += amount;
       else if (effective === "approved") stats.commissionApproved += amount;
       else if (effective === "paid") stats.commissionPaid += amount;
+      else if (effective === "cancelled") stats.commissionCancelled += amount;
     }
     return stats;
   } catch {

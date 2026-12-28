@@ -90,7 +90,7 @@ export default function TeacherGrowthClient(props: Props) {
       bodyClassName="space-y-4 p-4 sm:p-5"
     >
       <p className="text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
-        {PROMO_SENTENCE} حالة العمولة مؤجلة أو مستحقة بتظهر هنا في إعداداتك الشخصية.
+        {PROMO_SENTENCE} حالة العمولة — مؤجلة أو مستحقة أو معتمدة أو اتصرفت أو ملغاة — بتظهر هنا في إعداداتك الشخصية.
       </p>
 
       <div className="bg-[linear-gradient(120deg,#0a2154,#1457e6_75%,#0bb39a_140%)] flex flex-wrap items-center gap-4 rounded-[18px] px-5 py-4 text-white">

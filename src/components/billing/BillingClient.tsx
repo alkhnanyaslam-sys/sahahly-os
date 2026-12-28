@@ -398,7 +398,7 @@ export default function BillingClient(props: Props) {
                 قائمة {formatEGP(plan.price_amount)}
                 {plan.founding_offer?.active && plan.launch_price_amount != null ? ` · إطلاق تأسيس ${formatEGP(plan.launch_price_amount)}` : ""}
                 {plan.promo_price_amount != null ? ` · بكود مدرس أول دفعة ${formatEGP(plan.promo_price_amount)}` : ""}
-                {plan.price_kind === "founding_renewal" ? " · تجديدك مقفل بسعر التأسيس" : ""}
+                {plan.price_kind === "founding_renewal" ? ` · تجديدك مقفل بسعر التأسيس ${formatEGP(plan.effective_amount ?? plan.launch_price_amount ?? plan.price_amount)}` : ""}
               </p>
             ) : null}
             <p className="text-sm leading-6 text-ink-muted">
