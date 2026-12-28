@@ -5,6 +5,7 @@ import { personalizationFor } from "@/lib/student-personalization";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import DemoIcon from "@/components/student/DemoIcon";
+import AttendanceQrCard from "@/components/student/AttendanceQrCard";
 import StudentPasswordForm from "@/components/student/StudentPasswordForm";
 import StudentSignOut from "@/components/student/StudentSignOut";
 import { AccountSecurityCard, SessionCard, SubjectCard, SubjectMapNote } from "@/components/student/DemoBodies";
@@ -120,6 +121,8 @@ export default async function StudentProfilePage() {
           <StudentPasswordForm email={student.email} />
         </div>
       </section>
+
+      <AttendanceQrCard />
 
       <SubjectMapNote gradeName={personalization?.gradeName} trackName={personalization?.trackName} />
       {personalization?.subjects.length ? (

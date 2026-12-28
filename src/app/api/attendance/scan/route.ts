@@ -1,6 +1,11 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { attendanceScanSchema, firstZodError } from "@/lib/validation";
+import {
+  attendanceQrConfigured,
+  isAttendanceQrToken,
+  verifyAttendanceQrToken,
+} from "@/lib/attendance-qr";
 import { currentMonthKey, todayKey } from "@/lib/utils";
 import type { AttendanceStatus } from "@/types/database";
 
@@ -42,12 +47,38 @@ export async function POST(request: Request) {
   const { student_code, group_id, session_date, is_makeup } = parsed.data;
   const admin = createAdminClient();
 
-  const { data: student, error: studentError } = await admin
+  // كود متجدد من موبايل الطالب (NZ1...) أو كود البطاقة المطبوعة الثابت.
+  // بعد تحديد الطالب، باقي المنطق (مجموعة/تكرار/سداد) واحد للاتنين.
+  let studentLookup = admin
     .from("students")
     .select("id, teacher_id, group_id, name, parent_phone, is_active")
-    .eq("student_code", student_code)
-    .eq("teacher_id", auth.teacherId)
-    .maybeSingle();
+    .eq("teacher_id", auth.teacherId);
+
+  if (isAttendanceQrToken(student_code)) {
+    if (!attendanceQrConfigured()) {
+      return Response.json(
+        { error: "كود الحضور المتجدد مش متاح دلوقتي. امسح بطاقة الحضور المطبوعة." },
+        { status: 503 }
+      );
+    }
+    const verified = verifyAttendanceQrToken(student_code);
+    if (!verified.ok) {
+      return Response.json(
+        {
+          error:
+            verified.reason === "expired"
+              ? "الكود ده انتهت صلاحيته. خلي الطالب يفتح كود الحضور على موبايله وامسحه وهو ظاهر."
+              : "كود الحضور ده مش صح. خلي الطالب يعرض الكود من حسابه وامسحه تاني.",
+        },
+        { status: 401 }
+      );
+    }
+    studentLookup = studentLookup.eq("id", verified.studentId);
+  } else {
+    studentLookup = studentLookup.eq("student_code", student_code);
+  }
+
+  const { data: student, error: studentError } = await studentLookup.maybeSingle();
 
   if (studentError) {
     return Response.json(
