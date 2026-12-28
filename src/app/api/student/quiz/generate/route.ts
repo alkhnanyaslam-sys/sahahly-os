@@ -27,6 +27,8 @@ import { canReadBooks } from "@/lib/books-gate";
 import { passageTextsFor, passageFor } from "@/lib/passages";
 import { figurePathsOf } from "@/lib/quiz-figures";
 import { shuffle, shuffleOptions } from "@/lib/shuffle";
+import { candidateBatches, poolTarget, POSTGREST_PAGE_SIZE } from "@/lib/quiz-pool-core";
+import { parallelPages } from "@/lib/perf-cache";
 
 export const runtime = "nodejs";
 // توليد الكويز من صورة بياخد ٢٠–٤٠ ثانية في الحالة العادية، وأكتر على يوم زحمة.
@@ -194,11 +196,17 @@ export async function POST(request: Request) {
     } catch {
       return Response.json({ error: "مقدرناش نقرا البنك دلوقتي. جرّب تاني." }, { status: 503 });
     }
-    let poolQuery = admin
-      .from("question_bank")
-      .select("id, topic, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices, explanation_source")
-      .eq("subject", input.subject)
-      .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
+    // اختيار الفصول بيتحسم قبل الاستعلام: الفلترة بالفصل جوه الاستعلام
+    // نفسه قبل أي حد. قبل كده البركة كانت بتتجاب بحد 4000 بلا ترتيب
+    // (PostgREST بيقطعها 1000 فعليًا) وبعدين تتفلتر بالفصل في الذاكرة،
+    // ففصل عدّاده 318 في أحياء 6,900 رجع «0 سؤال جاهز» (28 ديسمبر).
+    const wantedTopics = [...new Set((input.topics ?? []).map((t) => t.trim()).filter(Boolean))];
+    const buildPoolQuery = (select: string, head = false) => {
+      let query = admin
+        .from("question_bank")
+        .select(select, head ? { count: "exact", head: true } : undefined)
+        .eq("subject", input.subject)
+        .in("answer_status", PRINTABLE_ANSWER_STATUSES as unknown as string[])
       // الصف اللي محتاج شكل و**مرفوع معاه شكل** بيدخل الكويز: ده السؤال كامل،
       // ومكان الشكل بيتوقّع وقت فتح الكويز (lib/quiz-figures). اللي محتاج شكل
       // ومفيش شكل مرفوع هو اللي بيتشال، وده اللي الشرط ده بيعمله.
@@ -216,60 +224,95 @@ export async function POST(request: Request) {
       // لغة دراسة الطالب هي اللي بتحكم المحاولة كلها: طالب عربي ما يجيلوش
       // سؤال فرنسي في النص، ومادة الفرنسي نفسها تفضل فرنسي.
       .or(questionLanguageOrFilter(subjectLanguage));
-    // بوابة المصدر (lib/source-books): الطالب العادي بياخد الوزاري الرسمي
-    // والأصلي الداخلي والمرخّص الموثّق بس — التجاري غير الموثّق بره البركة.
-    if (!bookGateOpen) {
-      poolQuery = poolQuery.or(regularStudentSourceFilter(sourceGate));
-    }
-    const pool = await poolQuery.limit(4000);
-    if (pool.error) {
+      // بوابة المصدر (lib/source-books): الطالب العادي بياخد الوزاري الرسمي
+      // والأصلي الداخلي والمرخّص الموثّق بس — التجاري غير الموثّق بره البركة.
+      if (!bookGateOpen) {
+        query = query.or(regularStudentSourceFilter(sourceGate));
+      }
+      // الفصل في الاستعلام نفسه قبل أي حد: ده أصل الإصلاح.
+      if (wantedTopics.length > 0) {
+        query = query.in("topic", wantedTopics);
+      }
+      return query;
+    };
+
+    // المعرفات المطابقة كلها الأول (عمود واحد، مصفحة بترتيب ثابت عشان
+    // سقف PostgREST)، وبعدين خلط عادل على البركة كلها وجلب الصفوف
+    // الكاملة دفعات لحد ما يكفي القابل للعرض. مفيش حد بيقطع البركة
+    // قبل الفلترة، ومفيش سؤال بيتحمّل للعميل قبل ما يبدأ.
+    const { count: poolCount, error: poolCountError } = await buildPoolQuery("id", true)
+      .abortSignal(AbortSignal.timeout(15000));
+    if (poolCountError || typeof poolCount !== "number") {
       return Response.json({ error: "مقدرناش نقرا البنك. جرّب تاني." }, { status: 500 });
     }
-    // نفس حكم الورقة المطبوعة: السؤال اللي المدرس مش هيقدر يطبعه مش المفروض
-    // الطالب يشوفه في كويز. الرقم اللي بيشوفه جنب المادة بقى بنفس الحكم، فاللي
-    // بيتقال واللي بيتسلّم بقوا واحد.
-    // السؤال بأجزاء خارج الكويز بالحكم مش بالصدفة: الكويز ملهوش رندر للأجزاء
-    // ولا مفتاح بيقراها، فلو دخل صف بأجزاء كانت إجابته هتتعرض فاضية. الصدفة
-    // اللي كانت بتمنعه هي شرط الاختيارات والـcorrect_index فوق، وأي صف بأجزاء
-    // عنده اختيارات على مستوي الأب كان هيتسرب. السبعة الحالية خارجة فعلاً،
-    // والقاعدة دي بتسند الخروج على قاعدة مش على شكل بيانات الصدفة.
-    const printable = ((pool.data ?? []) as unknown as (BankQuestion & { id: string; correct_index: number | null; marks: number | null; passage_id?: string | null; source_book?: string | null })[])
-      // إعادة فحص بوابة المصدر على الصف نفسه، زي عدّاد المواد وبنك الطالب.
-      .filter((row) => sourceAllowedForStudent(row.source_book ?? null, sourceGate, bookGateOpen))
-      .filter((row) => Array.isArray(row.options) && row.options.length >= 2
-        && row.options.every((option) => typeof option === "string" && option.trim().length > 0)
-        && typeof row.correct_index === "number"
-        && row.correct_index >= 0 && row.correct_index < row.options.length)
-      .filter((row) => !(Array.isArray((row as unknown as { parts?: unknown[] }).parts)
-        && ((row as unknown as { parts: unknown[] }).parts.length > 0)))
-      // نفس حكم الورقة المطبوعة بالظبط، بس بالشكل مسموح: isPrintable بترفض
-      // الصف اللي فيه شكل لما allowFigures=false، وده كان بيمنع أي سؤال فيه شكل
-      // من الوصول للطالب. الشكل المرفوع جزء من السؤال، مش زيادة عليه.
-      .filter((row) => isPrintable(row, true).ok);
-    // القطعة: سؤال بيشاور على نص قراءة والطالب مش شايف النص = سؤال مش إجابة،
-    // مش سؤال صعب. نفس حكم ورقة المدرس، بس هنا على مسار الطالب نفسه: الصف
-    // اللي قطعته مش موجودة بيتشال قبل الاختيار، عشان الكويز ما يطلعش ناقص
-    // بعد ما اتعمل، والعدد اللي الطالب طلبه يتحقق على الصفوف القابلة للعرض.
-    let passageTexts: Map<string, string>;
+    let candidateIds: string[];
     try {
-      passageTexts = await passageTextsFor(admin, printable.map((row) => row.passage_id ?? null));
+      const pages = Math.max(1, Math.ceil(poolCount / POSTGREST_PAGE_SIZE));
+      const idRows = await parallelPages<{ id: string }>(pages, 6, async (pageIndex) => {
+        const from = pageIndex * POSTGREST_PAGE_SIZE;
+        const page = await buildPoolQuery("id")
+          .order("id", { ascending: true })
+          .range(from, from + POSTGREST_PAGE_SIZE - 1)
+          .abortSignal(AbortSignal.timeout(20000));
+        if (page.error || !page.data) throw new Error("quiz pool ids page failed");
+        return page.data as unknown as { id: string }[];
+      });
+      candidateIds = idRows.map((row) => row.id);
     } catch {
-      return Response.json({ error: "مقدرناش نقرا النصوص المقروءة دلوقتي. جرّب تاني." }, { status: 500 });
+      return Response.json({ error: "مقدرناش نقرا البنك. جرّب تاني." }, { status: 500 });
     }
-    const servable = printable
-      .map((row) => ({ row, passage: passageFor(row, passageTexts) }))
-      .filter((item) => item.passage.ok) as {
-        row: (typeof printable)[number];
-        passage: { ok: true; text: string | null };
-      }[];
-    // اختيار الفصول: الطالب حدد فصول بعينها، فالبركة بتتفلتر عليها بس.
-    // من غير اختيار = المنهج بالكامل زي ما كان.
-    const wantedTopics = (input.topics ?? []).filter(Boolean);
-    const scoped = wantedTopics.length > 0
-      ? servable.filter((item) => wantedTopics.includes(((item.row as { topic?: string | null }).topic ?? "").trim()))
-      : servable;
-    const rows = scoped.map((item) => item.row);
-    const passageByRowId = new Map(scoped.map((item) => [item.row.id, item.passage.text]));
+
+    type PoolRow = BankQuestion & {
+      id: string;
+      topic?: string | null;
+      correct_index: number | null;
+      marks: number | null;
+      passage_id?: string | null;
+      source_book?: string | null;
+    };
+    const servable: { row: PoolRow; passage: { ok: true; text: string | null } }[] = [];
+    const target = poolTarget(input.num_questions);
+    for (const batch of candidateBatches(candidateIds)) {
+      if (servable.length >= target) break;
+      const { data: batchRows, error: batchError } = await admin
+        .from("question_bank")
+        .select("id, topic, format, question, options, correct_index, explanation, model_answer, marks, options_latex, figures, has_figure, answer_status, needs_figure, parts, answer_confirmed, row_state, passage_id, source_book, duplicate_group, accepted_indices, explanation_source")
+        .in("id", batch)
+        .abortSignal(AbortSignal.timeout(20000));
+      if (batchError) {
+        return Response.json({ error: "مقدرناش نقرا البنك. جرّب تاني." }, { status: 500 });
+      }
+      // نفس حكم الورقة المطبوعة: السؤال اللي المدرس مش هيقدر يطبعه مش
+      // المفروض الطالب يشوفه في كويز. والسؤال بأجزاء خارج الكويز بالحكم
+      // مش بالصدفة: الكويز ملهوش رندر للأجزاء ولا مفتاح بيقراها.
+      const printable = ((batchRows ?? []) as unknown as PoolRow[])
+        // إعادة فحص بوابة المصدر والفصل على الصف نفسه، زي عدّاد المواد.
+        .filter((row) => sourceAllowedForStudent(row.source_book ?? null, sourceGate, bookGateOpen))
+        .filter((row) => wantedTopics.length === 0 || wantedTopics.includes((row.topic ?? "").trim()))
+        .filter((row) => Array.isArray(row.options) && row.options.length >= 2
+          && row.options.every((option) => typeof option === "string" && option.trim().length > 0)
+          && typeof row.correct_index === "number"
+          && row.correct_index >= 0 && row.correct_index < row.options.length)
+        .filter((row) => !(Array.isArray((row as unknown as { parts?: unknown[] }).parts)
+          && ((row as unknown as { parts: unknown[] }).parts.length > 0)))
+        // نفس حكم الورقة المطبوعة بالظبط، بس بالشكل مسموح: الشكل المرفوع
+        // جزء من السؤال، مش زيادة عليه.
+        .filter((row) => isPrintable(row, true).ok);
+      // القطعة: سؤال بيشاور على نص قراءة والطالب مش شايف النص = سؤال مش
+      // إجابة. الصف اللي قطعته مش موجودة بيتشال قبل الاختيار.
+      let passageTexts: Map<string, string>;
+      try {
+        passageTexts = await passageTextsFor(admin, printable.map((row) => row.passage_id ?? null));
+      } catch {
+        return Response.json({ error: "مقدرناش نقرا النصوص المقروءة دلوقتي. جرّب تاني." }, { status: 500 });
+      }
+      for (const row of printable) {
+        const passage = passageFor(row, passageTexts);
+        if (passage.ok) servable.push({ row, passage });
+      }
+    }
+    const rows = servable.map((item) => item.row);
+    const passageByRowId = new Map(servable.map((item) => [item.row.id, item.passage.text]));
     if (rows.length < input.num_questions) {
       return Response.json(
         { error: wantedTopics.length > 0 ? `الفصول اللي اخترتها فيها ${rows.length} سؤال جاهز بس، والاختبار طالب ${input.num_questions}. قلّل العدد أو زوّد فصول.` : `المادة دي فيها ${rows.length} سؤال جاهز بس، والكويز طالب ${input.num_questions}. قلّل العدد.` },
