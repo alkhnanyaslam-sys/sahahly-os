@@ -107,7 +107,7 @@ export function scopeLabel(scope: TeacherBankScope): string {
  * في «كل المنهج» لما مفيش جزئية مختارة).
  */
 const SOURCE_OR_MODEL_WORDS =
-  /نموذج|نماذج|امتحان|امتحانات|كتاب|مصدر|مرجع|ملخص|مذكرة|بنك\s*أسئلة|وزارة|تجريبي|استرشادي|سابق|سابقة|دور\s*(أول|ثاني|اول|ثاني)|model|exam|book|source|reference|mock|test\s*\d/i;
+  /نموذج|نماذج|امتحان|امتحانات|اختبار\s*الدور|مراجعة|كتاب|مصدر|مرجع|ملخص|مذكرة|بنك\s*أسئلة|وزارة|موقع|تجريبي|استرشادي|سابق|سابقة|دور\s*(أول|ثاني|اول|ثاني)|model|exam|book|source|reference|mock|test\s*\d/i;
 
 const ARABIC_RE = /[\u0600-\u06FF]/;
 
@@ -116,6 +116,7 @@ function cleanArabicSegment(segment: string): string | null {
   let text = segment.replace(/\s+/g, " ").trim();
   if (!text || !ARABIC_RE.test(text)) return null;
   if (SOURCE_OR_MODEL_WORDS.test(text)) return null;
+  if (text.length > 60 || text.endsWith(".")) return null;
   // أكواد لاتينية لاصقة في العنوان العربي (اسم مصدر أو هاش) بتتشال،
   // والكلام العربي والأرقام بس اللي بيتبقوا.
   text = text
@@ -172,6 +173,14 @@ function labelFromRaw(raw: string): string | null {
       if (!words.includes(part)) words.push(part);
     }
   }
+  if (words.length > 1) {
+    const aliases: Record<string, string> = {
+      "التفاضل": "التفاضل والتكامل",
+      "التكامل": "التفاضل والتكامل",
+      "الحمض النووي DNA": "الحمض النووي",
+    };
+    words[0] = aliases[words[0]] ?? words[0];
+  }
   return words.length > 0 ? words.join(" — ") : null;
 }
 
@@ -209,6 +218,8 @@ export interface TeacherBankPartial {
   aliases: string[];
   /** مفاتيح الدروس الخام ورا الاسم — خادم بس، ما بتطلعش للواجهة. */
   lessonKeys: string[];
+  /** موضوعات خام ورا الاسم لما التصنيف في topic — خادم بس. */
+  topics: string[];
 }
 
 const ORDINAL_WORDS: Record<string, number> = {
@@ -245,7 +256,10 @@ function partialSortKey(label: string): [number, number, number, string] {
 export function groupTeacherBankPartials(
   rows: { lesson_key: string | null; topic?: string | null }[]
 ): TeacherBankPartial[] {
-  const groups = new Map<string, TeacherBankPartial & { aliasSet: Set<string>; keySet: Set<string> }>();
+  const groups = new Map<
+    string,
+    TeacherBankPartial & { aliasSet: Set<string>; keySet: Set<string>; topicSet: Set<string> }
+  >();
   for (const row of rows) {
     const key = (row.lesson_key ?? "").trim();
     const label = cleanPartialLabel(key, row.topic);
@@ -258,12 +272,19 @@ export function groupTeacherBankPartials(
         count: 0,
         aliases: [],
         lessonKeys: [],
+        topics: [],
         aliasSet: new Set(),
         keySet: new Set(),
+        topicSet: new Set(),
       };
       groups.set(label, group);
     }
     group.count += 1;
+    const topic = (row.topic ?? "").trim();
+    if (topic && !group.topicSet.has(topic)) {
+      group.topicSet.add(topic);
+      group.topics.push(topic);
+    }
     if (key && !group.keySet.has(key)) {
       group.keySet.add(key);
       group.lessonKeys.push(key);
@@ -274,9 +295,32 @@ export function groupTeacherBankPartials(
       group.aliases.push(alias);
     }
   }
-  return [...groups.values()]
-    .map(({ aliasSet: _a, keySet: _k, ...partial }) => partial)
-    .sort((a, b) => {
+  const all = [...groups.values()].map(
+    ({ aliasSet: _a, keySet: _k, topicSet: _t, ...partial }) => partial
+  );
+  // ذيل topic في البنك وصف سيناريو سؤال لا دروس (أغلبه سؤال واحد):
+  // في البرك الكبيرة تعرض الجزئية من 20 سؤالًا، والباقي يطوى في
+  // «تدريبات شاملة على الباب» فلا تختفي الأسئلة ولا تتلوث القائمة.
+  const threshold = rows.length > 2000 ? 20 : 1;
+  const shown = all.filter((partial) => partial.count >= threshold);
+  const folded = new Map<string, TeacherBankPartial>();
+  for (const partial of all.filter((item) => item.count < threshold)) {
+    const chapter = partial.label.split(" — ")[0]?.trim() || "المادة";
+    const label = `تدريبات شاملة على ${chapter}`;
+    const bucket = folded.get(label) ?? {
+      id: partialIdOf(label),
+      label,
+      count: 0,
+      aliases: [],
+      lessonKeys: [],
+      topics: [],
+    };
+    bucket.count += partial.count;
+    bucket.lessonKeys.push(...partial.lessonKeys);
+    bucket.topics.push(...partial.topics);
+    folded.set(label, bucket);
+  }
+  return [...shown, ...folded.values()].sort((a, b) => {
       const ka = partialSortKey(a.label);
       const kb = partialSortKey(b.label);
       for (let i = 0; i < 3; i++) {
@@ -327,7 +371,7 @@ const STOPWORDS = new Set(
 function tokensOf(text: string): string[] {
   return normalizeArabic(text)
     .split(/[^a-z0-9\u0600-\u06FF]+/)
-    .map((token) => token.replace(/^ال/, ""))
+    .map((token) => token.replace(/^وال/, "").replace(/^ال/, ""))
     .filter((token) => token.length >= 2 && !STOPWORDS.has(token) && !STOPWORDS.has(`ال${token}`));
 }
 
@@ -460,7 +504,7 @@ export function matchFreeTextToPartials(
     if (score >= 3) scored.push({ id: partial.id, label: partial.label, score });
   }
   scored.sort((a, b) => b.score - a.score || a.label.localeCompare(b.label, "ar"));
-  return { matched: scored.slice(0, 12), foreignSubject, scopePatch };
+  return { matched: scored.slice(0, 6), foreignSubject, scopePatch };
 }
 
 /** جملة الفهم اللي بتتعرض للمدرس قبل ما الورقة تتبني وبعدها. */

@@ -86,6 +86,9 @@ export async function fetchTeacherBankPartials(
 ): Promise<TeacherBankPartial[]> {
   const hidden = await hiddenSourceBooks(admin);
   const language = contentLanguageOf(opts.subject);
+  const gate = opts.generatorMode ? await studentSourceGate(admin) : null;
+  const allRows: { lesson_key: string | null; topic: string | null }[] = [];
+  for (let from = 0; from < 20000; from += 1000) {
   let query = admin
     .from("question_bank")
     .select("lesson_key, topic")
@@ -107,22 +110,26 @@ export async function fetchTeacherBankPartials(
         ? `language.eq.${language}`
         : `language.is.null,language.eq.${language}`
     )
-    .not("lesson_key", "is", null)
-    .order("lesson_key", { ascending: true });
+    .order("id", { ascending: true })
+    .range(from, from + 999);
   for (const filter of gradeScopeOrFilters(opts.scope)) query = query.or(filter);
-  if (opts.generatorMode) {
-    query = query.or(regularStudentSourceFilter(await studentSourceGate(admin)));
+  if (gate) {
+    query = query.or(regularStudentSourceFilter(gate));
   }
-  const { data, error } = await query.limit(20000);
+  const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return groupTeacherBankPartials(
-    (data ?? []) as { lesson_key: string | null; topic: string | null }[]
-  );
+  const batch = (data ?? []) as { lesson_key: string | null; topic: string | null }[];
+  allRows.push(...batch);
+  if (batch.length < 1000) break;
+  }
+  return groupTeacherBankPartials(allRows);
 }
 
 export interface ResolvedPartialSelection {
   /** مفاتيح الدروس الخام ورا الجزئيات المختارة/المطابقة — خادم بس. */
   lessonKeys: string[];
+  /** موضوعات خام ورا الجزئيات لما التصنيف في topic — خادم بس. */
+  topics: string[];
   /** أسماء الجزئيات النظيفة اللي هتتدمج في الورقة. */
   labels: string[];
   /** النطاق الفعلي بعد ما النص الحر قال صف/نظام/شعبة صراحة. */
@@ -159,6 +166,7 @@ export async function resolvePartialSelection(
       ok: true,
       selection: {
         lessonKeys: [],
+        topics: [],
         labels: [],
         scope: opts.scope,
         understanding: understandingLine({ subject: opts.subject, scope: opts.scope, partialLabels: [] }),
@@ -224,7 +232,8 @@ export async function resolvePartialSelection(
   }
 
   const lessonKeys = [...new Set(chosen.flatMap((partial) => partial.lessonKeys))];
-  if (chosen.length > 0 && lessonKeys.length === 0) {
+  const topics = [...new Set(chosen.flatMap((partial) => partial.topics))];
+  if (chosen.length > 0 && lessonKeys.length === 0 && topics.length === 0) {
     // جزئية بلا مفاتيح دروس وراها ما تتحولش لورقة منهج كامل بالغلط.
     return {
       ok: false,
@@ -239,6 +248,7 @@ export async function resolvePartialSelection(
     ok: true,
     selection: {
       lessonKeys,
+      topics,
       labels,
       scope,
       understanding: understandingLine({ subject: opts.subject, scope, partialLabels: labels }),

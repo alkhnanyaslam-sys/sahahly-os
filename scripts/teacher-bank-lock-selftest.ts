@@ -230,6 +230,28 @@ check(
   paper.questions.length === 1 && paper.questions[0].id === "ok"
 );
 
+// رياضيات: التصنيف في topic وlesson_key فاضي — جزئيات باب/درس نظيفة.
+const mathPartials = groupTeacherBankPartials([
+  { lesson_key: null, topic: "التفاضل/النهايات" },
+  { lesson_key: null, topic: "التفاضل والتكامل/النهايات" },
+  { lesson_key: null, topic: "الجبر/المتتابعات" },
+  { lesson_key: null, topic: "اختبار الدور الأول 2021" },
+  { lesson_key: null, topic: "موقع د. محمد رزق" },
+]);
+check(
+  "جزئيات topic بلا lesson_key تظهر مدمجة ونظيفة",
+  mathPartials.length === 2 &&
+    mathPartials.some(
+      (p) => p.label === "التفاضل والتكامل — النهايات" && p.count === 2 && p.topics.length === 2
+    )
+);
+const mathMatch = matchFreeTextToPartials(
+  "عاوز اختبار على النهايات والمتتابعات مع بعض",
+  mathPartials,
+  "الرياضيات"
+);
+check("نص حر رياضيات يطابق جزئيتين للدمج", mathMatch.matched.length === 2);
+
 if (failures > 0) {
   console.error(`teacher-bank-lock selftest: ${failures} failure(s)`);
   process.exit(1);
