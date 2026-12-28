@@ -36,10 +36,10 @@ export const participantProfileSchema = z.object({
     .min(8, "رقم الواتساب مش مظبوط.")
     .max(20, "رقم الواتساب مش مظبوط."),
   academic_track: z.enum(["science", "math", "literature"], {
-    errorMap: () => ({ message: "اختار الشعبة." }),
+    error: "اختار الشعبة.",
   }),
   educational_system: z.enum(["national_ar", "national_lang"], {
-    errorMap: () => ({ message: "اختار النظام التعليمي." }),
+    error: "اختار النظام التعليمي.",
   }),
   governorate: z.string().trim().min(2, "اختار المحافظة.").max(60),
   center_id: uuid.nullable().optional(),

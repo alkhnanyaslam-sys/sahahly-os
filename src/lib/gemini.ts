@@ -533,7 +533,7 @@ const examHeaderSchema = z.object({
 const generatedExamsSchema = z.object({
   title: z.string().default(""),
   coverage_note: z.string().default(""),
-  header: examHeaderSchema.default({}),
+  header: examHeaderSchema.prefault({}),
   models: z.array(examModelSchema).min(1),
 });
 

@@ -26,7 +26,7 @@ const uuid = z.string().uuid();
 
 const onboardingSchema = z.object({
   acknowledged: z.literal(true, {
-    errorMap: () => ({ message: "لازم تقرّ إن بيانات صفك صحيحة قبل ما تبدأ." }),
+    error: "لازم تقرّ إن بيانات صفك صحيحة قبل ما تبدأ.",
   }),
   age: z.number().int().min(5).max(80).optional(),
   study_language: z.enum(["ar", "en", "fr", "de"]).optional(),
@@ -41,7 +41,7 @@ const onboardingSchema = z.object({
   // اللغة الثانية شرط في التأهيل: الطالب بيحددها وهو بيسجل وبتتقفل
   // مع الصف/الشعبة بعد التأكيد (تغييرها للمالك فقط).
   second_language: z.enum(SECOND_LANGUAGE_CODES, {
-    errorMap: () => ({ message: "اختار لغتك الثانية (فرنساوي/ألماني/إيطالي/إسباني/صيني)." }),
+    error: "اختار لغتك الثانية (فرنساوي/ألماني/إيطالي/إسباني/صيني).",
   }),
   referral_code: z.string().trim().max(24).optional(),
 });
