@@ -25,7 +25,7 @@ export interface BankQuestion {
   topic: string | null;
   stage: string | null;
   level: string | null;
-  /** تقييم الصعوبة (هجرة 073). null = لسه من غير تقييم. */
+  /** تقييم الصعوبة (هجرة 074). null = لسه من غير تقييم. */
   difficulty?: string | null;
   format: string;
   question: string;

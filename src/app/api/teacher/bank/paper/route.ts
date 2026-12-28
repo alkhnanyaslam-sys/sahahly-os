@@ -329,7 +329,7 @@ export async function POST(request: Request) {
 /** الصفوف اللي الورقة ممكن تختار منها، بنفس شروط الطباعة. */
 const POOL_COLUMNS =
   "id, subject, lesson_key, topic, stage, level, format, question, options, correct_index, accepted_indices, model_answer, explanation, marks, has_figure, figures, numeric_spec, answer_status, source, updated_by, source_url, source_page, language, check_status, passage_id, needs_figure, stem_latex, options_latex, parts, answer_confirmed, row_state, carries_question";
-// عمود difficulty بييجي مع هجرة 073؛ قبل تطبيقها القراءة بيه بتفشل
+// عمود difficulty بييجي مع هجرة 074؛ قبل تطبيقها القراءة بيه بتفشل
 // فبركة الورقة بترجع للأعمدة القديمة والمستوى من level لو حرفي.
 const POOL_COLUMNS_WITH_DIFFICULTY = POOL_COLUMNS + ", difficulty";
 
@@ -402,7 +402,7 @@ async function readPool(
     if (opts.format) page = page.eq("format", opts.format);
     let { data, error } = await page;
     if (error && withDifficulty && from === 0) {
-      // هجرة 073 لسه ما اتطبقتش: نفس الصفحة من غير عمود الصعوبة.
+      // هجرة 074 لسه ما اتطبقتش: نفس الصفحة من غير عمود الصعوبة.
       withDifficulty = false;
       from -= PAGE;
       continue;

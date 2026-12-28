@@ -57,7 +57,7 @@ export interface BankQuestion {
   explanation_source?: string | null;
   /** الخيارات اللي بتتحسب صح في صف اختياراته متطابقة نصًا. null = خيار واحد. */
   accepted_indices?: number[] | null;
-  /** تقييم الصعوبة (هجرة 073). null = لسه من غير تقييم. */
+  /** تقييم الصعوبة (هجرة 074). null = لسه من غير تقييم. */
   difficulty?: string | null;
   /** أشكال مقصوصة مرفوعة مع الصف: [{ path, page, w, h }]. */
   figures?: unknown;
@@ -89,7 +89,7 @@ export async function harvestQuestions(
     gradeScope?: StudentGradeScope | null;
   }
 ): Promise<number> {
-  // الصعوبة بتتختم في عمودها (هجرة 073) بمعايير quiz-mix-core، وlevel
+  // الصعوبة بتتختم في عمودها (هجرة 074) بمعايير quiz-mix-core، وlevel
   // بيضل زي ما هو للتوافق. قبل تطبيق الهجرة الإدخال بالعمود بيفشل،
   // فبنعيد من غيره بدل ما الحصاد يضيع كله.
   const band = normalizeBand(input.level);
@@ -202,7 +202,7 @@ export async function drawQuestions(
       .range(offset, offset + WINDOW - 1)
       .abortSignal(AbortSignal.timeout(15000));
   };
-  // عمود difficulty بييجي مع هجرة 073؛ قبل تطبيقها القراءة بيه بتفشل
+  // عمود difficulty بييجي مع هجرة 074؛ قبل تطبيقها القراءة بيه بتفشل
   // فبنعيد من غيره والمستوى بييجي من level القديم لو حرفيًا اسم مستوى.
   let { data, error } = await fetchWindow(true);
   if (error) {

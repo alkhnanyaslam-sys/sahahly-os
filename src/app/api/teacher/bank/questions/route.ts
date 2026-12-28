@@ -135,7 +135,7 @@ export async function POST(request: Request) {
     .upsert(rows, { onConflict: "question_hash", ignoreDuplicates: true })
     .select("id");
   if (error) {
-    // هجرة 073 لسه ما اتطبقتش: الحفظ من غير عمود الصعوبة بدل الفشل.
+    // هجرة 074 لسه ما اتطبقتش: الحفظ من غير عمود الصعوبة بدل الفشل.
     const legacyRows = rows.map(({ difficulty: _difficulty, ...rest }) => rest);
     ({ data, error } = await bank
       .upsert(legacyRows, { onConflict: "question_hash", ignoreDuplicates: true })

@@ -197,8 +197,9 @@ export interface AssessmentQuestion {
   position: number;
   prompt: string;
   options: string[];
-  correct_index: number;
+  correct_index: number | null;
   points: number;
+  question_type: "mcq" | "essay";
   created_at: string;
 }
 
@@ -207,6 +208,9 @@ export interface AssessmentAttempt {
   assessment_id: string;
   student_id: string;
   answers: Record<string, number>;
+  essay_answers: Record<string, string>;
+  essay_scores: Record<string, number>;
+  mcq_score: number | null;
   justify_text: string | null;
   score: number;
   max_score: number;
