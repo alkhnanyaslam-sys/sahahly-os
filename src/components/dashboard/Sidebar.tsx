@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/magic/magic.css";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
@@ -137,7 +138,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
         </div>
       ) : null}
 
-      <nav aria-label="تنقّل سريع" className="nz-bottom-nav no-print lg:hidden">
+      <nav aria-label="تنقّل سريع" className="nz-bottom-nav nz-magic-dock no-print lg:hidden">
         {mobileItems.map((item) => {
           const active = isActive(item);
           const badge = badges[item.href] ?? 0;

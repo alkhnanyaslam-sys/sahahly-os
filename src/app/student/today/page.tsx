@@ -1,3 +1,4 @@
+import { ProgressCircle } from "@/components/magic/Magic";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -146,7 +147,7 @@ export default async function StudentTodayPage() {
             .
           </p>
           <div className="hero-btns">
-            <Link href="/student/bank" className="btn" style={{ textDecoration: "none" }}>
+            <Link href="/student/bank" className="btn nz-magic-shine" style={{ textDecoration: "none" }}>
               أكمل الدرس الحالي <DemoIcon name="arrow" />
             </Link>
             <Link href="/student/study-plan" className="btn line" style={{ textDecoration: "none" }}>
@@ -161,7 +162,7 @@ export default async function StudentTodayPage() {
 
       <div className="dash-3">
         {/* النهاردة */}
-        <section className="card">
+        <section className="card nz-magic-spot">
           <div className="card-head">
             <span className="h-ic" style={{ background: "var(--d-blue-soft)", color: "var(--d-blue)" }}>
               <DemoIcon name="calendar" />
@@ -216,6 +217,7 @@ export default async function StudentTodayPage() {
               </Link>
             </span>
           </div>
+          <div style={{display:"flex",justifyContent:"center",marginTop:".6rem"}}><ProgressCircle pct={hasDue ? 0 : 33} label="تقدم مهام اليوم" /></div>
           <div className="day-progress">
             <div className="lbl2">
               <span>{hasDue ? "0" : "1"} من 3 مهام مكتملة اليوم</span>

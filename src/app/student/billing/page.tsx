@@ -7,6 +7,7 @@ import { priceSentence } from "@/lib/pricing";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import BillingClient from "@/components/billing/BillingClient";
+import { ScratchReveal } from "@/components/magic/Magic";
 import { PricingQuick } from "@/components/student/DemoBodies";
 
 export const metadata: Metadata = { title: "اشتراكي والتفعيل" };
@@ -31,6 +32,12 @@ export default async function StudentBillingPage() {
           description={`خطتك الحالية: ${planContext.label} — اختر الخطة المناسبة ليك.`}
           className="mb-5 mt-5"
         />
+      <ScratchReveal>
+        <div style={{padding:"1.2rem",textAlign:"center",border:"1px solid rgba(47,123,255,.3)",borderRadius:16,marginBottom:"1rem"}}>
+          <b>خصم 20٪ على أول دفعة</b>
+          <p>لو معاك كود برومو من مدرسك، اكتبه عند الدفع عشان يتخصم 20٪ من أول دفعة بس — مش على التجديد.</p>
+        </div>
+      </ScratchReveal>
       <BillingClient
         audience="student"
         currentPlanLabel={planContext.label}

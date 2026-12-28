@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/magic/magic.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -234,7 +235,7 @@ export default function BankBrowserClient({
                   type="button"
                   onClick={() => void chooseSubject(item.subject)}
                   aria-pressed={subject === item.subject}
-                  className={`tile${subject === item.subject ? " on" : ""}`}
+                  className={`tile nz-magic-spot${subject === item.subject ? " on" : ""}`}
                 >
                   <span className="tick"><DemoIcon name="check" /></span>
                   <span

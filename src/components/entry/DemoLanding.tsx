@@ -7,6 +7,7 @@ import InstallApp from "@/components/InstallApp";
 import ServiceStatus from "@/components/entry/ServiceStatus";
 import AccessibilitySettings from "@/components/AccessibilitySettings";
 import { DemoExplorer, DemoIcon, type DemoIconName } from "@/components/DemoIcon";
+import { WordRotate, NumberTicker, Meteors } from "@/components/magic/Magic";
 
 /**
  * لاندنج الديمو v10 حرفيًا بترتيبها النهائي بعد طبقات الحقن
@@ -68,10 +69,11 @@ export default function DemoLanding() {
         <DemoHeader />
 
         {/* ===== الهيرو (.intro-hero) ===== */}
-        <section className="nz-intro-hero">
+        <section className="nz-intro-hero" style={{position:"relative"}}>
+          <Meteors />
           <div>
             <h1>
-              مذاكرتك <span className="nz-hl">رحلة منظمة</span>…
+              مذاكرتك <WordRotate words={["رحلة منظمة","خطوة بخطوة","من غير لخبطة"]} />…
               <br />
               وفصلك كله <span className="nz-hl2">تحت سيطرتك</span>
             </h1>
@@ -84,7 +86,7 @@ export default function DemoLanding() {
                 (طلب إسلام الصريح)، و«تخطي الشرح» مرة واحدة في الهيدر. */}
             <div className="nz-intro-ctas">
               <div className="nz-intro-ctas-row">
-                <Link href="/student/signup" className="nz-btn">
+                <Link href="/student/signup" className="nz-btn nz-magic-shine">
                   <DemoIcon name="grad" /><span>{"ابدأ كطالب"}</span>
                 </Link>
                 <Link href="/signup" className="nz-btn nz-violet">
@@ -107,7 +109,7 @@ export default function DemoLanding() {
               تلقائيًا حسب صفك ونظامك وشعبتك.
             </p>
           </div>
-          <div className="nz-explorer-rel">
+          <div className="nz-explorer-rel nz-magic-orbit"><span className="nz-magic-orbit-ring" aria-hidden="true"><i><DemoIcon name="book" size={15} /></i></span><span className="nz-magic-orbit-ring" aria-hidden="true" style={{inset:"-18px",animationDuration:"26s",animationDirection:"reverse"}}><i style={{animationDuration:"26s"}}><DemoIcon name="target" size={15} /></i></span>
             <DemoExplorer width={400} />
             <span
               className="nz-float-chip"
@@ -187,6 +189,32 @@ export default function DemoLanding() {
           </p>
         </section>
 
+        <section aria-label="أرقام نظملي" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:".8rem",margin:"1.2rem 0"}}>
+          {[["سؤال في بنك الأسئلة",144242],["قسم للطالب",22],["قسم للمدرس",16],["لغة ثانية متاحة",5]].map(([l,v])=>(
+            <div key={l as string} className="nz-magic-spot" style={{border:"1px solid rgba(47,123,255,.25)",borderRadius:16,padding:"1rem",textAlign:"center"}}>
+              <b style={{fontSize:"1.6rem",display:"block"}}><NumberTicker value={v as number} /></b><span>{l}</span>
+            </div>))}
+        </section>
+        <div className="nz-magic-marquee" aria-label="مواد ومزايا نظملي" style={{margin:"0 0 1.2rem"}}>
+          <div className="nz-magic-marquee-track">{[...["اللغة العربية","الفيزياء","الكيمياء","الأحياء","الرياضيات","اللغة الإنجليزية","التاريخ","الجغرافيا","حضور QR","تصحيح ذكي","تقارير واتساب","مساعد مذاكرة"],...["اللغة العربية","الفيزياء","الكيمياء","الأحياء","الرياضيات","اللغة الإنجليزية","التاريخ","الجغرافيا","حضور QR","تصحيح ذكي","تقارير واتساب","مساعد مذاكرة"]].map((s,i)=>(
+            <span key={i} style={{border:"1px solid rgba(47,123,255,.3)",borderRadius:999,padding:".45rem 1rem",whiteSpace:"nowrap",fontWeight:700}}>{s}</span>))}
+          </div>
+        </div>
+        <section aria-label="ليه نظملي" style={{margin:"1.2rem 0"}}>
+          <h2>ليه نظملي؟</h2>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:".8rem"}}>
+            {[["بنك أسئلة ضخم ومصنّف","بالصف والمادة والفصل والمستوى، وشرح بعد كل إجابة.",2],["حضور بالكيو آر","تسجيل الحصة في ثواني ومتابعة الغياب.",1],["تصحيح ذكي لخط اليد","راجع إجابات طلابك واعتمد الدرجات.",1],["تقارير واتساب لأولياء الأمور","حضور وأداء يوصلوا بشكل واضح.",1],["مساعد مذاكرة يعرف مستواك","يجاوب من منهجك ونتائجك وأخطائك.",2]].map(([h,b,s])=>(
+              <article key={h as string} className="nz-magic-spot" style={{gridColumn:`span ${s}`,border:"1px solid rgba(47,123,255,.25)",borderRadius:18,padding:"1.1rem"}}>
+                <h3>{h}</h3><p>{b}</p>
+              </article>))}
+          </div>
+          <div aria-label="المدرس والطالب وولي الأمر" style={{marginTop:"1.4rem",textAlign:"center"}}>
+            <div style={{display:"flex",justifyContent:"space-between",gap:".5rem",fontWeight:800,flexWrap:"wrap"}}>
+              <span>المدرس يدير</span><span>نظملي يربط</span><span>الطالب يذاكر</span><span>ولي الأمر توصله التقارير</span>
+            </div>
+            <div className="nz-magic-beamline" aria-hidden="true" style={{marginTop:".7rem"}} />
+          </div>
+        </section>
         {/* ===== الفوتر الكحلي (.x-footer) ===== */}
         <Footer />
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/magic/magic.css";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -214,7 +215,7 @@ export default function StudentChrome({
         </main>
       </div>
 
-      <nav className="bottom-nav" aria-label="تنقّل الطالب">
+      <nav className="bottom-nav nz-magic-dock" aria-label="تنقّل الطالب">
         {bottomItems.map((section) => {
           const active = isSectionActive(pathname, section.href);
           return (

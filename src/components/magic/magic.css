@@ -1,0 +1,38 @@
+/* Magic UI samples — lightweight CSS, reduced-motion safe */
+.nz-magic-glow{background:linear-gradient(90deg,#1457e6,#0bb39a,#7b5cff,#1457e6);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nz-magic-pan 6s linear infinite;filter:drop-shadow(0 0 14px rgba(47,123,255,.25))}
+@keyframes nz-magic-pan{to{background-position:200% 0}}
+.nz-magic-word{display:inline-block;min-width:5.5ch;text-align:center;animation:nz-magic-word .45s ease both}
+@keyframes nz-magic-word{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.nz-magic-shine{position:relative;overflow:hidden}
+.nz-magic-shine::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(160%);animation:nz-magic-shine 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes nz-magic-shine{0%,55%{transform:translateX(160%)}85%,100%{transform:translateX(-160%)}}
+.nz-magic-spot{position:relative;overflow:hidden}
+.nz-magic-spot::before{content:"";position:absolute;inset:0;background:radial-gradient(320px circle at var(--mx,50%) var(--my,50%),rgba(47,123,255,.16),transparent 65%);opacity:0;transition:opacity .25s;pointer-events:none}
+.nz-magic-spot:hover::before,.nz-magic-spot:focus-within::before{opacity:1}
+.nz-magic-beam{position:relative}
+.nz-magic-beam::before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;background:conic-gradient(from var(--nz-a,0deg),transparent 0 70%,#2f7bff 82%,#0bb39a 92%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:nz-magic-spin 4s linear infinite;pointer-events:none}
+@property --nz-a{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes nz-magic-spin{to{--nz-a:360deg}}
+.nz-magic-marquee{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.nz-magic-marquee-track{display:flex;gap:.6rem;width:max-content;animation:nz-magic-marq 30s linear infinite}
+.nz-magic-marquee:hover .nz-magic-marquee-track{animation-play-state:paused}
+@keyframes nz-magic-marq{to{transform:translateX(50%)}}
+.nz-magic-meteors{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.nz-magic-meteors i{position:absolute;width:90px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(47,123,255,.75),transparent);transform:rotate(-35deg);animation:nz-magic-meteor 5s linear infinite;opacity:0}
+@keyframes nz-magic-meteor{0%{opacity:0;translate:0 0}8%{opacity:1}45%,100%{opacity:0;translate:-260px 180px}}
+.nz-magic-orbit{position:relative}
+.nz-magic-orbit-ring{position:absolute;inset:0;border:1px dashed rgba(47,123,255,.35);border-radius:50%;animation:nz-magic-orbit 18s linear infinite}
+.nz-magic-orbit-ring i{position:absolute;top:-14px;inset-inline-start:calc(50% - 14px);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--nz-blue-soft,#e8f0fe);color:var(--nz-blue,#1457e6);animation:nz-magic-orbit-r 18s linear infinite}
+@keyframes nz-magic-orbit{to{transform:rotate(360deg)}}
+@keyframes nz-magic-orbit-r{to{transform:rotate(-360deg)}}
+.nz-magic-dock a,.nz-magic-dock button{transition:transform .18s ease}
+.nz-magic-dock a:hover,.nz-magic-dock button:hover{transform:translateY(-6px) scale(1.12)}
+.nz-magic-confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:80}
+.nz-magic-confetti i{position:absolute;top:-12px;width:8px;height:13px;border-radius:2px;animation:nz-magic-fall 2.8s ease-in forwards}
+@keyframes nz-magic-fall{to{transform:translateY(105vh) rotate(720deg);opacity:.15}}
+.nz-magic-scratch{position:relative;overflow:hidden;border-radius:16px}
+.nz-magic-scratch canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.nz-magic-beamline{position:relative;height:4px;border-radius:4px;background:linear-gradient(90deg,#1457e6,#0bb39a,#7b5cff);overflow:hidden}
+.nz-magic-beamline::after{content:"";position:absolute;inset:0;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);animation:nz-magic-beamgo 2.4s ease-in-out infinite}
+@keyframes nz-magic-beamgo{from{transform:translateX(220%)}to{transform:translateX(-320%)}}
+@media (prefers-reduced-motion:reduce){.nz-magic-glow,.nz-magic-word,.nz-magic-shine::after,.nz-magic-beam::before,.nz-magic-marquee-track,.nz-magic-meteors i,.nz-magic-orbit-ring,.nz-magic-orbit-ring i,.nz-magic-confetti i,.nz-magic-beamline::after{animation:none!important}.nz-magic-confetti{display:none}}
