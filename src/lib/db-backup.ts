@@ -73,10 +73,27 @@ export interface BackupResult extends BackupProgress {
 
 type Admin = ReturnType<typeof createAdminClient>;
 
+/**
+ * مخزن النسخ لازم يكون private قبل أي كتابة، في كل تشغيل.
+ * باكت موجود من قبل (أو اتقلب public بعدين) كان بيعدي من غير فحص،
+ * والنسخة فيها إعدادات وهواتف ورموز. لو مش قادرين نثبت إنه private
+ * بنرفض — مفيش كتابة على أمل.
+ */
 async function ensureBucket(admin: Admin) {
+  const existing = await admin.storage.getBucket(BACKUP_BUCKET);
+  if (existing.data) {
+    if (existing.data.public !== false) {
+      throw new Error(`مخزن النسخ ${BACKUP_BUCKET} مش private — رفض كتابة النسخة.`);
+    }
+    return;
+  }
   const { error } = await admin.storage.createBucket(BACKUP_BUCKET, { public: false });
   if (error && !/already exists|duplicate/i.test(error.message)) {
     throw new Error(`تعذر تجهيز مخزن النسخ: ${error.message}`);
+  }
+  const verify = await admin.storage.getBucket(BACKUP_BUCKET);
+  if (!verify.data || verify.data.public !== false) {
+    throw new Error(`تعذر إثبات أن مخزن النسخ ${BACKUP_BUCKET} private — رفض كتابة النسخة.`);
   }
 }
 
@@ -177,7 +194,7 @@ function progressOf(manifest: BackupManifest, error: string | null = null): Back
     parts: totals.parts,
     inventorySource: manifest.inventorySource,
     currentTable: manifest.status === "complete" ? null : (current?.table ?? null),
-    error,
+    error: error ?? manifest.error ?? null,
   };
 }
 
@@ -333,7 +350,18 @@ export async function advanceDatabaseBackup(options?: {
     manifest.leaseUntil = null;
     if (allSettled) {
       const anyFailed = manifest.tables.some((table) => table.status === "failed");
-      manifest.status = anyFailed ? "failed" : "complete";
+      // جرد احتياطي (RPC الجرد مش متاح) مبيثبتش إن مفيش جداول ناقصة:
+      // نسخة كاملة النطاق من جرد احتياطي عمرها ما تُعلن complete،
+      // حتى لو كل جداول القائمة نجحت. النسخة المحددة النطاق (scoped)
+      // اكتمالها بالنسبة لجداولها المعلنة بس، فدي تعدي.
+      const unprovenInventory =
+        manifest.inventorySource === "fallback" && manifest.scope === "full";
+      manifest.status = anyFailed || unprovenInventory ? "failed" : "complete";
+      manifest.error = anyFailed
+        ? "فيه جداول فشلت في النسخ."
+        : unprovenInventory
+          ? "الجرد الاحتياطي لا يثبت اكتمال الجداول (دالة الجرد غير متاحة) — النسخة غير مكتملة ولا تُعلن complete."
+          : null;
       manifest.finishedAt = new Date().toISOString();
     } else {
       manifest.status = "paused";
@@ -453,6 +481,7 @@ export async function advanceBackupVerify(options?: {
   restart?: boolean;
 }): Promise<BackupVerifyProgress> {
   const admin = createAdminClient();
+  await ensureBucket(admin);
   const budgetMs = Math.min(Math.max(options?.budgetMs ?? DEFAULT_BUDGET_MS, 5_000), 55_000);
   const deadline = Date.now() + budgetMs;
 

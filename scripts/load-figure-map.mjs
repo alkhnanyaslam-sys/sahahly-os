@@ -49,6 +49,12 @@ if (!jsonlPath || !mapPath || !batch) {
   console.error("usage: --jsonl FILE --map FILE --batch NAME [--md5-manifest FILE] [--load]");
   process.exit(2);
 }
+// اسم الدفعة بيبقى أول جزء في مسار التخزين؛ أي ../ فيه بيكتب فوق صور غيره.
+if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(batch) || batch.includes("..")) {
+  console.error(`اسم دفعة غير آمن لمسار التخزين: ${batch}`);
+  process.exit(2);
+}
+const MAX_FIGURE_BYTES = 20 * 1024 * 1024;
 
 const envText = fs.existsSync(".env.local") ? fs.readFileSync(".env.local", "utf8") : "";
 const envGet = (key) =>
@@ -112,9 +118,24 @@ function md5Of(file) {
   return crypto.createHash("md5").update(fs.readFileSync(file)).digest("hex");
 }
 
+function insideMapDir(candidate) {
+  const root = fs.realpathSync(mapDir);
+  const real = fs.realpathSync(candidate);
+  return real === root || real.startsWith(root + path.sep) ? real : null;
+}
+
 function resolveFigure(name) {
+  // الخريطة بيانات جاية من بره: اسم مطلق أو ../ بيخرج بره مجلد الحزمة
+  // ويقدر يرفع أي ملف محلي. المسار لازم يفضل جوه مجلد الخريطة بعد
+  // حل الروابط الرمزية كمان.
+  if (typeof name !== "string" || path.isAbsolute(name) || name.split(/[\\/]/).includes("..")) {
+    return { path: null, ambiguous: null, outside: true };
+  }
   const direct = path.resolve(mapDir, name);
-  if (fs.existsSync(direct)) return { path: direct, ambiguous: null };
+  if (fs.existsSync(direct)) {
+    const real = insideMapDir(direct);
+    return real ? { path: real, ambiguous: null } : { path: null, ambiguous: null, outside: true };
+  }
   const dir = path.dirname(direct);
   const ext = path.extname(name);
   const stem = path.basename(name, ext);
@@ -130,11 +151,17 @@ function resolveFigure(name) {
   const want = md5Manifest.get(path.basename(name));
   if (want) {
     const matching = hits.filter((f) => md5Of(path.join(dir, f)) === want);
-    if (matching.length === 1) return { path: path.join(dir, matching[0]), ambiguous: null };
+    if (matching.length === 1) {
+      const real = insideMapDir(path.join(dir, matching[0]));
+      return real ? { path: real, ambiguous: null } : { path: null, ambiguous: null, outside: true };
+    }
     if (matching.length > 1) return { path: null, ambiguous: matching };
     return { path: null, ambiguous: null, md5Mismatch: `مفيش ملف md5 بتاعه ${want} (الموجود: ${hits.length})` };
   }
-  if (hits.length === 1) return { path: path.join(dir, hits[0]), ambiguous: null };
+  if (hits.length === 1) {
+    const real = insideMapDir(path.join(dir, hits[0]));
+    return real ? { path: real, ambiguous: null } : { path: null, ambiguous: null, outside: true };
+  }
   return { path: null, ambiguous: hits.length > 1 ? hits : null };
 }
 
@@ -226,9 +253,14 @@ function decide(row) {
   // فحص شكل الصورة نفسها: شريط 2000x180 (تذييل صفحة) بيعدّي أي فحص حواف
   // بامتياز، ومش شكل خالص. النسبة والمساحة بيكشفوه من غير أي حكم على المحتوى.
   const slivers = [];
+  const invalid = [];
   for (const r of resolved.filter((x) => x.path)) {
-    const size = pngSize(fs.readFileSync(r.path));
-    if (!size) continue;
+    const buf = fs.readFileSync(r.path);
+    const size = pngSize(buf);
+    if (!size || buf.length > MAX_FIGURE_BYTES) {
+      invalid.push(`${r.name} (مش PNG سليم أو أكبر من الحد)`);
+      continue;
+    }
     // الحد اللي بيفرّق: الشريط (تذييل 2000x180) قصير بالبكسل في البعد الأصغر،
     // والمخطط العريض الشرعي (4476x771) لأ. النسبة لوحدها كانت بترفض 3 قصص
     // سليمة في الأحياء، فالبعد الأصغر هو المقياس.
@@ -247,9 +279,20 @@ function decide(row) {
       unresolved: slivers.map((x) => `شريط مش شكل: ${x}`),
     };
   }
-  const missing = resolved
-    .filter((r) => !r.path)
-    .map((r) => (r.md5Mismatch ? `${r.name}: ${r.md5Mismatch}` : r.ambiguous ? `${r.name} (أكتر من مطابقة: ${r.ambiguous.join(", ")})` : r.name));
+  const missing = [
+    ...invalid,
+    ...resolved
+      .filter((r) => !r.path)
+      .map((r) =>
+        r.outside
+          ? `${r.name} (مسار بيخرج بره مجلد الحزمة - مرفوض)`
+          : r.md5Mismatch
+            ? `${r.name}: ${r.md5Mismatch}`
+            : r.ambiguous
+              ? `${r.name} (أكتر من مطابقة: ${r.ambiguous.join(", ")})`
+              : r.name
+      ),
+  ];
   const resolvedPaths = resolved.filter((r) => r.path).map((r) => r.path);
   /**
    * تمرير الحدود قرار اللي قرا الصفحة، مش رقم الحافة. وكيل الأشكال بيقرا
@@ -321,6 +364,9 @@ function decide(row) {
 
 async function upload(localPath, storagePath) {
   const body = fs.readFileSync(localPath);
+  if (!pngSize(body) || body.length > MAX_FIGURE_BYTES) {
+    throw new Error(`refusing to upload ${storagePath}: not a PNG within the size cap`);
+  }
   const res = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${storagePath}`, {
     method: "POST",
     headers: {
@@ -422,7 +468,7 @@ for (const { row, verdict } of results) {
   console.log(
     [
       row.bank_row_id,
-      verdict.attach ? `attach ${verdict.attach.map((f) => `${batch}/${f.name}`).join(" + ")}` : "attach -",
+      verdict.attach ? `attach ${verdict.attach.map((f) => `${batch}/${path.basename(f.name)}`).join(" + ")}` : "attach -",
       `needs_figure=${verdict.needs_figure}`,
       `quarantined=${verdict.quarantined}`,
       `printable=${verdict.printable}`,
@@ -445,7 +491,7 @@ for (const { row, verdict } of results) {
     const figures = [];
     if (verdict.attach) {
       for (const figure of verdict.attach) {
-        const storagePath = `${batch}/${figure.name}`;
+        const storagePath = `${batch}/${path.basename(figure.name)}`;
         const size = await upload(figure.path, storagePath);
         figures.push({
           path: storagePath,
