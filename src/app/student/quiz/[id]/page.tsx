@@ -11,6 +11,7 @@ import { isolateNotation } from "@/lib/text-dir";
 import ShareAchievement from "@/components/student/ShareAchievement";
 import { ResultRing } from "@/components/student/DemoBodies";
 import DemoIcon, { DemoSpinner } from "@/components/student/DemoIcon";
+import ModalPortal from "@/components/ModalPortal";
 
 interface Question {
   id: number;
@@ -760,6 +761,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
       </div>
 
       {confirmOpen ? (
+        <ModalPortal scopeClass="student-exact" onClose={() => setConfirmOpen(false)}>
         <div
           className="modal-backdrop"
           role="dialog"
@@ -796,6 +798,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
             </div>
           </div>
         </div>
+        </ModalPortal>
       ) : null}
     </main>
   );

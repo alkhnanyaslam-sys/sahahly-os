@@ -1,5 +1,6 @@
 "use client";
 
+import ModalPortal from "@/components/ModalPortal";
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { countPhrase, STUDENTS } from "@/lib/arabic-count";
 import { PRINT_TOKENS } from "@/config/palette";
@@ -235,6 +236,7 @@ function Modal({
   children: ReactNode;
 }) {
   return (
+    <ModalPortal scopeClass="nz-teacher" onClose={onClose}>
     <div className="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="إغلاق" className="absolute inset-0 bg-[#0a1e46]/40" onClick={onClose} />
       <div className="modal relative max-h-[90vh] overflow-y-auto p-0">
@@ -252,6 +254,7 @@ function Modal({
         <div className="p-5">{children}</div>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

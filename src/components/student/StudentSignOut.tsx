@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import DemoIcon, { DemoSpinner } from "@/components/student/DemoIcon";
 import { createClient } from "@/lib/supabase/client";
+import ModalPortal from "@/components/ModalPortal";
 
 /**
  * خروج الطالب بتأكيد.
@@ -57,13 +58,15 @@ export default function StudentSignOut({ label = "خروج", variant = "button" 
       )}
 
       {ask ? (
+        <ModalPortal scopeClass="student-exact" onClose={() => !busy && setAsk(false)}>
         <div
           className="overlay"
           role="dialog"
           aria-modal="true"
           aria-labelledby="signout-title"
+          onClick={() => !busy && setAsk(false)}
         >
-          <div className="modal" style={{ width: "min(420px,100%)" }}>
+          <div className="modal" style={{ width: "min(420px,100%)" }} onClick={(event) => event.stopPropagation()}>
             <h2 id="signout-title" className="text-lg font-extrabold text-ink">
               تخرج من الحساب؟
             </h2>
@@ -97,6 +100,7 @@ export default function StudentSignOut({ label = "خروج", variant = "button" 
             </div>
           </div>
         </div>
+        </ModalPortal>
       ) : null}
     </>
   );

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { SectionCard } from "@/components/dashboard/TeacherUI";
+import ModalPortal from "@/components/ModalPortal";
 
 /**
  * جلسة المدرس: دائمة على الجهاز لحد ما يخرج بنفسه.
@@ -78,6 +79,7 @@ export default function TeacherSignOut({ userName }: { userName: string }) {
       ) : null}
 
       {confirming ? (
+        <ModalPortal scopeClass="nz-teacher" onClose={() => !busy && setConfirming(null)}>
         <div className="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label="تأكيد الخروج">
           <button
             type="button"
@@ -128,6 +130,7 @@ export default function TeacherSignOut({ userName }: { userName: string }) {
             </div>
           </div>
         </div>
+        </ModalPortal>
       ) : null}
     </SectionCard>
   );
