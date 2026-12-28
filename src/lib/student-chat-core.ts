@@ -220,6 +220,80 @@ export function asksActiveExamAnswer(message: string): boolean {
 }
 
 /**
+ * حارس التقييم الجاري — السياسة الموثقة:
+ * أثناء أي جلسة جارية (كويز بنك أو جولة أسئلة امتحان) يُحجب الشرح
+ * المنهجي كله من الشات (استرجاع البنك والشرح العام معًا)، مش بس
+ * الرسالة اللي بتطابق سؤالًا بعينه؛ لأن إعادة الصياغة أو سؤال الدرس
+ * نفسه بيكشف الإجابة عمليًا ومطابقة النص وحدها قابلة للالتفاف.
+ * أسئلة الحساب (نتائج مسلّمة/أخطاء/اشتراك/مواد) وأفعال التنقل
+ * (ابدأ كويز/راجع أخطائي/خطة/ملخص) لا تكشف إجابة، فتفضل شغالة.
+ * فشل التحقق من الجلسات = قفل للشرح المنهجي فقط (fail-closed)،
+ * والحساب والأفعال ما يتكسروش معاه.
+ *
+ * نوافذ الجلسة المهجورة (لا حجب للأبد):
+ * - جولة الامتحان: بلا مؤقّت في المنتج وحدها 15 سؤالًا، فنافذتها
+ *   3 ساعات من الإنشاء؛ بعدها تُعد مهجورة ويرجع الشرح.
+ * - الكويز المؤقّت: حدّه الزمني + ساعة سماح فوقه.
+ * - الكويز بلا حد زمني: سقف 3 ساعات من البدء بدل الحجب الأبدي.
+ */
+export const EXAM_ROUND_GUARD_WINDOW_MS = 3 * 60 * 60_000;
+export const QUIZ_GUARD_FALLBACK_WINDOW_MS = 3 * 60 * 60_000;
+export const QUIZ_GUARD_GRACE_MS = 60 * 60_000;
+
+/** هل جولة امتحان `in_progress` لسه جارية فعليًا ضمن نافذة الحارس؟ */
+export function isActiveExamRound(createdAt: string | null, nowMs: number): boolean {
+  if (!createdAt) return false;
+  const started = new Date(createdAt).getTime();
+  if (!Number.isFinite(started)) return false;
+  return nowMs - started < EXAM_ROUND_GUARD_WINDOW_MS;
+}
+
+/** هل جلسة كويز `in_progress` بدأت ولسه ضمن نافذة الحارس؟ */
+export function isActiveQuizSession(
+  startedAt: string | null,
+  timeLimitMinutes: number | null,
+  nowMs: number
+): boolean {
+  if (!startedAt) return false;
+  const started = new Date(startedAt).getTime();
+  if (!Number.isFinite(started)) return false;
+  const windowMs =
+    typeof timeLimitMinutes === "number" && timeLimitMinutes > 0
+      ? timeLimitMinutes * 60_000 + QUIZ_GUARD_GRACE_MS
+      : QUIZ_GUARD_FALLBACK_WINDOW_MS;
+  return nowMs - started < windowMs;
+}
+
+export type ChatGuardState = "active" | "none" | "unknown";
+export type ChatGuardDecision = "allow" | "block_active" | "block_unknown";
+
+/**
+ * قرار الحارس: الحساب والأفعال مسموحة دايمًا؛ الشرح المنهجي
+ * ممنوع أثناء جلسة جارية وممنوع عند تعذر التحقق منها.
+ */
+export function resolveChatGuard(
+  state: ChatGuardState,
+  accountOrAction: boolean
+): ChatGuardDecision {
+  if (accountOrAction) return "allow";
+  if (state === "active") return "block_active";
+  if (state === "unknown") return "block_unknown";
+  return "allow";
+}
+
+/** رفض أثناء تقييم جارٍ: بلا إجابة وبلا أي تلميح حل. */
+export const ACTIVE_ASSESSMENT_REFUSAL = [
+  "إنت بتحل تقييم دلوقتي، فمش هشرح أي درس أو سؤال لحد ما تخلّص — الشرح أثناء الحل يبوّظ قياس مستواك.",
+  "كمّل التقييم وسلّمه، وبعد التسليم تعالى وهنشرح أي سؤال وقف معاك بالتفصيل. وأسئلة حسابك ونتائجك المسلّمة أقدر أجاوبها دلوقتي عادي.",
+].join("\n\n");
+
+/** رفض الشرح عند تعذر التحقق من الجلسات (fail-closed) بلا تلميح. */
+export const CHAT_GUARD_UNAVAILABLE_REFUSAL = [
+  "مش قادر أتأكد دلوقتي إن مفيش تقييم جارٍ عندك، فهوقف الشرح المنهجي مؤقتًا عشان ما أكشفش إجابة بالغلط.",
+  "جرّب تاني بعد شوية. وأسئلة حسابك ونتائجك المسلّمة أقدر أجاوبها دلوقتي عادي.",
+].join("\n\n");
+
+/**
  * برومبت تبسيط مقيد بالمسترجع فقط. النموذج ما يضيفش معلومة من عنده،
  * وما يغيّرش الإجابة، ولو الشرح المخزّن ناقص يقول كده بدل ما يخترع.
  */

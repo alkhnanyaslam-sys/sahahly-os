@@ -13,6 +13,14 @@ import {
   practicalFallback,
   sanitizeHistory,
 } from "../src/lib/chat-agent-core";
+import {
+  ACTIVE_ASSESSMENT_REFUSAL,
+  CHAT_GUARD_UNAVAILABLE_REFUSAL,
+  EXAM_ROUND_GUARD_WINDOW_MS,
+  isActiveExamRound,
+  isActiveQuizSession,
+  resolveChatGuard,
+} from "../src/lib/student-chat-core";
 
 let passed = 0;
 function check(name: string, fn: () => void): void {
@@ -82,6 +90,48 @@ check("برومبت قوي بلا معرفش جافة", () => {
   assert.ok(prompt.includes("ممنوع تقول «معرفش»"));
   assert.ok(prompt.includes("سياق المحادثة"));
   assert.ok(prompt.includes("حلّل السؤال خطوة بخطوة"));
+});
+
+check("حارس جولة الامتحان: نافذة 3 ساعات ثم مهجورة", () => {
+  const now = Date.parse("2026-12-28T20:00:00Z");
+  const ago = (ms: number) => new Date(now - ms).toISOString();
+  assert.equal(isActiveExamRound(ago(5 * 60_000), now), true);
+  assert.equal(isActiveExamRound(ago(EXAM_ROUND_GUARD_WINDOW_MS - 1000), now), true);
+  assert.equal(isActiveExamRound(ago(EXAM_ROUND_GUARD_WINDOW_MS + 1000), now), false);
+  assert.equal(isActiveExamRound(ago(24 * 60 * 60_000), now), false);
+  assert.equal(isActiveExamRound(null, now), false);
+});
+
+check("حارس الكويز: حد زمني + سماح، وبلا حد سقف لا أبدي", () => {
+  const now = Date.parse("2026-12-28T20:00:00Z");
+  const agoMin = (m: number) => new Date(now - m * 60_000).toISOString();
+  assert.equal(isActiveQuizSession(agoMin(30), 60, now), true);
+  assert.equal(isActiveQuizSession(agoMin(119), 60, now), true);
+  assert.equal(isActiveQuizSession(agoMin(121), 60, now), false);
+  assert.equal(isActiveQuizSession(agoMin(60), null, now), true);
+  assert.equal(isActiveQuizSession(agoMin(181), null, now), false);
+  assert.equal(isActiveQuizSession(null, 60, now), false);
+});
+
+check("قرار الحارس: شرح محجوب جاريًا ومجهولًا، حساب وأفعال شغالة", () => {
+  // الشرح المنهجي: حجب شامل مهما أعيدت صياغة السؤال.
+  assert.equal(resolveChatGuard("active", false), "block_active");
+  // تعذر التحقق: قفل fail-closed للشرح فقط.
+  assert.equal(resolveChatGuard("unknown", false), "block_unknown");
+  assert.equal(resolveChatGuard("none", false), "allow");
+  // أسئلة الحساب والأفعال لا تتكسر في أي حالة.
+  assert.equal(resolveChatGuard("active", true), "allow");
+  assert.equal(resolveChatGuard("unknown", true), "allow");
+  assert.equal(resolveChatGuard("none", true), "allow");
+});
+
+check("رفض الحارس بلا إجابة وبلا تلميح حل", () => {
+  for (const refusal of [ACTIVE_ASSESSMENT_REFUSAL, CHAT_GUARD_UNAVAILABLE_REFUSAL]) {
+    assert.ok(!refusal.includes("استبعد"));
+    assert.ok(!refusal.includes("القاعدة"));
+    assert.ok(!refusal.includes("الإجابة الصحيحة هي"));
+  }
+  assert.ok(ACTIVE_ASSESSMENT_REFUSAL.includes("بعد التسليم"));
 });
 
 console.log(`\nchat-agent selftest: ${passed} checks passed`);

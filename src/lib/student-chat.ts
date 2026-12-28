@@ -24,12 +24,17 @@ import {
   detectSubjectMention,
   escapeIlikeKeyword,
   isReliableMatch,
-  matchesActiveQuestion,
-  asksActiveExamAnswer,
+  ACTIVE_ASSESSMENT_REFUSAL,
+  CHAT_GUARD_UNAVAILABLE_REFUSAL,
+  EXAM_ROUND_GUARD_WINDOW_MS,
+  isActiveExamRound,
+  isActiveQuizSession,
+  resolveChatGuard,
   scoreChatRow,
   storedAnswerText,
   validateModelReply,
   type ChatBankRow,
+  type ChatGuardState,
 } from "@/lib/student-chat-core";
 import {
   detectIntent,
@@ -50,7 +55,10 @@ import {
  * - حالة إجابة قابلة للخدمة + `isPrintable` على الصف الراجع.
  * - أسئلة الشكل/القطعة بره الشات النصي: سؤال محتاج رسم ما يتشرحش
  *   من غير رسمه، فبيستبعد بدل ما يتقدّم ناقص.
- * - اختبار جارٍ: لو الرسالة بتطابق سؤال بيتحل دلوقتي، مفيش كشف إجابة.
+ * - تقييم جارٍ (كويز أو جولة امتحان): الشرح المنهجي كله محجوب لحد
+ *   التسليم — إعادة الصياغة ما تلتفش — والحساب والأفعال شغالين.
+ *   تعذر التحقق من الجلسات يقفل الشرح بس (fail-closed). السياسة
+ *   ونوافذ الجلسة المهجورة موثقة في `student-chat-core`.
  *
  * حمل القاعدة: استعلام واحد محدود (40 صف) بكلمات مفتاحية على مواد
  * الطالب بس، بمهلة 8 ثوانٍ — مفيش مسح بنك كامل في كل رسالة.
@@ -63,6 +71,7 @@ export type ChatOutcome =
   | "account"
   | "not_found"
   | "active_quiz"
+  | "guard_unavailable"
   | "out_of_track"
   | "profile_incomplete";
 
@@ -96,47 +105,52 @@ interface FullRow extends ChatBankRow {
   parts: unknown;
 }
 
-/** أسئلة اختبار الطالب الجاري دلوقتي (كويز المنصة)، لحارس كشف الإجابة. */
-async function activeQuizQuestions(userId: string): Promise<string[]> {
+/**
+ * حالة حارس التقييم الجاري: كويزات البنك وجولات أسئلة الامتحان
+ * معًا، كل واحدة بنافذة مهجورة موثقة في النواة. أي فشل قراءة من
+ * غير إثبات جلسة جارية = "unknown" فيقفل الشرح المنهجي بس.
+ * ما بنقراش نص الأسئلة أصلًا: الحجب شامل، فمفيش حاجة للمطابقة.
+ */
+async function activeAssessmentGuard(userId: string): Promise<ChatGuardState> {
+  const now = Date.now();
+  let failed = false;
   try {
     const admin = createAdminClient();
-    const { data, error } = await admin
-      .from("quiz_sessions")
-      .select("questions, started_at, time_limit_minutes")
-      .eq("user_id", userId)
-      .eq("status", "in_progress")
-      .not("started_at", "is", null)
-      .order("started_at", { ascending: false })
-      .limit(3)
-      .abortSignal(AbortSignal.timeout(4000));
-    if (error || !data) return [];
-    const now = Date.now();
-    const questions: string[] = [];
-    for (const session of data as {
-      questions: unknown;
-      started_at: string | null;
-      time_limit_minutes: number | null;
-    }[]) {
-      // جلسة عدّى وقتها بكتير ولسه in_progress (طالب سابها): مش اختبار
-      // جارٍ فعليًا، فما تحجبش الشرح للأبد. هامش ساعة فوق الحد.
-      if (session.started_at && session.time_limit_minutes) {
-        const deadline =
-          new Date(session.started_at).getTime() +
-          (session.time_limit_minutes + 60) * 60_000;
-        if (now > deadline) continue;
-      }
-      if (Array.isArray(session.questions)) {
-        for (const item of session.questions as { question?: unknown }[]) {
-          if (typeof item?.question === "string") questions.push(item.question);
-        }
-      }
-    }
-    return questions;
+    const [quiz, rounds] = await Promise.all([
+      admin
+        .from("quiz_sessions")
+        .select("started_at, time_limit_minutes")
+        .eq("user_id", userId)
+        .eq("status", "in_progress")
+        .not("started_at", "is", null)
+        .gte("started_at", new Date(now - 6 * 60 * 60_000).toISOString())
+        .order("started_at", { ascending: false })
+        .limit(5)
+        .abortSignal(AbortSignal.timeout(4000)),
+      // exam_rounds بره أنواع القاعدة المولّدة، زي باقي مواضعها.
+      // eslint-disable-next-line
+      (admin.from("exam_rounds") as any)
+        .select("created_at")
+        .eq("user_id", userId)
+        .eq("status", "in_progress")
+        .gte("created_at", new Date(now - EXAM_ROUND_GUARD_WINDOW_MS).toISOString())
+        .order("created_at", { ascending: false })
+        .limit(3)
+        .abortSignal(AbortSignal.timeout(4000)),
+    ]);
+    if (quiz.error || !quiz.data) failed = true;
+    if (rounds.error || !rounds.data) failed = true;
+    const quizActive = (quiz.data ?? []).some((session) =>
+      isActiveQuizSession(session.started_at, session.time_limit_minutes, now)
+    );
+    const roundActive = ((rounds.data ?? []) as { created_at: string | null }[]).some(
+      (round) => isActiveExamRound(round.created_at, now)
+    );
+    if (quizActive || roundActive) return "active";
   } catch {
-    // فشل قراءة الجلسات ما يفتحش باب كشف: بنكمّل من غير حارس المطابقة
-    // بس حارس «طلب إجابة الامتحان» الصريح شغال في المستدعي دايمًا.
-    return [];
+    failed = true;
   }
+  return failed ? "unknown" : "none";
 }
 
 async function retrieve(
@@ -448,26 +462,8 @@ export async function answerStudentChat(input: {
   }
   const searchSubjects = focusSubject ? [focusSubject] : subjects;
 
-  // حارس الاختبار الجاري قبل أي استرجاع: مفيش كشف إجابة أثناء الحل.
-  const active = await activeQuizQuestions(input.userId);
-  if (
-    active.length > 0 &&
-    (asksActiveExamAnswer(input.message) || matchesActiveQuestion(input.message, active))
-  ) {
-    return {
-      outcome: "active_quiz",
-      reply: [
-        "إنت بتحل اختبار دلوقتي، فمش هكشف إجابة سؤال منه — ده يبوّظ قياس مستواك.",
-        "ركّز في المطلوب من السؤال، واستبعد الاختيارات اللي بتناقض القاعدة، وسلّم وبعدين تعالى نشرحه سوا بالتفصيل من بنك الأسئلة.",
-      ].join("\n\n"),
-      grounded: false,
-      simplified: false,
-      source: null,
-      subjects,
-    };
-  }
-
-  // سؤال عن حسابه وأقسامه: رد حتمي من بياناته هو قبل بحث البنك.
+  // أسئلة الحساب وأفعال التنقل لا تكشف إجابة، فتفضل شغالة حتى
+  // أثناء تقييم جارٍ أو تعذر التحقق منه. أي حاجة تانية شرح منهجي.
   const account = await accountReply(input.userId, input.message, personalization, subjects);
   if (account) {
     return {
@@ -490,6 +486,24 @@ export async function answerStudentChat(input: {
       source: null,
       subjects,
       actions: action.actions,
+    };
+  }
+
+  // حارس التقييم الجاري قبل أي استرجاع بنك أو شرح عام: حجب شامل
+  // للشرح المنهجي أثناء الجلسة (إعادة الصياغة ما تلتفش)، وقفل
+  // عند تعذر التحقق. الرفض بلا إجابة وبلا تلميح حل.
+  const guardDecision = resolveChatGuard(await activeAssessmentGuard(input.userId), false);
+  if (guardDecision !== "allow") {
+    return {
+      outcome: guardDecision === "block_active" ? "active_quiz" : "guard_unavailable",
+      reply:
+        guardDecision === "block_active"
+          ? ACTIVE_ASSESSMENT_REFUSAL
+          : CHAT_GUARD_UNAVAILABLE_REFUSAL,
+      grounded: false,
+      simplified: false,
+      source: null,
+      subjects,
     };
   }
 
