@@ -222,6 +222,39 @@ export function matchPaperLessons(
 ): { matched: PaperLesson[]; understood: string } {
   const normalized = normalizeArabic(text);
   const tokens = tokensOf(text);
+  // طلب باب كامل («الوراثة والحمض النووي») يطابق الباب كله كاختيار
+  // واحد مدموج، لا كل جزئية فيه على حدة.
+  const chapters = new Map<string, PaperLesson[]>();
+  for (const lesson of lessons) {
+    const chapter = lesson.label.split(" — ")[0]?.trim();
+    if (!chapter || lesson.label.startsWith("تدريبات شاملة")) continue;
+    const list = chapters.get(chapter) ?? [];
+    list.push(lesson);
+    chapters.set(chapter, list);
+  }
+  const chapterMatched: PaperLesson[] = [];
+  const coveredChapters = new Set<string>();
+  for (const [chapter, chapterLessons] of chapters) {
+    const chapterTokens = tokensOf(chapter);
+    const mentioned =
+      normalized.includes(normalizeArabic(chapter)) ||
+      (chapterTokens.length > 0 && chapterTokens.every((t) => tokens.includes(t)));
+    // باب من كلمة واحدة عامة لا يكفي وحده إلا لو ظهر بنصه.
+    if (!mentioned) continue;
+    const specific = chapterLessons.some((lesson) => {
+      const lessonPart = lesson.label.split(" — ")[1] ?? "";
+      return tokensOf(lessonPart).some((t) => t.length >= 5 && tokens.includes(t));
+    });
+    if (specific) continue;
+    coveredChapters.add(chapter);
+    chapterMatched.push({
+      id: `باب ${normalizeArabic(chapter)}`,
+      label: `${chapter} (الباب كله)`,
+      count: chapterLessons.reduce((sum, l) => sum + l.count, 0),
+      topics: [...new Set(chapterLessons.flatMap((l) => l.topics))],
+      lessonKeys: [...new Set(chapterLessons.flatMap((l) => l.lessonKeys))],
+    });
+  }
   const expanded = new Set(tokens);
   for (const token of tokens) {
     for (const synonym of SYNONYMS[token] ?? []) {
@@ -229,6 +262,7 @@ export function matchPaperLessons(
     }
   }
   const scored = lessons
+    .filter((lesson) => !coveredChapters.has(lesson.label.split(" — ")[0]?.trim() ?? ""))
     .map((lesson) => {
       const labelNorm = normalizeArabic(lesson.label);
       const labelTokens = tokensOf(lesson.label);
@@ -246,10 +280,13 @@ export function matchPaperLessons(
 
   // لا نغرق المدرس بكل جزئية فيها كلمة عامة: الأقوى، وبحد أقصى ست.
   const top = scored[0]?.score ?? 0;
-  const matched = scored
-    .filter((item) => item.score >= 7 || item.score >= Math.max(3, top - 4))
-    .slice(0, 6)
-    .map((item) => item.lesson);
+  const matched = [
+    ...chapterMatched,
+    ...scored
+      .filter((item) => item.score >= 7 || item.score >= Math.max(3, top - 4))
+      .slice(0, 6)
+      .map((item) => item.lesson),
+  ].slice(0, 6);
   return {
     matched,
     understood: matched.length
