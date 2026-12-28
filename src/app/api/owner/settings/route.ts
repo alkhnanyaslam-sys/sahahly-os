@@ -23,7 +23,8 @@ export const dynamic = "force-dynamic";
  *   وطالب محسوبة من تاريخ إنشاء حسابه).
  * - owner_idle_timeout_seconds: مدة جلسة بوابة الإدارة عند الدخول.
  * - packages: تبويب الباقات عبر /api/owner/packages.
- * require_owner_mfa تحذير عرض بس — تفعيله بيقفل دخول المالك.
+ * require_owner_mfa علم سياسة للعرض: الكود مطلوب فقط لمن سجّل عامل
+ * TOTP من صفحة الأمان (/api/owner/mfa)، والعلم وحده لا يقفل الدخول.
  * أعمدة الأسرار في platform_settings لا تُقرأ ولا تُكتب من هنا أبدًا.
  */
 

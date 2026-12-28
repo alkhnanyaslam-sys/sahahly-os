@@ -305,6 +305,15 @@ export const getPlatformAdmin = cache(
       const ownerToken = cookieStore.get(OWNER_SESSION_COOKIE)?.value;
       if (!await refreshOwnerSessionToken(ownerToken, user.id)) return null;
 
+      // من سجّل عامل TOTP موثّقًا (اختياريًا من صفحة الأمان) لا يدخل
+      // بوابة الإدارة بجلسة كلمة سر فقط (aal1): لازم الجلسة تكون aal2.
+      // من لم يسجّل عاملًا لا يتأثر إطلاقًا — لا فرض مفاجئ على المالك.
+      const { data: aal } =
+        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+        return null;
+      }
+
       const admin = createAdminClient();
       const isOwnerEmail =
         user.email.trim().toLowerCase() === OWNER_EMAIL;

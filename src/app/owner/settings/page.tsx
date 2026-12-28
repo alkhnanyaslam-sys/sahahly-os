@@ -106,10 +106,11 @@ export default async function OwnerSettingsPage({
           <section className="nz-x-alert warning" role="alert" aria-label="تحذير التحقق متعدد العوامل">
             <DemoIcon name="shield" size={20} className="mt-1 shrink-0" />
             <span>
-              <strong>تحذير MFA:</strong> علم <bdi>require_owner_mfa</bdi> حاليًا{" "}
-              {settings?.require_owner_mfa ? "مفعّل — ودخول المالك مقفول لحد ما خطوة التحقق الإضافية تتنفذ" : "مش مفعّل"}.
-              تفعيله من قاعدة البيانات بيقفل دخول المالك فورًا لأن خطوة التحقق الإضافية لسه مش منفذة في الكود،
-              فمش بنعرض زرار لتفعيله هنا. الحالة دي للعرض والتحذير بس.
+              <strong>التحقق الإضافي (MFA):</strong> علم <bdi>require_owner_mfa</bdi> حاليًا{" "}
+              {settings?.require_owner_mfa ? "مفعّل" : "مش مفعّل"}.
+              العلم لوحده ما بيقفلش دخول حد: الكود بيبقى مطلوبًا بس لمن
+              سجّل عامل TOTP اختياريًا من صفحة «الأمان والسجل»، وده
+              المكان اللي تفعّله منه فعليًا.
             </span>
           </section>
         </div>

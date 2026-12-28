@@ -11,7 +11,12 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     const auth = await requireApiAuth("dashboard.view");
-    const query = (new URL(request.url).searchParams.get("q") ?? "").trim().slice(0, 80);
+    // فواصل PostgREST في or() بتتشال قبل بناء النمط، فبحث المستخدم
+    // ما يقدرش يضيف شروط فلترة من عنده (حقن فلتر).
+    const query = (new URL(request.url).searchParams.get("q") ?? "")
+      .replace(/[,()"\\]/g, " ")
+      .trim()
+      .slice(0, 80);
     if (query.length < 2) return Response.json({ results: [] });
 
     const admin = createAdminClient();

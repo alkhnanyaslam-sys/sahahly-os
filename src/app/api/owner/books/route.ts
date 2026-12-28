@@ -163,8 +163,10 @@ export async function POST(request: NextRequest) {
   if (!subject) return fail("المادة مش معروفة.", 400);
 
   const bookId = crypto.randomUUID();
-  const safeName = (file.name || "book.pdf").replace(/[^\w.\-\u0600-\u06FF]+/g, "_").slice(-80);
-  const storagePath = `${bookId}/${safeName || "book.pdf"}`;
+  // اسم التخزين ثابت من السيرفر: اسم ملف العميل (بامتداده) ما بيتحفظش
+  // كمسار، فمفيش امتداد تنفيذي/مزدوج يوصل للتخزين أصلًا.
+  const safeName = "book.pdf";
+  const storagePath = `${bookId}/${safeName}`;
 
   const upload = await admin.storage
     .from(EXTERNAL_BOOKS_BUCKET)

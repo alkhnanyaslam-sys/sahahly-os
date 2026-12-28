@@ -122,6 +122,59 @@ async function readBody(request: NextRequest): Promise<unknown | null> {
   }
 }
 
+type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
+
+/** عامل TOTP موثّق للمستخدم الحالي، أو null لو ما سجّلش تحققًا إضافيًا. */
+async function verifiedTotpFactorId(supabase: SupabaseServerClient) {
+  const { data, error } = await supabase.auth.mfa.listFactors();
+  if (error) return null;
+  const factor = (data?.totp ?? []).find((f) => f.status === "verified");
+  return factor?.id ?? null;
+}
+
+/**
+ * إصدار جلسة بوابة الإدارة بعد اكتمال كل الخطوات (كلمة سر، وTOTP إن
+ * كان مسجلًا). محاولة الدخول بتتكمل هنا بس، فخطوة طلب الكود ما
+ * بتتحسبش فشلًا يقفل الحساب.
+ */
+async function issueOwnerSession(
+  admin: ReturnType<typeof createAdminClient>,
+  supabase: SupabaseServerClient,
+  userId: string,
+  attemptId: string | null
+) {
+  const ownerToken = await createOwnerSessionToken(
+    userId,
+    OWNER_SESSION_TTL_SECONDS
+  );
+  if (!ownerToken) {
+    await supabase.auth.signOut();
+    if (attemptId) await completeLoginAttempt(admin, attemptId, "failure");
+    return jsonError();
+  }
+  if (attemptId) {
+    const completed = await completeLoginAttempt(
+      admin,
+      attemptId,
+      "success",
+      userId
+    );
+    if (!completed) {
+      await supabase.auth.signOut();
+      return jsonError();
+    }
+  }
+  const response = jsonOk({ ok: true });
+  response.cookies.set(OWNER_SESSION_COOKIE, ownerToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: OWNER_SESSION_TTL_SECONDS,
+  });
+  return response;
+}
+
 async function loginWithPassword(
   request: NextRequest,
   email: string,
@@ -208,68 +261,26 @@ async function loginWithPassword(
       return jsonError();
     }
 
-    const { data: sessionSettings, error: settingsError } = await admin
-      .from("platform_settings")
-      .select("require_owner_mfa, owner_idle_timeout_seconds")
-      .eq("id", 1)
-      .maybeSingle();
-    if (settingsError && !isMissingOptionalOwnerSchema(settingsError)) {
-      await supabase.auth.signOut();
-      if (attemptId) await completeLoginAttempt(admin, attemptId, "failure");
-      attemptId = null;
-      return jsonError();
-    }
-
-    const sessionPolicy = sessionSettings as {
-      require_owner_mfa?: boolean;
-      owner_idle_timeout_seconds?: number;
-    } | null;
-
-    // علم MFA خاص بالمالك بالاسم: بيقفل دخول المالك بس لحد ما خطوة
-    // التحقق الإضافية تتنفذ، ومش بيقفل الطاقم الإداري.
-    if (isOwnerEmail && sessionPolicy?.require_owner_mfa) {
-      await supabase.auth.signOut();
-      if (attemptId) await completeLoginAttempt(admin, attemptId, "failure");
-      attemptId = null;
-      return jsonError();
-    }
-
-    // جلسة المالك ثابتة بقرار إسلام (2026-12-25): 90 يومًا منزلقة
-    // بتتجدد مع كل طلب، فمهلة الخمول القديمة (12 ساعة) ما عادتش
-    // بتقصر الجلسة. الخروج اليدوي بزر الخروج يفضل متاحًا دائمًا.
-    const ownerToken = await createOwnerSessionToken(
-      user.id,
-      OWNER_SESSION_TTL_SECONDS
-    );
-    if (!ownerToken) {
-      await supabase.auth.signOut();
-      if (attemptId) await completeLoginAttempt(admin, attemptId, "failure");
-      attemptId = null;
-      return jsonError();
-    }
-
-    if (attemptId) {
-      const attemptCompleted = await completeLoginAttempt(
-        admin,
-        attemptId,
-        "success",
-        user.id
-      );
-      if (!attemptCompleted) {
-        await supabase.auth.signOut();
-        return jsonError();
+    // التحقق الإضافي اختياري بتسجيل عامل TOTP من صفحة الأمان:
+    // - من سجّل عاملًا موثّقًا: كلمة السر وحدها لا تصدر جلسة بوابة،
+    //   ونطلب الكود في خطوة تانية (الجلسة aal1 وحدها لا تفتح الإدارة،
+    //   وgetPlatformAdmin بيرفضها كمان).
+    // - من لم يسجّل: الدخول زي ما هو بالضبط، وعلم require_owner_mfa
+    //   وحده ما بيقفلش حد — كان فخًا بيقفل المالك بلا خطوة تحقق.
+    const factorId = await verifiedTotpFactorId(supabase);
+    if (factorId) {
+      // محاولة «طلب الكود» مش فشل: بنشيل صفها المعلّق عشان ما
+      // تتحسبش ضمن قفل الخمس محاولات، والخطوة التانية بتطالب
+      // بمحاولة جديدة بتتكمل نجاحًا أو فشلًا حسب الكود.
+      if (attemptId) {
+        await admin.from("login_attempts").delete().eq("id", attemptId);
+        attemptId = null;
       }
-      attemptId = null;
+      return jsonOk({ ok: false, mfa_required: true });
     }
 
-    const response = jsonOk({ ok: true });
-    response.cookies.set(OWNER_SESSION_COOKIE, ownerToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: OWNER_SESSION_TTL_SECONDS,
-    });
+    const response = await issueOwnerSession(admin, supabase, user.id, attemptId);
+    attemptId = null;
     return response;
   } catch {
     if (supabase) {
@@ -286,13 +297,114 @@ async function loginWithPassword(
   }
 }
 
+/**
+ * الخطوة التانية: جلسة كلمة سر قائمة (aal1) + كود TOTP.
+ * العضوية بتتفحص من جديد، والمحاولة بتتطالب وتتكمل هنا: كود غلط
+ * بيتحسب فشلًا ضمن قفل المحاولات، وكود صح بيصدر جلسة البوابة.
+ */
+async function loginWithTotp(request: NextRequest, code: string) {
+  if (!/^\d{6}$/.test(code)) return jsonError();
+  const ipAddress = getClientIp(request);
+  const userAgent = request.headers.get("user-agent")?.slice(0, 512) ?? null;
+  let admin: ReturnType<typeof createAdminClient> | null = null;
+  let supabase: SupabaseServerClient | null = null;
+  let attemptId: string | null = null;
+  try {
+    admin = createAdminClient();
+    supabase = await createClient();
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+    if (userError || !user?.email || !user.email_confirmed_at) {
+      return jsonError();
+    }
+    const email = user.email.trim().toLowerCase();
+    const isOwnerEmail = email === OWNER_EMAIL;
+    // eslint-disable-next-line
+    const { data: membership } = await (admin.from("platform_admins") as any)
+      .select("user_id, role, is_active")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    const membershipIsValid = membership
+      ? isOwnerEmail ||
+        (membership.is_active === true &&
+          isAdminRole(membership.role) &&
+          membership.role !== "owner")
+      : false;
+    if (!membershipIsValid) {
+      await supabase.auth.signOut();
+      return jsonError();
+    }
+
+    const { data: claimData, error: claimError } = await ownerRpc(
+      admin,
+      "claim_owner_login_attempt",
+      {
+        p_email_fingerprint: fingerprintEmail(email),
+        p_ip_address: ipAddress,
+        p_user_agent: userAgent,
+        p_request_id: randomUUID(),
+      }
+    );
+    if (claimError && !isMissingOptionalOwnerSchema(claimError)) {
+      return jsonError();
+    }
+    if (!claimError) {
+      const claim = Array.isArray(claimData)
+        ? (claimData[0] as AttemptClaim | undefined)
+        : undefined;
+      if (!claim) return jsonError();
+      if (!claim.attempt_id) return jsonError(429);
+      attemptId = claim.attempt_id;
+    }
+
+    const factorId = await verifiedTotpFactorId(supabase);
+    if (!factorId) {
+      if (attemptId) await completeLoginAttempt(admin, attemptId, "failure");
+      attemptId = null;
+      return jsonError();
+    }
+    const { data: challenge, error: challengeError } =
+      await supabase.auth.mfa.challenge({ factorId });
+    const { error: verifyError } = challengeError || !challenge
+      ? { error: challengeError ?? new Error("challenge") }
+      : await supabase.auth.mfa.verify({
+          factorId,
+          challengeId: challenge.id,
+          code,
+        });
+    if (verifyError) {
+      if (attemptId) await completeLoginAttempt(admin, attemptId, "failure");
+      attemptId = null;
+      return jsonError();
+    }
+
+    const response = await issueOwnerSession(admin, supabase, user.id, attemptId);
+    attemptId = null;
+    return response;
+  } catch {
+    if (admin && attemptId) {
+      await completeLoginAttempt(admin, attemptId, "failure");
+    }
+    return jsonError();
+  }
+}
+
 export async function POST(request: NextRequest) {
   if (!hasSameOrigin(request)) return jsonError(403);
 
   const body = await readBody(request);
   if (!body || typeof body !== "object") return jsonError();
 
-  const payload = body as { email?: unknown; password?: unknown };
+  const payload = body as {
+    email?: unknown;
+    password?: unknown;
+    totp_code?: unknown;
+  };
+  if (typeof payload.totp_code === "string" && !payload.password) {
+    return loginWithTotp(request, payload.totp_code.trim());
+  }
   const email = typeof payload.email === "string"
     ? payload.email.trim().toLowerCase()
     : "";
@@ -303,4 +415,4 @@ export async function POST(request: NextRequest) {
   }
 
   return jsonError();
-      }
+}
