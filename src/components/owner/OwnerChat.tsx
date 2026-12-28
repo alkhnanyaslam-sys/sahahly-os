@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 interface ChatMessage {
   role: "owner" | "assistant";
   text: string;
+  actions?: { label: string; href: string }[];
 }
 
 const SUGGESTIONS = ["إحصاءات المنصة إيه؟", "عندنا كام حساب؟", "الاشتراكات النشطة كام؟", "بنك الأسئلة وصل لكام؟"];
@@ -41,11 +42,18 @@ export default function OwnerChat() {
       const response = await fetch("/api/owner/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: trimmed }),
+        body: JSON.stringify({
+          message: trimmed,
+          history: messages.slice(-8).map((m) => ({
+            role: m.role === "assistant" ? "assistant" : "user",
+            text: m.text,
+          })),
+        }),
       });
       const data = (await response.json().catch(() => ({}))) as {
         reply?: string;
         error?: string;
+        actions?: { label: string; href: string }[];
       };
       setMessages((prev) => [
         ...prev,
@@ -55,6 +63,7 @@ export default function OwnerChat() {
             response.ok && data.reply
               ? data.reply
               : data.error || "المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.",
+          actions: data.actions ?? [],
         },
       ]);
     } catch {
@@ -115,6 +124,20 @@ export default function OwnerChat() {
             }
           >
             {message.text}
+            {message.actions?.length ? (
+              <span className="mt-2 flex flex-wrap gap-1.5">
+                {message.actions.map((action) => (
+                  <a
+                    key={action.href + action.label}
+                    href={action.href}
+                    {...(action.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
+                    className="rounded-full bg-[#1457e6] px-3 py-1 text-xs font-bold text-white"
+                  >
+                    {action.label}
+                  </a>
+                ))}
+              </span>
+            ) : null}
           </div>
         ))}
         {busy ? (

@@ -9,6 +9,7 @@ import {
   CHAT_MIN_MESSAGE,
   sanitizeChatMessage,
 } from "@/lib/student-chat-core";
+import { sanitizeHistory } from "@/lib/chat-agent-core";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,6 +25,7 @@ export const dynamic = "force-dynamic";
 const bodySchema = z.object({
   message: z.string().min(1).max(CHAT_MAX_MESSAGE * 2),
   subject: z.string().trim().min(2).max(100).optional(),
+  history: z.unknown().optional(),
 });
 
 // طبقة ذاكرة: آخر طوابع رسائل لكل طالب في الـinstance ده.
@@ -104,6 +106,7 @@ export async function POST(request: Request) {
       email: student.email,
       message,
       subject: parsed.data.subject ?? null,
+      history: sanitizeHistory(parsed.data.history),
     });
     // لوج تشغيلي بلا نص رسالة الطالب وبلا بيانات حساسة.
     console.info(
@@ -131,6 +134,7 @@ export async function POST(request: Request) {
         simplified: result.simplified,
         source: result.source,
         code: result.outcome,
+        actions: result.actions ?? [],
         ...(result.outcome === "profile_incomplete"
           ? { complete_at: "/student/track" }
           : {}),

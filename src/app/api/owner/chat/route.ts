@@ -5,6 +5,18 @@ import { guardOwnerApiActor } from "@/lib/owner-ops";
 import { ownerJson, ownerTimeout } from "@/lib/owner-center";
 import { firstZodError } from "@/lib/validation";
 import { allowRequest } from "@/lib/rate-limit";
+import {
+  buildAgentPrompt,
+  detectIntent,
+  extractQuoted,
+  isConfirmation,
+  numbersGrounded,
+  practicalFallback,
+  sanitizeHistory,
+  type ChatAction,
+  type ChatTurn,
+} from "@/lib/chat-agent-core";
+import { auditOwnerAction } from "@/lib/owner-center";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,6 +32,7 @@ export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   message: z.string().trim().min(1, "اكتب سؤالك الأول.").max(500),
+  history: z.unknown().optional(),
 });
 
 interface OwnerFacts {
@@ -152,20 +165,22 @@ function deterministicReply(message: string, facts: OwnerFacts): string {
     : "مش قادر أوصل لإحصاءات المنصة دلوقتي. جرّب تاني بعد شوية.";
 }
 
-async function modelReply(message: string, facts: OwnerFacts): Promise<string | null> {
+async function modelReply(
+  message: string,
+  facts: OwnerFacts,
+  history: ChatTurn[]
+): Promise<string | null> {
   if (!process.env.GEMINI_API_KEY) return null;
   try {
     const { coachReply } = await import("@/lib/gemini");
-    const prompt = [
-      "إنت مساعد مالك منصة نظملي داخل بوابة الإدارة. جاوب بالعربية المصرية باختصار.",
-      "استخدم الحقائق دي بس، وممنوع تخترع أي رقم أو اسم مش موجود فيها.",
-      "لو السؤال بره الحقائق، قول إنك ما تعرفش ودلّه على القسم المناسب في البوابة.",
-      "",
-      "الحقائق:",
-      factsText(facts),
-      "",
-      `سؤال المالك: ${message}`,
-    ].join("\n");
+    const prompt = buildAgentPrompt({
+      roleLabel: "مساعد مالك منصة نظملي",
+      facts: factsText(facts),
+      history,
+      message,
+      capabilities:
+        "تحليل أرقام المنصة، تجهيز إعلان موجه للطلاب أو المدرسين أو الكل ونشره بعد تأكيد صريح مع سجل تدقيق، وتقارير حسابات واشتراكات وبنك أسئلة",
+    });
     const text = await Promise.race([
       coachReply({ prompt, feature: "owner-chat" }),
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 12000)),
@@ -174,17 +189,86 @@ async function modelReply(message: string, facts: OwnerFacts): Promise<string | 
     if (cleaned.length < 2 || cleaned.length > 2000) return null;
     const normalizeDigits = (value: string) =>
       value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-    const factNumbers = new Set(
-      (normalizeDigits(factsText(facts)).match(/\d+(?:\.\d+)?/g) ?? []).map((n) =>
-        String(Number(n))
-      )
-    );
-    const replyNumbers = normalizeDigits(cleaned).match(/\d+(?:\.\d+)?/g) ?? [];
-    if (replyNumbers.some((n) => !factNumbers.has(String(Number(n))))) return null;
+    if (!numbersGrounded(cleaned, factsText(facts))) return null;
     return cleaned;
   } catch {
     return null;
   }
+}
+
+
+interface ActionResult { reply: string; actions: ChatAction[] }
+
+/**
+ * إعلان موجه من الشات: اقتراح أولًا ثم نشر بعد تأكيد صريح، بنطاق
+ * notifications.manage وسجل تدقيق. مفيش نشر من رسالة واحدة غامضة.
+ */
+async function executeBroadcast(
+  adminUser: Awaited<ReturnType<typeof getPlatformAdmin>>,
+  message: string,
+  history: ChatTurn[]
+): Promise<ActionResult | null> {
+  if (!adminUser) return null;
+  const lastAssistant = [...history].reverse().find((t) => t.role === "assistant")?.text ?? "";
+
+  if (isConfirmation(message) && lastAssistant.includes("أكد النشر")) {
+    if (!adminHasScope(adminUser, "notifications.manage")) {
+      return { reply: practicalFallback({ reason: "نشر الإعلانات مش داخل نطاق دورك الإداري.", alternative: "جهز نص الإعلان وابعته لصاحب نطاق الإشعارات، أو افتح قسم الإعلانات لو متاح لك." }), actions: [{ label: "قسم الإعلانات", href: "/owner/notifications", kind: "open" }] };
+    }
+    const title = extractQuoted(lastAssistant);
+    const bodyMatch = lastAssistant.match(/نصه:\s*([^\n]+)/);
+    const audience = lastAssistant.includes("للطلاب") ? "students" : lastAssistant.includes("للمدرسين") ? "teachers" : "all";
+    if (!title || !bodyMatch?.[1]) return null;
+    const admin = createAdminClient();
+    // eslint-disable-next-line
+    const { data, error } = await (admin as any)
+      .from("broadcasts")
+      .insert({
+        title,
+        body: bodyMatch[1].trim(),
+        audience_scope: audience,
+        delivery_channel: "dashboard",
+        status: "published",
+        starts_at: new Date().toISOString(),
+        created_by: adminUser.userId,
+        updated_by: adminUser.userId,
+      })
+      .select("id, title, status, audience_scope")
+      .single();
+    if (error || !data) {
+      return { reply: practicalFallback({ reason: "مقدرتش أنشر الإعلان دلوقتي بسبب عطل مؤقت أو استهداف غير متاح.", alternative: "انشره من قسم الإعلانات بنفس النص، أو جرّب تاني بعد شوية." }), actions: [{ label: "قسم الإعلانات", href: "/owner/notifications", kind: "open" }] };
+    }
+    await auditOwnerAction({
+      action: "owner.broadcast.publish",
+      entityType: "broadcast",
+      entityId: data.id,
+      actorId: adminUser.userId,
+      details: { title, audience_scope: audience, via: "owner-chat" },
+    });
+    return {
+      reply: `اتنشر الإعلان «${title}» ${audience === "students" ? "للطلاب" : audience === "teachers" ? "للمدرسين" : "للكل"} داخل المنصة، واتسجل في سجل التدقيق.`,
+      actions: [{ label: "قسم الإعلانات", href: "/owner/notifications", kind: "done" }],
+    };
+  }
+
+  if (detectIntent(message) !== "broadcast") return null;
+  const title = extractQuoted(message);
+  const body = message.match(/(?:نصه|يقول|مكتوب فيه)[:：]?\s*([^\n]{2,500})/)?.[1]?.trim() ?? title;
+  if (!title || !body) {
+    return {
+      reply: practicalFallback({
+        reason: "تمام، أجهز لك إعلان موجه وأنشره بعد تأكيدك.",
+        alternative: "اكتب العنوان بين علامتين والجمهور والنص، زي: انشر إعلان «صيانة قصيرة» للطلاب نصه: المنصة هتتوقف ساعة الفجر.",
+        question: "عنوان الإعلان إيه، وللطلاب ولا المدرسين ولا الكل؟",
+      }),
+      actions: [],
+    };
+  }
+  const audienceLabel = /مدرس/.test(message) ? "للمدرسين" : /طالب|طلاب/.test(message) ? "للطلاب" : "للكل";
+  return {
+    reply: `هعمل إعلان «${title}» ${audienceLabel} داخل المنصة.\nنصه: ${body}\nأكد النشر؟ اكتب «أيوه» وهنشره وأسجله في التدقيق.`,
+    actions: [],
+  };
 }
 
 export async function POST(request: Request) {
@@ -206,15 +290,18 @@ export async function POST(request: Request) {
   }
 
   try {
+    const history = sanitizeHistory(parsed.data.history);
+    const action = await executeBroadcast(admin, parsed.data.message, history);
+    if (action) return ownerJson(action);
     const facts = await collectFacts({
       users: adminHasScope(admin, "users.view"),
       payments: adminHasScope(admin, "payments.view"),
       content: adminHasScope(admin, "content.view"),
     });
     const reply =
-      (await modelReply(parsed.data.message, facts)) ??
+      (await modelReply(parsed.data.message, facts, history)) ??
       deterministicReply(parsed.data.message, facts);
-    return ownerJson({ reply });
+    return ownerJson({ reply, actions: [] });
   } catch {
     return ownerJson(
       { error: "المساعد مش قادر يوصل لإحصاءات المنصة دلوقتي. جرّب تاني بعد شوية." },
