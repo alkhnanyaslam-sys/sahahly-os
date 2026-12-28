@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { coachReply } from "@/lib/gemini";
 import { allowRequest } from "@/lib/rate-limit";
+import { consumePlanQuota } from "@/lib/plan-usage";
+import { studentPlanFor } from "@/lib/student-plan";
 import { resolveCorrectIndex } from "@/lib/answer-index";
 import {
   FLAG_LABELS,
@@ -124,12 +126,21 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (session.status !== "submitted" && session.status !== "expired") {
     return Response.json({ error: "سلّم الكويز الأول وبعدين اسأل المدرّس." }, { status: 409 });
   }
-  const [perMinute, perDay] = await Promise.all([
-    allowRequest("student-coach-minute", student.userId, 60, 12),
-    allowRequest("student-coach-day", student.userId, 86_400, 200),
-  ]);
-  if (!perMinute || !perDay) {
-    return Response.json({ error: "وصلت لحد الرسائل المسموح دلوقتي. جرّب بعد شوية." }, { status: 429 });
+  if (!(await allowRequest("student-coach-minute", student.userId, 60, 12))) {
+    return Response.json({ error: "رسائل كتير في وقت قصير. استنى دقيقة وجرّب تاني." }, { status: 429 });
+  }
+  // مدرب الكويز من رصيد مساعد المذاكرة نفسه حسب الباقة.
+  const plan = await studentPlanFor(student.userId);
+  const quota = await consumePlanQuota({
+    service: "student-assistant",
+    subjectId: student.userId,
+    perDay: plan.limits.assistantPerDay,
+    perMonth: plan.limits.assistantPerMonth,
+    label: "مساعد المذاكرة",
+    planLabel: plan.label,
+  });
+  if (!quota.allowed) {
+    return Response.json({ error: quota.error }, { status: 429 });
   }
 
   const { data: keyRow } = await admin
@@ -185,7 +196,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     };
   });
 
-  if (items.length === 0) return Response.json({ error: "الكويز ده مفيهوش أسئلة." }, { status: 400 });
+  if (items.length === 0) { await quota.refund(); return Response.json({ error: "الكويز ده مفيهوش أسئلة." }, { status: 400 }); }
 
   const target = parsed.data.itemNumber ? items.find((i) => i.number === parsed.data.itemNumber) : undefined;
   const asked = [
@@ -201,9 +212,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   try {
     const text = await coachReply({ prompt: `${system}\n\n---\n${instruction}` });
-    if (!text) return Response.json({ error: "المدرّس مقدرش يكتب دلوقتي." }, { status: 502 });
+    if (!text) { await quota.refund(); return Response.json({ error: "المدرّس مقدرش يكتب دلوقتي." }, { status: 502 }); }
     return Response.json({ reply: text, opening: !asked });
   } catch {
+    await quota.refund();
     return Response.json({ error: "المدرّس مش متاح دلوقتي. جرّب تاني بعد شوية." }, { status: 502 });
   }
 }

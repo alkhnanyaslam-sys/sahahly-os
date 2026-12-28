@@ -16,6 +16,7 @@ import {
   type PaymentDetails,
 } from "@/lib/billing";
 import { formatDateAr, formatEGP } from "@/lib/utils";
+import type { FoundingOffer } from "@/lib/pricing";
 import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 
 export interface OwnerInvoice extends BillingInvoice {
@@ -37,6 +38,7 @@ interface Props {
   subscriptions: OwnerSubscription[];
   plans: BillingPlan[];
   paymentDetails: PaymentDetails;
+  foundingOffer: FoundingOffer;
   accounts: GrantAccount[];
 }
 
@@ -67,6 +69,9 @@ export default function OwnerBillingClient(props: Props) {
   // وبيتجدد بعد نجاح المنح عشان المنح اللي بعده يكون عملية جديدة.
   const [grantKey, setGrantKey] = useState(() => `grant-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
   const [details, setDetails] = useState<PaymentDetails>(props.paymentDetails);
+  const [offerEnabled, setOfferEnabled] = useState(props.foundingOffer.enabled);
+  const [offerEnds, setOfferEnds] = useState(props.foundingOffer.endsAt ? props.foundingOffer.endsAt.slice(0, 10) : "");
+  const [offerCap, setOfferCap] = useState(props.foundingOffer.studentCap ? String(props.foundingOffer.studentCap) : "");
   const [editingPlan, setEditingPlan] = useState<string | null>(null);
   const [planDraft, setPlanDraft] = useState<Record<string, string>>({});
 
@@ -163,6 +168,32 @@ export default function OwnerBillingClient(props: Props) {
         ) : (
           <EmptyState icon="message" tone="teal" title="مفيش طلبات معلّقة دلوقتي" />
         )}
+      </SectionCard>
+
+      <SectionCard title="عرض التأسيس" subtitle={`الحالة: ${props.foundingOffer.active ? "شغال" : "منتهي/مقفول"} · اتحجز ${props.foundingOffer.claimed} من ${props.foundingOffer.studentCap ?? "—"} · المتبقي ${props.foundingOffer.remaining ?? "—"}. بعده سعر القائمة فعلًا، وتجديد ذكية فوج التأسيس مقفل 6 شهور.`} icon="gift" tone="amber" bodyClassName="space-y-3 p-4 sm:p-5">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex items-center gap-2 text-sm font-bold nz-x-ink">
+            <input type="checkbox" checked={offerEnabled} onChange={(e) => setOfferEnabled(e.target.checked)} />
+            العرض شغال
+          </label>
+          <label className="space-y-1 text-sm font-bold nz-x-ink">
+            ينتهي في (بتوقيت القاهرة)
+            <input className="nz-x-input" type="date" value={offerEnds} onChange={(e) => setOfferEnds(e.target.value)} />
+          </label>
+          <label className="space-y-1 text-sm font-bold nz-x-ink">
+            أول كام طالب مدفوع
+            <input className="nz-x-input" type="number" min="1" value={offerCap} onChange={(e) => setOfferCap(e.target.value)} />
+          </label>
+          <button type="button" disabled={busy === "offer"} className="nz-x-btn px-4 disabled:opacity-60"
+            onClick={() => void run("offer", {
+              action: "save_founding_offer",
+              enabled: offerEnabled,
+              ends_at: offerEnds ? new Date(`${offerEnds}T23:59:59+02:00`).toISOString() : null,
+              student_cap: offerCap ? Number(offerCap) : null,
+            }, "اتحفظ عرض التأسيس وبيسمع في الأسعار فورًا.")}>
+            حفظ العرض
+          </button>
+        </div>
       </SectionCard>
 
       <SectionCard title="منح أو تمديد إداري" subtitle="منح مباشر من غير دفع — فاتورة صفر «منح من الإدارة» ومش بيتحسب إيراد أبدًا" icon="gift" tone="violet" bodyClassName="space-y-3 p-4 sm:p-5">
@@ -288,7 +319,11 @@ export default function OwnerBillingClient(props: Props) {
                     {plan.name} ({plan.audience === "teacher" ? "مدرس" : "طالب"} · {plan.code})
                   </span>
                   <span className="nz-x-muted">
-                    {planPriceLabel(plan)} · {plan.is_active ? "شغالة" : "مقفولة"}
+                    قائمة {planPriceLabel(plan)}
+                    {plan.launch_price_amount != null ? ` · إطلاق ${formatEGP(plan.launch_price_amount)}` : ""}
+                    {plan.promo_price_amount != null ? ` · برومو ${formatEGP(plan.promo_price_amount)}` : ""}
+                    {plan.commission_amount != null ? ` · عمولة ${formatEGP(plan.commission_amount)}` : ""}
+                    {" "}· {plan.is_active ? "شغالة" : "مقفولة"}
                   </span>
                 </div>
                 {editing ? (
@@ -302,6 +337,21 @@ export default function OwnerBillingClient(props: Props) {
                       السعر (جنيه)
                       <input className="nz-x-input" type="number" min="0" value={planDraft.price ?? String(plan.price_amount)}
                         onChange={(e) => setPlanDraft({ ...planDraft, price: e.target.value })} />
+                    </label>
+                    <label className="space-y-1 font-bold nz-x-ink">
+                      سعر الإطلاق (فاضي = مفيش)
+                      <input className="nz-x-input" type="number" min="0" value={planDraft.launch ?? (plan.launch_price_amount == null ? "" : String(plan.launch_price_amount))}
+                        onChange={(e) => setPlanDraft({ ...planDraft, launch: e.target.value })} />
+                    </label>
+                    <label className="space-y-1 font-bold nz-x-ink">
+                      سعر برومو أول دفعة
+                      <input className="nz-x-input" type="number" min="0" value={planDraft.promo ?? (plan.promo_price_amount == null ? "" : String(plan.promo_price_amount))}
+                        onChange={(e) => setPlanDraft({ ...planDraft, promo: e.target.value })} />
+                    </label>
+                    <label className="space-y-1 font-bold nz-x-ink">
+                      عمولة مدرس ثابتة
+                      <input className="nz-x-input" type="number" min="0" value={planDraft.commission ?? (plan.commission_amount == null ? "" : String(plan.commission_amount))}
+                        onChange={(e) => setPlanDraft({ ...planDraft, commission: e.target.value })} />
                     </label>
                     <label className="space-y-1 font-bold nz-x-ink">
                       المدة (يوم)
@@ -339,6 +389,9 @@ export default function OwnerBillingClient(props: Props) {
                               name: planDraft.name ?? plan.name,
                               description: plan.description ?? undefined,
                               price_amount: Number(planDraft.price ?? plan.price_amount),
+                              launch_price_amount: (planDraft.launch ?? (plan.launch_price_amount == null ? "" : String(plan.launch_price_amount))) === "" ? null : Number(planDraft.launch ?? plan.launch_price_amount),
+                              promo_price_amount: (planDraft.promo ?? (plan.promo_price_amount == null ? "" : String(plan.promo_price_amount))) === "" ? null : Number(planDraft.promo ?? plan.promo_price_amount),
+                              commission_amount: (planDraft.commission ?? (plan.commission_amount == null ? "" : String(plan.commission_amount))) === "" ? null : Number(planDraft.commission ?? plan.commission_amount),
                               duration_days: Number(planDraft.days ?? plan.duration_days),
                               price_on_request: (planDraft.onRequest ?? String(plan.price_on_request)) === "true",
                               features: (planDraft.features ?? plan.features.join("\n"))

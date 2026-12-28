@@ -1,15 +1,48 @@
 /**
  * نمو المبيعات — حسابات نقية قابلة للاختبار.
- * برومو المدرس: خصم طالب 20% مرة واحدة على أول دفع فقط + عمولة مدرس 25%
- * من المبلغ المدفوع فعلًا بعد الخصم (قرار إسلام 2026-12-25: بعد الخصم،
- * مش من السعر قبل الخصم).
- * مرة واحدة عند اعتماد أول دفع بالكود. لا خصم ولا عمولة على أي تجديد.
- * النسب الافتراضية فرضية استراتيجية المبيعات (خصم 20% / عمولة 25%)
- * وتتخزن لكل كود في القاعدة، فتتغير من غير تعديل كود.
+ * الخطة الهجينة (قرار إسلام 2026-12-28): سعر قائمة حقيقي، وسعر إطلاق
+ * تأسيسي بلا كود، وبكود مدرس على أول دفعة سعر ثابت أقل وعمولة مدرس
+ * ثابتة مؤجلة الصرف. لا خصم ولا عمولة على التجديدات.
+ * الأسعار والعمولات الحية في billing_plans؛ الثوابت هنا fallback وعرض.
  */
 
-export const DEFAULT_STUDENT_DISCOUNT_PERCENT = 20;
-export const DEFAULT_TEACHER_COMMISSION_PERCENT = 25;
+export { PROMO_SENTENCE } from "@/lib/pricing";
+
+export function fixedCommissionForPlan(
+  planCode: string | null | undefined,
+  durationDays: number | null | undefined
+): number {
+  if (planCode === "camp") return 40;
+  if (planCode === "smart" && (durationDays ?? 30) > 31) return 60;
+  if (planCode === "smart") return 20;
+  return 0;
+}
+
+/** استحقاق العمولة: ترم بعد 14 يوم استرداد، وغيره بعد أول شهر. */
+export function commissionEligibleAt(
+  startsAt: Date,
+  planCode: string | null | undefined,
+  durationDays: number | null | undefined
+): Date {
+  const days = planCode === "smart" && (durationDays ?? 30) > 31 ? 14 : 30;
+  return new Date(startsAt.getTime() + days * 24 * 60 * 60 * 1000);
+}
+
+export type CommissionEffectiveStatus =
+  | "deferred" | "payable" | "approved" | "paid" | "cancelled";
+
+export function commissionEffectiveStatus(
+  status: string,
+  eligibleAt: string | null | undefined,
+  now: Date = new Date()
+): CommissionEffectiveStatus {
+  if (status === "pending") {
+    const at = eligibleAt ? Date.parse(eligibleAt) : NaN;
+    return Number.isFinite(at) && at > now.getTime() ? "deferred" : "payable";
+  }
+  if (status === "approved" || status === "paid" || status === "cancelled") return status;
+  return "payable";
+}
 
 const CODE_PATTERN = /^[A-Z0-9][A-Z0-9-]{2,23}$/;
 

@@ -17,7 +17,7 @@ export default async function StudentBillingPage() {
   const student = await requireStudent();
   const [planContext, plansResult, subscription, invoices, details] = await Promise.all([
     studentPlanFor(student.userId),
-    billingPlans("student"),
+    billingPlans("student", { subjectId: student.userId }),
     currentSubscription("student", student.userId),
     subjectInvoices("student", student.userId),
     paymentDetails(),
@@ -34,8 +34,8 @@ export default async function StudentBillingPage() {
         />
       <ScratchReveal>
         <div style={{padding:"1.2rem",textAlign:"center",border:"1px solid rgba(47,123,255,.3)",borderRadius:16,marginBottom:"1rem"}}>
-          <b>خصم 20٪ على أول دفعة</b>
-          <p>لو معاك كود برومو من مدرسك، اكتبه عند الدفع عشان يتخصم 20٪ من أول دفعة بس — مش على التجديد.</p>
+          <b>سعر برومو ثابت على أول دفعة</b>
+          <p>لو معاك كود برومو من مدرسك، اكتبه عند الدفع: الذكية 99 والترم 449 والمعسكر 199 على أول دفعة بس — مش على التجديد.</p>
         </div>
       </ScratchReveal>
       <BillingClient
@@ -55,7 +55,7 @@ export default async function StudentBillingPage() {
       />
       <p className="small muted mt">
         {await livePriceSentence("student")} التفعيل يدوي على واتساب المنصة، ولو معاك كود برومو من
-        مدرسك اكتبه عند الدفع عشان يتحسب لك خصم 20% على أول دفع بس. استرداد الترم:
+        مدرسك اكتبه عند الدفع عشان يتحسب لك سعر البرومو الثابت على أول دفع بس. استرداد الترم:
         إلغاء خلال 14 يومًا يسترد المدفوع ناقص الشهور المستخدمة بسعر شهري، وبعدها
         لا استرداد ويكمل الحساب لنهاية الترم.
       </p>

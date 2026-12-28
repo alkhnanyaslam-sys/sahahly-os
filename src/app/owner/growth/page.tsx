@@ -53,6 +53,7 @@ export default async function OwnerGrowthPage() {
     paidAmount: Number(row.paid_amount || 0),
     commissionAmount: Number(row.commission_amount || 0),
     status: String(row.status),
+    eligibleAt: row.eligible_at ? String(row.eligible_at) : null,
     createdAt: String(row.created_at),
   }));
 
@@ -60,7 +61,7 @@ export default async function OwnerGrowthPage() {
     <div className="space-y-6">
       <OwnerHead
         title="النمو والبرومو والعمولات"
-        sub="أكواد خصم الطالب 20٪ وعمولة المدرس 25٪ من المدفوع بعد الخصم ومتابعة الإحالات."
+        sub="برومو أول دفعة بأسعار ثابتة وعمولات ثابتة مؤجلة الصرف، ومتابعة الإحالات."
       />
       {!growth.ready ? (
         <section className="nz-x-card nz-x-mb">
@@ -75,7 +76,8 @@ export default async function OwnerGrowthPage() {
         <Stat label="اشتراك مدفوع" value={String(growth.totals.paid)} />
         <Stat label="تحويل مسجل ← مدفوع" value={`${conversionPercent(growth.totals.paid, growth.totals.attributed)}%`} />
         <Stat label="إيراد طلاب مدفوع" value={formatEGP(growth.totals.revenue)} />
-        <Stat label="عمولات بانتظار الاعتماد" value={formatEGP(growth.totals.commissionPending)} />
+        <Stat label="عمولات مؤجلة" value={formatEGP(growth.totals.commissionPending)} />
+        <Stat label="عمولات مستحقة قابلة للصرف" value={formatEGP(growth.totals.commissionPayable)} />
       </section>
       <FunnelTable title="حسب المصدر" rows={growth.bySource} />
       <FunnelTable title="حسب كود المدرس" rows={growth.byCode} />

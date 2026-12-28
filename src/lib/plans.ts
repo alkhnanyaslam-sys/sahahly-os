@@ -3,8 +3,8 @@
  * الأسعار نفسها بتتقرا من pricing.ts، والصفحة دي بتضيف الجمهور والمميزات والزرار.
  */
 
-import { FALLBACK_PRICING, egp, type PricingShape } from "@/lib/pricing";
-import { PLAN_LIMITS, STUDENT_LIMITS } from "@/lib/plan-limits";
+import { FALLBACK_PRICING, egp, foundingOfferSentence, type PricingShape } from "@/lib/pricing";
+import { PLAN_LIMITS, STUDENT_LIMITS, studentLimitsSentence, teacherLimitsSentence } from "@/lib/plan-limits";
 import { currencyLabel } from "@/lib/platform-settings-core";
 
 const teacherTier = (pricing: PricingShape, id: string) => {
@@ -48,6 +48,10 @@ export const TEACHER_PLAN_NOTE = teacherPlanNote();
 export const STUDENT_PLAN_NOTE =
   `الأسعار شهرية أو ترم للمذاكرة الذكية، والتفعيل عبر واتساب بعد ما تعمل حسابك — مفيش بوابة دفع.`;
 
+export function studentPlanNote(pricing: PricingShape = FALLBACK_PRICING): string {
+  return `${STUDENT_PLAN_NOTE} ${foundingOfferSentence(pricing.foundingOffer)}`;
+}
+
 export function teacherPlans(currency = "EGP", pricing: PricingShape = FALLBACK_PRICING): Plan[] {
   const unit = currencyLabel(currency);
   return [
@@ -66,6 +70,7 @@ export function teacherPlans(currency = "EGP", pricing: PricingShape = FALLBACK_
       "إدارة الاشتراكات وتسجيل الدفع كاش من لوحة المدرس.",
       `تصحيح حتى ${PLAN_LIMITS.starter.maxPapersPerMonth} ورقة شهريًا بالنظام.`,
       "مولّد الامتحانات (3 نماذج أ، ب، ج) من بنك الأسئلة.",
+      teacherLimitsSentence("starter"),
     ],
     cta: { label: "اعمل حساب وفعّل المجانية الدائمة", href: "/signup" },
   },
@@ -86,6 +91,7 @@ export function teacherPlans(currency = "EGP", pricing: PricingShape = FALLBACK_
       "تقارير شهرية جاهزة للطباعة لكل طالب.",
       "رسائل واتساب جاهزة بضغطة زر للغياب والنتائج.",
       "أولوية في الدعم الفني عبر واتساب.",
+      teacherLimitsSentence("pro"),
     ],
     cta: { label: "اعمل حساب وفعّل المجانية الدائمة", href: "/signup" },
   },
@@ -103,6 +109,7 @@ export function teacherPlans(currency = "EGP", pricing: PricingShape = FALLBACK_
       "سعة تصحيح مفتوحة (حسب الاتفاق).",
       "استيراد بيانات الطلاب من ملف Excel/CSV.",
       "دعم فني مباشر طوال أيام الأسبوع.",
+      teacherLimitsSentence("center"),
     ],
     cta: { label: "كلّمنا على واتساب", href: "whatsapp-teacher", external: true },
   },
@@ -113,6 +120,12 @@ export const TEACHER_PLANS: Plan[] = teacherPlans();
 
 export function studentPlans(currency = "EGP", pricing: PricingShape = FALLBACK_PRICING): Plan[] {
   const unit = currencyLabel(currency);
+  const offerActive = pricing.foundingOffer?.active === true;
+  const smart = studentTier(pricing, "smart");
+  const camp = studentTier(pricing, "camp");
+  const smartNow = offerActive && smart.launch ? smart.launch : smart.monthly;
+  const campNow = offerActive && camp.launch ? camp.launch : camp.monthly;
+  const termNow = offerActive && pricing.term.launch ? pricing.term.launch : pricing.term.price;
   return [
   {
     id: "free",
@@ -126,6 +139,7 @@ export function studentPlans(currency = "EGP", pricing: PricingShape = FALLBACK_
       `كويزات بنك الأسئلة الجاهزة (بحد أقصى ${STUDENT_LIMITS.free.bankQuizzesPerDay} كويز يوميًا).`,
       `جدول المراجعة الذكي نشط لآخر ${STUDENT_LIMITS.free.mistakesVisible} أخطاء فقط.`,
       "خطة واحدة تجريبية لما قبل الامتحان.",
+      studentLimitsSentence("free"),
     ],
     cta: { label: "اعمل حساب مجاني", href: "/student/signup" },
   },
@@ -134,15 +148,18 @@ export function studentPlans(currency = "EGP", pricing: PricingShape = FALLBACK_
     name: "المذاكرة الذكية",
     audience: "لمذاكرة منتظمة على مدار الشهر",
     pitch: "لمذاكرة منتظمة على مدار الشهر: تلخيص واختبارات ومراجعة متباعدة لكل المواد.",
-    price: egp(studentTier(pricing, "smart").monthly),
-    priceNote: `${unit} / شهريًا`,
-    yearly: `أو ${egp(pricing.term.price)} ${unit} للترم كامل (${pricing.term.days} يوم)`,
+    price: egp(smartNow),
+    priceNote: offerActive
+      ? `${unit} / شهريًا سعر إطلاق التأسيس · القائمة ${egp(smart.monthly)} · بكود مدرس أول دفعة ${egp(smart.promo ?? 99)}`
+      : `${unit} / شهريًا سعر القائمة · بكود مدرس أول دفعة ${egp(smart.promo ?? 99)}`,
+    yearly: `أو الترم ${egp(termNow)} ${unit} (${pricing.term.days} يوم) · قائمته ${egp(pricing.term.price)} · بكود مدرس أول دفعة ${egp(pricing.term.promo ?? 449)}`,
     features: [
       `تلخيص حتى ${STUDENT_LIMITS.smart.filesPerMonth} ملفات PDF شهريًا (بحد أقصى ${STUDENT_LIMITS.smart.pdfPagesPerFile} صفحة للملف).`,
       `توليد حتى ${STUDENT_LIMITS.smart.quizzesPerMonth} كويز شهريًا من مذكراتك (${STUDENT_LIMITS.smart.questionsPerQuiz} أسئلة للكويز).`,
       "كويزات بنك الأسئلة الجاهزة مفتوحة بلا حدود.",
       "جدول المراجعة المتباعد نشط بالكامل لكل المواد.",
       "حتى 3 خطط مذاكرة لما قبل الامتحان في الشهر.",
+      studentLimitsSentence("smart"),
     ],
     cta: { label: "ابدأ بالمذاكرة الذكية", href: "/student/signup" },
   },
@@ -151,15 +168,18 @@ export function studentPlans(currency = "EGP", pricing: PricingShape = FALLBACK_
     name: "معسكر التفوق",
     audience: "لأيام المراجعة الأخيرة قبل الامتحان",
     pitch: "للمراجعة النهائية قبل الامتحان: ملفات أكبر، كويزات أكتر، وتقارير مستوى أسبوعية.",
-    price: egp(studentTier(pricing, "camp").monthly),
-    priceNote: `${unit} / شهريًا`,
+    price: egp(campNow),
+    priceNote: offerActive
+      ? `${unit} / شهريًا سعر إطلاق التأسيس · القائمة ${egp(camp.monthly)} · بكود مدرس أول دفعة ${egp(camp.promo ?? 199)}`
+      : `${unit} / شهريًا سعر القائمة · بكود مدرس أول دفعة ${egp(camp.promo ?? 199)}`,
     popular: true,
     features: [
       `تلخيص حتى ${STUDENT_LIMITS.camp.filesPerMonth} ملف PDF شهريًا (بحد أقصى ${STUDENT_LIMITS.camp.pdfPagesPerFile} صفحة للملف).`,
       `توليد حتى ${STUDENT_LIMITS.camp.quizzesPerMonth} كويز شهريًا من مذكراتك (${STUDENT_LIMITS.camp.questionsPerQuiz} سؤال للكويز).`,
       "كويزات بنك الأسئلة الجاهزة مفتوحة بلا حدود.",
       "جدول المراجعة المتباعد نشط بالكامل + تقارير مستوى أسبوعية.",
-      "عدد غير محدود من خطط ما قبل الامتحان.",
+      `حتى ${STUDENT_LIMITS.camp.studyPlansPerMonth} خطط ما قبل الامتحان شهريًا.`,
+      studentLimitsSentence("camp"),
     ],
     cta: { label: "ابدأ بمعسكر التفوق", href: "/student/signup" },
   },

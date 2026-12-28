@@ -4,11 +4,10 @@ import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useEffect, useState } from "react";
 import { SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { useToast } from "@/components/Toast";
+import { PROMO_SENTENCE, STUDENT_TERM, STUDENT_TIERS } from "@/lib/pricing";
 
 interface Props {
   code: string;
-  discountPercent: number;
-  commissionPercent: number;
   teacherName: string;
 }
 
@@ -66,7 +65,7 @@ export default function TeacherGrowthClient(props: Props) {
   const message = [
     `أهلًا بيكم، أنا ${props.teacherName}.`,
     `سجّلوا في نظملي من الرابط ده: ${link}`,
-    `واستخدموا كود الخصم ${props.code} عند تفعيل الباقة عشان تاخدوا خصم ${props.discountPercent}%.`,
+    `واستخدموا كود ${props.code} عند تفعيل الباقة عشان تدفعوا سعر برومو ثابت على أول دفعة: الذكية ${STUDENT_TIERS[1].promo} والترم ${STUDENT_TERM.promo} والمعسكر ${STUDENT_TIERS[2].promo} جنيهًا.`,
     "هتلاقوا بنك أسئلة مشروح ومراجعة لأخطائكم وخطة مذاكرة لشعبتكم.",
   ].join("\n");
 
@@ -80,21 +79,18 @@ export default function TeacherGrowthClient(props: Props) {
         <span className="flex flex-wrap gap-2">
           <StatusPill tone="teal">
             <DemoIcon name="badgePercent" size={14} aria-hidden="true" />
-            خصم الطالب {props.discountPercent}%
+            سعر برومو ثابت لطالبك
           </StatusPill>
           <StatusPill tone="violet">
             <DemoIcon name="coins" size={14} aria-hidden="true" />
-            عمولتك {props.commissionPercent}%
+            عمولتك 20/60/40 جنيهًا
           </StatusPill>
         </span>
       }
       bodyClassName="space-y-4 p-4 sm:p-5"
     >
       <p className="text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
-        الطالب اللي يفعّل باقته بكودك بياخد خصم {props.discountPercent}%، وإنت بتاخد
-        عمولة {props.commissionPercent}% مرة واحدة بس في العمر لكل طالب، وعلى أول دفعة
-        للطالب فقط لو كانت بكودك واعتمدتها الإدارة. مفيش عمولة على التجديدات أو أي
-        دفعة بعد كده. العمولة بتظهر هنا في إعداداتك الشخصية وبتتصرف بالاتفاق على واتساب.
+        {PROMO_SENTENCE} حالة العمولة مؤجلة أو مستحقة بتظهر هنا في إعداداتك الشخصية.
       </p>
 
       <div className="bg-[linear-gradient(120deg,#0a2154,#1457e6_75%,#0bb39a_140%)] flex flex-wrap items-center gap-4 rounded-[18px] px-5 py-4 text-white">

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AvatarInitials, EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { formatEGP } from "@/lib/utils";
+import { commissionEffectiveStatus } from "@/lib/growth";
 
 export interface CommissionRow {
   id: string;
@@ -12,11 +13,13 @@ export interface CommissionRow {
   paidAmount: number;
   commissionAmount: number;
   status: string;
+  eligibleAt?: string | null;
   createdAt: string;
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  pending: "بانتظار الاعتماد",
+  deferred: "مؤجلة لسه ما استحققتش",
+  payable: "مستحقة قابلة للصرف",
   approved: "معتمدة",
   paid: "اتصرفت",
   cancelled: "ملغية",
@@ -58,7 +61,7 @@ export default function OwnerGrowthClient({ commissions }: { commissions: Commis
     <SectionCard title="عمولات المدرسين" subtitle="اعتماد وصرف عمولات أكواد المدرسين" icon="coins" tone="teal" bodyClassName="space-y-3 p-4 sm:p-5">
       {error ? <p role="alert" className="nz-x-alert warning px-3 py-2 text-sm font-semibold">{error}</p> : null}
       <ul className="divide-y nz-x-divide">
-        {commissions.map((row) => (
+        {commissions.map((row) => { const effective = commissionEffectiveStatus(row.status, row.eligibleAt); return (
           <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
             <div className="flex items-center gap-3">
               <AvatarInitials name={row.teacherName} tone="teal" />
@@ -70,14 +73,14 @@ export default function OwnerGrowthClient({ commissions }: { commissions: Commis
               <p className="mt-0.5 flex flex-wrap items-center gap-2 nz-x-muted">
                 <span>دفع الطالب {formatEGP(row.paidAmount)} · عمولة {formatEGP(row.commissionAmount)}</span>
                 <StatusPill tone={row.status === "paid" ? "success" : row.status === "approved" ? "blue" : row.status === "cancelled" ? "danger" : "amber"}>
-                  {STATUS_LABELS[row.status] ?? row.status}
+                  {STATUS_LABELS[effective] ?? effective}{effective === "deferred" && row.eligibleAt ? ` · تستحق ${row.eligibleAt.slice(0, 10)}` : ""}
                 </StatusPill>
               </p>
               </div>
             </div>
             <div className="flex gap-2">
               {row.status === "pending" ? (
-                <button type="button" disabled={busy === row.id} onClick={() => act(row.id, "approve")} className="nz-x-ghost px-3">
+                <button type="button" disabled={busy === row.id || effective === "deferred"} onClick={() => act(row.id, "approve")} className="nz-x-ghost px-3 disabled:opacity-50">
                   اعتمد
                 </button>
               ) : null}
@@ -93,7 +96,7 @@ export default function OwnerGrowthClient({ commissions }: { commissions: Commis
               ) : null}
             </div>
           </li>
-        ))}
+        ); })}
       </ul>
     </SectionCard>
   );

@@ -1,5 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
-import { allowRequest } from "@/lib/rate-limit";
+import { consumePlanQuota } from "@/lib/plan-usage";
+import { teacherPlanFor } from "@/lib/teacher-plan";
+import { TEACHER_PLAN_LABELS } from "@/lib/plan-limits";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { fetchAsInlineFile, regenerateQuestion } from "@/lib/gemini";
 import { firstZodError, repairExamQuestionSchema } from "@/lib/validation";
@@ -40,12 +42,6 @@ export async function POST(request: Request) {
     return Response.json({ error: "التجربة خلصت أو الاشتراك انتهى. الحساب شغال للقراءة بس، وكلّمنا على واتساب للتجديد." }, { status: 403 });
   }
 
-  // حد المعدّل على المسار الغالي: الحساب مسجّل، بس ده مش معناه إنه يولّد
-  // بلا حدود ويستهلك رصيد الموديل.
-  if (!(await allowRequest("exam-repair", auth.teacherId, 3600, 120))) {
-    return Response.json({ error: "وصلت لحد التوليد في الساعة. استنى شوية وجرّب تاني." }, { status: 429 });
-  }
-
 
   let body: unknown;
   try {
@@ -60,6 +56,18 @@ export async function POST(request: Request) {
   }
 
   const { source_text, source_file_path, label, problem, question } = parsed.data;
+
+  const plan = await teacherPlanFor(auth.teacherId);
+  const quota = await consumePlanQuota({
+    service: "exam-repair",
+    subjectId: auth.teacherId,
+    perMonth: plan.limits.questionRepairsPerMonth,
+    label: "إصلاح أسئلة الامتحان",
+    planLabel: TEACHER_PLAN_LABELS[plan.plan],
+  });
+  if (!quota.allowed) {
+    return Response.json({ error: quota.error }, { status: 429 });
+  }
 
   const admin = createAdminClient();
   let sourceFile = null;
@@ -108,6 +116,7 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true, question: repaired }, { status: 200 });
   } catch (error) {
+    await quota.refund();
     logAiError("repair-exam-question", error);
     return Response.json(
       {

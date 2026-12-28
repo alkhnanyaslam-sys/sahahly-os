@@ -11,7 +11,7 @@
  * ما بتتغيرش من الفوترة.
  */
 
-import { STUDENT_TERM, STUDENT_TIERS, TEACHER_TIERS } from "@/lib/pricing";
+import { STUDENT_TERM, STUDENT_TIERS, TEACHER_TIERS, type FoundingOffer } from "@/lib/pricing";
 
 export type BillingAudience = "teacher" | "student";
 
@@ -67,7 +67,16 @@ export interface BillingPlan {
   code: string;
   name: string;
   description: string | null;
+  /** سعر القائمة الحقيقي. */
   price_amount: number;
+  launch_price_amount?: number | null;
+  promo_price_amount?: number | null;
+  commission_amount?: number | null;
+  /** السعر الساري لهذا الحساب الآن من السيرفر، ونوعه. */
+  effective_amount?: number;
+  price_kind?: "list" | "launch" | "promo" | "founding_renewal";
+  founding_offer?: FoundingOffer;
+  founding_lock_until?: string | null;
   currency: string;
   duration_days: number;
   price_on_request: boolean;
@@ -116,6 +125,8 @@ export interface BillingInvoice {
   period_ends_at: string | null;
   list_amount?: number | null;
   discount_amount?: number;
+  price_kind?: string | null;
+  founding_lock_until?: string | null;
   promo_code?: string | null;
   referral_teacher_id?: string | null;
   reviewed_by: string | null;
@@ -224,6 +235,9 @@ export function fallbackPlans(audience: BillingAudience): BillingPlan[] {
       name: tier.name,
       description: null,
       price_amount: tier.monthly,
+      launch_price_amount: tier.launch ?? null,
+      promo_price_amount: tier.promo ?? null,
+      commission_amount: tier.commission ?? null,
       currency: "EGP",
       duration_days: 30,
       price_on_request: tier.onRequest === true,
@@ -235,7 +249,9 @@ export function fallbackPlans(audience: BillingAudience): BillingPlan[] {
     if (audience === "student" && tier.id === STUDENT_TERM.planId) {
       plans.push({
         id: null, audience, code: tier.id, name: STUDENT_TERM.name,
-        description: null, price_amount: STUDENT_TERM.price, currency: "EGP",
+        description: null, price_amount: STUDENT_TERM.price,
+        launch_price_amount: STUDENT_TERM.launch, promo_price_amount: STUDENT_TERM.promo,
+        commission_amount: STUDENT_TERM.commission, currency: "EGP",
         duration_days: STUDENT_TERM.days, price_on_request: false,
         features: [], is_active: true, is_public: true,
         sort_order: (index + 1) * 10 + 1,

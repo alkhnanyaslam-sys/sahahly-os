@@ -19,12 +19,44 @@ export interface PlanLimits {
   maxAssistants: number | null;
   /** أقصى عدد صفحات لملف PDF واحد من طلاب المدرس. */
   pdfPagesPerFile: number;
+  /** شات المدرس: يومي وشهري. */
+  chatPerDay: number;
+  chatPerMonth: number;
+  /** ملخصات المدرس بكل مساراتها: يومي وشهري. */
+  summariesPerDay: number;
+  summariesPerMonth: number;
+  /** توليد امتحان بالذكاء الاصطناعي شهريًا. */
+  examGenerationsPerMonth: number;
+  /** إصلاح سؤال امتحان بالذكاء الاصطناعي شهريًا. */
+  questionRepairsPerMonth: number;
 }
 
+/**
+ * الحدود النهائية المعتمدة من إسلام 2026-12-28. دي المصدر الوحيد:
+ * الفرض الخادمي والعرض في الأسعار والاشتراك والشروط بيقرأوا منها.
+ */
 export const PLAN_LIMITS: Record<TeacherPlanId, PlanLimits> = {
-  starter: { maxActiveStudents: 150, maxPapersPerMonth: 300, maxAssistants: 1, pdfPagesPerFile: 20 },
-  pro: { maxActiveStudents: 600, maxPapersPerMonth: 1500, maxAssistants: null, pdfPagesPerFile: 20 },
-  center: { maxActiveStudents: null, maxPapersPerMonth: null, maxAssistants: null, pdfPagesPerFile: 40 },
+  starter: {
+    maxActiveStudents: 150, maxPapersPerMonth: 300, maxAssistants: 1, pdfPagesPerFile: 20,
+    chatPerDay: 50, chatPerMonth: 600, summariesPerDay: 3, summariesPerMonth: 30,
+    examGenerationsPerMonth: 20, questionRepairsPerMonth: 40,
+  },
+  pro: {
+    maxActiveStudents: 600, maxPapersPerMonth: 1500, maxAssistants: null, pdfPagesPerFile: 20,
+    chatPerDay: 100, chatPerMonth: 1200, summariesPerDay: 6, summariesPerMonth: 60,
+    examGenerationsPerMonth: 60, questionRepairsPerMonth: 120,
+  },
+  center: {
+    maxActiveStudents: null, maxPapersPerMonth: null, maxAssistants: null, pdfPagesPerFile: 40,
+    chatPerDay: 200, chatPerMonth: 3000, summariesPerDay: 15, summariesPerMonth: 200,
+    examGenerationsPerMonth: 200, questionRepairsPerMonth: 400,
+  },
+};
+
+export const TEACHER_PLAN_LABELS: Record<TeacherPlanId, string> = {
+  starter: "باقة البداية",
+  pro: "باقة الاحتراف",
+  center: "باقة السنتر",
 };
 
 export function normalizePlan(raw: string | null | undefined): TeacherPlanId {
@@ -88,6 +120,12 @@ export interface StudentLimits {
    * في مسار المراجعة نفسه مش في العرض بس.
    */
   mistakesVisible: number | null;
+  /** مساعد المذاكرة: يومي وشهري. */
+  assistantPerDay: number;
+  assistantPerMonth: number;
+  /** الملخصات بمساريها معًا: يومي وشهري. */
+  summariesPerDay: number;
+  summariesPerMonth: number;
 }
 
 /**
@@ -100,10 +138,47 @@ export interface StudentLimits {
  * مش العكس.
  */
 export const STUDENT_LIMITS: Record<StudentPlanId, StudentLimits> = {
-  free: { pdfPagesPerFile: 2, filesPerMonth: 2, filesLifetime: true, quizzesPerMonth: 3, bankQuizzesPerDay: 2, questionsPerQuiz: 10, examRoundsPerDay: 2, studyPlansPerMonth: 1, mistakesVisible: 10 },
-  smart: { pdfPagesPerFile: 20, filesPerMonth: 8, quizzesPerMonth: 15, bankQuizzesPerDay: null, questionsPerQuiz: 10, examRoundsPerDay: null, studyPlansPerMonth: 3, mistakesVisible: null },
-  camp: { pdfPagesPerFile: 40, filesPerMonth: 20, quizzesPerMonth: 40, bankQuizzesPerDay: null, questionsPerQuiz: 15, examRoundsPerDay: null, studyPlansPerMonth: null, mistakesVisible: null },
+  free: {
+    pdfPagesPerFile: 10, filesPerMonth: 2, filesLifetime: true, quizzesPerMonth: 3,
+    bankQuizzesPerDay: 2, questionsPerQuiz: 10, examRoundsPerDay: 2,
+    studyPlansPerMonth: 1, mistakesVisible: 10,
+    assistantPerDay: 10, assistantPerMonth: 100, summariesPerDay: 1, summariesPerMonth: 5,
+  },
+  // الذكية الشهرية والترم نفس الحدود الشهرية؛ الفرق مدة وسعر بس.
+  smart: {
+    pdfPagesPerFile: 20, filesPerMonth: 8, quizzesPerMonth: 15,
+    bankQuizzesPerDay: null, questionsPerQuiz: 10, examRoundsPerDay: null,
+    studyPlansPerMonth: 3, mistakesVisible: null,
+    assistantPerDay: 40, assistantPerMonth: 400, summariesPerDay: 2, summariesPerMonth: 20,
+  },
+  camp: {
+    pdfPagesPerFile: 40, filesPerMonth: 20, quizzesPerMonth: 40,
+    bankQuizzesPerDay: null, questionsPerQuiz: 15, examRoundsPerDay: null,
+    studyPlansPerMonth: 6, mistakesVisible: null,
+    assistantPerDay: 80, assistantPerMonth: 1000, summariesPerDay: 4, summariesPerMonth: 40,
+  },
 };
+
+/** سطر حدود طالب جاهز للعرض من نفس أرقام الفرض. */
+export function studentLimitsSentence(plan: StudentPlanId): string {
+  const l = STUDENT_LIMITS[plan];
+  const files = l.filesLifetime
+    ? `${l.filesPerMonth} ملف PDF مرة واحدة عند التسجيل`
+    : `${l.filesPerMonth} ملفات PDF شهريًا`;
+  const bank = l.bankQuizzesPerDay === null
+    ? "كويزات بنك بلا حد"
+    : `${l.bankQuizzesPerDay} كويز بنك يوميًا`;
+  return `مساعد مذاكرة ${l.assistantPerDay} رسالة يوميًا و${l.assistantPerMonth} شهريًا، ملخصات ${l.summariesPerDay} يوميًا و${l.summariesPerMonth} شهريًا، ${l.quizzesPerMonth} كويز مذكرات شهريًا، ${files}، ${l.studyPlansPerMonth} خطط مذاكرة شهريًا، و${bank}.`;
+}
+
+/** سطر حدود مدرس جاهز للعرض من نفس أرقام الفرض. */
+export function teacherLimitsSentence(plan: TeacherPlanId): string {
+  const l = PLAN_LIMITS[plan];
+  const papers = l.maxPapersPerMonth === null
+    ? "أوراق تصحيح حسب الاتفاق"
+    : `${l.maxPapersPerMonth.toLocaleString("en-US")} ورقة تصحيح شهريًا`;
+  return `${papers}، شات ${l.chatPerDay} رسالة يوميًا و${l.chatPerMonth.toLocaleString("en-US")} شهريًا، ملخصات ${l.summariesPerDay} يوميًا و${l.summariesPerMonth} شهريًا، توليد امتحان ${l.examGenerationsPerMonth} شهريًا، وإصلاح أسئلة ${l.questionRepairsPerMonth} شهريًا.`;
+}
 
 export const STUDENT_PLAN_LABELS: Record<StudentPlanId, string> = {
   free: "الباقة المجانية",

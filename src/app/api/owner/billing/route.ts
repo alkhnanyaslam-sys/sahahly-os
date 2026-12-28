@@ -47,12 +47,21 @@ const bodySchema = z.discriminatedUnion("action", [
     name: z.string().trim().min(1).max(80),
     description: z.string().trim().max(500).optional(),
     price_amount: z.number().min(0).max(1_000_000),
+    launch_price_amount: z.number().min(0).max(1_000_000).nullable().optional(),
+    promo_price_amount: z.number().min(0).max(1_000_000).nullable().optional(),
+    commission_amount: z.number().min(0).max(1_000_000).nullable().optional(),
     duration_days: z.number().int().min(1).max(1095),
     price_on_request: z.boolean().default(false),
     features: z.array(z.string().trim().min(1).max(160)).max(12).default([]),
     is_active: z.boolean().default(true),
     is_public: z.boolean().default(true),
     sort_order: z.number().int().min(0).max(999).default(0),
+  }),
+  z.object({
+    action: z.literal("save_founding_offer"),
+    enabled: z.boolean(),
+    ends_at: z.string().datetime().nullable(),
+    student_cap: z.number().int().min(1).max(1_000_000).nullable(),
   }),
   z.object({
     action: z.literal("save_payment_details"),
@@ -77,7 +86,7 @@ export async function POST(request: Request) {
   // الأسعار وبيانات استلام التحويل إعدادات منصة عامة ووجهة فلوس: للمالك
   // بس، زي settings.write. دور admin يدير الاعتماد/المنح/الإلغاء، لكن ما
   // يغيّرش سعرًا ولا يحوّل مدفوعات الطلاب لمحفظة تانية.
-  if ((input.action === "save_plan" || input.action === "save_payment_details") && role !== "owner") {
+  if ((input.action === "save_plan" || input.action === "save_payment_details" || input.action === "save_founding_offer") && role !== "owner") {
     return ownerJson({ error: "تغيير الأسعار وبيانات الاستلام للمالك بس." }, 403);
   }
   const admin = createAdminClient();
@@ -141,6 +150,9 @@ export async function POST(request: Request) {
       name: input.name,
       description: input.description || null,
       price_amount: input.price_amount,
+      launch_price_amount: input.launch_price_amount ?? null,
+      promo_price_amount: input.promo_price_amount ?? null,
+      commission_amount: input.commission_amount ?? null,
       currency: "EGP",
       duration_days: input.duration_days,
       price_on_request: input.price_on_request,
@@ -182,6 +194,28 @@ export async function POST(request: Request) {
       },
     });
     return ownerJson({ ok: true, id: data.id });
+  }
+
+  if (input.action === "save_founding_offer") {
+    const { error } = await anyTable(admin, "platform_settings")
+      .update({
+        founding_offer_enabled: input.enabled,
+        founding_offer_ends_at: input.ends_at,
+        founding_offer_student_cap: input.student_cap,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", 1)
+      .abortSignal(ownerTimeout());
+    if (error) return ownerJson({ error: "مقدرناش نحفظ عرض التأسيس. جرّب تاني." }, 500);
+    revalidateTag(BILLING_PLANS_TAG);
+    revalidatePath("/", "layout");
+    await auditOwnerAction({
+      action: "billing.founding_offer.update",
+      entityType: "platform_settings",
+      entityId: "1",
+      details: { enabled: input.enabled, ends_at: input.ends_at, student_cap: input.student_cap },
+    });
+    return ownerJson({ ok: true });
   }
 
   // save_payment_details

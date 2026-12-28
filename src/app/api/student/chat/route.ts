@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
+import { consumePlanQuota } from "@/lib/plan-usage";
+import { studentPlanFor } from "@/lib/student-plan";
 import { answerStudentChat } from "@/lib/student-chat";
 import {
   CHAT_MAX_MESSAGE,
@@ -14,8 +16,8 @@ export const dynamic = "force-dynamic";
 /**
  * مساعد مذاكرة الطالب: استرجاع من بنك الأسئلة المتحقق أولًا.
  * المصادقة والصلاحية والبوابات كلها خادمية؛ الواجهة ما بتحملش أسرار
- * ولا بتقرر إيه يظهر. حدود المعدل لكل طالب: 12 رسالة/دقيقة و200/يوم
- * في قاعدة البيانات، وطبقة ذاكرة instance فوقها عشان عدّاد القاعدة
+ * ولا بتقرر إيه يظهر. حدود الباقة من plan-limits (يومي وشهري)،
+ * وفوقها 12 رسالة/دقيقة ضد الإغراق وطبقة ذاكرة instance عشان عدّاد القاعدة
  * الفاشل-مفتوح ما يبقاش الباب الوحيد.
  */
 
@@ -76,15 +78,23 @@ export async function POST(request: Request) {
       { status: 429 }
     );
   }
-  const [perMinute, perDay] = await Promise.all([
-    allowRequest("student-chat-minute", student.userId, 60, 12),
-    allowRequest("student-chat-day", student.userId, 86_400, 200),
-  ]);
-  if (!perMinute || !perDay) {
+  if (!(await allowRequest("student-chat-minute", student.userId, 60, 12))) {
     return Response.json(
-      { error: "وصلت لحد الرسائل المسموح دلوقتي. جرّب بعد شوية." },
+      { error: "رسائل كتير في وقت قصير. استنى دقيقة وجرّب تاني." },
       { status: 429 }
     );
+  }
+  const plan = await studentPlanFor(student.userId);
+  const quota = await consumePlanQuota({
+    service: "student-assistant",
+    subjectId: student.userId,
+    perDay: plan.limits.assistantPerDay,
+    perMonth: plan.limits.assistantPerMonth,
+    label: "مساعد المذاكرة",
+    planLabel: plan.label,
+  });
+  if (!quota.allowed) {
+    return Response.json({ error: quota.error }, { status: 429 });
   }
 
   const started = Date.now();
@@ -105,6 +115,9 @@ export async function POST(request: Request) {
         ms: Date.now() - started,
       })}`
     );
+    if (result.outcome === "profile_incomplete" || result.outcome === "out_of_track") {
+      await quota.refund();
+    }
     const status =
       result.outcome === "profile_incomplete"
         ? 409
@@ -125,6 +138,7 @@ export async function POST(request: Request) {
       { status }
     );
   } catch {
+    await quota.refund();
     // بوابة مصدر/قاعدة وقعت: قفل صريح، مش إجابة من الذاكرة.
     return Response.json(
       { error: "المساعد مش متاح دلوقتي. جرّب تاني بعد شوية." },
