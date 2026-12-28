@@ -338,11 +338,31 @@ export default function GradingWorkspace({
             {!currentPage ? (
               <EmptyState icon="doc" tone="blue" title="مفيش صور تتعرض" body="الورقة دي مفيهاش صفحات مرفوعة قابلة للعرض." />
             ) : currentPage.kind === "pdf" ? (
-              <iframe
-                src={currentPage.url}
-                title="ملف PDF للطالب"
-                className="nz-qr-white h-[70vh] w-full rounded-[12px] border border-[light-dark(#e2e8f4,#263453)]"
-              />
+              <>
+                {/*
+                  عزل ملف الطالب: sandbox بلا allow-same-origin/popups/forms/
+                  top-navigation/modals — المحتوى ما يوصلش لصفحة المدرس ولا
+                  يحوّلها ولا يفتح نوافذ. allow-scripts لعارض PDF.js في
+                  Firefox وallow-downloads لزر التحميل الشرعي جوه العارض.
+                  Chrome بيحجب عارضه المدمج جوه أي sandbox، فالرابط اللي
+                  تحت (بره الـiframe) بيخلي الفتح/التحميل الشرعي شغال دايمًا.
+                */}
+                <iframe
+                  src={currentPage.url}
+                  title="ملف PDF للطالب"
+                  sandbox="allow-scripts allow-downloads"
+                  referrerPolicy="no-referrer"
+                  className="nz-qr-white h-[70vh] w-full rounded-[12px] border border-[light-dark(#e2e8f4,#263453)]"
+                />
+                <a
+                  href={currentPage.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-block text-sm font-semibold underline"
+                >
+                  لو ما ظهرش الملف هنا، افتحه أو حمّله في تبويب جديد
+                </a>
+              </>
             ) : (
               <div dir="ltr" className="relative mx-auto w-full max-w-2xl">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { escapeHtml } from "@/lib/escape-html";
 import { mailerConfigured, sendMail } from "@/lib/mailer";
 
 /** كود تأكيد البريد: ٦ أرقام، صلاحيته 10 دقايق، ٥ محاولات، وإعادة إرسال بعد دقيقة. */
@@ -126,14 +127,19 @@ export function readVerifyState(appMetadata: Record<string, unknown> | null | un
 
 export async function sendCodeMail(to: string, code: string, name?: string): Promise<void> {
   const greeting = name ? `أهلًا ${name}،` : "أهلًا،";
+  // الاسم قيمة مستخدم والكود قيمة داخلة القالب: الاتنين يتهربوا قبل HTML
+  // عشان اسم فيه وسوم ما يتحولش لرابط/صورة/تنسيق جوه رسالة التحقق.
+  // النص العادي والعنوان بيضلوا زي ما هم (مش HTML).
+  const htmlGreeting = name ? `أهلًا ${escapeHtml(name)}،` : "أهلًا،";
+  const htmlCode = escapeHtml(code);
   await sendMail({
     to,
     subject: `كود تأكيد بريدك في نظملي: ${code}`,
     text: `${greeting}\n\nكود تأكيد بريدك في نظملي هو: ${code}\nالكود صالح 10 دقايق. لو مش انت اللي طلبت ده، اتجاهل الرسالة.`,
     html: `<div dir="rtl" style="font-family:system-ui,Segoe UI,Tahoma,sans-serif;line-height:1.9;color:#0f172a">
-  <p>${greeting}</p>
+  <p>${htmlGreeting}</p>
   <p>كود تأكيد بريدك في <strong>نظملي</strong>:</p>
-  <p style="font-size:34px;font-weight:800;letter-spacing:10px;margin:18px 0">${code}</p>
+  <p style="font-size:34px;font-weight:800;letter-spacing:10px;margin:18px 0">${htmlCode}</p>
   <p style="color:#475569">الكود صالح 10 دقايق. لو مش انت اللي طلبت ده، اتجاهل الرسالة.</p>
 </div>`,
   });
