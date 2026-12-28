@@ -12,7 +12,19 @@ export const dynamic = "force-dynamic";
  * ثم تحوّل إلى صفحة كتابة كلمة المرور الجديدة بجلسة صالحة.
  */
 function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/reset-password";
+  // فحص البادئة وحده مش كفاية: `/\evil.com` و`/<TAB>/evil.com` بيعدّوا
+  // `startsWith("/")` لكن محلّل URL بيحوّلهم لنطاق خارجي (تحويل مفتوح
+  // بعد تبادل رابط الاسترداد). بنقبل مسارًا داخليًا نظيفًا بس: يبدأ بـ/
+  // والحرف اللي بعده مش / ولا \ ولا أي حرف تحكم/مسافة، وبلا \ في أي مكان.
+  if (
+    !raw ||
+    !raw.startsWith("/") ||
+    raw.startsWith("//") ||
+    raw.includes("\\") ||
+    /[\u0000-\u0020\u007f]/.test(raw)
+  ) {
+    return "/reset-password";
+  }
   return raw;
 }
 

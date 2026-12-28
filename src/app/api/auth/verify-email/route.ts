@@ -47,6 +47,14 @@ export async function POST(request: Request) {
     );
   }
 
+  // عدّاد المحاولات في app_metadata قراءة-ثم-كتابة: طلبات متوازية كلها
+  // بتقرأ tries=0 قبل ما أي واحدة تكتب، فحدّ الخمس محاولات بيتلغي
+  // عمليًا وتخمين الكود (6 أرقام) بيبقى بلا سقف من عناوين موزعة.
+  // العدّاد الذرّي في قاعدة البيانات لكل حساب هو السقف الحقيقي.
+  if (!(await allowRequest("verify-email-account", userId, 10 * 60, 12))) {
+    return Response.json({ error: "محاولات كثيرة. حاول بعد شوية." }, { status: 429 });
+  }
+
   const admin = createAdminClient();
   const { data: found, error: readError } = await admin.auth.admin.getUserById(userId);
   if (readError || !found?.user) {

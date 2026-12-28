@@ -15,7 +15,14 @@ export interface VerifyState {
 }
 
 function secret(): string {
-  return process.env.INTERNAL_API_SECRET ?? "nazemly-verify";
+  // بلا سرّ حقيقي التوكن بيبقى قابلًا للتزوير بأي حد قرأ الكود (القيمة
+  // الاحتياطية القديمة كانت معروفة)، فبنفشل مقفولين زي جلسة المالك
+  // وكود المسابقة: سرّ 32 حرفًا على الأقل أو لا توقيع ولا تحقق.
+  const value = process.env.INTERNAL_API_SECRET ?? "";
+  if (value.length < 32) {
+    throw new Error("INTERNAL_API_SECRET غير مضبوط أو قصير: كود التحقق ما ينفعش يتوقّع بلا سرّ.");
+  }
+  return value;
 }
 
 /**
@@ -49,7 +56,12 @@ export function codeMatches(
   state: VerifyState | null | undefined
 ): boolean {
   if (!state?.hash) return false;
-  const given = Buffer.from(hashCode(code, userId), "hex");
+  let given: Buffer;
+  try {
+    given = Buffer.from(hashCode(code, userId), "hex");
+  } catch {
+    return false;
+  }
   const stored = Buffer.from(state.hash, "hex");
   if (given.length !== stored.length) return false;
   return timingSafeEqual(given, stored);
@@ -76,9 +88,14 @@ export function signVerifyToken(userId: string): string {
 }
 
 export function readVerifyToken(token: string): string | null {
-  const [body, sig] = token.split(".");
-  if (!body || !sig) return null;
-  const expected = createHmac("sha256", secret()).update(body).digest("base64url");
+  const [body, sig, extra] = token.split(".");
+  if (!body || !sig || extra) return null;
+  let expected: string;
+  try {
+    expected = createHmac("sha256", secret()).update(body).digest("base64url");
+  } catch {
+    return null;
+  }
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;

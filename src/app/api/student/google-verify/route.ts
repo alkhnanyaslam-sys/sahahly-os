@@ -4,6 +4,7 @@ import { allowRequest } from "@/lib/rate-limit";
 import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
 import {
   MAX_CODE_ATTEMPTS,
+  canResend,
   codeMatches,
   freshState,
   generateCode,
@@ -77,6 +78,19 @@ export async function POST(request: Request) {
     }
     if (!user.email) return fail("حساب Google ده بلا بريد ظاهر.", 400);
 
+    // نفس تهدئة وسقف إعادة الإرسال في مسار التسجيل: من غيرهم start
+    // المتكرر بيبعت بريدًا بلا حدّ ويصفّر محاولات تخمين الكود كل مرة.
+    const pending = readVerifyState({
+      verify: (user.app_metadata as Record<string, unknown> | undefined)
+        ?.google_verify,
+    });
+    if (!canResend(pending)) {
+      return fail("استنى شوية قبل ما تطلب كود جديد.", 429);
+    }
+    if (!(await allowRequest("student-google-verify-start", user.id, 3600, 6))) {
+      return fail("محاولات كثيرة. حاول لاحقًا.", 429);
+    }
+
     const code = generateCode();
     const name =
       typeof user.user_metadata?.name === "string"
@@ -116,6 +130,10 @@ export async function POST(request: Request) {
   const userId = readVerifyToken(parsed.data.token);
   if (!userId || userId !== user.id) {
     return fail("الصفحة دي انتهت صلاحيتها. سجّل دخول بـGoogle تاني.", 400);
+  }
+  // سقف ذرّي لكل حساب: عدّاد tries قراءة-ثم-كتابة وبيتلغي بالتوازي.
+  if (!(await allowRequest("student-google-verify-account", user.id, 10 * 60, 12))) {
+    return fail("محاولات كثيرة. حاول لاحقًا.", 429);
   }
   const state = readVerifyState({
     verify: (user.app_metadata as Record<string, unknown> | undefined)

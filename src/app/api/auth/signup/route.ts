@@ -3,6 +3,7 @@ import { getPlatformSettings, REGISTRATION_CLOSED_MESSAGE } from "@/lib/platform
 import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
 import { firstZodError, signupSchema } from "@/lib/validation";
 import { normalizeEgyptPhone } from "@/lib/utils";
+import { allowRequest } from "@/lib/rate-limit";
 import {
   freshState,
   generateCode,
@@ -21,7 +22,23 @@ export const runtime = "nodejs";
  * 2) ينشئ سجل المدرس بنفس معرّف المستخدم وبحالة اشتراك تجريبية (trial).
  * إذا فشلت الخطوة 2 يُحذف المستخدم حتى لا يبقى حساب بلا سجل مدرس.
  */
+function sameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request) {
+  // نفس بوابة تسجيل الطالب: مصدر واحد + حدّ معدل. من غيرهم أي سكربت
+  // يقدر يصنع حسابات مدرسين ويستنزف حصة بريد أكواد التأكيد على عناوين
+  // غيره، فيتقفل التسجيل الشرعي على الكل.
+  if (!sameOrigin(request)) {
+    return Response.json({ error: "الطلب ده مش مسموح من هنا." }, { status: 403 });
+  }
   let body: unknown;
   try {
     body = await request.json();
@@ -43,6 +60,14 @@ export async function POST(request: Request) {
   }
 
   const { name, subject, phone, email, password } = parsed.data;
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  if (
+    !(await allowRequest("teacher-signup", ip, 10 * 60, 5)) ||
+    !(await allowRequest("teacher-signup-email", email, 3600, 5))
+  ) {
+    return Response.json({ error: "محاولات كثيرة. حاول لاحقًا." }, { status: 429 });
+  }
 
   // المادة والهاتف اختياريين في خطوة إنشاء الحساب الأولى (الديمو)
   // وبيتكملوا في خطوة الجاهزية. لو وصلوا كاملين (توافق قديم)

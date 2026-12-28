@@ -308,9 +308,12 @@ export const getPlatformAdmin = cache(
       // من سجّل عامل TOTP موثّقًا (اختياريًا من صفحة الأمان) لا يدخل
       // بوابة الإدارة بجلسة كلمة سر فقط (aal1): لازم الجلسة تكون aal2.
       // من لم يسجّل عاملًا لا يتأثر إطلاقًا — لا فرض مفاجئ على المالك.
-      const { data: aal } =
+      const { data: aal, error: aalError } =
         await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+      // فشل قراءة مستوى الضمان ما يفتحش البوابة: لو فيه عامل موثّق
+      // والجلسة aal1، خطأ عابر كان بيعدّيها كأن مفيش عامل أصلًا.
+      if (aalError || !aal) return null;
+      if (aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
         return null;
       }
 

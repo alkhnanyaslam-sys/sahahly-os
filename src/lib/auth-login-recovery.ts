@@ -6,6 +6,7 @@ import {
   normalizeEmail,
 } from "@/lib/auth-user-lookup";
 import { isMailQuotaExhausted, MAIL_QUOTA_MESSAGE } from "@/lib/mail-quota";
+import { allowRequest } from "@/lib/rate-limit";
 import {
   RESEND_COOLDOWN_MS,
   canResend,
@@ -126,6 +127,12 @@ export async function resendVerificationForLogin(
         retry_after_seconds: Math.ceil(waitMs / 1000),
       },
     };
+  }
+
+  // سقف لكل حساب فوق حدّ الـIP في الراوتات: كلمة السر وحدها ما تفتحش
+  // إغراق بريد صاحب الحساب بأكواد من عناوين موزعة.
+  if (!(await allowRequest("resend-verify-login-account", user.id, 3600, 6))) {
+    return fail(429, "محاولات كثيرة. حاول بعد شوية.");
   }
 
   const code = generateCode();
