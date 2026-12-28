@@ -1,0 +1,14 @@
+# Security overrides for vulnerable transitive dependencies (audit 2026-12-28).
+# Each override only moves within a compatible major line:
+# - cross-spawn 7.0.6: CRITICAL/HIGH Windows command injection (dev-only via eslint)
+# - minimatch 11.0.9: LOW cache-key bypass (dev-only via typescript-eslint)
+# - postcss 8.4.31 (pinned by next): HIGH sourceMappingURL file disclosure
+# - unzipper 0.10.14 (via exceljs): HIGH Zip Slip — override to 0.12.5 was
+#   tried and reverted: it breaks the client bundle (optional @aws-sdk peer).
+#   exceljs runs in the browser on the teacher's own file, no fs extraction.
+# - uuid 8.3.2 (via exceljs): MODERATE missing buffer bounds check
+overrides:
+  'cross-spawn@7': '^7.1.1'
+  'minimatch@11': '^11.0.10'
+  'postcss@8.4.31': '^8.5.23'
+  'uuid@8': '^11.1.1'

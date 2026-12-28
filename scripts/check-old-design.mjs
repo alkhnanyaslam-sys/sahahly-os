@@ -103,10 +103,16 @@ if (existsSync(join(ROOT, "public/references"))) {
   problems.push("public/references: مجلد مخدوم علنًا رجع");
 }
 
-// تقرير بس: اللي فاضل بره النطاق (مدرس/مالك) عشان يبقى معروف ومعدود.
+// Lucide اتشال من المشروع كله (حزمة وكود) — أي رجوع في أي ملف أو في
+// package.json يبقى مشكلة، مش تقرير بس.
 const outside = walk(join(ROOT, "src")).filter(
   (f) => !files.includes(f) && /from\s+["']lucide-react["']/.test(readFileSync(f, "utf8"))
 );
+for (const f of outside) problems.push(`${relative(ROOT, f)}: استيراد lucide-react`);
+const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+if (pkg.dependencies?.["lucide-react"] || pkg.devDependencies?.["lucide-react"]) {
+  problems.push("package.json: حزمة lucide-react رجعت");
+}
 
 if (problems.length) {
   console.error("✗ الشكل القديم رجع في نطاق الطالب/الخارجي:");
@@ -116,4 +122,4 @@ if (problems.length) {
 console.log(
   `✓ نطاق الطالب/الخارجي نضيف (${files.length} ملف): لا Lucide ولا ألوان قديمة ولا نسخ شعار.`
 );
-console.log(`  بره النطاق (مدرس/مالك) لسه ${outside.length} ملف فيه Lucide — مسؤولية فرقهم.`);
+console.log(`  وبره النطاق كمان صفر Lucide في المشروع كله، والحزمة مش في package.json.`);
