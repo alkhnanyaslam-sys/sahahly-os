@@ -7,7 +7,8 @@ import {
   sniffAssetKind,
   videoStorageConfigured,
 } from "../src/lib/video-provider";
-import { mergeSegments, watchedFromSegments } from "../src/lib/video-server";
+import { mergeSegments, reactivationSplit, watchedFromSegments } from "../src/lib/video-server";
+import { readFileSync } from "node:fs";
 
 // بوابة الضغط: خام 1080p كبير يحتاج ضغط، ومضغوط 720p يعدي.
 const raw = evaluateVideoGate({
@@ -91,5 +92,20 @@ const segments = mergeSegments([[0, 60]], 55, 120);
 assert.deepEqual(segments, [[0, 120]]);
 assert.equal(watchedFromSegments(segments), 120);
 assert.notEqual(hashValue("NZV-ABC"), hashValue("NZV-ABD"));
+
+// إعادة التفعيل: المالك وحده يصدر الكود وفلوسه للمالك، ونسبة المدرس اختيارية.
+assert.deepEqual(reactivationSplit(20, 0), { teacherSharePct: 0, teacherCommission: 0, ownerAmount: 20 });
+assert.deepEqual(reactivationSplit(20, 25), { teacherSharePct: 25, teacherCommission: 5, ownerAmount: 15 });
+assert.deepEqual(reactivationSplit(20, 150), { teacherSharePct: 100, teacherCommission: 20, ownerAmount: 0 });
+const teacherApi = readFileSync("src/app/api/video/teacher/route.ts", "utf8");
+const teacherUi = readFileSync("src/components/video/VideoTeacher.tsx", "utf8");
+const ownerUi = readFileSync("src/components/video/VideoOwner.tsx", "utf8");
+assert.ok(teacherApi.includes("create_code_forbidden"), "المدرس ممنوع خادميًا من إصدار الكود");
+assert.ok(!teacherUi.includes('action: "create_code"'), "واجهة المدرس لا تصدر أكواد");
+assert.ok(ownerUi.includes('action: "create_code"'), "المالك وحده يصدر الكود من واجهته");
+for (const marker of ["VideoHero", "VideoMarquee", "SpotlightCard", "MagicStat"]) {
+  assert.ok(teacherUi.includes(marker) && ownerUi.includes(marker), `Magic ${marker} موجود مدرس ومالك`);
+}
+assert.ok(teacherUi.includes("CompressionSteps"), "خطوات بوابة الضغط المتحركة موجودة");
 
 console.log("video gate selftest: ok");

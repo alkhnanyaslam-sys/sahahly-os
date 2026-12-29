@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CompressionSteps, MagicStat, SpotlightCard, VideoHero, VideoMarquee, type CompressionStage } from "./VideoMagic";
 
 /**
  * قسم الفيديو للمدرس: تفعيل بالاتفاق، مقاعد، رفع ببوابة ضغط وفحص
@@ -31,6 +32,7 @@ interface Overview {
     launch_offer: boolean;
     extra_seat_price: number;
     reactivation_price: number;
+    teacher_reactivation_share_pct: number;
     views_per_lecture: number;
     retention_days: number;
   };
@@ -55,6 +57,7 @@ interface Overview {
     portal_user_id: string | null;
   }[];
   orders: { id: string; kind: string; quantity: number; amount: number; status: string }[];
+  reactivationEarnings: { gross: number; teacherCommission: number; ownerAmount: number };
   analytics: {
     lectureId: string;
     viewers: number;
@@ -324,13 +327,16 @@ export default function VideoTeacher() {
       ? Math.round(((1600 + 96) * 1000 * probe.durationSeconds) / 8)
       : null;
 
+  const compressionStage: CompressionStage = compressedFile ? 3 : compressPct != null ? 2 : probe ? 1 : file ? 1 : 0;
+  const seatPct = subscription?.agreed_seats ? (data.seatsUsed / subscription.agreed_seats) * 100 : 0;
+  const videoPct = subscription?.agreed_videos_per_month ? (data.videosThisMonth / subscription.agreed_videos_per_month) * 100 : 0;
+
   return (
     <div className="space-y-5">
       {error && <div className="rounded-xl bg-red-50 p-3 text-red-800">{error}</div>}
       {notice && <div className="rounded-xl bg-emerald-50 p-3 text-emerald-900">{notice}</div>}
 
-      <section className="rounded-2xl border p-4">
-        <h2 className="text-lg font-bold">قسم الفيديو والمتابعة — للاحترافية فقط</h2>
+      <VideoHero eyebrow="قسم منفصل • حماية وتحليل ومتابعة" title="قسم الفيديو والمتابعة" glow="للاحترافية فقط">
         <p>
           عرض الإطلاق: <strong>{price} جنيه/شهر</strong>
           {settings.launch_offer && (
@@ -340,7 +346,7 @@ export default function VideoTeacher() {
           تشتريها الأول وتزوّدها ({settings.extra_seat_price} جنيه للطالب
           الزيادة) — مش مفتوح. كل طالب {settings.views_per_lecture} مرات
           مشاهدة والخروج بيستهلك مرة، وإعادة التفعيل {settings.reactivation_price}{" "}
-          جنيه أو بكود مرة واحدة. المحاضرة لمجموعة واحدة، وبتتحذف بعد{" "}
+          جنيه بكود مرة واحدة بيطلعه المالك بس وفلوسه للمالك، ونسبتك الاختيارية {settings.teacher_reactivation_share_pct}٪ بيحددها المالك. المحاضرة لمجموعة واحدة، وبتتحذف بعد{" "}
           {settings.retention_days} يوم.
         </p>
         {!data.storageConfigured && (
@@ -357,7 +363,7 @@ export default function VideoTeacher() {
         )}
         {!subscription && data.isPro && (
           <button
-            className="mt-3 rounded-xl bg-teal-700 px-4 py-2 text-white disabled:opacity-50"
+            className="mt-3 rounded-xl bg-teal-700 px-4 py-2 text-white nz-magic-shine disabled:opacity-50"
             disabled={busy}
             onClick={() => void act({ action: "request_activation", quantity: 4 }, "طلب التفعيل اتسجل. كمّل الاتفاق والدفع على واتساب المنصة والمالك هيفعّلك.")}
           >
@@ -387,11 +393,21 @@ export default function VideoTeacher() {
             </button>
           </div>
         )}
-      </section>
+      </VideoHero>
+      <VideoMarquee items={["بوابة ضغط وفحص قبل النشر","محاضرة لمجموعة واحدة بس","علامة هادية باسم كل طالب","مرتا مشاهدة والخروج يستهلك مرة","واجب وامتحان كويز إلكتروني","تحليل مشاهدة لكل طالب","كود إعادة تفعيل مرة واحدة","المحاضرة شهر وتتحذف"]} />
+      {subscription && (
+        <div className="nz-video-stats">
+          <MagicStat label="فيديوهات الشهر المستخدمة" value={data.videosThisMonth} pct={videoPct} />
+          <MagicStat label="مقاعد مشغولة" value={data.seatsUsed} pct={seatPct} />
+          <MagicStat label="محاضرات مسجلة" value={data.lectures.length} />
+          <MagicStat label="سعر الإطلاق شهريًا" value={price} suffix=" جنيه" />
+          <MagicStat label="عمولتك من إعادة التفعيل" value={data.reactivationEarnings.teacherCommission} suffix=" جنيه" />
+        </div>
+      )}
 
       {data.subscriptionLive && (
         <>
-          <section className="rounded-2xl border p-4">
+          <SpotlightCard>
             <h3 className="font-bold">المقاعد: مين يقدر يشاهد؟</h3>
             <p className="text-sm">المقعد لطالب مربوط بحساب بوابة بس، وعدد المقاعد هو المتفق عليه.</p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -403,7 +419,7 @@ export default function VideoTeacher() {
                   </option>
                 ))}
               </select>
-              <button className="rounded-xl bg-teal-700 px-3 py-2 text-white" disabled={busy || !seatStudent} onClick={() => void act({ action: "assign_seat", studentId: seatStudent }, "المقعد اتسند للطالب.")}>
+              <button className="rounded-xl bg-teal-700 px-3 py-2 text-white nz-magic-shine" disabled={busy || !seatStudent} onClick={() => void act({ action: "assign_seat", studentId: seatStudent }, "المقعد اتسند للطالب.")}>
                 اسند مقعد
               </button>
             </div>
@@ -417,15 +433,16 @@ export default function VideoTeacher() {
                 </li>
               ))}
             </ul>
-          </section>
+          </SpotlightCard>
 
-          <section className="rounded-2xl border p-4">
+          <SpotlightCard>
             <h3 className="font-bold">رفع محاضرة لمجموعة واحدة</h3>
             <p className="text-sm">
               بوابة الضغط والفحص قبل Cloud: 720p واضحة بصوت نقي (1.6Mbps +
               96kbps) وحجم أصغر. اختار الملف وشوف الحجم قبل/بعد والمعاينة،
               واضغط في المتصفح لو الملف خام أو كبير.
             </p>
+            <CompressionSteps stage={compressionStage} pct={compressPct} detail={compressedProbe ? `اتضغطت من ${mb(probe?.sizeBytes)} إلى ${mb(compressedProbe.sizeBytes)} بجودة 720p.` : probe ? `الحجم الحالي ${mb(probe.sizeBytes)}، والتقدير بعد الضغط ${mb(estimated)}.` : "اختار محاضرة ومجموعة واحدة، والبوابة هتفحص وتضغط قبل النشر."} />
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان المحاضرة" className="rounded-lg border p-2" />
               <select value={groupId} onChange={(e) => setGroupId(e.target.value)} className="rounded-lg border p-2">
@@ -456,21 +473,21 @@ export default function VideoTeacher() {
                 </div>
               </div>
             )}
-            <button className="mt-3 rounded-xl bg-teal-700 px-4 py-2 text-white disabled:opacity-50" disabled={busy || !file} onClick={() => void onUpload()}>
+            <button className="mt-3 rounded-xl bg-teal-700 px-4 py-2 text-white nz-magic-shine disabled:opacity-50" disabled={busy || !file} onClick={() => void onUpload()}>
               افحص وارفع{compressedFile ? " النسخة المضغوطة" : ""}
             </button>
-          </section>
+          </SpotlightCard>
         </>
       )}
 
-      <section className="rounded-2xl border p-4">
+      <SpotlightCard>
         <h3 className="font-bold">محاضراتك وتحليل المشاهدة</h3>
         {data.lectures.length === 0 && <p>لسه مفيش محاضرات.</p>}
         <ul className="space-y-3">
           {data.lectures.map((lecture) => {
             const stats = data.analytics.find((a) => a.lectureId === lecture.id);
             return (
-              <li key={lecture.id} className="rounded-xl border p-3">
+              <li key={lecture.id} className="nz-video-lecture nz-magic-spot rounded-xl border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <strong>{lecture.title}</strong>
                   <span>{lecture.status === "published" ? "منشورة" : lecture.status === "ready" ? "جاهزة" : lecture.status === "pending_provider" ? "بانتظار ربط التخزين" : lecture.status}</span>
@@ -495,12 +512,7 @@ export default function VideoTeacher() {
                       انشر لمجموعتها
                     </button>
                   )}
-                  <button className="rounded-lg border px-3 py-1" disabled={busy} onClick={async () => {
-                    const body = await act({ action: "create_code", lectureId: lecture.id }, "الكود اتعمل.");
-                    if (body?.code) setNotice(`كود إعادة تفعيل مرة واحدة (${settings.reactivation_price} جنيه): ${body.code}`);
-                  }}>
-                    كود إعادة تفعيل
-                  </button>
+                  <span className="rounded-lg bg-amber-50 px-3 py-1 text-sm">كود إعادة التفعيل من المالك بس</span>
                   <button className="rounded-lg border px-3 py-1" disabled={busy} onClick={() => { setQuizLecture(lecture.id); setQuizKind("homework"); }}>
                     واجب إلكتروني
                   </button>
@@ -521,10 +533,10 @@ export default function VideoTeacher() {
             );
           })}
         </ul>
-      </section>
+      </SpotlightCard>
 
       {quizLecture && (
-        <section className="rounded-2xl border p-4">
+        <SpotlightCard>
           <h3 className="font-bold">
             {quizKind === "homework" ? "واجب" : "امتحان"} المحاضرة — كويز إلكتروني
           </h3>
@@ -606,7 +618,7 @@ export default function VideoTeacher() {
             </div>
           ))}
           <button
-            className="mt-3 rounded-xl bg-teal-700 px-4 py-2 text-white disabled:opacity-50"
+            className="mt-3 rounded-xl bg-teal-700 px-4 py-2 text-white nz-magic-shine disabled:opacity-50"
             disabled={busy}
             onClick={async () => {
               const body = await act(
@@ -618,7 +630,7 @@ export default function VideoTeacher() {
           >
             انشر الكويز لطلاب المجموعة
           </button>
-        </section>
+        </SpotlightCard>
       )}
     </div>
   );
