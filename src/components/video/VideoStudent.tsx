@@ -1,0 +1,332 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+/**
+ * محاضرات الفيديو للطالب: محاضرات مجموعته بس وبمقعد، مرتا مشاهدة
+ * والخروج يستهلك مرة، علامة هادية متحركة باسمه وكوده، روابط موقعة
+ * قصيرة، واجب/امتحان إلكتروني وملفات شرح، وكود/طلب إعادة تفعيل.
+ */
+
+interface Lecture {
+  id: string;
+  title: string;
+  description: string | null;
+  duration_seconds: number | null;
+  homework_assessment_id: string | null;
+  exam_assessment_id: string | null;
+  expires_at: string | null;
+  viewsTotal: number;
+  viewsUsed: number;
+  viewsLeft: number;
+  assets: { id: string; kind: string; title: string; url: string | null }[];
+}
+
+interface Data {
+  linked: boolean;
+  hasSeat?: boolean;
+  studentName?: string;
+  studentCode?: string;
+  playbackConfigured?: boolean;
+  settings: { reactivation_price: number; views_per_lecture: number };
+  lectures: Lecture[];
+}
+
+function deviceId(): string {
+  try {
+    let id = localStorage.getItem("nz-video-device");
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem("nz-video-device", id);
+    }
+    return id;
+  } catch {
+    return "unknown-device";
+  }
+}
+
+export default function VideoStudent({ focusId }: { focusId?: string }) {
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [playing, setPlaying] = useState<{
+    lectureId: string;
+    sessionId: string;
+    url: string;
+    watermark: string;
+  } | null>(null);
+  const [code, setCode] = useState("");
+  const [watermarkPos, setWatermarkPos] = useState({ top: "12%", right: "8%" });
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const segmentStartRef = useRef(0);
+  const playingRef = useRef<typeof playing>(null);
+  playingRef.current = playing;
+
+  const load = useCallback(async () => {
+    const response = await fetch("/api/video/student");
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setError(body.error ?? "مقدرناش نقرأ محاضراتك.");
+      return;
+    }
+    setData(body as Data);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // علامة هادية: موضعها بيتنقل بهدوء كل 25 ثانية، شفافة وخفيفة.
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => {
+      setWatermarkPos({
+        top: `${8 + Math.random() * 70}%`,
+        right: `${5 + Math.random() * 65}%`,
+      });
+    }, 25000);
+    return () => clearInterval(timer);
+  }, [playing]);
+
+  const send = useCallback(async (payload: Record<string, unknown>) => {
+    const response = await fetch("/api/video/student", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json().catch(() => ({}));
+    return { ok: response.ok, body };
+  }, []);
+
+  const endSession = useCallback(
+    (completed = false) => {
+      const current = playingRef.current;
+      if (!current) return;
+      const position = videoRef.current?.currentTime ?? 0;
+      const payload = JSON.stringify({
+        action: "end",
+        lectureId: current.lectureId,
+        sessionId: current.sessionId,
+        deviceId: deviceId(),
+        positionSeconds: position,
+        segmentStart: segmentStartRef.current,
+        segmentEnd: position,
+        completed,
+      });
+      // الخروج يستهلك مرة: الإنهاء بيتبعت حتى مع إغلاق الصفحة.
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(
+          "/api/video/student",
+          new Blob([payload], { type: "application/json" })
+        );
+      } else {
+        void fetch("/api/video/student", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: payload,
+          keepalive: true,
+        });
+      }
+      setPlaying(null);
+    },
+    []
+  );
+
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === "hidden") endSession(false);
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onHide);
+    };
+  }, [endSession]);
+
+  // نبضة كل 12 ثانية: مقطع مشاهد فعليًا + تجديد رابط التشغيل الموقّع.
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(async () => {
+      const video = videoRef.current;
+      if (!video || video.paused) return;
+      const position = video.currentTime;
+      const { ok, body } = await send({
+        action: "heartbeat",
+        lectureId: playing.lectureId,
+        sessionId: playing.sessionId,
+        deviceId: deviceId(),
+        positionSeconds: position,
+        segmentStart: segmentStartRef.current,
+        segmentEnd: position,
+      });
+      segmentStartRef.current = position;
+      if (ok && body.playbackUrl && videoRef.current) {
+        // تجديد الرابط من غير قطع المشاهدة: بنبدل المصدر عند نفس الموضع
+        // بس لو الرابط الحالي قرب ينتهي (كل نبضة خامسة تقريبًا).
+        const currentSrc = videoRef.current.currentSrc;
+        if (currentSrc && !currentSrc.includes(body.playbackUrl.split("t=")[1]?.slice(0, 12) ?? "")) {
+          // الرابط القديم لسه شغال لحد انتهائه؛ التبديل الفوري بيقطع،
+          // فبنخزن الجديد للاستئناف عند أي انقطاع.
+          sessionStorage.setItem(`nz-video-url-${playing.lectureId}`, body.playbackUrl);
+        }
+      }
+    }, 12000);
+    return () => clearInterval(timer);
+  }, [playing, send]);
+
+  async function start(lecture: Lecture) {
+    setError("");
+    const { ok, body } = await send({
+      action: "start",
+      lectureId: lecture.id,
+      deviceId: deviceId(),
+    });
+    if (!ok) {
+      setError(body.error ?? "مقدرناش نبدأ المشاهدة.");
+      return;
+    }
+    segmentStartRef.current = 0;
+    setPlaying({
+      lectureId: lecture.id,
+      sessionId: body.sessionId,
+      url: body.playbackUrl,
+      watermark: body.watermark ?? `${data?.studentName ?? ""} • ${data?.studentCode ?? ""}`,
+    });
+    setNotice(
+      body.resumed
+        ? "كمّلنا نفس مرة المشاهدة من غير استهلاك جديد."
+        : `بدأت مرة مشاهدة. فاضل لك ${body.viewsLeft} مرة بعد دي، والخروج بيستهلك المرة.`
+    );
+    await load();
+  }
+
+  if (!data) return <p className="p-4">{error || "بنحمّل محاضراتك…"}</p>;
+  const lectures = focusId ? data.lectures.filter((l) => l.id === focusId) : data.lectures;
+
+  return (
+    <div className="space-y-5">
+      {error && <div className="rounded-xl bg-red-50 p-3 text-red-800">{error}</div>}
+      {notice && <div className="rounded-xl bg-emerald-50 p-3 text-emerald-900">{notice}</div>}
+      {!data.linked && (
+        <p className="rounded-xl border p-4">
+          حسابك مش مربوط بمدرس لسه. انضم لمدرسك الأول عشان محاضرات مجموعتك تظهر لك.
+        </p>
+      )}
+      {data.linked && !data.hasSeat && (
+        <p className="rounded-xl border p-4">
+          لسه معندكش مقعد فيديو عند مدرسك. كلّمه يفعّلك مقعد عشان تشاهد محاضرات مجموعتك.
+        </p>
+      )}
+      {data.linked && data.hasSeat && lectures.length === 0 && (
+        <p className="rounded-xl border p-4">لسه مفيش محاضرات منشورة لمجموعتك.</p>
+      )}
+
+      {playing && (
+        <section className="rounded-2xl border p-3">
+          <div className="relative overflow-hidden rounded-xl bg-black" onContextMenu={(e) => e.preventDefault()}>
+            <video
+              ref={videoRef}
+              src={playing.url}
+              controls
+              autoPlay
+              controlsList="nodownload"
+              disablePictureInPicture
+              className="w-full"
+              onSeeked={() => {
+                segmentStartRef.current = videoRef.current?.currentTime ?? 0;
+              }}
+              onEnded={() => endSession(true)}
+            />
+            <span
+              aria-hidden
+              className="pointer-events-none absolute select-none text-sm font-semibold text-white/35 transition-all duration-1000"
+              style={{ top: watermarkPos.top, right: watermarkPos.right }}
+            >
+              {playing.watermark}
+            </span>
+          </div>
+          <button className="mt-2 rounded-xl border px-3 py-2" onClick={() => { endSession(false); void load(); }}>
+            اخرج من المشاهدة (بيستهلك المرة)
+          </button>
+        </section>
+      )}
+
+      {lectures.map((lecture) => (
+        <section key={lecture.id} className="rounded-2xl border p-4">
+          <h3 className="font-bold">{lecture.title}</h3>
+          {lecture.description && <p>{lecture.description}</p>}
+          <p className="text-sm">
+            مرات المشاهدة: فاضل {lecture.viewsLeft} من {lecture.viewsTotal}
+            {lecture.expires_at &&
+              ` — متاحة لحد ${new Date(lecture.expires_at).toLocaleDateString("ar-EG")}`}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {playing?.lectureId !== lecture.id && lecture.viewsLeft > 0 && (
+              <button className="rounded-xl bg-teal-700 px-4 py-2 text-white" onClick={() => void start(lecture)}>
+                شاهد المحاضرة
+              </button>
+            )}
+            {lecture.homework_assessment_id && (
+              <Link className="rounded-xl border px-3 py-2" href={`/student/assessments/${lecture.homework_assessment_id}`}>
+                واجب المحاضرة
+              </Link>
+            )}
+            {lecture.exam_assessment_id && (
+              <Link className="rounded-xl border px-3 py-2" href={`/student/assessments/${lecture.exam_assessment_id}`}>
+                امتحان المحاضرة
+              </Link>
+            )}
+            {lecture.assets.map((asset) =>
+              asset.url ? (
+                <a key={asset.id} className="rounded-xl border px-3 py-2" href={asset.url} target="_blank" rel="noreferrer">
+                  {asset.kind === "training" ? "ملف تدريب" : "ملف شرح"}: {asset.title}
+                </a>
+              ) : null
+            )}
+          </div>
+          {lecture.viewsLeft === 0 && (
+            <div className="mt-3 rounded-xl bg-amber-50 p-3">
+              <p>
+                خلصت مرات مشاهدتك. إعادة التفعيل {data.settings.reactivation_price}{" "}
+                جنيه أو بكود محاضرة مرة واحدة.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <input
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="كود إعادة التفعيل"
+                  className="rounded-lg border p-2"
+                />
+                <button
+                  className="rounded-xl border px-3 py-2"
+                  onClick={async () => {
+                    const { ok, body } = await send({ action: "redeem_code", lectureId: lecture.id, code });
+                    if (!ok) setError(body.error ?? "الكود مش صالح.");
+                    else {
+                      setNotice(`اتفعّلت ${body.grantedViews} مرات مشاهدة جديدة.`);
+                      await load();
+                    }
+                  }}
+                >
+                  فعّل بالكود
+                </button>
+                <button
+                  className="rounded-xl bg-teal-700 px-3 py-2 text-white"
+                  onClick={async () => {
+                    const { ok, body } = await send({ action: "request_reactivation", lectureId: lecture.id });
+                    if (!ok) setError(body.error ?? "مقدرناش نسجل الطلب.");
+                    else setNotice(body.message);
+                  }}
+                >
+                  اطلب إعادة تفعيل ({data.settings.reactivation_price} جنيه)
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,437 @@
+import { z } from "zod";
+import { createAdminClient } from "@/lib/supabase/server";
+import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
+import { firstZodError, uuidSchema } from "@/lib/validation";
+import { allowRequest } from "@/lib/rate-limit";
+import {
+  hashValue,
+  playbackUrl,
+  signPlaybackToken,
+  videoPlaybackConfigured,
+} from "@/lib/video-provider";
+import {
+  auditVideo,
+  deviceHashFrom,
+  ensureEntitlement,
+  ipHashFrom,
+  mergeSegments,
+  openSubscription,
+  rosterForPortalUser,
+  subscriptionLive,
+  videoSettings,
+  watchedFromSegments,
+} from "@/lib/video-server";
+
+export const runtime = "nodejs";
+
+/**
+ * قسم الفيديو للطالب: محاضرات مجموعته بس وبمقعد مسند، مرتا مشاهدة
+ * والخروج يستهلك مرة، توكن تشغيل موقّع قصير مربوط بالجهاز والجلسة،
+ * حد أجهزة ومنع جلسة متزامنة، كود إعادة تفعيل مرة واحدة أو طلب
+ * إعادة تفعيل 20 جنيهًا باعتماد المالك. كل فرض خادمي.
+ */
+
+async function authorize() {
+  try {
+    return { student: await requireApiStudent(), response: null };
+  } catch (error) {
+    const response =
+      studentAuthErrorResponse(error) ??
+      Response.json({ error: "لازم تسجّل دخول الأول." }, { status: 401 });
+    return { student: null, response };
+  }
+}
+
+async function eligibleLecture(
+  // eslint-disable-next-line
+  admin: any,
+  portalUserId: string,
+  lectureId: string
+) {
+  const roster = await rosterForPortalUser(portalUserId, admin);
+  if (!roster || !roster.is_active) return { error: "حسابك مش مربوط بمدرس.", status: 403 as const };
+  const { data: lecture } = await admin
+    .from("video_lectures")
+    .select("*")
+    .eq("id", lectureId)
+    .maybeSingle();
+  if (!lecture || lecture.status !== "published") {
+    return { error: "المحاضرة مش متاحة.", status: 404 as const };
+  }
+  if (lecture.expires_at && new Date(lecture.expires_at).getTime() <= Date.now()) {
+    return { error: "المحاضرة دي خلصت مدتها واتحذفت.", status: 410 as const };
+  }
+  if (roster.group_id !== lecture.group_id) {
+    return { error: "المحاضرة دي لمجموعة تانية.", status: 403 as const };
+  }
+  const sub = await openSubscription(lecture.teacher_id, admin);
+  if (!subscriptionLive(sub)) {
+    return { error: "قسم الفيديو عند مدرسك مش مفعّل حاليًا.", status: 403 as const };
+  }
+  const { data: seat } = await admin
+    .from("video_seat_assignments")
+    .select("id")
+    .eq("teacher_id", lecture.teacher_id)
+    .eq("student_id", roster.id)
+    .is("released_at", null)
+    .maybeSingle();
+  if (!seat) return { error: "معندكش مقعد فيديو. كلّم مدرسك.", status: 403 as const };
+  return { roster, lecture, sub };
+}
+
+export async function GET() {
+  const { student, response } = await authorize();
+  if (!student) return response;
+  // eslint-disable-next-line
+  const admin = createAdminClient() as any;
+  const settings = await videoSettings(admin);
+  const roster = await rosterForPortalUser(student.userId, admin);
+  if (!roster?.group_id) {
+    return Response.json({ ok: true, lectures: [], linked: Boolean(roster), settings });
+  }
+  const { data: seat } = await admin
+    .from("video_seat_assignments")
+    .select("id")
+    .eq("teacher_id", (roster as { teacher_id?: string }).teacher_id ?? "")
+    .eq("student_id", roster.id)
+    .is("released_at", null)
+    .maybeSingle();
+  const { data: lectures } = await admin
+    .from("video_lectures")
+    .select("id, title, description, duration_seconds, height, homework_assessment_id, exam_assessment_id, published_at, expires_at, teacher_id")
+    .eq("group_id", roster.group_id)
+    .eq("status", "published")
+    .gt("expires_at", new Date().toISOString())
+    .order("published_at", { ascending: false })
+    .limit(100);
+  const rows = lectures ?? [];
+  const { data: entitlements } = rows.length
+    ? await admin
+        .from("video_view_entitlements")
+        .select("lecture_id, views_total, views_used")
+        .eq("student_id", roster.id)
+        .in("lecture_id", rows.map((l: { id: string }) => l.id))
+    : { data: [] };
+  const entMap = new Map(
+    (entitlements ?? []).map((e: { lecture_id: string }) => [e.lecture_id, e])
+  );
+  const { data: assets } = rows.length
+    ? await admin
+        .from("video_lecture_assets")
+        .select("id, lecture_id, kind, title, storage_path, mime_type, size_bytes")
+        .in("lecture_id", rows.map((l: { id: string }) => l.id))
+    : { data: [] };
+  const assetRows: Record<string, unknown>[] = [];
+  for (const asset of assets ?? []) {
+    const { data: signed } = await admin.storage
+      .from("video-assets")
+      .createSignedUrl(asset.storage_path, 600);
+    assetRows.push({ ...asset, storage_path: undefined, url: signed?.signedUrl ?? null });
+  }
+
+  return Response.json({
+    ok: true,
+    linked: true,
+    hasSeat: Boolean(seat),
+    studentCode: roster.student_code,
+    studentName: roster.name,
+    settings,
+    playbackConfigured: videoPlaybackConfigured(),
+    lectures: rows.map((lecture: { id: string }) => {
+      const ent = entMap.get(lecture.id) as
+        | { views_total: number; views_used: number }
+        | undefined;
+      return {
+        ...lecture,
+        viewsTotal: ent?.views_total ?? settings.views_per_lecture,
+        viewsUsed: ent?.views_used ?? 0,
+        viewsLeft: Math.max(
+          0,
+          (ent?.views_total ?? settings.views_per_lecture) - (ent?.views_used ?? 0)
+        ),
+        assets: assetRows.filter((a) => a.lecture_id === lecture.id),
+      };
+    }),
+  });
+}
+
+const actionSchema = z.object({
+  action: z.enum(["start", "heartbeat", "end", "redeem_code", "request_reactivation"]),
+  lectureId: uuidSchema,
+  sessionId: uuidSchema.optional(),
+  deviceId: z.string().min(8).max(128).optional(),
+  code: z.string().trim().min(4).max(64).optional(),
+  positionSeconds: z.number().min(0).max(86400).optional(),
+  segmentStart: z.number().min(0).max(86400).optional(),
+  segmentEnd: z.number().min(0).max(86400).optional(),
+  completed: z.boolean().optional(),
+});
+
+export async function POST(request: Request) {
+  const { student, response } = await authorize();
+  if (!student) return response;
+  if (!(await allowRequest("video-student", student.userId, 3600, 2000))) {
+    return Response.json({ error: "طلبات كتير. استنى شوية." }, { status: 429 });
+  }
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "الطلب مش مظبوط." }, { status: 400 });
+  }
+  const parsed = actionSchema.safeParse(body);
+  if (!parsed.success) return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
+  const input = parsed.data;
+  // eslint-disable-next-line
+  const admin = createAdminClient() as any;
+  const settings = await videoSettings(admin);
+  const eligible = await eligibleLecture(admin, student.userId, input.lectureId);
+  if ("error" in eligible) {
+    return Response.json({ error: eligible.error }, { status: eligible.status });
+  }
+  const { roster, lecture } = eligible;
+  const entitlement = await ensureEntitlement(lecture, roster, settings.views_per_lecture, admin);
+  if (!entitlement) return Response.json({ error: "مقدرناش نجهز مشاهدتك." }, { status: 500 });
+
+  if (input.action === "redeem_code") {
+    if (!input.code) return Response.json({ error: "اكتب الكود." }, { status: 400 });
+    const { data: codeRow } = await admin
+      .from("video_reactivation_codes")
+      .select("*")
+      .eq("code_hash", hashValue(input.code.trim().toUpperCase()))
+      .eq("lecture_id", lecture.id)
+      .maybeSingle();
+    if (!codeRow || codeRow.status !== "unused") {
+      return Response.json({ error: "الكود مش صالح أو اتستخدم قبل كده. الكود مرة واحدة بس." }, { status: 422 });
+    }
+    if (codeRow.expires_at && new Date(codeRow.expires_at).getTime() <= Date.now()) {
+      return Response.json({ error: "الكود انتهت صلاحيته." }, { status: 422 });
+    }
+    const { data: claimed } = await admin
+      .from("video_reactivation_codes")
+      .update({ status: "used", used_by_student_id: roster.id, used_at: new Date().toISOString() })
+      .eq("id", codeRow.id)
+      .eq("status", "unused")
+      .select("id")
+      .maybeSingle();
+    if (!claimed) return Response.json({ error: "الكود اتستخدم خلاص." }, { status: 409 });
+    await admin
+      .from("video_view_entitlements")
+      .update({
+        views_total: entitlement.views_total + codeRow.grant_views,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", entitlement.id);
+    await auditVideo("student", student.userId, "redeem_code", "video_lecture", lecture.id, {}, admin);
+    return Response.json({ ok: true, grantedViews: codeRow.grant_views });
+  }
+
+  if (input.action === "request_reactivation") {
+    const { data: pending } = await admin
+      .from("video_orders")
+      .select("id")
+      .eq("kind", "reactivation")
+      .eq("student_id", roster.id)
+      .eq("lecture_id", lecture.id)
+      .eq("status", "pending")
+      .maybeSingle();
+    if (pending) return Response.json({ error: "عندك طلب إعادة تفعيل قيد المراجعة بالفعل." }, { status: 409 });
+    const { error } = await admin.from("video_orders").insert({
+      kind: "reactivation",
+      teacher_id: lecture.teacher_id,
+      student_id: roster.id,
+      lecture_id: lecture.id,
+      quantity: 1,
+      amount: settings.reactivation_price,
+      created_by: student.userId,
+    });
+    if (error) return Response.json({ error: "مقدرناش نسجل الطلب." }, { status: 500 });
+    return Response.json({
+      ok: true,
+      amount: settings.reactivation_price,
+      message: `طلب إعادة التفعيل اتسجل (${settings.reactivation_price} جنيه). كمّل الدفع على واتساب المنصة وهيتفعّل بعد الاعتماد.`,
+    });
+  }
+
+  if (!input.deviceId) return Response.json({ error: "جهازك مش معروف. حدّث الصفحة." }, { status: 400 });
+  const deviceHash = deviceHashFrom(request, input.deviceId);
+
+  if (input.action === "start") {
+    if (!videoPlaybackConfigured()) {
+      return Response.json(
+        { error: "تشغيل الفيديو لسه مش مربوط بتخزين Cloudflare. المحاضرة مسجلة ومحفوظة، والتشغيل هيفتح أول ما المفاتيح تتحط." },
+        { status: 503 }
+      );
+    }
+    // حد الأجهزة: جهاز جديد فوق الحد يترفض لحد ما المدرس/المالك يصفّر.
+    const { data: devices } = await admin
+      .from("video_devices")
+      .select("id, device_hash")
+      .eq("portal_user_id", student.userId)
+      .is("reset_at", null);
+    const known = (devices ?? []).some(
+      (d: { device_hash: string }) => d.device_hash === deviceHash
+    );
+    if (!known && (devices ?? []).length >= settings.max_devices) {
+      await auditVideo("student", student.userId, "device_limit_block", "video_lecture", lecture.id, {}, admin);
+      return Response.json(
+        { error: `وصلت لحد الأجهزة (${settings.max_devices}). كلّم مدرسك يصفّر أجهزتك لو غيّرت موبايلك.` },
+        { status: 403 }
+      );
+    }
+    if (!known) {
+      await admin.from("video_devices").insert({
+        portal_user_id: student.userId,
+        device_hash: deviceHash,
+        label: (request.headers.get("user-agent") ?? "").slice(0, 120),
+      });
+    } else {
+      await admin
+        .from("video_devices")
+        .update({ last_seen_at: new Date().toISOString() })
+        .eq("portal_user_id", student.userId)
+        .eq("device_hash", deviceHash);
+    }
+
+    // جلسة مفتوحة بنبضة حديثة من جهاز تاني = مشاركة/تزامن، تترفض.
+    const { data: openSessions } = await admin
+      .from("video_playback_sessions")
+      .select("*")
+      .eq("entitlement_id", entitlement.id)
+      .is("ended_at", null)
+      .order("started_at", { ascending: false });
+    const now = Date.now();
+    for (const session of openSessions ?? []) {
+      const heartbeatAge = now - new Date(session.last_heartbeat_at).getTime();
+      if (heartbeatAge < 60_000 && session.device_hash !== deviceHash) {
+        await auditVideo("student", student.userId, "concurrent_block", "video_lecture", lecture.id, {}, admin);
+        return Response.json(
+          { error: "المحاضرة شغالة دلوقتي على جهاز تاني. المشاهدة المتزامنة ممنوعة." },
+          { status: 409 }
+        );
+      }
+      if (heartbeatAge < 10 * 60_000 && session.device_hash === deviceHash) {
+        // إعادة تحميل/انقطاع قصير من نفس الجهاز والجلسة: نفس المرة،
+        // لا استهلاك جديد.
+        const token = signPlaybackToken({
+          lectureId: lecture.id,
+          studentId: roster.id,
+          sessionId: session.id,
+          deviceHash,
+          key: lecture.provider_key ?? "",
+        });
+        return Response.json({
+          ok: true,
+          resumed: true,
+          sessionId: session.id,
+          playbackUrl: token ? playbackUrl(token) : null,
+          viewsLeft: Math.max(0, entitlement.views_total - entitlement.views_used),
+          watermark: `${roster.name} • ${roster.student_code}`,
+        });
+      }
+      // جلسة خاملة قديمة: تتقفل وتتحسب مرة (الخروج/الانقطاع الطويل).
+      await admin
+        .from("video_playback_sessions")
+        .update({ ended_at: new Date().toISOString(), end_reason: "stale" })
+        .eq("id", session.id);
+    }
+
+    if (entitlement.views_used >= entitlement.views_total) {
+      return Response.json(
+        {
+          error: `خلصت مرات مشاهدتك (${entitlement.views_total}). إعادة التفعيل ${settings.reactivation_price} جنيه أو بكود محاضرة.`,
+          exhausted: true,
+        },
+        { status: 403 }
+      );
+    }
+
+    const { data: session, error } = await admin
+      .from("video_playback_sessions")
+      .insert({
+        entitlement_id: entitlement.id,
+        lecture_id: lecture.id,
+        student_id: roster.id,
+        portal_user_id: student.userId,
+        device_hash: deviceHash,
+        ip_hash: ipHashFrom(request),
+        user_agent: (request.headers.get("user-agent") ?? "").slice(0, 300),
+      })
+      .select("*")
+      .single();
+    if (error) return Response.json({ error: "مقدرناش نبدأ المشاهدة." }, { status: 500 });
+
+    // الخروج يستهلك مرة: الاستهلاك بيتسجل مع بدء الجلسة عشان أي
+    // خروج/إغلاق/انقطاع طويل ما يبقاش مجاني، والعودة السريعة من
+    // نفس الجلسة والجهاز فوق ما بتستهلكش تاني.
+    await admin
+      .from("video_view_entitlements")
+      .update({ views_used: entitlement.views_used + 1, updated_at: new Date().toISOString() })
+      .eq("id", entitlement.id);
+    await auditVideo("student", student.userId, "playback_start", "video_lecture", lecture.id, { sessionId: session.id }, admin);
+
+    const token = signPlaybackToken({
+      lectureId: lecture.id,
+      studentId: roster.id,
+      sessionId: session.id,
+      deviceHash,
+      key: lecture.provider_key ?? "",
+    });
+    return Response.json({
+      ok: true,
+      sessionId: session.id,
+      playbackUrl: token ? playbackUrl(token) : null,
+      viewsLeft: Math.max(0, entitlement.views_total - entitlement.views_used - 1),
+      watermark: `${roster.name} • ${roster.student_code}`,
+    });
+  }
+
+  // heartbeat / end على جلسة مملوكة للطالب.
+  if (!input.sessionId) return Response.json({ error: "جلسة المشاهدة مش معروفة." }, { status: 400 });
+  const { data: session } = await admin
+    .from("video_playback_sessions")
+    .select("*")
+    .eq("id", input.sessionId)
+    .eq("portal_user_id", student.userId)
+    .maybeSingle();
+  if (!session) return Response.json({ error: "الجلسة مش موجودة." }, { status: 404 });
+  if (session.device_hash !== deviceHash) {
+    return Response.json({ error: "الجلسة دي من جهاز تاني." }, { status: 403 });
+  }
+
+  const segments = mergeSegments(
+    session.segments,
+    input.segmentStart ?? input.positionSeconds ?? 0,
+    input.segmentEnd ?? input.positionSeconds ?? 0
+  );
+  const patch: Record<string, unknown> = {
+    last_heartbeat_at: new Date().toISOString(),
+    segments,
+    watched_seconds: watchedFromSegments(segments),
+    max_position_seconds: Math.max(
+      Number(session.max_position_seconds ?? 0),
+      input.positionSeconds ?? 0
+    ),
+  };
+  if (input.action === "end") {
+    patch.ended_at = new Date().toISOString();
+    patch.end_reason = input.completed ? "completed" : "exit";
+  }
+  await admin.from("video_playback_sessions").update(patch).eq("id", session.id);
+
+  const token =
+    input.action === "heartbeat"
+      ? signPlaybackToken({
+          lectureId: lecture.id,
+          studentId: roster.id,
+          sessionId: session.id,
+          deviceHash,
+          key: lecture.provider_key ?? "",
+        })
+      : null;
+  return Response.json({
+    ok: true,
+    watchedSeconds: patch.watched_seconds,
+    playbackUrl: token ? playbackUrl(token) : undefined,
+  });
+}

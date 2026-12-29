@@ -33,6 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/owner/books", label: "الكتب والمصادر", icon: "book", scope: "books.view" },
   { href: "/owner/curriculum", label: "المناهج والأنظمة", icon: "map", scope: "subjects.manage" },
   { href: "/owner/quizzes", label: "الاختبارات والنتائج", icon: "clipboard", scope: "quizzes.view" },
+  { href: "/owner/video", label: "قسم الفيديو والمتابعة", icon: "play", scope: "subscriptions.manage" },
   { href: "/owner/subscriptions", label: "الاشتراكات والباقات", icon: "crown", scope: "subscriptions.manage" },
   { href: "/owner/billing", label: "المدفوعات وتفعيل واتساب", icon: "wallet", scope: "payments.manage" },
   { href: "/owner/growth", label: "النمو والبرومو والعمولات", icon: "chart", scope: "payments.view" },

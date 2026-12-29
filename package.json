@@ -23,7 +23,8 @@
     "check:exam-generator": "tsx scripts/exam-generator-selftest.ts",
     "check:chat-agent": "tsx scripts/chat-agent-selftest.ts",
     "check:teacher-bank": "tsx scripts/teacher-bank-lock-selftest.ts",
-    "check:summary-repair": "tsx scripts/summary-repair-selftest.ts"
+    "check:summary-repair": "tsx scripts/summary-repair-selftest.ts",
+    "check:video": "tsx scripts/video-gate-selftest.ts"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",

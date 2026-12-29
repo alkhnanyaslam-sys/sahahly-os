@@ -10,6 +10,7 @@ interface Question {
   options: string[];
   points: number;
   question_type?: "mcq" | "essay";
+  image_url?: string | null;
 }
 
 interface Attempt {
@@ -128,6 +129,10 @@ export default function QuizRunner({
               <span className="text-ink-muted">{question.position}. </span>
               {question.prompt}
             </h2>
+            {question.image_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={question.image_url} alt="صورة السؤال" className="mb-4 max-h-96 w-auto rounded-xl" />
+            ) : null}
             {question.question_type === "essay" ? (
               <div>
                 <label htmlFor={`essay-${question.id}`} className="label">
