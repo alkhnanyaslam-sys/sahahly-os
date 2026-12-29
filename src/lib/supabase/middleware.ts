@@ -186,6 +186,30 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
+  // الرئيسية مكاشة للزائر: أي طلب معاه كوكي جلسة (Supabase أو بوابة
+  // مالك) يتحوّل داخليًا لمسار ديناميكي يطبّق تحويل كل دور للوحته،
+  // فقراءة الجلسة ما تمنعش كاش اللاندنج ولا تبطّأ الزائر. التحويل
+  // rewrite مش redirect: العنوان يفضل / والمسار الداخلي no-store.
+  if (pathname === "/") {
+    const hasHomeSessionCookie =
+      Boolean(request.cookies.get(OWNER_SESSION_COOKIE)?.value) ||
+      request.cookies
+        .getAll()
+        .some(
+          (cookie) =>
+            cookie.name.startsWith("sb-") && cookie.name.includes("auth-token")
+        );
+    if (hasHomeSessionCookie) {
+      const target = request.nextUrl.clone();
+      target.pathname = "/home-session";
+      return NextResponse.rewrite(target, {
+        request,
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    }
+    return response;
+  }
+
   // الصفحات العامة: فحص الصيانة بس، من غير Auth (إصلاح 504).
   if (!needsSessionCheck(pathname)) {
     return response;
