@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CompressionSteps, MagicStat, SpotlightCard, VideoHero, VideoMarquee, type CompressionStage } from "./VideoMagic";
+import { CompressionSteps, MagicStat, SpotlightCard, type CompressionStage } from "./VideoMagic";
+import { proVideoWhatsAppHref } from "@/lib/wa-link";
+import DemoIcon from "@/components/dashboard/DemoIcon";
 
 /**
  * قسم الفيديو للمدرس: تفعيل بالاتفاق، مقاعد، رفع ببوابة ضغط وفحص
@@ -319,8 +321,7 @@ export default function VideoTeacher() {
   }
 
   if (!data) return <p className="p-4">{error || "بنحمّل قسم الفيديو…"}</p>;
-  const { settings, subscription } = data;
-  const price = settings.launch_offer ? settings.base_price : settings.list_price;
+  const { subscription } = data;
   const seatIds = new Set(data.seats.map((s) => s.student_id));
   const estimated =
     probe && probe.durationSeconds > 0
@@ -336,73 +337,81 @@ export default function VideoTeacher() {
       {error && <div className="rounded-xl bg-red-50 p-3 text-red-800">{error}</div>}
       {notice && <div className="rounded-xl bg-emerald-50 p-3 text-emerald-900">{notice}</div>}
 
-      <VideoHero eyebrow="قسم منفصل • حماية وتحليل ومتابعة" title="قسم الفيديو والمتابعة" glow="للاحترافية فقط">
-        <p>
-          عرض الإطلاق: <strong>{price} جنيه/شهر</strong>
-          {settings.launch_offer && (
-            <> بدل <s>{settings.list_price}</s></>
-          )}
-          . التفعيل بالاتفاق على عدد الفيديوهات في الشهر وعدد المقاعد اللي
-          تشتريها الأول وتزوّدها ({settings.extra_seat_price} جنيه للطالب
-          الزيادة) — مش مفتوح. كل طالب {settings.views_per_lecture} مرات
-          مشاهدة والخروج بيستهلك مرة، وإعادة التفعيل {settings.reactivation_price}{" "}
-          جنيه بكود مرة واحدة بيطلعه المالك بس وفلوسه للمالك، ونسبتك الاختيارية {settings.teacher_reactivation_share_pct}٪ بيحددها المالك. المحاضرة لمجموعة واحدة، وبتتحذف بعد{" "}
-          {settings.retention_days} يوم.
-        </p>
-        {!data.storageConfigured && (
-          <p className="mt-2 rounded-lg bg-amber-50 p-2 text-amber-900">
-            تخزين Cloudflare R2 لسه مش مربوط بمفاتيح: القسم والصلاحيات
-            والتحليل جاهزين، والرفع والتشغيل هيفتحوا أول ما المفاتيح تتحط،
-            من غير أي كسر في المنصة.
-          </p>
-        )}
-        {!data.isPro && (
-          <p className="mt-2 font-semibold text-red-700">
-            باقتك الحالية مش احترافية، فالقسم مقفول لحد ما ترقّي.
-          </p>
-        )}
-        {!subscription && data.isPro && (
-          <button
-            className="mt-3 rounded-xl bg-teal-700 px-4 py-2 text-white nz-magic-shine disabled:opacity-50"
-            disabled={busy}
-            onClick={() => void act({ action: "request_activation", quantity: 4 }, "طلب التفعيل اتسجل. كمّل الاتفاق والدفع على واتساب المنصة والمالك هيفعّلك.")}
-          >
-            اطلب تفعيل قسم الفيديو ({price} جنيه)
-          </button>
-        )}
-        {subscription && (
-          <div className="mt-3 grid gap-2 sm:grid-cols-4">
-            <div>الحالة: <strong>{subscription.status === "active" ? "نشط" : subscription.status === "pending" ? "قيد الاعتماد" : subscription.status}</strong></div>
-            <div>فيديوهات الشهر: <strong>{data.videosThisMonth}/{subscription.agreed_videos_per_month}</strong></div>
-            <div>المقاعد: <strong>{data.seatsUsed}/{subscription.agreed_seats}</strong></div>
-            <div>ينتهي: <strong>{subscription.ends_at ? new Date(subscription.ends_at).toLocaleDateString("ar-EG") : "—"}</strong></div>
+      {!data.subscriptionLive ? (
+        <SpotlightCard>
+          <div className="flex flex-col items-center gap-4 py-10 text-center">
+            <span className="grid h-16 w-16 place-items-center rounded-full bg-slate-100 text-slate-500">
+              <DemoIcon name="lock" size={30} />
+            </span>
+            <h3 className="text-xl font-extrabold">قسم الفيديو مقفول</h3>
+            {subscription?.status === "pending" ? (
+              <p className="text-sm text-slate-500">طلبك قيد الاعتماد.</p>
+            ) : null}
+            <div className="flex flex-wrap justify-center gap-2">
+              {data.isPro && !subscription ? (
+                <button
+                  className="rounded-xl bg-teal-700 px-5 py-2.5 font-bold text-white nz-magic-shine disabled:opacity-50"
+                  disabled={busy}
+                  onClick={async () => {
+                    const waWindow = window.open("about:blank", "_blank");
+                    const body = await act(
+                      { action: "request_activation", quantity: 4 },
+                      "طلب التفعيل اتسجل."
+                    );
+                    if (body && waWindow) {
+                      waWindow.opener = null;
+                      waWindow.location.href = proVideoWhatsAppHref();
+                    } else {
+                      waWindow?.close();
+                    }
+                  }}
+                >
+                  اطلب تفعيل قسم الفيديو
+                </button>
+              ) : null}
+              <a
+                href={proVideoWhatsAppHref()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl bg-[#25d366] px-5 py-2.5 font-bold text-white nz-magic-shine"
+              >
+                فعّل الاحترافية والفيديو على واتساب
+              </a>
+            </div>
           </div>
-        )}
-        {subscription && (
-          <div className="mt-3 flex flex-wrap items-end gap-2">
-            <label>
-              مقاعد زيادة
-              <input type="number" min={1} value={extraSeats} onChange={(e) => setExtraSeats(Number(e.target.value))} className="mx-2 w-24 rounded-lg border p-2" />
-            </label>
-            <span>= {extraSeats * settings.extra_seat_price} جنيه</span>
-            <button className="rounded-xl border px-3 py-2" disabled={busy} onClick={() => void act({ action: "request_seats", quantity: extraSeats }, "طلب المقاعد اتسجل. كمّل الدفع على واتساب والمالك هيعتمده.")}>
-              اطلب مقاعد
-            </button>
-            <button className="rounded-xl border px-3 py-2" disabled={busy} onClick={() => void act({ action: "request_videos", quantity: 1 }, "طلب فيديو زيادة اتسجل للمالك.")}>
-              اطلب فيديو زيادة
-            </button>
+        </SpotlightCard>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h3 className="text-xl font-extrabold">رفع حاجات الحصة</h3>
+              <p className="text-sm text-slate-500">
+                فيديوهات الشهر {data.videosThisMonth}/{subscription?.agreed_videos_per_month} ·
+                المقاعد {data.seatsUsed}/{subscription?.agreed_seats}
+                {subscription?.ends_at
+                  ? ` · ينتهي ${new Date(subscription.ends_at).toLocaleDateString("ar-EG")}`
+                  : ""}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="text-sm">
+                مقاعد زيادة
+                <input type="number" min={1} value={extraSeats} onChange={(e) => setExtraSeats(Number(e.target.value))} className="mx-2 w-24 rounded-lg border p-2" />
+              </label>
+              <button className="rounded-xl border px-3 py-2" disabled={busy} onClick={() => void act({ action: "request_seats", quantity: extraSeats }, "طلب المقاعد اتسجل.")}>
+                اطلب مقاعد
+              </button>
+              <button className="rounded-xl border px-3 py-2" disabled={busy} onClick={() => void act({ action: "request_videos", quantity: 1 }, "طلب فيديو زيادة اتسجل.")}>
+                اطلب فيديو زيادة
+              </button>
+            </div>
           </div>
-        )}
-      </VideoHero>
-      <VideoMarquee items={["بوابة ضغط وفحص قبل النشر","محاضرة لمجموعة واحدة بس","علامة هادية باسم كل طالب","مرتا مشاهدة والخروج يستهلك مرة","واجب وامتحان كويز إلكتروني","تحليل مشاهدة لكل طالب","كود إعادة تفعيل مرة واحدة","المحاضرة شهر وتتحذف"]} />
-      {subscription && (
-        <div className="nz-video-stats">
-          <MagicStat label="فيديوهات الشهر المستخدمة" value={data.videosThisMonth} pct={videoPct} />
-          <MagicStat label="مقاعد مشغولة" value={data.seatsUsed} pct={seatPct} />
-          <MagicStat label="محاضرات مسجلة" value={data.lectures.length} />
-          <MagicStat label="سعر الإطلاق شهريًا" value={price} suffix=" جنيه" />
-          <MagicStat label="عمولتك من إعادة التفعيل" value={data.reactivationEarnings.teacherCommission} suffix=" جنيه" />
-        </div>
+          <div className="nz-video-stats">
+            <MagicStat label="فيديوهات الشهر المستخدمة" value={data.videosThisMonth} pct={videoPct} />
+            <MagicStat label="مقاعد مشغولة" value={data.seatsUsed} pct={seatPct} />
+            <MagicStat label="محاضرات مسجلة" value={data.lectures.length} />
+          </div>
+        </>
       )}
 
       {data.subscriptionLive && (
@@ -436,13 +445,8 @@ export default function VideoTeacher() {
           </SpotlightCard>
 
           <SpotlightCard>
-            <h3 className="font-bold">رفع محاضرة لمجموعة واحدة</h3>
-            <p className="text-sm">
-              بوابة الضغط والفحص قبل Cloud: 720p واضحة بصوت نقي (1.6Mbps +
-              96kbps) وحجم أصغر. اختار الملف وشوف الحجم قبل/بعد والمعاينة،
-              واضغط في المتصفح لو الملف خام أو كبير.
-            </p>
-            <CompressionSteps stage={compressionStage} pct={compressPct} detail={compressedProbe ? `اتضغطت من ${mb(probe?.sizeBytes)} إلى ${mb(compressedProbe.sizeBytes)} بجودة 720p.` : probe ? `الحجم الحالي ${mb(probe.sizeBytes)}، والتقدير بعد الضغط ${mb(estimated)}.` : "اختار محاضرة ومجموعة واحدة، والبوابة هتفحص وتضغط قبل النشر."} />
+            <h3 className="font-bold">رفع محاضرة الحصة</h3>
+            <CompressionSteps stage={compressionStage} pct={compressPct} detail={compressedProbe ? `اتضغطت من ${mb(probe?.sizeBytes)} إلى ${mb(compressedProbe.sizeBytes)}.` : probe ? `الحجم الحالي ${mb(probe.sizeBytes)}، والتقدير بعد الضغط ${mb(estimated)}.` : "اختار المحاضرة والمجموعة."} />
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان المحاضرة" className="rounded-lg border p-2" />
               <select value={groupId} onChange={(e) => setGroupId(e.target.value)} className="rounded-lg border p-2">
@@ -480,6 +484,7 @@ export default function VideoTeacher() {
         </>
       )}
 
+      {data.subscriptionLive && (
       <SpotlightCard>
         <h3 className="font-bold">محاضراتك وتحليل المشاهدة</h3>
         {data.lectures.length === 0 && <p>لسه مفيش محاضرات.</p>}
@@ -535,7 +540,8 @@ export default function VideoTeacher() {
         </ul>
       </SpotlightCard>
 
-      {quizLecture && (
+      )}
+      {data.subscriptionLive && quizLecture && (
         <SpotlightCard>
           <h3 className="font-bold">
             {quizKind === "homework" ? "واجب" : "امتحان"} المحاضرة — كويز إلكتروني

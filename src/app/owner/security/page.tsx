@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import DemoIcon, { type DemoIconName } from "@/components/owner/DemoIcon";
-import { SectionTabs } from "@/components/owner/ui";
+import { SectionTabs, OWNER_TABS } from "@/components/owner/ui";
 import MfaPanel from "@/components/owner/MfaPanel";
 import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -96,7 +96,7 @@ export default async function OwnerSecurityPage() {
 
   return (
     <main className="space-y-4">
-      <SectionTabs active="/owner/security" items={[{ href: "/owner/audit", label: "سجل النشاط" }, { href: "/owner/security", label: "الأمان" }]} />
+      <SectionTabs active="/owner/security" items={[...OWNER_TABS.system]} />
       <section>
         <Link href="/owner" className="nz-back-bar">رجوع للنظرة العامة</Link>
         <p className="inline-flex items-center gap-2 text-sm font-bold nz-x-blue">

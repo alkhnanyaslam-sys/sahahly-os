@@ -13,7 +13,7 @@ import { ownerTimeout } from "@/lib/owner-center";
 import { anyTable } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr } from "@/lib/utils";
-import {} from "@/components/owner/ui";
+import {OWNER_TABS, SectionTabs } from "@/components/owner/ui";
 import { OwnerHead } from "../_demo";
 import { AssignRoleForm, StaffRowActions, type StaffRow } from "./roles-client";
 
@@ -86,6 +86,7 @@ export default async function OwnerRolesPage() {
 
   return (
     <main className="space-y-4">
+      <SectionTabs active="/owner/roles" items={[...OWNER_TABS.system]} />
       <OwnerHead
         title="الأدوار والصلاحيات"
         sub="صلاحيات كل دور مفروضة من الخادم، وكل إجراء بيتسجل في سجل النشاط."

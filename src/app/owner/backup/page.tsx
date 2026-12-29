@@ -4,7 +4,7 @@ import { manifestTotals, SENSITIVE_BACKUP_TABLES } from "@/lib/backup-core";
 import { BACKUP_BUCKET, listBackupManifests } from "@/lib/db-backup";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
-import { EmptyState, Stat } from "@/components/owner/ui";
+import {EmptyState, Stat, OWNER_TABS, SectionTabs } from "@/components/owner/ui";
 import { OwnerHead } from "../_demo";
 import { ExportButton } from "@/components/owner/ops-client";
 import { BackupActions } from "./backup-client";
@@ -40,6 +40,7 @@ export default async function OwnerBackupPage() {
 
   return (
     <main className="space-y-4">
+      <SectionTabs active="/owner/backup" items={[...OWNER_TABS.system]} />
       <OwnerHead
         title="النسخ الاحتياطي"
         sub="إنشاء نسخة احتياطية وتنزيلها — الاستعادة مش من هنا ولا تمس بيانات المنصة."

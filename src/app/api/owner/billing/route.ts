@@ -7,6 +7,7 @@ import { auditOwnerAction, ownerJson, ownerTimeout } from "@/lib/owner-center";
 import {
   cancelSubscription,
   grantSubscription,
+  manualActivateSubscription,
   reviewInvoice,
 } from "@/lib/billing-server";
 import { BILLING_CODES } from "@/lib/billing";
@@ -33,6 +34,23 @@ const bodySchema = z.discriminatedUnion("action", [
     plan_id: z.string().uuid(),
     note: z.string().trim().max(500).optional(),
     idempotency_key: z.string().trim().min(8).max(80).optional(),
+  }),
+  z.object({
+    action: z.literal("manual_activate"),
+    audience: z.enum(["teacher", "student"]),
+    subject_id: z.string().uuid(),
+    plan_id: z.string().uuid(),
+    duration_days: z.number().int().min(1).max(1095).optional(),
+    amount_received: z.number().min(0).max(1_000_000).optional(),
+    note: z.string().trim().max(500).optional(),
+    idempotency_key: z.string().trim().min(8).max(80).optional(),
+  }),
+  z.object({
+    action: z.literal("revenue_adjustment"),
+    operation: z.enum(["create", "update", "delete"]),
+    id: z.string().uuid().optional(),
+    amount: z.number().min(-1_000_000).max(1_000_000).optional(),
+    reason: z.string().trim().min(1).max(300).optional(),
   }),
   z.object({
     action: z.literal("cancel_subscription"),
@@ -86,8 +104,8 @@ export async function POST(request: Request) {
   // الأسعار وبيانات استلام التحويل إعدادات منصة عامة ووجهة فلوس: للمالك
   // بس، زي settings.write. دور admin يدير الاعتماد/المنح/الإلغاء، لكن ما
   // يغيّرش سعرًا ولا يحوّل مدفوعات الطلاب لمحفظة تانية.
-  if ((input.action === "save_plan" || input.action === "save_payment_details" || input.action === "save_founding_offer") && role !== "owner") {
-    return ownerJson({ error: "تغيير الأسعار وبيانات الاستلام للمالك بس." }, 403);
+  if ((input.action === "save_plan" || input.action === "save_payment_details" || input.action === "save_founding_offer" || input.action === "revenue_adjustment") && role !== "owner") {
+    return ownerJson({ error: "تغيير الأسعار وبيانات الاستلام والإيرادات للمالك بس." }, 403);
   }
   const admin = createAdminClient();
 
@@ -123,6 +141,96 @@ export async function POST(request: Request) {
     });
     if (!result.subscription && !result.invoice) return ownerJson({ error: result.error }, result.status ?? 500);
     return ownerJson({ ok: true, subscription: result.subscription, invoice: result.invoice });
+  }
+
+  if (input.action === "manual_activate") {
+    const source = input.audience === "teacher" ? "teachers" : "student_profiles";
+    const idColumn = input.audience === "teacher" ? "id" : "user_id";
+    const { data: subject } = await anyTable(admin, source)
+      .select(idColumn)
+      .eq(idColumn, input.subject_id)
+      .abortSignal(ownerTimeout())
+      .maybeSingle();
+    if (!subject) return ownerJson({ error: "الحساب مش موجود." }, 404);
+    const result = await manualActivateSubscription({
+      audience: input.audience,
+      subjectId: input.subject_id,
+      planId: input.plan_id,
+      durationDays: input.duration_days ?? null,
+      amountReceived: input.amount_received ?? null,
+      note: input.note || null,
+      actor: "owner",
+      idempotencyKey: input.idempotency_key || null,
+    });
+    if (!result.invoice) return ownerJson({ error: result.error }, result.status ?? 500);
+    return ownerJson({ ok: true, invoice: result.invoice });
+  }
+
+  if (input.action === "revenue_adjustment") {
+    // تعديل إيرادات المالك في أي وقت: بند تسوية موقّع (+/-) بسبب مكتوب،
+    // وكل إنشاء/تعديل/حذف بسجل تدقيق فيه قبل وبعد. الفواتير الحقيقية
+    // ما بتتعدلش، فعمولات البرومو ولقطاتها ما بتتكسرش.
+    const events = anyTable(admin, "billing_events");
+    if (input.operation === "create") {
+      if (input.amount == null || input.amount === 0 || !input.reason) {
+        return ownerJson({ error: "اكتب مبلغ التسوية وسببها." }, 400);
+      }
+      const { data, error } = await events
+        .insert({
+          actor: "owner",
+          action: "revenue.adjustment",
+          details: { amount: input.amount, reason: input.reason },
+        })
+        .select("id")
+        .single();
+      if (error || !data) return ownerJson({ error: "مقدرناش نسجّل بند التسوية. جرّب تاني." }, 500);
+      await auditOwnerAction({
+        action: "billing.revenue_adjustment.create",
+        entityType: "revenue_adjustment",
+        entityId: data.id,
+        details: { amount: input.amount, reason: input.reason },
+      });
+      return ownerJson({ ok: true, id: data.id });
+    }
+    if (!input.id) return ownerJson({ error: "بند التسوية مش محدد." }, 400);
+    const { data: existing } = await events
+      .select("id, details")
+      .eq("id", input.id)
+      .eq("action", "revenue.adjustment")
+      .abortSignal(ownerTimeout())
+      .maybeSingle();
+    if (!existing) return ownerJson({ error: "بند التسوية مش موجود." }, 404);
+    const before = {
+      amount: Number(existing.details?.amount || 0),
+      reason: String(existing.details?.reason ?? ""),
+    };
+    if (input.operation === "delete") {
+      const { error } = await events.delete().eq("id", input.id).eq("action", "revenue.adjustment");
+      if (error) return ownerJson({ error: "مقدرناش نحذف بند التسوية. جرّب تاني." }, 500);
+      await auditOwnerAction({
+        action: "billing.revenue_adjustment.delete",
+        entityType: "revenue_adjustment",
+        entityId: input.id,
+        details: { before },
+      });
+      return ownerJson({ ok: true });
+    }
+    if (input.amount == null || input.amount === 0 || !input.reason) {
+      return ownerJson({ error: "اكتب مبلغ التسوية وسببها." }, 400);
+    }
+    const after = { amount: input.amount, reason: input.reason };
+    const { error } = await events
+      .update({ details: { ...after, updated_at: new Date().toISOString() } })
+      .eq("id", input.id)
+      .eq("action", "revenue.adjustment");
+    if (error) return ownerJson({ error: "مقدرناش نعدّل بند التسوية. جرّب تاني." }, 500);
+    await auditOwnerAction({
+      action: "billing.revenue_adjustment.update",
+      entityType: "revenue_adjustment",
+      entityId: input.id,
+      details: { before, after },
+    });
+    return ownerJson({ ok: true });
   }
 
   if (input.action === "cancel_subscription") {

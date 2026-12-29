@@ -5,7 +5,7 @@ import { ownerTimeout, pageCount, parsePage } from "@/lib/owner-center";
 import { anyTable, cleanParam, likePattern, resolvePeriod, statusTone } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
-import {EmptyState, Field, FilterForm, Pagination, Tone, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, Pagination, Tone, SectionTabs, OWNER_TABS } from "@/components/owner/ui";
 import { OwnerCard, OwnerHead, OwnerRows } from "../_demo";
 import { ExportButton } from "@/components/owner/ops-client";
 
@@ -59,7 +59,7 @@ export default async function OwnerAuditPage({ searchParams }: { searchParams: P
 
   return (
     <main className="space-y-4">
-      <SectionTabs active="/owner/audit" items={[{ href: "/owner/audit", label: "سجل النشاط" }, { href: "/owner/security", label: "الأمان" }]} />
+      <SectionTabs active="/owner/audit" items={[...OWNER_TABS.system]} />
       <OwnerHead
         title="سجل النشاط والأمان"
         sub="كل إجراء في لوحة المالك بيتسجل هنا — مين عمل إيه وإمتى ونتيجته."

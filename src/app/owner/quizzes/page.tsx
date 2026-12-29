@@ -19,7 +19,7 @@ import {
 } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber, formatPercentAr } from "@/lib/utils";
-import {EmptyState, Field, FilterForm, Pagination, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, Pagination, Stat, Tone, SectionTabs, OWNER_TABS } from "@/components/owner/ui";
 import { OwnerHead } from "../_demo";
 import { CopyAssessmentButton, QuizBuilder } from "./quizzes-client";
 
@@ -586,7 +586,7 @@ export default async function OwnerQuizzesPage({
 
   return (
     <main className="space-y-4">
-      <SectionTabs active="/owner/quizzes" items={[{ href: "/owner/quizzes", label: "الاختبارات" }, { href: "/owner/results", label: "النتائج" }]} />
+      <SectionTabs active="/owner/quizzes" items={[...OWNER_TABS.quizzes]} />
       <OwnerHead
         title="الاختبارات والنتائج"
         sub="فتح وإغلاق الجولات ومتابعة المحاولات والمتوسطات."

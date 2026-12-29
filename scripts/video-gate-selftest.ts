@@ -105,8 +105,18 @@ assert.ok(teacherApi.includes("grant_views_forbidden"), "المدرس ممنوع
 assert.ok(!teacherUi.includes('action: "create_code"'), "واجهة المدرس لا تصدر أكواد");
 assert.ok(ownerUi.includes('action: "create_code"'), "المالك وحده يصدر الكود من واجهته");
 for (const marker of ["VideoHero", "VideoMarquee", "SpotlightCard", "MagicStat"]) {
-  assert.ok(teacherUi.includes(marker) && ownerUi.includes(marker), `Magic ${marker} موجود مدرس ومالك`);
+  assert.ok(ownerUi.includes(marker), `Magic ${marker} موجود عند المالك`);
 }
+for (const marker of ["SpotlightCard", "MagicStat"]) {
+  assert.ok(teacherUi.includes(marker), `Magic ${marker} موجود عند المدرس بعد التفعيل`);
+}
+// قاعدة إسلام: قسم الفيديو المقفول للمدرس قفل وزر طلب/واتساب بس —
+// لا شرح أسعار/اتفاق/Cloudflare/نسب، وبعد التفعيل رفع مباشر.
+assert.ok(teacherUi.includes("قسم الفيديو مقفول"), "القسم المقفول قفل صامت");
+assert.ok(teacherUi.includes("proVideoWhatsAppHref"), "زر واتساب الاحترافية والفيديو موجود");
+assert.ok(!teacherUi.includes("Cloudflare"), "لا شرح Cloudflare في واجهة المدرس");
+assert.ok(!teacherUi.includes("عرض الإطلاق"), "لا شرح أسعار في واجهة المدرس");
+assert.ok(teacherUi.includes("رفع حاجات الحصة"), "بعد التفعيل واجهة رفع مباشرة");
 assert.ok(teacherUi.includes("CompressionSteps"), "خطوات بوابة الضغط المتحركة موجودة");
 
 console.log("video gate selftest: ok");

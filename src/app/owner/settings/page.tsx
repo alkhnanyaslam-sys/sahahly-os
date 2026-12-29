@@ -7,6 +7,7 @@ import { anyTable } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
 import { OwnerCard, OwnerHead } from "../_demo";
+import { OWNER_TABS, SectionTabs } from "@/components/owner/ui";
 import PackagesPanel from "@/components/owner/PackagesPanel";
 import ThemeToggle from "@/components/ThemeToggle";
 import { PlatformSettingsForm } from "./settings-client";
@@ -62,6 +63,7 @@ export default async function OwnerSettingsPage({
 
   return (
     <main className="space-y-4">
+      <SectionTabs active="/owner/settings" items={[...OWNER_TABS.system]} />
       <OwnerHead title="إعدادات المنصة" sub="تحكم عام في التسجيل والدخول والإعلانات والصيانة." />
       <OwnerCard title="حساب المالك" icon="shield" className="nz-x-mb">
         <div className="nz-x-acct" style={{ marginTop: ".7rem" }}>

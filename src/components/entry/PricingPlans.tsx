@@ -3,7 +3,7 @@
 import "@/components/magic/magic.css";
 import Link from "next/link";
 import { motion, type Variants } from "framer-motion";
-import { whatsappHref } from "@/lib/wa-link";
+import { proVideoWhatsAppHref, whatsappHref } from "@/lib/wa-link";
 import type { Plan } from "@/lib/plans";
 import { DemoIcon } from "@/components/DemoIcon";
 
@@ -15,6 +15,7 @@ const reveal: Variants = {
 function resolveHref(plan: Plan): string {
   if (plan.cta.href === "whatsapp-teacher") return whatsappHref("teacher");
   if (plan.cta.href === "whatsapp-student") return whatsappHref("student");
+  if (plan.cta.href === "whatsapp-pro-video") return proVideoWhatsAppHref();
   return plan.cta.href;
 }
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { SectionTabs } from "@/components/owner/ui";
+import { SectionTabs, OWNER_TABS } from "@/components/owner/ui";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireAdminScope } from "@/lib/auth";
 import EntitlementsTable, { type OwnerAccount } from "@/components/owner/EntitlementsTable";
@@ -53,7 +53,7 @@ export default async function OwnerAccountsPage() {
 
   return (
     <main className="space-y-4">
-      <SectionTabs active="/owner/accounts" items={[{ href: "/owner/billing", label: "تفعيل واتساب" }, { href: "/owner/payments", label: "المدفوعات" }, { href: "/owner/accounts", label: "الحسابات والتفعيل" }]} />
+      <SectionTabs active="/owner/accounts" items={[...OWNER_TABS.activations]} />
       <section>
         <Link href="/owner" className="nz-back-bar">رجوع للنظرة العامة</Link>
         <h1 className="title">الحسابات والتفعيل</h1>

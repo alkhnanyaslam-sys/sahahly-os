@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireAdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownerTimeout } from "@/lib/owner-center";
-import {Stat, SectionTabs } from "@/components/owner/ui";
+import {Stat, SectionTabs, OWNER_TABS } from "@/components/owner/ui";
 import { OwnerHead } from "../_demo";
 import { billingPlans, foundingOffer, paymentDetails } from "@/lib/billing-server";
 import { revenueOf, type BillingInvoice, type BillingSubscription } from "@/lib/billing";
@@ -150,7 +150,7 @@ export default async function OwnerBillingPage() {
 
   return (
     <main className="space-y-4">
-      <SectionTabs active="/owner/billing" items={[{ href: "/owner/billing", label: "تفعيل واتساب" }, { href: "/owner/payments", label: "المدفوعات" }, { href: "/owner/accounts", label: "الحسابات والتفعيل" }]} />
+      <SectionTabs active="/owner/billing" items={[...OWNER_TABS.activations]} />
       <OwnerHead
         title="المدفوعات وتفعيل واتساب"
         sub="اعتماد إثباتات الدفع وتفعيل الاشتراكات يدويًا — من مكان واحد."
