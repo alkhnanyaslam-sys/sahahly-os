@@ -92,8 +92,9 @@ export function teacherPlans(currency = "EGP", pricing: PricingShape = FALLBACK_
       "رسائل واتساب جاهزة بضغطة زر للغياب والنتائج.",
       "أولوية في الدعم الفني عبر واتساب.",
       teacherLimitsSentence("pro"),
+      "قسم الفيديو والمتابعة متاح للاحترافية بالاتفاق على الفيديوهات والمقاعد.",
     ],
-    cta: { label: "اعمل حساب وفعّل المجانية الدائمة", href: "/signup" },
+    cta: { label: "فعّل الاحترافية والفيديو على واتساب", href: "whatsapp-pro-video", external: true },
   },
   {
     id: "center",

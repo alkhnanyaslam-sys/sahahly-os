@@ -5,7 +5,7 @@ import { ownerTimeout } from "@/lib/owner-center";
 import { anyTable, statusTone } from "@/lib/owner-ops";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr, formatNumber } from "@/lib/utils";
-import { EmptyState, Stat, Tone } from "@/components/owner/ui";
+import {EmptyState, Stat, Tone, OWNER_TABS, SectionTabs } from "@/components/owner/ui";
 import { OwnerHead } from "../_demo";
 import { CleanupDryRun } from "./jobs-client";
 
@@ -153,6 +153,7 @@ export default async function OwnerJobsPage() {
 
   return (
     <main className="space-y-4">
+      <SectionTabs active="/owner/jobs" items={[...OWNER_TABS.system]} />
       <OwnerHead
         title="المهام والعمليات"
         sub="تشغيل وإعادة محاولة المهام المجدولة ومتابعة حالتها."

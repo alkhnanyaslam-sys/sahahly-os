@@ -11,7 +11,7 @@ import {
 } from "@/lib/owner-questions-server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateAr, formatNumber } from "@/lib/utils";
-import { Stat, Tone } from "@/components/owner/ui";
+import {Stat, Tone, OWNER_TABS, SectionTabs } from "@/components/owner/ui";
 import { OwnerHead } from "../_demo";
 
 export const metadata: Metadata = { title: "مركز الجودة" };
@@ -248,6 +248,7 @@ export default async function OwnerQualityPage() {
 
   return (
     <div className="space-y-5">
+      <SectionTabs active="/owner/quality" items={[...OWNER_TABS.quality]} />
       <OwnerHead
         title="الجودة"
         sub="المشكوك فيه يفضل محجوبًا بسبب موثق لحين المراجعة."

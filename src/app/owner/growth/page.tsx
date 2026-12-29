@@ -5,7 +5,7 @@ import { ownerTimeout } from "@/lib/owner-center";
 import { ownerGrowth } from "@/lib/growth-server";
 import { conversionPercent, type FunnelRow } from "@/lib/growth";
 import { formatEGP } from "@/lib/utils";
-import { Stat } from "@/components/owner/ui";
+import {Stat, OWNER_TABS, SectionTabs } from "@/components/owner/ui";
 import { OwnerHead, OwnerRows } from "../_demo";
 import OwnerGrowthClient, { type CommissionRow } from "@/components/growth/OwnerGrowthClient";
 
@@ -59,6 +59,7 @@ export default async function OwnerGrowthPage() {
 
   return (
     <div className="space-y-6">
+      <SectionTabs active="/owner/growth" items={[...OWNER_TABS.money]} />
       <OwnerHead
         title="النمو والبرومو والعمولات"
         sub="برومو أول دفعة بأسعار ثابتة وعمولات ثابتة مؤجلة الصرف، ومتابعة الإحالات."

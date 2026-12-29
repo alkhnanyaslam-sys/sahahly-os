@@ -162,6 +162,9 @@ export default function BillingClient(props: Props) {
     }
     setBusyPlan(plan.id);
     setError(null);
+    // افتح النافذة لحظة الضغط: فتح واتساب بعد طلب الشبكة بيتحظر
+    // كـpopup في متصفحات كتير، فالزر كان يبان مش شغال.
+    const waWindow = window.open("about:blank", "_blank");
     // مفتاح عدم تكرار ثابت لنفس المحاولة المنطقية (خطة + برومو): إعادة
     // الإرسال بعد وقعة شبكة أو تحديث الصفحة ترجع نفس طلب التفعيل من
     // السيرفر بدل ما تسجّل طلبًا تانيًا. بيتمسح بعد النجاح بس.
@@ -193,6 +196,7 @@ export default function BillingClient(props: Props) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
+        waWindow?.close();
         setError(data.error ?? "مقدرناش نسجّل طلب التفعيل. جرّب تاني.");
         return;
       }
@@ -208,9 +212,15 @@ export default function BillingClient(props: Props) {
         setPromoCode("");
       }
       setCreated({ number: data.invoice.invoice_number, href: data.whatsapp_href });
-      window.open(data.whatsapp_href, "_blank", "noopener,noreferrer");
+      if (waWindow) {
+        waWindow.opener = null;
+        waWindow.location.href = data.whatsapp_href;
+      } else {
+        window.open(data.whatsapp_href, "_blank", "noopener,noreferrer");
+      }
       router.refresh();
     } catch {
+      waWindow?.close();
       setError("الاتصال وقع. جرّب تاني.");
     } finally {
       setBusyPlan(null);

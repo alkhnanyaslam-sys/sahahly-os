@@ -4,7 +4,7 @@ import Link from "next/link";
 import { adminHasScope, requireAdminScope, type AdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { deltaPercent, ownerTimeout } from "@/lib/owner-center";
-import {EmptyState, SectionCard, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, SectionCard, Stat, Tone, SectionTabs, OWNER_TABS } from "@/components/owner/ui";
 import { Metric, OwnerCard, OwnerHead, OwnerRows } from "./_demo";
 import ThemeToggle from "@/components/ThemeToggle";
 import { OwnerTourButton } from "./owner-tour";
@@ -205,7 +205,7 @@ export default async function OwnerDashboardPage({
 
   return (
     <main className="space-y-4">
-      <SectionTabs active="/owner" items={[{ href: "/owner", label: "نظرة عامة" }, { href: "/owner/analytics", label: "التحليلات" }]} />
+      <SectionTabs active="/owner" items={[...OWNER_TABS.overview]} />
       {params.denied ? (
         <div className="nz-x-alert warning" role="alert">
           الصفحة اللي طلبتها مش ضمن صلاحيات دورك الإداري، فحوّلناك للنظرة العامة.

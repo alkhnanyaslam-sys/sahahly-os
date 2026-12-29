@@ -1075,3 +1075,162 @@ export async function cancelSubscription(input: {
   });
   return { subscription: updated as BillingSubscription };
 }
+
+/**
+ * تفعيل يدوي من قسم «التفعيلات» بالمالك: اختار الشخص والباقة والمدة،
+ * وأكد استلام الدفع على واتساب المنصة. بنفس مسار الفاتورة والاعتماد
+ * الموجود (فاتورة مدفوعة + اشتراك + سجل)، مش نظام موازي. المبلغ
+ * الافتراضي من تسعير الخطة على السيرفر (تأسيس/تجديد مقفل للطالب)،
+ * والمالك يقدر يثبت المبلغ المستلم فعليًا ومدة مختلفة عند الاتفاق —
+ * بيتسجل في الفاتورة والسجل. مفتاح عدم تكرار يمنع تفعيلًا مكررًا.
+ */
+export async function manualActivateSubscription(input: {
+  audience: BillingAudience;
+  subjectId: string;
+  planId: string;
+  durationDays?: number | null;
+  amountReceived?: number | null;
+  note?: string | null;
+  actor: string;
+  idempotencyKey?: string | null;
+}): Promise<{ invoice?: BillingInvoice; error?: string; status?: number }> {
+  if (input.idempotencyKey) {
+    const { data: duplicate } = await table("billing_invoices")
+      .select(INVOICE_COLUMNS)
+      .eq("idempotency_key", input.idempotencyKey)
+      .eq("subject_id", input.subjectId)
+      .maybeSingle();
+    if (duplicate) {
+      const existing = duplicate as BillingInvoice;
+      if (existing.status === "paid") return { invoice: existing };
+      if (existing.status === "pending") {
+        return reviewInvoice({ invoiceId: existing.id, action: "approve", note: input.note ?? null, actor: input.actor });
+      }
+      return { error: "محاولة التفعيل دي اتسجلت قبل كده بحالة مش قابلة للاعتماد. حدّث الصفحة وجرّب من جديد.", status: 409 };
+    }
+  }
+
+  const { data: planRow, error: planError } = await table("billing_plans")
+    .select(PLAN_COLUMNS)
+    .eq("id", input.planId)
+    .eq("audience", input.audience)
+    .maybeSingle();
+  if (planError || !planRow) return { error: "الخطة مش موجودة.", status: 404 };
+  const plan = normalizePlan(planRow as Record<string, unknown>);
+  if (!BILLING_CODES[input.audience].includes(plan.code)) {
+    return { error: "كود الخطة مش مربوط بباقة معروفة في الفرض الحالي.", status: 400 };
+  }
+  const durationDays = input.durationDays ?? plan.duration_days;
+  const customDuration = durationDays !== plan.duration_days;
+  const customAmount = input.amountReceived != null;
+
+  let invoice: BillingInvoice | undefined;
+  if (!customDuration && !customAmount && plan.is_public && purchasable(plan)) {
+    const created = await createPaymentRequest({
+      audience: input.audience,
+      subjectId: input.subjectId,
+      planId: input.planId,
+      method: "whatsapp",
+      note: input.note ?? "تفعيل يدوي من قسم التفعيلات بعد دفع واتساب",
+      idempotencyKey: input.idempotencyKey ?? null,
+    });
+    if (!created.invoice) return { error: created.error, status: created.status };
+    invoice = created.invoice;
+    if (invoice.status === "paid") return { invoice };
+  } else {
+    const amount = customAmount ? Number(input.amountReceived) : plan.price_amount;
+    if (!Number.isFinite(amount) || amount < 0) return { error: "المبلغ المستلم مش مظبوط.", status: 400 };
+    const { data, error } = await table("billing_invoices")
+      .insert({
+        audience: input.audience,
+        subject_id: input.subjectId,
+        plan_id: plan.id,
+        plan_code: plan.code,
+        plan_name: plan.name,
+        duration_days: durationDays,
+        amount,
+        currency: plan.currency,
+        status: "pending",
+        method: "whatsapp",
+        note: input.note?.slice(0, 500) || "تفعيل يدوي من قسم التفعيلات بعد دفع واتساب",
+        idempotency_key: input.idempotencyKey || null,
+      })
+      .select(INVOICE_COLUMNS)
+      .single();
+    if (error || !data) {
+      if (input.idempotencyKey && (error as { code?: string })?.code === "23505") {
+        const { data: duplicate } = await table("billing_invoices")
+          .select(INVOICE_COLUMNS)
+          .eq("idempotency_key", input.idempotencyKey)
+          .eq("subject_id", input.subjectId)
+          .maybeSingle();
+        if (duplicate && (duplicate as BillingInvoice).status === "pending") {
+          invoice = duplicate as BillingInvoice;
+        } else if (duplicate) {
+          return { invoice: duplicate as BillingInvoice };
+        }
+      }
+      if (!invoice) return { error: "مقدرناش نسجّل فاتورة التفعيل. جرّب تاني.", status: 500 };
+    } else {
+      invoice = data as BillingInvoice;
+    }
+    await logEvent({
+      actor: input.actor,
+      action: "invoice.requested",
+      audience: input.audience,
+      subjectId: input.subjectId,
+      invoiceId: invoice.id,
+      details: { plan_code: plan.code, amount, duration_days: durationDays, method: "whatsapp", manual_activation: true },
+    });
+  }
+
+  const reviewed = await reviewInvoice({
+    invoiceId: invoice.id,
+    action: "approve",
+    note: input.note ?? "استلام دفع واتساب مؤكد من قسم التفعيلات",
+    actor: input.actor,
+  });
+  if (!reviewed.invoice) return reviewed;
+  await auditOwnerAction({
+    action: "billing.manual_activation",
+    entityType: input.audience,
+    entityId: input.subjectId,
+    details: {
+      invoice_number: reviewed.invoice.invoice_number,
+      plan_code: plan.code,
+      amount: reviewed.invoice.amount,
+      duration_days: durationDays,
+    },
+  });
+  return reviewed;
+}
+
+/** بنود تسوية إيرادات يعدّلها المالك في أي وقت — في سجل الفوترة نفسه. */
+export interface RevenueAdjustment {
+  id: string;
+  amount: number;
+  reason: string;
+  created_at: string;
+  updated_at: string | null;
+}
+
+export async function revenueAdjustments(): Promise<RevenueAdjustment[]> {
+  try {
+    const { data, error } = await table("billing_events")
+      .select("id, details, created_at")
+      .eq("action", "revenue.adjustment")
+      .order("created_at", { ascending: false })
+      .limit(500)
+      .abortSignal(AbortSignal.timeout(5000));
+    if (error || !data) return [];
+    return (data as { id: string; details: Record<string, unknown>; created_at: string }[]).map((row) => ({
+      id: row.id,
+      amount: Number(row.details?.amount || 0),
+      reason: String(row.details?.reason ?? ""),
+      created_at: row.created_at,
+      updated_at: row.details?.updated_at ? String(row.details.updated_at) : null,
+    }));
+  } catch {
+    return [];
+  }
+}

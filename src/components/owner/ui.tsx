@@ -231,3 +231,51 @@ export function SectionTabs({
     </nav>
   );
 }
+
+/**
+ * أقسام المالك المدمجة (قرار إسلام 2026-12-30: المتكرر يندمج): كل قسم
+ * واضح واحد بتبويباته، والروابط القديمة شغالة كتبويبات جواه — مفيش
+ * وظيفة محذوفة، بس مفيش قسمين بيأدوا نفس الحاجة في القائمة.
+ */
+export const OWNER_TABS = {
+  overview: [
+    { href: "/owner", label: "نظرة عامة" },
+    { href: "/owner/analytics", label: "التحليلات" },
+  ],
+  people: [
+    { href: "/owner/users", label: "كل الأشخاص" },
+    { href: "/owner/teachers", label: "المدرسون" },
+    { href: "/owner/students", label: "الطلاب" },
+  ],
+  activations: [
+    { href: "/owner/activations", label: "التفعيلات" },
+    { href: "/owner/billing", label: "طلبات واتساب المعلّقة" },
+    { href: "/owner/payments", label: "تحصيلات المدرسين" },
+    { href: "/owner/accounts", label: "حسابات السناتر والاستحقاقات" },
+  ],
+  money: [
+    { href: "/owner/revenue", label: "الإيرادات" },
+    { href: "/owner/subscriptions", label: "الباقات والأسعار" },
+    { href: "/owner/growth", label: "البرومو والعمولات" },
+  ],
+  curriculum: [
+    { href: "/owner/curriculum", label: "المناهج والأنظمة" },
+    { href: "/owner/subjects", label: "المواد والصفوف" },
+  ],
+  quizzes: [
+    { href: "/owner/quizzes", label: "الاختبارات" },
+    { href: "/owner/results", label: "النتائج" },
+  ],
+  quality: [
+    { href: "/owner/quality", label: "الجودة" },
+    { href: "/owner/ingestion", label: "الاستيراد AI" },
+  ],
+  system: [
+    { href: "/owner/settings", label: "الإعدادات" },
+    { href: "/owner/roles", label: "الأدوار والصلاحيات" },
+    { href: "/owner/jobs", label: "المهام والعمليات" },
+    { href: "/owner/backup", label: "النسخ الاحتياطي" },
+    { href: "/owner/audit", label: "سجل النشاط" },
+    { href: "/owner/security", label: "الأمان" },
+  ],
+} as const;

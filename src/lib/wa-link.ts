@@ -58,3 +58,11 @@ export function activationRequestHref(params: {
   ].filter(Boolean);
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
 }
+
+/** رابط تفعيل الباقة الاحترافية وقسم الفيديو — رسالة جاهزة للمالك. */
+export function proVideoWhatsAppHref(name?: string | null): string {
+  const message = name
+    ? `السلام عليكم، أنا ${name} (مدرس) على نظملي. عايز أفعّل الباقة الاحترافية وقسم الفيديو.`
+    : "السلام عليكم، أنا مدرس وعايز أفعّل الباقة الاحترافية وقسم الفيديو في نظملي.";
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}

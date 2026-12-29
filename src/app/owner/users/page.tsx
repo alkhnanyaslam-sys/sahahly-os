@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireAdminScope } from "@/lib/auth";
 import { pageCount, parsePage } from "@/lib/owner-center";
 import { countTable, fetchPeople, parsePeopleFilters } from "@/lib/owner-people";
-import {EmptyState, Field, FilterForm, Pagination, Stat, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, Pagination, Stat, SectionTabs, OWNER_TABS } from "@/components/owner/ui";
 import { OwnerHead } from "../_demo";
 import UsersTable from "@/components/owner/people/users-table";
 
@@ -30,7 +30,7 @@ export default async function OwnerUsersPage({
 
   return (
     <main className="space-y-4">
-      <SectionTabs active="/owner/users" items={[{ href: "/owner/students", label: "الطلاب" }, { href: "/owner/teachers", label: "المدرسون" }, { href: "/owner/users", label: "كل المستخدمين" }]} />
+      <SectionTabs active="/owner/users" items={[...OWNER_TABS.people]} />
       <OwnerHead
         title="الأشخاص"
         sub="كل حسابات المنصة في مكان واحد: المدرسون وطلاب المنصة وطلاب السناتر، ببحث وفلترة وتصدير."

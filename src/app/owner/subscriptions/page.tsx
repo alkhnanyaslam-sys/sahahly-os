@@ -8,7 +8,7 @@ import { studentPlans, teacherPlans } from "@/lib/plans";
 import { livePriceSentence, livePricing } from "@/lib/live-pricing";
 import { packagesState } from "@/lib/packages";
 import { entitlementState, type EntitlementRow } from "@/lib/entitlements";
-import { Field, FilterForm, Pagination, Stat } from "@/components/owner/ui";
+import {Field, FilterForm, Pagination, Stat, OWNER_TABS, SectionTabs } from "@/components/owner/ui";
 import { OwnerCard, OwnerHead, OwnerRows } from "../_demo";
 import { EntitlementActions } from "@/components/owner/people/actions";
 import GrantForm from "@/components/owner/people/grant-form";
@@ -74,6 +74,7 @@ export default async function OwnerSubscriptionsPage({
 
   return (
     <main className="space-y-4">
+      <SectionTabs active="/owner/subscriptions" items={[...OWNER_TABS.money]} />
       <OwnerHead title="الاشتراكات والباقات" sub="إدارة الأسعار والخطط وتفعيل أو إيقاف أي باقة." extra={<>
         <a href={`/api/owner/subscriptions/export?${exportQuery}`} className="nz-x-ghost">
           <DemoIcon name="download" size={16} /> تصدير الاستحقاقات CSV

@@ -4,7 +4,7 @@ import { ownerTimeout } from "@/lib/owner-center";
 import { tableOf } from "@/lib/owner-questions-server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatNumber } from "@/lib/utils";
-import {EmptyState, Field, FilterForm, Stat, Tone, SectionTabs } from "@/components/owner/ui";
+import {EmptyState, Field, FilterForm, Stat, Tone, SectionTabs, OWNER_TABS } from "@/components/owner/ui";
 import { OwnerHead } from "../_demo";
 import { SubjectsPanel, type SubjectPanelRow } from "@/components/owner/SubjectsPanel";
 
@@ -131,7 +131,7 @@ export default async function OwnerSubjectsPage({
   const trackRows = Array.isArray(tracks.data) ? tracks.data : [];
 
   return (
-    <><SectionTabs active="/owner/subjects" items={[{ href: "/owner/curriculum", label: "المناهج والأنظمة" }, { href: "/owner/subjects", label: "المواد والصفوف" }]} />
+    <><SectionTabs active="/owner/subjects" items={[...OWNER_TABS.curriculum]} />
     <div className="space-y-5">
       <OwnerHead
         title="المواد والصفوف"

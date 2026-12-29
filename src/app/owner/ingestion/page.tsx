@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdminScope } from "@/lib/auth";
 import { IngestionClient } from "./ingestion-client";
+import { OWNER_TABS, SectionTabs } from "@/components/owner/ui";
 
 export const metadata: Metadata = { title: "AI Question Ingestion" };
 export const dynamic = "force-dynamic";
@@ -16,5 +17,10 @@ export const dynamic = "force-dynamic";
  */
 export default async function OwnerIngestionPage() {
   await requireAdminScope("ingestion.manage");
-  return <IngestionClient />;
+  return (
+    <main className="space-y-4">
+      <SectionTabs active="/owner/ingestion" items={[...OWNER_TABS.quality]} />
+      <IngestionClient />
+    </main>
+  );
 }

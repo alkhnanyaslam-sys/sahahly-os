@@ -10,7 +10,7 @@ import {
   teacherQuery,
   type TeacherRow,
 } from "@/lib/owner-people";
-import { Field, FilterForm, Pagination, Stat, SectionTabs } from "@/components/owner/ui";
+import { Field, FilterForm, Pagination, Stat, SectionTabs, OWNER_TABS } from "@/components/owner/ui";
 import { OwnerCard, OwnerHead, OwnerRows } from "../_demo";
 import { formatDateAr } from "@/lib/utils";
 
@@ -41,7 +41,7 @@ export default async function OwnerTeachersPage({
 
   return (
     <main className="space-y-4">
-      <SectionTabs active="/owner/teachers" items={[{ href: "/owner/students", label: "الطلاب" }, { href: "/owner/teachers", label: "المدرسون" }, { href: "/owner/users", label: "كل المستخدمين" }]} />
+      <SectionTabs active="/owner/teachers" items={[...OWNER_TABS.people]} />
       <OwnerHead title="المدرسون" sub="اعتماد المدرسين وإيقاف الحسابات ومتابعة الخطط." extra={
         <a href={`/api/owner/teachers/export?${exportQuery}`} className="nz-x-ghost">
           <DemoIcon name="download" size={16} /> تصدير المفلتر CSV

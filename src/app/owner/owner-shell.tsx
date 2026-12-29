@@ -16,43 +16,43 @@ import { isTypingTarget } from "@/lib/keyboard";
  * صفحة الدخول من غير Sidebar ولا بحث.
  */
 
-type NavItem = { href: string; label: string; icon: DemoIconName; scope: string };
+type NavItem = { href: string; label: string; icon: DemoIconName; scope: string; aliases?: string[] };
 
 /**
- * أقسام المالك الـ19 بترتيب وأسماء الديمو المعتمد حرفيًا.
- * الصفحات الأصلية الزائدة (تحليلات/مستخدمون/مواد/حسابات/نتائج/مدفوعات/أمان)
- * باقية بروابطها وتُفتح من تبويبات داخل قسمها المدمج — لا وظيفة محذوفة.
+ * أقسام المالك المدمجة (قرار إسلام 2026-12-30): المتكرر اتدمج في قسم
+ * واضح واحد بتبويبات — الأشخاص بدل طلاب/مدرسين منفصلين، التفعيلات
+ * بدل مدفوعات/تفعيل/حسابات، الإيرادات والباقات بدل اشتراكات/نمو،
+ * والنظام بدل مهام/نسخ/أدوار/إعدادات/سجل. الروابط القديمة شغالة
+ * كتبويبات جوّه قسمها، ومفيش وظيفة محذوفة.
  */
 const NAV_ITEMS: NavItem[] = [
-  { href: "/owner", label: "نظرة عامة", icon: "home", scope: "dashboard.view" },
-  { href: "/owner/notifications?view=notifications", label: "إشعارات الطلاب والمدرسين", icon: "bell", scope: "notifications.manage" },
-  { href: "/owner/notifications?view=announcements", label: "إعلانات المنصة", icon: "spark", scope: "notifications.manage" },
-  { href: "/owner/students", label: "الطلاب", icon: "grad", scope: "users.view" },
-  { href: "/owner/teachers", label: "المدرسون", icon: "users", scope: "users.view" },
+  { href: "/owner", label: "نظرة عامة", icon: "home", scope: "dashboard.view", aliases: ["/owner/analytics"] },
+  { href: "/owner/users", label: "الأشخاص", icon: "users", scope: "users.view", aliases: ["/owner/students", "/owner/teachers"] },
+  { href: "/owner/activations", label: "التفعيلات", icon: "wallet", scope: "payments.manage", aliases: ["/owner/billing", "/owner/payments", "/owner/accounts"] },
+  { href: "/owner/revenue", label: "الإيرادات والباقات", icon: "chart", scope: "payments.view", aliases: ["/owner/subscriptions", "/owner/growth"] },
+  { href: "/owner/notifications", label: "الإشعارات والإعلانات", icon: "bell", scope: "notifications.manage" },
   { href: "/owner/questions", label: "بنك الأسئلة", icon: "database", scope: "content.view" },
   { href: "/owner/books", label: "الكتب والمصادر", icon: "book", scope: "books.view" },
-  { href: "/owner/curriculum", label: "المناهج والأنظمة", icon: "map", scope: "subjects.manage" },
-  { href: "/owner/quizzes", label: "الاختبارات والنتائج", icon: "clipboard", scope: "quizzes.view" },
+  { href: "/owner/curriculum", label: "المناهج والمواد", icon: "map", scope: "subjects.manage", aliases: ["/owner/subjects"] },
+  { href: "/owner/quizzes", label: "الاختبارات والنتائج", icon: "clipboard", scope: "quizzes.view", aliases: ["/owner/results"] },
   { href: "/owner/video", label: "قسم الفيديو والمتابعة", icon: "play", scope: "subscriptions.manage" },
-  { href: "/owner/subscriptions", label: "الاشتراكات والباقات", icon: "crown", scope: "subscriptions.manage" },
-  { href: "/owner/billing", label: "المدفوعات وتفعيل واتساب", icon: "wallet", scope: "payments.manage" },
-  { href: "/owner/growth", label: "النمو والبرومو والعمولات", icon: "chart", scope: "payments.view" },
-  { href: "/owner/quality", label: "الجودة", icon: "shield", scope: "content.review" },
-  { href: "/owner/ingestion", label: "الاستيراد AI", icon: "bot", scope: "ingestion.manage" },
-  { href: "/owner/jobs", label: "المهام والعمليات", icon: "sliders", scope: "jobs.view" },
-  { href: "/owner/backup", label: "النسخ الاحتياطي", icon: "download", scope: "backup.manage" },
-  { href: "/owner/roles", label: "الأدوار والصلاحيات", icon: "lock", scope: "roles.manage" },
-  { href: "/owner/settings", label: "الإعدادات", icon: "gear", scope: "settings.view" },
-  { href: "/owner/audit", label: "سجل النشاط والأمان", icon: "doc", scope: "audit.view" },
+  { href: "/owner/quality", label: "الجودة والاستيراد", icon: "shield", scope: "content.review", aliases: ["/owner/ingestion"] },
+  { href: "/owner/settings", label: "النظام والإعدادات", icon: "gear", scope: "settings.view", aliases: ["/owner/roles", "/owner/jobs", "/owner/backup", "/owner/audit", "/owner/security"] },
 ];
 
 
-function isActive(pathname: string, href: string, view?: string | null): boolean {
-  const [path, query] = href.split("?");
-  if (path === "/owner") return pathname === "/owner";
-  if (!(pathname === path || pathname.startsWith(`${path}/`))) return false;
-  if (query) return view === new URLSearchParams(query).get("view");
-  return true;
+function isActive(
+  pathname: string,
+  item: NavItem,
+  view?: string | null
+): boolean {
+  void view;
+  const paths = [item.href.split("?")[0], ...(item.aliases ?? [])];
+  return paths.some((path) =>
+    path === "/owner"
+      ? pathname === "/owner"
+      : pathname === path || pathname.startsWith(`${path}/`)
+  );
 }
 
 
@@ -319,15 +319,16 @@ export function OwnerShell({
         <DemoIcon name="crown" size={14} /> لوحة تحكم المالك — Owner
       </span>
       <nav className="nz-onav" aria-label="أقسام المالك">
-        {items.map(({ href, label, icon }) => {
-          const active = isActive(pathname, href, view);
+        {items.map((item) => {
+          const { href, label, icon } = item;
+          const active = isActive(pathname, item, view);
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? "on" : undefined}>
               <span className="nic">
                 <DemoIcon name={icon} size={19} />
               </span>
               {label}
-              {href.startsWith("/owner/notifications?view=notifications") && pendingCount !== null && pendingCount > 0 ? (
+              {href === "/owner/notifications" && pendingCount !== null && pendingCount > 0 ? (
                 <span className="nz-count-badge ms-auto grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold text-white">
                   {formatNumber(pendingCount)}
                 </span>

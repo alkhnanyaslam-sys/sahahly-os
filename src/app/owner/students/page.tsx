@@ -14,7 +14,7 @@ import {
   type PlatformStudentRow,
 } from "@/lib/owner-people";
 import { STUDENT_PLAN_LABELS, normalizeStudentPlan } from "@/lib/plan-limits";
-import { Field, FilterForm, Pagination, Stat, SectionTabs } from "@/components/owner/ui";
+import { Field, FilterForm, Pagination, Stat, SectionTabs, OWNER_TABS } from "@/components/owner/ui";
 import { OwnerCard, OwnerHead, OwnerRows } from "../_demo";
 import { CenterStudentToggle } from "@/components/owner/people/actions";
 import { formatDateAr } from "@/lib/utils";
@@ -44,7 +44,7 @@ export default async function OwnerStudentsPage({
 
   return (
     <main className="space-y-4">
-      <SectionTabs active="/owner/students" items={[{ href: "/owner/students", label: "الطلاب" }, { href: "/owner/teachers", label: "المدرسون" }, { href: "/owner/users", label: "كل المستخدمين" }]} />
+      <SectionTabs active="/owner/students" items={[...OWNER_TABS.people]} />
       <OwnerHead title="الطلاب" sub="تفعيل وإيقاف الحسابات وإعادة تعيين كلمة السر، وتعديل بيانات الصف من لوحة المالك فقط." extra={
         <a href={`/api/owner/students/export?${exportQuery}`} className="nz-x-ghost">
           <DemoIcon name="download" size={16} /> تصدير المفلتر CSV
