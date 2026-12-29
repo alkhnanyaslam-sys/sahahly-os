@@ -27,6 +27,16 @@ import {
 } from "@/lib/stable-idempotency";
 import { DemoIcon } from "@/components/DemoIcon";
 import { studentLimitsSentence, teacherLimitsSentence, type StudentPlanId, type TeacherPlanId } from "@/lib/plan-limits";
+import { planKeyForPlan } from "@/lib/growth";
+
+/** سعر نهائي لباقة بكود مدرس بعينه، من تحقق الخادم (بلا عمولة). */
+interface PromoPrice {
+  plan_key: string;
+  list_amount: number;
+  discount_amount: number;
+  final_amount: number;
+  customized: boolean;
+}
 
 interface Props {
   audience: "teacher" | "student";
@@ -51,7 +61,7 @@ export default function BillingClient(props: Props) {
   const [created, setCreated] = useState<{ number: string; href: string } | null>(null);
   const [busyInvoice, setBusyInvoice] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState("");
-  const [appliedPromo, setAppliedPromo] = useState<{ code: string } | null>(null);
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; prices: PromoPrice[] } | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
   const [promoBusy, setPromoBusy] = useState(false);
 
@@ -86,7 +96,7 @@ export default function BillingClient(props: Props) {
         return;
       }
       setPromoCode(data.code);
-      setAppliedPromo({ code: data.code });
+      setAppliedPromo({ code: data.code, prices: Array.isArray(data.prices) ? data.prices : [] });
     } catch {
       setAppliedPromo(null);
       setPromoError("الاتصال وقع. جرّب تاني، والسعر زي ما هو.");
@@ -128,6 +138,14 @@ export default function BillingClient(props: Props) {
 
   // المجانية اتفعلت مرة واحدة عند إنشاء الحساب، فلا تظهر تاني كخيار تفعيل/شراء.
   const visiblePlans = visibleActivationPlans(props.plans, true);
+  // سعر برومو الكود المطبق لهذه الباقة تحديدًا (مخصص لصاحب الكود أو
+  // افتراضي) — بيحل محل سعر البرومو العالمي فور تطبيق الكود.
+  const promoFinalFor = (plan: BillingPlan): number | null => {
+    if (!appliedPromo) return null;
+    const key = planKeyForPlan(plan.code, plan.duration_days);
+    const price = appliedPromo.prices.find((item) => item.plan_key === key);
+    return price ? price.final_amount : plan.promo_price_amount ?? null;
+  };
   const subStatus = effectiveSubscriptionStatus(props.subscription);
   const remaining = daysLeft(props.subscription?.ends_at ?? null);
   const showDetails = hasPaymentDetails(props.paymentDetails);
@@ -321,14 +339,15 @@ export default function BillingClient(props: Props) {
             <p role="alert" className="alert-warning px-3 py-2 text-sm font-semibold">{promoError}</p>
           ) : appliedPromo ? (
             <p role="status" className="alert-info px-3 py-2 text-sm font-semibold">
-              اتطبق كود {appliedPromo.code}. شوف تحت كل باقة الرقم الثابت اللي هتدفعه
-              على أول دفعة.
+              اتطبق كود {appliedPromo.code}. الأسعار تحت بقت أسعار كود مدرسك نفسه
+              على أول دفعة، وشوف تحت كل باقة الرقم النهائي اللي هتدفعه.
             </p>
           ) : (
             <p className="text-sm text-ink-muted">
               لو معاك كود من مدرسك، اكتبه ودوس «تطبيق الكود» قبل ما تطلب التفعيل عشان
-              يظهر لك سعر القائمة والرقم النهائي اللي هتدفعه: الذكية 99 والترم 449
-              والمعسكر 199، مرة واحدة على أول دفع بس ومش بيتكرر على التجديد.
+              يظهر لك سعر القائمة والرقم النهائي اللي هتدفعه بكود مدرسك نفسه
+              (الافتراضي: الذكية 99 والترم 449 والمعسكر 199)، مرة واحدة على أول
+              دفع بس ومش بيتكرر على التجديد.
             </p>
           )}
         </SectionCard></div>
@@ -346,7 +365,7 @@ export default function BillingClient(props: Props) {
                 )}
                 <h3 style={{ marginTop: ".6rem" }}>{plan.name}</h3>
                 <div className="disp num" style={{ fontSize: "2rem", fontWeight: 800 }}>
-                  {appliedPromo && plan.promo_price_amount != null ? plan.promo_price_amount : plan.effective_amount ?? plan.price_amount} <span className="small muted">ج.م</span>
+                  {promoFinalFor(plan) ?? plan.effective_amount ?? plan.price_amount} <span className="small muted">ج.م</span>
                 </div>
                 <p className="card-sub" style={{ minHeight: "3rem" }}>
                   {plan.description ??
@@ -373,7 +392,7 @@ export default function BillingClient(props: Props) {
                 <p className="text-[1.625rem] font-extrabold leading-none tracking-tight tabular-nums text-ink">{planPriceLabel(plan)}</p>
               </>
             )}
-            {props.audience === "student" && appliedPromo && plan.price_amount > 0 ? (
+            {props.audience === "student" && appliedPromo && promoFinalFor(plan) != null && plan.price_amount > 0 ? (
               <dl className="space-y-1 rounded-control border border-line bg-surface-raised px-3.5 py-2.5 text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-ink-muted">سعر القائمة</dt>
@@ -382,13 +401,13 @@ export default function BillingClient(props: Props) {
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-ink-muted">توفير البرومو عن القائمة</dt>
                   <dd className="font-semibold tabular-nums text-ink">
-                    −{formatEGP(plan.price_amount - (plan.promo_price_amount ?? plan.price_amount))}
+                    −{formatEGP(plan.price_amount - (promoFinalFor(plan) ?? plan.price_amount))}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-2 border-t border-line pt-1.5">
                   <dt className="font-extrabold text-ink">اللي هتدفعه بعد الخصم</dt>
                   <dd className="text-base font-extrabold tabular-nums text-ink">
-                    {formatEGP(plan.promo_price_amount ?? plan.price_amount)}
+                    {formatEGP(promoFinalFor(plan) ?? plan.price_amount)}
                   </dd>
                 </div>
               </dl>
@@ -397,7 +416,11 @@ export default function BillingClient(props: Props) {
               <p className="text-sm leading-6 text-ink-muted">
                 قائمة {formatEGP(plan.price_amount)}
                 {plan.founding_offer?.active && plan.launch_price_amount != null ? ` · إطلاق تأسيس ${formatEGP(plan.launch_price_amount)}` : ""}
-                {plan.promo_price_amount != null ? ` · بكود مدرس أول دفعة ${formatEGP(plan.promo_price_amount)}` : ""}
+                {promoFinalFor(plan) != null
+                  ? ` · بكود مدرسك أول دفعة ${formatEGP(promoFinalFor(plan) ?? 0)}`
+                  : plan.promo_price_amount != null
+                    ? ` · بكود مدرس أول دفعة ${formatEGP(plan.promo_price_amount)}`
+                    : ""}
                 {plan.price_kind === "founding_renewal" ? ` · تجديدك مقفل بسعر التأسيس ${formatEGP(plan.effective_amount ?? plan.launch_price_amount ?? plan.price_amount)}` : ""}
               </p>
             ) : null}

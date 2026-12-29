@@ -2,12 +2,21 @@ import { createAdminClient } from "@/lib/supabase/server";
 import {
   commissionEffectiveStatus,
   commissionEligibleAt,
+  commissionFromSnapshot,
   fixedCommissionForPlan,
+  isValidPromoPlanSetting,
   normalizePromoCode,
+  PROMO_PLAN_KEYS,
   promoCodeForTeacher,
+  planKeyForPlan,
+  promoCodeUsability,
+  resolvePromoTerms,
   sanitizeSource,
   studentPromoEligibility,
   type FunnelRow,
+  type PromoPlanKey,
+  type PromoPlanSetting,
+  type TeacherPromoTermView,
   type StudentPromoEligibility,
 } from "@/lib/growth";
 
@@ -29,45 +38,65 @@ export interface ReferralCode {
   student_discount_percent: number;
   teacher_commission_percent: number;
   is_active: boolean;
+  /** نافذة صلاحية الكود وحد استخدامه (هجرة 080؛ null = بلا قيد). */
+  valid_from: string | null;
+  valid_until: string | null;
+  usage_limit: number | null;
 }
 
 const CODE_COLUMNS =
+  "teacher_id, code, student_discount_percent, teacher_commission_percent, is_active, valid_from, valid_until, usage_limit";
+const CODE_COLUMNS_LEGACY =
   "teacher_id, code, student_discount_percent, teacher_commission_percent, is_active";
 
 function normalizeCode(row: Record<string, unknown>): ReferralCode {
   return {
     teacher_id: String(row.teacher_id),
     code: String(row.code),
+    // نسبتا 053 القديمتان لم تعودا مصدر أي حساب: الشروط من إعدادات
+    // الباقة المخصصة أو الافتراضي العالمي في billing_plans.
     student_discount_percent: 0,
     teacher_commission_percent: 0,
     is_active: row.is_active !== false,
+    valid_from: row.valid_from ? String(row.valid_from) : null,
+    valid_until: row.valid_until ? String(row.valid_until) : null,
+    usage_limit: row.usage_limit == null ? null : Number(row.usage_limit),
   };
+}
+
+/** قراءة كود بأعمدة 080، ورجوع لأعمدة 053 لو الهجرة لسه ما اتطبقتش. */
+async function selectCodeBy(
+  column: "teacher_id" | "code",
+  value: string
+): Promise<ReferralCode | null> {
+  for (const columns of [CODE_COLUMNS, CODE_COLUMNS_LEGACY]) {
+    const { data, error } = await table("growth_referral_codes")
+      .select(columns)
+      .eq(column, value)
+      .abortSignal(AbortSignal.timeout(5000))
+      .maybeSingle();
+    if (!error) return data ? normalizeCode(data) : null;
+  }
+  return null;
 }
 
 /** كود المدرس: بيتنشأ أول مرة يفتح صفحة النمو، وبعدين ثابت. */
 export async function ensureTeacherCode(teacherId: string): Promise<ReferralCode | null> {
   try {
-    const { data: existing } = await table("growth_referral_codes")
-      .select(CODE_COLUMNS)
-      .eq("teacher_id", teacherId)
-      .abortSignal(AbortSignal.timeout(5000))
-      .maybeSingle();
-    if (existing) return normalizeCode(existing);
+    const existing = await selectCodeBy("teacher_id", teacherId);
+    if (existing) return existing;
 
     const base = promoCodeForTeacher(teacherId);
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = attempt === 0 ? base : `${base}${attempt}`;
       const { data, error } = await table("growth_referral_codes")
         .insert({ teacher_id: teacherId, code })
-        .select(CODE_COLUMNS)
+        .select(CODE_COLUMNS_LEGACY)
         .single();
       if (!error && data) return normalizeCode(data);
       // تصادم كود نادر: جرّب لاحقة. تصادم مدرس: اقرأ الموجود.
-      const { data: raced } = await table("growth_referral_codes")
-        .select(CODE_COLUMNS)
-        .eq("teacher_id", teacherId)
-        .maybeSingle();
-      if (raced) return normalizeCode(raced);
+      const raced = await selectCodeBy("teacher_id", teacherId);
+      if (raced) return raced;
     }
     return null;
   } catch {
@@ -75,22 +104,205 @@ export async function ensureTeacherCode(teacherId: string): Promise<ReferralCode
   }
 }
 
+/** استخدامات كود مدرس: فواتير برومو مدفوعة + معلّقة لهذا المدرس. */
+export async function promoUsageCount(teacherId: string): Promise<number | null> {
+  try {
+    const { count, error } = await table("billing_invoices")
+      .select("id", { count: "exact", head: true })
+      .eq("referral_teacher_id", teacherId)
+      .not("promo_code", "is", null)
+      .in("status", ["paid", "pending"])
+      .abortSignal(AbortSignal.timeout(5000));
+    return error ? null : (count ?? 0);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * حل كود برومو للاستخدام الفعلي: لازم يكون مفعّلًا وداخل نافذة
+ * صلاحيته وتحت حد استخدامه، وإلا null كأنه مش شغال. فشل عدّ
+ * الاستخدام مع وجود حد = رفض آمن. allowUnusable للإسناد التسويقي
+ * بس (رابط مدرس موقوف مؤقتًا يفضل منسوبًا له في القمع).
+ */
 export async function resolvePromoCode(
-  raw: string | null | undefined
+  raw: string | null | undefined,
+  options: { allowUnusable?: boolean } = {}
 ): Promise<ReferralCode | null> {
   const code = normalizePromoCode(raw);
   if (!code) return null;
   try {
-    const { data } = await table("growth_referral_codes")
-      .select(CODE_COLUMNS)
-      .eq("code", code)
-      .eq("is_active", true)
-      .abortSignal(AbortSignal.timeout(5000))
-      .maybeSingle();
-    return data ? normalizeCode(data) : null;
+    const found = await selectCodeBy("code", code);
+    if (!found) return null;
+    if (options.allowUnusable) return found;
+    let usage = 0;
+    if (found.usage_limit != null) {
+      const counted = await promoUsageCount(found.teacher_id);
+      if (counted == null) return null;
+      usage = counted;
+    }
+    return promoCodeUsability(found, usage).usable ? found : null;
   } catch {
     return null;
   }
+}
+
+const SETTING_COLUMNS =
+  "plan_key, discount_kind, discount_value, commission_kind, commission_value";
+
+function normalizeSetting(row: Record<string, unknown>): PromoPlanSetting | null {
+  const setting: PromoPlanSetting = {
+    plan_key: String(row.plan_key) as PromoPlanKey,
+    discount_kind: String(row.discount_kind) as PromoPlanSetting["discount_kind"],
+    discount_value: Number(row.discount_value),
+    commission_kind: String(row.commission_kind) as PromoPlanSetting["commission_kind"],
+    commission_value: Number(row.commission_value),
+  };
+  return isValidPromoPlanSetting(setting) ? setting : null;
+}
+
+/**
+ * إعدادات برومو مدرس المخصصة (هجرة 080). غياب باقة = افتراضي
+ * عالمي، وفشل القراءة أو غياب الجدول قبل الهجرة = افتراضي للكل.
+ */
+export async function teacherPromoSettings(
+  teacherId: string
+): Promise<PromoPlanSetting[]> {
+  try {
+    const { data, error } = await table("growth_referral_plan_settings")
+      .select(SETTING_COLUMNS)
+      .eq("teacher_id", teacherId)
+      .abortSignal(AbortSignal.timeout(5000));
+    if (error || !data) return [];
+    return (data as Record<string, unknown>[])
+      .map(normalizeSetting)
+      .filter((setting): setting is PromoPlanSetting => setting !== null);
+  } catch {
+    return [];
+  }
+}
+
+/** إعدادات صاحب كود محلول — نفس قراءة المدرس. */
+export async function promoSettingsForCode(
+  code: ReferralCode
+): Promise<PromoPlanSetting[]> {
+  return teacherPromoSettings(code.teacher_id);
+}
+
+export interface TeacherPromoProfile {
+  code: ReferralCode | null;
+  settings: PromoPlanSetting[];
+  usageCount: number;
+}
+
+/** ملف برومو مدرس للعرض (مالك/مدرس): كود وإعدادات واستخدام حالي. */
+export async function teacherPromoProfile(
+  teacherId: string
+): Promise<TeacherPromoProfile> {
+  const [code, settings, usage] = await Promise.all([
+    selectCodeBy("teacher_id", teacherId).catch(() => null),
+    teacherPromoSettings(teacherId),
+    promoUsageCount(teacherId),
+  ]);
+  return { code, settings, usageCount: usage ?? 0 };
+}
+
+export interface SaveTeacherPromoInput {
+  is_active: boolean;
+  valid_from: string | null;
+  valid_until: string | null;
+  usage_limit: number | null;
+  /** إعداد مخصص لكل باقة، أو null لرجوعها للافتراضي العالمي. */
+  plans: Partial<Record<PromoPlanKey, PromoPlanSetting | null>>;
+}
+
+/**
+ * حفظ إعدادات برومو مدرس — مالك فقط (الحارس في مسار API):
+ * تفعيل/إيقاف ونافذة وحد على الكود، وupsert للمخصص وحذف صف
+ * الباقة اللي رجعت للافتراضي. أي فشل كتابة يرجع خطأ صريحًا.
+ */
+export async function saveTeacherPromoSettings(
+  teacherId: string,
+  input: SaveTeacherPromoInput
+): Promise<{ profile?: TeacherPromoProfile; error?: string; status?: number }> {
+  for (const key of PROMO_PLAN_KEYS) {
+    const setting = input.plans[key];
+    if (setting && (setting.plan_key !== key || !isValidPromoPlanSetting(setting))) {
+      return { error: "قيم خصم أو عمولة مش مظبوطة: النسبة بين 0 و100 والمبلغ غير سالب.", status: 400 };
+    }
+  }
+  const from = input.valid_from ? Date.parse(input.valid_from) : NaN;
+  const until = input.valid_until ? Date.parse(input.valid_until) : NaN;
+  if (
+    (input.valid_from && !Number.isFinite(from)) ||
+    (input.valid_until && !Number.isFinite(until)) ||
+    (Number.isFinite(from) && Number.isFinite(until) && until <= from)
+  ) {
+    return { error: "تواريخ صلاحية الكود مش مظبوطة: النهاية لازم تكون بعد البداية.", status: 400 };
+  }
+  if (
+    input.usage_limit != null &&
+    (!Number.isInteger(input.usage_limit) || input.usage_limit <= 0)
+  ) {
+    return { error: "حد الاستخدام لازم يكون عددًا صحيحًا أكبر من صفر أو فاضيًا بلا حد.", status: 400 };
+  }
+
+  const { data: teacher, error: teacherError } = await table("teachers")
+    .select("id")
+    .eq("id", teacherId)
+    .abortSignal(AbortSignal.timeout(5000))
+    .maybeSingle();
+  if (teacherError) return { error: "مقدرناش نتأكد من المدرس. جرّب تاني.", status: 503 };
+  if (!teacher) return { error: "المدرس ده مش موجود.", status: 404 };
+
+  const code = await ensureTeacherCode(teacherId);
+  if (!code) return { error: "كود المدرس لسه بيجهز. جرّب تاني.", status: 503 };
+
+  const customized = PROMO_PLAN_KEYS
+    .map((key) => input.plans[key])
+    .filter((setting): setting is PromoPlanSetting => Boolean(setting));
+  const defaulted = PROMO_PLAN_KEYS.filter((key) => !input.plans[key]);
+  const now = new Date().toISOString();
+  try {
+    if (customized.length) {
+      const { error } = await table("growth_referral_plan_settings").upsert(
+        customized.map((setting) => ({
+          teacher_id: teacherId,
+          plan_key: setting.plan_key,
+          discount_kind: setting.discount_kind,
+          discount_value: setting.discount_value,
+          commission_kind: setting.commission_kind,
+          commission_value: setting.commission_value,
+          updated_at: now,
+        })),
+        { onConflict: "teacher_id,plan_key" }
+      );
+      if (error) throw error;
+    }
+    if (defaulted.length) {
+      const { error } = await table("growth_referral_plan_settings")
+        .delete()
+        .eq("teacher_id", teacherId)
+        .in("plan_key", defaulted);
+      if (error) throw error;
+    }
+    const { error } = await table("growth_referral_codes")
+      .update({
+        is_active: input.is_active,
+        valid_from: input.valid_from,
+        valid_until: input.valid_until,
+        usage_limit: input.usage_limit,
+        updated_at: now,
+      })
+      .eq("teacher_id", teacherId);
+    if (error) throw error;
+  } catch {
+    return {
+      error: "مقدرناش نحفظ إعدادات البرومو. اتأكد إن هجرة 080 مطبقة وجرّب تاني.",
+      status: 500,
+    };
+  }
+  return { profile: await teacherPromoProfile(teacherId) };
 }
 
 /**
@@ -164,7 +376,7 @@ export async function recordAttribution(input: {
   utmCampaign?: string | null;
 }): Promise<void> {
   try {
-    const promo = await resolvePromoCode(input.promoCode);
+    const promo = await resolvePromoCode(input.promoCode, { allowUnusable: true });
     await table("growth_attributions").insert({
       student_user_id: input.studentUserId,
       referral_code: promo?.code ?? normalizePromoCode(input.promoCode),
@@ -178,8 +390,8 @@ export async function recordAttribution(input: {
 }
 
 /**
- * عمولة مدرس ثابتة حسب الباقة، مؤجلة الصرف حتى إكمال أول شهر
- * أو انتهاء استرداد الترم. مرة واحدة لأول دفعة بالكود فقط.
+ * عمولة مدرس من لقطة فاتورته (مخصصة أو افتراضية)، مؤجلة الصرف
+ * حتى إكمال أول شهر أو انتهاء استرداد الترم. مرة واحدة لأول دفعة.
  */
 export async function recordCommission(invoice: {
   id: string;
@@ -217,8 +429,11 @@ export async function recordCommission(invoice: {
       .limit(1)
       .maybeSingle();
     if (priorPaidError || priorPaid) return;
-    const amount = invoice.commission_amount != null && invoice.commission_amount > 0
-      ? Number(invoice.commission_amount)
+    // لقطة الفاتورة هي الحكم: صفر صريح عمولة مقصودة صفر بلا fallback
+    // للافتراضي، والغياب بس (فاتورة قديمة بلا لقطة) يرجع للثابت.
+    const snapshot = commissionFromSnapshot(invoice);
+    const amount = snapshot != null
+      ? Math.min(snapshot, invoice.amount)
       : fixedCommissionForPlan(invoice.plan_code, invoice.duration_days);
     if (!(amount > 0)) return;
     const startsAt = invoice.period_starts_at ? new Date(invoice.period_starts_at) : new Date();
@@ -425,4 +640,44 @@ export async function cancelUnpaidCommissionsForStudent(
   } catch {
     return 0;
   }
+}
+
+/**
+ * شروط برومو مدرس الفعلية لكل باقة للعرض عليه: مخصصة إن وجدت
+ * وإلا الافتراضية العالمية من أسعار الباقات الممررة.
+ */
+export async function teacherPromoTerms(
+  teacherId: string,
+  plans: {
+    code: string;
+    duration_days: number;
+    price_amount: number;
+    promo_price_amount?: number | null;
+    commission_amount?: number | null;
+  }[]
+): Promise<TeacherPromoTermView[]> {
+  const settings = await teacherPromoSettings(teacherId);
+  const seen = new Set<PromoPlanKey>();
+  const views: TeacherPromoTermView[] = [];
+  for (const plan of plans) {
+    const planKey = planKeyForPlan(plan.code, plan.duration_days);
+    if (!planKey || plan.price_amount <= 0 || seen.has(planKey)) continue;
+    seen.add(planKey);
+    const terms = resolvePromoTerms(
+      plan,
+      settings.find((setting) => setting.plan_key === planKey) ?? null
+    );
+    views.push({
+      plan_key: planKey,
+      customized: terms.customized,
+      list_amount: terms.listAmount,
+      final_amount: terms.finalAmount,
+      discount_kind: terms.discountKind,
+      discount_value: terms.discountValue,
+      commission_kind: terms.commissionKind,
+      commission_value: terms.commissionValue,
+      commission_amount: terms.commissionAmount,
+    });
+  }
+  return views;
 }

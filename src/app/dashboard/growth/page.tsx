@@ -2,7 +2,8 @@ import Link from "next/link";
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { requirePermission } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
-import { teacherGrowthStats } from "@/lib/growth-server";
+import { teacherGrowthStats, teacherPromoTerms } from "@/lib/growth-server";
+import { billingPlans } from "@/lib/billing-server";
 import { livePricing } from "@/lib/live-pricing";
 import { formatEGP, toArabicDigits } from "@/lib/utils";
 import PageHeader from "@/components/dashboard/PageHeader";
@@ -40,6 +41,14 @@ export default async function TeacherGrowthPage() {
   ]);
   const planId = (teacher?.plan ?? "").toLowerCase();
   const pricing = await livePricing();
+  const promoTerms = await teacherPromoTerms(
+    auth.teacherId,
+    (await billingPlans("student")).plans
+  );
+  const promoFinal = (key: string, fallback: number) =>
+    promoTerms.find((term) => term.plan_key === key)?.final_amount ?? fallback;
+  const promoCommission = (key: string, fallback: number) =>
+    promoTerms.find((term) => term.plan_key === key)?.commission_amount ?? fallback;
   const currentTier = pricing.teacher.find((t) => planId.includes(t.id)) ?? null;
   const commissionDue = stats.commissionPayable + stats.commissionApproved;
 
@@ -99,7 +108,7 @@ export default async function TeacherGrowthPage() {
         </h3>
         <p className="nz-card-sub" style={{ marginTop: ".4rem" }}>
           الكود ده بتاعك انت من المنصة، وانت مش بتدخل أي كود. الطالب هو اللي يدخله عند تفعيل
-          باقته فيدفع <b>99 ذكية أو 449 ترم أو 199 معسكر مرة واحدة على أول دفعة</b>، وانت تكسب <b>عمولة ثابتة 20 أو 60 أو 40 جنيهًا</b> تتصرف بعد إكمال أول شهر أو انتهاء استرداد الترم — مفيش عمولة على التجديدات.
+          باقته فيدفع <b>{promoFinal("smart", 99)} ذكية أو {promoFinal("term", 449)} ترم أو {promoFinal("camp", 199)} معسكر مرة واحدة على أول دفعة</b>، وانت تكسب <b>عمولة {promoCommission("smart", 20)} أو {promoCommission("term", 60)} أو {promoCommission("camp", 40)} جنيهًا</b> تتصرف بعد إكمال أول شهر أو انتهاء استرداد الترم — مفيش عمولة على التجديدات.
           الكود والرابط والـ QR وعمولاتك في إعداداتك الشخصية.
         </p>
         <Link href="/dashboard/settings#promo" className="nz-btn nz-violet nz-sm" style={{ marginTop: ".9rem" }}>
