@@ -19,6 +19,10 @@ import { Stat, Tone } from "@/components/owner/ui";
 import { OwnerHead } from "../../_demo";
 import { AdminNoteForm, EntitlementActions, TeacherEditForm } from "@/components/owner/people/actions";
 import { formatDateAr, formatEGP, formatNumber } from "@/lib/utils";
+import TeacherPromoSettings, { type PromoPlanDefault } from "@/components/owner/TeacherPromoSettings";
+import { teacherPromoProfile } from "@/lib/growth-server";
+import { billingPlans } from "@/lib/billing-server";
+import { planKeyForPlan } from "@/lib/growth";
 
 export const metadata: Metadata = { title: "تفاصيل مدرس" };
 export const dynamic = "force-dynamic";
@@ -28,7 +32,7 @@ export default async function OwnerTeacherDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAdminScope("users.view");
+  const admin = await requireAdminScope("users.view");
   const { id } = await params;
   if (!isUuid(id)) notFound();
 
@@ -105,6 +109,28 @@ export default async function OwnerTeacherDetailPage({
   const paidSum = payments.filter((p) => p.status === "paid").reduce((s, p) => s + Number(p.amount || 0), 0);
   const notes = (notesRes.data ?? []) as { id: string; action: string; details: { note?: string } | null; created_at: string }[];
 
+  // إعدادات برومو المدرس للمالك (superadmin) فقط — باقي الأدوار
+  // الإدارية لا تراها ولا تقدر تحفظها (الحارس في مسار API كمان).
+  const promoProfile = admin.role === "owner" ? await teacherPromoProfile(id) : null;
+  const promoDefaults: PromoPlanDefault[] = [];
+  if (promoProfile) {
+    const { plans } = await billingPlans("student");
+    const seen = new Set<string>();
+    for (const plan of plans) {
+      const planKey = planKeyForPlan(plan.code, plan.duration_days);
+      if (!planKey || plan.price_amount <= 0 || seen.has(planKey)) continue;
+      seen.add(planKey);
+      promoDefaults.push({
+        plan_key: planKey,
+        code: plan.code,
+        duration_days: plan.duration_days,
+        list_amount: plan.price_amount,
+        promo_price_amount: plan.promo_price_amount ?? null,
+        commission_amount: plan.commission_amount ?? null,
+      });
+    }
+  }
+
   return (
     <main className="space-y-4">
       <Link href="/owner/teachers" className="nz-x-ghost">
@@ -174,6 +200,20 @@ export default async function OwnerTeacherDetailPage({
           )}
         </article>
       </section>
+
+      {promoProfile ? (
+        <TeacherPromoSettings
+          teacherId={teacher.id}
+          code={promoProfile.code?.code ?? null}
+          isActive={promoProfile.code?.is_active ?? true}
+          validFrom={promoProfile.code?.valid_from ?? null}
+          validUntil={promoProfile.code?.valid_until ?? null}
+          usageLimit={promoProfile.code?.usage_limit ?? null}
+          usageCount={promoProfile.usageCount}
+          settings={promoProfile.settings}
+          defaults={promoDefaults}
+        />
+      ) : null}
 
       <section className="grid gap-6 lg:grid-cols-3">
         <article className="nz-x-card nz-x-mb">

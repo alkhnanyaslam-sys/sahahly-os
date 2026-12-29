@@ -129,6 +129,11 @@ export interface BillingInvoice {
   founding_lock_until?: string | null;
   founding_claim?: boolean | null;
   commission_amount?: number | null;
+  /** لقطة شروط برومو المدرس وقت إنشاء الفاتورة (هجرة 081). */
+  promo_discount_kind?: string | null;
+  promo_discount_value?: number | null;
+  commission_kind?: string | null;
+  commission_value?: number | null;
   promo_code?: string | null;
   referral_teacher_id?: string | null;
   reviewed_by: string | null;
