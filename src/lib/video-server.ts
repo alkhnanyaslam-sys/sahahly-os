@@ -17,6 +17,7 @@ export interface VideoSettings {
   launch_offer: boolean;
   extra_seat_price: number;
   reactivation_price: number;
+  teacher_reactivation_share_pct: number;
   views_per_lecture: number;
   retention_days: number;
   max_devices: number;
@@ -32,6 +33,7 @@ export const DEFAULT_VIDEO_SETTINGS: VideoSettings = {
   launch_offer: true,
   extra_seat_price: 30,
   reactivation_price: 20,
+  teacher_reactivation_share_pct: 0,
   views_per_lecture: 2,
   retention_days: 30,
   max_devices: 2,
@@ -253,4 +255,15 @@ export function mergeSegments(
 
 export function watchedFromSegments(segments: [number, number][]): number {
   return segments.reduce((sum, [s, e]) => sum + Math.max(0, e - s), 0);
+}
+
+/** تقسيم فلوس إعادة التفعيل: الأصل كله للمالك، ونسبة المدرس اختيارية يحددها المالك. */
+export function reactivationSplit(price: number, teacherSharePct: number) {
+  const pct = Math.max(0, Math.min(100, Number(teacherSharePct) || 0));
+  const teacherCommission = Math.round(price * pct) / 100;
+  return {
+    teacherSharePct: pct,
+    teacherCommission,
+    ownerAmount: Math.round((price - teacherCommission) * 100) / 100,
+  };
 }

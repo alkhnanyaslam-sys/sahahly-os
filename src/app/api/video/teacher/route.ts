@@ -6,7 +6,6 @@ import { firstZodError, uuidSchema } from "@/lib/validation";
 import { allowRequest } from "@/lib/rate-limit";
 import {
   evaluateVideoGate,
-  hashValue,
   newLectureKey,
   presignedUploadUrl,
   sniffAssetKind,
@@ -155,9 +154,20 @@ export async function GET() {
     });
   }
 
+  const [{ data: usedCodes }, { data: reactivationOrders }] = await Promise.all([
+    admin.from("video_reactivation_codes").select("price, teacher_commission_amount, owner_amount").eq("teacher_id", auth.teacherId).eq("status", "used"),
+    admin.from("video_orders").select("amount, teacher_commission_amount, owner_amount").eq("teacher_id", auth.teacherId).eq("kind", "reactivation").eq("status", "approved"),
+  ]);
+  const reactivationEarnings = {
+    gross: [...(usedCodes ?? []), ...(reactivationOrders ?? [])].reduce((sum: number, row: { price?: number; amount?: number }) => sum + Number(row.price ?? row.amount ?? 0), 0),
+    teacherCommission: [...(usedCodes ?? []), ...(reactivationOrders ?? [])].reduce((sum: number, row: { teacher_commission_amount?: number }) => sum + Number(row.teacher_commission_amount ?? 0), 0),
+    ownerAmount: [...(usedCodes ?? []), ...(reactivationOrders ?? [])].reduce((sum: number, row: { owner_amount?: number }) => sum + Number(row.owner_amount ?? 0), 0),
+  };
+
   return Response.json({
     ok: true,
     isPro,
+    reactivationEarnings,
     settings,
     subscription: sub,
     subscriptionLive: subscriptionLive(sub),
@@ -471,19 +481,11 @@ export async function POST(request: Request) {
   }
 
   if (input.action === "create_code") {
-    const raw = `NZV-${randomBytes(5).toString("hex").toUpperCase()}`;
-    const { error } = await admin.from("video_reactivation_codes").insert({
-      code_hash: hashValue(raw),
-      lecture_id: lecture.id,
-      teacher_id: auth.teacherId,
-      grant_views: settings.views_per_lecture,
-      price: settings.reactivation_price,
-      created_by: auth.userId,
-      expires_at: lecture.expires_at,
-    });
-    if (error) return Response.json({ error: "مقدرناش نعمل الكود." }, { status: 500 });
-    await auditVideo("teacher", auth.userId, "create_code", "video_lecture", lecture.id, {}, admin);
-    return Response.json({ ok: true, code: raw, price: settings.reactivation_price });
+    await auditVideo("teacher", auth.userId, "create_code_forbidden", "video_lecture", lecture.id, {}, admin);
+    return Response.json(
+      { error: "كود إعادة التفعيل بيطلعه المالك بس، وفلوسه للمالك. نسبتك الاختيارية بيحددها المالك من إعداداته." },
+      { status: 403 }
+    );
   }
 
   if (input.action === "grant_views") {

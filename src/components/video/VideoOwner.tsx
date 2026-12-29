@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { MagicStat, SpotlightCard, VideoHero, VideoMarquee } from "./VideoMagic";
 
 /** تحكم المالك الكامل في قسم الفيديو: أي شيء، أي وقت، بسجل تدقيق. */
 
@@ -31,12 +32,20 @@ interface Data {
     id: string;
     title: string;
     teacherName: string;
+    groupName: string;
     status: string;
     expires_at: string | null;
+    homework_assessment_id: string | null;
+    exam_assessment_id: string | null;
   }[];
+  codes: { id: string; lecture_id: string; status: string; grant_views: number; price: number; teacher_share_pct: number; teacher_commission_amount: number; owner_amount: number; expires_at: string | null }[];
+  groups: { id: string; teacher_id: string; name: string }[];
+  seats: { id: string; teacher_id: string; student_id: string }[];
+  assets: { id: string; lecture_id: string; kind: string; title: string }[];
+  analytics: { lectureId: string; viewers: number; sessions: number; watchedMinutes: number; avgCompletionPct: number; exhausted: number }[];
   teachers: { id: string; name: string; plan: string | null }[];
   audit: { id: string; actor_type: string; action: string; entity: string; created_at: string }[];
-  totals: { sessions: number; approvedRevenue: number };
+  totals: { sessions: number; approvedRevenue: number; lectures: number; activeSubscriptions: number; seats: number; codesUnused: number; reactivationGross: number; reactivationTeacherCommission: number; reactivationOwnerAmount: number };
 }
 
 const ORDER_LABELS: Record<string, string> = {
@@ -54,6 +63,9 @@ export default function VideoOwner() {
   const [videos, setVideos] = useState(4);
   const [seats, setSeats] = useState(50);
   const [days, setDays] = useState(30);
+  const [settingsForm, setSettingsForm] = useState<Record<string, string>>({});
+  const [subEdits, setSubEdits] = useState<Record<string, { videos: number; seats: number; price: number; days: number }>>({});
+  const [newLecture, setNewLecture] = useState({ teacherId: "", groupId: "", title: "" });
 
   const load = useCallback(async () => {
     const response = await fetch("/api/video/owner");
@@ -63,6 +75,7 @@ export default function VideoOwner() {
       return;
     }
     setData(body as Data);
+    setSettingsForm(Object.fromEntries(Object.entries(body.settings ?? {}).map(([key, value]) => [key, String(value)])));
   }, []);
 
   useEffect(() => {
@@ -94,8 +107,7 @@ export default function VideoOwner() {
       {error && <div className="rounded-xl bg-red-50 p-3 text-red-800">{error}</div>}
       {notice && <div className="rounded-xl bg-emerald-50 p-3 text-emerald-900">{notice}</div>}
 
-      <section className="rounded-2xl border p-4">
-        <h2 className="text-lg font-bold">قسم الفيديو — تحكم كامل</h2>
+      <VideoHero eyebrow="لوحة مالك • وصول وتحكم كامل" title="قسم الفيديو" glow="تحكم كامل">
         <p>
           السعر {String(s.base_price)} بدل {String(s.list_price)} (عرض إطلاق{" "}
           {s.launch_offer ? "شغال" : "واقف"})، الطالب الزيادة{" "}
@@ -113,9 +125,50 @@ export default function VideoOwner() {
             {s.launch_offer ? "اوقف عرض الإطلاق" : "شغّل عرض الإطلاق"}
           </button>
         </div>
-      </section>
+      </VideoHero>
+      <VideoMarquee items={["فيديوهات ومقاعد بالاتفاق","أسعار وأكواد قابلة للتغيير","تفعيل وإيقاف وإلغاء","تحليل مشاهدة كامل","سجل تدقيق لكل إجراء","محاضرة لمجموعة واحدة","حذف تلقائي بعد شهر"]} />
+      <div className="nz-video-stats">
+        <MagicStat label="اشتراكات نشطة" value={data.totals.activeSubscriptions} />
+        <MagicStat label="محاضرات" value={data.totals.lectures} />
+        <MagicStat label="مقاعد مسندة" value={data.totals.seats} />
+        <MagicStat label="جلسات مشاهدة" value={data.totals.sessions} />
+        <MagicStat label="أكواد غير مستخدمة" value={data.totals.codesUnused} />
+        <MagicStat label="إيراد معتمد" value={data.totals.approvedRevenue} suffix=" جنيه" />
+        <MagicStat label="إعادة تفعيل للمالك" value={data.totals.reactivationOwnerAmount} suffix=" جنيه" />
+        <MagicStat label="عمولات مدرسين إعادة تفعيل" value={data.totals.reactivationTeacherCommission} suffix=" جنيه" />
+      </div>
 
-      <section className="rounded-2xl border p-4">
+      <SpotlightCard>
+        <h3 className="font-bold">إعدادات وأسعار القسم — غيّر أي حاجة في أي وقت</h3>
+        <div className="nz-video-settings mt-3">
+          {([
+            ["base_price", "سعر الإطلاق"], ["list_price", "سعر القائمة"], ["extra_seat_price", "سعر الطالب الزيادة"],
+            ["reactivation_price", "سعر إعادة التفعيل/الكود"], ["teacher_reactivation_share_pct", "نسبة المدرس من إعادة التفعيل ٪ (اختيارية)"], ["views_per_lecture", "مرات المشاهدة"],
+            ["retention_days", "أيام بقاء المحاضرة"], ["max_devices", "حد الأجهزة"], ["max_height", "أقصى جودة"],
+            ["max_duration_minutes", "أقصى مدة بالدقائق"], ["target_video_kbps", "ضغط الفيديو kbps"],
+            ["target_audio_kbps", "ضغط الصوت kbps"],
+          ] as const).map(([key, label]) => (
+            <label key={key}>{label}
+              <input type="number" value={settingsForm[key] ?? ""} onChange={(e) => setSettingsForm({ ...settingsForm, [key]: e.target.value })} />
+            </label>
+          ))}
+          <label>عرض الإطلاق
+            <select value={settingsForm.launch_offer ?? "true"} onChange={(e) => setSettingsForm({ ...settingsForm, launch_offer: e.target.value })}>
+              <option value="true">شغال</option><option value="false">واقف</option>
+            </select>
+          </label>
+        </div>
+        <button className="mt-3 rounded-xl bg-teal-700 px-4 py-2 text-white nz-magic-shine" onClick={() => void act({ action: "update_settings", settings: {
+          base_price: Number(settingsForm.base_price), list_price: Number(settingsForm.list_price),
+          extra_seat_price: Number(settingsForm.extra_seat_price), reactivation_price: Number(settingsForm.reactivation_price), teacher_reactivation_share_pct: Number(settingsForm.teacher_reactivation_share_pct || 0),
+          views_per_lecture: Number(settingsForm.views_per_lecture), retention_days: Number(settingsForm.retention_days),
+          max_devices: Number(settingsForm.max_devices), max_height: Number(settingsForm.max_height),
+          max_duration_minutes: Number(settingsForm.max_duration_minutes), target_video_kbps: Number(settingsForm.target_video_kbps),
+          target_audio_kbps: Number(settingsForm.target_audio_kbps), launch_offer: settingsForm.launch_offer === "true",
+        } }, "إعدادات وأسعار قسم الفيديو اتحفظت وسرت فورًا.")}>احفظ الإعدادات والأسعار</button>
+      </SpotlightCard>
+
+      <SpotlightCard>
         <h3 className="font-bold">تفعيل مدرس بالاتفاق</h3>
         <div className="mt-2 flex flex-wrap items-end gap-2">
           <select value={teacherId} onChange={(e) => setTeacherId(e.target.value)} className="rounded-lg border p-2">
@@ -135,9 +188,9 @@ export default function VideoOwner() {
             فعّل
           </button>
         </div>
-      </section>
+      </SpotlightCard>
 
-      <section className="rounded-2xl border p-4">
+      <SpotlightCard>
         <h3 className="font-bold">الاشتراكات</h3>
         {data.subscriptions.length === 0 && <p>لسه مفيش اشتراكات فيديو.</p>}
         <ul className="space-y-2">
@@ -149,7 +202,12 @@ export default function VideoOwner() {
                 {sub.base_price} جنيه
                 {sub.ends_at && ` — لحد ${new Date(sub.ends_at).toLocaleDateString("ar-EG")}`}
               </span>
-              <span className="flex gap-2">
+              <span className="flex flex-wrap items-end gap-2">
+                <label>فيديوهات<input type="number" className="mx-1 w-20 rounded-lg border p-1" value={subEdits[sub.id]?.videos ?? sub.agreed_videos_per_month} onChange={(e) => setSubEdits({ ...subEdits, [sub.id]: { videos: Number(e.target.value), seats: subEdits[sub.id]?.seats ?? sub.agreed_seats, price: subEdits[sub.id]?.price ?? sub.base_price, days: subEdits[sub.id]?.days ?? 30 } })} /></label>
+                <label>مقاعد<input type="number" className="mx-1 w-20 rounded-lg border p-1" value={subEdits[sub.id]?.seats ?? sub.agreed_seats} onChange={(e) => setSubEdits({ ...subEdits, [sub.id]: { videos: subEdits[sub.id]?.videos ?? sub.agreed_videos_per_month, seats: Number(e.target.value), price: subEdits[sub.id]?.price ?? sub.base_price, days: subEdits[sub.id]?.days ?? 30 } })} /></label>
+                <label>سعر<input type="number" className="mx-1 w-24 rounded-lg border p-1" value={subEdits[sub.id]?.price ?? sub.base_price} onChange={(e) => setSubEdits({ ...subEdits, [sub.id]: { videos: subEdits[sub.id]?.videos ?? sub.agreed_videos_per_month, seats: subEdits[sub.id]?.seats ?? sub.agreed_seats, price: Number(e.target.value), days: subEdits[sub.id]?.days ?? 30 } })} /></label>
+                <label>أيام<input type="number" className="mx-1 w-20 rounded-lg border p-1" value={subEdits[sub.id]?.days ?? 30} onChange={(e) => setSubEdits({ ...subEdits, [sub.id]: { videos: subEdits[sub.id]?.videos ?? sub.agreed_videos_per_month, seats: subEdits[sub.id]?.seats ?? sub.agreed_seats, price: subEdits[sub.id]?.price ?? sub.base_price, days: Number(e.target.value) } })} /></label>
+                <button className="rounded-lg bg-teal-700 px-2 py-1 text-white nz-magic-shine" onClick={() => void act({ action: "update_subscription", subscriptionId: sub.id, agreedVideos: subEdits[sub.id]?.videos ?? sub.agreed_videos_per_month, agreedSeats: subEdits[sub.id]?.seats ?? sub.agreed_seats, basePrice: subEdits[sub.id]?.price ?? sub.base_price, days: subEdits[sub.id]?.days ?? 30 }, "اتفاق المدرس اتحدّث فورًا.")}>احفظ الاتفاق</button>
                 <button className="rounded-lg border px-2 py-1" onClick={() => void act({ action: "update_subscription", subscriptionId: sub.id, agreedSeats: sub.agreed_seats + 10 }, "زودنا 10 مقاعد.")}>+10 مقاعد</button>
                 <button className="rounded-lg border px-2 py-1" onClick={() => void act({ action: "update_subscription", subscriptionId: sub.id, agreedVideos: sub.agreed_videos_per_month + 1 }, "زودنا فيديو شهريًا.")}>+فيديو</button>
                 <button className="rounded-lg border px-2 py-1" onClick={() => void act({ action: "activate", subscriptionId: sub.id, days: 30 }, "اتجدد 30 يوم.")}>جدّد شهر</button>
@@ -163,9 +221,9 @@ export default function VideoOwner() {
             </li>
           ))}
         </ul>
-      </section>
+      </SpotlightCard>
 
-      <section className="rounded-2xl border p-4">
+      <SpotlightCard>
         <h3 className="font-bold">طلبات الاعتماد</h3>
         {data.orders.filter((o) => o.status === "pending").length === 0 && <p>مفيش طلبات معلّقة.</p>}
         <ul className="space-y-2">
@@ -186,28 +244,63 @@ export default function VideoOwner() {
             </li>
           ))}
         </ul>
-      </section>
+      </SpotlightCard>
 
-      <section className="rounded-2xl border p-4">
+      <SpotlightCard>
         <h3 className="font-bold">المحاضرات</h3>
         {data.lectures.length === 0 && <p>لسه مفيش محاضرات.</p>}
         <ul className="space-y-2">
           {data.lectures.map((lecture) => (
             <li key={lecture.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3">
-              <span><strong>{lecture.title}</strong> — {lecture.teacherName} — {lecture.status}</span>
-              <span className="flex gap-2">
+              <span>
+                <strong>{lecture.title}</strong> — {lecture.teacherName} — مجموعة {lecture.groupName} — {lecture.status}
+                {lecture.expires_at && ` — تتحذف ${new Date(lecture.expires_at).toLocaleDateString("ar-EG")}`}
+                {lecture.homework_assessment_id && " — واجب إلكتروني مربوط"}
+                {lecture.exam_assessment_id && " — امتحان إلكتروني مربوط"}
+                {` — ملفات ${data.assets.filter((a) => a.lecture_id === lecture.id).length}`}
+                {(() => { const stats = data.analytics.find((a) => a.lectureId === lecture.id); return stats ? ` — شاهد ${stats.viewers} طالب، ${stats.sessions} جلسة، ${stats.watchedMinutes} دقيقة، إكمال ${stats.avgCompletionPct}%` : ""; })()}
+              </span>
+              <span className="flex flex-wrap gap-2">
+                <button className="rounded-lg border px-2 py-1" onClick={() => void act({ action: "update_lecture", lectureId: lecture.id, lectureStatus: "published", expiresDays: Number(s.retention_days ?? 30) }, "المحاضرة اتنشرت لمجموعتها ووصل إشعار لطلابها.")}>انشر</button>
+                <button className="rounded-lg border px-2 py-1" onClick={() => void act({ action: "update_lecture", lectureId: lecture.id, lectureStatus: "archived" }, "المحاضرة اتأرشفت.")}>أرشف</button>
+                <button className="rounded-lg border px-2 py-1" onClick={() => void act({ action: "update_lecture", lectureId: lecture.id, expiresDays: Number(s.retention_days ?? 30) }, "مدة المحاضرة اتمددت شهر من دلوقتي.")}>مدّد شهر</button>
                 <button className="rounded-lg border px-2 py-1" onClick={async () => {
                   const body = await act({ action: "create_code", lectureId: lecture.id }, "الكود اتعمل.");
-                  if (body?.code) setNotice(`كود إعادة تفعيل مرة واحدة: ${body.code}`);
+                  if (body?.code) setNotice(`كود إعادة تفعيل مرة واحدة من المالك: ${body.code} — السعر ${body.price}، للمالك ${body.ownerAmount}، عمولة المدرس ${body.teacherCommission} (${body.teacherSharePct}٪)`);
                 }}>كود</button>
                 <button className="rounded-lg border px-2 py-1 text-red-700" onClick={() => void act({ action: "delete_lecture", lectureId: lecture.id }, "المحاضرة اتحذفت.")}>احذف</button>
               </span>
             </li>
           ))}
         </ul>
-      </section>
+      </SpotlightCard>
 
-      <section className="rounded-2xl border p-4">
+      <SpotlightCard>
+        <h3 className="font-bold">إضافة محاضرة وأكواد إعادة التفعيل</h3>
+        <div className="mt-2 flex flex-wrap items-end gap-2">
+          <select value={newLecture.teacherId} onChange={(e) => setNewLecture({ ...newLecture, teacherId: e.target.value, groupId: "" })} className="rounded-lg border p-2">
+            <option value="">اختار مدرس</option>
+            {data.teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+          <select value={newLecture.groupId} onChange={(e) => setNewLecture({ ...newLecture, groupId: e.target.value })} className="rounded-lg border p-2">
+            <option value="">اختار مجموعة واحدة</option>
+            {data.groups.filter((g) => g.teacher_id === newLecture.teacherId).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+          <input value={newLecture.title} onChange={(e) => setNewLecture({ ...newLecture, title: e.target.value })} placeholder="عنوان المحاضرة" className="rounded-lg border p-2" />
+          <button className="rounded-xl bg-teal-700 px-4 py-2 text-white nz-magic-shine" disabled={!newLecture.teacherId || !newLecture.groupId || newLecture.title.trim().length < 2} onClick={() => void act({ action: "create_lecture", ...newLecture }, "المحاضرة اتضافت بانتظار الرفع/التخزين.")}>أضف محاضرة</button>
+        </div>
+        <ul className="mt-3 space-y-2">
+          {data.codes.length === 0 && <li>لسه مفيش أكواد إعادة تفعيل.</li>}
+          {data.codes.slice(0, 50).map((code) => (
+            <li key={code.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3">
+              <span>كود محاضرة — {code.status === "unused" ? "غير مستخدم" : code.status === "used" ? "اتستخدم مرة واحدة" : "ملغي"} — يمنح {code.grant_views} مرات — {code.price} جنيه — للمالك {code.owner_amount} — عمولة مدرس {code.teacher_commission_amount} ({code.teacher_share_pct}٪)</span>
+              {code.status === "unused" && <button className="rounded-lg border px-2 py-1 text-red-700" onClick={() => void act({ action: "revoke_code", codeId: code.id }, "الكود اتلغى.")}>الغِ الكود</button>}
+            </li>
+          ))}
+        </ul>
+      </SpotlightCard>
+
+      <SpotlightCard>
         <h3 className="font-bold">سجل التدقيق</h3>
         <ul className="text-sm">
           {data.audit.slice(0, 20).map((row) => (
@@ -216,7 +309,7 @@ export default function VideoOwner() {
             </li>
           ))}
         </ul>
-      </section>
+      </SpotlightCard>
     </div>
   );
 }

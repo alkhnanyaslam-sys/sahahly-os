@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MagicStat, SpotlightCard, VideoHero, VideoMarquee } from "./VideoMagic";
 
 /**
  * محاضرات الفيديو للطالب: محاضرات مجموعته بس وبمقعد، مرتا مشاهدة
@@ -205,8 +206,28 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
   if (!data) return <p className="p-4">{error || "بنحمّل محاضراتك…"}</p>;
   const lectures = focusId ? data.lectures.filter((l) => l.id === focusId) : data.lectures;
 
+  const totalViewsLeft = lectures.reduce((sum, lecture) => sum + lecture.viewsLeft, 0);
+  const soonestExpiry = lectures
+    .map((lecture) => lecture.expires_at)
+    .filter(Boolean)
+    .sort()[0];
+  const daysLeft = soonestExpiry
+    ? Math.max(0, Math.ceil((new Date(soonestExpiry).getTime() - Date.now()) / 86400000))
+    : 0;
+
   return (
     <div className="space-y-5">
+      <VideoHero eyebrow="محاضرات مدرسي • مجموعتك بس" title="محاضراتك المحمية" glow="بعلامة هادية">
+        <p>مرتا مشاهدة لكل محاضرة والخروج بيستهلك مرة، والواجب والامتحان كويز إلكتروني جنب المحاضرة وملفات الشرح.</p>
+      </VideoHero>
+      <VideoMarquee items={["محاضرة مجموعتك بس","إشعار عند نزول محاضرة","علامة هادية باسمك وكودك","مرتا مشاهدة","كود إعادة تفعيل مرة واحدة","واجب وامتحان إلكتروني","المحاضرة شهر وتتحذف"]} />
+      {data.linked && data.hasSeat && (
+        <div className="nz-video-stats">
+          <MagicStat label="محاضرات متاحة لمجموعتك" value={lectures.length} />
+          <MagicStat label="مرات مشاهدة متبقية" value={totalViewsLeft} />
+          <MagicStat label="أيام لأقرب حذف" value={daysLeft} pct={Math.min(100, (daysLeft / 30) * 100)} />
+        </div>
+      )}
       {error && <div className="rounded-xl bg-red-50 p-3 text-red-800">{error}</div>}
       {notice && <div className="rounded-xl bg-emerald-50 p-3 text-emerald-900">{notice}</div>}
       {!data.linked && (
@@ -254,7 +275,7 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
       )}
 
       {lectures.map((lecture) => (
-        <section key={lecture.id} className="rounded-2xl border p-4">
+        <SpotlightCard key={lecture.id} className="nz-video-lecture">
           <h3 className="font-bold">{lecture.title}</h3>
           {lecture.description && <p>{lecture.description}</p>}
           <p className="text-sm">
@@ -262,9 +283,12 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
             {lecture.expires_at &&
               ` — متاحة لحد ${new Date(lecture.expires_at).toLocaleDateString("ar-EG")}`}
           </p>
+          <div className="nz-video-progress" aria-label={`متبقي ${lecture.viewsLeft} من ${lecture.viewsTotal}`}>
+            <i style={{ width: `${lecture.viewsTotal ? (lecture.viewsLeft / lecture.viewsTotal) * 100 : 0}%` }} />
+          </div>
           <div className="mt-2 flex flex-wrap gap-2">
             {playing?.lectureId !== lecture.id && lecture.viewsLeft > 0 && (
-              <button className="rounded-xl bg-teal-700 px-4 py-2 text-white" onClick={() => void start(lecture)}>
+              <button className="rounded-xl bg-teal-700 px-4 py-2 text-white nz-magic-shine" onClick={() => void start(lecture)}>
                 شاهد المحاضرة
               </button>
             )}
@@ -313,7 +337,7 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
                   فعّل بالكود
                 </button>
                 <button
-                  className="rounded-xl bg-teal-700 px-3 py-2 text-white"
+                  className="rounded-xl bg-teal-700 px-3 py-2 text-white nz-magic-shine"
                   onClick={async () => {
                     const { ok, body } = await send({ action: "request_reactivation", lectureId: lecture.id });
                     if (!ok) setError(body.error ?? "مقدرناش نسجل الطلب.");
@@ -325,7 +349,7 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
               </div>
             </div>
           )}
-        </section>
+        </SpotlightCard>
       ))}
     </div>
   );
