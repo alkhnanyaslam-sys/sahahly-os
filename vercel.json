@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/counts",
       "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/cron/video",
+      "schedule": "45 2 * * *"
     }
   ],
   "regions": [

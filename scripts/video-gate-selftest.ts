@@ -1,0 +1,95 @@
+import assert from "node:assert";
+import {
+  estimatedCompressedBytes,
+  evaluateVideoGate,
+  hashValue,
+  signPlaybackToken,
+  sniffAssetKind,
+  videoStorageConfigured,
+} from "../src/lib/video-provider";
+import { mergeSegments, watchedFromSegments } from "../src/lib/video-server";
+
+// بوابة الضغط: خام 1080p كبير يحتاج ضغط، ومضغوط 720p يعدي.
+const raw = evaluateVideoGate({
+  mimeType: "video/mp4",
+  sizeBytes: 3 * 1024 * 1024 * 1024,
+  durationSeconds: 3600,
+  width: 1920,
+  height: 1080,
+});
+assert.equal(raw.ok, false, "أكبر من 2GB يترفض قبل الرفع");
+
+const bigButAllowed = evaluateVideoGate({
+  mimeType: "video/mp4",
+  sizeBytes: 1500 * 1024 * 1024,
+  durationSeconds: 3600,
+  width: 1920,
+  height: 1080,
+});
+assert.equal(bigButAllowed.ok, true);
+assert.equal(bigButAllowed.needsCompression, true, "1080p بمعدل عالي يحتاج ضغط 720p");
+
+const compressed = evaluateVideoGate({
+  mimeType: "video/webm",
+  sizeBytes: estimatedCompressedBytes(3600),
+  durationSeconds: 3600,
+  width: 1280,
+  height: 720,
+});
+assert.equal(compressed.ok, true);
+assert.equal(compressed.needsCompression, false, "720p بملف الضغط المعتمد يعدي");
+assert.ok(
+  estimatedCompressedBytes(3600) < 800 * 1024 * 1024,
+  "ساعة 720p واضحة بصوت نقي أقل من 800MB"
+);
+
+assert.equal(
+  evaluateVideoGate({
+    mimeType: "application/pdf",
+    sizeBytes: 1000,
+    durationSeconds: 60,
+    width: 1280,
+    height: 720,
+  }).ok,
+  false,
+  "نوع غير فيديو يترفض"
+);
+assert.equal(
+  evaluateVideoGate({
+    mimeType: "video/mp4",
+    sizeBytes: 1000,
+    durationSeconds: 121 * 60,
+    width: 1280,
+    height: 720,
+  }).ok,
+  false,
+  "أطول من الحد يترفض"
+);
+
+// فحص ملفات حقيقي من البايتات لا الامتداد.
+assert.equal(sniffAssetKind(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])), "pdf");
+assert.equal(sniffAssetKind(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), "png");
+assert.equal(sniffAssetKind(new Uint8Array([0x4d, 0x5a, 0x90, 0x00])), null, "تنفيذي يترفض");
+
+// من غير مفاتيح: حالة غير مفعّلة آمنة، لا توكن ولا تخزين.
+if (!process.env.VIDEO_R2_ACCOUNT_ID) {
+  assert.equal(videoStorageConfigured(), false);
+  assert.equal(
+    signPlaybackToken({
+      lectureId: "l",
+      studentId: "s",
+      sessionId: "x",
+      deviceHash: "d",
+      key: "k",
+    }),
+    null
+  );
+}
+
+// مقاطع المشاهدة الفعلية بتندمج والتقديم السريع ما بيضخّمش النسبة.
+const segments = mergeSegments([[0, 60]], 55, 120);
+assert.deepEqual(segments, [[0, 120]]);
+assert.equal(watchedFromSegments(segments), 120);
+assert.notEqual(hashValue("NZV-ABC"), hashValue("NZV-ABD"));
+
+console.log("video gate selftest: ok");

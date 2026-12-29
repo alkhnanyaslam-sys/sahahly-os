@@ -43,7 +43,7 @@ export default async function StudentAssessmentPage({
   const [{ data: questions }, { data: attempt }] = await Promise.all([
     admin
       .from("assessment_questions")
-      .select("id, position, prompt, options, points, question_type")
+      .select("id, position, prompt, options, points, question_type, image_path")
       .eq("assessment_id", id)
       .order("position", { ascending: true }),
     admin
@@ -86,14 +86,23 @@ export default async function StudentAssessmentPage({
         assessmentId={id}
         title={assessment.title as string}
         needsJustify={assessment.answer_mode === "mcq_essay"}
-        questions={(questions ?? []) as {
-          id: string;
-          position: number;
-          prompt: string;
-          options: string[];
-          points: number;
-          question_type: "mcq" | "essay";
-        }[]}
+        questions={await Promise.all(
+          ((questions ?? []) as {
+            id: string;
+            position: number;
+            prompt: string;
+            options: string[];
+            points: number;
+            question_type: "mcq" | "essay";
+            image_path: string | null;
+          }[]).map(async (question) => {
+            if (!question.image_path) return { ...question, image_url: null };
+            const { data: signed } = await admin.storage
+              .from("video-assets")
+              .createSignedUrl(question.image_path, 3600);
+            return { ...question, image_url: signed?.signedUrl ?? null };
+          })
+        )}
         attempt={past}
       />
       </PageShell>

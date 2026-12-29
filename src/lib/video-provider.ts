@@ -1,0 +1,299 @@
+import { createHash, createHmac, randomUUID } from "node:crypto";
+
+/**
+ * مزوّد فيديو نظملي: Cloudflare R2 (تخزين خاص) + Worker (بوابة توقيع).
+ *
+ * لا إنفاق ولا اشتراك من الكود: من غير مفاتيح البيئة القسم في حالة
+ * «غير مفعّل آمنة» — الصفحات والصلاحيات والتحليل شغالين، والرفع
+ * والتشغيل بيقولوا بوضوح إن التخزين لسه مش مربوط، من غير ما يكسر
+ * أي حاجة في المنصة. أول ما المفاتيح تتحط في Vercel يشتغل الرفع
+ * المباشر الموقّع والتشغيل بروابط موقعة قصيرة من غير تعديل كود.
+ *
+ * متغيرات البيئة (env.example):
+ *   VIDEO_R2_ACCOUNT_ID / VIDEO_R2_ACCESS_KEY_ID /
+ *   VIDEO_R2_SECRET_ACCESS_KEY / VIDEO_R2_BUCKET
+ *   VIDEO_WORKER_BASE_URL (بوابة التشغيل) / VIDEO_PLAYBACK_SECRET
+ */
+
+export interface VideoProviderConfig {
+  accountId: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+  bucket: string;
+  workerBaseUrl: string | null;
+  playbackSecret: string | null;
+}
+
+export function videoProviderConfig(): VideoProviderConfig | null {
+  const accountId = process.env.VIDEO_R2_ACCOUNT_ID?.trim();
+  const accessKeyId = process.env.VIDEO_R2_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.VIDEO_R2_SECRET_ACCESS_KEY?.trim();
+  const bucket = process.env.VIDEO_R2_BUCKET?.trim();
+  if (!accountId || !accessKeyId || !secretAccessKey || !bucket) return null;
+  return {
+    accountId,
+    accessKeyId,
+    secretAccessKey,
+    bucket,
+    workerBaseUrl: process.env.VIDEO_WORKER_BASE_URL?.trim().replace(/\/$/, "") || null,
+    playbackSecret: process.env.VIDEO_PLAYBACK_SECRET?.trim() || null,
+  };
+}
+
+export function videoStorageConfigured(): boolean {
+  return videoProviderConfig() !== null;
+}
+
+export function videoPlaybackConfigured(): boolean {
+  const config = videoProviderConfig();
+  return Boolean(config?.workerBaseUrl && config.playbackSecret);
+}
+
+/* ------------------------------------------------------------------ */
+/* بوابة الضغط والفحص قبل ما أي بايت يوصل Cloud                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * ملف الضغط المعتمد: 720p واضحة بصوت نقي وحجم أصغر.
+ * H.264/WebM عند 1.6Mbps فيديو + 96kbps صوت ≈ 0.76GB لمحاضرة
+ * 60 دقيقة بدل 2-4GB خام، والجودة على شاشة طالب كافية جدًا لشرح
+ * وسبورة. البوابة بتفحص قبل الرفع وبتعرض الحجم قبل/بعد تقديريًا،
+ * والمدرس يقدر يضغط في متصفحه (720p) أو يرفع ملف مضغوط جاهز
+ * بيعدي نفس الفحص. مفيش ملف بيعدي البوابة من غير فحص نوع وحجم
+ * ومدة وأبعاد ومعدل بتات.
+ */
+export const VIDEO_PROFILE = {
+  maxHeight: 720,
+  videoKbps: 1600,
+  audioKbps: 96,
+  maxDurationMinutes: 120,
+  maxUploadBytes: 2 * 1024 * 1024 * 1024,
+  acceptedMime: ["video/mp4", "video/webm", "video/quicktime"] as readonly string[],
+} as const;
+
+export interface VideoProbe {
+  mimeType: string;
+  sizeBytes: number;
+  durationSeconds: number;
+  width: number;
+  height: number;
+}
+
+export interface GateResult {
+  ok: boolean;
+  errors: string[];
+  warnings: string[];
+  /** الحجم التقديري بعد الضغط بملف 720p المعتمد. */
+  estimatedCompressedBytes: number;
+  /** معدل البتات الحالي للملف بالكيلوبت/ثانية. */
+  currentKbps: number;
+  targetKbps: number;
+  needsCompression: boolean;
+}
+
+export function estimatedCompressedBytes(durationSeconds: number): number {
+  const totalKbps = VIDEO_PROFILE.videoKbps + VIDEO_PROFILE.audioKbps;
+  return Math.round((totalKbps * 1000 * Math.max(0, durationSeconds)) / 8);
+}
+
+export function evaluateVideoGate(probe: VideoProbe): GateResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const targetKbps = VIDEO_PROFILE.videoKbps + VIDEO_PROFILE.audioKbps;
+  const currentKbps =
+    probe.durationSeconds > 0
+      ? Math.round((probe.sizeBytes * 8) / probe.durationSeconds / 1000)
+      : 0;
+
+  if (!VIDEO_PROFILE.acceptedMime.includes(probe.mimeType)) {
+    errors.push("نوع الملف مش مدعوم. ارفع MP4 أو WebM أو MOV.");
+  }
+  if (!(probe.sizeBytes > 0) || probe.sizeBytes > VIDEO_PROFILE.maxUploadBytes) {
+    errors.push("حجم الملف أكبر من الحد المسموح للرفع (2GB). اضغطه الأول.");
+  }
+  if (!(probe.durationSeconds > 0)) {
+    errors.push("مش عارفين نقرأ مدة الفيديو. جرّب ملف تاني.");
+  } else if (probe.durationSeconds > VIDEO_PROFILE.maxDurationMinutes * 60) {
+    errors.push(`المحاضرة أطول من ${VIDEO_PROFILE.maxDurationMinutes} دقيقة. قسّمها محاضرتين.`);
+  }
+  if (!(probe.width > 0) || !(probe.height > 0)) {
+    errors.push("مش عارفين نقرأ أبعاد الفيديو.");
+  } else if (probe.height > 1080) {
+    errors.push("الدقة أعلى من 1080p. اضغط الفيديو لـ720p قبل الرفع عشان الحجم والجودة يتوازنوا.");
+  } else if (probe.height > VIDEO_PROFILE.maxHeight) {
+    warnings.push("الدقة أعلى من 720p؛ الضغط لـ720p هيصغّر الحجم من غير ما يبوّظ وضوح الشرح.");
+  }
+  if (probe.height > 0 && probe.height < 360) {
+    warnings.push("الدقة أقل من 360p؛ الصورة ممكن تبقى ضعيفة على شاشة كبيرة.");
+  }
+
+  const needsCompression =
+    probe.height > VIDEO_PROFILE.maxHeight || currentKbps > targetKbps * 1.6;
+  if (needsCompression && errors.length === 0) {
+    warnings.push(
+      "الملف أكبر من ملف الضغط المعتمد (720p). اضغطه في المتصفح أو ارفع نسخة مضغوطة عشان الرفع يبقى أسرع والتخزين أصغر."
+    );
+  }
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    warnings,
+    estimatedCompressedBytes: estimatedCompressedBytes(probe.durationSeconds),
+    currentKbps,
+    targetKbps,
+    needsCompression,
+  };
+}
+
+/** فحص ملفات الشرح/التدريب: نوع حقيقي من أول بايتات، لا امتداد بس. */
+export function sniffAssetKind(bytes: Uint8Array): "pdf" | "png" | "jpeg" | "webp" | null {
+  const starts = (...sig: number[]) => sig.every((b, i) => bytes[i] === b);
+  if (starts(0x25, 0x50, 0x44, 0x46)) return "pdf"; // %PDF
+  if (starts(0x89, 0x50, 0x4e, 0x47)) return "png";
+  if (starts(0xff, 0xd8, 0xff)) return "jpeg";
+  if (
+    bytes.length >= 12 &&
+    starts(0x52, 0x49, 0x46, 0x46) &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) {
+    return "webp";
+  }
+  return null;
+}
+
+export const MAX_ASSET_BYTES = 25 * 1024 * 1024;
+
+/* ------------------------------------------------------------------ */
+/* R2: روابط موقعة SigV4 (رفع مباشر من متصفح المدرس، لا مرور بالخادم) */
+/* ------------------------------------------------------------------ */
+
+function sha256Hex(data: string): string {
+  return createHash("sha256").update(data).digest("hex");
+}
+
+function hmac(key: Buffer | string, data: string): Buffer {
+  return createHmac("sha256", key).update(data).digest();
+}
+
+function presignR2(
+  config: VideoProviderConfig,
+  method: "PUT" | "GET" | "HEAD" | "DELETE",
+  key: string,
+  expiresSeconds: number
+): string {
+  const host = `${config.accountId}.r2.cloudflarestorage.com`;
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const region = "auto";
+  const service = "s3";
+  const scope = `${dateStamp}/${region}/${service}/aws4_request`;
+  const canonicalUri = `/${config.bucket}/${key.split("/").map(encodeURIComponent).join("/")}`;
+  const params = new URLSearchParams({
+    "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+    "X-Amz-Credential": `${config.accessKeyId}/${scope}`,
+    "X-Amz-Date": amzDate,
+    "X-Amz-Expires": String(expiresSeconds),
+    "X-Amz-SignedHeaders": "host",
+  });
+  const canonicalRequest = [
+    method,
+    canonicalUri,
+    params.toString(),
+    `host:${host}\n`,
+    "host",
+    "UNSIGNED-PAYLOAD",
+  ].join("\n");
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    scope,
+    sha256Hex(canonicalRequest),
+  ].join("\n");
+  const kDate = hmac(`AWS4${config.secretAccessKey}`, dateStamp);
+  const kRegion = hmac(kDate, region);
+  const kService = hmac(kRegion, service);
+  const kSigning = hmac(kService, "aws4_request");
+  const signature = createHmac("sha256", kSigning).update(stringToSign).digest("hex");
+  return `https://${host}${canonicalUri}?${params.toString()}&X-Amz-Signature=${signature}`;
+}
+
+export function newLectureKey(teacherId: string, lectureId: string, mimeType: string): string {
+  const ext = mimeType === "video/webm" ? "webm" : mimeType === "video/quicktime" ? "mov" : "mp4";
+  return `lectures/${teacherId}/${lectureId}/${randomUUID()}.${ext}`;
+}
+
+export function presignedUploadUrl(key: string, expiresSeconds = 3600): string | null {
+  const config = videoProviderConfig();
+  if (!config) return null;
+  return presignR2(config, "PUT", key, expiresSeconds);
+}
+
+export async function verifyUploadedObject(
+  key: string
+): Promise<{ ok: boolean; sizeBytes: number | null }> {
+  const config = videoProviderConfig();
+  if (!config) return { ok: false, sizeBytes: null };
+  try {
+    const response = await fetch(presignR2(config, "HEAD", key, 300), {
+      method: "HEAD",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) return { ok: false, sizeBytes: null };
+    const length = Number(response.headers.get("content-length") ?? "");
+    return { ok: true, sizeBytes: Number.isFinite(length) && length > 0 ? length : null };
+  } catch {
+    return { ok: false, sizeBytes: null };
+  }
+}
+
+export async function deleteProviderObject(key: string): Promise<boolean> {
+  const config = videoProviderConfig();
+  if (!config) return false;
+  try {
+    const response = await fetch(presignR2(config, "DELETE", key, 300), {
+      method: "DELETE",
+      signal: AbortSignal.timeout(10000),
+    });
+    return response.ok || response.status === 404;
+  } catch {
+    return false;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* تشغيل موقّع: توكن قصير مربوط طالب+محاضرة+جلسة+جهاز، يتحقق منه     */
+/* الـWorker قبل تسليم أي مقطع. منسوخ أو من جهاز تاني أو منتهي = رفض. */
+/* ------------------------------------------------------------------ */
+
+export interface PlaybackClaims {
+  lectureId: string;
+  studentId: string;
+  sessionId: string;
+  deviceHash: string;
+  key: string;
+  exp: number;
+}
+
+export function signPlaybackToken(claims: Omit<PlaybackClaims, "exp">, ttlSeconds = 600): string | null {
+  const config = videoProviderConfig();
+  if (!config?.playbackSecret) return null;
+  const payload: PlaybackClaims = {
+    ...claims,
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+  };
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = createHmac("sha256", config.playbackSecret).update(body).digest("base64url");
+  return `${body}.${signature}`;
+}
+
+export function playbackUrl(token: string): string | null {
+  const config = videoProviderConfig();
+  if (!config?.workerBaseUrl) return null;
+  return `${config.workerBaseUrl}/play?t=${encodeURIComponent(token)}`;
+}
+
+export function hashValue(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}

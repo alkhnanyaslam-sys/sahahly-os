@@ -25,6 +25,7 @@ export const STUDENT_SECTIONS: readonly StudentSection[] = [
   { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك", demoIcon: "home" },
   { href: "/student/lessons", label: "دروسي", hint: "مواعيد دروسك", demoIcon: "play" },
   { href: "/student/material", label: "موادي", hint: "موادك وملفاتك", demoIcon: "book" },
+  { href: "/student/video", label: "محاضرات الفيديو", hint: "محاضرات مجموعتك", demoIcon: "play" },
   { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال", demoIcon: "database" },
   { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق", demoIcon: "bolt" },
   { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك", demoIcon: "clipboard" },

@@ -25,6 +25,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
   { href: "/dashboard/bank-paper", label: "اعمل ورقة أسئلة", icon: "doc", permission: "exam_generator.use" },
   { href: "/dashboard/bank-entry", label: "إدخال أسئلة يدوي", icon: "pen", permission: "exam_generator.use" },
   { href: "/dashboard/grading", label: "التصحيح اليدوي", icon: "pen", permission: "grading.review" },
+  { href: "/dashboard/video", label: "محاضرات الفيديو", icon: "play", permission: "dashboard.view" },
   { href: "/dashboard/analytics", label: "تحليل نقاط الضعف", icon: "target", permission: "analytics.view" },
   { href: "/dashboard/summaries", label: "مولد الملخصات", icon: "spark", permission: "summaries.use" },
   { href: "/dashboard/reports", label: "التقارير", icon: "bars", permission: "analytics.view" },
