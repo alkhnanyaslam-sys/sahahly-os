@@ -11,7 +11,8 @@ import AccessibilitySettings from "@/components/AccessibilitySettings";
 import AccountPasswordForm from "@/components/AccountPasswordForm";
 import KpiCard from "@/components/dashboard/KpiCard";
 import type { TeacherTone } from "@/components/dashboard/TeacherUI";
-import { ensureTeacherCode, teacherGrowthStats } from "@/lib/growth-server";
+import { ensureTeacherCode, teacherGrowthStats, teacherPromoTerms } from "@/lib/growth-server";
+import { billingPlans } from "@/lib/billing-server";
 import { conversionPercent, PROMO_SENTENCE } from "@/lib/growth";
 import { SUPPORT_PHONE_DISPLAY, WHATSAPP_NUMBER } from "@/lib/wa-link";
 import { formatEGP } from "@/lib/utils";
@@ -60,6 +61,10 @@ export default async function SettingsPage() {
     auth.role === "owner"
       ? await Promise.all([ensureTeacherCode(auth.teacherId), teacherGrowthStats(auth.teacherId)])
       : [null, null];
+  const promoTerms =
+    auth.role === "owner"
+      ? await teacherPromoTerms(auth.teacherId, (await billingPlans("student")).plans)
+      : [];
   const growthCards = growthStats
     ? [
         { label: "طالب سجل من رابطك", value: String(growthStats.attributed), icon: "users", tone: "blue" as TeacherTone },
@@ -200,6 +205,8 @@ export default async function SettingsPage() {
             <TeacherGrowthClient
               code={promoCode.code}
               teacherName={displayName}
+              terms={promoTerms}
+              isActive={promoCode.is_active}
             />
           ) : (
             <SectionCard title="كودك ورابط طلابك" icon="chart" tone="teal" bodyClassName="p-4 sm:p-5">
@@ -217,7 +224,9 @@ export default async function SettingsPage() {
             </section>
           ) : null}
           <p className="text-sm leading-7 text-[light-dark(#5d6d8c,#a9b8d2)]">
-            {PROMO_SENTENCE} وحالتها بتتحدث هنا في إعداداتك الشخصية.
+            {promoTerms.some((term) => term.customized)
+              ? "شروط برومو حسابك المخصصة من الإدارة معروضة فوق وهي السارية على أول دفعة لطالبك، وحالة عمولاتك بتتحدث هنا في إعداداتك الشخصية."
+              : `${PROMO_SENTENCE} وحالتها بتتحدث هنا في إعداداتك الشخصية.`}
           </p>
         </section>
       ) : null}

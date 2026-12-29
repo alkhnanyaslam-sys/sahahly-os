@@ -256,6 +256,7 @@ export const FALLBACK_BACKUP_TABLES: string[] = [
   "growth_attributions",
   "growth_commissions",
   "growth_referral_codes",
+  "growth_referral_plan_settings",
   "ingestion_files",
   "ingestion_jobs",
   "ingestion_logs",

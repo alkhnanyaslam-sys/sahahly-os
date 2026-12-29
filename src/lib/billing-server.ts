@@ -4,11 +4,13 @@ import { FOUNDING_OFFER, type FoundingOffer } from "@/lib/pricing";
 import {
   cancelUnpaidCommissionsForStudent,
   checkStudentPromoEligibility,
+  promoSettingsForCode,
   recordAttribution,
   recordCommission,
   resolvePromoCode,
   studentPromoRejection,
 } from "@/lib/growth-server";
+import { resolvePromoTerms, snapshotPromoTerms } from "@/lib/growth";
 import { freeReactivationRejection } from "@/lib/free-plan-core";
 import {
   BILLING_CODES,
@@ -50,6 +52,10 @@ const INVOICE_COLUMNS =
 // لسه ما اتطبقش، فالنشر قبل الترحيل ما يكسرش الفوترة.
 const INVOICE_COLUMNS_GROWTH =
   "id, invoice_number, subscription_id, audience, subject_id, plan_id, plan_code, plan_name, duration_days, amount, currency, status, method, payer_reference, transfer_reference, note, proof_path, proof_mime, proof_uploaded_at, list_amount, discount_amount, promo_code, referral_teacher_id, price_kind, founding_lock_until, founding_claim, commission_amount, period_starts_at, period_ends_at, reviewed_by, reviewed_at, review_note, created_at";
+// لقطة شروط برومو المدرس الموسعة من هجرة 081 — قبلها بنرجع لأعمدة
+// النمو السابقة فالنشر قبل الهجرة ما يكسرش قراءة الفواتير.
+const INVOICE_COLUMNS_PROMO_SETTINGS =
+  "id, invoice_number, subscription_id, audience, subject_id, plan_id, plan_code, plan_name, duration_days, amount, currency, status, method, payer_reference, transfer_reference, note, proof_path, proof_mime, proof_uploaded_at, list_amount, discount_amount, promo_code, referral_teacher_id, price_kind, founding_lock_until, founding_claim, commission_amount, promo_discount_kind, promo_discount_value, commission_kind, commission_value, period_starts_at, period_ends_at, reviewed_by, reviewed_at, review_note, created_at";
 
 function normalizePlan(row: Record<string, unknown>): BillingPlan {
   return {
@@ -263,7 +269,7 @@ export async function subjectInvoices(
   limit = 20
 ): Promise<BillingInvoice[]> {
   try {
-    for (const columns of [INVOICE_COLUMNS_GROWTH, INVOICE_COLUMNS]) {
+    for (const columns of [INVOICE_COLUMNS_PROMO_SETTINGS, INVOICE_COLUMNS_GROWTH, INVOICE_COLUMNS]) {
       const { data, error } = await table("billing_invoices")
         .select(columns)
         .eq("audience", audience)
@@ -528,6 +534,9 @@ export async function createPaymentRequest(input: {
   // بسعر الإطلاق مقفل 6 شهور. بعده سعر القائمة فعلًا.
   let promoCode: string | null = null;
   let referralTeacherId: string | null = null;
+  // شروط برومو صاحب الكود لهذه الباقة: مخصصة من المالك أو افتراضية
+  // عالمية من billing_plans عند غياب إعداد الباقة (هجرة 081).
+  let promoTerms: ReturnType<typeof resolvePromoTerms> | null = null;
   if (input.promoCode?.trim()) {
     if (input.audience !== "student") {
       return { error: "كود الخصم ده للطلاب بس.", status: 400 };
@@ -538,6 +547,11 @@ export async function createPaymentRequest(input: {
     if (!eligibility.eligible) return studentPromoRejection(eligibility.reason);
     promoCode = promo.code;
     referralTeacherId = promo.teacher_id;
+    const settings = await promoSettingsForCode(promo);
+    const setting = settings.find(
+      (item) => item.plan_key === resolvePromoTerms(plan).planKey
+    );
+    promoTerms = resolvePromoTerms(plan, setting ?? null);
   }
   const pricingContext = input.audience === "student"
     ? await studentPricingContext(input.subjectId)
@@ -547,6 +561,16 @@ export async function createPaymentRequest(input: {
     : { amount: plan.price_amount, kind: "list" as const };
   let amount = priced.amount;
   let priceKind = priced.kind;
+  // إعداد مخصص يحل محل سعر البرومو العالمي، والافتراضي يطبق سعر
+  // billing_plans نفسه. غياب سعر برومو عالمي بلا تخصيص يفضل على
+  // منطق الإطلاق/القائمة القديم كما هو.
+  const promoTermsApplied = Boolean(
+    promoCode && promoTerms && (promoTerms.customized || plan.promo_price_amount != null)
+  );
+  if (promoTermsApplied && promoTerms) {
+    amount = promoTerms.finalAmount;
+    priceKind = "promo";
+  }
   // حجز تأسيس ذري بطلاب مميزين أثناء العرض فقط. البرومو نفسه دائم
   // لأول دفعة حتى بعد انتهاء العرض أو اكتمال 500، فلا يتأثر بالحجز؛
   // سعر الإطلاق بلا كود وحده يرجع للقائمة لو الحجز فشل.
@@ -571,35 +595,72 @@ export async function createPaymentRequest(input: {
     }
   }
   const discount = Math.max(0, plan.price_amount - amount);
-  // لقطة عمولة وقت إنشاء الفاتورة: تغيير المالك لاحقًا لا يغيّر المستحق.
-  const commissionSnapshot = promoCode ? plan.commission_amount ?? null : null;
+  // لقطة شروط البرومو وقت إنشاء الفاتورة: تغيير إعدادات المدرس أو
+  // الأسعار العالمية لاحقًا لا يغيّر خصم هذه الفاتورة ولا عمولتها،
+  // وصفر العمولة الصريح يتخزن صفرًا ويُحترم عند الاعتماد.
+  const termsSnapshot = promoTermsApplied && promoTerms
+    ? snapshotPromoTerms(promoTerms)
+    : null;
+  const commissionSnapshot = termsSnapshot
+    ? termsSnapshot.commission_amount
+    : promoCode
+      ? plan.commission_amount ?? null
+      : null;
 
-  const { data, error } = await table("billing_invoices")
-    .insert({
-      audience: input.audience,
-      subject_id: input.subjectId,
-      plan_id: plan.id,
-      plan_code: plan.code,
-      plan_name: plan.name,
-      duration_days: plan.duration_days,
-      amount,
-      list_amount: plan.price_amount,
-      discount_amount: discount,
-      promo_code: promoCode,
-      referral_teacher_id: referralTeacherId,
-      price_kind: priceKind,
-      founding_claim: foundingClaim,
-      commission_amount: commissionSnapshot,
-      currency: plan.currency,
-      status: "pending",
-      method: input.method,
-      payer_reference: input.payerReference?.slice(0, 120) || null,
-      transfer_reference: input.transferReference?.slice(0, 120) || null,
-      note: input.note?.slice(0, 500) || null,
-      idempotency_key: input.idempotencyKey || null,
-    })
-    .select(INVOICE_COLUMNS_GROWTH)
+  const invoicePayload: Record<string, unknown> = {
+    audience: input.audience,
+    subject_id: input.subjectId,
+    plan_id: plan.id,
+    plan_code: plan.code,
+    plan_name: plan.name,
+    duration_days: plan.duration_days,
+    amount,
+    list_amount: plan.price_amount,
+    discount_amount: discount,
+    promo_code: promoCode,
+    referral_teacher_id: referralTeacherId,
+    price_kind: priceKind,
+    founding_claim: foundingClaim,
+    commission_amount: commissionSnapshot,
+    promo_discount_kind: termsSnapshot?.promo_discount_kind ?? null,
+    promo_discount_value: termsSnapshot?.promo_discount_value ?? null,
+    commission_kind: termsSnapshot?.commission_kind ?? null,
+    commission_value: termsSnapshot?.commission_value ?? null,
+    currency: plan.currency,
+    status: "pending",
+    method: input.method,
+    payer_reference: input.payerReference?.slice(0, 120) || null,
+    transfer_reference: input.transferReference?.slice(0, 120) || null,
+    note: input.note?.slice(0, 500) || null,
+    idempotency_key: input.idempotencyKey || null,
+  };
+  let { data, error } = await table("billing_invoices")
+    .insert(invoicePayload)
+    .select(INVOICE_COLUMNS_PROMO_SETTINGS)
     .single();
+  if (error && (error as { code?: string }).code !== "23505") {
+    // قبل هجرة 081 أعمدة اللقطة الموسعة مش موجودة: أعد الإدخال
+    // بدونها (الإعدادات المخصصة نفسها غايبة قبل الهجرة، فالشروط
+    // افتراضية ولقطة commission_amount وحدها تكفي كالسابق).
+    const {
+      promo_discount_kind: _dk,
+      promo_discount_value: _dv,
+      commission_kind: _ck,
+      commission_value: _cv,
+      ...legacyPayload
+    } = invoicePayload;
+    const retry = await table("billing_invoices")
+      .insert(legacyPayload)
+      .select(INVOICE_COLUMNS_GROWTH)
+      .single();
+    if (!retry.error && retry.data) {
+      data = retry.data;
+      error = null;
+    } else if (promoCode) {
+      error = retry.error ?? error;
+    }
+    // بلا برومو: الخطأ الأصلي يكمل لمسار الإدخال الأساسي تحت.
+  }
   if (error || !data) {
     // سباق إعادة إرسال بنفس مفتاح عدم التكرار: الطلب الأول اتسجل فعلًا،
     // نرجّعه بدل خطأ يخلي المستخدم يعمل طلبًا تانيًا.
@@ -719,11 +780,19 @@ export async function reviewInvoice(input: {
   // حقول البرومو (ترحيل 053) بتتقرأ لوحدها best-effort عشان مراجعة
   // الفاتورة ما تقعش لو الترحيل لسه ما اتطبقش.
   try {
-    const { data: growthFields } = await table("billing_invoices")
-      .select("list_amount, discount_amount, promo_code, referral_teacher_id, price_kind, founding_lock_until, founding_claim, commission_amount")
-      .eq("id", invoice.id)
-      .maybeSingle();
-    if (growthFields) Object.assign(invoice, growthFields);
+    for (const columns of [
+      "list_amount, discount_amount, promo_code, referral_teacher_id, price_kind, founding_lock_until, founding_claim, commission_amount, promo_discount_kind, promo_discount_value, commission_kind, commission_value",
+      "list_amount, discount_amount, promo_code, referral_teacher_id, price_kind, founding_lock_until, founding_claim, commission_amount",
+    ]) {
+      const { data: growthFields, error: growthError } = await table("billing_invoices")
+        .select(columns)
+        .eq("id", invoice.id)
+        .maybeSingle();
+      if (!growthError && growthFields) {
+        Object.assign(invoice, growthFields);
+        break;
+      }
+    }
   } catch {
     // بدون حقول برومو — المراجعة تكمل عادي.
   }
@@ -803,9 +872,10 @@ export async function reviewInvoice(input: {
     lock.setMonth(lock.getMonth() + FOUNDING_OFFER.foundingLockMonths);
     foundingLockUntil = lock.toISOString();
   }
-  // لقطة الفاتورة أولًا؛ قراءة الخطة احتياط للفواتير القديمة بلا لقطة.
+  // لقطة الفاتورة أولًا وصفرها مقصود؛ قراءة الخطة احتياط للفواتير
+  // القديمة بلا لقطة شروط أصلًا، ولا تتجاوز لقطة مخصصة أبدًا.
   let commissionAmount: number | null = invoice.commission_amount ?? null;
-  if (commissionAmount == null && invoice.plan_id) {
+  if (commissionAmount == null && !invoice.commission_kind && invoice.plan_id) {
     const { data: planRow } = await table("billing_plans")
       .select("commission_amount")
       .eq("id", invoice.plan_id)

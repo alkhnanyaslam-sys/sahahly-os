@@ -5,10 +5,14 @@ import { useEffect, useState } from "react";
 import { SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { useToast } from "@/components/Toast";
 import { PROMO_SENTENCE, STUDENT_TERM, STUDENT_TIERS } from "@/lib/pricing";
+import { PROMO_PLAN_LABELS, type PromoPlanKey, type TeacherPromoTermView } from "@/lib/growth";
 
 interface Props {
   code: string;
   teacherName: string;
+  /** شروطه الفعلية لكل باقة إن خصصها المالك له. */
+  terms?: TeacherPromoTermView[];
+  isActive?: boolean;
 }
 
 /** كود ورابط وQR المدرس + رسالة واتساب جاهزة للنسخ (من غير إرسال آلي). */
@@ -62,10 +66,21 @@ export default function TeacherGrowthClient(props: Props) {
     }
   }
 
+  const termFor = (key: PromoPlanKey) => props.terms?.find((term) => term.plan_key === key);
+  const smartFinal = termFor("smart")?.final_amount ?? STUDENT_TIERS[1].promo;
+  const termFinal = termFor("term")?.final_amount ?? STUDENT_TERM.promo;
+  const campFinal = termFor("camp")?.final_amount ?? STUDENT_TIERS[2].promo;
+  const anyCustomized = props.terms?.some((term) => term.customized) ?? false;
+  const commissionLabel = anyCustomized
+    ? `عمولتك: ذكية ${termFor("smart")?.commission_amount ?? 20} / ترم ${termFor("term")?.commission_amount ?? 60} / معسكر ${termFor("camp")?.commission_amount ?? 40} جنيهًا`
+    : "عمولتك 20/60/40 جنيهًا";
+  const valueLabel = (kind: string, value: number) =>
+    kind === "percent" ? `${value}%` : `${value} جنيهًا`;
+
   const message = [
     `أهلًا بيكم، أنا ${props.teacherName}.`,
     `سجّلوا في نظملي من الرابط ده: ${link}`,
-    `واستخدموا كود ${props.code} عند تفعيل الباقة عشان تدفعوا سعر برومو ثابت على أول دفعة: الذكية ${STUDENT_TIERS[1].promo} والترم ${STUDENT_TERM.promo} والمعسكر ${STUDENT_TIERS[2].promo} جنيهًا.`,
+    `واستخدموا كود ${props.code} عند تفعيل الباقة عشان تدفعوا سعر برومو على أول دفعة: الذكية ${smartFinal} والترم ${termFinal} والمعسكر ${campFinal} جنيهًا.`,
     "هتلاقوا بنك أسئلة مشروح ومراجعة لأخطائكم وخطة مذاكرة لشعبتكم.",
   ].join("\n");
 
@@ -83,15 +98,37 @@ export default function TeacherGrowthClient(props: Props) {
           </StatusPill>
           <StatusPill tone="violet">
             <DemoIcon name="coins" size={14} aria-hidden="true" />
-            عمولتك 20/60/40 جنيهًا
+            {commissionLabel}
           </StatusPill>
         </span>
       }
       bodyClassName="space-y-4 p-4 sm:p-5"
     >
       <p className="text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
-        {PROMO_SENTENCE} حالة العمولة — مؤجلة أو مستحقة أو معتمدة أو اتصرفت أو ملغاة — بتظهر هنا في إعداداتك الشخصية.
+        {anyCustomized
+          ? "إدارة نظملي مخصصة شروط برومو لحسابك، وهي اللي بتتطبق على أول دفعة لطالبك بدل الافتراضي العام، وعمولتك بتتصرف بعد إكمال أول شهر أو انتهاء استرداد الترم. مفيش خصم ولا عمولة على التجديدات."
+          : PROMO_SENTENCE}{" "}
+        حالة العمولة — مؤجلة أو مستحقة أو معتمدة أو اتصرفت أو ملغاة — بتظهر هنا في إعداداتك الشخصية.
+        {props.isActive === false ? " كودك موقوف حاليًا من الإدارة، فمش هيتطبق على دفعات جديدة لحد ما يتفعّل تاني." : ""}
       </p>
+      {anyCustomized && props.terms ? (
+        <ul className="space-y-2 text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
+          {props.terms.map((term) => (
+            <li key={term.plan_key}>
+              <strong>{PROMO_PLAN_LABELS[term.plan_key]}:</strong> قائمة {term.list_amount}،
+              طالبك يدفع {term.final_amount} جنيهًا على أول دفعة
+              {term.customized
+                ? ` (خصم ${valueLabel(term.discount_kind, term.discount_value)})`
+                : " (افتراضي عام)"}
+              ، وعمولتك {term.commission_amount} جنيهًا
+              {term.customized
+                ? ` (${valueLabel(term.commission_kind, term.commission_value)}${term.commission_kind === "percent" ? " من المدفوع" : ""})`
+                : ""}
+              .
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <div className="bg-[linear-gradient(120deg,#0a2154,#1457e6_75%,#0bb39a_140%)] flex flex-wrap items-center gap-4 rounded-[18px] px-5 py-4 text-white">
         <div className="min-w-0 flex-1">
