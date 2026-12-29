@@ -101,6 +101,7 @@ const teacherApi = readFileSync("src/app/api/video/teacher/route.ts", "utf8");
 const teacherUi = readFileSync("src/components/video/VideoTeacher.tsx", "utf8");
 const ownerUi = readFileSync("src/components/video/VideoOwner.tsx", "utf8");
 assert.ok(teacherApi.includes("create_code_forbidden"), "المدرس ممنوع خادميًا من إصدار الكود");
+assert.ok(teacherApi.includes("grant_views_forbidden"), "المدرس ممنوع من منح مرات مجانية تتجاوز إعادة التفعيل");
 assert.ok(!teacherUi.includes('action: "create_code"'), "واجهة المدرس لا تصدر أكواد");
 assert.ok(ownerUi.includes('action: "create_code"'), "المالك وحده يصدر الكود من واجهته");
 for (const marker of ["VideoHero", "VideoMarquee", "SpotlightCard", "MagicStat"]) {

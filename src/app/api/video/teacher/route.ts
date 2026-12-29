@@ -489,37 +489,12 @@ export async function POST(request: Request) {
   }
 
   if (input.action === "grant_views") {
-    if (!input.studentId) return Response.json({ error: "اختار الطالب." }, { status: 400 });
-    const { data: ent } = await admin
-      .from("video_view_entitlements")
-      .select("*")
-      .eq("lecture_id", lecture.id)
-      .eq("student_id", input.studentId)
-      .maybeSingle();
-    if (ent) {
-      await admin
-        .from("video_view_entitlements")
-        .update({ views_total: ent.views_total + (input.quantity ?? 1), updated_at: new Date().toISOString() })
-        .eq("id", ent.id);
-    } else {
-      const { data: student } = await admin
-        .from("students")
-        .select("id, portal_user_id")
-        .eq("id", input.studentId)
-        .eq("teacher_id", auth.teacherId)
-        .maybeSingle();
-      if (!student) return Response.json({ error: "الطالب مش موجود." }, { status: 404 });
-      await admin.from("video_view_entitlements").insert({
-        lecture_id: lecture.id,
-        teacher_id: auth.teacherId,
-        student_id: input.studentId,
-        portal_user_id: student.portal_user_id,
-        views_total: settings.views_per_lecture + (input.quantity ?? 1),
-        views_used: 0,
-      });
-    }
-    await auditVideo("teacher", auth.userId, "grant_views", "video_lecture", lecture.id, { studentId: input.studentId }, admin);
-    return Response.json({ ok: true });
+    // منح مرات إضافية = إعادة تفعيل مدفوعة، والمالك وحده صاحبها؛ المدرس لا يمنح مجانًا.
+    await auditVideo("teacher", auth.userId, "grant_views_forbidden", "video_lecture", lecture.id, { studentId: input.studentId ?? null }, admin);
+    return Response.json(
+      { error: "المرات الإضافية بتتفتح بكود إعادة تفعيل بيطلعه المالك بس، وفلوسه للمالك." },
+      { status: 403 }
+    );
   }
 
   if (input.action === "create_quiz") {
