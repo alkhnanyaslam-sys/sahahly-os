@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { publicMetadata } from "@/lib/seo";
 import { getAuthContext } from "@/lib/auth";
@@ -6,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import SignOutNotice from "./sign-out-notice";
 import AuthShell from "@/components/AuthShell";
 import LoginForm from "./login-form";
+import { DemoSpinner } from "@/components/DemoIcon";
 
 export const metadata: Metadata = publicMetadata({
   title: "دخول المدرس",
@@ -46,7 +48,16 @@ export default async function LoginPage() {
       bubble="أهلًا يا أستاذنا! مجموعاتك وحضور اليوم مستنيينك."
     >
       {otherSessionEmail ? <SignOutNotice email={otherSessionEmail} /> : null}
-      <LoginForm />
+      <Suspense
+        fallback={
+          <div aria-busy="true" aria-live="polite" style={{ textAlign: "center", padding: "2rem 0" }}>
+            <DemoSpinner size={28} />
+            <span className="sr-only">بيحمّل نموذج الدخول…</span>
+          </div>
+        }
+      >
+        <LoginForm />
+      </Suspense>
     </AuthShell>
   );
 }

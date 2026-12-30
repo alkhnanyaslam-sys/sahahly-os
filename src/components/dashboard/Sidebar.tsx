@@ -112,7 +112,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
       <div className="nz-side-promo">
         <h4>مساحة عمل منظمة</h4>
         <p>لمتابعة طلابك بسهولة، خطوة بخطوة.</p>
-        <Link href="/dashboard/reports" onClick={() => setOpen(false)} className="promo-btn">
+        <Link href="/faq" onClick={() => setOpen(false)} className="promo-btn">
           اكتشف دليل البدء <DemoIcon name="arrow" size={16} />
         </Link>
       </div>

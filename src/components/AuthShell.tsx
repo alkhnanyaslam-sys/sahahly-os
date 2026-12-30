@@ -53,6 +53,8 @@ const SEARCH_COMMANDS = [
   { label: "عن المنصة — الشرح التعريفي", ic: "map", tag: "بداية", href: "/#explainer" },
   { label: "شرح المنصة — أهم مميزات الطالب والمدرس بصوت عربي", ic: "play", tag: "عام", href: "/#explainer" },
   { label: "الأسعار والأسئلة الشائعة", ic: "crown", tag: "عام", href: "/pricing" },
+  { label: "مكتبة الكتب الرسمية", ic: "book", tag: "عام", href: "/library" },
+  { label: "مسابقة نظملي", ic: "trophy", tag: "عام", href: "/contest" },
   { label: "نسيت كلمة السر؟", ic: "lock", tag: "عام", href: "/forgot-password" },
 ];
 

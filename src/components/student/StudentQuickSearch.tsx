@@ -24,6 +24,7 @@ interface SearchTarget {
 
 const EXTRA_TARGETS: readonly SearchTarget[] = [
   { href: "/student/summaries/new", label: "ملخص جديد", hint: "لخّص ملف أو نص", demoIcon: "doc", tag: "إجراء" },
+  { href: "/contest", label: "مسابقة نظملي", hint: "شارك بملفاتك واكسب نقاط", demoIcon: "trophy", tag: "قسم" },
 ] as const;
 
 function normalizeArabic(value: string): string {

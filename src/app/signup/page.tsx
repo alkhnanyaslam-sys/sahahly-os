@@ -369,7 +369,18 @@ function TeacherSignupInner() {
 
 export default function SignupPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <main className="nz-auth" aria-busy="true" aria-live="polite">
+          <div className="ob-bg">
+            <div className="ob-wrap" style={{ textAlign: "center", paddingTop: "4rem" }}>
+              <DemoSpinner size={28} />
+              <span className="sr-only">بيحمّل نموذج إنشاء الحساب…</span>
+            </div>
+          </div>
+        </main>
+      }
+    >
       <TeacherSignupInner />
     </Suspense>
   );

@@ -160,7 +160,14 @@ export default function ForgotPasswordPage() {
       heroText="هنبعتلك رابط على بريدك المسجل تعيّن منه كلمة سر جديدة وترجع تكمل رحلتك."
       bubble="خطوة صغيرة عشان نتأكد إن البريد بتاعك فعلًا."
     >
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          <div aria-busy="true" aria-live="polite" style={{ textAlign: "center", padding: "2rem 0" }}>
+            <DemoSpinner size={28} />
+            <span className="sr-only">بيحمّل نموذج إعادة تعيين كلمة السر…</span>
+          </div>
+        }
+      >
         <ForgotPasswordForm />
       </Suspense>
       <Suspense fallback={null}>
