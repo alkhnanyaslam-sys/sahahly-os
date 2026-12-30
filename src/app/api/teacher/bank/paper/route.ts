@@ -391,6 +391,7 @@ export async function POST(request: Request) {
         options_latex: (row as unknown as { options_latex?: unknown }).options_latex ?? null,
         parts: (row as unknown as { parts?: unknown }).parts ?? null,
         options: row.options,
+        correct_index: row.correct_index,
         answer: row.model_answer,
         // الأحرف المقبولة في صف اختياراته متطابقة نصًا: المدرس اللي بيصحح
         // بإيده لازم يشوفها كلها، وإلا بيعلم إجابة صح على إنها غلط.
