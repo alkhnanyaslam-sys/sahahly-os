@@ -28,6 +28,7 @@ import {
 import { DemoIcon } from "@/components/DemoIcon";
 import { studentLimitsSentence, teacherLimitsSentence, type StudentPlanId, type TeacherPlanId } from "@/lib/plan-limits";
 import { planKeyForPlan } from "@/lib/growth";
+import { proVideoWhatsAppHref } from "@/lib/wa-link";
 
 /** سعر نهائي لباقة بكود مدرس بعينه، من تحقق الخادم (بلا عمولة). */
 interface PromoPrice {
@@ -162,9 +163,9 @@ export default function BillingClient(props: Props) {
     }
     setBusyPlan(plan.id);
     setError(null);
-    // افتح النافذة لحظة الضغط: فتح واتساب بعد طلب الشبكة بيتحظر
-    // كـpopup في متصفحات كتير، فالزر كان يبان مش شغال.
-    const waWindow = window.open("about:blank", "_blank");
+    // المدرس: انتقال مباشر لواتساب بعد تسجيل الطلب، بلا نافذة فارغة
+    // قد تُحجب أو تظهر بيضاء على الهاتف/PWA. الطالب يبقى بتبويب جديد.
+    const waWindow = props.audience === "student" ? window.open("about:blank", "_blank") : null;
     // مفتاح عدم تكرار ثابت لنفس المحاولة المنطقية (خطة + برومو): إعادة
     // الإرسال بعد وقعة شبكة أو تحديث الصفحة ترجع نفس طلب التفعيل من
     // السيرفر بدل ما تسجّل طلبًا تانيًا. بيتمسح بعد النجاح بس.
@@ -216,7 +217,7 @@ export default function BillingClient(props: Props) {
         waWindow.opener = null;
         waWindow.location.href = data.whatsapp_href;
       } else {
-        window.open(data.whatsapp_href, "_blank", "noopener,noreferrer");
+        window.location.href = data.whatsapp_href;
       }
       router.refresh();
     } catch {
@@ -458,27 +459,27 @@ export default function BillingClient(props: Props) {
                   className={st ? `btn block sm${plan.name === props.currentPlanLabel ? " line" : ""}` : "btn-teal w-full px-4 disabled:opacity-60"}
                 >
                   <DemoIcon name="message" className="h-4 w-4" aria-hidden />
-                  {busyPlan === plan.id ? "بيتسجل الطلب…" : plan.name === props.currentPlanLabel && st ? "✓ خطتك الحالية" : st ? "فعّل عبر واتساب" : "اطلب التفعيل على واتساب"}
+                  {busyPlan === plan.id ? "بيتسجل الطلب…" : props.audience === "teacher" && plan.code === "pro" ? "فعّل الاحترافية والفيديو على واتساب" : plan.name === props.currentPlanLabel && st ? "✓ خطتك الحالية" : st ? "فعّل عبر واتساب" : "اطلب التفعيل على واتساب"}
                 </button>
               ) : plan.price_on_request || plan.price_amount === 0 ? (
                 <a
-                  href={props.whatsappFallbackHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={st ? "btn line block sm" : "btn btn-secondary w-full px-4 font-bold"}
+                  href={props.audience === "teacher" && plan.code === "pro" ? proVideoWhatsAppHref() : props.whatsappFallbackHref}
+                  target={st ? "_blank" : undefined}
+                  rel={st ? "noopener noreferrer" : undefined}
+                  className={st ? "btn line block sm" : "btn btn-secondary relative z-10 w-full px-4 font-bold"}
                 >
                   <DemoIcon name="message" className="h-4 w-4" aria-hidden />
-                  كلّمنا على واتساب
+                  {props.audience === "teacher" && plan.code === "pro" ? "فعّل الاحترافية والفيديو على واتساب" : "كلّمنا على واتساب"}
                 </a>
               ) : (
                 <a
-                  href={props.whatsappFallbackHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={st ? "btn block sm" : "btn btn-secondary w-full px-4 font-bold"}
+                  href={props.audience === "teacher" && plan.code === "pro" ? proVideoWhatsAppHref() : props.whatsappFallbackHref}
+                  target={st ? "_blank" : undefined}
+                  rel={st ? "noopener noreferrer" : undefined}
+                  className={st ? "btn block sm" : "btn btn-secondary relative z-10 w-full px-4 font-bold"}
                 >
                   <DemoIcon name="message" className="h-4 w-4" aria-hidden />
-                  {st ? "فعّل عبر واتساب" : "كلّمنا على واتساب"}
+                  {props.audience === "teacher" && plan.code === "pro" ? "فعّل الاحترافية والفيديو على واتساب" : st ? "فعّل عبر واتساب" : "كلّمنا على واتساب"}
                 </a>
               )}
             </div>

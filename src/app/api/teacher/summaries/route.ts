@@ -11,6 +11,8 @@ import { TEACHER_PLAN_LABELS } from "@/lib/plan-limits";
 import {
   summarySourceLabel,
   teacherSubjectLock,
+  teacherSummarySubjectMessage,
+  teacherSummaryTextViolation,
   type SummarySourceKind,
 } from "@/lib/summary-source-core";
 import { bankGroundingForSummary } from "@/lib/summary-bank-ground";
@@ -38,7 +40,8 @@ function baseName(path: string): string {
  * الحالات صريح (موضوع فقط/نص/ملف/بنك) ومفيش اقتباس بلا نص يتحقق منه.
  *
  * المادة مقفولة على مادة المدرس المختارة واجهة وخادمًا: أي مادة تانية
- * في الطلب ترجع 403 قبل ما تلمس حصة الباقة أو النموذج.
+ * في حقل المادة أو مذكورة صراحة في الموضوع/النص ترجع 403 برسالة
+ * محترمة قبل ما تلمس حصة الباقة أو النموذج.
  */
 export async function POST(request: Request) {
   let auth;
@@ -88,13 +91,24 @@ export async function POST(request: Request) {
         error:
           lock.reason === "missing"
             ? "حدّد مادتك في حسابك الأول، عشان الملخصات تطلع في مادتك بس."
-            : `الملخصات في مادتك بس (${lock.subject}). المادة اللي بعتها مش مادتك.`,
+            : teacherSummarySubjectMessage(lock.subject, subject),
         code: lock.reason === "missing" ? "teacher_subject_missing" : "subject_locked",
       },
       { status: 403 }
     );
   }
   const finalSubject = lock.subject;
+
+  // الموضوع/النص الحر ما يبقاش بابًا خلفيًا لمادة تانية رغم قفل الحقل.
+  const textViolation =
+    teacherSummaryTextViolation(finalSubject, topic) ??
+    teacherSummaryTextViolation(finalSubject, pastedText);
+  if (textViolation) {
+    return Response.json(
+      { error: textViolation, code: "subject_locked" },
+      { status: 403 }
+    );
+  }
 
   // مسار الملف يتحقق قبل الحصة: محاولة بمسار غلط ما تاخدش من رصيده.
   let normalizedFilePath: string | null = null;

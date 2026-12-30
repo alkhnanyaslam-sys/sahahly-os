@@ -33,7 +33,6 @@ export default function ExamRoundClient({
 }) {
   const [subject, setSubject] = useState(subjects[0]?.subject ?? "");
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard" | "expert">("medium");
-  const [mixNote, setMixNote] = useState<string | null>(null);
   const [round, setRound] = useState<ActiveRound | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<{ score: number; total: number; wrong: number; written: number } | null>(null);
@@ -145,7 +144,7 @@ export default function ExamRoundClient({
         body: JSON.stringify({ subject, difficulty }),
       });
       const body = (await response.json().catch(() => null)) as
-        | { error?: string; round_id?: string; questions?: Question[]; mix?: { note?: string } }
+        | { error?: string; round_id?: string; questions?: Question[] }
         | null;
       if (!response.ok || !body?.round_id || !body.questions) {
         setError(body?.error ?? "مقدرناش نبدأ الجولة.");
@@ -164,7 +163,6 @@ export default function ExamRoundClient({
       setRound(active);
       setAnswers({});
       setRestored(false);
-      setMixNote(body.mix?.note ?? null);
       persist();
     } catch {
       setError("مفيش اتصال. جرّب تاني.");
@@ -271,7 +269,7 @@ export default function ExamRoundClient({
               امتحان محاكاة{subject ? ` — ${subject}` : ""}
             </h2>
             <p style={{ color: "#d7e6ff", margin: ".4rem 0 1rem" }}>
-              أسئلة بأسلوب الامتحان من كل الفصول، عشوائية نص وصور (٢٥٪ بصور بقدر التوفر) ومتدرجة حسب المستوى اللي تختاره.
+              أسئلة بأسلوب الامتحان من كل الفصول.
             </p>
             <div className="chips" role="group" aria-label="مستوى الصعوبة" style={{ marginBottom: "1rem" }}>
               {(
@@ -360,9 +358,6 @@ export default function ExamRoundClient({
           <p className="small" style={{ fontWeight: 600 }}>
             جاوبت {toArabicDigits(Object.keys(answers).length)} من {toArabicDigits(round.questions.length)}
           </p>
-          {mixNote ? (
-            <p className="small muted" role="note">{mixNote}</p>
-          ) : null}
           {round.questions.map((question, index) => (
             <fieldset key={question.id} className="card" style={{ border: 0 }}>
               <legend className="small muted" style={{ fontWeight: 700, padding: "0 .3rem" }}>

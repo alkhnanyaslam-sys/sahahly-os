@@ -8,6 +8,7 @@ import {
   whatsappUrl,
 } from "../src/lib/whatsapp-link";
 import { normalizeEgyptPhone } from "../src/lib/utils";
+import { activationRequestHref, proVideoWhatsAppHref } from "../src/lib/wa-link";
 
 let failures = 0;
 function check(label: string, ok: boolean) {
@@ -51,6 +52,12 @@ check(
   "متغير مجهول يفضل ظاهر للمعاينة",
   renderTemplate("أهلًا {student} {unknown}", { student: "أحمد" }, "افتراضي") === "أهلًا أحمد {unknown}"
 );
+
+// زر الاحترافية والفيديو: نفس رقم التفعيل ورسالة صريحة في كل المواضع
+const proVideo = proVideoWhatsAppHref();
+check("رابط الاحترافية والفيديو على رقم التفعيل", proVideo.startsWith("https://wa.me/201064138526?text=") && decodeURIComponent(proVideo.split("text=")[1]).includes("الباقة الاحترافية وقسم الفيديو"));
+const proRequest = activationRequestHref({ kind: "teacher", name: "مدرس", planName: "الاحتراف", priceLabel: "1499 جنيه", invoiceNumber: "INV-1", extraLine: "وعايز تفعيل قسم الفيديو مع الباقة الاحترافية." });
+check("طلب اشتراك الاحتراف يذكر الفيديو", proRequest.startsWith("https://wa.me/201064138526?text=") && decodeURIComponent(proRequest.split("text=")[1]).includes("تفعيل قسم الفيديو"));
 
 if (failures) {
   console.error(`whatsapp-link-selftest: ${failures} فشل`);

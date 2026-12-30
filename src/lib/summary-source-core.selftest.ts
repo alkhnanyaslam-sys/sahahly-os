@@ -9,6 +9,8 @@ import {
   canonicalCurriculumSubject,
   summarySourceLabel,
   teacherSubjectLock,
+  teacherSummaryBelongsToSubject,
+  teacherSummaryTextViolation,
 } from "./summary-source-core";
 
 let passed = 0;
@@ -54,6 +56,24 @@ check("مدرس بلا مادة مختارة: مفيش قفل، فيترفض", (
     subject: "",
   });
   assert.equal(teacherSubjectLock("", undefined).allowed, false);
+});
+
+check("موضوع أو نص بمادة تانية يترفض برسالة محترمة تسمي مادة المدرس", () => {
+  const topicViolation = teacherSummaryTextViolation("الرياضيات", "ملخص كيمياء — الاتزان الكيميائي");
+  assert.match(topicViolation ?? "", /معلش/);
+  assert.match(topicViolation ?? "", /الرياضيات/);
+  assert.match(topicViolation ?? "", /الكيمياء/);
+  assert.equal(teacherSummaryTextViolation("الرياضيات", "التفاضل — قواعد الاشتقاق"), null);
+  assert.match(
+    teacherSummaryTextViolation("رياضيات", "نص درس فيزياء عن قوانين نيوتن") ?? "",
+    /الفيزياء/
+  );
+});
+
+check("ملخص محفوظ خارج مادة المدرس ما يخصهوش في القائمة والتفاصيل", () => {
+  assert.equal(teacherSummaryBelongsToSubject("الرياضيات", "رياضيات"), true);
+  assert.equal(teacherSummaryBelongsToSubject("الرياضيات", "الكيمياء"), false);
+  assert.equal(teacherSummaryBelongsToSubject(null, "الرياضيات"), false);
 });
 
 check("مادة الطالب ترجع باسمها المرجعي من منهجه أو null برّه المنهج", () => {

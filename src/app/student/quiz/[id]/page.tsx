@@ -162,14 +162,6 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   // متصفحات التطبيقات (فيسبوك/انستجرام) بتقفل نافذة المتصفح دي،
   // والطالب كان بيفضل عالق على آخر سؤال وإجاباته مش بتتسلّم.
   const [confirmOpen, setConfirmOpen] = useState(false);
-  // تقرير خلط الكويز الفعلي (٢٥٪ صور بقدر التوفر + توزيع المستوى)
-  // بييجي من رد إنشاء الكويز وبيتعرض فوق الأسئلة زي ما هو.
-  const [mixNote, setMixNote] = useState<string | null>(null);
-  useEffect(() => {
-    try {
-      setMixNote(sessionStorage.getItem(`quiz-mix-${id}`));
-    } catch { /* التخزين مش متاح */ }
-  }, [id]);
   const [missingCount, setMissingCount] = useState(0);
 
   const endAtRef = useRef<number | null>(null);
@@ -429,16 +421,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           {questions.map((q, i) => {
             const r = result.review.find((x) => x.id === q.id);
             if (!r) return null;
-            // «نموذج الإجابة» معناها إن الوزارة طبعتها. أي إجابة تانية (مشتقة،
-            // أو من كتاب خارجي) بتتسمّى «الإجابة المرجّحة»، لأن الاسم الغلط
-            // بيدّي ورقة مش بتاعتنا سلطة مش بتاعتها.
-            //
-            // والحالة لوحدها مش دليل: صفوف كتير في البنك حالتها official ومصدرها
-            // ناشر تجاري، والاسم ده كان بيتقال عليها. القرار بيتاخد من الحالة
-            // والمصدر مع بعض، بنفس الدالة اللي ورقة المدرس بتستخدمها.
-            // الوسم جاي من السيرفر جاهز، والواجهة مابتشوفش اسم الكتاب.
-            const officialAnswer = r.answer_badge === "إجابة رسمية من الوزارة";
-            const answerLabel = officialAnswer ? "نموذج الإجابة" : "الإجابة المرجّحة";
+            const answerLabel = "الإجابة";
             // مفيش نقاط تصحيح مسجّلة = مفيش تقييم ذاتي. من غير الشرط ده الطالب
             // بيشوف عنوان «علّم النقاط» وتحته لستة فاضية وزر بيحفظ صفر.
             const hasPoints = (r.scoring_points ?? []).length > 0;
@@ -532,9 +515,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                       <DemoIcon name="flag" size={13} />
                       {flaggedMarks[String(q.id)]
                         ? "وصلنا البلاغ"
-                        : officialAnswer
-                          ? "الإجابة النموذجية فيها خطأ؟"
-                          : "الإجابة المرجّحة فيها خطأ؟"}
+                        : "الإجابة فيها خطأ؟"}
                     </button>
                   </div>
                 ) : (
@@ -571,16 +552,6 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
                   })}
                 </ul>
                 )}
-                {/* الوسم على الاختيار من متعدد كمان، مش على المقالي بس: الطالب
-                    لازم يعرف الإجابة اللي قدامه دي مفتاح وزارة ولا إجابة مشتقة
-                    قبل ما يبني عليها مذاكرة. الدالة بتحسب الوسم لكل إجابة أصلاً،
-                    وكان بيتحسب ويتشال في الفرع ده بالذات. */}
-                {r.answer_badge ? (
-                  <p className="mt-3 text-xs leading-6 text-ink-muted">
-                    <span className="pill grey">{r.answer_badge}</span>
-                    {r.answer_note ? <span className="text-ink-muted"> — {r.answer_note}</span> : null}
-                  </p>
-                ) : null}
                 {r.chosen === null && (!r.format || r.format === "mcq") ? (
                   <p className="mt-2 text-xs font-semibold warn-text">ما جاوبتش على السؤال ده.</p>
                 ) : null}
@@ -653,11 +624,6 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           <span className="pill amber">وضع الامتحان — مفيش شرح أثناء الحل</span>{" "}
           <span className="pill grey">{subject}</span>
         </p>
-        {mixNote ? (
-          <p className="small muted" style={{ marginBottom: ".6rem" }} role="note">
-            {mixNote}
-          </p>
-        ) : null}
       <AnimatePresence mode="wait">
         <motion.section
           key={q.id}
@@ -674,7 +640,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
           {q.format && q.format !== "mcq" ? (
             <div>
               <p className="small" style={{ fontWeight: 600 }}>
-                سؤال مكتوب — اكتب إجابتك، وبعد التسليم هتشوف الإجابة المرجّحة وتقيّم نفسك بنقاطه.
+                سؤال مكتوب — اكتب إجابتك، وبعد التسليم هتشوف الإجابة وتقيّم نفسك بنقاطه.
               </p>
               <textarea
                 value={typeof answers[String(q.id)] === "string" ? (answers[String(q.id)] as string) : ""}

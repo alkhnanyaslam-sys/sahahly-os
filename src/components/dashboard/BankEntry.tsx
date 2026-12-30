@@ -21,8 +21,7 @@ interface Saved {
  * مفيش اختيار مادة، والسؤال بيتحفظ بصف/نظام/شعبة ولغة مادته.
  *
  * ده الطريق اللي بيطلّع المدرس من ورقة فاضية: بدل ما يقعد يستنى بنك مليان،
- * بيدخل سؤال بإجابة يعرفها. وبيقول بنفسه هل الإجابة رسمية من الوزارة ولا
- * مستخرجة، لأن الوسم على الورقة المطبوعة بيتبني على كلامه ده.
+ * بيدخل سؤال بإجابة يعرفها، وبيصنّف إجابته بنفسه في الحقل الوظيفي تحت.
  */
 export default function BankEntry({
   lockedSubject,
@@ -95,7 +94,7 @@ export default function BankEntry({
   const ready = question.trim().length >= 10 && answer.trim().length > 0;
 
   return (
-    <SectionCard title="ضيف سؤال للبنك" subtitle={`سؤال في مادتك ${subject} بس، بإجابته — الوسم على الورقة بيتبني على اختيارك`} icon="plusCircle" tone="violet" bodyClassName="space-y-4 p-4 sm:p-5">
+    <SectionCard title="ضيف سؤال للبنك" subtitle={`سؤال في مادتك ${subject} بس، بإجابته`} icon="plusCircle" tone="violet" bodyClassName="space-y-4 p-4 sm:p-5">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <LockedSubjectField subject={subject} />
         <BankScopeFields scope={scope} onChange={setScope} />
@@ -153,18 +152,12 @@ export default function BankEntry({
           <input type="radio" className="mt-1 size-4 accent-[#1457e6]" checked={status === "official"} onChange={() => setStatus("official")} />
           <span>
             إجابة رسمية من الوزارة
-            <span className="block text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
-              هتتطبع على ورقة الإجابة بوسم «إجابة رسمية».
-            </span>
           </span>
         </label>
         <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-3.5 py-3">
           <input type="radio" className="mt-1 size-4 accent-[#1457e6]" checked={status === "derived"} onChange={() => setStatus("derived")} />
           <span>
             إجابة مستخرجة أو محسوبة
-            <span className="block text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
-              هتتطبع بوسم «إجابة غير رسمية»، والورقة هتقول إنها مش إجابة وزارة.
-            </span>
           </span>
         </label>
       </fieldset>

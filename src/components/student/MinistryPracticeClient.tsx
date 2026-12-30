@@ -70,7 +70,7 @@ export default function MinistryPracticeClient({
 
   async function submit() {
     if (!current || answer.trim().length === 0) {
-      setError("اكتب إجابتك الأول، وبعدها نشوف الإجابة المرجّحة.");
+      setError("اكتب إجابتك الأول، وبعدها نشوف الإجابة.");
       return;
     }
     setBusy(true);
@@ -250,11 +250,11 @@ className="question-figure"
             <div className="explanation mt-4">
               {reveal.probable_answer ? (
                 <p className="leading-8">
-                  <span className="font-extrabold">الإجابة المرجّحة: </span>
+                  <span className="font-extrabold">الإجابة: </span>
                   {reveal.probable_answer}
                 </p>
               ) : (
-                <p className="leading-8">مفيش إجابة مرجّحة متاحة للسؤال ده.</p>
+                <p className="leading-8">مفيش إجابة متاحة للسؤال ده.</p>
               )}
               {reveal.disputed ? (
                 <p className="mt-2 flex items-start gap-2 leading-8 warn-text">
@@ -290,7 +290,7 @@ className="question-figure"
                 className="btn px-4"
               >
                 {busy ? <DemoSpinner size={16} /> : null}
-                سجّل إجابتي وشوف الإجابة المرجّحة
+                سجّل إجابتي وشوف الإجابة
               </button>
             )}
           </div>

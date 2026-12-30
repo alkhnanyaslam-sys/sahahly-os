@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
+import { teacherSummaryTextViolation } from "@/lib/summary-source-core";
 
 export const runtime = "nodejs";
 
@@ -27,7 +28,12 @@ export async function GET() {
 
   const admin = createAdminClient();
 
-  const [{ data: assessments }, listing] = await Promise.all([
+  const [{ data: teacher }, { data: assessments }, listing] = await Promise.all([
+    admin
+      .from("teachers")
+      .select("subject")
+      .eq("id", auth.teacherId)
+      .maybeSingle<{ subject: string | null }>(),
     admin
       .from("assessments")
       .select("id, title, type, mark_scheme_url, created_at")
@@ -54,10 +60,18 @@ export async function GET() {
         created_at: row.created_at ? String(row.created_at) : null,
       };
     })
-    .filter((item): item is { path: string; label: string; created_at: string | null } => item !== null);
+    .filter(
+      (item): item is { path: string; label: string; created_at: string | null } =>
+        item !== null && !teacherSummaryTextViolation(teacher?.subject, item.label)
+    );
 
   const files = (listing.data ?? [])
-    .filter((object) => object.name && !object.name.endsWith("/"))
+    .filter(
+      (object) =>
+        object.name &&
+        !object.name.endsWith("/") &&
+        !teacherSummaryTextViolation(teacher?.subject, object.name)
+    )
     .map((object) => ({
       path: `${auth.teacherId}/exam-sources/${object.name}`,
       label: object.name,
