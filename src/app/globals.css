@@ -3324,3 +3324,83 @@ html[data-nz-splash="seen"] .nz-splash { display: none; }
 .nz-web-notif-x{flex:0 0 auto;width:34px;height:34px;border:0;border-radius:11px;background:rgba(255,255,255,.8);color:#475569;font-size:22px;line-height:1;cursor:pointer}
 @keyframes nz-notif-in{from{opacity:0;transform:translateY(28px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.nz-web-notif{animation:none}}
+
+/* فوتر Border Beam المطوّر (اعتماد إسلام 2026-12-30 + أيقونات المواقع):
+   شعاعان عكس بعض حوالين الإطار، أورورا ونقاط، عنوان متدرج متحرك،
+   أزرار زجاجية بلمعة، وأيقونات واتساب/فيسبوك/تيليجرام بتوهج كل منصة.
+   الفوتر المضغوط داخل الحسابات بره التأثير. */
+@property --nz-beam-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.nz-footer:not(.nz-footer-compact) {
+  position: relative; isolation: isolate;
+  background:
+    radial-gradient(560px 240px at 88% -10%, rgba(37,99,235,.5), transparent 65%),
+    radial-gradient(480px 220px at 8% 110%, rgba(16,185,129,.34), transparent 65%),
+    radial-gradient(420px 200px at 45% -20%, rgba(168,85,247,.3), transparent 65%),
+    linear-gradient(160deg, #0a2154, #06163d 55%, #04102c);
+  box-shadow: 0 30px 70px -30px rgba(6,22,61,.75), 0 0 0 1px rgba(96,165,250,.25), 0 0 42px -12px rgba(56,189,248,.45);
+}
+.nz-footer:not(.nz-footer-compact)::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px;
+  background: conic-gradient(from var(--nz-beam-angle),
+    transparent 0deg, rgba(56,189,248,.95) 40deg, rgba(52,211,153,.95) 80deg, transparent 130deg,
+    transparent 180deg, rgba(192,132,252,.95) 220deg, rgba(244,114,182,.9) 260deg, transparent 310deg);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: nz-beam-spin 7s linear infinite; pointer-events: none; z-index: 2;
+}
+.nz-footer:not(.nz-footer-compact)::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+  background-image: radial-gradient(rgba(147,197,253,.35) 1px, transparent 1.6px);
+  background-size: 26px 26px; opacity: .35;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 75%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 30%, #000 75%, transparent);
+  animation: nz-foot-aurora 9s ease-in-out infinite alternate;
+}
+@keyframes nz-beam-spin { to { --nz-beam-angle: 360deg; } }
+@keyframes nz-foot-aurora { from { opacity: .22; } to { opacity: .45; } }
+.nz-footer:not(.nz-footer-compact) > * { position: relative; z-index: 1; }
+.nz-foot-tagline {
+  background: linear-gradient(90deg, #fff, #7dd3fc, #6ee7b7, #c4b5fd, #fff);
+  background-size: 220% 100%; -webkit-background-clip: text; background-clip: text;
+  color: transparent !important; animation: nz-foot-shine 6s linear infinite;
+}
+@keyframes nz-foot-shine { to { background-position: -220% 0; } }
+.nz-footer:not(.nz-footer-compact) .nz-ghost-btn {
+  position: relative; overflow: hidden; backdrop-filter: blur(6px);
+  transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.nz-footer:not(.nz-footer-compact) .nz-ghost-btn::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%);
+  transform: translateX(120%); transition: transform .55s ease;
+}
+.nz-footer:not(.nz-footer-compact) .nz-ghost-btn:hover {
+  transform: translateY(-2px); box-shadow: 0 12px 26px -12px rgba(52,211,153,.65);
+}
+.nz-footer:not(.nz-footer-compact) .nz-ghost-btn:hover::after { transform: translateX(-120%); }
+.nz-footer:not(.nz-footer-compact) .nz-social-icon {
+  backdrop-filter: blur(6px);
+  transition: transform .18s ease, background .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.nz-footer:not(.nz-footer-compact) .nz-social-icon:hover { transform: translateY(-3px) scale(1.06); }
+.nz-footer .nz-social-icon[data-platform="whatsapp"]:hover { background: rgba(37,211,102,.28); border-color: rgba(37,211,102,.8); box-shadow: 0 0 24px rgba(37,211,102,.65); }
+.nz-footer .nz-social-icon[data-platform="facebook"]:hover { background: rgba(24,119,242,.3); border-color: rgba(96,165,250,.9); box-shadow: 0 0 24px rgba(24,119,242,.7); }
+.nz-footer .nz-social-icon[data-platform="telegram"]:hover { background: rgba(42,171,238,.3); border-color: rgba(125,211,252,.9); box-shadow: 0 0 24px rgba(42,171,238,.7); }
+.nz-footer .nz-social-icon[data-platform="mail"]:hover { background: rgba(244,114,182,.26); border-color: rgba(249,168,212,.85); box-shadow: 0 0 24px rgba(244,114,182,.6); }
+.nz-footer:not(.nz-footer-compact) .nz-foot-bottom { position: relative; border-top-color: transparent; }
+.nz-footer:not(.nz-footer-compact) .nz-foot-bottom::before {
+  content: ""; position: absolute; top: 0; inset-inline: 0; height: 2px; border-radius: 99px;
+  background: linear-gradient(90deg, transparent, #38bdf8, #34d399, #c084fc, #f472b6, transparent);
+  background-size: 220% 100%; animation: nz-foot-shine 7s linear infinite;
+}
+@media (max-width: 640px) {
+  .nz-footer:not(.nz-footer-compact)::before { animation-duration: 11s; }
+  .nz-footer:not(.nz-footer-compact)::after { opacity: .22; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nz-footer:not(.nz-footer-compact)::before,
+  .nz-footer:not(.nz-footer-compact)::after,
+  .nz-foot-tagline,
+  .nz-footer:not(.nz-footer-compact) .nz-foot-bottom::before { animation: none; }
+  .nz-footer:not(.nz-footer-compact) .nz-ghost-btn::after { display: none; }
+}
