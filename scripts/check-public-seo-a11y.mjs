@@ -44,8 +44,23 @@ const seo = read("src/lib/seo.ts");
 check(seo.includes("canonical") && seo.includes("openGraph") && seo.includes("twitter"),
   "publicMetadata لازم canonical + OG + Twitter");
 const sitemap = read("src/app/sitemap.ts");
-for (const path of ["/contest", "/pricing", "/faq", "/signup", "/student/signup"]) {
+for (const path of ["/pricing", "/faq", "/signup", "/student/signup"]) {
   check(sitemap.includes(`"${path}"`), `sitemap ناقصه ${path}`);
+}
+// بأمر إسلام 2026-12-30: مكتبة الكتب الرسمية ومسابقة نظملي وزر LinkedIn
+// اتشالوا من كل أسطح الاكتشاف (فوتر/بحث دخول/بحث طالب/sitemap/سوشيال)،
+// والصفحات والبيانات والروابط القانونية زي ما هي.
+check(!sitemap.includes('"/contest'), "sitemap لسه فيه مسابقة نظملي");
+for (const file of [
+  "src/components/Footer.tsx",
+  "src/components/AuthShell.tsx",
+  "src/components/student/StudentQuickSearch.tsx",
+  "src/config/site.ts",
+]) {
+  const body = read(file);
+  check(!body.includes("linkedin.com"), `${file} لسه فيه LinkedIn`);
+  check(!body.includes('"/library"'), `${file} لسه فيه مكتبة الكتب الرسمية`);
+  check(!body.includes('"/contest"'), `${file} لسه فيه مسابقة نظملي`);
 }
 
 // 4) skip-link أول تركيز + هدفه موجود على كل المسارات + تركيز ظاهر.
