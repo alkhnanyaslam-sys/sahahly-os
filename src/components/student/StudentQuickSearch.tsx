@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import DemoIcon, { type DemoIconName } from "@/components/student/DemoIcon";
-import { STUDENT_SECTIONS } from "@/components/student/StudentSections";
+import { STUDENT_ALL_SECTIONS } from "@/components/student/StudentSections";
 import ModalPortal from "@/components/ModalPortal";
 import { isTypingTarget } from "@/lib/keyboard";
 
@@ -23,12 +23,7 @@ interface SearchTarget {
 }
 
 const EXTRA_TARGETS: readonly SearchTarget[] = [
-  { href: "/student/lessons", label: "دروسي", hint: "جدول دروسك في الأسبوع", demoIcon: "play", tag: "قسم" },
-  { href: "/student/summaries", label: "ملخصاتي", hint: "ملخصاتك المحفوظة", demoIcon: "doc", tag: "قسم" },
-  { href: "/student/summaries/new", label: "ملخص جديد", hint: "لخّص ملف أو نص", demoIcon: "doc", tag: "قسم" },
-  { href: "/student/notifications", label: "الإشعارات", hint: "رسائل مدرسك", demoIcon: "bell", tag: "قسم" },
-  { href: "/student/profile", label: "ملفي الدراسي", hint: "بيانات حسابك وكلمة السر", demoIcon: "grad", tag: "قسم" },
-  { href: "/student/track", label: "صفك وشعبتك", hint: "بيانات الصف المقفولة", demoIcon: "grad", tag: "قسم" },
+  { href: "/student/summaries/new", label: "ملخص جديد", hint: "لخّص ملف أو نص", demoIcon: "doc", tag: "إجراء" },
 ] as const;
 
 function normalizeArabic(value: string): string {
@@ -60,7 +55,7 @@ export default function StudentQuickSearch({ subjects = [] }: { subjects?: strin
         demoIcon: "book" as DemoIconName,
         tag: "مادة",
       })),
-      ...STUDENT_SECTIONS.map((s) => ({
+      ...STUDENT_ALL_SECTIONS.map((s) => ({
         href: s.href,
         label: s.label,
         hint: s.hint,
