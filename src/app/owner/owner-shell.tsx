@@ -9,6 +9,7 @@ import BrandMark from "@/components/BrandMark";
 import { formatNumber } from "@/lib/utils";
 import ModalPortal from "@/components/ModalPortal";
 import { isTypingTarget } from "@/lib/keyboard";
+import "@/components/magic/magic.css";
 
 /**
  * هيكل مركز تحكم المالك: Sidebar بمجموعات قابلة للطي (درج على الموبايل)،
@@ -306,7 +307,7 @@ export function OwnerShell({
 
   const items = NAV_ITEMS.filter((item) => scopes.includes(item.scope));
   const sidebar = (
-    <aside className="nz-oside w-full shrink-0 lg:w-[262px]">
+    <aside className="nz-oside w-full shrink-0 lg:w-[238px]">
       <Link href="/owner" className="nz-logo-lock" aria-label="مركز تحكم المالك">
         {/* الشعار الرسمي نفسه كما في شريط المدرس ودخول المالك — هوية واحدة */}
         <BrandMark className="h-[38px] w-[38px] shrink-0" />
@@ -323,7 +324,7 @@ export function OwnerShell({
           const { href, label, icon } = item;
           const active = isActive(pathname, item, view);
           return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? "on" : undefined}>
+            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`nz-magic-spot${active ? " on nz-magic-shine" : ""}`}>
               <span className="nic">
                 <DemoIcon name={icon} size={19} />
               </span>
@@ -367,30 +368,15 @@ export function OwnerShell({
             <span className="nz-top-chip">
               <DemoIcon name="crown" size={22} />
               <span>
-                <b dir="ltr" lang="en">Owner Control Center</b>
-                <span>تحكم كامل في المنصة</span>
+                <b>لوحة المالك</b>
+                <span>كل حاجة في مكان واحد</span>
               </span>
             </span>
-            <button type="button" onClick={() => setSearchOpen(true)} className="nz-top-search" aria-label="فتح البحث الشامل">
+            <button type="button" onClick={() => setSearchOpen(true)} className="nz-top-search nz-magic-spot" aria-label="فتح البحث الشامل">
               <DemoIcon name="search" size={18} className="shrink-0" />
               ابحث عن قسم أو طالب أو مدرس…
               <kbd dir="ltr">Ctrl + K</kbd>
             </button>
-            {scopes.includes("notifications.manage") ? (
-              <>
-                <Link href="/owner/notifications?view=notifications" className="nz-x-btn teal">
-                  <DemoIcon name="bell" size={16} />
-                  إشعار للطلاب والمدرسين
-                </Link>
-                <Link
-                  href="/owner/notifications?view=announcements"
-                  className="nz-x-btn amber"
-                >
-                  <DemoIcon name="spark" size={16} />
-                  إعلان
-                </Link>
-              </>
-            ) : null}
             <ThemeToggle variant="owner" hideLabel />
             <div className="relative shrink-0">
               <button
