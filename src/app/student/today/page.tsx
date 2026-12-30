@@ -142,7 +142,7 @@ export default async function StudentTodayPage() {
       </div>
 
       {/* dash-hero الديمو حرفيًا */}
-      <section className="dash-hero">
+      <section className="dash-hero nz-magic-spot">
         <div>
           <h1>
             أهلًا بعودتك يا {firstName}،
@@ -269,7 +269,7 @@ export default async function StudentTodayPage() {
         </section>
 
         {/* رحلة اليوم: مسار منقط حرفي من الديمو */}
-        <section className="card journey">
+        <section className="card journey nz-magic-spot">
           <div className="card-head">
             <div>
               <h3>رحلة اليوم</h3>
@@ -337,7 +337,7 @@ export default async function StudentTodayPage() {
         </section>
 
         {/* أخطائي */}
-        <section className="card">
+        <section className="card nz-magic-spot">
           <div className="card-head">
             <span className="h-ic" style={{ background: "var(--d-violet)", color: "#fff" }}>
               <DemoIcon name="target" />
@@ -407,7 +407,7 @@ export default async function StudentTodayPage() {
           ))}
         </div>
       ) : (
-        <section className="card">
+        <section className="card nz-magic-spot">
           <div className="empty">
             <span className="eic" aria-hidden="true"><DemoIcon name="book" /></span>
             موادك هتظهر هنا أول ما بيانات صفك تتأكد.
@@ -417,7 +417,7 @@ export default async function StudentTodayPage() {
 
       {/* dash-bottom الديمو */}
       <div className="dash-bottom mt">
-        <section className="card">
+        <section className="card nz-magic-spot">
           <div className="card-head">
             <span className="h-ic" style={{ background: "var(--d-teal-soft)", color: "var(--d-teal-d)" }}>
               <DemoIcon name="tent" />
@@ -431,7 +431,7 @@ export default async function StudentTodayPage() {
             ادخل المعسكر <DemoIcon name="arrow" />
           </Link>
         </section>
-        <section className="card">
+        <section className="card nz-magic-spot">
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
             <div>
               <div className="card-head">
@@ -463,7 +463,7 @@ export default async function StudentTodayPage() {
             </div>
           </div>
         </section>
-        <section className="card">
+        <section className="card nz-magic-spot">
           <div className="card-head">
             <span className="h-ic" style={{ background: "var(--d-blue-soft)", color: "var(--d-blue)" }}>
               <DemoIcon name="calendar" />
@@ -558,7 +558,7 @@ export default async function StudentTodayPage() {
       {/* وسام إكمال الفصل: إضافة بعد جسم الديمو كاملًا (زي مراجعة
           الأخطاء تحت) عشان تسلسل النهاردة يفضل حرفيًا. بلا أي حركة،
           فهو آمن مع prefers-reduced-motion بطبيعته. */}
-      <section className="card mt" aria-label="أوسمة الفصول">
+      <section className="card mt nz-magic-spot" aria-label="أوسمة الفصول">
         <div className="card-head">
           <span className="h-ic" style={{ background: "var(--d-amber-soft)", color: "#92600d" }}>
             <DemoIcon name="trophy" />

@@ -7,64 +7,128 @@ import { cn } from "@/lib/utils";
 import StudentBack from "@/components/student/StudentBack";
 import DemoIcon, { type DemoIconName } from "@/components/student/DemoIcon";
 
-/**
- * أقسام الطالب الـ22 المعتمدة بترتيبها المعتمد، كل قسم بأيقونة الديمو
- * الحرفية. نفس التعريف بيغذّي الشريط
- * الجانبي الكحلي وشبكة اللوحة وتنقّل الموبايل، فمفيش نسختين بيختلفوا.
- * الترتيب ثابت حرفيًا في الشريط والشبكة والدرج، من غير إعادة تجميع.
- */
 export interface StudentSection {
   href: string;
   label: string;
   hint: string;
-  /** أيقونة الديمو الحرفية من STUDENT_NAV. */
   demoIcon: DemoIconName;
 }
 
-export const STUDENT_SECTIONS: readonly StudentSection[] = [
-  { href: "/student/today", label: "النهاردة", hint: "خطتك وأخطاؤك", demoIcon: "home" },
-  { href: "/student/lessons", label: "دروسي", hint: "مواعيد دروسك", demoIcon: "play" },
-  { href: "/student/material", label: "موادي", hint: "موادك وملفاتك", demoIcon: "book" },
-  { href: "/student/video", label: "محاضرات الفيديو", hint: "محاضرات مجموعتك", demoIcon: "play" },
-  { href: "/student/bank", label: "بنك الأسئلة", hint: "حلّ سؤال ورا سؤال", demoIcon: "database" },
-  { href: "/student/quiz/new", label: "كويز جديد", hint: "أسئلة في دقائق", demoIcon: "bolt" },
-  { href: "/student/exam-round", label: "جولة امتحان", hint: "على وقتك", demoIcon: "clipboard" },
-  { href: "/student/ministry-practice", label: "تدريب على أسئلة الوزارة", hint: "إجابة مكتوبة", demoIcon: "grad" },
-  { href: "/student/ministry-library", label: "مكتبة الوزارة", hint: "الكتب الرسمية", demoIcon: "landmark" },
-  { href: "/student/mistakes", label: "أخطائي", hint: "راجع غلطاتك", demoIcon: "target" },
-  { href: "/student/results", label: "سجل النتائج", hint: "نتائجك اللي فاتت", demoIcon: "bars" },
-  { href: "/student/summaries", label: "ملخصاتي", hint: "ملخصاتك المحفوظة", demoIcon: "doc" },
-  { href: "/student/homework", label: "واجبات المدرس", hint: "تكليفات مدرسك", demoIcon: "pen" },
-  { href: "/student/join-teacher", label: "الانضمام لمدرس", hint: "برابط أو كود الدعوة", demoIcon: "users" },
-  { href: "/student/chat", label: "مساعد المذاكرة", hint: "اسأل من بنك الأسئلة", demoIcon: "spark" },
-  { href: "/student/study-plan", label: "خطط المذاكرة", hint: "لحد الامتحان", demoIcon: "calendar" },
-  { href: "/student/review-week", label: "جدول المراجعة", hint: "أسبوعك مقسّم", demoIcon: "clock" },
-  { href: "/student/camp", label: "المعسكر", hint: "خطة الامتحان", demoIcon: "flag" },
-  { href: "/student/notifications", label: "الإشعارات", hint: "آخر التنبيهات", demoIcon: "bell" },
-  { href: "/student/payments", label: "المدفوعات", hint: "اشتراك الشهر", demoIcon: "wallet" },
-  { href: "/student/billing", label: "اشتراكي والتفعيل", hint: "الباقة والتفعيل", demoIcon: "crown" },
-  { href: "/student/profile", label: "ملفي الدراسي", hint: "بياناتك وصفك", demoIcon: "grad" },
-  { href: "/student/settings", label: "الإعدادات", hint: "المظهر والإتاحة والحساب", demoIcon: "gear" },
-] as const;
+export interface StudentSectionGroup extends StudentSection {
+  children: readonly StudentSection[];
+}
 
-
+const s = (href: string, label: string, hint: string, demoIcon: DemoIconName): StudentSection => ({
+  href,
+  label,
+  hint,
+  demoIcon,
+});
 
 /**
- * مولّد الملخصات جوّه «موادي» مش صندوق لوحده، فصفحات الملخصات
- * بتضلّي «موادي» عشان الطالب يعرف هو فين.
+ * تنقّل الطالب بعد التنظيف: 10 أقسام رئيسية فقط بدل قائمة طويلة متكررة.
+ * كل وظيفة وكل رابط قديم محفوظ كتبويب داخل قسمه، فلا وظيفة تضيع.
  */
-const SECTION_EXTRAS: Record<string, readonly string[]> = {};
+export const STUDENT_SECTION_GROUPS: readonly StudentSectionGroup[] = [
+  {
+    ...s("/student/today", "النهاردة", "خطتك وأخطاؤك", "home"),
+    children: [s("/student/today", "النهاردة", "خطتك وأخطاؤك", "home")],
+  },
+  {
+    ...s("/student/homework", "مدرسيني", "واجبات ومحاضرات مدرسينك", "users"),
+    children: [
+      s("/student/homework", "الواجبات والكويزات", "تكليفات مدرسك", "pen"),
+      s("/student/video", "محاضرات الفيديو", "محاضرات مجموعتك", "play"),
+      s("/student/lessons", "دروسي", "مواعيد دروسك", "calendar"),
+      s("/student/join-teacher", "الانضمام لمدرس", "برابط أو كود الدعوة", "users"),
+    ],
+  },
+  {
+    ...s("/student/material", "موادي وملخصاتي", "موادك وملفاتك وملخصاتك", "book"),
+    children: [
+      s("/student/material", "موادي", "موادك وملفاتك", "book"),
+      s("/student/summaries", "ملخصاتي", "ملخصاتك المحفوظة", "doc"),
+      s("/student/ministry-library", "مكتبة الوزارة", "الكتب الرسمية", "landmark"),
+    ],
+  },
+  {
+    ...s("/student/bank", "التدريب والامتحانات", "بنك وكويز وجولة امتحان", "database"),
+    children: [
+      s("/student/bank", "بنك الأسئلة", "حلّ سؤال ورا سؤال", "database"),
+      s("/student/quiz/new", "كويز جديد", "أسئلة في دقائق", "bolt"),
+      s("/student/exam-round", "جولة امتحان", "على وقتك", "clipboard"),
+      s("/student/ministry-practice", "تدريب الوزارة", "إجابة مكتوبة", "grad"),
+    ],
+  },
+  {
+    ...s("/student/mistakes", "تقدمي", "أخطاؤك ونتائجك", "target"),
+    children: [
+      s("/student/mistakes", "أخطائي", "راجع غلطاتك", "target"),
+      s("/student/results", "سجل النتائج", "نتائجك اللي فاتت", "bars"),
+    ],
+  },
+  {
+    ...s("/student/study-plan", "خطتي", "خطة ومراجعة ومعسكر", "calendar"),
+    children: [
+      s("/student/study-plan", "خطط المذاكرة", "لحد الامتحان", "calendar"),
+      s("/student/review-week", "جدول المراجعة", "أسبوعك مقسّم", "clock"),
+      s("/student/camp", "المعسكر", "خطة الامتحان", "flag"),
+    ],
+  },
+  {
+    ...s("/student/chat", "مساعد المذاكرة", "اسأل من بنك الأسئلة", "spark"),
+    children: [s("/student/chat", "مساعد المذاكرة", "اسأل من بنك الأسئلة", "spark")],
+  },
+  {
+    ...s("/student/notifications", "الإشعارات", "آخر التنبيهات", "bell"),
+    children: [s("/student/notifications", "الإشعارات", "آخر التنبيهات", "bell")],
+  },
+  {
+    ...s("/student/billing", "اشتراكي", "الباقة والتفعيل والمدفوعات", "crown"),
+    children: [
+      s("/student/billing", "اشتراكي والتفعيل", "الباقة والتفعيل", "crown"),
+      s("/student/payments", "المدفوعات", "سجل مدفوعاتك", "wallet"),
+    ],
+  },
+  {
+    ...s("/student/profile", "حسابي", "ملفك وإعداداتك وصفك", "grad"),
+    children: [
+      s("/student/profile", "ملفي الدراسي", "بياناتك وصفك", "grad"),
+      s("/student/settings", "الإعدادات", "المظهر والإتاحة والحساب", "gear"),
+      s("/student/track", "صفك وشعبتك", "بيانات الصف المقفولة", "lock"),
+    ],
+  },
+] as const;
 
-export function isSectionActive(pathname: string, href: string): boolean {
+/** الأقسام الرئيسية فقط للشريط الجانبي ودرج الموبايل. */
+export const STUDENT_SECTIONS: readonly StudentSection[] = STUDENT_SECTION_GROUPS;
+
+/** كل الروابط الفريدة للبحث السريع، من غير تكرار. */
+export const STUDENT_ALL_SECTIONS: readonly StudentSection[] = Array.from(
+  new Map(
+    STUDENT_SECTION_GROUPS.flatMap((group) => group.children).map((section) => [section.href, section])
+  ).values()
+);
+
+function matches(pathname: string, href: string): boolean {
   const base = href.split("#")[0]!;
-  // الحل والنتيجة تحت «كويز جديد»، وحل تكليف المدرس تحت «واجبات المدرس».
   if (base === "/student/quiz/new") return pathname.startsWith("/student/quiz/");
   if (base === "/student/homework") return pathname.startsWith("/student/assessments/");
-  if (pathname === base || pathname.startsWith(`${base}/`)) return true;
-  const slug = base.split("/").pop() ?? "";
-  if (slug && pathname.split("/").pop() === slug) return true;
-  return (SECTION_EXTRAS[base] ?? []).some(
-    (extra) => pathname === extra || pathname.startsWith(`${extra}/`)
+  if (base === "/student/summaries") return pathname.startsWith("/student/summaries");
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+export function isSectionActive(pathname: string, href: string): boolean {
+  if (matches(pathname, href)) return true;
+  const group = STUDENT_SECTION_GROUPS.find((item) => item.href === href);
+  return group ? group.children.some((child) => matches(pathname, child.href)) : false;
+}
+
+export function studentGroupForPath(pathname: string): StudentSectionGroup | null {
+  return (
+    STUDENT_SECTION_GROUPS.find((group) =>
+      group.children.some((child) => matches(pathname, child.href))
+    ) ?? null
   );
 }
 
@@ -76,19 +140,35 @@ export default function StudentSections({
   className?: string;
 }) {
   const pathname = usePathname() ?? "";
-  // علامة إن الطالب اتنقل جوه المنصة، عشان زر الرجوع يرجع خطوة حقيقية
-  // بدل ما يطلع بره لو دخل من رابط مباشر.
   useEffect(() => {
     try { sessionStorage.setItem("student-nav", "1"); } catch { /* ignore */ }
   }, [pathname]);
 
   void variant;
-  // head()/secBank الديمو: «رجوع للرئيسية» في كل قسم ما عدا النهاردة
-  // (البنك له رجوعه فوق الفتات زي الديمو حرفيًا).
   if (pathname === "/student/today" || pathname === "/student") return null;
+
+  const group = studentGroupForPath(pathname);
   return (
-    <div className={cn("back-bar", className)}>
+    <div className={cn("back-bar student-clean-bar", className)}>
       <StudentBack />
+      {group && group.children.length > 1 ? (
+        <nav className="student-group-tabs nz-magic-spot" aria-label={`أقسام ${group.label}`}>
+          {group.children.map((child) => {
+            const active = matches(pathname, child.href);
+            return (
+              <Link
+                key={child.href}
+                href={child.href}
+                aria-current={active ? "page" : undefined}
+                className={active ? "on nz-magic-shine" : undefined}
+              >
+                <DemoIcon name={child.demoIcon} />
+                {child.label}
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
     </div>
   );
 }

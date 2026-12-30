@@ -113,7 +113,7 @@ export default function StudentChrome({
             {STUDENT_SECTIONS.map((section) => {
               const active = isSectionActive(pathname, section.href);
               const divider =
-                section.href === "/student/camp" || section.href === "/student/profile";
+                section.href === "/student/billing";
               return (
                 <span key={section.href} style={{ display: "contents" }}>
                   {divider ? <div className="nav-div" /> : null}
@@ -122,7 +122,7 @@ export default function StudentChrome({
                     title={section.label}
                     aria-label={section.label}
                     aria-current={active ? "page" : undefined}
-                    className={`nav-item${active ? " on" : ""}`}
+                    className={`nav-item nz-magic-spot${active ? " on" : ""}`}
                     style={{ textDecoration: "none" }}
                   >
                     <span className="nic">
@@ -139,12 +139,12 @@ export default function StudentChrome({
               );
             })}
           </nav>
-          <div className="side-promo">
+          <div className="side-promo nz-magic-spot">
             <h4>
               <DemoIcon name="crown" /> اشتراكك الحالي
             </h4>
             <p>خطة «{planLabel ?? "مجاني"}» — كل موادك مفتوحة.</p>
-            <Link href="/student/billing" className="btn sm" style={{ textDecoration: "none" }}>
+            <Link href="/student/billing" className="btn sm nz-magic-shine" style={{ textDecoration: "none" }}>
               إدارة الاشتراك <DemoIcon name="arrow" />
             </Link>
           </div>
@@ -259,7 +259,7 @@ export default function StudentChrome({
           <div className="modal" onClick={(event) => event.stopPropagation()}>
             <h3>كل أقسام المنصة</h3>
             <p className="muted small" style={{ marginBottom: "1rem" }}>
-              {STUDENT_SECTIONS.length} قسم — اضغط أي قسم للانتقال
+              {STUDENT_SECTIONS.length} أقسام رئيسية — وكل قسم جواه تبويباته
             </p>
             <div className="sheet-grid">
               {STUDENT_SECTIONS.map((section) => {
