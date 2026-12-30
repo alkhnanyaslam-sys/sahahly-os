@@ -17,11 +17,13 @@ interface DetailRow {
   question_type?: "mcq" | "essay";
   essay_answer?: string | null;
   essay_score?: number | null;
+  model_answer?: string | null;
 }
 
 interface AttemptRow {
   id: string;
   student_name: string;
+  student_code?: string | null;
   score: number;
   max_score: number;
   status: string;
@@ -157,7 +159,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
               <div className="flex items-center gap-3">
                 <AvatarInitials name={attempt.student_name} tone="teal" />
                 <div>
-                <p className="text-sm font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{attempt.student_name}</p>
+                <p className="text-sm font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]">{attempt.student_name}{attempt.student_code ? <> — كود الطالب: <span dir="ltr">{attempt.student_code}</span></> : null}</p>
                 <p className="mt-1 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
                   {new Date(attempt.submitted_at).toLocaleString("ar-EG")} ·{" "}
                   {attempt.status === "approved" ? "الدرجة معتمدة" : "مستني المراجعة"}
@@ -225,6 +227,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
                       </p>
                     </>
                   )}
+                  {row.model_answer ? <p className="mt-2 text-sm"><b>الموديل:</b> {row.model_answer}</p> : null}
                 </li>
               ))}
             </ol>

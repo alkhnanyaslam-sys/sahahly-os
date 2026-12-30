@@ -10,6 +10,7 @@ import { getStudentContext } from "@/lib/student-auth";
 import SessionWatermark from "@/components/student/SessionWatermark";
 import StudentChrome from "@/components/student/StudentChrome";
 import StudentBell from "@/components/student/StudentBell";
+import StudentNotificationToast from "@/components/student/StudentNotificationToast";
 import { personalizationFor } from "@/lib/student-personalization";
 import { studentPlanFor } from "@/lib/student-plan";
 import { unreadCountForStudent } from "@/lib/notifications";
@@ -63,6 +64,7 @@ export default async function StudentLayout({ children }: { children: ReactNode 
     <div className={scope}>
       <SessionWatermark userId={student.userId} />
       <UsageBeacon />
+      <StudentNotificationToast />
       <StudentChrome
         fullName={student.fullName}
         email={student.email}

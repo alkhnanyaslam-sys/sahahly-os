@@ -34,18 +34,18 @@ export default async function AssessmentQuestionsPage({
   }
   const admin = createAdminClient();
 
-  const { data: assessment } = await admin
+  const { data: assessment } = await (admin as any)
     .from("assessments")
-    .select("id, title, type, answer_mode, total_marks, group_id")
+    .select("id, title, type, answer_mode, total_marks, group_id, duration_minutes, expected_question_count")
     .eq("id", id)
     .eq("teacher_id", auth.teacherId)
     .maybeSingle();
 
   if (!assessment) notFound();
 
-  const { data: questions } = await admin
+  const { data: questions } = await (admin as any)
     .from("assessment_questions")
-    .select("id, position, prompt, options, correct_index, points, question_type")
+    .select("id, position, prompt, options, correct_index, points, question_type, model_answer")
     .eq("assessment_id", id)
     .order("position", { ascending: true });
 
@@ -97,6 +97,7 @@ export default async function AssessmentQuestionsPage({
           correct_index: number | null;
           points: number;
           question_type: "mcq" | "essay";
+          model_answer?: string | null;
         }[]}
       />
     </div>

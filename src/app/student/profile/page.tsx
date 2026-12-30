@@ -11,6 +11,8 @@ import StudentSignOut from "@/components/student/StudentSignOut";
 import { AccountSecurityCard, SessionCard, SubjectCard, SubjectMapNote } from "@/components/student/DemoBodies";
 import { createAdminClient } from "@/lib/supabase/server";
 import ActivityHeatmap from "@/components/visual/ActivityHeatmap";
+import MyTeachers from "@/components/student/MyTeachers";
+import { membershipsForStudent } from "@/lib/student-teachers";
 import { cairoDayKey, cairoKeyOf, addDaysKey } from "@/components/visual/dates";
 
 export const metadata: Metadata = { title: "ملفي الدراسي" };
@@ -30,6 +32,7 @@ const LANGUAGE_LABELS: Record<string, string> = {
  */
 export default async function StudentProfilePage() {
   const student = await requireStudent();
+  const memberships = await membershipsForStudent(student.userId).catch(() => []);
   const personalization = await personalizationFor(student.userId).catch(
     () => null
   );
@@ -109,6 +112,7 @@ export default async function StudentProfilePage() {
         </div>
       </section>
 
+      <MyTeachers memberships={memberships} />
       <ActivityHeatmap counts={activityCounts} todayKey={todayKey} />
 
       <section className="card mt" id="student-password" aria-label="كلمة السر">

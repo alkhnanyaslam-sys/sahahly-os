@@ -81,6 +81,7 @@ export default async function OwnerStudentDetailPage({
     table("students")
       .select("id, name, teacher_id, is_active")
       .eq("portal_user_id", id)
+      .limit(1)
       .abortSignal(ownerTimeout())
       .maybeSingle(),
   ]);

@@ -42,6 +42,7 @@ export async function currentUserRole(): Promise<{
       .from("students")
       .select("id")
       .eq("portal_user_id", user.id)
+      .limit(1)
       .abortSignal(AbortSignal.timeout(5000))
       .maybeSingle();
     if (portal) return { userId: user.id, role: "student" };

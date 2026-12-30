@@ -6,6 +6,7 @@ import { requireStudent } from "@/lib/student-auth";
 import { studentPlanFor } from "@/lib/student-plan";
 import { bankSubjects } from "@/lib/question-bank";
 import ExamRoundClient from "@/components/student/ExamRoundClient";
+import SensitiveScreenGuard from "@/components/student/SensitiveScreenGuard";
 import { withTimeout } from "@/lib/perf-cache";
 import { redirect } from "next/navigation";
 import { personalizationFor, subjectInPersonalization } from "@/lib/student-personalization";
@@ -52,7 +53,7 @@ export default async function ExamRoundPage() {
           description="محاكاة كاملة للامتحان: زمن حقيقي، أسئلة مخلوطة، ونتيجة فورية."
           className="mt-5"
         />
-      <ExamRoundClient subjects={subjects} remaining={remaining} planLabel={plan.label} userId={student.userId} />
+      <SensitiveScreenGuard surface="exam_round" label="جولة الامتحان محمية"><ExamRoundClient subjects={subjects} remaining={remaining} planLabel={plan.label} userId={student.userId} /></SensitiveScreenGuard>
     </PageShell>
   );
 }

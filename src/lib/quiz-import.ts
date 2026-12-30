@@ -23,6 +23,7 @@ export interface ImportedQuestion {
   correct_index: number | null;
   points: number;
   question_type: "mcq" | "essay";
+  model_answer?: string | null;
 }
 
 export interface ImportResult {
@@ -35,6 +36,7 @@ const OPTION_START = /^\s*(?:[-*•·]|[أ-يa-zA-Z]\s*[\).\-]|\(?[1-9]\))\s*(.*
 const CORRECT_MARK = /\s*\*\s*$/;
 const ESSAY_START = /^\s*(?:مقالي|essay)\s*[:\-]\s*(.*)$/i;
 const ESSAY_POINTS = /\[\s*(\d+(?:\.\d+)?)\s*\]\s*$/;
+const MODEL_START = /^\s*(?:موديل|نموذج الإجابة|نموذج الاجابة|model answer)\s*[:\-]\s*(.*)$/i;
 
 const MAX_QUESTIONS = 200;
 const MAX_PROMPT = 1000;
@@ -55,6 +57,7 @@ export function parsePastedQuestions(raw: string): ImportResult {
   let prompt: string | null = null;
   let essayPoints: number | null = null;
   let options: { text: string; correct: boolean }[] = [];
+  let modelAnswer: string | null = null;
   let startLine = 0;
 
   const flush = (endLine: number) => {
@@ -73,7 +76,7 @@ export function parsePastedQuestions(raw: string): ImportResult {
       } else if (options.length > 0) {
         errors.push(`${label}: السؤال المقالي ملوش خيارات. شيل سطور الخيارات أو خلّيه سؤال اختياري.`);
       } else {
-        questions.push({ prompt: text, options: [], correct_index: null, points, question_type: "essay" });
+        questions.push({ prompt: text, options: [], correct_index: null, points, question_type: "essay", model_answer: modelAnswer });
       }
     } else if (options.length < MIN_OPTIONS) {
       errors.push(`${label}: محتاج ${MIN_OPTIONS} خيارات على الأقل، لقيت ${options.length}.`);
@@ -98,6 +101,7 @@ export function parsePastedQuestions(raw: string): ImportResult {
           correct_index: correct[0],
           points: 1,
           question_type: "mcq",
+          model_answer: modelAnswer,
         });
       }
     }
@@ -105,6 +109,7 @@ export function parsePastedQuestions(raw: string): ImportResult {
     prompt = null;
     essayPoints = null;
     options = [];
+    modelAnswer = null;
   };
 
   lines.forEach((line, index) => {
@@ -114,6 +119,11 @@ export function parsePastedQuestions(raw: string): ImportResult {
       return;
     }
 
+    const modelMatch = line.match(MODEL_START);
+    if (modelMatch && prompt !== null) {
+      modelAnswer = clean(modelMatch[1] ?? "") || null;
+      return;
+    }
     const essayMatch = line.match(ESSAY_START);
     if (essayMatch) {
       flush(lineNumber);

@@ -4,12 +4,15 @@ import JoinTeacherForm from "@/components/student/JoinTeacherForm";
 import StudentSections from "@/components/student/StudentSections";
 import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import DemoIcon from "@/components/student/DemoIcon";
+import MyTeachers from "@/components/student/MyTeachers";
+import { membershipsForStudent } from "@/lib/student-teachers";
 
 export const metadata: Metadata = { title: "الانضمام لمدرس" };
 export const dynamic = "force-dynamic";
 
 export default async function StudentJoinTeacherPage() {
-  await requireStudent();
+  const student = await requireStudent();
+  const memberships = await membershipsForStudent(student.userId).catch(() => []);
   return (
     <PageShell width="focus">
       <div className="x-panel" id="x-join-link">
@@ -40,6 +43,7 @@ export default async function StudentJoinTeacherPage() {
           معكش رابط؟ اطلبه من مدرسك على واتساب، هو اللي بيولّده من حسابه.
         </p>
       </section>
+      <MyTeachers memberships={memberships} />
     </PageShell>
   );
 }

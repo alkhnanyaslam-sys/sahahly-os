@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/server";
 import BrandLockup from "@/components/BrandLockup";
 import JoinForm from "@/components/join/JoinForm";
+import { getStudentContext } from "@/lib/student-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -37,18 +38,21 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
     || Boolean(invite.expires_at && new Date(invite.expires_at).getTime() < Date.now());
 
   let teacherName = "";
+  let subject = "";
   let groupName = "";
   if (invite) {
     const [{ data: teacher }, { data: group }] = await Promise.all([
-      admin.from("teachers").select("name").eq("id", invite.teacher_id).abortSignal(AbortSignal.timeout(5000)).maybeSingle<{ name: string }>(),
+      admin.from("teachers").select("name, subject").eq("id", invite.teacher_id).abortSignal(AbortSignal.timeout(5000)).maybeSingle<{ name: string; subject: string }>(),
       invite.group_id
-        ? admin.from("groups").select("name").eq("id", invite.group_id).abortSignal(AbortSignal.timeout(5000)).maybeSingle<{ name: string }>()
+        ? admin.from("groups").select("name").eq("id", invite.group_id).abortSignal(AbortSignal.timeout(5000)).maybeSingle<{ name: string; subject: string }>()
         : Promise.resolve({ data: null }),
     ]);
     teacherName = teacher?.name ?? "";
+    subject = teacher?.subject ?? "";
     groupName = (group as { name?: string } | null)?.name ?? "";
   }
 
+  const student = await getStudentContext().catch(() => null);
   return (
     <main className="min-h-screen bg-surface-muted">
       <header className="border-b border-line bg-surface">
@@ -69,11 +73,11 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
           <>
             <h1 className="title">قدّم على المجموعة</h1>
             <p className="mt-2 text-sm leading-7 text-ink-soft">
-              {groupName ? `مجموعة ${groupName}` : "مجموعة"}
-              {teacherName ? ` مع ${teacherName}` : ""}. املا بياناتك والمدرس هيراجع الطلب
-              ويقولك المقبول أو المرفوض.
+              {teacherName ? `${teacherName}` : "مدرسك"}{subject ? ` — ${subject}` : ""}{groupName ? ` — مجموعة ${groupName}` : ""}.
+              املا بياناتك والمدرس هيراجع الطلب. بعد الموافقة هتظهر المجموعة في حسابك
+              تحت «مدرسيني ومجموعاتي» ومعاها كودك عند المدرس ده.
             </p>
-            <JoinForm token={token} />
+            <JoinForm token={token} initialName={student?.fullName ?? ""} initialPhone={student?.whatsapp ?? ""} loggedIn={Boolean(student)} />
           </>
         )}
       </div>
