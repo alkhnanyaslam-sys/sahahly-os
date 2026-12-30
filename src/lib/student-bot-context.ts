@@ -58,7 +58,8 @@ export async function studentBotContext(userId: string): Promise<BotContext> {
 
   const schedules = (groupsRes.data ?? []).flatMap((g: any) => {
     const m = byGroup.get(g.id); if (!m) return [];
-    const schedule = g.schedule_info || [g.weekday, g.starts_at].filter(Boolean).join(" ");
+    const days = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    const schedule = g.schedule_info || [typeof g.weekday === "number" ? days[g.weekday] : g.weekday, typeof g.starts_at === "string" ? g.starts_at.slice(0, 5) : g.starts_at].filter(Boolean).join(" الساعة ");
     return schedule ? [{ teacherName: m.teacherName, subject: m.subject, groupName: m.groupName, schedule }] : [];
   });
 
@@ -142,7 +143,8 @@ export function personalBotReply(message: string, ctx: BotContext): { reply: str
   }
   if (has("مواعيدي", "مواعيد", "حصصي", "جدولي", "امتى الحصة", "إمتى الحصة")) {
     const lines = [...ctx.schedules.map((s) => `• ${s.teacherName} (${s.subject}) — ${s.groupName}: ${s.schedule}`), ...pending.filter((a) => a.deadline).slice(0, 5).map((a) => `• تسليم ${typeLabel(a.type)} «${a.title}» عند ${a.teacherName}: ${fmt(a.deadline)}`)];
-    return { reply: lines.length ? `مواعيدك اللي أعرفها:\n${lines.join("\n")}` : "مفيش مواعيد حصص أو تسليمات مسجلة عندك دلوقتي.", actions: [{ label: "افتح واجباتي", href: "/student/homework", kind: "open" }] };
+    const videoLine = ctx.videos.length ? `محاضرات الفيديو المتاحة ليك ${ctx.videos.length}: ${ctx.videos.slice(0, 5).map((v) => `«${v.title}» عند ${v.teacherName}`).join("، ")}.` : "مفيش محاضرات فيديو منشورة ومتاحة لمجموعاتك دلوقتي.";
+    return { reply: `${lines.length ? `مواعيدك اللي أعرفها:\n${lines.join("\n")}` : "مفيش مواعيد حصص أو تسليمات مسجلة عندك دلوقتي."}\n\n${videoLine}`, actions: [{ label: "افتح واجباتي", href: "/student/homework", kind: "open" }, { label: "محاضرات مدرسيني", href: "/student/video", kind: "open" }] };
   }
   if (has("فيديوهاتي", "محاضراتي", "الفيديو", "محاضرة فيديو", "مشاهداتي")) {
     return { reply: ctx.videos.length ? `محاضرات الفيديو المتاحة ليك:\n${ctx.videos.slice(0, 10).map((v) => `• «${v.title}» — ${v.teacherName} (${v.subject})، ${v.groupName}${v.viewsLeft === null ? "" : `، باقي لك ${v.viewsLeft} مرة مشاهدة`}، متاحة لحد ${fmt(v.expiresAt)}`).join("\n")}` : "مفيش محاضرات فيديو منشورة ومتاحة لمجموعاتك دلوقتي.", actions: [{ label: "افتح محاضرات مدرسيني", href: "/student/video", kind: "open" }] };
