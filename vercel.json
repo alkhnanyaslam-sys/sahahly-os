@@ -13,12 +13,20 @@
       "schedule": "0 4 * * *"
     },
     {
-      "path": "/api/cron/counts",
+      "path": "/api/cron/video",
+      "schedule": "45 2 * * *"
+    },
+    {
+      "path": "/api/cron/counts?step=printable",
       "schedule": "30 3 * * *"
     },
     {
-      "path": "/api/cron/video",
-      "schedule": "45 2 * * *"
+      "path": "/api/cron/counts?step=summaries",
+      "schedule": "42 3 * * *"
+    },
+    {
+      "path": "/api/cron/counts?step=chapters",
+      "schedule": "48 3 * * *"
     }
   ],
   "regions": [

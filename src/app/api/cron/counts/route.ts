@@ -7,10 +7,22 @@ export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 /**
- * تحديث جدول ملخص عدّادات البنك (printable_counts_cache) يوميًا.
- * الحساب SQL واحد في قاعدة البيانات (migration 048) بدل مسح التطبيق
- * لـ١٢٠ ألف صف. لو فشل تحت الضغط، الملخص القديم بيفضل يتخدم.
+ * تحديث كاشات عدّادات البنك يوميًا، خطوة واحدة في كل استدعاء مجدول:
+ * printable ثم summaries ثم chapters (البوابتين في مسح واحد من
+ * هجرة 087). قبل كده الأربع حسابات كانوا متسلسلين في استدعاء واحد
+ * بمهلة 300 ثانية، فأي بطء تحت ضغط البنك كان بيوقع آخرهم أو أولهم
+ * فوق مهلة العميل. كل خطوة دلوقتي ليها ميزانيتها الكاملة، ولو خطوة
+ * فشلت الكاش القديم بتاعها بيفضل يتخدم وباقي الخطوات بتكمل في
+ * مواعيدها. من غير ?step= بيشتغل الكل متسلسلًا (تشغيل يدوي).
  */
+type Step = "printable" | "summaries" | "chapters";
+const STEPS: Step[] = ["printable", "summaries", "chapters"];
+const RPC_BY_STEP: Record<Step, string> = {
+  printable: "refresh_printable_counts_cache",
+  summaries: "refresh_bank_summaries",
+  chapters: "refresh_bank_chapters_cache",
+};
+
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) {
@@ -19,50 +31,44 @@ export async function GET(request: Request) {
   if ((request.headers.get("authorization") ?? "") !== `Bearer ${secret}`) {
     return Response.json({ error: "مش مسموح." }, { status: 401 });
   }
+  const requested = new URL(request.url).searchParams.get("step");
+  const steps = requested
+    ? STEPS.filter((step) => step === requested)
+    : STEPS;
+  if (!steps.length) {
+    return Response.json({ error: "step غير معروف." }, { status: 400 });
+  }
+
   const admin = createAdminClient();
   const client = admin as unknown as {
-    rpc: (fn: string) => {
+    rpc: (fn: string, args?: Record<string, unknown>) => {
       abortSignal: (signal: AbortSignal) => Promise<{
         data: unknown;
         error: { message?: string } | null;
       }>;
     };
   };
-  const { data, error } = await client
-    .rpc("refresh_printable_counts_cache")
-    .abortSignal(AbortSignal.timeout(240_000));
-  if (error) {
-    // الخطأ الخام للتسجيل الخادمي بس، والرد رسالة عامة (بند أمن ٢٠).
-    console.error("[cron/counts] printable counts refresh failed:", error.message);
-    return Response.json({ ok: false, error: "refresh failed" }, { status: 500 });
+
+  const results: Record<string, unknown> = {};
+  let failed = false;
+  for (const step of steps) {
+    const started = Date.now();
+    const { data, error } = await client
+      // chapters: null صراحة = البوابتين في مسح واحد، وبيحسم غموض
+      // overload بلا وسائط قدام overload بقيمة افتراضية.
+      .rpc(RPC_BY_STEP[step], step === "chapters" ? { p_gate_open: null } : undefined)
+      .abortSignal(AbortSignal.timeout(270_000));
+    if (error) {
+      failed = true;
+      // الخطأ الخام للتسجيل الخادمي بس، والرد رسالة عامة (بند أمن ٢٠).
+      console.error(`[cron/counts] ${step} refresh failed:`, error.message);
+      results[step] = null;
+    } else {
+      results[step] = data;
+    }
+    results[`${step}_ms`] = Date.now() - started;
   }
-  const summaries = await client
-    .rpc("refresh_bank_summaries")
-    .abortSignal(AbortSignal.timeout(240_000));
-  // الفصول لكل بوابة لوحدها: الحسابين مع بعض بيعدوا مهلة القاعدة.
-  const chaptersClient = admin as unknown as {
-    rpc: (fn: string, args: { p_gate_open: boolean }) => {
-      abortSignal: (signal: AbortSignal) => Promise<{
-        data: unknown;
-        error: { message?: string } | null;
-      }>;
-    };
-  };
-  const chaptersRegular = await chaptersClient
-    .rpc("refresh_bank_chapters_cache", { p_gate_open: false })
-    .abortSignal(AbortSignal.timeout(240_000));
-  const chaptersOwner = await chaptersClient
-    .rpc("refresh_bank_chapters_cache", { p_gate_open: true })
-    .abortSignal(AbortSignal.timeout(240_000));
-  if (summaries.error) {
-    console.error("[cron/counts] bank summaries refresh failed:", summaries.error.message);
-  }
-  if (chaptersRegular.error) {
-    console.error("[cron/counts] chapters refresh failed:", chaptersRegular.error.message);
-  }
-  if (chaptersOwner.error) {
-    console.error("[cron/counts] owner chapters refresh failed:", chaptersOwner.error.message);
-  }
+
   revalidateTag("printable-counts");
   revalidateTag(QUESTION_COUNT_TAG);
   revalidateTag("bank-subjects");
@@ -70,11 +76,5 @@ export async function GET(request: Request) {
   // خريطة المواد المرجعية بتتزرع بهجرات بره التطبيق (بكالوريا 071):
   // إبطال يومي على الأقل عشان زرع ما يفضلش مختفي ورا كاش الخيارات.
   revalidateTag("signup-options");
-  return Response.json({
-    ok: true,
-    rows: data,
-    summaries: summaries.error ? null : summaries.data,
-    chapters: chaptersRegular.error ? null : chaptersRegular.data,
-    chapters_owner: chaptersOwner.error ? null : chaptersOwner.data,
-  });
+  return Response.json({ ok: !failed, ...results }, { status: failed ? 500 : 200 });
 }

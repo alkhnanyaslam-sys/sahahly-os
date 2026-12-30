@@ -35,7 +35,34 @@ const fmt = (value: string | null) => value
   : "من غير موعد نهائي";
 const typeLabel = (type: string) => type === "mock_exam" ? "امتحان" : type === "homework" ? "واجب" : "كويز";
 
-export async function studentBotContext(userId: string): Promise<BotContext> {
+const contextCache = new Map<string, { ctx: BotContext; at: number }>();
+const contextInFlight = new Map<string, Promise<BotContext>>();
+const CONTEXT_TTL_MS = 10_000;
+
+/**
+ * صفحة الشات وطلب الرسالة بيبنوا نفس السياق ورا بعض؛ كاش 10 ثوانٍ
+ * لكل طالب مع تجميع المتزامن بيقلل 9 استعلامات متكررة من غير ما
+ * يخفي كويز جديد أكتر من ثوانٍ معدودة.
+ */
+export function studentBotContext(userId: string): Promise<BotContext> {
+  const cached = contextCache.get(userId);
+  if (cached && Date.now() - cached.at < CONTEXT_TTL_MS) {
+    return Promise.resolve(cached.ctx);
+  }
+  let pending = contextInFlight.get(userId);
+  if (!pending) {
+    pending = buildStudentBotContext(userId)
+      .then((ctx) => {
+        contextCache.set(userId, { ctx, at: Date.now() });
+        return ctx;
+      })
+      .finally(() => contextInFlight.delete(userId));
+    contextInFlight.set(userId, pending);
+  }
+  return pending;
+}
+
+async function buildStudentBotContext(userId: string): Promise<BotContext> {
   const admin = createAdminClient() as any;
   const memberships = (await membershipsForStudent(userId).catch(() => [])).filter((m) => m.isActive);
   const grouped = memberships.filter((m) => m.groupId);
@@ -44,12 +71,12 @@ export async function studentBotContext(userId: string): Promise<BotContext> {
   const byGroup = new Map(grouped.map((m) => [m.groupId, m]));
 
   const [groupsRes, assessmentsRes, videosRes, seatsRes, quizRes, mistakesRes] = await Promise.all([
-    groupIds.length ? admin.from("groups").select("id, schedule_info, weekday, starts_at").in("id", groupIds).abortSignal(AbortSignal.timeout(6000)) : Promise.resolve({ data: [] }),
-    groupIds.length ? admin.from("assessments").select("id, title, type, group_id, teacher_id, deadline, duration_minutes, expected_question_count, published_at").in("group_id", groupIds).is("archived_at", null).not("published_at", "is", null).order("deadline", { ascending: true }).limit(200).abortSignal(AbortSignal.timeout(6000)) : Promise.resolve({ data: [] }),
-    groupIds.length ? admin.from("video_lectures").select("id, title, teacher_id, group_id, expires_at, published_at").in("group_id", groupIds).eq("status", "published").order("published_at", { ascending: false }).limit(100).abortSignal(AbortSignal.timeout(6000)) : Promise.resolve({ data: [] }),
-    rosterIds.length ? admin.from("video_seat_assignments").select("teacher_id, student_id").in("student_id", rosterIds).is("released_at", null).abortSignal(AbortSignal.timeout(6000)) : Promise.resolve({ data: [] }),
-    admin.from("quiz_sessions").select("subject, topic, score, num_questions, created_at").eq("user_id", userId).eq("status", "submitted").order("created_at", { ascending: false }).limit(10).abortSignal(AbortSignal.timeout(6000)),
-    admin.from("student_mistakes").select("id", { count: "exact", head: true }).eq("user_id", userId).lte("last_seen_at", new Date().toISOString()).abortSignal(AbortSignal.timeout(6000)),
+    groupIds.length ? admin.from("groups").select("id, schedule_info, weekday, starts_at").in("id", groupIds).abortSignal(AbortSignal.timeout(3_500)) : Promise.resolve({ data: [] }),
+    groupIds.length ? admin.from("assessments").select("id, title, type, group_id, teacher_id, deadline, duration_minutes, expected_question_count, published_at").in("group_id", groupIds).is("archived_at", null).not("published_at", "is", null).order("deadline", { ascending: true }).limit(100).abortSignal(AbortSignal.timeout(3_500)) : Promise.resolve({ data: [] }),
+    groupIds.length ? admin.from("video_lectures").select("id, title, teacher_id, group_id, expires_at, published_at").in("group_id", groupIds).eq("status", "published").order("published_at", { ascending: false }).limit(50).abortSignal(AbortSignal.timeout(3_500)) : Promise.resolve({ data: [] }),
+    rosterIds.length ? admin.from("video_seat_assignments").select("teacher_id, student_id").in("student_id", rosterIds).is("released_at", null).abortSignal(AbortSignal.timeout(3_500)) : Promise.resolve({ data: [] }),
+    admin.from("quiz_sessions").select("subject, topic, score, num_questions, created_at").eq("user_id", userId).eq("status", "submitted").order("created_at", { ascending: false }).limit(10).abortSignal(AbortSignal.timeout(3_500)),
+    admin.from("student_mistakes").select("id", { count: "exact", head: true }).eq("user_id", userId).lte("last_seen_at", new Date().toISOString()).abortSignal(AbortSignal.timeout(3_500)),
   ]);
   // كل قسم مستقل: عطل الفيديو أو المواعيد لا يعطّل الكويزات والمدرسين.
   for (const res of [groupsRes, assessmentsRes, videosRes, seatsRes, quizRes, mistakesRes]) {
@@ -70,11 +97,12 @@ export async function studentBotContext(userId: string): Promise<BotContext> {
   const legacyIds = rawAssessments.filter((a: any) => !a.expected_question_count).map((a: any) => a.id);
   const [questionsRes, attemptsRes] = assessmentIds.length ? await Promise.all([
     legacyIds.length
-      ? admin.from("assessment_questions").select("assessment_id").in("assessment_id", legacyIds).limit(2000).abortSignal(AbortSignal.timeout(6000))
+      ? admin.from("assessment_questions").select("assessment_id").in("assessment_id", legacyIds).limit(2000).abortSignal(AbortSignal.timeout(3_500))
       : Promise.resolve({ data: [], error: null }),
-    admin.from("assessment_attempts").select("assessment_id, score, max_score, status, submitted_at, created_at").eq("student_id", userId).in("assessment_id", assessmentIds).abortSignal(AbortSignal.timeout(6000)),
+    admin.from("assessment_attempts").select("assessment_id, score, max_score, status, submitted_at, created_at").eq("student_id", userId).in("assessment_id", assessmentIds).abortSignal(AbortSignal.timeout(3_500)),
   ]) : [{ data: [], error: null }, { data: [], error: null }];
-  if (questionsRes.error || attemptsRes.error) console.error("[student-bot-context] assessment detail query failed");
+  if (questionsRes.error) console.error("[student-bot-context] assessment questions query failed", questionsRes.error.code ?? "query_failed");
+  if (attemptsRes.error) console.error("[student-bot-context] assessment attempts query failed", attemptsRes.error.code ?? "query_failed");
   const counts = new Map<string, number>();
   for (const a of rawAssessments) if (a.expected_question_count) counts.set(a.id, Number(a.expected_question_count));
   for (const q of questionsRes.data ?? []) counts.set(q.assessment_id, (counts.get(q.assessment_id) ?? 0) + 1);
@@ -92,7 +120,7 @@ export async function studentBotContext(userId: string): Promise<BotContext> {
     return m && m.teacherId === v.teacher_id && seatKeys.has(`${v.teacher_id}:${m.rosterId}`) && (!v.expires_at || new Date(v.expires_at).getTime() > now);
   });
   const entRes = rawVideos.length && rosterIds.length
-    ? await admin.from("video_view_entitlements").select("lecture_id, student_id, views_total, views_used").in("lecture_id", rawVideos.map((v: any) => v.id)).in("student_id", rosterIds).abortSignal(AbortSignal.timeout(6000))
+    ? await admin.from("video_view_entitlements").select("lecture_id, student_id, views_total, views_used").in("lecture_id", rawVideos.map((v: any) => v.id)).in("student_id", rosterIds).abortSignal(AbortSignal.timeout(3_500))
     : { data: [] };
   if (entRes.error) console.error("[student-bot-context] video entitlement query failed");
   const ent = new Map((entRes.data ?? []).map((e: any) => [`${e.lecture_id}:${e.student_id}`, e]));

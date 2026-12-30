@@ -138,53 +138,43 @@ interface TeacherAccess {
  */
 async function getTeacherAccess(
   admin: ReturnType<typeof createAdminClient>,
-  teacherId: string
+  teacherId: string,
+  knownSuspended?: boolean | null
 ): Promise<TeacherAccess> {
-  const { data, error } = await admin
-    .from("teachers")
-    .select("is_suspended, subscription_status, trial_ends_at")
-    .eq("id", teacherId)
-    .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
-
-  if (error) {
-    if (!isMissingOptionalColumn(error)) return { blocked: true, trialEnded: false, readOnly: false };
-
-    const fallback = await admin
-      .from("teachers")
-      .select("subscription_status")
-      .eq("id", teacherId)
-      .abortSignal(AbortSignal.timeout(5000)).maybeSingle();
-
-    if (fallback.error || !fallback.data) return { blocked: true, trialEnded: false, readOnly: false };
-    return {
-      blocked: false,
-      trialEnded: false,
-      readOnly: false,
-    };
-  }
-
-  if (!data) return { blocked: true, trialEnded: false, readOnly: false };
   // المجانية دائمة بحدودها: انتهاء مدفوع أو مرور تاريخ التجربة القديم
   // لا يقفل الحساب ولا يخليه قراءة فقط؛ الموقوف من الإدارة بس بيتمنع.
-  if (data.is_suspended) {
+  // صف المدرس وحالة الإيقاف بييجوا من استعلام الهوية نفسه لما يكون
+  // المدرس هو صاحب الحساب، فمش بنعيد قراءة نفس الصف مرتين متتاليتين.
+  const [teacherResult, entitlementResult] = await Promise.all([
+    knownSuspended === undefined
+      ? admin
+          .from("teachers")
+          .select("is_suspended")
+          .eq("id", teacherId)
+          .abortSignal(AbortSignal.timeout(3_500))
+          .maybeSingle()
+      : Promise.resolve({ data: { is_suspended: knownSuspended }, error: null }),
+    admin
+      .from("account_entitlements")
+      .select("status")
+      .eq("kind", "teacher")
+      .eq("subject_id", teacherId)
+      .abortSignal(AbortSignal.timeout(3_500))
+      .maybeSingle<{ status: string }>(),
+  ]);
+
+  if (teacherResult.error) {
+    if (isMissingOptionalColumn(teacherResult.error)) {
+      return { blocked: false, trialEnded: false, readOnly: false };
+    }
     return { blocked: true, trialEnded: false, readOnly: false };
   }
-
-  // استحقاق مكتوب من لوحة المالك: هو اللي بيحدد مفعّل/منتهي/موقوف.
-  const { data: entitlement } = await admin
-    .from("account_entitlements")
-    .select("status, ends_at")
-    .eq("kind", "teacher")
-    .eq("subject_id", teacherId)
-    .abortSignal(AbortSignal.timeout(5000)).maybeSingle<{ status: string; ends_at: string | null }>();
-
-  if (entitlement?.status === "stopped") {
+  if (!teacherResult.data || teacherResult.data.is_suspended) {
     return { blocked: true, trialEnded: false, readOnly: false };
   }
-
-  // استحقاق مدفوع انتهى = رجوع لحدود المجانية الدائمة، مش قفل.
-  void entitlement;
-
+  if (entitlementResult.data?.status === "stopped") {
+    return { blocked: true, trialEnded: false, readOnly: false };
+  }
   return { blocked: false, trialEnded: false, readOnly: false };
 }
 
@@ -201,23 +191,24 @@ export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
 
   const admin = createAdminClient();
 
-  // إعادة محاولة واحدة عند خطأ القراءة: فشل مؤقت تحت التشبع كان
-  // بيخلي المدرس المسجّل يتلف بين /login و/dashboard كأن دخوله مرفوض.
+  // إعادة محاولة واحدة عند خطأ قراءة سريع بس؛ إعادة محاولة بعد مهلة
+  // كاملة كانت بتضاعف زمن الصفحة وقت التشبع من غير فايدة غالبًا.
   let teacher = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const result = await admin
       .from("teachers")
-      .select("id, name")
+      .select("id, name, is_suspended")
       .eq("id", user.id)
-      .abortSignal(AbortSignal.timeout(8000)).maybeSingle();
+      .abortSignal(AbortSignal.timeout(3_500)).maybeSingle();
     if (!result.error) {
       teacher = result.data;
       break;
     }
+    if (/timeout|aborted/i.test(result.error.message ?? "")) break;
   }
 
   if (teacher) {
-    const access = await getTeacherAccess(admin, teacher.id);
+    const access = await getTeacherAccess(admin, teacher.id, teacher.is_suspended);
     if (!access.blocked) {
       return {
         userId: user.id,
