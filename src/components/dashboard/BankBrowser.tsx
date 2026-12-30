@@ -180,7 +180,6 @@ export default function BankBrowser({ lockedSubject }: { lockedSubject: string }
     setSelectedPartialIds([]);
     setFormat("");
     setSearch("");
-    setOfficialOnly(true);
     setPage(0);
   }
 
