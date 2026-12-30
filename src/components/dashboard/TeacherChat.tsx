@@ -202,7 +202,7 @@ export default function TeacherChat() {
         aria-expanded={open}
         title={open ? "اقفل مساعد نظملي" : "اسأل نظملي عن طلابك ونتائجك"}
         data-testid="teacher-chat-launcher"
-        className="nz-floatable nz-magic-shine no-print fixed bottom-[calc(5.35rem+env(safe-area-inset-bottom))] left-3 z-[116] flex h-14 items-center gap-2.5 rounded-full border-2 border-white/90 bg-[linear-gradient(135deg,#071a3d,#1457e6_58%,#0bb39a)] py-1.5 pe-4 ps-1.5 text-white shadow-[0_16px_36px_-12px_rgba(20,87,230,.75)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#1457e6] sm:left-5 lg:bottom-5"
+        className="nz-floatable no-print fixed bottom-[calc(5.35rem+env(safe-area-inset-bottom))] left-3 z-[116] flex h-14 items-center gap-2.5 rounded-full border-2 border-white/90 bg-[linear-gradient(135deg,#071a3d,#1457e6_58%,#0bb39a)] py-1.5 pe-4 ps-1.5 text-white shadow-[0_16px_36px_-12px_rgba(20,87,230,.75)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#1457e6] sm:left-5 lg:bottom-5"
       >
         <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-white/12 ring-1 ring-white/25">
           {open ? <DemoIcon name="x" size={22} aria-hidden="true" /> : <BrandMark className="h-8 w-8" />}
