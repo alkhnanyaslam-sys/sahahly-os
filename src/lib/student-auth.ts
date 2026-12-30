@@ -41,12 +41,14 @@ export const getStudentContext = cache(
           "user_id, full_name, age, country, study_language, subject_id, whatsapp, grade_id, created_at"
         )
         .eq("user_id", user.id)
-        .abortSignal(AbortSignal.timeout(8000))
+        .abortSignal(AbortSignal.timeout(3_500))
         .maybeSingle();
       if (!result.error) {
         profile = result.data;
         break;
       }
+      // لا إعادة محاولة بعد مهلة كاملة: بتضاعف زمن الصفحة وقت التشبع.
+      if (/timeout|aborted/i.test(result.error.message ?? "")) break;
     }
 
     if (!profile) return null;

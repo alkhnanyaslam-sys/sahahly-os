@@ -40,7 +40,19 @@ function withTimeout<T>(
  */
 const LOCK_EXEMPT = ["/dashboard/settings", "/subscription", "/suspended"];
 
-async function teacherLockState(userId: string): Promise<"open" | "locked" | "suspended"> {
+type TeacherLockState = "open" | "locked" | "suspended";
+
+/**
+ * حالة إيقاف المدرس كانت بتتقرا باستعلامين مع كل طلب لوحة (صفحة وRSC
+ * وكل تنقل)، وهي بتتغير نادرًا جدًا. كاش ذاكرة 15 ثانية لكل مدرس مع
+ * تجميع الطلبات المتزامنة: الإيقاف يسمع خلال 15 ثانية كحد أقصى،
+ * وحارس الصفحة نفسه (getAuthContext) لسه بيتحقق حيًا في كل طلب.
+ */
+const teacherLockCache = new Map<string, { state: TeacherLockState; at: number }>();
+const teacherLockInFlight = new Map<string, Promise<TeacherLockState>>();
+const TEACHER_LOCK_TTL_MS = 15_000;
+
+async function fetchTeacherLockState(userId: string): Promise<TeacherLockState> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return "open";
@@ -48,14 +60,15 @@ async function teacherLockState(userId: string): Promise<"open" | "locked" | "su
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
   try {
     const [teacherRes, entitlementRes] = await Promise.all([
-      fetch(`${url}/rest/v1/teachers?id=eq.${userId}&select=is_suspended,subscription_status,trial_ends_at`, { headers, cache: "no-store", signal: AbortSignal.timeout(AUTH_TIMEOUT_MS) }),
-      fetch(`${url}/rest/v1/account_entitlements?kind=eq.teacher&subject_id=eq.${userId}&select=status,ends_at`, { headers, cache: "no-store", signal: AbortSignal.timeout(AUTH_TIMEOUT_MS) }),
+      fetch(`${url}/rest/v1/teachers?id=eq.${userId}&select=is_suspended`, { headers, cache: "no-store", signal: AbortSignal.timeout(1_500) }),
+      fetch(`${url}/rest/v1/account_entitlements?kind=eq.teacher&subject_id=eq.${userId}&select=status`, { headers, cache: "no-store", signal: AbortSignal.timeout(1_500) }),
     ]);
-    const teacher = ((await teacherRes.json()) as Array<{ is_suspended: boolean | null; subscription_status: string | null; trial_ends_at: string | null }>)[0];
+    if (!teacherRes.ok || !entitlementRes.ok) return "open";
+    const teacher = ((await teacherRes.json()) as Array<{ is_suspended: boolean | null }>)[0];
     if (!teacher) return "open";
     if (teacher.is_suspended) return "suspended";
 
-    const entitlement = ((await entitlementRes.json()) as Array<{ status: string; ends_at: string | null }>)[0];
+    const entitlement = ((await entitlementRes.json()) as Array<{ status: string }>)[0];
     if (entitlement?.status === "stopped") return "suspended";
     // المجانية دائمة بحدودها: لا قفل بعد تجربة ولا بعد انتهاء مدفوع.
     return "open";
@@ -65,23 +78,41 @@ async function teacherLockState(userId: string): Promise<"open" | "locked" | "su
   }
 }
 
+function teacherLockState(userId: string): Promise<TeacherLockState> {
+  const cached = teacherLockCache.get(userId);
+  if (cached && Date.now() - cached.at < TEACHER_LOCK_TTL_MS) {
+    return Promise.resolve(cached.state);
+  }
+  let pending = teacherLockInFlight.get(userId);
+  if (!pending) {
+    pending = fetchTeacherLockState(userId)
+      .then((state) => {
+        teacherLockCache.set(userId, { state, at: Date.now() });
+        return state;
+      })
+      .finally(() => teacherLockInFlight.delete(userId));
+    teacherLockInFlight.set(userId, pending);
+  }
+  return pending;
+}
+
 
 /* ------------------------------------------------------------------ */
 /* وضع الصيانة من إعدادات المنصة                                       */
 /* ------------------------------------------------------------------ */
 
 /**
- * كاش ذاكرة قصير لحالة الصيانة داخل الـ middleware: قراءة واحدة كل
- * 15 ثانية بمهلة 900ms، والفشل مفتوح (المنصة شغالة) عشان تشبع
- * قاعدة البيانات عمره ما يقفل الموقع بالغلط. أعمدة آمنة بس.
+ * كاش ذاكرة لحالة الصيانة داخل الـ middleware: قراءة واحدة كل
+ * 60 ثانية بمهلة 700ms، والطلبات المتزامنة بتتشارك نفس القراءة
+ * بدل ما كلها تضرب القاعدة لحظة انتهاء الكاش. الفشل مفتوح (المنصة
+ * شغالة) عشان تشبع قاعدة البيانات عمره ما يقفل الموقع بالغلط.
+ * أعمدة آمنة بس.
  */
 let maintenanceCache: { on: boolean; at: number } | null = null;
-const MAINTENANCE_TTL_MS = 15_000;
+let maintenanceInFlight: Promise<boolean> | null = null;
+const MAINTENANCE_TTL_MS = 60_000;
 
-async function maintenanceModeOn(): Promise<boolean> {
-  if (maintenanceCache && Date.now() - maintenanceCache.at < MAINTENANCE_TTL_MS) {
-    return maintenanceCache.on;
-  }
+async function fetchMaintenanceMode(): Promise<boolean> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return false;
@@ -91,7 +122,7 @@ async function maintenanceModeOn(): Promise<boolean> {
       {
         headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
         cache: "no-store",
-        signal: AbortSignal.timeout(900),
+        signal: AbortSignal.timeout(700),
       }
     );
     if (!res.ok) return maintenanceCache?.on ?? false;
@@ -102,6 +133,16 @@ async function maintenanceModeOn(): Promise<boolean> {
   } catch {
     return maintenanceCache?.on ?? false;
   }
+}
+
+function maintenanceModeOn(): Promise<boolean> {
+  if (maintenanceCache && Date.now() - maintenanceCache.at < MAINTENANCE_TTL_MS) {
+    return Promise.resolve(maintenanceCache.on);
+  }
+  maintenanceInFlight ??= fetchMaintenanceMode().finally(() => {
+    maintenanceInFlight = null;
+  });
+  return maintenanceInFlight;
 }
 
 /** مسارات ما بتتوقفش في الصيانة: بوابة الإدارة ومهام النظام والوارد. */

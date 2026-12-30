@@ -18,6 +18,8 @@ import {
  * أسعار، تفعيل، شروط، أسئلة شائعة. pricing.ts بقى fallback بس لو
  * القاعدة مش متاحة، عشان ما نعرضش سعر غلط ولا الصفحة تقع.
  * الكاش 5 دقائق بوسم، ومسار حفظ أسعار المالك بيبطله فورًا.
+ * عند تشبع القاعدة: مهلة 1.5 ثانية وآخر أسعار سليمة معروفة تتخدم
+ * فورًا بدل تعليق الصفحة 4 ثوانٍ أو رمي خطأ داخل الكاش كل طلب.
  */
 
 export const BILLING_PLANS_TAG = "billing-plans";
@@ -85,15 +87,15 @@ async function fetchLivePricing(): Promise<LivePricing> {
       .from("billing_plans")
       .select("audience, code, price_amount, launch_price_amount, promo_price_amount, commission_amount, duration_days, price_on_request")
       .eq("is_active", true)
-      .abortSignal(AbortSignal.timeout(4000)),
+      .abortSignal(AbortSignal.timeout(1_500)),
     (admin.from("platform_settings") as any)
       .select("founding_offer_enabled, founding_offer_ends_at, founding_offer_student_cap")
       .eq("id", 1)
-      .abortSignal(AbortSignal.timeout(4000))
+      .abortSignal(AbortSignal.timeout(1_500))
       .maybeSingle(),
     (admin.from("founding_offer_claims") as any)
       .select("subject_id", { count: "exact", head: true })
-      .abortSignal(AbortSignal.timeout(4000)),
+      .abortSignal(AbortSignal.timeout(1_500)),
   ]);
   if (error || !data?.length) throw new Error("billing_plans unavailable");
   const rows = data as PlanRow[];
@@ -131,18 +133,57 @@ async function fetchLivePricing(): Promise<LivePricing> {
   };
 }
 
-const cachedLivePricing = unstable_cache(fetchLivePricing, ["live-pricing-v1"], {
+interface PricingSnapshot {
+  pricing: LivePricing;
+  ok: boolean;
+  at: number;
+}
+
+let lastGoodPricing: PricingSnapshot | null = null;
+let pricingRetryInFlight: Promise<PricingSnapshot> | null = null;
+
+async function fetchPricingSnapshot(): Promise<PricingSnapshot> {
+  try {
+    const pricing = await fetchLivePricing();
+    const snapshot = { pricing, ok: true, at: Date.now() };
+    lastGoodPricing = snapshot;
+    return snapshot;
+  } catch {
+    return {
+      pricing: lastGoodPricing?.pricing ?? FALLBACK,
+      ok: false,
+      at: Date.now(),
+    };
+  }
+}
+
+const cachedLivePricing = unstable_cache(fetchPricingSnapshot, ["live-pricing-v2"], {
   revalidate: 300,
   tags: [BILLING_PLANS_TAG],
 });
 
-/** الأسعار السارية دلوقتي — من القاعدة، أو fallback pricing.ts عند أي فشل. */
+/** الأسعار السارية دلوقتي — من القاعدة، أو آخر أسعار سليمة عند أي فشل. */
 export async function livePricing(): Promise<LivePricing> {
+  let snapshot: PricingSnapshot;
   try {
-    return await cachedLivePricing();
+    snapshot = await cachedLivePricing();
   } catch {
-    return FALLBACK;
+    snapshot = { pricing: lastGoodPricing?.pricing ?? FALLBACK, ok: false, at: 0 };
   }
+  if (snapshot.ok) {
+    if (!lastGoodPricing || snapshot.at >= lastGoodPricing.at) {
+      lastGoodPricing = snapshot;
+    }
+    return snapshot.pricing;
+  }
+  if (lastGoodPricing && lastGoodPricing.at > snapshot.at) {
+    return lastGoodPricing.pricing;
+  }
+  if (Date.now() - snapshot.at < 15_000) return snapshot.pricing;
+  pricingRetryInFlight ??= fetchPricingSnapshot().finally(() => {
+    pricingRetryInFlight = null;
+  });
+  return (await pricingRetryInFlight).pricing;
 }
 
 /** جملة سعر حية لرسالة واتساب أو شاشة اشتراك. */

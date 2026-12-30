@@ -20,14 +20,14 @@ export async function membershipsForStudent(userId: string): Promise<StudentMemb
     .eq("portal_user_id", userId)
     .order("created_at", { ascending: true })
     .limit(100)
-    .abortSignal(AbortSignal.timeout(8000));
+    .abortSignal(AbortSignal.timeout(3_500));
   if (error || !rows?.length) return [];
   const teacherIds: string[] = [...new Set((rows as any[]).map((r: any) => r.teacher_id as string))];
   const groupIds: string[] = [...new Set((rows as any[]).map((r: any) => r.group_id as string | null).filter((id: string | null): id is string => Boolean(id)))];
   const [{ data: teachers }, { data: groups }] = await Promise.all([
-    admin.from("teachers").select("id, name, subject").in("id", teacherIds),
+    admin.from("teachers").select("id, name, subject").in("id", teacherIds).abortSignal(AbortSignal.timeout(3_500)),
     groupIds.length
-      ? admin.from("groups").select("id, name").in("id", groupIds)
+      ? admin.from("groups").select("id, name").in("id", groupIds).abortSignal(AbortSignal.timeout(3_500))
       : Promise.resolve({ data: [] as { id: string; name: string }[] }),
   ]);
   const teacherMap = new Map((teachers ?? []).map((t: any) => [t.id, t]));

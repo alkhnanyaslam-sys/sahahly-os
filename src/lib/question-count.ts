@@ -26,25 +26,30 @@ export interface LiveQuestionCount {
   source: "direct" | "cache";
 }
 
+let lastGoodCount: LiveQuestionCount | null = null;
+
 async function fetchLiveQuestionCount(): Promise<LiveQuestionCount | null> {
   const admin = createAdminClient();
   try {
     const { count, error } = await admin
       .from("question_bank" as never)
       .select("id", { count: "exact", head: true })
-      .abortSignal(AbortSignal.timeout(4000));
+      .abortSignal(AbortSignal.timeout(2_000));
     if (!error && typeof count === "number" && count > 0) {
-      return { total: count, measuredAt: new Date().toISOString(), source: "direct" };
+      lastGoodCount = { total: count, measuredAt: new Date().toISOString(), source: "direct" };
+      return lastGoodCount;
     }
   } catch {
-    // نكمل للبديل تحت.
+    // آخر عدد مباشر معروف أسرع وأصدق من استعلام بديل تاني وقت التشبع.
+    if (lastGoodCount) return lastGoodCount;
   }
+  if (lastGoodCount) return lastGoodCount;
   try {
     const { data, error } = await admin
       .from("printable_counts_cache" as never)
       .select("printable, computed_at")
       .eq("gate_open", false)
-      .abortSignal(AbortSignal.timeout(4000));
+      .abortSignal(AbortSignal.timeout(2_000));
     const rows = (data ?? []) as unknown as { printable: number; computed_at: string }[];
     const total = rows.reduce((sum, row) => sum + (Number(row.printable) || 0), 0);
     if (!error && total > 0) {

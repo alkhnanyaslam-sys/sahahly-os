@@ -37,7 +37,9 @@ const STAGE_LABELS: Record<string, string> = {
 /** جدولة Vercel Cron كما هي في vercel.json (بتوقيت UTC). */
 const CRONS = [
   { path: "/api/cron/backup", schedule: "يوميًا 01:30 UTC", label: "النسخة الاحتياطية اليومية + صيانة الملفات" },
-  { path: "/api/cron/counts", schedule: "يوميًا 03:30 UTC", label: "تحديث كاشات أعداد البنك والوزارة" },
+  { path: "/api/cron/counts?step=printable", schedule: "يوميًا 03:30 UTC", label: "تحديث عدّادات القابل للخدمة" },
+  { path: "/api/cron/counts?step=summaries", schedule: "يوميًا 03:42 UTC", label: "تحديث ملخصات المواد والوزارة" },
+  { path: "/api/cron/counts?step=chapters", schedule: "يوميًا 03:48 UTC", label: "تحديث كاش فصول البنك" },
   { path: "/api/contest/process", schedule: "يوميًا 03:17 UTC", label: "معالجة المسابقات" },
   { path: "/api/cron/ingestion", schedule: "يوميًا 04:00 UTC", label: "استيراد الأسئلة من Drive" },
 ] as const;
