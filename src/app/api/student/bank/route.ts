@@ -11,6 +11,9 @@ import {
 import { PRINTABLE_ANSWER_STATUSES, questionLanguageFor, rowMatchesQuestionLanguage } from "@/lib/student-track";
 import { assertSubjectAllowed, subjectGuardResponse } from "@/lib/student-personalization";
 import { allowRequest } from "@/lib/rate-limit";
+import { buildExplanation } from "@/lib/explanation-core";
+import { recordStudentMistakes } from "@/lib/student-mistakes";
+import { resolveCorrectIndex } from "@/lib/answer-index";
 import { isPrintable, type BankQuestion } from "@/lib/question-bank-paper";
 import { parallelPages, swrCache } from "@/lib/perf-cache";
 import { aggregateChapters, POSTGREST_PAGE_SIZE } from "@/lib/quiz-pool-core";
@@ -413,7 +416,7 @@ export async function POST(request: Request) {
   const { data } = await admin
     .from("question_bank")
     .select(
-      "id, subject, language, grade, system, track, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book, explanation"
+      "id, subject, topic, language, grade, system, track, question, options, options_latex, figures, has_figure, needs_figure, answer_status, model_answer, parts, answer_confirmed, row_state, correct_index, preferred, passage_id, source_book, explanation, accepted_indices"
     )
     .eq("id", parsed.data.question_id)
     .abortSignal(AbortSignal.timeout(8000))
@@ -458,10 +461,58 @@ export async function POST(request: Request) {
     return Response.json({ error: "السؤال ده مش متاح." }, { status: 404 });
   }
 
+  // الكشف بعد اختيار الطالب بس: الصح أخضر واختياره الغلط أحمر في
+  // الواجهة، وتفسير مضمون حتى لو صف البنك فارغ/قصير/عام، والغلطة
+  // تدخل «أخطائي» بالكاتب الموحّد (resurface: كشف متكرر ما يضخّمش).
+  const options = stringsOf(row.options);
+  const resolved = resolveCorrectIndex({
+    options,
+    answerText: row.model_answer ?? "",
+    stored: row.correct_index,
+    acceptedIndices: (row as { accepted_indices?: number[] | null }).accepted_indices ?? null,
+  });
+  const isCorrect = resolved.accepted.includes(parsed.data.choice_index);
+  const explanation = buildExplanation({
+    explanation: row.explanation,
+    modelAnswer: row.model_answer,
+    options,
+    correctIndex: resolved.index,
+    chosenIndex: parsed.data.choice_index,
+    topic: row.topic,
+    subject: row.subject,
+    format: "mcq",
+  }).text;
+  let queued = false;
+  if (!isCorrect && resolved.index !== null) {
+    const recorded = await recordStudentMistakes(
+      admin,
+      student.userId,
+      [
+        {
+          subject: row.subject,
+          topic: row.topic,
+          question: row.question,
+          options,
+          correctIndex: resolved.index,
+          chosenIndex: parsed.data.choice_index,
+          format: "mcq",
+          modelAnswer: row.model_answer ?? "",
+          explanation,
+          answerStatus: row.answer_status ?? null,
+        },
+      ],
+      "resurface"
+    );
+    queued = recorded.added + recorded.updated > 0;
+  }
+
   return Response.json({
     id: row.id,
     chosen_index: parsed.data.choice_index,
-    correct_index: row.correct_index,
-    explanation: row.explanation ?? null,
+    correct_index: resolved.index,
+    accepted_indices: resolved.accepted,
+    is_correct: isCorrect,
+    explanation,
+    queued_to_mistakes: queued,
   });
 }

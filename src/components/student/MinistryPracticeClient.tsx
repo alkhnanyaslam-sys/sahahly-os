@@ -25,6 +25,8 @@ interface Reveal {
   agreed: boolean;
   disputed: boolean;
   probable_answer: string | null;
+  correct_index: number | null;
+  explanation: string | null;
   dispute_note: string | null;
 }
 
@@ -39,6 +41,7 @@ export default function MinistryPracticeClient({
   const [answer, setAnswer] = useState("");
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [busy, setBusy] = useState(false);
+  const [selfMark, setSelfMark] = useState<"correct" | "wrong" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const current = questions?.[index] ?? null;
@@ -47,6 +50,7 @@ export default function MinistryPracticeClient({
     setBusy(true);
     setError(null);
     setReveal(null);
+    setSelfMark(null);
     setAnswer("");
     setIndex(0);
     try {
@@ -90,6 +94,8 @@ export default function MinistryPracticeClient({
         agreed: body.agreed,
         disputed: body.disputed,
         probable_answer: body.probable_answer,
+        correct_index: body.correct_index ?? null,
+        explanation: body.explanation ?? null,
         dispute_note: body.dispute_note,
       });
     } catch {
@@ -99,9 +105,28 @@ export default function MinistryPracticeClient({
     }
   }
 
+  async function markWrong() {
+    if (!current || selfMark) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/student/ministry-practice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question_id: current.id, self_mark: "wrong" }),
+      });
+      if (!response.ok) throw new Error("failed");
+      setSelfMark("wrong");
+    } catch {
+      setError("مقدرناش نضيفها لأخطائك. جرّب تاني.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function next() {
     if (!questions) return;
     setReveal(null);
+    setSelfMark(null);
     setAnswer("");
     setError(null);
     setIndex((value) => (value + 1 < questions.length ? value + 1 : 0));
@@ -218,7 +243,12 @@ className="question-figure"
           {current.options.length > 0 ? (
             <div className="grid" style={{ gap: ".7rem" }}>
               {current.options.map((option, position) => (
-                <div key={position} className="opt" style={{ display: "flex" }}>
+                <div
+                  key={position}
+                  data-state={reveal && reveal.correct_index === position ? "correct" : undefined}
+                  className={`opt${reveal && reveal.correct_index === position ? " right" : ""}`}
+                  style={{ display: "flex" }}
+                >
                   <span className="letter" aria-hidden="true">{["أ", "ب", "ج", "د", "هـ", "و"][position] ?? position + 1}</span>
                   <span className="min-w-0">
                   {(() => {
@@ -228,6 +258,9 @@ className="question-figure"
                       : option;
                   })()}
                   </span>
+                  {reveal && reveal.correct_index === position ? (
+                    <span className="ms-2 whitespace-nowrap text-xs font-bold">(الإجابة الصحيحة)</span>
+                  ) : null}
                 </div>
               ))}
             </div>
@@ -264,7 +297,28 @@ className="question-figure"
                     {/* ملاحظة الخلاف الخام بتفضل في صف السؤال للمدرس، مش بتتعرض للطالب. */}
                   </span>
                 </p>
-              ) : reveal.agreed ? (
+              ) : null}
+              {reveal.explanation ? (
+                <div className="mt-3">
+                  <p className="font-extrabold">الشرح</p>
+                  <p className="leading-8">{reveal.explanation}</p>
+                </div>
+              ) : null}
+              {selfMark === "wrong" ? (
+                <p className="mt-3 font-bold text-[var(--d-rose)]">اتضافت لقائمة أخطائك وهترجع لك في المراجعة.</p>
+              ) : selfMark === "correct" ? (
+                <p className="mt-3 font-bold text-[var(--d-green)]">تمام، كمّل على اللي بعده.</p>
+              ) : (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" className="btn line px-4" disabled={busy} onClick={() => setSelfMark("correct")}>
+                    جاوبت صح
+                  </button>
+                  <button type="button" className="btn px-4" disabled={busy} onClick={() => void markWrong()}>
+                    غلطت فيها — ضيفها لأخطائي
+                  </button>
+                </div>
+              )}
+              {reveal.disputed ? null : reveal.agreed ? (
                 <p className="mt-2 flex items-start gap-2 leading-8 text-[var(--d-green)]">
                   <DemoIcon name="check-circle" size={16} className="mt-1.5 shrink-0" />
                   <span>موديلين من عيلتين مختلفتين اتفقوا على الإجابة دي.</span>

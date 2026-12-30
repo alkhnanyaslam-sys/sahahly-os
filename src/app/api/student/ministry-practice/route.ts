@@ -18,6 +18,8 @@ import {
 } from "@/lib/question-grade-core";
 import { shuffle } from "@/lib/shuffle";
 import { allowRequest } from "@/lib/rate-limit";
+import { buildExplanation } from "@/lib/explanation-core";
+import { recordStudentMistakes } from "@/lib/student-mistakes";
 
 export const runtime = "nodejs";
 
@@ -34,10 +36,17 @@ const querySchema = z.object({
   subject: z.string().trim().min(2).max(100),
 });
 
-const submitSchema = z.object({
-  question_id: z.string().uuid(),
-  answer_text: z.string().trim().min(1).max(4000),
-});
+const submitSchema = z.union([
+  z.object({
+    question_id: z.string().uuid(),
+    answer_text: z.string().trim().min(1).max(4000),
+  }),
+  // تقييم ذاتي بعد الكشف: الطالب يقول غلطت، فالسؤال يدخل «أخطائي».
+  z.object({
+    question_id: z.string().uuid(),
+    self_mark: z.literal("wrong"),
+  }),
+]);
 
 interface PracticeRow {
   id: string;
@@ -53,6 +62,9 @@ interface PracticeRow {
   derived_agrees: boolean | null;
   derived_dispute_note: string | null;
   model_answer: string | null;
+  correct_index?: number | null;
+  explanation?: string | null;
+  topic?: string | null;
 }
 
 /**
@@ -251,7 +263,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: row, error } = await admin
     .from("question_bank")
-    .select("id, subject, grade, system, track, question, options, stage, year, derived_index, derived_agrees, derived_dispute_note, model_answer, source_book, answer_status")
+    .select("id, subject, grade, system, track, question, options, stage, year, derived_index, derived_agrees, derived_dispute_note, model_answer, source_book, answer_status, correct_index, explanation, topic")
     .eq("id", parsed.data.question_id)
     .maybeSingle();
 
@@ -286,6 +298,46 @@ export async function POST(request: Request) {
       ? options[question.derived_index]
       : (question.model_answer ?? null);
 
+  const correctIndex =
+    typeof question.derived_index === "number" && options[question.derived_index]
+      ? question.derived_index
+      : typeof question.correct_index === "number" && options[question.correct_index]
+        ? question.correct_index
+        : null;
+  const explanation = buildExplanation({
+    explanation: question.explanation,
+    modelAnswer: question.model_answer,
+    options,
+    correctIndex,
+    topic: question.topic,
+    subject: question.subject,
+    format: options.length >= 2 && correctIndex !== null ? "mcq" : "short_answer",
+  }).text;
+
+  if ("self_mark" in parsed.data) {
+    // غلطة معلنة من الطالب بعد ما شاف الإجابة والتفسير: تدخل «أخطائي»
+    // بالكاتب الموحّد. resurface عشان ضغطة متكررة ما تضخّمش العدّاد.
+    const recorded = await recordStudentMistakes(
+      admin,
+      student.userId,
+      [
+        {
+          subject: question.subject,
+          topic: question.topic ?? null,
+          question: question.question,
+          options,
+          correctIndex,
+          format: options.length >= 2 && correctIndex !== null ? "mcq" : "short_answer",
+          modelAnswer: question.model_answer ?? derived ?? "",
+          explanation,
+          answerStatus: question.answer_status ?? null,
+        },
+      ],
+      "resurface"
+    );
+    return Response.json({ ok: true, queued: recorded.added + recorded.updated > 0 });
+  }
+
   // eslint-disable-next-line
   await (admin.from("ministry_practice_answers") as any).insert({
     user_id: student.userId,
@@ -298,6 +350,8 @@ export async function POST(request: Request) {
     agreed: question.derived_agrees === true,
     disputed: question.derived_agrees === false,
     probable_answer: derived,
+    correct_index: correctIndex,
+    explanation,
     dispute_note: question.derived_agrees === false ? question.derived_dispute_note : null,
   });
 }

@@ -13,6 +13,19 @@ import {
 
 type Question = ExamRoundPublicQuestion;
 
+interface ReviewItem {
+  id: number;
+  format: string;
+  question: string;
+  options: string[];
+  chosen: number | null;
+  correct_index: number | null;
+  accepted_indices: number[];
+  is_correct: boolean | null;
+  explanation: string;
+  model_answer: string | null;
+}
+
 interface ActiveRound {
   id: string;
   subject: string;
@@ -35,7 +48,7 @@ export default function ExamRoundClient({
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard" | "expert">("medium");
   const [round, setRound] = useState<ActiveRound | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [result, setResult] = useState<{ score: number; total: number; wrong: number; written: number } | null>(null);
+  const [result, setResult] = useState<{ score: number; total: number; wrong: number; written: number; review: ReviewItem[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
@@ -183,7 +196,7 @@ export default function ExamRoundClient({
         body: JSON.stringify({ answers: answersRef.current }),
       });
       const body = (await response.json().catch(() => null)) as
-        | { error?: string; score?: number; total?: number; wrong?: number; written?: number }
+        | { error?: string; score?: number; total?: number; wrong?: number; written?: number; review?: ReviewItem[] }
         | null;
       if (!response.ok) {
         // 409/404: الجولة اتسلّمت (يمكن من جهاز تاني) أو مش موجودة.
@@ -207,7 +220,7 @@ export default function ExamRoundClient({
       forgetProgress(round.id);
       roundRef.current = null;
       answersRef.current = {};
-      setResult({ score: body?.score ?? 0, total: body?.total ?? 0, wrong: body?.wrong ?? 0, written: body?.written ?? 0 });
+      setResult({ score: body?.score ?? 0, total: body?.total ?? 0, wrong: body?.wrong ?? 0, written: body?.written ?? 0, review: body?.review ?? [] });
       setRound(null);
       setAnswers({});
       setRestored(false);
@@ -260,6 +273,78 @@ export default function ExamRoundClient({
               : "كل الأسئلة صح. جرّب مادة تانية أو مستوى أصعب."}
           </p>
         </section>
+      ) : null}
+
+      {result && result.review.length > 0 ? (
+        <div className="grid" style={{ gap: ".9rem" }}>
+          <h2 style={{ fontSize: "1.2rem", fontWeight: 800 }}>مراجعة الإجابات</h2>
+          {result.review.map((item, index) => (
+            <section key={item.id} className="card">
+              <p style={{ fontWeight: 700, lineHeight: 1.8, wordBreak: "break-word" }}>
+                <span className="muted">سؤال {toArabicDigits(index + 1)}. </span>
+                {item.question}
+              </p>
+              {item.is_correct !== null ? (
+                <p style={{ marginTop: ".4rem" }}>
+                  <span className={`pill ${item.is_correct ? "green" : "rose"}`}>
+                    {item.is_correct ? "✓ صح" : "✗ غلط"}
+                  </span>
+                </p>
+              ) : null}
+              {item.options.length > 0 ? (
+                <div className="grid" style={{ gap: ".7rem", marginTop: ".8rem" }}>
+                  {item.options.map((option, optionIndex) => {
+                    const accepted = item.accepted_indices.length > 0
+                      ? item.accepted_indices
+                      : item.correct_index === null ? [] : [item.correct_index];
+                    const isAccepted = accepted.includes(optionIndex);
+                    const isChosen = item.chosen === optionIndex;
+                    return (
+                      <div
+                        key={optionIndex}
+                        data-state={isAccepted ? "correct" : isChosen ? "wrong" : undefined}
+                        className={`opt${isAccepted ? " right" : isChosen ? " wrong" : ""}`}
+                        style={{ display: "flex" }}
+                      >
+                        <span className="letter" aria-hidden="true">
+                          {["أ", "ب", "ج", "د", "هـ", "و"][optionIndex] ?? optionIndex + 1}
+                        </span>
+                        <span style={{ wordBreak: "break-word" }}>{option}</span>
+                        {isAccepted && isChosen ? (
+                          <span className="ms-2 whitespace-nowrap text-xs font-bold">(إجابتك — صح)</span>
+                        ) : isAccepted ? (
+                          <span className="ms-2 whitespace-nowrap text-xs font-bold">(الإجابة الصحيحة)</span>
+                        ) : isChosen ? (
+                          <span className="ms-2 whitespace-nowrap text-xs font-bold">(إجابتك)</span>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+              {item.is_correct === false && item.chosen === null ? (
+                <p className="small" style={{ marginTop: ".5rem", fontWeight: 600 }}>ما جاوبتش على السؤال ده، واتضاف لقائمة أخطائك.</p>
+              ) : item.is_correct === false ? (
+                <p className="small" style={{ marginTop: ".5rem", fontWeight: 600 }}>اتضاف لقائمة أخطائك وهيرجع لك في المراجعة.</p>
+              ) : null}
+              {item.model_answer ? (
+                <div className="explanation" style={{ marginTop: ".8rem" }}>
+                  <p style={{ fontWeight: 800 }}>نموذج الإجابة</p>
+                  <p style={{ lineHeight: 1.9, whiteSpace: "pre-wrap" }}>{item.model_answer}</p>
+                </div>
+              ) : null}
+              <div className="explanation" style={{ marginTop: ".8rem" }}>
+                <p style={{ fontWeight: 800 }}>الشرح</p>
+                <p style={{ lineHeight: 1.9 }}>{item.explanation}</p>
+              </div>
+            </section>
+          ))}
+          {result.wrong > 0 ? (
+            <a href="/student/mistakes" className="btn teal" style={{ textDecoration: "none", textAlign: "center" }}>
+              راجع أخطائك
+            </a>
+          ) : null}
+        </div>
       ) : null}
 
       {!round ? (

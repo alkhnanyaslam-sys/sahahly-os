@@ -13,6 +13,22 @@ interface Question {
   image_url?: string | null;
 }
 
+export interface AssessmentReviewItem {
+  question_id: string;
+  position: number;
+  prompt: string;
+  options: string[];
+  question_type: "mcq" | "essay";
+  points: number;
+  chosen: number | null;
+  correct_index: number | null;
+  is_correct: boolean | null;
+  essay_answer: string | null;
+  essay_score: number | null;
+  explanation: string;
+  model_answer: string | null;
+}
+
 interface Attempt {
   answers: Record<string, number>;
   essay_answers?: Record<string, string>;
@@ -27,11 +43,13 @@ interface Attempt {
 }
 
 export default function QuizRunner({
-  assessmentId, title, needsJustify, questions, attempt,
+  assessmentId, title, needsJustify, questions, attempt, review = null,
   studentCode = "", durationMinutes = null, startedAt = null,
 }: {
   assessmentId: string; title: string; needsJustify: boolean;
   questions: Question[]; attempt: Attempt | null;
+  /** مراجعة ما بعد الاعتماد بس؛ null قبل الاعتماد فمفيش مفتاح يتسرب. */
+  review?: AssessmentReviewItem[] | null;
   studentCode?: string; durationMinutes?: number | null; startedAt?: string | null;
 }) {
   const [answers, setAnswers] = useState<Record<string, number>>(attempt?.answers ?? {});
@@ -191,7 +209,7 @@ export default function QuizRunner({
                   className="input mt-2 leading-8"
                   placeholder="اكتب إجابتك هنا بالتفصيل."
                 />
-                {submitted && typeof attempt?.essay_scores?.[question.id] === "number" ? (
+                {review && typeof attempt?.essay_scores?.[question.id] === "number" ? (
                   <p className="field-hint">درجة المدرس للمقالي: {attempt.essay_scores[question.id]} من {question.points}</p>
                 ) : null}
               </div>
@@ -199,13 +217,15 @@ export default function QuizRunner({
             <div className="grid" style={{ gap: ".7rem" }}>
               {question.options.map((option, index) => {
                 const selected = answers[question.id] === index;
+                const reviewItem = review?.find((entry) => entry.question_id === question.id);
+                const isCorrectOption = reviewItem?.correct_index === index;
                 return (
                   <button
                     key={index}
                     type="button"
                     disabled={submitted}
                     aria-pressed={selected}
-                    data-state={selected ? "selected" : undefined}
+                    data-state={reviewItem ? (isCorrectOption ? "correct" : selected ? "wrong" : undefined) : selected ? "selected" : undefined}
                     onClick={() => setAnswers((current) => ({ ...current, [question.id]: index }))}
                     className="option"
                   >
@@ -213,11 +233,48 @@ export default function QuizRunner({
                       {["أ", "ب", "ج", "د", "هـ", "و"][index] ?? index + 1}
                     </span>
                     <span className="min-w-0 break-words">{option}</span>
+                    {reviewItem && isCorrectOption && selected ? (
+                      <span className="ms-2 whitespace-nowrap text-xs font-bold">(إجابتك — صح)</span>
+                    ) : reviewItem && isCorrectOption ? (
+                      <span className="ms-2 whitespace-nowrap text-xs font-bold">(الإجابة الصحيحة)</span>
+                    ) : reviewItem && selected ? (
+                      <span className="ms-2 whitespace-nowrap text-xs font-bold">(إجابتك)</span>
+                    ) : null}
                   </button>
                 );
               })}
             </div>
             )}
+            {(() => {
+              const item = review?.find((entry) => entry.question_id === question.id);
+              if (!item) return null;
+              return (
+                <div className="mt-4 space-y-3">
+                  {item.question_type === "mcq" ? (
+                    <p>
+                      <span className={`pill ${item.is_correct ? "green" : "rose"}`}>
+                        {item.is_correct ? "✓ صح" : "✗ غلط"}
+                      </span>
+                      {item.is_correct === false ? (
+                        <span className="ms-2 text-xs font-semibold">اتضاف لقائمة أخطائك</span>
+                      ) : null}
+                    </p>
+                  ) : item.essay_score !== null ? (
+                    <p className="field-hint">درجة المدرس للمقالي: {item.essay_score} من {item.points}</p>
+                  ) : null}
+                  {item.question_type === "essay" && item.model_answer ? (
+                    <div className="explanation">
+                      <p className="font-bold">نموذج الإجابة</p>
+                      <p className="whitespace-pre-wrap leading-8">{item.model_answer}</p>
+                    </div>
+                  ) : null}
+                  <div className="explanation">
+                    <p className="font-bold">الشرح</p>
+                    <p className="whitespace-pre-wrap leading-8">{item.explanation}</p>
+                  </div>
+                </div>
+              );
+            })()}
           </li>
         ))}
       </ol>

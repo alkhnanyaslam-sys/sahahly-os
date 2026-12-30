@@ -13,6 +13,7 @@ import { isolateNotation } from "@/lib/text-dir";
 import { subjectLabel } from "@/lib/utils";
 import { figurePathsInQuestions, figuresFor, signFigurePaths } from "@/lib/quiz-figures";
 import { resolveCorrectIndex } from "@/lib/answer-index";
+import { buildExplanation, isAdequateExplanation } from "@/lib/explanation-core";
 import { ResultRing } from "@/components/student/DemoBodies";
 import DemoIcon from "@/components/student/DemoIcon";
 
@@ -81,37 +82,37 @@ export default async function QuizResultPage({
   const key = (keyRow?.answer_key ?? []) as AnswerKeyItem[];
   const answers = (session.answers ?? {}) as Record<string, number | string>;
 
-  // مفتاح الكويز بيتكتب وقت التوليد. لو الصف اتشرح بعد كده، المفتاح بيفضل
-  // من غير شرح والطالب بيشوف إجابة من غير سبب. بنقرا الشرح من البنك هنا.
-  // مطابقة بالمعرّف بس: لو الصف مش موجود أو معرّفه مش معرّف بنعرض ولا حاجة،
-  // لأن شرح صف تاني تحت إجابة صح أسوأ من الفراغ.
+  // مفتاح الكويز بيتكتب وقت التوليد. لو الشرح المخزّن فارغ/قصير/عام
+  // بنقرا شرح البنك الحالي، وbuildExplanation بيضمن تفسيرًا غير فارغ
+  // بعد التسليم وبيسقط أي شرح بيعلن حرف إجابة مخالف. قراءة بس.
   const missingExplanation = key
-    .filter((item) => !(item.explanation ?? "").trim() && item.bank_row_id)
+    .filter((item) => !isAdequateExplanation(item.explanation) && item.bank_row_id)
     .map((item) => item.bank_row_id as string);
-  const explanationFromBank = new Map<string, { text: string; source: string | null }>();
+  const explanationFromBank = new Map<string, { text: string; source: string | null; topic: string | null }>();
   if (missingExplanation.length > 0) {
     const { data: bankData } = await admin
       .from("question_bank")
-      .select("id, explanation, explanation_source")
-      .in("id", missingExplanation);
+      .select("id, explanation, explanation_source, topic")
+      .in("id", [...new Set(missingExplanation)]);
     for (const row of (bankData ?? []) as Array<{
       id: string;
       explanation: string | null;
       explanation_source: string | null;
+      topic: string | null;
     }>) {
-      const text = String(row.explanation ?? "").trim();
-      if (text) {
-        explanationFromBank.set(String(row.id), {
-          text,
-          source: row.explanation_source ?? null,
-        });
-      }
+      explanationFromBank.set(String(row.id), {
+        text: String(row.explanation ?? "").trim(),
+        source: row.explanation_source ?? null,
+        topic: row.topic ?? null,
+      });
     }
   }
-  const explanationFor = (item: AnswerKeyItem): { text: string; source: string | null } => {
+  const rawExplanationFor = (item: AnswerKeyItem) => {
     const stored = (item.explanation ?? "").trim();
-    if (stored) return { text: stored, source: item.explanation_source ?? null };
-    return explanationFromBank.get(item.bank_row_id ?? "") ?? { text: "", source: null };
+    const bank = explanationFromBank.get(item.bank_row_id ?? "");
+    if (bank && isAdequateExplanation(bank.text) && !isAdequateExplanation(stored)) return bank;
+    if (stored) return { text: stored, source: item.explanation_source ?? null, topic: bank?.topic ?? null };
+    return bank ?? { text: "", source: null, topic: null };
   };
 
   // الدرجة المحفوظة درجات (سؤال بدرجتين بيتحسب اتنين)، فالمقام لازم يكون
@@ -289,15 +290,25 @@ export default async function QuizResultPage({
                 <p className="small" style={{ marginTop: ".5rem", fontWeight: 600 }}>ما جاوبتش على السؤال ده.</p>
               ) : null}
               {(() => {
-                const explanation = k ? explanationFor(k) : { text: "", source: null };
-                if (!explanation.text) return null;
+                if (!k) return null;
+                const raw = rawExplanationFor(k);
+                const built = buildExplanation({
+                  explanation: raw.text,
+                  modelAnswer: k.model_answer ?? "",
+                  options: q.options ?? [],
+                  correctIndex: resolved?.index ?? k.correct_index,
+                  chosenIndex: hasChosen ? (chosen as number) : null,
+                  topic: raw.topic ?? session.topic,
+                  subject: session.subject,
+                  format: k.format ?? q.format ?? "mcq",
+                });
                 return (
                   <div className="explain"><b><DemoIcon name="spark" /> الشرح:</b>
-                    <p>{isolateNotation(explanation.text)}</p>
+                    <p>{isolateNotation(built.text)}</p>
                     {/* الشرح ده كلام الكتاب ولا كلامنا: الفرق بيتعرض للطالب. */}
-                    {explanation.source === "printed_explanation" ? (
+                    {built.quality === "adequate" && raw.source === "printed_explanation" ? (
                       <p className="mt-1 text-xs text-ink-muted">شرح الكتاب</p>
-                    ) : explanation.source === "ai_explanation" ? (
+                    ) : built.quality === "adequate" && raw.source === "ai_explanation" ? (
                       <p className="mt-1 text-xs text-ink-muted">شرح من إعداد المنصة</p>
                     ) : null}
                   </div>

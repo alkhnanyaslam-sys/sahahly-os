@@ -43,7 +43,7 @@ export default async function StudentMistakesPage() {
         <ReviewCard initialDue={due} />
       ) : (
         <EmptyState demoIcon="target" title="كل أخطائك متراجعة"
-          description="أي سؤال تغلط فيه في كويز جاي هيتحفظ هنا ويرجع لك في ميعاد مراجعته."
+          description="أي سؤال تغلط فيه في كويز أو امتحان أو اختبار هيتحفظ هنا ويرجع لك في ميعاد مراجعته."
           action={<Link href="/student/quiz/new" className="btn" style={{ textDecoration: "none" }}>ابدأ كويز جديد</Link>} />
       )}
     </PageShell>

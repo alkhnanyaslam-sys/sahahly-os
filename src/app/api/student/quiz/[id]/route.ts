@@ -1,9 +1,10 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveCorrectIndex } from "@/lib/answer-index";
 import { answerProvenance } from "@/lib/answer-provenance";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
+import { buildExplanation, isAdequateExplanation } from "@/lib/explanation-core";
+import { recordStudentMistakes } from "@/lib/student-mistakes";
 import {
   figurePathsInQuestions,
   figuresFor,
@@ -265,66 +266,31 @@ export async function POST(
       return Response.json({ error: "مقدرناش نحفظ التقييم. جرّب تاني." }, { status: 500 });
     }
 
-    // نفس قائمة المراجعة: سؤال مكتوب فيه نقطة ناقصة يدخل الطابور زي أي خطأ.
+    // نفس قائمة المراجعة: سؤال مكتوب فيه نقطة ناقصة يدخل الطابور زي أي خطأ،
+    // بالكاتب الموحّد اللي بيضيف التفسير الناقص وبيمنع التكرار.
     let queued = false;
     // ضغط متكرر على «احفظ تقييمي» بنفس النقاط ما يزوّدش عدّاد الأخطاء كل مرة.
-    if (selfMark.missed.length > 0 && missedChanged) {
-      const { data: keyRow } = await admin
-        .from("quiz_answer_keys")
-        .select("answer_key")
-        .eq("session_id", session.id)
-        .maybeSingle();
-      const items = (keyRow?.answer_key ?? []) as AnswerKeyItem[];
-      const item = items.find((entry) => entry.id === selfMark.question_id);
-      const asked = (session.questions as PublicQuestion[]).find(
-        (entry) => entry.id === selfMark.question_id
-      );
-
-      if (item && asked && (item.format ?? "mcq") !== "mcq") {
-        const question = asked.question.trim();
-        const questionHash = createHash("sha256").update(question).digest("hex");
-        const nowIso = new Date().toISOString();
-
-        const { data: existingRow } = await admin
-          .from("student_mistakes")
-          .select("id, times_wrong, times_right")
-          .eq("user_id", student.userId)
-          .eq("question_hash", questionHash)
-          .maybeSingle();
-
-        if (existingRow) {
-          await admin
-            .from("student_mistakes")
-            .update({
-              times_wrong: (existingRow.times_wrong ?? 0) + 1,
-              times_right:
-                (existingRow.times_wrong ?? 0) > 0
-                  ? 0
-                  : Math.max(0, (existingRow.times_right ?? 0) - 1),
-              last_wrong_at: nowIso,
-              last_seen_at: nowIso,
-            })
-            .eq("id", existingRow.id)
-            .eq("user_id", student.userId);
-        } else {
-          await admin.from("student_mistakes").insert({
-            user_id: student.userId,
+    if (selfMark.missed.length > 0 && missedChanged && selfKeyItem && askedQuestion) {
+      const recorded = await recordStudentMistakes(
+        admin,
+        student.userId,
+        [
+          {
             subject: session.subject,
             topic: session.topic ?? null,
-            question,
+            question: askedQuestion.question,
             options: [],
-            correct_index: null,
-            format: item.format ?? "short_answer",
-            model_answer: item.model_answer ?? "",
-            scoring_points: item.scoring_points ?? [],
-            explanation: item.explanation ?? "",
-            question_hash: questionHash,
-            last_wrong_at: nowIso,
-            last_seen_at: nowIso,
-          });
-        }
-        queued = true;
-      }
+            correctIndex: null,
+            format: selfKeyItem.format ?? "short_answer",
+            modelAnswer: selfKeyItem.model_answer ?? "",
+            scoringPoints: selfKeyItem.scoring_points ?? [],
+            explanation: selfKeyItem.explanation ?? "",
+            answerStatus: selfKeyItem.answer_status ?? null,
+          },
+        ],
+        "bump"
+      );
+      queued = recorded.added + recorded.updated > 0;
     }
 
     return Response.json({ ok: true, missed: selfMark.missed, queued });
@@ -388,38 +354,41 @@ export async function POST(
   const optionsById = new Map(
     ((session.questions ?? []) as PublicQuestion[]).map((question) => [question.id, question.options ?? []])
   );
-  // الشرح ممكن يكون ناقص في مفتاح اتولد قبل ما الصف ياخد شرح، أو في سؤال
-  // مولّد من غير شرح. بنقراه من البنك وقت المراجعة بدل ما الطالب يشوف إجابة
-  // من غير سبب. الصف اللي لسه من غير شرح بيفضل من غير شرح: مفيش صندوق فاضي
-  // ولا بديل. الشرح مادة دراسية تحت الإجابة، مش عنوان.
+  // الشرح ممكن يكون ناقص في مفتاح اتولد قبل ما الصف ياخد شرح، أو فارغ/
+  // قصير/عام في صف البنك نفسه (تدقيق ٣٠ ديسمبر). بنقرا شرح البنك الحالي
+  // وقت المراجعة لو المخزّن مش كافٍ، وbuildExplanation بيضمن إن الطالب
+  // اللي غلط يشوف تفسيرًا غير فارغ دايمًا — وبيسقط أي شرح بيعلن حرف
+  // إجابة مخالف للصح. بيانات البنك بتتقرا بس، ما بتتكتبش.
   const missingExplanation = key
-    .filter((item) => !(item.explanation ?? "").trim() && item.bank_row_id)
+    .filter((item) => !isAdequateExplanation(item.explanation) && item.bank_row_id)
     .map((item) => item.bank_row_id as string);
-  const explanationFromBank = new Map<string, { text: string; source: string | null }>();
+  const explanationFromBank = new Map<string, { text: string; source: string | null; topic: string | null }>();
   if (missingExplanation.length > 0) {
     const { data: bankData } = await admin
       .from("question_bank")
-      .select("id, explanation, explanation_source")
-      .in("id", missingExplanation);
+      .select("id, explanation, explanation_source, topic")
+      .in("id", [...new Set(missingExplanation)]);
     const bankRows = (bankData ?? []) as Array<{
       id: string;
       explanation: string | null;
       explanation_source: string | null;
+      topic: string | null;
     }>;
     for (const row of bankRows) {
-      const text = String(row.explanation ?? "").trim();
-      if (text) {
-        explanationFromBank.set(String(row.id), {
-          text,
-          source: (row.explanation_source as string | null) ?? null,
-        });
-      }
+      explanationFromBank.set(String(row.id), {
+        text: String(row.explanation ?? "").trim(),
+        source: (row.explanation_source as string | null) ?? null,
+        topic: row.topic ?? null,
+      });
     }
   }
-  const explanationFor = (item: AnswerKeyItem): { text: string; source: string | null } => {
+  const rawExplanationFor = (item: AnswerKeyItem): { text: string; source: string | null; topic: string | null } => {
     const stored = (item.explanation ?? "").trim();
-    if (stored) return { text: stored, source: item.explanation_source ?? null };
-    return explanationFromBank.get(item.bank_row_id ?? "") ?? { text: "", source: null };
+    const bank = explanationFromBank.get(item.bank_row_id ?? "");
+    // شرح بنك كافٍ يكسب شرح مفتاح ناقص؛ غير كده الأطول هو الأقرب للفايدة.
+    if (bank && isAdequateExplanation(bank.text) && !isAdequateExplanation(stored)) return bank;
+    if (stored) return { text: stored, source: item.explanation_source ?? null, topic: bank?.topic ?? null };
+    return bank ?? { text: "", source: null, topic: null };
   };
   const review = key.map((item) => {
     const chosen = answers[String(item.id)];
@@ -442,6 +411,17 @@ export async function POST(
     const mark = typeof item.marks === "number" && item.marks > 0 ? item.marks : 1;
     if (isMcq) mcqMarks += mark;
     if (correct) score += mark;
+    const rawExplanation = rawExplanationFor(item);
+    const builtExplanation = buildExplanation({
+      explanation: rawExplanation.text,
+      modelAnswer: item.model_answer ?? "",
+      options: optionsById.get(item.id) ?? [],
+      correctIndex: resolved.index,
+      chosenIndex: typeof chosen === "number" ? chosen : null,
+      topic: rawExplanation.topic ?? session.topic,
+      subject: session.subject,
+      format: item.format ?? "mcq",
+    });
     return {
       id: item.id,
       format: item.format ?? "mcq",
@@ -450,8 +430,9 @@ export async function POST(
       correct_index: resolved.index,
       accepted_indices: resolved.accepted,
       is_correct: isMcq ? correct : null,
-      explanation: explanationFor(item).text,
-      explanation_source: explanationFor(item).source,
+      explanation: builtExplanation.text,
+      explanation_source:
+        builtExplanation.quality === "adequate" ? rawExplanation.source : null,
       model_answer: item.model_answer ?? "",
       scoring_points: item.scoring_points ?? [],
       answer_status: item.answer_status ?? null,
@@ -503,65 +484,29 @@ export async function POST(
     const questionsById = new Map(
       (session.questions as PublicQuestion[]).map((q) => [q.id, q])
     );
-    const nowIso = new Date().toISOString();
-    const rows = wrongItems
-      .map((item) => {
+    await recordStudentMistakes(
+      admin,
+      student.userId,
+      wrongItems.map((item) => {
         const q = questionsById.get(item.id);
-        const question = (q?.question ?? "").trim();
+        const reviewed = reviewById.get(item.id);
         return {
-          user_id: student.userId,
           subject: session.subject,
           topic: session.topic ?? null,
-          question,
+          question: q?.question ?? "",
           options: q?.options ?? [],
-          correct_index: reviewById.get(item.id)?.correct_index ?? item.correct_index,
-          explanation: explanationFor(item).text,
+          correctIndex: reviewed?.correct_index ?? item.correct_index,
+          chosenIndex: reviewed?.chosen ?? null,
+          format: "mcq",
+          modelAnswer: item.model_answer ?? "",
+          // نفس التفسير اللي شافه الطالب في المراجعة، مش نسخة ناقصة.
+          explanation: reviewed?.explanation ?? "",
           // نسجّل اللي الطالب شافه وقتها، مش اللي السؤال بقى عليه بعدين.
-          answer_status: item.answer_status ?? null,
-          question_hash: createHash("sha256").update(question).digest("hex"),
-          last_wrong_at: nowIso,
-          last_seen_at: nowIso,
+          answerStatus: item.answer_status ?? null,
         };
-      })
-      .filter((row) => row.question.length > 0);
-
-    if (rows.length > 0) {
-      const hashes = rows.map((row) => row.question_hash);
-      const { data: existingRows } = await admin
-        .from("student_mistakes")
-        .select("id, question_hash, times_right, times_wrong")
-        .eq("user_id", student.userId)
-        .in("question_hash", hashes);
-      const existingByHash = new Map(
-        (existingRows ?? []).map((row) => [row.question_hash, row])
-      );
-
-      const toInsert = rows.filter((row) => !existingByHash.has(row.question_hash));
-      const toBump = rows.filter((row) => existingByHash.has(row.question_hash));
-
-      if (toInsert.length > 0) {
-        await admin.from("student_mistakes").insert(toInsert);
-      }
-      await Promise.all(
-        toBump.map((row) => {
-          const existing = existingByHash.get(row.question_hash);
-          return admin
-            .from("student_mistakes")
-            .update({
-              times_wrong: (existing?.times_wrong ?? 0) + 1,
-              // خطأ في كويز جديد: ينزل درجة واحدة، وللدرجة الأولى فقط لو تكرر الخطأ.
-              times_right:
-                (existing?.times_wrong ?? 0) > 0
-                  ? 0
-                  : Math.max(0, (existing?.times_right ?? 0) - 1),
-              last_wrong_at: nowIso,
-              last_seen_at: nowIso,
-            })
-            .eq("id", existing?.id ?? "")
-            .eq("user_id", student.userId);
-        })
-      );
-    }
+      }),
+      "bump"
+    );
   }
 
   // الإجمالي مجموع درجات الأسئلة، مش عددها — والصف اللي مفيش له درجة = ١.

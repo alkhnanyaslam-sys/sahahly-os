@@ -24,6 +24,7 @@ interface Question {
 interface AnswerResult {
   correct: boolean;
   correct_index: number | null;
+  accepted_indices?: number[];
   explanation: string;
   model_answer?: string;
   scoring_points?: string[];
@@ -44,6 +45,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
   const [done, setDone] = useState(false);
   const [written, setWritten] = useState("");
   const [showModel, setShowModel] = useState(false);
+  const [revealed, setRevealed] = useState<{ model_answer: string; scoring_points: string[]; explanation: string } | null>(null);
   const [hitPoints, setHitPoints] = useState<number[]>([]);
 
   const loadNext = useCallback(async () => {
@@ -53,6 +55,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
     setChosen(null);
     setWritten("");
     setShowModel(false);
+    setRevealed(null);
     setHitPoints([]);
     try {
       const res = await fetch("/api/student/review", { cache: "no-store" });
@@ -114,8 +117,53 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
     }
   }
 
+  async function revealWritten() {
+    if (!question || loading || written.trim().length === 0) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/student/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question_id: question.id, reveal_written: true, answer_text: written }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error ?? "مقدرناش نكشف الإجابة.");
+      setRevealed({
+        model_answer: json.model_answer ?? "",
+        scoring_points: json.scoring_points ?? [],
+        explanation: json.explanation ?? "",
+      });
+      setShowModel(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "مقدرناش نكشف الإجابة.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function selfCorrect(correct: boolean) {
+    if (!question || result || loading) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/student/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question_id: question.id, self_correct: correct }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error ?? "مقدرناش نسجّل تقييمك.");
+      setResult(json);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "مقدرناش نسجّل تقييمك.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const isWritten = Boolean(question?.format && question.format !== "mcq");
-  const points = question?.scoring_points ?? [];
+  const points = revealed?.scoring_points ?? [];
   const options = Array.isArray(question?.options) ? (question.options as string[]) : [];
 
   return (
@@ -188,8 +236,13 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
               />
 
               {!showModel ? (
-                <button type="button" onClick={() => setShowModel(true)} className="btn line mt-2 w-full py-2.5">
-                  أظهر الإجابة
+                <button
+                  type="button"
+                  onClick={() => void revealWritten()}
+                  disabled={loading || written.trim().length === 0}
+                  className="btn line mt-2 w-full py-2.5"
+                >
+                  {written.trim().length === 0 ? "اكتب إجابتك الأول وبعدها شوف النموذج" : "أظهر الإجابة"}
                 </button>
               ) : (
                 <div className="mt-3">
@@ -197,11 +250,17 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                     الإجابة
                   </p>
                   <p
-                    className={`mt-1 whitespace-pre-wrap rounded-control bg-[var(--d-blue-soft)] px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(question?.model_answer).align}`}
-                    dir={bidi(question?.model_answer).dir}
+                    className={`mt-1 whitespace-pre-wrap rounded-control bg-[var(--d-blue-soft)] px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(revealed?.model_answer).align}`}
+                    dir={bidi(revealed?.model_answer).dir}
                   >
-                    {question?.model_answer}
+                    {revealed?.model_answer}
                   </p>
+                  {revealed?.explanation && revealed.explanation !== revealed.model_answer ? (
+                    <div className="explanation mt-3">
+                      <p className="text-sm font-bold">الشرح</p>
+                      <p className="mt-1 text-sm leading-7 text-ink-soft">{revealed.explanation}</p>
+                    </div>
+                  ) : null}
 {points.length > 0 ? (
                   <>
                   <p className="mt-3 text-xs font-bold text-ink">علّم النقاط اللي إجابتك غطتها</p>
@@ -239,6 +298,15 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                     </button>
                   ) : null}
                   </>
+                ) : !result ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" onClick={() => void selfCorrect(true)} disabled={loading} className="btn line px-4 py-2.5">
+                      إجابتي صح
+                    </button>
+                    <button type="button" onClick={() => void selfCorrect(false)} disabled={loading} className="btn px-4 py-2.5">
+                      إجابتي غلط — خليها في أخطائي
+                    </button>
+                  </div>
                 ) : null}
                 </div>
               )}
@@ -247,9 +315,14 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
                 <div className="explanation mt-3">
                   <p className={`text-sm font-bold ${result.correct ? "text-[var(--d-green)]" : "text-[var(--d-rose)]"}`}>
                     {result.correct
-                      ? "غطيت كل نقاط الإجابة"
-                      : `فاتك ${(result.missed_points ?? []).length} نقطة، والسؤال رجع لقائمة المراجعة`}
+                      ? "إجابة صحيحة — غطيت المطلوب"
+                      : (result.missed_points ?? []).length > 0
+                        ? `فاتك ${(result.missed_points ?? []).length} نقطة، والسؤال رجع لقائمة المراجعة`
+                        : "إجابة غير صحيحة، والسؤال رجع لقائمة المراجعة"}
                   </p>
+                  {result.explanation ? (
+                    <p className="mt-1 text-sm leading-7 text-ink-soft">{result.explanation}</p>
+                  ) : null}
                   <button type="button" onClick={() => void loadNext()} className="btn mt-3 w-full py-2.5">
                     <DemoIcon name="restart" size={15} />
                     السؤال التالي
@@ -262,7 +335,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
           <div className="mt-3 space-y-2">
             {options.map((option, index) => {
               const isChosen = chosen === index;
-              const isRight = result && index === result.correct_index;
+              const isRight = result && (result.accepted_indices?.length ? result.accepted_indices.includes(index) : index === result.correct_index);
               return (
                 <button
                   key={index}
@@ -285,7 +358,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
           {!isWritten && result ? (
             <div className="explanation mt-3">
               <p className={`text-sm font-bold ${result.correct ? "text-[var(--d-green)]" : "text-[var(--d-rose)]"}`}>
-                {result.correct ? "إجابة صحيحة" : "إجابة غير صحيحة"}
+                {result.correct ? "إجابة صحيحة" : "إجابة غير صحيحة — ولسه في قائمة أخطائك لحد ما تثبت"}
               </p>
               {result.explanation ? (
                 <p className={`mt-1 text-sm leading-7 text-ink-soft ${bidi(result.explanation).align}`} dir={bidi(result.explanation).dir}>
