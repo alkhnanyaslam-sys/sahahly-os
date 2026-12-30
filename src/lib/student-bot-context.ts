@@ -45,14 +45,15 @@ export async function studentBotContext(userId: string): Promise<BotContext> {
 
   const [groupsRes, assessmentsRes, videosRes, seatsRes, quizRes, mistakesRes] = await Promise.all([
     groupIds.length ? admin.from("groups").select("id, schedule_info, weekday, starts_at").in("id", groupIds).abortSignal(AbortSignal.timeout(6000)) : Promise.resolve({ data: [] }),
-    groupIds.length ? admin.from("assessments").select("id, title, type, group_id, teacher_id, deadline, duration_minutes, expected_question_count, published_at").in("group_id", groupIds).is("archived_at", null).not("published_at", "is", null).order("deadline", { ascending: true, nullsFirst: false }).limit(200).abortSignal(AbortSignal.timeout(6000)) : Promise.resolve({ data: [] }),
+    groupIds.length ? admin.from("assessments").select("id, title, type, group_id, teacher_id, deadline, duration_minutes, expected_question_count, published_at").in("group_id", groupIds).is("archived_at", null).not("published_at", "is", null).order("deadline", { ascending: true }).limit(200).abortSignal(AbortSignal.timeout(6000)) : Promise.resolve({ data: [] }),
     groupIds.length ? admin.from("video_lectures").select("id, title, teacher_id, group_id, expires_at, published_at").in("group_id", groupIds).eq("status", "published").order("published_at", { ascending: false }).limit(100).abortSignal(AbortSignal.timeout(6000)) : Promise.resolve({ data: [] }),
     rosterIds.length ? admin.from("video_seat_assignments").select("teacher_id, student_id").in("student_id", rosterIds).is("released_at", null).abortSignal(AbortSignal.timeout(6000)) : Promise.resolve({ data: [] }),
     admin.from("quiz_sessions").select("subject, topic, score, num_questions, created_at").eq("user_id", userId).eq("status", "submitted").order("created_at", { ascending: false }).limit(10).abortSignal(AbortSignal.timeout(6000)),
     admin.from("student_mistakes").select("id", { count: "exact", head: true }).eq("user_id", userId).lte("last_seen_at", new Date().toISOString()).abortSignal(AbortSignal.timeout(6000)),
   ]);
+  // كل قسم مستقل: عطل الفيديو أو المواعيد لا يعطّل الكويزات والمدرسين.
   for (const res of [groupsRes, assessmentsRes, videosRes, seatsRes, quizRes, mistakesRes]) {
-    if (res?.error) throw new Error("student bot context query failed", { cause: res.error });
+    if (res?.error) console.error("[student-bot-context]", res.error.code ?? "query_failed");
   }
 
   const schedules = (groupsRes.data ?? []).flatMap((g: any) => {
@@ -67,7 +68,7 @@ export async function studentBotContext(userId: string): Promise<BotContext> {
     admin.from("assessment_questions").select("assessment_id").in("assessment_id", assessmentIds).abortSignal(AbortSignal.timeout(6000)),
     admin.from("assessment_attempts").select("assessment_id, score, max_score, status, submitted_at, created_at").eq("student_id", userId).in("assessment_id", assessmentIds).abortSignal(AbortSignal.timeout(6000)),
   ]) : [{ data: [] }, { data: [] }];
-  if (questionsRes.error || attemptsRes.error) throw new Error("student bot assessment query failed");
+  if (questionsRes.error || attemptsRes.error) console.error("[student-bot-context] assessment detail query failed");
   const counts = new Map<string, number>();
   for (const q of questionsRes.data ?? []) counts.set(q.assessment_id, (counts.get(q.assessment_id) ?? 0) + 1);
   const attempts = new Map((attemptsRes.data ?? []).map((a: any) => [a.assessment_id, a]));
@@ -86,7 +87,7 @@ export async function studentBotContext(userId: string): Promise<BotContext> {
   const entRes = rawVideos.length && rosterIds.length
     ? await admin.from("video_view_entitlements").select("lecture_id, student_id, views_total, views_used").in("lecture_id", rawVideos.map((v: any) => v.id)).in("student_id", rosterIds).abortSignal(AbortSignal.timeout(6000))
     : { data: [] };
-  if (entRes.error) throw new Error("student bot video query failed");
+  if (entRes.error) console.error("[student-bot-context] video entitlement query failed");
   const ent = new Map((entRes.data ?? []).map((e: any) => [`${e.lecture_id}:${e.student_id}`, e]));
   const videos: BotVideo[] = rawVideos.map((v: any) => {
     const m = byGroup.get(v.group_id)!; const e = ent.get(`${v.id}:${m.rosterId}`);
