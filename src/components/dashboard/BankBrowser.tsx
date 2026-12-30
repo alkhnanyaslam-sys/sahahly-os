@@ -25,12 +25,14 @@ interface Row {
   marks: number | null;
   answer_status: string;
   source: string | null;
+  options: string[];
   options_count: number;
+  correct_index: number | null;
+  explanation: string;
   has_figure: boolean;
   figures_count: number;
   language: string | null;
   check_status: string | null;
-  check_note: string | null;
   needs_figure?: boolean;
   cross_confirmed: boolean;
 }
@@ -261,7 +263,7 @@ export default function BankBrowser({ lockedSubject }: { lockedSubject: string }
           return (
             <article key={row.id} className="space-y-1.5 px-4 py-3.5 transition-colors hover:bg-[light-dark(#f5f8fd,#16243f)] sm:px-5">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
-                <span>{row.format === "mcq" ? "اختيار من متعدد" : "إجابة قصيرة"}</span>
+                <span>{FORMATS.find((item) => item.value === row.format)?.label ?? row.format}</span>
                 <span>{row.marks ?? 1} درجة</span>
                 {row.options_count > 0 && <span>{row.options_count} اختيارات</span>}
                 {row.language === "en" && (
@@ -297,6 +299,33 @@ export default function BankBrowser({ lockedSubject }: { lockedSubject: string }
                 {row.partial_label && <span>{row.partial_label}</span>}
               </div>
               <p className="font-semibold leading-8 text-[light-dark(#0a1e46,#f2f6ff)]">{bidiText(row.question)}</p>
+              {Array.isArray(row.options) && row.options.length > 0 ? (
+                <ul className="grid gap-1.5 pt-1 text-sm sm:grid-cols-2">
+                  {row.options.map((option, optionIndex) => (
+                    <li
+                      key={optionIndex}
+                      className={`flex items-center gap-1.5 rounded-[12px] px-2.5 py-1.5 ${
+                        optionIndex === row.correct_index
+                          ? "bg-[light-dark(#e6f5ec,#0f2c1c)] font-extrabold text-[light-dark(#14663a,#7fe3ae)]"
+                          : "text-[light-dark(#334155,#c3d2ea)]"
+                      }`}
+                    >
+                      {optionIndex === row.correct_index ? (
+                        <DemoIcon name="check" size={14} aria-hidden="true" />
+                      ) : null}
+                      {bidiText(option)}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {row.explanation ? (
+                <div className="rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#f8fafc,#101b31)] px-3 py-2">
+                  <p className="text-xs font-extrabold text-[light-dark(#0d43b8,#9dc2ff)]">الشرح</p>
+                  <p className="mt-0.5 whitespace-pre-wrap text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
+                    {bidiText(row.explanation)}
+                  </p>
+                </div>
+              ) : null}
             </article>
           );
         })}

@@ -90,6 +90,7 @@ interface SavedOwnerQuestion {
   options: string[] | null;
   correct_index: number | null;
   points: number;
+  explanation: string | null;
 }
 
 const PRINTABLE = ["official", "derived", "published_third_party"];
@@ -361,6 +362,19 @@ export function QuizBuilder() {
                       سؤال بصورة/شكل — الحفظ في اختبار المالك هيرفضه من غير صورته.
                     </p>
                   ) : null}
+                  {Array.isArray(question.options) && question.options.length > 0 ? (
+                    <ul className="mt-1.5 grid gap-1 text-xs nz-x-soft sm:grid-cols-2">
+                      {question.options.map((option, index) => (
+                        <li key={index} className={index === question.correct_index ? "font-extrabold nz-x-green" : ""}>
+                          {formatNumber(index + 1)}. {option}
+                          {index === question.correct_index ? <DemoIcon name="check" size={13} className="ms-1 inline nz-x-teal-d" /> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {question.explanation ? (
+                    <p className="mt-1.5 text-xs leading-6 nz-x-muted">الشرح: {question.explanation}</p>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -521,6 +535,9 @@ export function QuizBuilder() {
                         </li>
                       ))}
                     </ul>
+                  ) : null}
+                  {question.explanation ? (
+                    <p className="mt-1.5 text-xs leading-6 nz-x-muted">الشرح: {question.explanation}</p>
                   ) : null}
                 </li>
               ))}

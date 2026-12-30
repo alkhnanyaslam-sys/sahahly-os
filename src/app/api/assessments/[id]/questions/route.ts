@@ -6,6 +6,8 @@ import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
 import { resolveLockedTeacherSubject, subjectLockError } from "@/lib/teacher-subject-lock";
 import { generateQuizQuestions } from "@/lib/gemini";
 import { contentLanguageOf } from "@/lib/question-language-core";
+import { buildExplanation } from "@/lib/explanation-core";
+import { loadAssessmentReviewQuestions } from "@/lib/assessment-review";
 
 export const runtime = "nodejs";
 
@@ -16,6 +18,8 @@ const structuredQuestion = z.object({
   points: z.number().positive().max(1000).default(1),
   question_type: z.enum(["mcq", "essay"]).default("mcq"),
   model_answer: z.string().trim().max(5000).nullable().optional(),
+  explanation: z.string().trim().max(5000).nullable().optional(),
+  bank_question_id: z.string().uuid().nullable().optional(),
 });
 const bodySchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.enum(["preview", "save"]), format: z.enum(["paste", "csv"]), text: z.string().min(1).max(200_000) }),
@@ -73,17 +77,33 @@ export async function GET(
   }
 
   const admin = createAdminClient();
-  const { data, error } = await (admin as any)
-    .from("assessment_questions")
-    .select("id, position, prompt, options, correct_index, points, question_type, model_answer")
-    .eq("assessment_id", id)
-    .order("position", { ascending: true });
+  // الشرح للمدرس دايمًا مضمون: المحفوظ على السؤال، وإلا شرح البنك
+  // المرتبط، وإلا النموذج/البديل — نفس حكم مراجعة الطالب بعد الاعتماد.
+  const loaded = await loadAssessmentReviewQuestions(admin, id);
+  const lockedSubject = await resolveLockedTeacherSubject(admin, auth.teacherId);
+  const questions = loaded.questions.map((question) => {
+    const bank = question.bank_question_id
+      ? loaded.bankById.get(question.bank_question_id)
+      : undefined;
+    const options = Array.isArray(question.options)
+      ? question.options.filter((option): option is string => typeof option === "string")
+      : [];
+    return {
+      ...question,
+      options,
+      explanation: buildExplanation({
+        explanation: question.explanation?.trim() ? question.explanation : bank?.explanation,
+        modelAnswer: question.model_answer,
+        options,
+        correctIndex: question.correct_index,
+        topic: bank?.topic,
+        subject: bank?.subject ?? lockedSubject,
+        format: question.question_type === "essay" ? "essay" : "mcq",
+      }).text,
+    };
+  });
 
-  if (error) {
-    return Response.json({ error: "مقدرناش نقرأ الأسئلة." }, { status: 500 });
-  }
-
-  return Response.json({ ok: true, assessment, questions: data ?? [] });
+  return Response.json({ ok: true, assessment, questions });
 }
 
 export async function POST(
@@ -141,7 +161,9 @@ export async function POST(
         correct_index: q.format === "mcq" ? q.correct_index : null,
         points: 1,
         question_type: q.format === "mcq" ? "mcq" as const : "essay" as const,
-        model_answer: q.model_answer || q.explanation || null,
+        model_answer: q.model_answer || null,
+        explanation: q.explanation || null,
+        bank_question_id: null,
       }));
       if (questions.length !== parsed.data.count) {
         return Response.json({ error: "التوليد رجّع عدد أقل من المطلوب. جرّب تاني." }, { status: 502 });
@@ -211,22 +233,89 @@ export async function POST(
   if ((attemptCount ?? 0) > 0) {
     return Response.json({ error: "فيه طلاب سلّموا الاختبار ده خلاص، فأسئلته ما تتغيرش. اعمل اختبار جديد لو محتاج تعديل." }, { status: 409 });
   }
-  const rows = result.questions.map((question, index) => ({
-    assessment_id: id,
-    position: index + 1,
-    prompt: question.prompt,
-    options: question.options,
-    correct_index: question.correct_index,
-    points: question.points,
-    question_type: question.question_type,
-    model_answer: question.model_answer ?? null,
-  }));
+  // سؤال جاي من البنك: الرابط والشرح بيتحققوا من الخادم، مش من
+  // العميل — لازم يكون من مادة المدرس المقفولة وحالته قابلة للخدمة
+  // (أو سؤاله هو المحجوز للمراجعة)، وشرح البنك هو اللي بيتحفظ
+  // لقطةً على سؤال التقييم. رابط غريب/مادة تانية = رفض صريح.
+  const bankIds = [
+    ...new Set(
+      result.questions
+        .map((question) => ("bank_question_id" in question ? question.bank_question_id : null))
+        .filter((value): value is string => typeof value === "string" && value.length > 0)
+    ),
+  ];
+  const bankById = new Map<string, { explanation: string | null; model_answer: string | null }>();
+  if (bankIds.length > 0) {
+    const lockedSubject = await resolveLockedTeacherSubject(admin, auth.teacherId);
+    const lockError = subjectLockError(lockedSubject, null);
+    if (lockError) return lockError;
+    const { data: bankRows, error: bankError } = await (admin as any)
+      .from("question_bank")
+      .select("id, subject, explanation, model_answer, answer_status, source, updated_by")
+      .in("id", bankIds);
+    if (bankError) {
+      return Response.json({ error: "مقدرناش نتحقق من أسئلة البنك. جرّب تاني." }, { status: 500 });
+    }
+    for (const row of (bankRows ?? []) as any[]) {
+      const ownHeld =
+        row.answer_status === "held" &&
+        row.source === "teacher_entry" &&
+        row.updated_by === `teacher:${auth.userId}`;
+      const servable = ["official", "derived", "published_third_party"].includes(row.answer_status);
+      if (row.subject === lockedSubject && (servable || ownHeld)) {
+        bankById.set(row.id, {
+          explanation: row.explanation ?? null,
+          model_answer: row.model_answer ?? null,
+        });
+      }
+    }
+    if (bankById.size !== bankIds.length) {
+      return Response.json(
+        { error: "فيه سؤال مش من بنك مادتك أو مش جاهز للخدمة. شيله واختار من بنك مادتك." },
+        { status: 422 }
+      );
+    }
+  }
+
+  const rows = result.questions.map((question, index) => {
+    const bankQuestionId =
+      "bank_question_id" in question ? question.bank_question_id ?? null : null;
+    const bank = bankQuestionId ? bankById.get(bankQuestionId) : undefined;
+    return {
+      assessment_id: id,
+      position: index + 1,
+      prompt: question.prompt,
+      options: question.options,
+      correct_index: question.correct_index,
+      points: question.points,
+      question_type: question.question_type,
+      model_answer: question.model_answer ?? bank?.model_answer ?? null,
+      explanation:
+        ("explanation" in question && question.explanation?.trim()
+          ? question.explanation
+          : null) ??
+        bank?.explanation ??
+        null,
+      bank_question_id: bankQuestionId,
+    };
+  });
 
   // بنكتب فوق نفس المواضع الأول، وبعدين بنمسح الزيادة.
   // كده لو الكتابة فشلت الأسئلة القديمة تفضل زي ما هي.
-  const { error: upsertError } = await (admin as any)
+  let { error: upsertError } = await (admin as any)
     .from("assessment_questions")
     .upsert(rows, { onConflict: "assessment_id,position" });
+  if (upsertError && /explanation/.test(upsertError.message ?? "")) {
+    // هجرة 086 لسه ما اتطبقتش في بيئة ما: الشرح بيتحفظ في
+    // model_answer لو فاضي بدل ما يضيع، والرابط بالبنك بيضل.
+    const legacyRows = rows.map(({ explanation, ...row }) => ({
+      ...row,
+      model_answer: row.model_answer ?? explanation,
+    }));
+    ({ error: upsertError } = await (admin as any)
+      .from("assessment_questions")
+      .upsert(legacyRows, { onConflict: "assessment_id,position" }));
+  }
 
   if (upsertError) {
     return Response.json({ error: "مقدرناش نحفظ الأسئلة. جرّب تاني." }, { status: 500 });

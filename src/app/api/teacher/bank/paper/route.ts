@@ -33,6 +33,7 @@ import {
   type BankQuestion,
   type PaperRequest,
 } from "@/lib/question-bank-paper";
+import { buildExplanation } from "@/lib/explanation-core";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -68,6 +69,38 @@ const bodySchema = z.object({
   // والبيئة مش production، وإلا الحقل بيتجاهل تمامًا.
   ids: z.array(z.string().trim().min(1).max(200)).max(60).optional(),
 });
+
+/**
+ * شرح سؤال الورقة المضمون لورقة الإجابة فقط: من شرح البنك لو
+ * كافٍ ومطابق، وإلا بديل صادق. نموذج اتغيّرت أرقامه ما ياخدش شرح
+ * الأصل (أرقامه بقت غلط عليه) — بيتبني من إجابة النموذج نفسه.
+ */
+function paperExplanation(
+  row: BankQuestion,
+  variant?: { changed: boolean; answer: string | null; correctIndex: number | null }
+): string {
+  const options = (Array.isArray(row.options) ? row.options : []).map((option) => String(option ?? ""));
+  if (variant?.changed) {
+    return buildExplanation({
+      explanation: null,
+      modelAnswer: variant.answer,
+      options,
+      correctIndex: variant.correctIndex,
+      topic: row.topic,
+      subject: row.subject,
+      format: row.format,
+    }).text;
+  }
+  return buildExplanation({
+    explanation: row.explanation,
+    modelAnswer: row.model_answer,
+    options,
+    correctIndex: row.correct_index,
+    topic: row.topic,
+    subject: row.subject,
+    format: row.format,
+  }).text;
+}
 
 /**
  * ورقة من بنك الأسئلة — ومولّد الامتحانات — مقفولين على مادة
@@ -359,6 +392,7 @@ export async function POST(request: Request) {
         id: variantRow.id,
         question: variantRow.text,
         answer: variantRow.answer,
+        explanation: original ? paperExplanation(original, variantRow) : "",
         correctIndex: variantRow.correctIndex,
         marks: original?.marks ?? 1,
         format: original?.format ?? "mcq",
@@ -393,6 +427,7 @@ export async function POST(request: Request) {
         options: row.options,
         correct_index: row.correct_index,
         answer: row.model_answer,
+        explanation: paperExplanation(row),
         // الأحرف المقبولة في صف اختياراته متطابقة نصًا: المدرس اللي بيصحح
         // بإيده لازم يشوفها كلها، وإلا بيعلم إجابة صح على إنها غلط.
         accepted_indices: (row as unknown as { accepted_indices?: number[] | null }).accepted_indices ?? null,

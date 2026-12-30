@@ -24,6 +24,9 @@ export interface ImportedQuestion {
   points: number;
   question_type: "mcq" | "essay";
   model_answer?: string | null;
+  /** شرح الإجابة اللي هيشوفه الطالب بعد التسليم/الاعتماد. */
+  explanation?: string | null;
+  bank_question_id?: string | null;
 }
 
 export interface ImportResult {
@@ -37,6 +40,7 @@ const CORRECT_MARK = /\s*\*\s*$/;
 const ESSAY_START = /^\s*(?:مقالي|essay)\s*[:\-]\s*(.*)$/i;
 const ESSAY_POINTS = /\[\s*(\d+(?:\.\d+)?)\s*\]\s*$/;
 const MODEL_START = /^\s*(?:موديل|نموذج الإجابة|نموذج الاجابة|model answer)\s*[:\-]\s*(.*)$/i;
+const EXPLANATION_START = /^\s*(?:شرح|تفسير|explanation)\s*[:\-]\s*(.*)$/i;
 
 const MAX_QUESTIONS = 200;
 const MAX_PROMPT = 1000;
@@ -58,6 +62,7 @@ export function parsePastedQuestions(raw: string): ImportResult {
   let essayPoints: number | null = null;
   let options: { text: string; correct: boolean }[] = [];
   let modelAnswer: string | null = null;
+  let explanation: string | null = null;
   let startLine = 0;
 
   const flush = (endLine: number) => {
@@ -76,7 +81,7 @@ export function parsePastedQuestions(raw: string): ImportResult {
       } else if (options.length > 0) {
         errors.push(`${label}: السؤال المقالي ملوش خيارات. شيل سطور الخيارات أو خلّيه سؤال اختياري.`);
       } else {
-        questions.push({ prompt: text, options: [], correct_index: null, points, question_type: "essay", model_answer: modelAnswer });
+        questions.push({ prompt: text, options: [], correct_index: null, points, question_type: "essay", model_answer: modelAnswer, explanation });
       }
     } else if (options.length < MIN_OPTIONS) {
       errors.push(`${label}: محتاج ${MIN_OPTIONS} خيارات على الأقل، لقيت ${options.length}.`);
@@ -102,6 +107,7 @@ export function parsePastedQuestions(raw: string): ImportResult {
           points: 1,
           question_type: "mcq",
           model_answer: modelAnswer,
+          explanation,
         });
       }
     }
@@ -110,6 +116,7 @@ export function parsePastedQuestions(raw: string): ImportResult {
     essayPoints = null;
     options = [];
     modelAnswer = null;
+    explanation = null;
   };
 
   lines.forEach((line, index) => {
@@ -122,6 +129,11 @@ export function parsePastedQuestions(raw: string): ImportResult {
     const modelMatch = line.match(MODEL_START);
     if (modelMatch && prompt !== null) {
       modelAnswer = clean(modelMatch[1] ?? "") || null;
+      return;
+    }
+    const explanationMatch = line.match(EXPLANATION_START);
+    if (explanationMatch && prompt !== null) {
+      explanation = clean(explanationMatch[1] ?? "") || null;
       return;
     }
     const essayMatch = line.match(ESSAY_START);
@@ -204,7 +216,7 @@ function splitCsvLine(line: string): string[] {
   return cells.map((cell) => cell.trim());
 }
 
-/** CSV: question,option1..optionN,correct,points */
+/** CSV: question,option1..optionN,correct,points[,explanation,model_answer] */
 export function parseCsvQuestions(raw: string): ImportResult {
   const lines = (raw ?? "").replace(/\r\n?/g, "\n").split("\n").filter((line) => line.trim());
   const questions: ImportedQuestion[] = [];
@@ -225,8 +237,23 @@ export function parseCsvQuestions(raw: string): ImportResult {
     }
   }
 
+  // أعمدة الشرح/النموذج بالاسم من سطر العناوين، وبتتشال من الخلايا
+  // قبل الحكم الموضعي على correct/points عشان ما تتلخبطش مع خيار.
+  const explanationColumn = hasHeader
+    ? header.findIndex((cell) => ["explanation", "شرح", "تفسير"].includes(cell))
+    : -1;
+  const modelColumn = hasHeader
+    ? header.findIndex((cell) => ["model_answer", "model", "موديل", "نموذج الإجابة"].includes(cell))
+    : -1;
+
   for (let i = start; i < lines.length; i += 1) {
-    const cells = splitCsvLine(lines[i]);
+    const rawCells = splitCsvLine(lines[i]);
+    const explanation =
+      explanationColumn >= 0 ? clean(rawCells[explanationColumn] ?? "") || null : null;
+    const modelAnswer = modelColumn >= 0 ? clean(rawCells[modelColumn] ?? "") || null : null;
+    const cells = rawCells.filter(
+      (_, index) => index !== explanationColumn && index !== modelColumn
+    );
     const label = `السطر ${i + 1}`;
     if (cells.length < 3) {
       errors.push(`${label}: محتاج السؤال وخيارين على الأقل.`);
@@ -276,7 +303,15 @@ export function parseCsvQuestions(raw: string): ImportResult {
       continue;
     }
 
-    questions.push({ prompt: prompt.trim(), options, correct_index: correctIndex, points, question_type: "mcq" });
+    questions.push({
+      prompt: prompt.trim(),
+      options,
+      correct_index: correctIndex,
+      points,
+      question_type: "mcq",
+      model_answer: modelAnswer,
+      explanation,
+    });
   }
 
   if (questions.length > MAX_QUESTIONS) {

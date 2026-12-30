@@ -8,6 +8,8 @@ import QuestionsEditor from "@/components/dashboard/QuestionsEditor";
 import TeacherSubjectLockNotice from "@/components/dashboard/TeacherSubjectLockNotice";
 import { teacherSubjectPageViolation } from "@/lib/teacher-subject-lock-server";
 import { lockedSubjectForTeacherPage } from "@/lib/teacher-subject-lock";
+import { loadAssessmentReviewQuestions } from "@/lib/assessment-review";
+import { buildExplanation } from "@/lib/explanation-core";
 
 export const dynamic = "force-dynamic";
 
@@ -44,11 +46,29 @@ export default async function AssessmentQuestionsPage({
 
   if (!assessment) notFound();
 
-  const { data: questions } = await (admin as any)
-    .from("assessment_questions")
-    .select("id, position, prompt, options, correct_index, points, question_type, model_answer")
-    .eq("assessment_id", id)
-    .order("position", { ascending: true });
+  const lockedSubject = (await lockedSubjectForTeacherPage(auth.teacherId)) ?? "";
+  const loaded = await loadAssessmentReviewQuestions(admin, id);
+  const questions = loaded.questions.map((question) => {
+    const bank = question.bank_question_id
+      ? loaded.bankById.get(question.bank_question_id)
+      : undefined;
+    const options = Array.isArray(question.options)
+      ? question.options.filter((option): option is string => typeof option === "string")
+      : [];
+    return {
+      ...question,
+      options,
+      explanation: buildExplanation({
+        explanation: question.explanation?.trim() ? question.explanation : bank?.explanation,
+        modelAnswer: question.model_answer,
+        options,
+        correctIndex: question.correct_index,
+        topic: bank?.topic,
+        subject: bank?.subject ?? lockedSubject,
+        format: question.question_type === "essay" ? "essay" : "mcq",
+      }).text,
+    };
+  });
 
   const { count } = await admin
     .from("assessment_attempts")
@@ -90,10 +110,10 @@ export default async function AssessmentQuestionsPage({
 
       <QuestionsEditor
         assessmentId={id}
-        lockedSubject={(await lockedSubjectForTeacherPage(auth.teacherId)) ?? ""}
+        lockedSubject={lockedSubject}
         initialPublishedAt={(assessment.published_at as string | null) ?? null}
         expectedQuestionCount={(assessment.expected_question_count as number | null) ?? null}
-        initialQuestions={(questions ?? []) as {
+        initialQuestions={questions as unknown as {
           id: string;
           position: number;
           prompt: string;
@@ -102,6 +122,8 @@ export default async function AssessmentQuestionsPage({
           points: number;
           question_type: "mcq" | "essay";
           model_answer?: string | null;
+          explanation?: string | null;
+          bank_question_id?: string | null;
         }[]}
       />
     </div>

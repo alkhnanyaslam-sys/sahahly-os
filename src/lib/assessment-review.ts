@@ -10,8 +10,9 @@ import { recordStudentMistakes, type MistakeInput } from "@/lib/student-mistakes
  * submitted→approved) وقراءة الطالب لتقييم معتمد أصلًا (عرض +
  * إصلاح رجعي ensure للي اتعتمد قبل الميزة).
  *
- * مصدر التفسير: شرح صف البنك لو السؤال جاي منه (bank_question_id)،
- * وإلا model_answer المحفوظ على سؤال التقييم، وإلا بديل
+ * مصدر التفسير: الشرح المحفوظ على سؤال التقييم نفسه (من البنك
+ * وقت الاختيار، أو AI، أو يد المدرس، أو الاستيراد)، وإلا شرح صف
+ * البنك المرتبط (bank_question_id)، وإلا model_answer، وإلا بديل
  * buildExplanation الصادق. بيانات البنك بتتقرا بس، ما بتتكتبش.
  */
 
@@ -31,7 +32,7 @@ export interface AssessmentReviewItem {
   model_answer: string | null;
 }
 
-interface AssessmentQuestionRow {
+export interface AssessmentQuestionRow {
   id: string;
   position: number;
   prompt: string;
@@ -40,6 +41,7 @@ interface AssessmentQuestionRow {
   points: number | string;
   question_type: string | null;
   model_answer: string | null;
+  explanation?: string | null;
   bank_question_id: string | null;
 }
 
@@ -60,11 +62,20 @@ export async function loadAssessmentReviewQuestions(
   admin: any,
   assessmentId: string
 ): Promise<{ questions: AssessmentQuestionRow[]; bankById: Map<string, { explanation: string | null; topic: string | null; subject: string | null }> }> {
-  const { data } = await admin
+  // عمود explanation بييجي مع هجرة 086؛ قبل تطبيقها القراءة بيه
+  // بتفشل فبنرجع للأعمدة القديمة والشرح من البنك/النموذج/البديل.
+  let { data, error } = await admin
     .from("assessment_questions")
-    .select("id, position, prompt, options, correct_index, points, question_type, model_answer, bank_question_id")
+    .select("id, position, prompt, options, correct_index, points, question_type, model_answer, explanation, bank_question_id")
     .eq("assessment_id", assessmentId)
     .order("position", { ascending: true });
+  if (error) {
+    ({ data } = await admin
+      .from("assessment_questions")
+      .select("id, position, prompt, options, correct_index, points, question_type, model_answer, bank_question_id")
+      .eq("assessment_id", assessmentId)
+      .order("position", { ascending: true }));
+  }
   const questions = (data ?? []) as AssessmentQuestionRow[];
   const bankIds = [
     ...new Set(
@@ -108,7 +119,7 @@ export function buildAssessmentReview(input: {
     const essayScore = isEssay && typeof essayScores[question.id] === "number" ? essayScores[question.id] : null;
     const points = Number(question.points) || 0;
     const explanation = buildExplanation({
-      explanation: bank?.explanation,
+      explanation: question.explanation?.trim() ? question.explanation : bank?.explanation,
       modelAnswer: question.model_answer,
       options,
       correctIndex,

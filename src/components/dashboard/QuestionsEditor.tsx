@@ -14,6 +14,8 @@ interface ParsedQuestion {
   points: number;
   question_type?: "mcq" | "essay";
   model_answer?: string | null;
+  explanation?: string | null;
+  bank_question_id?: string | null;
 }
 
 interface SavedQuestion {
@@ -25,6 +27,8 @@ interface SavedQuestion {
   points: number;
   question_type?: "mcq" | "essay";
   model_answer?: string | null;
+  explanation?: string | null;
+  bank_question_id?: string | null;
 }
 
 const PASTE_SAMPLE = `س: ما وحدة قياس شدة التيار الكهربي؟
@@ -33,6 +37,7 @@ const PASTE_SAMPLE = `س: ما وحدة قياس شدة التيار الكهر�
 ج) الأوم
 د) الواط
 موديل: الأمبير هو وحدة شدة التيار الكهربي.
+شرح: الأمبير بيقيس معدل مرور الشحنة، فهو وحدة شدة التيار.
 
 س: المقاومة الكهربية بتقيس إيه؟
 أ) فرق الجهد
@@ -65,7 +70,7 @@ export default function QuestionsEditor({
   const [countText, setCountText] = useState(String(expectedQuestionCount ?? 10));
   const [difficulty, setDifficulty] = useState("medium");
   const [essayCount, setEssayCount] = useState("0");
-  const [manual, setManual] = useState({ prompt: "", options: ["", "", "", ""], correct: 0, essay: false, model: "", points: "1" });
+  const [manual, setManual] = useState({ prompt: "", options: ["", "", "", ""], correct: 0, essay: false, model: "", explanation: "", points: "1" });
   const [format, setFormat] = useState<"paste" | "csv">("paste");
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<ParsedQuestion[] | null>(null);
@@ -104,6 +109,7 @@ export default function QuestionsEditor({
         prompt: q.passage ? `${q.passage}\n\n${q.question}` : q.question,
         options: q.options ?? [], correct_index: q.correct_index ?? null,
         points: q.marks ?? 1, question_type: "mcq" as const, model_answer: q.answer ?? null,
+        explanation: q.explanation ?? null, bank_question_id: q.id ?? null,
       })).filter((q: ParsedQuestion) => q.options.length >= 2 && q.correct_index !== null);
       if (!questions.length) { setErrors(["مفيش أسئلة جاهزة في الاختيار ده. وسّع الجزئيات أو جرّب توليد AI."]); return; }
       setPreview(questions);
@@ -149,8 +155,10 @@ export default function QuestionsEditor({
       correct_index: manual.essay ? null : Math.min(manual.correct, options.length - 1),
       points: Number(manual.points) || 1, question_type: manual.essay ? "essay" : "mcq",
       model_answer: manual.model.trim() || null,
+      explanation: manual.explanation.trim() || null,
+      bank_question_id: null,
     }]);
-    setManual({ prompt: "", options: ["", "", "", ""], correct: 0, essay: false, model: "", points: "1" });
+    setManual({ prompt: "", options: ["", "", "", ""], correct: 0, essay: false, model: "", explanation: "", points: "1" });
     setErrors([]);
   }
 
@@ -304,6 +312,7 @@ export default function QuestionsEditor({
               <input value={manual.model} onChange={(e) => setManual({ ...manual, model: e.target.value })} placeholder="الموديل / نموذج الإجابة (اختياري)" className="rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm outline-none focus:border-[#1457e6]" />
               <input type="number" min={1} value={manual.points} onChange={(e) => setManual({ ...manual, points: e.target.value })} aria-label="درجة السؤال" className="rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm outline-none focus:border-[#1457e6]" />
             </div>
+            <textarea value={manual.explanation} onChange={(e) => setManual({ ...manual, explanation: e.target.value })} rows={2} placeholder="شرح الإجابة — هيشوفه الطالب بعد ما يخلص وتظهر نتيجته (اختياري)" className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm outline-none focus:border-[#1457e6]" />
             <button type="button" onClick={addManual} className="nz-btn nz-sm px-4 py-2 text-sm">ضيف السؤال للمعاينة</button>
           </div>
         ) : null}
@@ -336,12 +345,12 @@ export default function QuestionsEditor({
           {format === "paste" ? (
             <>
               سطر «س:» بيبدأ سؤال اختياري، وكل خيار في سطر لوحده (أ) ب) ج) أو -) وحط <span className="font-bold">*</span> في
-              آخر الخيار الصح. والسؤال المقالي سطر واحد: «مقالي: نص السؤال [5]» والرقم درجته، وانت اللي بتصححه. بعد أي سؤال اكتب «موديل: ...» لنموذج إجابته.
+              آخر الخيار الصح. والسؤال المقالي سطر واحد: «مقالي: نص السؤال [5]» والرقم درجته، وانت اللي بتصححه. بعد أي سؤال اكتب «موديل: ...» لنموذج إجابته و«شرح: ...» لشرح هيشوفه الطالب بعد النتيجة.
               سيب سطر فاضي بين كل سؤال والتاني.
             </>
           ) : (
             <>
-              الأعمدة: السؤال، وبعده الخيارات، وبعدهم رقم الخيار الصح (1 للأول)، وأخيرًا الدرجة اختياري. سطر العناوين
+              الأعمدة: السؤال، وبعده الخيارات، وبعدهم رقم الخيار الصح (1 للأول)، وأخيرًا الدرجة اختياري، وعمود explanation للشرح لو سطر العناوين موجود. سطر العناوين
               اختياري.
             </>
           )}
@@ -357,7 +366,7 @@ export default function QuestionsEditor({
           }}
           dir={format === "csv" ? "ltr" : "rtl"}
           rows={14}
-          placeholder={format === "paste" ? PASTE_SAMPLE : "question,option1,option2,option3,option4,correct,points"}
+          placeholder={format === "paste" ? PASTE_SAMPLE : "question,option1,option2,option3,option4,correct,points,explanation"}
           className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 mt-3 w-full font-mono text-sm leading-7"
         />
 
@@ -455,6 +464,7 @@ export default function QuestionsEditor({
                 </ul>
                 )}
                 {question.model_answer ? <p className="mt-2 text-sm"><b>الموديل:</b> {question.model_answer}</p> : null}
+                {question.explanation ? <p className="mt-2 text-sm leading-7"><b>الشرح:</b> {question.explanation}</p> : null}
               </li>
             ))}
           </ol>
@@ -487,6 +497,7 @@ export default function QuestionsEditor({
                   </p>
                 )}
                 {question.model_answer ? <p className="mt-1.5 text-sm"><b>الموديل:</b> {question.model_answer}</p> : null}
+                {question.explanation ? <p className="mt-1.5 text-sm leading-7"><b>الشرح:</b> {question.explanation}</p> : null}
               </li>
             ))}
           </ol>

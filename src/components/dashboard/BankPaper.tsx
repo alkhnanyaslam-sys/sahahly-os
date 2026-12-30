@@ -37,6 +37,8 @@ interface PaperQuestion {
   options_latex?: unknown;
   parts?: PaperPart[] | null;
   answer: string | null;
+  /** شرح مضمون — بيظهر في ورقة الإجابة بس، أبدًا في ورقة الأسئلة. */
+  explanation?: string | null;
   /** كل الأحرف اللي بتتحسب صح في صف اختياراته متطابقة نصًا. */
   accepted_indices?: number[] | null;
   marks: number;
@@ -56,6 +58,7 @@ interface PaperVariantQuestion {
   id: string;
   question: string;
   answer: string | null;
+  explanation?: string | null;
   correctIndex: number | null;
   marks: number;
   format: string;
@@ -681,10 +684,17 @@ export default function BankPaper({
               <h3 className="mb-2 font-bold">ورقة الإجابة — نموذج {variant.label}</h3>
               <ol className="space-y-1 text-sm">
                 {variant.questions.map((question, index) => (
-                    <li key={question.id} className="flex flex-wrap items-center gap-2">
-                      <span className="text-[light-dark(#5d6d8c,#a9b8d2)]">{index + 1})</span>
-                      <span className="font-medium">{question.answer ? bidiText(question.answer) : "لا توجد إجابة محفوظة"}</span>
-                      {question.reason && <span className="text-xs text-danger-700">({question.reason})</span>}
+                    <li key={question.id} className="space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[light-dark(#5d6d8c,#a9b8d2)]">{index + 1})</span>
+                        <span className="font-medium">{question.answer ? bidiText(question.answer) : "لا توجد إجابة محفوظة"}</span>
+                        {question.reason && <span className="text-xs text-danger-700">({question.reason})</span>}
+                      </div>
+                      {question.explanation ? (
+                        <p className="pr-6 text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
+                          <b>الشرح:</b> {bidiText(question.explanation)}
+                        </p>
+                      ) : null}
                     </li>
                   ))}
               </ol>
@@ -834,6 +844,11 @@ export default function BankPaper({
                       ) : null}
                     </p>
                   )}
+                  {question.explanation ? (
+                    <p className="pr-6 text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">
+                      <b>الشرح:</b> {bidiText(question.explanation)}
+                    </p>
+                  ) : null}
                 </li>
               );
             })}

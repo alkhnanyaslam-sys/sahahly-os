@@ -34,7 +34,7 @@ export const metadata: Metadata = { title: "بنك الأسئلة" };
 export const dynamic = "force-dynamic";
 
 const LIST_COLUMNS =
-  "id, subject, topic, format, language, question, correct_index, source_book, answer_status, hold_reason, needs_figure, has_figure, created_at";
+  "id, subject, topic, format, language, question, options, correct_index, model_answer, explanation, source_book, answer_status, hold_reason, needs_figure, has_figure, created_at";
 
 export default async function OwnerQuestionsPage({
   searchParams,
