@@ -8,7 +8,7 @@ import ServiceStatus from "@/components/entry/ServiceStatus";
 import AccessibilitySettings from "@/components/AccessibilitySettings";
 import { DemoExplorer, DemoIcon, type DemoIconName } from "@/components/DemoIcon";
 import { WordRotate, NumberTicker, Meteors } from "@/components/magic/Magic";
-import { BeforeAfter, TeacherFlipCard } from "@/components/magic/VisualPhase3";
+import { TeacherFlipCard } from "@/components/magic/VisualPhase3";
 import LiveQuestionCount from "@/components/entry/LiveQuestionCount";
 import { publishedQuestionCount } from "@/lib/question-count";
 
@@ -211,20 +211,26 @@ export default async function DemoLanding() {
           </div>
         </div>
         <section aria-label="ليه نظملي" style={{margin:"1.2rem 0"}}>
-          <h2>ليه نظملي؟</h2>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:".8rem"}}>
-            {[["بنك أسئلة ضخم ومصنّف","بالصف والمادة والفصل والمستوى، وشرح بعد كل إجابة.",2],["حضور بالكيو آر","تسجيل الحصة في ثواني ومتابعة الغياب.",1],["تصحيح ذكي لخط اليد","راجع إجابات طلابك واعتمد الدرجات.",1],["تقارير واتساب لأولياء الأمور","حضور وأداء يوصلوا بشكل واضح.",1],["مساعد مذاكرة يعرف مستواك","يجاوب من منهجك ونتائجك وأخطائك.",2]].map(([h,b,s])=>(
-              <article key={h as string} className="nz-magic-spot" style={{gridColumn:`span ${s}`,border:"1px solid rgba(47,123,255,.25)",borderRadius:18,padding:"1.1rem"}}>
-                <h3>{h}</h3><p>{b}</p>
-              </article>))}
+          <p style={{margin:"0 0 .35rem",fontWeight:800,color:"var(--nz-blue)"}}>ليه نظملي؟</p>
+          <h2 style={{margin:"0 0 .45rem",lineHeight:1.45}}>مشكلتك مش إنك مش بتذاكر… <span style={{color:"var(--nz-violet-d)"}}>مشكلتك إنك بتذاكر من غير نظام</span></h2>
+          <p style={{margin:"0 0 1rem",color:"var(--nz-muted)",lineHeight:1.8}}>نظملي بيجمع موادك وتدريبك وأخطاءك ومدرسينك في مكان واحد، عشان تعرف تبدأ منين وتكمل إزاي.</p>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,320px),1fr))",gap:".8rem"}}>
+            <article className="nz-magic-spot" style={{border:"1px solid rgba(176,42,69,.28)",borderRadius:18,padding:"1.1rem",background:"var(--nz-surface)"}}>
+              <h3 style={{margin:"0 0 .8rem",color:"#b02a45"}}>من غير نظام ✕</h3>
+              <ul style={{margin:0,padding:0,listStyle:"none",display:"grid",gap:".65rem",color:"var(--nz-muted)",lineHeight:1.7}}>
+                {["مواد وروابط وملفات متبعترة في كل حتة","مش عارف تبدأ منين ولا الخطوة الجاية إيه","نفس الأخطاء بتتكرر ومش متجمعة قدامك","درجات كل مدرس ومجموعة في مكان مختلف"].map((item)=>(<li key={item} style={{display:"flex",gap:".55rem"}}><span aria-hidden="true" style={{color:"#b02a45",fontWeight:900}}>✕</span><span>{item}</span></li>))}
+              </ul>
+            </article>
+            <article className="nz-magic-spot" style={{border:"1px solid rgba(11,179,154,.35)",borderRadius:18,padding:"1.1rem",background:"linear-gradient(145deg,var(--nz-teal-soft),var(--nz-surface) 62%)"}}>
+              <h3 style={{margin:"0 0 .8rem",color:"var(--nz-teal-d)"}}>مع نظملي ✓</h3>
+              <ul style={{margin:0,padding:0,listStyle:"none",display:"grid",gap:".65rem",color:"var(--nz-muted)",lineHeight:1.7}}>
+                {["موادك مفتوحة حسب صفك ونظامك وشعبتك ولغتك التانية","بنك أسئلة مصنّف بالجزئية والمستوى وشرح بعد كل إجابة","أخطاؤك بتتجمع في «أخطائي» عشان تراجعها وتثبّتها","مدرسينك ومجموعاتك ودرجاتك عند كل مدرس في مكان واحد"].map((item)=>(<li key={item} style={{display:"flex",gap:".55rem"}}><span aria-hidden="true" style={{color:"var(--nz-teal-d)",fontWeight:900}}>✓</span><span>{item}</span></li>))}
+              </ul>
+            </article>
           </div>
-          {/* عينة مرحلة 3: مقارنة قبل/بعد بمزلاج سحب */}
-          <BeforeAfter />
-          <div aria-label="المدرس والطالب وولي الأمر" style={{marginTop:"1.4rem",textAlign:"center"}}>
-            <div style={{display:"flex",justifyContent:"space-between",gap:".5rem",fontWeight:800,flexWrap:"wrap"}}>
-              <span>المدرس يدير</span><span>نظملي يربط</span><span>الطالب يذاكر</span><span>ولي الأمر توصله التقارير</span>
-            </div>
-            <div className="nz-magic-beamline" aria-hidden="true" style={{marginTop:".7rem"}} />
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,260px),1fr))",gap:".8rem",marginTop:".8rem"}}>
+            <div className="nz-magic-spot" style={{border:"1px solid rgba(47,123,255,.25)",borderRadius:16,padding:".9rem 1rem",background:"var(--nz-surface)"}}><b>للطالب:</b> <span style={{color:"var(--nz-muted)"}}>مساعد نظملي يعرف كويزاتك ونتائجك ويساعدك في الشرح والتلخيص والأسئلة.</span></div>
+            <div className="nz-magic-spot" style={{border:"1px solid rgba(123,92,255,.28)",borderRadius:16,padding:".9rem 1rem",background:"var(--nz-surface)"}}><b>للمدرس:</b> <span style={{color:"var(--nz-muted)"}}>مجموعات وحضور QR وتقييمات إلكترونية وتقارير واتساب من لوحة واحدة.</span></div>
           </div>
         </section>
         {/* ===== الفوتر الكحلي (.x-footer) ===== */}
