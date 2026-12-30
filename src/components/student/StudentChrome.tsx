@@ -122,7 +122,7 @@ export default function StudentChrome({
                     title={section.label}
                     aria-label={section.label}
                     aria-current={active ? "page" : undefined}
-                    className={`nav-item nz-magic-spot${active ? " on" : ""}`}
+                    className={`nav-item nz-magic-spot${active ? " on nz-magic-shine" : ""}`}
                     style={{ textDecoration: "none" }}
                   >
                     <span className="nic">
