@@ -93,9 +93,9 @@ export default function TeacherChat() {
         <section
           aria-label="مساعد المدرس"
           data-testid="teacher-chat-panel"
-          className="no-print fixed bottom-[calc(9.65rem+env(safe-area-inset-bottom))] left-3 z-[115] flex h-[min(560px,calc(100dvh-10.75rem))] w-[min(400px,calc(100vw-1.5rem))] origin-bottom-left flex-col overflow-hidden rounded-[24px] border border-[light-dark(#dbe5f5,#263453)] bg-[light-dark(#ffffff,#131e33)] shadow-[0_24px_60px_-20px_rgba(10,30,70,.45)] sm:left-5 lg:bottom-[5.65rem] lg:h-[min(560px,calc(100dvh-7rem))]"
+          className="no-print fixed inset-x-0 bottom-[calc(9.65rem+env(safe-area-inset-bottom))] z-[115] flex h-[min(620px,calc(100dvh-10.75rem))] w-full origin-bottom flex-col overflow-hidden rounded-t-[24px] border-y border-[light-dark(#dbe5f5,#263453)] bg-[light-dark(#ffffff,#131e33)] shadow-[0_-18px_60px_-24px_rgba(10,30,70,.5)] lg:bottom-[5.9rem] lg:h-[min(620px,calc(100dvh-7.25rem))]"
         >
-      <header className="flex items-start gap-[0.7rem] bg-[linear-gradient(120deg,#2a1a7a,#1457e6_60%,#0bb39a)] px-4 py-[0.85rem] text-white">
+      <header className="bg-[linear-gradient(120deg,#2a1a7a,#1457e6_60%,#0bb39a)] px-4 py-[0.85rem] text-white sm:px-6"><div className="mx-auto flex w-full max-w-3xl items-start gap-[0.7rem]">
         <span className="nz-magic-beam grid size-[48px] shrink-0 place-items-center rounded-full bg-[#071a3d]" aria-hidden="true">
           <BrandMark className="h-8 w-8" />
         </span>
@@ -111,9 +111,10 @@ export default function TeacherChat() {
         >
           <DemoIcon name="x" size={18} aria-hidden="true" />
         </button>
+        </div>
       </header>
 
-      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
+      <div ref={listRef} className="mx-auto w-full max-w-3xl flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-6" aria-live="polite">
         {messages.map((message, index) => (
           <div
             key={index}
@@ -148,7 +149,7 @@ export default function TeacherChat() {
         ) : null}
       </div>
 
-      <div className="space-y-2 border-t border-[light-dark(#e2e8f4,#263453)] px-4 py-3">
+      <div className="border-t border-[light-dark(#e2e8f4,#263453)] px-4 py-3 sm:px-6"><div className="mx-auto w-full max-w-3xl space-y-2">
         <div className="flex flex-wrap gap-1.5">
           {SUGGESTIONS.map((suggestion) => (
             <button
@@ -191,6 +192,7 @@ export default function TeacherChat() {
             <DemoIcon name="send" size={16} aria-hidden="true" className="-scale-x-100" />
           </button>
         </div>
+        </div>
       </div>
         </section>
       ) : null}
@@ -202,16 +204,10 @@ export default function TeacherChat() {
         aria-expanded={open}
         title={open ? "اقفل مساعد نظملي" : "اسأل نظملي عن طلابك ونتائجك"}
         data-testid="teacher-chat-launcher"
-        className="nz-floatable no-print fixed bottom-[calc(5.35rem+env(safe-area-inset-bottom))] left-3 z-[116] flex h-14 items-center gap-2.5 rounded-full border-2 border-white/90 bg-[linear-gradient(135deg,#071a3d,#1457e6_58%,#0bb39a)] py-1.5 pe-4 ps-1.5 text-white shadow-[0_16px_36px_-12px_rgba(20,87,230,.75)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#1457e6] sm:left-5 lg:bottom-5"
+        className="nz-floatable no-print fixed bottom-[calc(5.35rem+env(safe-area-inset-bottom))] left-4 z-[116] grid size-14 place-items-center rounded-full border-[3px] border-white bg-[linear-gradient(135deg,#071a3d,#1457e6_58%,#0bb39a)] text-white shadow-[0_16px_36px_-12px_rgba(20,87,230,.75)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#1457e6] lg:bottom-5 lg:left-5 lg:size-16"
       >
-        <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-white/12 ring-1 ring-white/25">
-          {open ? <DemoIcon name="x" size={22} aria-hidden="true" /> : <BrandMark className="h-8 w-8" />}
-          <span className="absolute -end-0.5 -top-0.5 size-3 animate-pulse rounded-full border-2 border-white bg-[#19d3a2]" aria-hidden="true" />
-        </span>
-        <span className="text-start leading-tight">
-          <span className="block text-sm font-black">{open ? "اقفل نظملي" : "اسأل نظملي"}</span>
-          <span className="block text-[0.68rem] font-semibold text-[#d7e6ff]">مساعدك في لوحة المدرس</span>
-        </span>
+        {open ? <DemoIcon name="x" size={26} aria-hidden="true" /> : <BrandMark className="h-9 w-9 lg:h-10 lg:w-10" />}
+        <span className="absolute end-0.5 top-0.5 size-3.5 animate-pulse rounded-full border-2 border-white bg-[#19d3a2]" aria-hidden="true" />
       </button>
     </>
   );
