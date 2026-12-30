@@ -1,9 +1,11 @@
 "use client";
 
 import DemoIcon from "@/components/dashboard/DemoIcon";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmptyState, SectionCard } from "@/components/dashboard/TeacherUI";
 import { toArabicDigits } from "@/lib/utils";
+import { BankScopeFields, LockedSubjectField, PartialMultiSelect, type PublicPartial } from "@/components/dashboard/TeacherBankScope";
+import type { TeacherBankScope } from "@/lib/teacher-bank-core";
 
 interface ParsedQuestion {
   prompt: string;
@@ -46,20 +48,111 @@ export default function QuestionsEditor({
   initialQuestions,
   initialPublishedAt = null,
   expectedQuestionCount = null,
+  lockedSubject = "",
 }: {
   assessmentId: string;
+  lockedSubject?: string;
   initialQuestions: SavedQuestion[];
   initialPublishedAt?: string | null;
   expectedQuestionCount?: number | null;
 }) {
+  const [source, setSource] = useState<"bank" | "ai" | "import" | "manual">("bank");
+  const [scope, setScope] = useState<TeacherBankScope>({ grade: 3, system: "general", track: null });
+  const [partials, setPartials] = useState<PublicPartial[]>([]);
+  const [partialsLoading, setPartialsLoading] = useState(false);
+  const [partialIds, setPartialIds] = useState<string[]>([]);
+  const [freeText, setFreeText] = useState("");
+  const [countText, setCountText] = useState(String(expectedQuestionCount ?? 10));
+  const [difficulty, setDifficulty] = useState("medium");
+  const [essayCount, setEssayCount] = useState("0");
+  const [manual, setManual] = useState({ prompt: "", options: ["", "", "", ""], correct: 0, essay: false, model: "", points: "1" });
   const [format, setFormat] = useState<"paste" | "csv">("paste");
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<ParsedQuestion[] | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
-  const [busy, setBusy] = useState<"preview" | "save" | "publish" | null>(null);
+  const [busy, setBusy] = useState<"preview" | "save" | "publish" | "bank" | "ai" | null>(null);
   const [publishedAt, setPublishedAt] = useState<string | null>(initialPublishedAt);
   const [message, setMessage] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedQuestion[]>(initialQuestions);
+
+  useEffect(() => {
+    if (!lockedSubject) return;
+    let alive = true; setPartialsLoading(true);
+    const params = new URLSearchParams({ subject: lockedSubject, grade: String(scope.grade), system: scope.system, generator_mode: "1" });
+    if (scope.track) params.set("track", scope.track);
+    fetch(`/api/teacher/bank/lessons?${params}`).then(async (r) => {
+      const data = await r.json().catch(() => ({}));
+      if (!alive) return;
+      const list = Array.isArray(data.partials) ? data.partials : [];
+      setPartials(list); setPartialIds((cur) => cur.filter((id) => list.some((x: PublicPartial) => x.id === id)));
+    }).catch(() => alive && setPartials([])).finally(() => alive && setPartialsLoading(false));
+    return () => { alive = false; };
+  }, [lockedSubject, scope]);
+
+  async function previewFromBank() {
+    const count = Math.min(60, Math.max(1, Number(countText) || 10));
+    setBusy("bank"); setErrors([]); setMessage(null);
+    try {
+      const response = await fetch("/api/teacher/bank/paper", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        subject: lockedSubject, partial_ids: partialIds, free_text: freeText.trim() || null, count,
+        total_marks: count, allow_figures: false, difficulty: difficulty === "all" ? null : difficulty,
+        generator_mode: true, grade: scope.grade, system: scope.system, track: scope.track,
+      })});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { setErrors([data.error ?? "مقدرناش نجيب أسئلة من البنك."]); return; }
+      const questions = (data.questions ?? []).map((q: any) => ({
+        prompt: q.passage ? `${q.passage}\n\n${q.question}` : q.question,
+        options: q.options ?? [], correct_index: q.correct_index ?? null,
+        points: q.marks ?? 1, question_type: "mcq" as const, model_answer: q.answer ?? null,
+      })).filter((q: ParsedQuestion) => q.options.length >= 2 && q.correct_index !== null);
+      if (!questions.length) { setErrors(["مفيش أسئلة جاهزة في الاختيار ده. وسّع الجزئيات أو جرّب توليد AI."]); return; }
+      setPreview(questions);
+      if (questions.length < count) setMessage(`لقينا ${questions.length} سؤال جاهز من ${count}. راجعهم أو وسّع الاختيار.`);
+    } catch { setErrors(["مفيش اتصال. جرّب تاني."]); } finally { setBusy(null); }
+  }
+
+  async function previewFromAi() {
+    const labels = partials.filter((x) => partialIds.includes(x.id)).map((x) => x.label);
+    const topic = [freeText.trim(), ...labels].filter(Boolean).join("، ") || `منهج ${lockedSubject}`;
+    setBusy("ai"); setErrors([]); setMessage(null);
+    try {
+      const response = await fetch(`/api/assessments/${assessmentId}/questions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        mode: "generate", topic, count: Math.min(30, Math.max(1, Number(countText) || 10)),
+        difficulty: difficulty === "all" ? "medium" : difficulty, essay_count: Number(essayCount) || 0,
+      })});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { setErrors([data.error ?? "مقدرناش نولّد الأسئلة."]); return; }
+      setPreview(data.questions ?? []);
+    } catch { setErrors(["مفيش اتصال. جرّب تاني."]); } finally { setBusy(null); }
+  }
+
+  async function savePreview() {
+    if (!preview?.length) return;
+    setBusy("save"); setErrors([]);
+    try {
+      const response = await fetch(`/api/assessments/${assessmentId}/questions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "save_structured", questions: preview }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { setErrors(data.errors ?? [data.error ?? "مقدرناش نحفظ الأسئلة."]); return; }
+      setMessage(`اتحفظ ${data.saved ?? preview.length} سؤال. راجعهم تحت وبعدين انشر للطلاب.`);
+      setPreview(null);
+      const refreshed = await fetch(`/api/assessments/${assessmentId}/questions`).then((r) => r.json());
+      setSaved((refreshed?.questions ?? []) as SavedQuestion[]);
+    } catch { setErrors(["مفيش اتصال. جرّب تاني."]); } finally { setBusy(null); }
+  }
+
+  function addManual() {
+    if (!manual.prompt.trim()) { setErrors(["اكتب نص السؤال."]); return; }
+    const options = manual.options.map((x) => x.trim()).filter(Boolean);
+    if (!manual.essay && options.length < 2) { setErrors(["اكتب اختيارين على الأقل."]); return; }
+    setPreview((cur) => [...(cur ?? []), {
+      prompt: manual.prompt.trim(), options: manual.essay ? [] : options,
+      correct_index: manual.essay ? null : Math.min(manual.correct, options.length - 1),
+      points: Number(manual.points) || 1, question_type: manual.essay ? "essay" : "mcq",
+      model_answer: manual.model.trim() || null,
+    }]);
+    setManual({ prompt: "", options: ["", "", "", ""], correct: 0, essay: false, model: "", points: "1" });
+    setErrors([]);
+  }
 
   async function call(mode: "preview" | "save") {
     if (!text.trim()) {
@@ -161,7 +254,61 @@ export default function QuestionsEditor({
 
   return (
     <div className="space-y-5">
-      <SectionCard title="إدخال الأسئلة" subtitle="لصق مباشر أو ملف CSV، ومعاينة قبل الحفظ" icon="listChecks" tone="blue" bodyClassName="p-4 sm:p-5">
+      <SectionCard title="ضيف أسئلة التقييم" subtitle="مش لازم تكتب حرف حرف — اختار الطريقة الأسهل، عاين، اعتمد، وبعدين انشر" icon="listChecks" tone="blue" bodyClassName="p-4 sm:p-5">
+        <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="group" aria-label="طريقة إضافة الأسئلة">
+          {[
+            ["bank", "من بنك مادتي", "أسئلة جاهزة من جزئيات تختارها"],
+            ["ai", "توليد AI", "اكتب الموضوع وعدد الأسئلة بس"],
+            ["import", "رفع أو لصق", "ملف CSV أو أسئلة جاهزة عندك"],
+            ["manual", "كتابة يدوية", "اختيارية لو عاوز سؤال خاص"],
+          ].map(([value, title, body]) => (
+            <button key={value} type="button" aria-pressed={source === value} onClick={() => { setSource(value as typeof source); setPreview(null); setErrors([]); }}
+              className={`rounded-[14px] border-2 p-3 text-start ${source === value ? "border-[#1457e6] bg-[light-dark(#eef4ff,#16294d)]" : "border-[light-dark(#e2e8f4,#263453)]"}`}>
+              <b className="block text-sm">{title}</b><span className="mt-1 block text-xs leading-5 opacity-75">{body}</span>
+            </button>
+          ))}
+        </div>
+
+        {(source === "bank" || source === "ai") ? (
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <LockedSubjectField subject={lockedSubject || "مادتك"} />
+              <BankScopeFields scope={scope} onChange={setScope} />
+            </div>
+            <PartialMultiSelect partials={partials} selectedIds={partialIds} onChange={setPartialIds} loading={partialsLoading} />
+            <label className="block text-sm"><span className="mb-1.5 block font-semibold">أو اكتب عاوز الاختبار على إيه بالظبط</span>
+              <input value={freeText} onChange={(e) => setFreeText(e.target.value)} placeholder="مثال: النهايات والاتصال مع بعض" className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm outline-none focus:border-[#1457e6]" />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="text-sm font-semibold">عدد الأسئلة<input type="number" min={1} max={source === "ai" ? 30 : 60} value={countText} onChange={(e) => setCountText(e.target.value)} className="mt-1.5 w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 outline-none focus:border-[#1457e6]" /></label>
+              <label className="text-sm font-semibold">المستوى<select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className="mt-1.5 w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 outline-none focus:border-[#1457e6]"><option value="all">متدرج</option><option value="easy">سهل</option><option value="medium">متوسط</option><option value="hard">صعب</option><option value="expert">متفوق</option></select></label>
+              {source === "ai" ? <label className="text-sm font-semibold">منهم مقالي<input type="number" min={0} max={10} value={essayCount} onChange={(e) => setEssayCount(e.target.value)} className="mt-1.5 w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 outline-none focus:border-[#1457e6]" /></label> : null}
+            </div>
+            <button type="button" disabled={busy !== null} onClick={() => void (source === "bank" ? previewFromBank() : previewFromAi())} className="nz-btn nz-sm px-4 py-2 text-sm">
+              {busy === source ? <DemoIcon name="loader" size={15} className="animate-spin" /> : <DemoIcon name="eye" size={15} />}
+              {source === "bank" ? "هات أسئلة من البنك للمعاينة" : "ولّد الأسئلة للمعاينة"}
+            </button>
+          </div>
+        ) : null}
+
+        {source === "manual" ? (
+          <div className="space-y-3">
+            <textarea value={manual.prompt} onChange={(e) => setManual({ ...manual, prompt: e.target.value })} rows={3} placeholder="نص السؤال" className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm outline-none focus:border-[#1457e6]" />
+            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={manual.essay} onChange={(e) => setManual({ ...manual, essay: e.target.checked })} /> سؤال مقالي</label>
+            {!manual.essay ? manual.options.map((option, i) => (
+              <label key={i} className="flex items-center gap-2 text-sm"><input type="radio" name="manual-correct" checked={manual.correct === i} onChange={() => setManual({ ...manual, correct: i })} aria-label={`الاختيار ${i + 1} هو الصح`} />
+                <input value={option} onChange={(e) => { const options = [...manual.options]; options[i] = e.target.value; setManual({ ...manual, options }); }} placeholder={`الاختيار ${i + 1}`} className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 outline-none focus:border-[#1457e6]" />
+              </label>
+            )) : null}
+            <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
+              <input value={manual.model} onChange={(e) => setManual({ ...manual, model: e.target.value })} placeholder="الموديل / نموذج الإجابة (اختياري)" className="rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm outline-none focus:border-[#1457e6]" />
+              <input type="number" min={1} value={manual.points} onChange={(e) => setManual({ ...manual, points: e.target.value })} aria-label="درجة السؤال" className="rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm outline-none focus:border-[#1457e6]" />
+            </div>
+            <button type="button" onClick={addManual} className="nz-btn nz-sm px-4 py-2 text-sm">ضيف السؤال للمعاينة</button>
+          </div>
+        ) : null}
+
+        {source === "import" ? (<>
         <div className="nz-seg-tabs overflow-x-auto" role="group" aria-label="طريقة إدخال الأسئلة">
           <button
             type="button"
@@ -234,6 +381,8 @@ export default function QuestionsEditor({
             احفظ الأسئلة
           </button>
         </div>
+
+        </>) : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[14px] border border-[light-dark(#e2e8f4,#263453)] p-3">
           <p className="min-w-0 flex-1 text-sm font-bold leading-7">
@@ -309,12 +458,19 @@ export default function QuestionsEditor({
               </li>
             ))}
           </ol>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" disabled={busy !== null || errors.length > 0} onClick={() => void savePreview()} className="nz-btn nz-sm px-4 py-2 text-sm">
+              {busy === "save" ? <DemoIcon name="loader" size={15} className="animate-spin" /> : <DemoIcon name="save" size={15} />}
+              اعتماد وحفظ الأسئلة
+            </button>
+            <button type="button" onClick={() => setPreview(null)} className="nz-ghost-btn px-4 py-2 text-sm">إلغاء المعاينة</button>
+          </div>
         </SectionCard>
       ) : null}
 
       <SectionCard title={`الأسئلة المحفوظة (${toArabicDigits(saved.length)})`} icon="listChecks" tone="teal">
         {saved.length === 0 ? (
-          <EmptyState icon="listChecks" tone="teal" title="لسه مفيش أسئلة" body="الصق الأسئلة فوق، عاينها، وبعدين احفظها." />
+          <EmptyState icon="listChecks" tone="teal" title="لسه مفيش أسئلة" body="اختار من البنك أو ولّد أو ارفع، عاين الأسئلة، وبعدين اعتمدها." />
         ) : (
           <ol className="space-y-2 p-4 sm:p-5">
             {saved.map((question) => (

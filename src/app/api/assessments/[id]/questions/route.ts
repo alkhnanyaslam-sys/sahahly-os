@@ -3,14 +3,31 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { parseCsvQuestions, parsePastedQuestions } from "@/lib/quiz-import";
 import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
+import { resolveLockedTeacherSubject, subjectLockError } from "@/lib/teacher-subject-lock";
+import { generateQuizQuestions } from "@/lib/gemini";
+import { contentLanguageOf } from "@/lib/question-language-core";
 
 export const runtime = "nodejs";
 
-const bodySchema = z.object({
-  mode: z.enum(["preview", "save"]),
-  format: z.enum(["paste", "csv"]),
-  text: z.string().min(1).max(200_000),
+const structuredQuestion = z.object({
+  prompt: z.string().trim().min(1).max(5000),
+  options: z.array(z.string().trim().min(1).max(1000)).max(8).default([]),
+  correct_index: z.number().int().min(0).max(7).nullable(),
+  points: z.number().positive().max(1000).default(1),
+  question_type: z.enum(["mcq", "essay"]).default("mcq"),
+  model_answer: z.string().trim().max(5000).nullable().optional(),
 });
+const bodySchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.enum(["preview", "save"]), format: z.enum(["paste", "csv"]), text: z.string().min(1).max(200_000) }),
+  z.object({ mode: z.literal("save_structured"), questions: z.array(structuredQuestion).min(1).max(60) }),
+  z.object({
+    mode: z.literal("generate"),
+    topic: z.string().trim().min(1).max(500),
+    count: z.number().int().min(1).max(30),
+    difficulty: z.enum(["easy", "medium", "hard", "expert"]).default("medium"),
+    essay_count: z.number().int().min(0).max(10).default(0),
+  }),
+]);
 
 async function authorize() {
   try {
@@ -103,8 +120,41 @@ export async function POST(
   );
   if (subjectGuard) return subjectGuard;
 
-  const result =
-    parsed.data.format === "csv"
+  if (parsed.data.mode === "generate") {
+    const admin = createAdminClient();
+    const lockedSubject = await resolveLockedTeacherSubject(admin, auth.teacherId);
+    const lockError = subjectLockError(lockedSubject, null);
+    if (lockError) return lockError;
+    try {
+      const generated = await generateQuizQuestions({
+        subject: lockedSubject as string,
+        topic: parsed.data.topic,
+        difficulty: parsed.data.difficulty,
+        questionCount: parsed.data.count,
+        languageName: contentLanguageOf(lockedSubject as string) === "en" ? "الإنجليزية" : "العربية",
+        age: 17,
+        formats: parsed.data.essay_count > 0 ? ["mcq", "essay"] : ["mcq"],
+      });
+      const questions = generated.questions.slice(0, parsed.data.count).map((q) => ({
+        prompt: q.question,
+        options: q.format === "mcq" ? q.options : [],
+        correct_index: q.format === "mcq" ? q.correct_index : null,
+        points: 1,
+        question_type: q.format === "mcq" ? "mcq" as const : "essay" as const,
+        model_answer: q.model_answer || q.explanation || null,
+      }));
+      if (questions.length !== parsed.data.count) {
+        return Response.json({ error: "التوليد رجّع عدد أقل من المطلوب. جرّب تاني." }, { status: 502 });
+      }
+      return Response.json({ ok: true, questions, errors: [] });
+    } catch {
+      return Response.json({ error: "مقدرناش نولّد الأسئلة دلوقتي. جرّب تاني أو اختار من البنك." }, { status: 502 });
+    }
+  }
+
+  const result = parsed.data.mode === "save_structured"
+    ? { questions: parsed.data.questions, errors: [] as string[] }
+    : parsed.data.format === "csv"
       ? parseCsvQuestions(parsed.data.text)
       : parsePastedQuestions(parsed.data.text);
 
