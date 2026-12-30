@@ -104,15 +104,19 @@ export default function Footer({
 
   return (
     <footer className="nz-footer" id="x-footer">
+      <span className="nz-foot-aurora" aria-hidden="true" />
+      <span className="nz-foot-stars" aria-hidden="true" />
+      <span className="nz-foot-beam2" aria-hidden="true" />
       {/* فوتر أربع خانات (اختيار إسلام): شعار وسوشيال / منصة / قانوني / دعم.
           كل الأزرار الثانوية هنا تحت فقط، بلا تكرار مع أعلى اللاندنج. */}
       <div className="nz-foot-grid">
-        <div>
+        <div className="nz-foot-brand">
           <Link href="/" aria-label="نظملي — الصفحة الرئيسية">
             <DemoLogoLock />
           </Link>
           <h3 className="nz-foot-tagline" style={{ marginTop: ".9rem" }}>
-            نظملي — مذاكرتك رحلة منظمة، وفصلك تحت سيطرتك
+            نظملي — مذاكرتك رحلة منظمة،<br />
+            وفصلك تحت سيطرتك
           </h3>
           <p>
             منصة مستقلة تعتمد على المناهج والمراجع الرسمية المصرية في بناء
@@ -133,8 +137,8 @@ export default function Footer({
           </div>
         </div>
 
-        <div>
-          <h3>المنصة</h3>
+        <div className="nz-foot-platform">
+          <h3 className="nz-foot-head">المنصة</h3>
           <div className="nz-foot-links">
             <Link href="/pricing" className="nz-ghost-btn">
               <DemoIcon name="crown" /> الأسعار والأسئلة الشائعة
@@ -144,8 +148,8 @@ export default function Footer({
           </div>
         </div>
 
-        <div>
-          <h3>قانوني</h3>
+        <div className="nz-foot-legal">
+          <h3 className="nz-foot-head">قانوني</h3>
           <div className="nz-foot-links">
             <Link href="/privacy" className="nz-ghost-btn">
               سياسة الخصوصية
@@ -156,8 +160,8 @@ export default function Footer({
           </div>
         </div>
 
-        <div>
-          <h3>الدعم والتواصل</h3>
+        <div className="nz-foot-support">
+          <h3 className="nz-foot-head">الدعم والتواصل</h3>
           <p className="nz-contact-line">
             <DemoBrandIcon name="mail" />
             <b dir="ltr" style={{ color: "#fff" }}>
@@ -173,15 +177,7 @@ export default function Footer({
           <p style={{ marginTop: ".55rem" }}>
             ساعات الدعم: {SUPPORT_HOURS_TEXT}، و{SUPPORT_REPLY_TEXT}.
           </p>
-          <div
-            style={{
-              display: "flex",
-              gap: ".55rem",
-              flexWrap: "wrap",
-              marginTop: ".9rem",
-              alignItems: "center",
-            }}
-          >
+          <div className="nz-foot-support-actions">
             <a
               className="nz-social-icon"
               data-platform="mail"
