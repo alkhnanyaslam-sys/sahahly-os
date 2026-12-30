@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic, Rubik } from "next/font/google";
 import "./globals.css";
+import "@/components/magic/magic.css";
 import ChromeGate from "@/components/ChromeGate";
 import { siteConfig } from "@/config/site";
 import { getPlatformSettings } from "@/lib/platform-settings";
