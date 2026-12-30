@@ -21,7 +21,8 @@ export default async function NotificationsPage() {
   const auth = await requirePermission("students.manage");
   const admin = createAdminClient();
 
-  const [{ data: groups }, sent, platformAnnouncements] = await Promise.all([
+  const [{ data: teacher }, { data: groups }, sent, platformAnnouncements] = await Promise.all([
+    admin.from("teachers").select("name, subject").eq("id", auth.teacherId).maybeSingle(),
     admin.from("groups").select("id, name").eq("teacher_id", auth.teacherId).order("name"),
     sentNotifications(auth.teacherId),
     // إعلانات مالك المنصة المستهدفة لهذا المدرس (الكل/المدرسون/خطته).
@@ -91,6 +92,8 @@ export default async function NotificationsPage() {
         </SectionCard>
       ) : null}
       <NotificationComposer
+        teacherName={(teacher?.name as string) ?? "مدرسك"}
+        teacherSubject={(teacher?.subject as string) ?? null}
         studentCount={(students ?? []).length}
         groups={(groups ?? []).map((group) => ({ id: group.id as string, name: group.name as string }))}
         sent={sent.map((item) => ({

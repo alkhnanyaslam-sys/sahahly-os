@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { teacherNotificationTitle } from "@/lib/notification-copy";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError } from "@/lib/validation";
@@ -114,7 +115,7 @@ export async function POST(request: Request) {
     ]);
     await (admin as any).from("notifications").insert({
       teacher_id: auth.teacherId,
-      title: "اتقبلت في المجموعة",
+      title: teacherNotificationTitle({ teacherName: teacher?.name, subject: teacher?.subject, groupName: group?.name, kind: "group" }),
       body: `${teacher?.name ?? "مدرسك"} — ${teacher?.subject ?? "المادة"} — ${group?.name ?? "مجموعتك"}. كودك عند المدرس: ${studentCode}`,
       audience: "group", group_id: row.group_id, audience_user_id: row.portal_user_id,
       kind: "group_joined", action_url: "/student/profile",

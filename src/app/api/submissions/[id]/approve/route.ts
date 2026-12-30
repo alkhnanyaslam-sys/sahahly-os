@@ -15,6 +15,7 @@ import { aiErrorMessage, logAiError } from "@/lib/ai-errors";
 import { after } from "next/server";
 import { sendPushToUsers } from "@/lib/web-push";
 import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
+import { teacherNotificationTitle } from "@/lib/notification-copy";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -281,18 +282,20 @@ export async function POST(
 
   // إشعار ويب بموافقة الطالب فقط: نتيجته اتعتمدت وبقت جاهزة.
   after(async () => {
-    const { data: studentRow } = await admin
-      .from("students")
-      .select("portal_user_id")
-      .eq("id", submission.student_id)
-      .maybeSingle();
+    const [{ data: studentRow }, { data: teacher }] = await Promise.all([
+      admin.from("students").select("portal_user_id, group_id").eq("id", submission.student_id).maybeSingle(),
+      admin.from("teachers").select("name, subject").eq("id", auth.teacherId).maybeSingle(),
+    ]);
+    const { data: group } = studentRow?.group_id
+      ? await admin.from("groups").select("name").eq("id", studentRow.group_id).maybeSingle()
+      : { data: null };
     if (studentRow?.portal_user_id) {
       await sendPushToUsers(
         [studentRow.portal_user_id as string],
         "result",
         {
-          title: "نتيجتك جاهزة",
-          body: "اتعتمد تصحيح تسليمك. افتح النتائج عشان تشوف درجتك وملاحظات مدرسك.",
+          title: teacherNotificationTitle({ teacherName: teacher?.name, subject: teacher?.subject, groupName: group?.name, kind: "result", headline: assessment.title }),
+          body: `اتعتمد تصحيح «${assessment.title}». افتح النتائج عشان تشوف درجتك وملاحظات ${teacher?.name ?? "مدرسك"}.`,
           url: "/student/results",
           tag: `result-${submissionId}`,
         },

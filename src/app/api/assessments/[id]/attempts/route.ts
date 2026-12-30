@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { essayScoresTotal, isEssay, scoreAttempt } from "@/lib/assessment-scoring";
 import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
+import { teacherNotificationTitle } from "@/lib/notification-copy";
 
 export const runtime = "nodejs";
 
@@ -44,7 +45,7 @@ async function notifyApproved(teacherId: string, assessment: any, attempt: any) 
   const max = Number(attempt.max_score ?? assessment.total_marks ?? 0);
   await (admin as any).from("notifications").insert({
     teacher_id: teacherId,
-    title: `درجتك عند ${teacher?.name ?? "مدرسك"} اتعتمدت`,
+    title: teacherNotificationTitle({ teacherName: teacher?.name, subject: teacher?.subject, kind: "result", headline: assessment.title }),
     body: `${teacher?.subject ?? "المادة"} — «${assessment.title}»: ${score} من ${max}. الدرجة محفوظة في «درجاتك عند كل مدرس» ودخلت تقرير مدرسك.`,
     audience: "student",
     audience_user_id: attempt.student_id,
