@@ -20,7 +20,7 @@ export {
  * قراءة إعدادات المنصة من platform_settings — أعمدة آمنة صريحة بس،
  * أعمدة الأسرار في الجدول لا تُقرأ هنا أبدًا.
  *
- * الكاش: 30 ثانية مشترك + وسم للإبطال الفوري بعد حفظ المالك.
+ * الكاش: 5 دقائق مشترك + وسم للإبطال الفوري بعد حفظ المالك.
  * الفشل آمن: مهلة إلغاء قصيرة، وعند خطأ القاعدة بنرجع لسلوك المنصة
  * الحالي (اسم NAZEMLY OS، جنيه، صيانة مقفولة، تسجيل مفتوح، تجربة 7 أيام)
  * بدل ما الصفحات تعلّق أو المنصة تقفل بالغلط وقت تشبع القاعدة.
@@ -44,7 +44,7 @@ export async function platformSettingsFresh(): Promise<PlatformSettings> {
 const cachedPlatformSettings = unstable_cache(
   platformSettingsFresh,
   ["platform-settings-v1"],
-  { revalidate: 30, tags: [PLATFORM_SETTINGS_TAG] }
+  { revalidate: 300, tags: [PLATFORM_SETTINGS_TAG] }
 );
 
 /** الإعدادات السارية: من الكاش، أو الافتراضي الحالي عند أي فشل. */
