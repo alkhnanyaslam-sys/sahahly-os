@@ -1,6 +1,6 @@
 import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP_HREF } from "@/lib/wa-link";
 
-export type SocialPlatform = "github" | "linkedin" | "facebook" | "whatsapp" | "telegram";
+export type SocialPlatform = "github" | "facebook" | "whatsapp" | "telegram";
 
 export interface SocialLink {
   platform: SocialPlatform;
@@ -43,11 +43,6 @@ export const siteConfig: SiteConfig = {
         platform: "telegram",
         label: "Telegram",
         href: "https://t.me/nazemlyos",
-      },
-      {
-        platform: "linkedin",
-        label: "LinkedIn",
-        href: "https://www.linkedin.com/in/eslam-sherif-5555b1449?utm_source=share_via&utm_content=profile&utm_medium=member_android",
       },
       {
         platform: "facebook",

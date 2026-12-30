@@ -13,10 +13,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/faq",
     "/signup",
     "/student/signup",
-    "/contest",
-    "/contest/rules",
-    "/contest/leaderboard",
-    "/contest/privacy",
     "/privacy",
     "/terms",
   ];

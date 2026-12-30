@@ -11,7 +11,7 @@ import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP_HREF } from "@/lib/wa-link";
 /**
  * فوتر الديمو v10 حرفيًا (xFooterHTML + y-foot-extra في index.html):
  * كحلي مدوّر الحواف، شعار أفقي، عنوان ونص، سوشيال دائرية
- * واتساب/فيسبوك/لينكدإن/تيليجرام فقط، دعم وتواصل (بريد + رقم +
+ * واتساب/فيسبوك/تيليجرام فقط، دعم وتواصل (بريد + رقم +
  * نسخ بريد + الأسعار والأسئلة الشائعة)، أزرار FAQ/خصوصية/شروط،
  * حالة خدمة/إتاحة/تثبيت، وحقوق + Developed by Eslam واتساب.
  * نصوص «نسخة تجريبية» ما اتنقلتش لأن دي المنصة الحقيقية؛
@@ -125,11 +125,6 @@ export default function Footer({
               label="صفحة نظملي على فيسبوك"
             />
             <SocialLink
-              name="linkedin"
-              href="https://www.linkedin.com/in/eslam-sherif-5555b1449?utm_source=share_via&utm_content=profile&utm_medium=member_android"
-              label="حساب إسلام على لينكدإن"
-            />
-            <SocialLink
               name="telegram"
               href="https://t.me/nazemlyos"
               label="قناة نظملي على تيليجرام"
@@ -142,12 +137,6 @@ export default function Footer({
           <div className="nz-foot-links">
             <Link href="/pricing" className="nz-ghost-btn">
               <DemoIcon name="crown" /> الأسعار والأسئلة الشائعة
-            </Link>
-            <Link href="/library" className="nz-ghost-btn">
-              <DemoIcon name="book" /> مكتبة الكتب الرسمية
-            </Link>
-            <Link href="/contest" className="nz-ghost-btn">
-              <DemoIcon name="trophy" /> مسابقة نظملي
             </Link>
             <ServiceStatus variant="ghost" label="حالة الخدمة ومواعيد الدعم" />
             <AccessibilitySettings variant="demo" />
