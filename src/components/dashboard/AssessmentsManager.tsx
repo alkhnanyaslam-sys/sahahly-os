@@ -31,6 +31,8 @@ export interface ManagerAssessment {
   answer_mode?: "mcq" | "mcq_essay" | null;
   duration_minutes?: number | null;
   expected_question_count?: number | null;
+  published_at?: string | null;
+  questions_count?: number;
   created_at: string;
   submissions_count: number;
 }
@@ -310,14 +312,18 @@ export default function AssessmentsManager({
         setModalError(await readError(response, "مقدرناش نحفظ الواجب."));
         return;
       }
+      const saved = (await response.json().catch(() => ({}))) as {
+        assessment?: { id?: string };
+      };
 
-      setFeedback({
-        kind: "success",
-        text: isEdit
-          ? "اتعدل الواجب."
-          : "اتعمل التقييم الإلكتروني. ضيف الأسئلة والموديل، وبعد الحفظ هيوصل إشعار على شاشة طلاب المجموعة.",
-      });
       closeModal();
+      if (!isEdit && saved.assessment?.id) {
+        // الإنشاء وحده مسودة لا تصل للطالب. نوجّه المدرس فورًا
+        // لإضافة الأسئلة ثم النشر الصريح من صفحة الأسئلة.
+        router.push(`/dashboard/assessments/${saved.assessment.id}/questions`);
+        return;
+      }
+      setFeedback({ kind: "success", text: "اتعدل التقييم." });
       router.refresh();
     } catch {
       setModalError("مفيش اتصال. جرّب تاني.");
@@ -423,6 +429,7 @@ export default function AssessmentsManager({
               <thead>
                 <tr>
                   <th scope="col">العنوان</th>
+                  <th scope="col">حالة النشر</th>
                   <th scope="col">النوع</th>
                   <th scope="col">المجموعة</th>
                   <th scope="col">الدرجة</th>
@@ -439,6 +446,18 @@ export default function AssessmentsManager({
                   return (
                     <tr key={assessment.id}>
                       <td data-label="العنوان"><span className="flex items-center gap-2.5 font-extrabold text-[light-dark(#0a1e46,#f2f6ff)]"><IconTile icon="clipboard" tone="blue" size="sm" />{assessment.title}</span></td>
+                      <td data-label="حالة النشر">
+                        {assessment.published_at ? (
+                          <StatusPill tone="success">منشور للطلاب</StatusPill>
+                        ) : (
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            <StatusPill tone="amber">مسودة: لسه ما اتنشرش للطلاب</StatusPill>
+                            <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
+                              {toArabicDigits(assessment.questions_count ?? 0)} سؤال محفوظ
+                            </span>
+                          </span>
+                        )}
+                      </td>
                       <td data-label="النوع">
                         <StatusPill tone="blue" dot={false}>{TYPE_LABELS[assessment.type]}</StatusPill>
                       </td>
@@ -481,8 +500,8 @@ export default function AssessmentsManager({
                           <Link
                             href={`/dashboard/assessments/${assessment.id}/questions`}
                             className="flex size-11 items-center justify-center rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] text-[light-dark(#334155,#c3d2ea)] hover:bg-[light-dark(#f5f8fd,#16243f)]"
-                            title="أسئلة الاختبار على الشاشة"
-                            aria-label={`أسئلة ${assessment.title}`}
+                            title={assessment.published_at ? "أسئلة الاختبار" : "ضيف الأسئلة وانشر للطلاب"}
+                            aria-label={assessment.published_at ? `أسئلة ${assessment.title}` : `إضافة أسئلة ونشر ${assessment.title}`}
                           >
                             <DemoIcon name="listChecks" size={14} aria-hidden="true" />
                           </Link>
@@ -729,8 +748,10 @@ export default function AssessmentsManager({
                     <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" />
                     بيتحفظ...
                   </>
+                ) : form.id ? (
+                  "حفظ التعديل"
                 ) : (
-                  "حفظ"
+                  "احفظ المسودة وكمل الأسئلة"
                 )}
               </button>
               <button type="button" className="nz-ghost-btn px-5" onClick={closeModal} disabled={busy}>

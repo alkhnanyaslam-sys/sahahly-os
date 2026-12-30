@@ -21,9 +21,9 @@ export default async function StudentAssessmentPage({
 
   const { data: assessment } = await (admin as any)
     .from("assessments")
-    .select("id, title, type, teacher_id, group_id, deadline, answer_mode, duration_minutes, archived_at")
+    .select("id, title, type, teacher_id, group_id, deadline, answer_mode, duration_minutes, archived_at, published_at")
     .eq("id", id).maybeSingle();
-  if (!assessment || assessment.archived_at) notFound();
+  if (!assessment || assessment.archived_at || !assessment.published_at) notFound();
   const memberships = await membershipsForStudent(student.userId).catch(() => []);
   const membership = memberships.find((row) => row.groupId === assessment.group_id && row.isActive);
   if (!membership) {

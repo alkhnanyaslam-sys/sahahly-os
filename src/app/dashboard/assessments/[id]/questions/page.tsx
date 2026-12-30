@@ -36,7 +36,7 @@ export default async function AssessmentQuestionsPage({
 
   const { data: assessment } = await (admin as any)
     .from("assessments")
-    .select("id, title, type, answer_mode, total_marks, group_id, duration_minutes, expected_question_count")
+    .select("id, title, type, answer_mode, total_marks, group_id, duration_minutes, expected_question_count, published_at")
     .eq("id", id)
     .eq("teacher_id", auth.teacherId)
     .maybeSingle();
@@ -89,6 +89,8 @@ export default async function AssessmentQuestionsPage({
 
       <QuestionsEditor
         assessmentId={id}
+        initialPublishedAt={(assessment.published_at as string | null) ?? null}
+        expectedQuestionCount={(assessment.expected_question_count as number | null) ?? null}
         initialQuestions={(questions ?? []) as {
           id: string;
           position: number;

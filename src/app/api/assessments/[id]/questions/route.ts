@@ -3,8 +3,6 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { parseCsvQuestions, parsePastedQuestions } from "@/lib/quiz-import";
 import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
-import { after } from "next/server";
-import { sendPushToUsers, studentPortalIdsForTeacher } from "@/lib/web-push";
 
 export const runtime = "nodejs";
 
@@ -199,29 +197,13 @@ export async function POST(
   if (rows.some((row) => row.question_type === "essay")) {
     await admin.from("assessments").update({ answer_mode: "mcq_essay" }).eq("id", id);
   }
-  if (!assessment.published_at && assessment.group_id) {
-    await (admin as any).from("assessments").update({ published_at: new Date().toISOString() }).eq("id", id);
-    const [{ data: teacher }, { data: group }] = await Promise.all([
-      admin.from("teachers").select("name, subject").eq("id", auth.teacherId).maybeSingle(),
-      admin.from("groups").select("name").eq("id", assessment.group_id).maybeSingle(),
-    ]);
-    const typeLabel = assessment.type === "homework" ? "واجب جديد" : assessment.type === "mock_exam" ? "امتحان جديد" : "كويز جديد";
-    const title = `${typeLabel} من ${teacher?.name ?? "مدرسك"}`;
-    const body = `${teacher?.subject ?? "المادة"} — ${group?.name ?? "مجموعتك"}: «${assessment.title}» (${rows.length} سؤال${assessment.duration_minutes ? `، ${assessment.duration_minutes} دقيقة` : ""}). افتحه وسلّمه إلكترونيًا من حسابك.`;
-    await (admin as any).from("notifications").insert({
-      teacher_id: auth.teacherId, title, body, audience: "group", group_id: assessment.group_id,
-      kind: "assessment_published", action_url: `/student/assessments/${id}`,
-      dedupe_key: `assessment-published:${id}`,
-    });
-    after(async () => {
-      const userIds = await studentPortalIdsForTeacher(auth.teacherId, assessment.group_id);
-      await sendPushToUsers(userIds, "homework", { title, body: body.slice(0, 180), url: `/student/assessments/${id}`, tag: `assessment-${id}` }, `assessment-published:${id}`);
-    });
-  }
-
+  // حفظ الأسئلة لا ينشر وحده. التقييم يفضل مسودة لحد ما المدرس
+  // يضغط «انشر للطلاب» فيتحقق مسار النشر من العدد ويرسل الإشعار.
   return Response.json({
     ok: true,
     saved: rows.length,
     essay: rows.filter((row) => row.question_type === "essay").length,
+    status: assessment.published_at ? "published" : "draft",
+    published_at: assessment.published_at ?? null,
   });
 }
