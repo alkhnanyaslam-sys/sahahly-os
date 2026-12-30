@@ -3,6 +3,11 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
 import { isEssay, scoreAttempt } from "@/lib/assessment-scoring";
+import {
+  buildAssessmentReview,
+  loadAssessmentReviewQuestions,
+  recordAssessmentMistakes,
+} from "@/lib/assessment-review";
 
 export const runtime = "nodejs";
 
@@ -86,6 +91,34 @@ export async function GET(
     question_type: question.question_type === "essay" ? "essay" : "mcq",
   }));
 
+  // قبل اعتماد المدرس: لا correct ولا explanation ولا model_answer ولا
+  // درجات مقالي ولا ملاحظة مدرس بتخرج للطالب. بعد الاعتماد بس المراجعة
+  // الكاملة (أخضر صح/أحمر غلط/تفسير) وغلطاتها في «أخطائي».
+  const approved = attempt?.status === "approved";
+  let review = null;
+  if (approved && attempt) {
+    const { data: teacher } = assessment.teacher_id
+      ? await admin.from("teachers").select("subject").eq("id", assessment.teacher_id).maybeSingle()
+      : { data: null };
+    const subject = teacher?.subject ?? "مادة المدرس";
+    const loaded = await loadAssessmentReviewQuestions(admin, id);
+    review = buildAssessmentReview({
+      questions: loaded.questions,
+      bankById: loaded.bankById,
+      attempt: { student_id: student.userId, answers: attempt.answers, essay_answers: attempt.essay_answers, essay_scores: attempt.essay_scores },
+      subject,
+    }).review;
+    // إصلاح رجعي: تقييم اتعتمد قبل الميزة غلطاته تدخل «أخطائي» عند
+    // أول فتح، وensure بيمنع أي تضخيم عند الفتح المتكرر.
+    await recordAssessmentMistakes(admin, {
+      assessmentId: id,
+      attempt: { student_id: student.userId, answers: attempt.answers, essay_answers: attempt.essay_answers, essay_scores: attempt.essay_scores },
+      subject,
+      mode: "ensure",
+      preloaded: loaded,
+    });
+  }
+
   return Response.json({
     ok: true,
     assessment: {
@@ -99,7 +132,14 @@ export async function GET(
       student_code: access.student_code,
     },
     questions: safeQuestions,
-    attempt: attempt ?? null,
+    attempt: attempt
+      ? {
+          ...attempt,
+          essay_scores: approved ? attempt.essay_scores : {},
+          teacher_note: approved ? attempt.teacher_note : null,
+        }
+      : null,
+    review,
   });
 }
 

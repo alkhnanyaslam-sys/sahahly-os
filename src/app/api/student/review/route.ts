@@ -4,6 +4,7 @@ import { resolveCorrectIndex } from "@/lib/answer-index";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
 import { studentPlanFor, visibleMistakeIds } from "@/lib/student-plan";
+import { buildExplanation } from "@/lib/explanation-core";
 
 export const runtime = "nodejs";
 
@@ -19,7 +20,18 @@ const MAX_STEP = SPACING_LADDER_DAYS.length;
 const answerSchema = z.union([
   z.object({
     question_id: z.string().uuid(),
-    chosen_index: z.number().int().min(0).max(3),
+    chosen_index: z.number().int().min(0).max(9),
+  }),
+  z.object({
+    question_id: z.string().uuid(),
+    // سؤال مكتوب بلا نقاط: تقييم ذاتي صح/غلط بعد كشف النموذج.
+    self_correct: z.boolean(),
+  }),
+  z.object({
+    question_id: z.string().uuid(),
+    // كشف نموذج المكتوب: بعد ما الطالب يكتب إجابته فعلًا، مش قبلها.
+    reveal_written: z.literal(true),
+    answer_text: z.string().trim().min(1).max(10000),
   }),
   z.object({
     question_id: z.string().uuid(),
@@ -69,22 +81,18 @@ export async function GET() {
   if (visibleIds !== null) countQuery = countQuery.in("id", visibleIds);
   const { count } = await countQuery;
 
-  // سؤال مكتوب بلا نقاط تصحيح مالوش كارت مراجعة: الطالب بيكتب إجابة، يشوف
-  // الإجابة، ومايلاقيش حاجة يقيّم بيها نفسه ولا طريقة يخلّص بيها الكارت.
-  // (scoring_points فاضي في البنك كله دلوقتي، فده بيشيل الأسئلة المكتوبة من
-  // قائمة المراجعة لحد ما النقاط تتكتب - وهو أحسن من كارت مسدود.)
-  const questions = ((data ?? []) as Record<string, unknown>[]).filter(
-    (row) =>
-      (row.format ?? "mcq") === "mcq" ||
-      (Array.isArray(row.scoring_points) && row.scoring_points.length > 0)
-  ).map((row) =>
-    // اختيار من متعدد: الإجابة النموذجية ما تخرجش قبل ما الطالب يجاوب
-    // (POST بيرجّع الصح والشرح بعد الإجابة). المكتوب بيحتاج النموذج
-    // للتقييم الذاتي، فبيفضل زي ما الواجهة مصمماها.
-    (row.format ?? "mcq") === "mcq"
-      ? { ...row, model_answer: null, scoring_points: null }
-      : row
-  );
+  // سؤال مكتوب بلا نقاط ولا نموذج مالوش كارت مراجعة. اللي معاه نموذج
+  // بيكمل بتقييم ذاتي صح/غلط بعد الكشف.
+  // لا model_answer ولا scoring_points ولا explanation ولا correct
+  // بيخرجوا في GET لأي صيغة: الكشف في POST بعد إجابة الطالب بس.
+  const questions = ((data ?? []) as Record<string, unknown>[])
+    .filter(
+      (row) =>
+        (row.format ?? "mcq") === "mcq" ||
+        (Array.isArray(row.scoring_points) && row.scoring_points.length > 0) ||
+        (typeof row.model_answer === "string" && row.model_answer.trim().length > 0)
+    )
+    .map((row) => ({ ...row, model_answer: null, scoring_points: null }));
   return Response.json({ ok: true, due: count ?? 0, questions });
 }
 
@@ -128,7 +136,7 @@ export async function POST(request: Request) {
   }
   const { data: row, error } = await admin
     .from("student_mistakes")
-    .select("id, format, correct_index, explanation, times_right, times_wrong, model_answer, scoring_points")
+    .select("id, subject, topic, question, options, format, correct_index, explanation, times_right, times_wrong, model_answer, scoring_points")
     .eq("id", parsed.data.question_id)
     .eq("user_id", student.userId)
     .maybeSingle();
@@ -140,8 +148,36 @@ export async function POST(request: Request) {
     return Response.json({ error: "السؤال ده مش موجود." }, { status: 404 });
   }
 
+  if (
+    "chosen_index" in parsed.data &&
+    Array.isArray(row.options) &&
+    parsed.data.chosen_index >= row.options.length
+  ) {
+    return Response.json({ error: "الاختيار ده مش من اختيارات السؤال." }, { status: 400 });
+  }
+
   const isWritten = (row.format ?? "mcq") !== "mcq";
   const points = (row.scoring_points ?? []) as string[];
+
+  // كشف المكتوب: النموذج والنقاط بيخرجوا هنا بس، بعد إجابة مكتوبة،
+  // ومن غير أي تغيير في جدول المراجعة لحد التقييم الذاتي.
+  if ("reveal_written" in parsed.data) {
+    if (!isWritten) {
+      return Response.json({ error: "السؤال ده مش سؤال مكتوب." }, { status: 400 });
+    }
+    return Response.json({
+      ok: true,
+      model_answer: row.model_answer ?? "",
+      scoring_points: points,
+      explanation: buildExplanation({
+        explanation: row.explanation,
+        modelAnswer: row.model_answer,
+        topic: row.topic,
+        subject: row.subject,
+        format: row.format,
+      }).text,
+    });
+  }
   const hitPoints = "hit_points" in parsed.data ? parsed.data.hit_points : [];
   const missedPoints = isWritten
     ? points.map((_, index) => index).filter((index) => !hitPoints.includes(index))
@@ -156,7 +192,9 @@ export async function POST(request: Request) {
       });
   const resolvedIndex = resolved ? resolved.index : null;
   const correct = isWritten
-    ? points.length > 0 && missedPoints.length === 0
+    ? "self_correct" in parsed.data
+      ? parsed.data.self_correct
+      : points.length > 0 && missedPoints.length === 0
     : (() => {
         const chosen = "chosen_index" in parsed.data ? parsed.data.chosen_index : null;
         if (typeof chosen !== "number" || !resolved) return false;
@@ -191,7 +229,17 @@ export async function POST(request: Request) {
     ok: true,
     correct,
     correct_index: resolvedIndex,
-    explanation: row.explanation,
+    accepted_indices: resolved?.accepted ?? [],
+    explanation: buildExplanation({
+      explanation: row.explanation,
+      modelAnswer: row.model_answer,
+      options: Array.isArray(row.options) ? (row.options as string[]) : [],
+      correctIndex: resolvedIndex,
+      chosenIndex: "chosen_index" in parsed.data ? parsed.data.chosen_index : null,
+      topic: row.topic,
+      subject: row.subject,
+      format: row.format,
+    }).text,
     model_answer: isWritten ? row.model_answer : undefined,
     scoring_points: isWritten ? points : undefined,
     missed_points: isWritten ? missedPoints : undefined,

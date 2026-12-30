@@ -7,6 +7,11 @@ import { requireStudent } from "@/lib/student-auth";
 import QuizRunner from "@/components/student/QuizRunner";
 import SensitiveScreenGuard from "@/components/student/SensitiveScreenGuard";
 import { membershipsForStudent } from "@/lib/student-teachers";
+import {
+  buildAssessmentReview,
+  loadAssessmentReviewQuestions,
+  recordAssessmentMistakes,
+} from "@/lib/assessment-review";
 
 export const dynamic = "force-dynamic";
 
@@ -56,20 +61,48 @@ export default async function StudentAssessmentPage({
     );
   }
 
+  const approved = attempt?.status === "approved";
   const past = attempt && attempt.status !== "in_progress"
     ? {
         answers: (attempt.answers ?? {}) as Record<string, number>,
         essay_answers: (attempt.essay_answers ?? {}) as Record<string, string>,
-        essay_scores: (attempt.essay_scores ?? {}) as Record<string, number>,
+        // درجات المقالي وملاحظة المدرس ما تظهرش قبل الاعتماد.
+        essay_scores: approved ? ((attempt.essay_scores ?? {}) as Record<string, number>) : {},
         mcq_score: attempt.mcq_score === null ? null : Number(attempt.mcq_score),
         justify_text: (attempt.justify_text as string | null) ?? null,
         score: Number(attempt.score),
         max_score: Number(attempt.max_score),
         status: attempt.status as string,
         submitted_at: attempt.submitted_at as string,
-        teacher_note: (attempt.teacher_note as string | null) ?? null,
+        teacher_note: approved ? ((attempt.teacher_note as string | null) ?? null) : null,
       }
     : null;
+
+  // المراجعة الكاملة بعد الاعتماد بس: أخضر صح، أحمر غلط، تفسير لكل
+  // سؤال، وغلطات الاختياري في «أخطائي» (ensure: إصلاح رجعي بلا تكرار).
+  let review = null;
+  if (approved && attempt) {
+    const loaded = await loadAssessmentReviewQuestions(admin, id);
+    const attemptRow = {
+      student_id: student.userId,
+      answers: (attempt.answers ?? {}) as Record<string, number>,
+      essay_answers: (attempt.essay_answers ?? {}) as Record<string, string>,
+      essay_scores: (attempt.essay_scores ?? {}) as Record<string, number>,
+    };
+    review = buildAssessmentReview({
+      questions: loaded.questions,
+      bankById: loaded.bankById,
+      attempt: attemptRow,
+      subject: membership.subject,
+    }).review;
+    await recordAssessmentMistakes(admin, {
+      assessmentId: id,
+      attempt: attemptRow,
+      subject: membership.subject,
+      mode: "ensure",
+      preloaded: loaded,
+    });
+  }
 
   return (
     <div className="content-print-guard"><PageShell width="focus">
@@ -102,6 +135,7 @@ export default async function StudentAssessmentPage({
           })
         )}
         attempt={past}
+        review={review}
       />
       </SensitiveScreenGuard>
       </PageShell>

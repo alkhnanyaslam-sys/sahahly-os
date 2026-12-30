@@ -1,8 +1,10 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { firstZodError } from "@/lib/validation";
+import { buildExplanation } from "@/lib/explanation-core";
+import { recordStudentMistakes } from "@/lib/student-mistakes";
+import { resolveCorrectIndex } from "@/lib/answer-index";
 
 export const runtime = "nodejs";
 
@@ -19,13 +21,20 @@ interface StoredQuestion {
   question: string;
   options: string[];
   correct_index: number | null;
+  accepted_indices?: number[] | null;
   model_answer: string | null;
-  scoring_points: number[] | null;
+  scoring_points: string[] | null;
   explanation: string | null;
   topic: string | null;
+  answer_status?: string | null;
 }
 
-/** تسليم جولة: بيتصحح هنا، والأسئلة الغلط بتروح لجدول المراجعة. */
+/**
+ * تسليم جولة: بيتصحح هنا، والأسئلة الغلط بتروح «أخطائي»، والمراجعة
+ * بترجع مع الرد: الصح أخضر، واختيار الطالب الغلط أحمر، وتفسير لكل
+ * سؤال. مفيش أي مفتاح بيخرج قبل التسليم — المراجعة بتتبني هنا بس،
+ * بعد انتقال الجولة in_progress→finished مرة واحدة.
+ */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   let student;
   try {
@@ -68,8 +77,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
   const questions = round.questions ?? [];
   const answers = parsed.data.answers;
-  let score = 0;
-  const wrong: StoredQuestion[] = [];
 
   // السؤال اللي مالوش مفتاح (أسئلة الوزارة المنقولة زي ما هي) مينفعش يتحسب
   // غلط: مفيش إجابة صح نصحح عليها. بيتحسب «مكتوب ومستني تصحيح» بدل ما
@@ -81,56 +88,88 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const written = questions.filter((question) => !isAutoScored(question));
 
   // العميل مابيشوفش معرّف البنك أبدًا: أسئلة الجولة العامة مرقمة بترتيبها
-  // (1..ن) وإجاباته مفاتيحها الترتيب ده. المقارنة بمعرّف البنك المخزن كانت
-  // بتخلي كل إجابة «مش موجودة» فتتحسب غلط وتروح لجدول المراجعة بلا سبب.
-  questions.forEach((question, index) => {
-    if (!isAutoScored(question)) return;
-    const chosen = answers[String(index + 1)];
-    if (chosen === question.correct_index) score += 1;
-    else wrong.push(question);
+  // (1..ن) وإجاباته مفاتيحها الترتيب ده.
+  let score = 0;
+  const review = questions.map((question, index) => {
+    const chosen = typeof answers[String(index + 1)] === "number" ? answers[String(index + 1)] : null;
+    const auto = isAutoScored(question);
+    // نفس حكم الكويز: نص الإجابة والمجموعة المقبولة، مش الرقم وحده.
+    const resolved = auto
+      ? resolveCorrectIndex({
+          options: question.options ?? [],
+          answerText: question.model_answer ?? "",
+          stored: question.correct_index,
+          acceptedIndices: question.accepted_indices ?? null,
+        })
+      : null;
+    const isCorrect = auto
+      ? chosen !== null && Boolean(resolved?.accepted.includes(chosen))
+      : null;
+    if (isCorrect) score += 1;
+    return {
+      id: index + 1,
+      format: question.format ?? "mcq",
+      question: question.question,
+      options: question.options ?? [],
+      chosen,
+      correct_index: resolved?.index ?? null,
+      accepted_indices: resolved?.accepted ?? [],
+      is_correct: isCorrect,
+      explanation: buildExplanation({
+        explanation: question.explanation,
+        modelAnswer: question.model_answer,
+        options: question.options ?? [],
+        correctIndex: resolved?.index ?? question.correct_index,
+        chosenIndex: chosen,
+        topic: question.topic,
+        subject: round.subject,
+        format: question.format ?? "mcq",
+      }).text,
+      model_answer: auto ? null : question.model_answer ?? null,
+    };
   });
+  const wrong = review.filter((item) => item.is_correct === false);
 
   const nowIso = new Date().toISOString();
+  // انتقال مشروط: تسليم متزامن من تبويبين ما يصححش مرتين ولا يزوّد
+  // عدّادات «أخطائي» مرتين؛ اللي يكسب الانتقال هو اللي بيكمل.
   // eslint-disable-next-line
   const rounds = admin.from("exam_rounds") as any;
-  await rounds
+  const { data: finishedRows, error: finishError } = await rounds
     .update({ answers, score, status: "finished", finished_at: nowIso })
     .eq("id", round.id)
-    .eq("user_id", student.userId);
+    .eq("user_id", student.userId)
+    .eq("status", "in_progress")
+    .select("id");
+  if (finishError) {
+    return Response.json({ error: "مقدرناش نسلّم الجولة. جرّب تاني." }, { status: 500 });
+  }
+  if (!finishedRows || finishedRows.length === 0) {
+    return Response.json({ error: "الجولة دي اتسلّمت خلاص." }, { status: 409 });
+  }
 
-  // الأخطاء بتروح لجدول المراجعة المتباعد، بنفس شكل أخطاء الكويز.
-  for (const question of wrong) {
-    const questionHash = createHash("sha256").update(question.question.trim()).digest("hex");
-    const { data: existing } = await admin
-      .from("student_mistakes")
-      .select("id, times_wrong")
-      .eq("user_id", student.userId)
-      .eq("question_hash", questionHash)
-      .maybeSingle<{ id: string; times_wrong: number | null }>();
-
-    if (existing) {
-      await admin
-        .from("student_mistakes")
-        .update({ times_wrong: (existing.times_wrong ?? 0) + 1, last_wrong_at: nowIso, last_seen_at: nowIso })
-        .eq("id", existing.id)
-        .eq("user_id", student.userId);
-    } else {
-      await admin.from("student_mistakes").insert({
-        user_id: student.userId,
-        subject: round.subject,
-        topic: question.topic ?? null,
-        question: question.question,
-        options: question.options ?? [],
-        correct_index: question.correct_index,
-        format: question.format ?? "mcq",
-        model_answer: question.model_answer ?? "",
-        scoring_points: (question.scoring_points ?? []) as unknown as string[],
-        explanation: question.explanation ?? "",
-        question_hash: questionHash,
-        last_wrong_at: nowIso,
-        last_seen_at: nowIso,
-      });
-    }
+  // الأخطاء بتروح «أخطائي» بالكاتب الموحّد: dedupe وتفسير مضمون.
+  if (wrong.length > 0) {
+    await recordStudentMistakes(
+      admin,
+      student.userId,
+      wrong.map((item) => {
+        const stored = questions[item.id - 1];
+        return {
+          subject: round.subject,
+          topic: stored?.topic ?? null,
+          question: item.question,
+          options: item.options,
+          correctIndex: item.correct_index,
+          chosenIndex: item.chosen,
+          format: "mcq",
+          modelAnswer: stored?.model_answer ?? "",
+          explanation: item.explanation,
+          answerStatus: stored?.answer_status ?? null,
+        };
+      }),
+      "bump"
+    );
   }
 
   return Response.json({
@@ -139,5 +178,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     total: graded.length,
     wrong: wrong.length,
     written: written.length,
+    review,
   });
 }

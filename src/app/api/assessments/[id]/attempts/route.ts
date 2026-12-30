@@ -4,6 +4,11 @@ import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { essayScoresTotal, isEssay, scoreAttempt } from "@/lib/assessment-scoring";
 import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
 import { teacherNotificationTitle } from "@/lib/notification-copy";
+import {
+  buildAssessmentReview,
+  loadAssessmentReviewQuestions,
+  recordAssessmentMistakes,
+} from "@/lib/assessment-review";
 
 export const runtime = "nodejs";
 
@@ -87,6 +92,19 @@ export async function GET(
       .order("submitted_at", { ascending: false }),
   ]);
 
+  // شرح كل سؤال للمدرس: من البنك لو مرتبط، وإلا نموذج/بديل موحّد.
+  const reviewLoaded = await loadAssessmentReviewQuestions(admin, id);
+  const { data: teacherRow } = await admin.from("teachers").select("subject").eq("id", auth.teacherId).maybeSingle();
+  const teacherSubject = teacherRow?.subject ?? "مادة المدرس";
+  const explanationByQuestion = new Map(
+    buildAssessmentReview({
+      questions: reviewLoaded.questions,
+      bankById: reviewLoaded.bankById,
+      attempt: { student_id: "", answers: {}, essay_answers: {}, essay_scores: {} },
+      subject: teacherSubject,
+    }).review.map((item) => [item.question_id, item.explanation])
+  );
+
   const studentIds = ((attempts ?? []) as any[]).map((attempt: any) => attempt.student_id as string);
   const names = new Map<string, string>();
   if (studentIds.length > 0) {
@@ -117,6 +135,7 @@ export async function GET(
         question_type: question.question_type === "essay" ? "essay" : "mcq",
         essay_answer: essayAnswers[question.id] ?? null,
         model_answer: question.model_answer ?? null,
+        explanation: explanationByQuestion.get(question.id) ?? null,
         essay_score: typeof essayScores[question.id] === "number" ? essayScores[question.id] : null,
       };
     });
@@ -178,7 +197,7 @@ export async function PATCH(
     const [{ data: questions }, { data: pending }] = await Promise.all([
       admin.from("assessment_questions").select("id, correct_index, points, question_type").eq("assessment_id", id),
       (admin as any).from("assessment_attempts")
-        .select("id, student_id, score, max_score, essay_scores, status")
+        .select("id, student_id, score, max_score, essay_scores, status, answers, essay_answers")
         .eq("assessment_id", id).eq("status", "submitted").limit(5000),
     ]);
     const essayQuestions = (questions ?? []).filter(isEssay);
@@ -186,21 +205,39 @@ export async function PATCH(
       essayQuestions.every((q: any) => typeof attempt.essay_scores?.[q.id] === "number")
     );
     const blocked = ((pending ?? []) as any[]).length - ready.length;
+    let transitioned: any[] = [];
     if (ready.length) {
-      const { error } = await (admin as any).from("assessment_attempts")
+      const { data: updatedRows, error } = await (admin as any).from("assessment_attempts")
         .update({ status: "approved", approved_at: new Date().toISOString() })
-        .in("id", ready.map((attempt) => attempt.id)).eq("status", "submitted");
+        .in("id", ready.map((attempt) => attempt.id)).eq("status", "submitted")
+        .select("id");
       if (error) return Response.json({ error: "مقدرناش نعتمد النتائج." }, { status: 500 });
-      await Promise.allSettled(ready.map((attempt) => notifyApproved(auth.teacherId, assessment, attempt)));
+      // اللي انتقل فعلًا للاعتماد بس: إشعار + غلطاته في «أخطائي» مرة واحدة.
+      const transitionedIds = new Set(((updatedRows ?? []) as any[]).map((row) => row.id));
+      transitioned = ready.filter((attempt) => transitionedIds.has(attempt.id));
+      const { data: teacherRow } = await admin.from("teachers").select("subject").eq("id", auth.teacherId).maybeSingle();
+      const loaded = await loadAssessmentReviewQuestions(admin, id);
+      await Promise.allSettled(
+        transitioned.map(async (attempt) => {
+          await recordAssessmentMistakes(admin, {
+            assessmentId: id,
+            attempt,
+            subject: teacherRow?.subject ?? "مادة المدرس",
+            mode: "bump",
+            preloaded: loaded,
+          });
+          await notifyApproved(auth.teacherId, assessment, attempt);
+        })
+      );
     }
-    return Response.json({ ok: true, approved: ready.length, blocked_essay: blocked });
+    return Response.json({ ok: true, approved: transitioned.length, blocked_essay: blocked });
   }
   if (!parsed.data.attempt_id) {
     return Response.json({ error: "اختار تسليمًا أو اعتمد الكل." }, { status: 400 });
   }
   const { data: attempt } = await admin
     .from("assessment_attempts")
-    .select("id, student_id, status, score, max_score, answers, mcq_score, essay_scores")
+    .select("id, student_id, status, score, max_score, answers, essay_answers, mcq_score, essay_scores")
     .eq("id", parsed.data.attempt_id)
     .eq("assessment_id", id)
     .maybeSingle();
@@ -254,13 +291,35 @@ export async function PATCH(
     return Response.json({ error: "مفيش حاجة تتغير." }, { status: 400 });
   }
 
-  const { error } = await admin
+  // اعتماد مشروط بالحالة اللي قريناها: اعتماد متزامن ما يكتبش
+  // «أخطائي» مرتين، وتعديل بعد الاعتماد ما يرجعش الحالة لورا.
+  let updateQuery = admin
     .from("assessment_attempts")
     .update(update)
     .eq("id", parsed.data.attempt_id);
+  if (parsed.data.approve && attempt.status !== "approved") {
+    updateQuery = updateQuery.eq("status", attempt.status);
+  }
+  const { data: updatedRows, error } = await updateQuery.select("id");
 
   if (error) return Response.json({ error: "مقدرناش نحفظ التعديل." }, { status: 500 });
-  if (parsed.data.approve && attempt.status !== "approved") {
+  const transitionedToApproved =
+    Boolean(parsed.data.approve) &&
+    attempt.status !== "approved" &&
+    Boolean(updatedRows && updatedRows.length > 0);
+  if (transitionedToApproved) {
+    const { data: teacherRow } = await admin.from("teachers").select("subject").eq("id", auth.teacherId).maybeSingle();
+    await recordAssessmentMistakes(admin, {
+      assessmentId: id,
+      attempt: {
+        student_id: attempt.student_id,
+        answers: (attempt.answers ?? {}) as Record<string, number>,
+        essay_answers: (attempt.essay_answers ?? {}) as Record<string, string>,
+        essay_scores: (update.essay_scores as Record<string, number> | undefined) ?? attempt.essay_scores ?? {},
+      },
+      subject: teacherRow?.subject ?? "مادة المدرس",
+      mode: "bump",
+    }).catch(() => undefined);
     await notifyApproved(auth.teacherId, assessment, {
       ...attempt,
       score: typeof update.score === "number" ? update.score : attempt.score,
