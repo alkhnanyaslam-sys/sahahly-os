@@ -1565,6 +1565,149 @@ html:not([data-motion="reduce"]) .nz-play-big { animation: nzYPulse 1.9s infinit
 }
 .nz-foot-bottom .nz-dev a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 
+
+/* أرقام اللاندنج: البطاقة الحية الأولى داخل نفس مساحة القسم الحالي.
+   الارتفاع المقيس قبل التعديل: 102.609px على الكمبيوتر، وصفان بنفس
+   الارتفاع على الموبايل؛ لذلك لا يتغير طول الصفحة ولا تضيق المساحة. */
+.nz-live-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) repeat(3, minmax(0, 1fr));
+  grid-template-rows: 102.609375px;
+  gap: .8rem;
+  margin: 1.2rem 0;
+}
+.nz-live-stat {
+  min-width: 0;
+  border: 1px solid rgba(47,123,255,.25);
+  border-radius: 16px;
+  padding: 1rem;
+  text-align: center;
+  background: var(--nz-surface);
+  box-shadow: var(--nz-shadow);
+  display: grid;
+  place-content: center;
+}
+.nz-live-stat b {
+  display: block;
+  font-family: var(--font-rubik), "Rubik", var(--font-plex-arabic), sans-serif;
+  font-size: 1.6rem;
+  line-height: 1.25;
+  color: var(--nz-blue-d);
+}
+.nz-live-stat span { color: var(--nz-muted); font-weight: 600; }
+.nz-live-question-card {
+  min-width: 0;
+  border: 1px solid rgba(47,123,255,.48);
+  border-radius: 16px;
+  padding: .58rem 1rem;
+  color: #fff;
+  background:
+    radial-gradient(260px 120px at 8% 115%, rgba(11,179,154,.42), transparent 68%),
+    radial-gradient(300px 150px at 96% -25%, rgba(47,123,255,.5), transparent 70%),
+    linear-gradient(135deg, #071a42, #0a2a68 58%, #073b4a);
+  box-shadow: 0 18px 38px -24px rgba(7,26,66,.72);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .16rem;
+}
+.nz-live-question-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-width: 0;
+}
+.nz-live-question-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: .18rem;
+  min-width: 0;
+}
+.nz-live-question-live {
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+  color: #5eead4;
+  font-size: .82rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.nz-live-question-live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2dd4bf;
+  box-shadow: 0 0 0 4px rgba(45,212,191,.16);
+  animation: nz-live-question-pulse 1.8s ease-in-out infinite;
+}
+@keyframes nz-live-question-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(.72); opacity: .68; }
+}
+.nz-live-question-label {
+  color: #dbeafe;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.nz-live-question-count {
+  font-family: var(--font-rubik), "Rubik", var(--font-plex-arabic), sans-serif;
+  font-size: clamp(1.95rem, 3vw, 2.35rem);
+  line-height: 1;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+.nz-live-question-tags {
+  display: flex;
+  justify-content: flex-start;
+  gap: .34rem;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.nz-live-question-tags span {
+  border: 1px solid rgba(191,219,254,.28);
+  border-radius: 999px;
+  padding: .16rem .55rem;
+  color: #dbeafe;
+  background: rgba(255,255,255,.06);
+  font-size: .7rem;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+@media (max-width: 1180px) {
+  .nz-live-question-tags span:last-child { display: none; }
+}
+@media (max-width: 980px) {
+  .nz-live-stats { grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); }
+  .nz-live-stat { padding: .8rem .55rem; }
+}
+@media (max-width: 699px) {
+  .nz-live-stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: 102.609375px 102.609375px;
+  }
+  .nz-live-question-card { grid-column: span 6; padding: .58rem .9rem; }
+  .nz-live-stat { grid-column: span 2; padding: .72rem .35rem; }
+  .nz-live-stat b { font-size: 1.42rem; }
+  .nz-live-stat span { font-size: .86rem; line-height: 1.45; }
+  .nz-live-question-count { font-size: 2.15rem; }
+  .nz-live-question-tags span { font-size: .7rem; padding-inline: .45rem; }
+}
+@media (max-width: 420px) {
+  .nz-live-question-label { font-size: .9rem; }
+  .nz-live-question-live { font-size: .76rem; }
+  .nz-live-question-count { font-size: 2rem; }
+  .nz-live-stat span { font-size: .8rem; }
+}
+@media (max-width: 360px) {
+  .nz-live-question-tags span:nth-child(2) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nz-live-question-live i { animation: none !important; }
+}
+
 /* تجاوب المدخل — نفس نقاط المرجع */
 @media (max-width: 1180px) {
   .nz-intro-hero { grid-template-columns: 1.05fr .95fr; }

@@ -196,13 +196,11 @@ export default async function DemoLanding() {
           </p>
         </section>
 
-        <section aria-label="أرقام نظملي" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:".8rem",margin:"1.2rem 0"}}>
-          <div className="nz-magic-spot" style={{border:"1px solid rgba(47,123,255,.25)",borderRadius:16,padding:"1rem",textAlign:"center"}}>
-            <b style={{fontSize:"1.6rem",display:"block"}}><LiveQuestionCount initial={questionCount} /></b><span>سؤال في بنك الأسئلة</span>
-          </div>
+        <section aria-label="أرقام نظملي" className="nz-live-stats">
+          <LiveQuestionCount initial={questionCount} />
           {[["قسم للطالب",22],["قسم للمدرس",16],["لغة ثانية متاحة",5]].map(([l,v])=>(
-            <div key={l as string} className="nz-magic-spot" style={{border:"1px solid rgba(47,123,255,.25)",borderRadius:16,padding:"1rem",textAlign:"center"}}>
-              <b style={{fontSize:"1.6rem",display:"block"}}><NumberTicker value={v as number} /></b><span>{l}</span>
+            <div key={l as string} className="nz-live-stat nz-magic-spot">
+              <b><NumberTicker value={v as number} /></b><span>{l}</span>
             </div>))}
         </section>
         <div className="nz-magic-marquee" aria-label="مواد ومزايا نظملي" style={{margin:"0 0 1.2rem"}}>
