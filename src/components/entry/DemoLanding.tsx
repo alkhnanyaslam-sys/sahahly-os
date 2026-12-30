@@ -94,7 +94,7 @@ export default async function DemoLanding() {
                 <Link href="/student/signup" className="nz-btn nz-magic-shine">
                   <DemoIcon name="grad" /><span>{"ابدأ كطالب"}</span>
                 </Link>
-                <Link href="/signup" className="nz-btn nz-violet">
+                <Link href="/signup" className="nz-btn nz-violet nz-magic-shine">
                   <DemoIcon name="users" /><span>{"ابدأ كمدرس"}</span>
                 </Link>
               </div>
@@ -136,7 +136,7 @@ export default async function DemoLanding() {
 
         {/* ===== بطاقتا الطالب والمدرس (.intro-cards) ===== */}
         <section className="nz-intro-cards" id="choose" aria-label="ابدأ كطالب أو كمدرس">
-          <article className="nz-intro-card">
+          <article className="nz-intro-card nz-magic-spot">
             <div className="nz-ic-head">
               <span
                 className="nz-h-ic"
@@ -154,7 +154,7 @@ export default async function DemoLanding() {
             </Link>
           </article>
 
-          <article className="nz-intro-card nz-teacher">
+          <article className="nz-intro-card nz-teacher nz-magic-spot">
             <div className="nz-ic-head">
               <span
                 className="nz-h-ic"
@@ -177,7 +177,7 @@ export default async function DemoLanding() {
         </section>
 
         {/* ===== الخطوات (.intro-steps) ===== */}
-        <section className="nz-intro-steps" id="steps" aria-label="خطوات البدء في نظملي">
+        <section className="nz-intro-steps nz-magic-spot" id="steps" aria-label="خطوات البدء في نظملي">
           <h2>تبدأ إزاي؟ أربع خطوات بس</h2>
           <div className="nz-steps-flow">
             {STEPS.map(([title, body], i) => (

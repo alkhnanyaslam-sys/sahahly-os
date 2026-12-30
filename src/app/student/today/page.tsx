@@ -1,4 +1,4 @@
-import { ProgressCircle } from "@/components/magic/Magic";
+import { Meteors, ProgressCircle } from "@/components/magic/Magic";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -143,6 +143,7 @@ export default async function StudentTodayPage() {
 
       {/* dash-hero الديمو حرفيًا */}
       <section className="dash-hero nz-magic-spot">
+        <Meteors count={5} />
         <div>
           <h1>
             أهلًا بعودتك يا {firstName}،

@@ -1,4 +1,4 @@
-import { NumberTicker, ProgressCircle } from "@/components/magic/Magic";
+import { Meteors, NumberTicker, ProgressCircle } from "@/components/magic/Magic";
 import Link from "next/link";
 import { AvatarInitials, EmptyState, IconTile, ProgressBar, SectionCard, StatusPill, type TeacherTone } from "@/components/dashboard/TeacherUI";
 import CollectionRing from "@/components/dashboard/CollectionRing";
@@ -342,7 +342,8 @@ export default async function DashboardPage({
       <TeacherWaStrip number={waResult.data?.whatsapp_number ?? null} />
       <TeacherHomeQuick pendingJoin={pendingJoinRequests} />
 
-      <section className="nz-dash-hero">
+      <section className="nz-dash-hero nz-magic-spot">
+        <Meteors count={5} />
         <div>
           <h1>أهلًا، أستاذ {auth.name.replace(/^أستاذ\s*/, "").split(/\s+/)[0]}</h1>
           <p>إليك ملخص فصلك هذا الأسبوع — كل شيء تحت السيطرة، خطوة بخطوة.</p>
@@ -361,7 +362,7 @@ export default async function DashboardPage({
         </div>
       </section>
 
-      <div className="nz-qa">
+      <div className="nz-qa nz-magic-dock">
         {quick.map((q) => (
           <Link key={q.label} href={q.href}>
             <span className="qic" style={{ background: q.bg, color: q.color }}>
