@@ -19,10 +19,11 @@ export default async function ContestRegisterPage() {
     return (
       <section className="empty-state">
         <h1 className="text-xl font-extrabold">مفيش مسابقة مفتوحة دلوقتي</h1>
-        <p className="mt-2 text-sm text-ink-soft">أول ما تفتح مسابقة هتقدر تسجّل بياناتك.</p>
-        <Link href="/contest" className="link-quiet mt-2 min-h-11">
-          رجوع
-        </Link>
+        <p className="mt-2 text-sm text-ink-soft">أول ما تفتح مسابقة هتقدر تسجّل بياناتك. لحد وقتها مفيش تسجيل أو رفع متاح.</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href="/contest/rules" className="btn-primary">اقرأ القواعد</Link>
+          <Link href="/contest" className="link-quiet min-h-11">رجوع للمسابقة</Link>
+        </div>
       </section>
     );
   }

@@ -18,9 +18,11 @@ export default async function LeaderboardPage() {
     return (
       <section className="empty-state">
         <h1 className="text-xl font-extrabold">مفيش مسابقة مفتوحة دلوقتي</h1>
-        <Link href="/contest" className="link-quiet mt-2 min-h-11">
-          رجوع للمسابقة
-        </Link>
+        <p className="mt-2 text-sm text-ink-soft">الترتيب بيظهر لما تفتح مسابقة وتتعتمد نقاط.</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href="/contest/rules" className="btn-primary">اقرأ القواعد</Link>
+          <Link href="/contest" className="link-quiet min-h-11">رجوع للمسابقة</Link>
+        </div>
       </section>
     );
   }

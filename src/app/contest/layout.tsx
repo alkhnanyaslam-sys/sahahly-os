@@ -21,17 +21,19 @@ export const metadata: Metadata = {
   },
 };
 
-const NAV = [
+const BASE_NAV = [
   { href: "/contest", label: "المسابقة" },
   { href: "/contest/leaderboard", label: "المتصدرون" },
   { href: "/contest/rules", label: "القواعد" },
-  { href: "/contest/my-submissions", label: "ملفاتي" },
 ];
 
 export default async function ContestLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const context = await getContestContext();
+  const nav = context?.participant
+    ? [...BASE_NAV, { href: "/contest/my-submissions", label: "ملفاتي" }]
+    : BASE_NAV;
 
   return (
     <div className="min-h-screen text-ink">
@@ -45,7 +47,7 @@ export default async function ContestLayout({
             </span>
           </Link>
           <nav className="ms-auto hidden items-center gap-1 sm:flex" aria-label="أقسام المسابقة">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -65,16 +67,16 @@ export default async function ContestLayout({
               </Link>
             ) : (
               <Link
-                href={context ? "/contest/register" : "/contest/login"}
+                href={context?.contest ? "/contest/register" : context ? "/contest/rules" : "/contest/login"}
                 className="btn-primary"
               >
-                {context ? "كمّل بياناتك" : "دخول"}
+                {context?.contest ? "كمّل بياناتك" : context ? "القواعد" : "دخول"}
               </Link>
             )}
           </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-4 pb-2 sm:hidden" aria-label="أقسام المسابقة">
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}

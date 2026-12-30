@@ -46,14 +46,16 @@ export default async function ContestLandingPage() {
       <section className="empty-state">
         <h1 className="title">مفيش مسابقة مفتوحة دلوقتي</h1>
         <p className="mt-3 text-sm leading-7 text-ink-soft">
-          أول ما تفتح مسابقة جديدة هتلاقيها هنا. سجّل بياناتك من الآن عشان تكون جاهز.
+          أول ما تفتح مسابقة جديدة هتلاقيها هنا. لحد وقتها اقرأ القواعد وجهّز ملفاتك، ومفيش تسجيل أو رفع متاح دلوقتي.
         </p>
-        <Link
-          href="/contest/register"
-          className="btn-primary"
-        >
-          سجّل بياناتي
-        </Link>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href="/contest/rules" className="btn-primary">
+            اقرأ القواعد
+          </Link>
+          <Link href="/student/today" className="btn-secondary">
+            ارجع للوحة الطالب
+          </Link>
+        </div>
       </section>
     );
   }

@@ -109,8 +109,13 @@ export default function ResetPasswordPage() {
     }
 
     void check();
+    // لو الشبكة أو جلسة الاسترداد علّقت، ما نسيبش الطالب قدام «بيتأكد» للأبد.
+    const timeout = window.setTimeout(() => {
+      if (!cancelled) setStage((current) => (current === "checking" ? "no-session" : current));
+    }, 12_000);
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
     };
   }, []);
 
@@ -193,6 +198,17 @@ export default function ResetPasswordPage() {
       <p className="muted small" style={{ marginBottom: "1rem" }}>
         عيّن كلمة سر جديدة عشان تقدر تدخل بالبريد على طول.
       </p>
+
+      <noscript>
+        <p role="alert" className="warn-strip">
+          تغيير كلمة السر محتاج JavaScript شغال في المتصفح. فعّله وافتح رابط الاسترداد تاني، أو اطلب رابطًا جديدًا.
+        </p>
+        <div className="ob-nav">
+          <Link href="/forgot-password" className="btn block">
+            اطلب رابطًا جديدًا
+          </Link>
+        </div>
+      </noscript>
 
       {stage === "checking" ? (
         <p
