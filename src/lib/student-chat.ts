@@ -367,12 +367,28 @@ async function accountReply(
  * إنه مش من البنك، ومقيد بمواد الطالب، وبلا اختراع أسئلة بنك أو أرقام
  * حسابات من غير خطوات. حارس الاختبار الجاري بيعدي قبلها دايمًا.
  */
+function arithmeticClaimsValid(text: string): boolean {
+  const normalized = text.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/,/g, ".");
+  const patterns = [
+    /(\d+(?:\.\d+)?)\s*(?:×|x|\*)\s*(\d+(?:\.\d+)?)\s*=\s*(\d+(?:\.\d+)?)/gi,
+    /(\d+(?:\.\d+)?)\s+في\s+(\d+(?:\.\d+)?)\s+(?:تطلع|تساوي|يبقى|النتيجة)\s+(\d+(?:\.\d+)?)/g,
+  ];
+  for (const pattern of patterns) {
+    for (const match of normalized.matchAll(pattern)) {
+      const expected = Number(match[1]) * Number(match[2]);
+      if (Math.abs(expected - Number(match[3])) > 0.01) return false;
+    }
+  }
+  return true;
+}
+
 async function generalTutorReply(
   message: string,
   subjects: string[],
   history: ChatTurn[]
 ): Promise<string | null> {
   if (!process.env.GEMINI_API_KEY) return null;
+  for (let attempt = 0; attempt < 2; attempt++) {
   try {
     const prompt = [
       "إنت مدرس مصري شاطر داخل منصة نظملي، بتتكلم عربي مصري طبيعي وبتشرح بثقة خطوة بخطوة.",
@@ -381,6 +397,10 @@ async function generalTutorReply(
       "ممنوع تدّعي إن شرحك من بنك الأسئلة، وممنوع تخترع سؤال بنك أو درجة أو معلومة عن حساب الطالب.",
       "ممنوع تقول معرفش وتسكت: لو المعلومة ناقصة ادّي أقرب شرح مفيد واسأل سؤالًا واحدًا محددًا في الآخر.",
       "200 كلمة كحد أقصى، بلا روابط وبلا ماركداون.",
+      "لو الطالب طلب أسئلة تدريب: اكتب الأسئلة المطلوبة في نفس الموضوع بالظبط، اختيارات واضحة، ومن غير الإجابات أو تلميحها لو طلب كده، وقوله يبعت إجاباته وانت تصححها.",
+      "لو طلب تلخيص: نقاط قصيرة مرتبة في نفس الموضوع بالظبط.",
+      "راجع أي عملية حسابية مرتين قبل كتابة نتيجتها؛ ممنوع مثال عددي نتيجته غلط.",
+      ...(attempt ? ["المحاولة السابقة كان فيها خطأ حسابي أو خروج عن الموضوع. صحح وركز في طلب الطالب حرفيًا."] : []),
       ...(history.length ? ["", "سياق المحادثة:", historyText(history)] : []),
       "",
       `رسالة الطالب: ${message}`,
@@ -390,10 +410,12 @@ async function generalTutorReply(
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error("tutor timeout")), 15000)),
     ]);
     const clean = text.replace(/<[^>]*>/g, " ").replace(/https?:\/\/\S+/g, "").trim();
-    return clean.length >= 20 && clean.length <= 2500 ? clean : null;
+    if (clean.length >= 20 && clean.length <= 2500 && arithmeticClaimsValid(clean)) return clean;
   } catch {
     return null;
   }
+  }
+  return null;
 }
 
 function actionReply(
@@ -511,6 +533,22 @@ export async function answerStudentChat(input: {
       source: null,
       subjects,
     };
+  }
+
+  const directLearning = /(اشرح|لخص|ملخص|اعملي\s+\d*\s*أسئلة|اعمل\s+\d*\s*أسئلة|أسئلة تدريب)/.test(input.message);
+  if (directLearning) {
+    const tutor = await generalTutorReply(input.message, subjects, input.history ?? []);
+    if (tutor) {
+      return {
+        outcome: "not_found",
+        reply: tutor,
+        grounded: false,
+        simplified: false,
+        source: null,
+        subjects,
+        actions: [{ label: "اتمرّن من بنك الأسئلة", href: "/student/bank", kind: "open" }],
+      };
+    }
   }
 
   const rows = await retrieve(
