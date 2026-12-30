@@ -65,6 +65,7 @@ interface TeacherFacts {
   topAbsentees: { name: string; absences: number }[] | null;
   upcomingAssessments: { title: string; deadline: string }[] | null;
   groupAverages: { name: string; averagePercent: number; graded: number }[] | null;
+  electronic: { pendingApproval: number; approved: number; averagePercent: number | null } | null;
 }
 
 async function collectFacts(
@@ -185,6 +186,35 @@ async function collectFacts(
     pendingGrading = canGrading ? 0 : null;
   }
 
+  let electronic: TeacherFacts["electronic"] = canAssessments ? { pendingApproval: 0, approved: 0, averagePercent: null } : null;
+  if (canAssessments && assessmentIds.length > 0) {
+    const { data: attemptRows } = await (admin as any).from("assessment_attempts")
+      .select("score, max_score, status").in("assessment_id", assessmentIds)
+      .in("status", ["submitted", "approved"]).limit(10000);
+    const rows = (attemptRows ?? []) as any[];
+    const approvedRows = rows.filter((r) => r.status === "approved" && Number(r.max_score) > 0);
+    electronic = {
+      pendingApproval: rows.filter((r) => r.status === "submitted").length,
+      approved: approvedRows.length,
+      averagePercent: approvedRows.length
+        ? Math.round(approvedRows.reduce((sum, r) => sum + (Number(r.score) / Number(r.max_score)) * 100, 0) / approvedRows.length)
+        : null,
+    };
+    // آخر تقييم: لو له نتائج إلكترونية معتمدة فهي الأساس، مش الأوراق بس.
+    if (assessments[0]) {
+      const { data: latestAttempts } = await (admin as any).from("assessment_attempts")
+        .select("score, max_score").eq("assessment_id", assessments[0].id).eq("status", "approved").limit(5000);
+      const latestRows = ((latestAttempts ?? []) as any[]).filter((r) => Number(r.max_score) > 0);
+      if (latestRows.length && latestAssessment) {
+        latestAssessment = {
+          ...latestAssessment,
+          averagePercent: Math.round(latestRows.reduce((sum, r) => sum + (Number(r.score) / Number(r.max_score)) * 100, 0) / latestRows.length),
+          graded: latestRows.length,
+        };
+      }
+    }
+  }
+
   let collectedThisMonth: number | null = null;
   let owingStudents: number | null = null;
   if (paymentsResult.data && students) {
@@ -218,7 +248,7 @@ async function collectFacts(
     .sort((a, b) => a.deadline.localeCompare(b.deadline))
     .slice(0, 5);
 
-  // متوسط كل مجموعة من الأوراق المعتمدة لتقييمات المدرس (آخر 50 تقييمًا).
+  // متوسط كل مجموعة من النتائج المعتمدة لتقييمات المدرس (آخر 50 تقييمًا).
   let groupAverages: TeacherFacts["groupAverages"] = null;
   if (canAnalytics && groupsResult.data && assessmentIds.length > 0) {
     const { data: gradedRows } = await admin
@@ -235,6 +265,16 @@ async function collectFacts(
       if (!assessment?.group_id || total <= 0 || typeof row.final_score !== "number") continue;
       const entry = byGroup.get(assessment.group_id as string) ?? { sum: 0, graded: 0 };
       entry.sum += (row.final_score / total) * 100;
+      entry.graded += 1;
+      byGroup.set(assessment.group_id as string, entry);
+    }
+    const { data: approvedAttempts } = await (admin as any).from("assessment_attempts")
+      .select("assessment_id, score, max_score").in("assessment_id", assessmentIds).eq("status", "approved").limit(10000);
+    for (const row of (approvedAttempts ?? []) as any[]) {
+      const assessment = assessmentById.get(row.assessment_id);
+      if (!assessment?.group_id || !Number(row.max_score)) continue;
+      const entry = byGroup.get(assessment.group_id as string) ?? { sum: 0, graded: 0 };
+      entry.sum += (Number(row.score) / Number(row.max_score)) * 100;
       entry.graded += 1;
       byGroup.set(assessment.group_id as string, entry);
     }
@@ -299,6 +339,7 @@ async function collectFacts(
     topAbsentees,
     upcomingAssessments,
     groupAverages,
+    electronic,
   };
 }
 
@@ -356,6 +397,9 @@ function factsText(facts: TeacherFacts): string {
         : "متوسط المجموعات: لسه مفيش أوراق معتمدة كفاية"
     );
   }
+  if (facts.electronic) {
+    lines.push(`نتائج إلكترونية: ${facts.electronic.pendingApproval} مستنية اعتماد المدرس، و${facts.electronic.approved} معتمدة دخلت التقارير${facts.electronic.averagePercent === null ? "" : ` بمتوسط ${facts.electronic.averagePercent}%`}. الاختياري بيتصحح تلقائيًا، والمقالي بدرجة المدرس، وبعد الاعتماد الدرجة تظهر للطالب في درجاته عند مدرسه.`);
+  }
   if (facts.promo) {
     lines.push(
       `كود البرومو الخاص بالمدرس: ${facts.promo.code} (طالبك يدفع 99 ذكية أو 449 ترم أو 199 معسكر أول دفعة، وعمولتك ثابتة 20 أو 60 أو 40 جنيهًا مؤجلة حتى إكمال أول شهر أو انتهاء استرداد الترم). طلاب جُم بالكود: ${facts.promo.attributed}، دفعوا: ${facts.promo.paid}. عمولات مؤجلة: ${formatEGP(facts.promo.commissionDeferred)}، مستحقة قابلة للصرف: ${formatEGP(facts.promo.commissionDue)}، واتدفع قبل كده: ${formatEGP(facts.promo.commissionPaid)}`
@@ -397,12 +441,16 @@ function deterministicReply(message: string, facts: TeacherFacts): string {
   if (has("أقوى مجموعة", "اقوى مجموعة", "متوسط المجموعات", "مقارنة المجموعات")) {
     if (!facts.groupAverages) return "بيانات المجموعات مش متاحة لصلاحيتك.";
     return facts.groupAverages.length
-      ? `متوسط كل مجموعة من الأوراق المعتمدة: ${facts.groupAverages.map((g) => `${g.name} ${g.averagePercent}% (${g.graded} ورقة)`).join("، ")}. الأقوى دلوقتي «${facts.groupAverages[0]!.name}».`
-      : "لسه مفيش أوراق معتمدة كفاية عشان أقارن المجموعات.";
+      ? `متوسط كل مجموعة من النتائج المعتمدة: ${facts.groupAverages.map((g) => `${g.name} ${g.averagePercent}% (${g.graded} ورقة)`).join("، ")}. الأقوى دلوقتي «${facts.groupAverages[0]!.name}».`
+      : "لسه مفيش نتائج معتمدة كفاية عشان أقارن المجموعات.";
   }
   if (has("غياب", "غايب", "حضور", "حاضر")) {
     if (facts.absencesToday === null) return "بيانات الحضور مش متاحة لصلاحيتك. صفحة الحضور والغياب فيها التفاصيل.";
     return `النهاردة مسجل حضور ${facts.presentToday ?? 0} وغياب ${facts.absencesToday}. تقدر تبعت تنبيه الغياب لأولياء الأمور من صفحة الحضور والغياب، واحدًا تلو الآخر من واتسابك.`;
+  }
+  if (has("اعتماد", "نتائج إلكترونية", "نتائج الكويز", "درجات الطلاب", "مستني اعتماد")) {
+    if (!facts.electronic) return "بيانات النتائج مش متاحة لصلاحيتك.";
+    return `عندك ${facts.electronic.pendingApproval} نتيجة إلكترونية مستنية اعتمادك، و${facts.electronic.approved} معتمدة دخلت التقارير${facts.electronic.averagePercent === null ? "" : ` بمتوسط ${facts.electronic.averagePercent}%`}. الاختياري اتصحح تلقائيًا؛ افتح «التقييمات والنتائج» ثم «النتائج والاعتماد» واعتمد، فتظهر الدرجة للطالب وتنضاف للتقرير.`;
   }
   if (has("تصحيح", "مراجعة", "أوراق", "ورق")) {
     if (facts.pendingGrading === null) return "بيانات التصحيح مش متاحة لصلاحيتك. صفحة مراجعة التصحيح فيها القائمة.";

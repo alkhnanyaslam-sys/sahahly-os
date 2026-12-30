@@ -25,7 +25,7 @@ export default async function AssessmentsPage({
   if (subjectViolation) {
     return (
       <TeacherSubjectLockNotice
-        title="التقييمات"
+        title="التقييمات والنتائج"
         message={subjectViolation}
         backHref="/dashboard/assessments"
       />
@@ -77,12 +77,16 @@ export default async function AssessmentsPage({
     }
   }
 
+  const pendingCounts = new Map<string, number>();
+  const approvedCounts = new Map<string, number>();
   if (assessmentIds.length > 0) {
     const { data: attemptRows } = await admin.from("assessment_attempts")
       .select("assessment_id, status").in("assessment_id", assessmentIds)
       .in("status", ["submitted", "approved"]).limit(10000);
     for (const row of attemptRows ?? []) {
       submissionCounts.set(row.assessment_id, (submissionCounts.get(row.assessment_id) ?? 0) + 1);
+      const target = row.status === "approved" ? approvedCounts : pendingCounts;
+      target.set(row.assessment_id, (target.get(row.assessment_id) ?? 0) + 1);
     }
   }
   const questionCounts = new Map<string, number>();
@@ -125,14 +129,16 @@ export default async function AssessmentsPage({
     expected_question_count: assessment.expected_question_count ?? null,
     published_at: assessment.published_at ?? null,
     questions_count: questionCounts.get(assessment.id) ?? 0,
+    pending_approval_count: pendingCounts.get(assessment.id) ?? 0,
+    approved_count: approvedCounts.get(assessment.id) ?? 0,
   }));
 
   return (
     <div className="space-y-5">
       <PageHeader
         icon="doc"
-        title="التقييمات"
-        subtitle="اختبارات وكويزات مجموعاتك، من بنك الأسئلة أو من عندك."
+        title="التقييمات والنتائج"
+        subtitle="الاختياري بيتصحح تلقائيًا، والمقالي بدرجته عندك. اعتمد النتيجة فتظهر للطالب وتنضاف لتقريره."
         actions={
           <>
             <Link href="/dashboard/bank-paper" className="nz-btn nz-sm px-4">

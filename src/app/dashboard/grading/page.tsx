@@ -45,7 +45,7 @@ export default async function GradingQueuePage({
   );
   if (subjectViolation) {
     return (
-      <TeacherSubjectLockNotice title="التصحيح اليدوي" message={subjectViolation} backHref="/dashboard/grading" />
+      <TeacherSubjectLockNotice title="مراجعة الأوراق" message={subjectViolation} backHref="/dashboard/grading" />
     );
   }
   // بعد فحص الصلاحية بس، ومقيّدة بمدرس الجلسة: أي ورقة علّقت في التصحيح
@@ -124,7 +124,7 @@ export default async function GradingQueuePage({
     <div className="space-y-5">
       <PageHeader
         icon="pen"
-        title="التصحيح اليدوي"
+        title="مراجعة الأوراق"
         subtitle="الذكاء الاصطناعي بيقرأ خط الطالب ويقترح درجة — وانت تعتمد أو تعدّل."
       />
 

@@ -8,8 +8,8 @@ import DemoIcon from "@/components/dashboard/DemoIcon";
 import { toArabicDigits } from "@/lib/utils";
 import BrandMark from "@/components/BrandMark";
 
-export { SIDEBAR_ITEMS, type SidebarItem } from "@/components/dashboard/teacherSections";
-import { SIDEBAR_ITEMS, type SidebarItem } from "@/components/dashboard/teacherSections";
+export { SIDEBAR_ITEMS, TEACHER_GROUPS, type SidebarItem } from "@/components/dashboard/teacherSections";
+import { TEACHER_GROUPS, teacherGroupForPath, type SidebarItem } from "@/components/dashboard/teacherSections";
 
 /**
  * شريط المدرس الجانبي — نقل حرفي من الديمو العام v10 (.side):
@@ -19,12 +19,12 @@ import { SIDEBAR_ITEMS, type SidebarItem } from "@/components/dashboard/teacherS
  * الموبايل كما في الديمو: الرئيسية/الطلاب/الحضور/التصحيح + المزيد.
  * لا مبدّل تجربة طالب/مدرس (خاص بالديمو)، والخروج الحقيقي بتأكيد في الإعدادات.
  */
-const MOBILE_HREFS = ["/dashboard", "/dashboard/students", "/dashboard/attendance", "/dashboard/grading"];
+const MOBILE_HREFS = ["/dashboard", "/dashboard/students", "/dashboard/attendance", "/dashboard/assessments"];
 const MOBILE_LABELS: Record<string, string> = {
   "/dashboard": "الرئيسية",
   "/dashboard/students": "الطلاب",
   "/dashboard/attendance": "الحضور",
-  "/dashboard/grading": "التصحيح",
+  "/dashboard/assessments": "التقييمات",
 };
 const DIVIDER_BEFORE = new Set(["/dashboard/payments", "/dashboard/settings"]);
 
@@ -39,8 +39,15 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  const items = SIDEBAR_ITEMS.filter((item) => permissions.includes(item.permission));
-  const mobileItems = MOBILE_HREFS.map((href) => items.find((item) => item.href === href)).filter(
+  const items = TEACHER_GROUPS.filter((item) =>
+    permissions.includes(item.permission) ||
+    (item.tabs ?? []).some((tab) => permissions.includes(tab.permission))
+  ).map((item) => {
+    if (permissions.includes(item.permission)) return item;
+    const first = (item.tabs ?? []).find((tab) => permissions.includes(tab.permission));
+    return first ? { ...item, href: first.href } : item;
+  });
+  const mobileItems = MOBILE_HREFS.map((href) => items.find((item) => item.href === href || (item.tabs ?? []).some((tab) => tab.href === href))).filter(
     (item): item is SidebarItem => Boolean(item)
   );
 
@@ -58,8 +65,11 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
   }, [open]);
 
   function isActive(item: SidebarItem): boolean {
-    if (item.exact) return pathname === item.href;
-    return pathname === item.href || pathname.startsWith(`${item.href}/`);
+    return teacherGroupForPath(pathname)?.label === item.label;
+  }
+  function badgeFor(item: SidebarItem): number {
+    const paths = [item.href, ...(item.aliases ?? []), ...(item.tabs ?? []).map((t) => t.href)];
+    return [...new Set(paths)].reduce((sum, path) => sum + (badges[path] ?? 0), 0);
   }
 
   const initial = userName.replace(/^أستاذ\s*/, "").trim().charAt(0) || "ن";
@@ -77,7 +87,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
       <nav aria-label="قائمة لوحة تحكم المدرس">
         {items.map((item) => {
           const active = isActive(item);
-          const badge = badges[item.href] ?? 0;
+          const badge = badgeFor(item);
           return (
             <Fragment key={item.href}>
               {DIVIDER_BEFORE.has(item.href) ? <div className="nz-nav-div" aria-hidden="true" /> : null}
@@ -87,7 +97,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
                 title={item.label}
                 aria-label={badge > 0 ? `${item.label} — ${toArabicDigits(badge)} بانتظارك` : item.label}
                 aria-current={active ? "page" : undefined}
-                className={`nz-nav-item${active ? " on" : ""}`}
+                className={`nz-nav-item nz-magic-spot${active ? " on nz-magic-shine" : ""}`}
               >
                 <span className="nic">
                   <DemoIcon name={item.icon} size={22} />
@@ -141,7 +151,7 @@ export default function Sidebar({ userName, roleLabel, permissions, badges = {} 
       <nav aria-label="تنقّل سريع" className="nz-bottom-nav nz-magic-dock no-print lg:hidden">
         {mobileItems.map((item) => {
           const active = isActive(item);
-          const badge = badges[item.href] ?? 0;
+          const badge = badgeFor(item);
           return (
             <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={active ? "on" : undefined}>
               <span className="bic">

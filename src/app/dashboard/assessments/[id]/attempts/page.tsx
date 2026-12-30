@@ -26,7 +26,7 @@ export default async function AssessmentAttemptsPage({
   if (subjectViolation) {
     return (
       <TeacherSubjectLockNotice
-        title="مراجعة التسليمات"
+        title="النتائج والاعتماد"
         message={subjectViolation}
         backHref={`/dashboard/assessments/${id}/attempts`}
       />
@@ -47,8 +47,8 @@ export default async function AssessmentAttemptsPage({
     <div className="space-y-5">
       <PageHeader
         icon="clipboard"
-        title="مراجعة التسليمات"
-        subtitle={assessment.title as string}
+        title="النتائج والاعتماد"
+        subtitle={`${assessment.title as string} — الاختياري اتصحح تلقائيًا؛ صحّح المقالي واعتمد، فتظهر الدرجة للطالب وتنضاف للتقرير.`}
         actions={
           <Link href={`/dashboard/assessments/${id}/questions`} className="nz-ghost-btn px-4 py-2 text-sm">
             <DemoIcon name="arrowR" size={15} /> رجوع للأسئلة

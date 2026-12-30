@@ -101,6 +101,36 @@ export default async function StudentReportsPage({
         .limit(SUBMISSIONS_LIMIT)
     : { data: null };
 
+  const { data: electronicAttempts } = assessmentIds.length
+    ? await (admin as any).from("assessment_attempts")
+        .select("id, roster_student_id, assessment_id, score, max_score, status, submitted_at, approved_at")
+        .in("assessment_id", assessmentIds)
+        .in("status", ["submitted", "approved"])
+        .gte("submitted_at", start)
+        .lt("submitted_at", end)
+        .order("submitted_at", { ascending: false })
+        .limit(10000)
+    : { data: null };
+  const electronicByStudent = new Map<string, { approvedCount: number; pendingCount: number; sumPercent: number; latestTitle: string | null; latestScore: number | null; latestMax: number | null }>();
+  for (const attempt of (electronicAttempts ?? []) as any[]) {
+    if (!attempt.roster_student_id) continue;
+    const entry = electronicByStudent.get(attempt.roster_student_id) ?? {
+      approvedCount: 0, pendingCount: 0, sumPercent: 0, latestTitle: null, latestScore: null, latestMax: null,
+    };
+    if (attempt.status === "approved") {
+      entry.approvedCount += 1;
+      if (Number(attempt.max_score) > 0) entry.sumPercent += (Number(attempt.score) / Number(attempt.max_score)) * 100;
+      if (!entry.latestTitle) {
+        entry.latestTitle = assessmentById.get(attempt.assessment_id)?.title ?? "تقييم إلكتروني";
+        entry.latestScore = Number(attempt.score);
+        entry.latestMax = Number(attempt.max_score);
+      }
+    } else {
+      entry.pendingCount += 1;
+    }
+    electronicByStudent.set(attempt.roster_student_id, entry);
+  }
+
   const studentById = new Map(students.map((student) => [student.id, student]));
   const countsByStudent = new Map<
     string,
@@ -182,6 +212,17 @@ export default async function StudentReportsPage({
                 : null),
           }
         : null,
+      electronic: (() => {
+        const e = electronicByStudent.get(student.id);
+        return e ? {
+          approvedCount: e.approvedCount,
+          pendingCount: e.pendingCount,
+          averagePercent: e.approvedCount ? Math.round(e.sumPercent / e.approvedCount) : null,
+          latestTitle: e.latestTitle,
+          latestScore: e.latestScore,
+          latestMax: e.latestMax,
+        } : { approvedCount: 0, pendingCount: 0, averagePercent: null, latestTitle: null, latestScore: null, latestMax: null };
+      })(),
     };
   });
 
@@ -203,6 +244,21 @@ export default async function StudentReportsPage({
     entry.sum += (row.final_score / total) * 100;
     entry.n += 1;
     monthAvg.set(key, entry);
+  }
+  if (assessmentIds.length) {
+    const { data: approvedAttempts } = await (admin as any).from("assessment_attempts")
+      .select("score, max_score, submitted_at, approved_at")
+      .in("assessment_id", assessmentIds).eq("status", "approved")
+      .gte("submitted_at", new Date(Date.now() - 180 * 86_400_000).toISOString()).limit(10000);
+    for (const row of (approvedAttempts ?? []) as any[]) {
+      if (!Number(row.max_score)) continue;
+      const d = new Date(row.approved_at ?? row.submitted_at);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const entry = monthAvg.get(key) ?? { sum: 0, n: 0, label: new Intl.DateTimeFormat("ar-EG", { month: "long", timeZone: "Africa/Cairo" }).format(d) };
+      entry.sum += (Number(row.score) / Number(row.max_score)) * 100;
+      entry.n += 1;
+      monthAvg.set(key, entry);
+    }
   }
   const chartVals = [...monthAvg.entries()].sort().slice(-6).map(([, v]) => ({ label: v.label, value: Math.round(v.sum / v.n) }));
   const bestStudents = rows
@@ -231,7 +287,7 @@ export default async function StudentReportsPage({
       <PageHeader
         icon="bars"
         title="التقارير"
-        subtitle="أداء الطلاب والمجموعات — حضور كل طالب الشهر ده ونسبة حضوره وآخر ورقة سلّمها."
+        subtitle="حضور كل طالب ونتائجه الإلكترونية المعتمدة ومتوسطها — الاعتماد من التقييمات بيضيف النتيجة هنا تلقائيًا."
         actions={
           <a href="#reports-table" className="nz-btn nz-violet nz-sm">
             <DemoIcon name="download" size={15} /> تصدير CSV
@@ -254,7 +310,7 @@ export default async function StudentReportsPage({
               ))}
             </div>
           ) : (
-            <p className="nz-card-sub" style={{ marginTop: ".8rem" }}>لسه مفيش درجات معتمدة — أول ما تعتمد أوراق، متوسط كل شهر يظهر هنا.</p>
+            <p className="nz-card-sub" style={{ marginTop: ".8rem" }}>لسه مفيش درجات معتمدة — أول ما تعتمد نتيجة إلكترونية أو ورقة، متوسط كل شهر يظهر هنا.</p>
           )}
         </section>
         <section className="nz-tcard">
@@ -353,6 +409,7 @@ export default async function StudentReportsPage({
                 },
                 row.totalSessions > 0
                   ? `تقرير ${row.name} لشهر ${formatMonthLabel(month)} على نظملي: حضر ${attended} من ${row.totalSessions} حصة، وغاب ${row.attendance.absent}.` +
+                    (row.electronic?.averagePercent !== null && row.electronic?.averagePercent !== undefined ? ` متوسط نتائجه الإلكترونية المعتمدة ${row.electronic.averagePercent}٪` + (row.electronic.latestTitle ? `، وآخرها «${row.electronic.latestTitle}» ${row.electronic.latestScore}/${row.electronic.latestMax}.` : ".") : "") +
                     (row.paper ? ` آخر ورقة سلّمها: ${row.paper.title}.` : "")
                   : `تقرير ${row.name} لشهر ${formatMonthLabel(month)} على نظملي: لسه مفيش حصص مسجلة الشهر ده.`
               ),

@@ -64,7 +64,7 @@ export const STUDENT_SECTION_GROUPS: readonly StudentSectionGroup[] = [
     ...s("/student/mistakes", "تقدمي", "أخطاؤك ونتائجك", "target"),
     children: [
       s("/student/mistakes", "أخطائي", "راجع غلطاتك", "target"),
-      s("/student/results", "سجل النتائج", "نتائجك اللي فاتت", "bars"),
+      s("/student/results", "درجاتك عند كل مدرس", "درجات معتمدة لكل مدرس", "bars"),
     ],
   },
   {

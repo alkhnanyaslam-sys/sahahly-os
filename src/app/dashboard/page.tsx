@@ -593,14 +593,14 @@ export default async function DashboardPage({
                 <DemoIcon name="pen" size={22} />
               </span>
               <div>
-                <h3>التصحيح اليدوي</h3>
+                <h3>مراجعة الأوراق</h3>
                 <p className="nz-card-sub">
                   راجع إجابات طلابك ووثّق الملاحظات بصورة أوضح. <b>{toArabicDigits(pendingCount)}</b> أوراق بانتظارك.
                 </p>
               </div>
             </div>
             <Link href="/dashboard/grading" className="nz-btn nz-sm nz-block" style={{ background: "var(--nz-amber-btn, #f59e0b)", boxShadow: "0 8px 18px -8px rgba(242,169,59,.65)" }}>
-              ابدأ التصحيح <DemoIcon name="arrow" size={14} />
+              راجع الأوراق <DemoIcon name="arrow" size={14} />
             </Link>
             <div style={{ display: "flex", gap: ".45rem", marginTop: ".65rem" }}>
               <span className="nz-pill2 grey"><DemoIcon name="doc" size={13} /> صور أو PDF</span>

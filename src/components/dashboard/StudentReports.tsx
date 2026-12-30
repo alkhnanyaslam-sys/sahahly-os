@@ -27,6 +27,14 @@ export interface StudentReportRow {
     submittedAt: string;
     href: string | null;
   } | null;
+  electronic?: {
+    approvedCount: number;
+    pendingCount: number;
+    averagePercent: number | null;
+    latestTitle: string | null;
+    latestScore: number | null;
+    latestMax: number | null;
+  };
 }
 
 interface StudentReportsProps {
@@ -154,6 +162,7 @@ export default function StudentReports({
                   <th scope="col">تأخر</th>
                   <th scope="col">تعويضية</th>
                   <th scope="col">نسبة الحضور</th>
+                  <th scope="col">نتائج إلكترونية معتمدة</th>
                   <th scope="col">أحدث ورقة إجابة</th>
                 </tr>
               </thead>
@@ -189,6 +198,18 @@ export default function StudentReports({
                             </span>
                           </span>
                         )}
+                      </td>
+                      <td>
+                        {row.electronic && (row.electronic.approvedCount || row.electronic.pendingCount) ? (
+                          <div className="flex min-w-44 flex-col gap-1">
+                            <b>{row.electronic.averagePercent === null ? "لسه مفيش معتمد" : `متوسط ${formatPercentValue(row.electronic.averagePercent)}`}</b>
+                            <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
+                              {formatNumber(row.electronic.approvedCount)} معتمدة في التقرير
+                              {row.electronic.pendingCount ? ` · ${formatNumber(row.electronic.pendingCount)} مستنية اعتماد` : ""}
+                            </span>
+                            {row.electronic.latestTitle ? <span className="text-xs">آخرها: {row.electronic.latestTitle} — {row.electronic.latestScore}/{row.electronic.latestMax}</span> : null}
+                          </div>
+                        ) : <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">لسه مفيش نتيجة إلكترونية</span>}
                       </td>
                       <td>
                         {row.paper ? (

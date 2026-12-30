@@ -33,6 +33,8 @@ export interface ManagerAssessment {
   expected_question_count?: number | null;
   published_at?: string | null;
   questions_count?: number;
+  pending_approval_count?: number;
+  approved_count?: number;
   created_at: string;
   submissions_count: number;
 }
@@ -402,10 +404,10 @@ export default function AssessmentsManager({
         </p>
       ) : null}
 
-      <section className="bg-[linear-gradient(120deg,#0a2154,#1457e6_75%,#0bb39a_140%)] flex flex-wrap items-center justify-between gap-3 rounded-[18px] px-5 py-4 text-white" aria-label="التسليم الإلكتروني">
+      <section className="nz-magic-spot bg-[linear-gradient(120deg,#0a2154,#1457e6_75%,#0bb39a_140%)] flex flex-wrap items-center justify-between gap-3 rounded-[18px] px-5 py-4 text-white" aria-label="التسليم الإلكتروني">
         <div>
-          <h2 className="text-base font-extrabold">التسليم إلكتروني جوه حساب الطالب</h2>
-          <p className="mt-0.5 text-sm text-white/75">مفيش بوابة ومفيش تسليم بصورة. الطالب بيفتح الكويز من حسابه، يكتب كوده عندك، ويحل في الوقت اللي حددته.</p>
+          <h2 className="text-base font-extrabold">النتيجة بتتعلم وتروح فين؟</h2>
+          <p className="mt-0.5 text-sm text-white/75">الاختياري بيتصحح تلقائيًا فور التسليم، والمقالي إنت بتحط درجته. افتح «النتائج والاعتماد» واعتمد الدرجة؛ بعدها تظهر للطالب في «درجاتك عند مدرسك» وتنضاف لتقاريرك ومتوسطات المجموعة.</p>
         </div>
       </section>
 
@@ -494,9 +496,22 @@ export default function AssessmentsManager({
                           <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">غير مرفوع</span>
                         )}
                       </td>
-                      <td data-label="التسليمات">{toArabicDigits(assessment.submissions_count)}</td>
+                      <td data-label="التسليمات">
+                        <span className="font-extrabold">{toArabicDigits(assessment.submissions_count)}</span>
+                        {(assessment.pending_approval_count ?? 0) > 0 ? <span className="block text-xs font-bold text-[light-dark(#92600d,#f2c169)]">{toArabicDigits(assessment.pending_approval_count ?? 0)} مستني اعتمادك</span> : null}
+                        {(assessment.approved_count ?? 0) > 0 ? <span className="block text-xs font-bold text-[light-dark(#14663a,#7fe3ae)]">{toArabicDigits(assessment.approved_count ?? 0)} معتمدة في التقرير</span> : null}
+                      </td>
                       <td data-label="إجراءات">
                         <div className="flex items-center justify-end gap-1.5">
+                          <Link
+                            href={`/dashboard/assessments/${assessment.id}/attempts`}
+                            className="nz-magic-shine inline-flex min-h-11 items-center gap-1.5 rounded-[12px] bg-[linear-gradient(120deg,#1457e6,#0bb39a)] px-3 text-xs font-extrabold text-white"
+                            title="النتائج والاعتماد"
+                            aria-label={`نتائج واعتماد ${assessment.title}`}
+                          >
+                            <DemoIcon name="bars" size={14} aria-hidden="true" />
+                            النتائج والاعتماد
+                          </Link>
                           <Link
                             href={`/dashboard/assessments/${assessment.id}/questions`}
                             className="flex size-11 items-center justify-center rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] text-[light-dark(#334155,#c3d2ea)] hover:bg-[light-dark(#f5f8fd,#16243f)]"

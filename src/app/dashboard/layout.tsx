@@ -4,6 +4,7 @@ import TeacherTopbar from "@/components/dashboard/TeacherTopbar";
 import { permissionsFor, requirePermission, type AppRole } from "@/lib/auth";
 import SubscriptionBanner from "@/components/dashboard/SubscriptionBanner";
 import TeacherChat from "@/components/dashboard/TeacherChat";
+import TeacherSectionTabs from "@/components/dashboard/TeacherSectionTabs";
 import Footer from "@/components/Footer";
 import { createAdminClient } from "@/lib/supabase/server";
 import { currentMonthKey } from "@/lib/utils";
@@ -58,6 +59,15 @@ export default async function DashboardLayout({
 
   const badges: Record<string, number> = {};
   if (pendingGrading) badges["/dashboard/grading"] = pendingGrading;
+  if (assessmentIds.length > 0) {
+    const { count: pendingApproval } = await admin
+      .from("assessment_attempts")
+      .select("id", { count: "exact", head: true })
+      .in("assessment_id", assessmentIds)
+      .eq("status", "submitted")
+      .abortSignal(AbortSignal.timeout(4000));
+    if (pendingApproval) badges["/dashboard/assessments"] = pendingApproval;
+  }
   if (unpaid?.count) badges["/dashboard/payments"] = unpaid.count;
   if (joinRequests?.count) badges["/dashboard/join-requests"] = joinRequests.count;
 
@@ -81,6 +91,7 @@ export default async function DashboardLayout({
             sentence={await livePriceSentence("teacher")}
           />
         ) : null}
+        <TeacherSectionTabs permissions={permissions} />
         {children}
         <Footer variant="compact" />
       </main>

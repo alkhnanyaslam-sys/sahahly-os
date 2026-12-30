@@ -7,7 +7,8 @@ import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
 export const runtime = "nodejs";
 
 const patchSchema = z.object({
-  attempt_id: z.string().uuid(),
+  attempt_id: z.string().uuid().optional(),
+  approve_all: z.boolean().optional(),
   score: z.number().min(0).max(1000).optional(),
   essay_scores: z.record(z.string(), z.number().min(0).max(1000)).optional(),
   teacher_note: z.string().max(2000).optional(),
@@ -34,6 +35,23 @@ async function ownedAssessment(assessmentId: string, teacherId: string) {
     .eq("teacher_id", teacherId)
     .maybeSingle();
   return data;
+}
+
+async function notifyApproved(teacherId: string, assessment: any, attempt: any) {
+  const admin = createAdminClient();
+  const { data: teacher } = await admin.from("teachers").select("name, subject").eq("id", teacherId).maybeSingle();
+  const score = Number(attempt.score ?? 0);
+  const max = Number(attempt.max_score ?? assessment.total_marks ?? 0);
+  await (admin as any).from("notifications").insert({
+    teacher_id: teacherId,
+    title: `درجتك عند ${teacher?.name ?? "مدرسك"} اتعتمدت`,
+    body: `${teacher?.subject ?? "المادة"} — «${assessment.title}»: ${score} من ${max}. الدرجة محفوظة في «درجاتك عند كل مدرس» ودخلت تقرير مدرسك.`,
+    audience: "student",
+    audience_user_id: attempt.student_id,
+    kind: "assessment_result_approved",
+    action_url: "/student/results",
+    dedupe_key: `assessment-result-approved:${attempt.id}`,
+  });
 }
 
 export async function GET(
@@ -155,9 +173,33 @@ export async function PATCH(
   if (subjectGuard) return subjectGuard;
 
   const admin = createAdminClient();
+  if (parsed.data.approve_all) {
+    const [{ data: questions }, { data: pending }] = await Promise.all([
+      admin.from("assessment_questions").select("id, correct_index, points, question_type").eq("assessment_id", id),
+      (admin as any).from("assessment_attempts")
+        .select("id, student_id, score, max_score, essay_scores, status")
+        .eq("assessment_id", id).eq("status", "submitted").limit(5000),
+    ]);
+    const essayQuestions = (questions ?? []).filter(isEssay);
+    const ready = ((pending ?? []) as any[]).filter((attempt) =>
+      essayQuestions.every((q: any) => typeof attempt.essay_scores?.[q.id] === "number")
+    );
+    const blocked = ((pending ?? []) as any[]).length - ready.length;
+    if (ready.length) {
+      const { error } = await (admin as any).from("assessment_attempts")
+        .update({ status: "approved", approved_at: new Date().toISOString() })
+        .in("id", ready.map((attempt) => attempt.id)).eq("status", "submitted");
+      if (error) return Response.json({ error: "مقدرناش نعتمد النتائج." }, { status: 500 });
+      await Promise.allSettled(ready.map((attempt) => notifyApproved(auth.teacherId, assessment, attempt)));
+    }
+    return Response.json({ ok: true, approved: ready.length, blocked_essay: blocked });
+  }
+  if (!parsed.data.attempt_id) {
+    return Response.json({ error: "اختار تسليمًا أو اعتمد الكل." }, { status: 400 });
+  }
   const { data: attempt } = await admin
     .from("assessment_attempts")
-    .select("id, max_score, answers, mcq_score, essay_scores")
+    .select("id, student_id, status, score, max_score, answers, mcq_score, essay_scores")
     .eq("id", parsed.data.attempt_id)
     .eq("assessment_id", id)
     .maybeSingle();
@@ -217,6 +259,12 @@ export async function PATCH(
     .eq("id", parsed.data.attempt_id);
 
   if (error) return Response.json({ error: "مقدرناش نحفظ التعديل." }, { status: 500 });
+  if (parsed.data.approve && attempt.status !== "approved") {
+    await notifyApproved(auth.teacherId, assessment, {
+      ...attempt,
+      score: typeof update.score === "number" ? update.score : attempt.score,
+    }).catch(() => undefined);
+  }
 
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, approved: Boolean(parsed.data.approve), in_report: Boolean(parsed.data.approve) });
 }

@@ -38,7 +38,7 @@ export default async function GradingReviewPage({
   if (subjectViolation) {
     return (
       <TeacherSubjectLockNotice
-        title="التصحيح اليدوي"
+        title="مراجعة ورقة"
         message={subjectViolation}
         backHref={`/dashboard/grading/${id}`}
       />
