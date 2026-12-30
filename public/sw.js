@@ -262,11 +262,17 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: body,
-      icon: "/brand/icon-192.png",
+      icon: "/brand/icon-512.png",
       badge: "/brand/icon-192.png",
+      image: "/brand/og-image.png",
       dir: "rtl",
       lang: "ar",
       tag: typeof data.tag === "string" && data.tag ? data.tag : "nazemly",
+      renotify: true,
+      requireInteraction: false,
+      timestamp: Date.now(),
+      vibrate: [120, 60, 120],
+      actions: [{ action: "open", title: "افتح دلوقتي" }],
       data: { url: url },
     })
   );

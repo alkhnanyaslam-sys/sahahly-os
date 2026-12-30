@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { after } from "next/server";
 import { sendPushAnnouncement } from "@/lib/web-push";
+import { platformNotificationTitle } from "@/lib/notification-copy";
 import { firstZodError } from "@/lib/validation";
 import { ApiAuthError, requireApiAdminScope, type AdminScope } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -72,7 +73,7 @@ function pushBroadcast(input: {
     await sendPushAnnouncement(
       audience,
       {
-        title: input.title,
+        title: platformNotificationTitle(input.title),
         body: input.body.slice(0, 180),
         url: audience === "teachers" ? "/dashboard/notifications" : "/student/notifications",
         tag: `broadcast-${input.id}`,

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyState, IconTile, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { whatsappUrl } from "@/lib/whatsapp-link";
+import { teacherAnnouncementMessage, teacherNotificationTitle } from "@/lib/notification-copy";
 
 interface GroupOption {
   id: string;
@@ -42,11 +43,15 @@ function groupsPhrase(count: number): string {
 }
 
 export default function NotificationComposer({
+  teacherName,
+  teacherSubject,
   studentCount,
   groups,
   sent,
   recipients,
 }: {
+  teacherName: string;
+  teacherSubject: string | null;
   studentCount: number;
   groups: GroupOption[];
   sent: SentItem[];
@@ -84,7 +89,7 @@ export default function NotificationComposer({
 
   async function copyMessage(item: SentItem) {
     try {
-      await navigator.clipboard.writeText(`${item.title}\n\n${item.body}`);
+      await navigator.clipboard.writeText(teacherAnnouncementMessage({ teacherName, subject: teacherSubject, groupName: item.groupName, title: item.title, body: item.body }));
       setCopied(item.id);
       setTimeout(() => setCopied(null), 2500);
     } catch {
@@ -147,6 +152,17 @@ export default function NotificationComposer({
               maxLength={2000}
             />
           </label>
+          <div className="overflow-hidden rounded-[18px] border border-[#bfd4ff] bg-gradient-to-l from-[#0a1e46] via-[#123a7d] to-[#1457e6] p-4 text-white shadow-[0_18px_40px_-18px_rgba(20,87,230,.75)]" aria-label="معاينة الإشعار الخارجي">
+            <div className="flex items-start gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/icon-192.png" alt="نظملي" className="size-11 shrink-0 rounded-2xl bg-white object-cover ring-2 ring-white/50" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold text-sky-200">نظملي • إشعار خارجي</p>
+                <p className="mt-0.5 break-words text-sm font-black leading-6">{teacherNotificationTitle({ teacherName, subject: teacherSubject, groupName: audience === "all" ? "كل مجموعاتك" : groups.filter((group) => groupIds.includes(group.id)).map((group) => group.name).join("، ") || "مجموعتك", kind: "announcement", headline: title || "عنوان الإعلان" })}</p>
+                <p className="mt-1 line-clamp-2 text-xs leading-5 text-sky-100">{body || "نص الإعلان هيظهر هنا، والطالب هيعرف إنه منك قبل ما يفتح."}</p>
+              </div>
+            </div>
+          </div>
           <fieldset>
             <legend className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">لمين</legend>
             <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
@@ -243,7 +259,7 @@ export default function NotificationComposer({
                           href={
                             whatsappUrl(
                               selected[item.id]![0]!,
-                              `${item.title}\n\n${item.body}`
+                              teacherAnnouncementMessage({ teacherName, subject: teacherSubject, groupName: item.groupName, title: item.title, body: item.body })
                             ) ?? "#"
                           }
                           target="_blank"
@@ -291,7 +307,7 @@ export default function NotificationComposer({
                               {student.name}
                             </button>
                             <a
-                              href={whatsappUrl(student.phone, `${item.title}\n\n${item.body}`) ?? "#"}
+                              href={whatsappUrl(student.phone, teacherAnnouncementMessage({ teacherName, subject: teacherSubject, groupName: item.groupName, title: item.title, body: item.body })) ?? "#"}
                               target="_blank"
                               rel="noreferrer"
                               title={`افتح محادثة واتساب مع ${student.name}`}

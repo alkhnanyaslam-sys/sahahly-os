@@ -4,6 +4,7 @@ import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, uuidSchema } from "@/lib/validation";
 import { after } from "next/server";
 import { sendPushToUsers, studentPortalIdsForTeacher } from "@/lib/web-push";
+import { teacherNotificationTitle } from "@/lib/notification-copy";
 
 export const runtime = "nodejs";
 
@@ -47,19 +48,30 @@ export async function POST(request: Request) {
   const groupIds = parsed.data.audience === "group"
     ? [...new Set([...(parsed.data.group_ids ?? []), ...(parsed.data.group_id ? [parsed.data.group_id] : [])])]
     : [];
-  if (parsed.data.audience === "group") {
-    const { data: groups } = await admin.from("groups").select("id").in("id", groupIds).eq("teacher_id", auth.teacherId);
-    if (!groups || groups.length !== groupIds.length) {
-      return Response.json({ error: "في مجموعة مش موجودة أو مش بتاعتك." }, { status: 404 });
-    }
+  const [{ data: teacher }, { data: groups }] = await Promise.all([
+    admin.from("teachers").select("name, subject").eq("id", auth.teacherId).maybeSingle(),
+    groupIds.length
+      ? admin.from("groups").select("id, name").in("id", groupIds).eq("teacher_id", auth.teacherId)
+      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+  ]);
+  if (parsed.data.audience === "group" && (!groups || groups.length !== groupIds.length)) {
+    return Response.json({ error: "في مجموعة مش موجودة أو مش بتاعتك." }, { status: 404 });
   }
+  const groupNames = new Map((groups ?? []).map((group) => [group.id as string, group.name as string]));
+  const displayTitle = (groupName?: string | null) => teacherNotificationTitle({
+    teacherName: teacher?.name,
+    subject: teacher?.subject,
+    groupName: groupName ?? "كل مجموعاتك",
+    kind: "announcement",
+    headline: parsed.data.title,
+  });
   const rows = parsed.data.audience === "group"
     ? groupIds.map((groupId) => ({
-        teacher_id: auth.teacherId, title: parsed.data.title, body: parsed.data.body,
+        teacher_id: auth.teacherId, title: displayTitle(groupNames.get(groupId)), body: parsed.data.body,
         audience: "group", group_id: groupId, kind: "teacher_message", action_url: "/student/notifications",
       }))
     : [{
-        teacher_id: auth.teacherId, title: parsed.data.title, body: parsed.data.body,
+        teacher_id: auth.teacherId, title: displayTitle(), body: parsed.data.body,
         audience: "all", group_id: null, kind: "teacher_message", action_url: "/student/notifications",
       }];
   const { data, error } = await (admin as any).from("notifications").insert(rows).select("id");
@@ -73,7 +85,7 @@ export async function POST(request: Request) {
     );
     const userIds = [...new Set(sets.flat())];
     await sendPushToUsers(userIds, "announcement", {
-      title: parsed.data.title,
+      title: displayTitle(groupIds.length === 1 ? groupNames.get(groupIds[0]) : groupIds.length > 1 ? `${groupIds.length} مجموعات` : null),
       body: parsed.data.body.slice(0, 180),
       url: "/student/notifications",
       tag: `announcement-${data[0].id}`,

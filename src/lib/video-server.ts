@@ -124,9 +124,21 @@ export async function notifyLectureGroup(
   body: string,
   admin: Admin = createAdminClient()
 ): Promise<void> {
+  const [{ data: teacher }, { data: group }] = await Promise.all([
+    admin.from("teachers").select("name, subject").eq("id", teacherId).maybeSingle(),
+    admin.from("groups").select("name").eq("id", groupId).maybeSingle(),
+  ]);
+  const { teacherNotificationTitle } = await import("@/lib/notification-copy");
+  const displayTitle = teacherNotificationTitle({
+    teacherName: teacher?.name,
+    subject: teacher?.subject,
+    groupName: group?.name,
+    kind: "video",
+    headline: title === "محاضرة فيديو جديدة" ? null : title,
+  });
   const { data } = await (admin as any)
     .from("notifications")
-    .insert({ teacher_id: teacherId, title, body, audience: "group", group_id: groupId, kind: "video_published", action_url: "/student/video", dedupe_key: `video-published:${groupId}:${title}` })
+    .insert({ teacher_id: teacherId, title: displayTitle, body, audience: "group", group_id: groupId, kind: "video_published", action_url: "/student/video", dedupe_key: `video-published:${groupId}:${title}` })
     .select("id")
     .single();
   try {
@@ -135,7 +147,7 @@ export async function notifyLectureGroup(
     await sendPushToUsers(
       userIds,
       "announcement",
-      { title, body: body.slice(0, 180), url: "/student/video", tag: `video-${data?.id ?? groupId}` },
+      { title: displayTitle, body: body.slice(0, 180), url: "/student/video", tag: `video-${data?.id ?? groupId}` },
       `video-lecture:${data?.id ?? groupId}`
     );
   } catch {

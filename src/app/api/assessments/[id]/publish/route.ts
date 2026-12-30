@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { sendPushToUsers, studentPortalIdsForTeacher } from "@/lib/web-push";
+import { teacherNotificationTitle } from "@/lib/notification-copy";
 
 export const runtime = "nodejs";
 
@@ -131,14 +132,14 @@ export async function POST(
     admin.from("teachers").select("name, subject").eq("id", auth.teacherId).maybeSingle(),
     admin.from("groups").select("name").eq("id", assessment.group_id).maybeSingle(),
   ]);
-  const typeLabel =
-    assessment.type === "homework"
-      ? "واجب جديد"
-      : assessment.type === "mock_exam"
-        ? "امتحان جديد"
-        : "كويز جديد";
-  const title = `${typeLabel} من ${teacher?.name ?? "مدرسك"}`;
-  const body = `${teacher?.subject ?? "المادة"} — ${group?.name ?? "مجموعتك"}: «${assessment.title}» (${questionCount} سؤال${
+  const title = teacherNotificationTitle({
+    teacherName: teacher?.name,
+    subject: teacher?.subject,
+    groupName: group?.name,
+    kind: assessment.type === "homework" ? "homework" : assessment.type === "mock_exam" ? "exam" : "quiz",
+    headline: assessment.title,
+  });
+  const body = `«${assessment.title}» (${questionCount} سؤال${
     assessment.duration_minutes ? `، ${assessment.duration_minutes} دقيقة` : ""
   }). افتحه وسلّمه إلكترونيًا من حسابك.`;
 
