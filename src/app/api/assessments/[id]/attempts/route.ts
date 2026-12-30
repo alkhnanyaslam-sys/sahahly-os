@@ -68,7 +68,7 @@ export async function GET(
       .order("submitted_at", { ascending: false }),
   ]);
 
-  const studentIds = (attempts ?? []).map((attempt) => attempt.student_id);
+  const studentIds = ((attempts ?? []) as any[]).map((attempt: any) => attempt.student_id as string);
   const names = new Map<string, string>();
   if (studentIds.length > 0) {
     const { data: profiles } = await admin
@@ -80,11 +80,11 @@ export async function GET(
     }
   }
 
-  const rows = (attempts ?? []).map((attempt) => {
+  const rows = ((attempts ?? []) as any[]).map((attempt: any) => {
     const answers = (attempt.answers ?? {}) as Record<string, number>;
     const essayAnswers = (attempt.essay_answers ?? {}) as Record<string, string>;
     const essayScores = (attempt.essay_scores ?? {}) as Record<string, number>;
-    const detail = (questions ?? []).map((question) => {
+    const detail = ((questions ?? []) as any[]).map((question: any) => {
       const chosen = answers[question.id];
       return {
         question_id: question.id,
