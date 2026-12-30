@@ -2546,8 +2546,12 @@ html.dark .nz-delta{color:#7fe3ae}
 @media(max-width:520px){.nz-metrics{grid-template-columns:1fr}.nz-metric .spark{display:none}}
 .nz-dash-3t{display:grid;grid-template-columns:1.15fr 1.15fr .95fr;gap:1rem;align-items:stretch;margin-bottom:1rem}
 @media(max-width:1100px){.nz-dash-3t{grid-template-columns:1fr}}
-.nz-tcard{background:#fff;border:1px solid var(--nz-line);border-radius:16px;box-shadow:0 1px 2px rgba(10,30,70,.04),0 10px 28px -18px rgba(10,30,70,.18);padding:1.15rem 1.2rem}
+.nz-tcard{position:relative;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease;background:#fff;border:1px solid var(--nz-line);border-radius:16px;box-shadow:0 1px 2px rgba(10,30,70,.04),0 10px 28px -18px rgba(10,30,70,.18);padding:1.15rem 1.2rem}
 html.dark .nz-tcard{background:#131e33}
+.nz-tcard::before{content:"";position:absolute;inset:0;background:radial-gradient(340px circle at 85% 0%,rgba(47,123,255,.13),transparent 65%);opacity:0;transition:opacity .25s;pointer-events:none}
+.nz-tcard:hover::before,.nz-tcard:focus-within::before{opacity:1}
+.nz-tcard:hover{transform:translateY(-2px);box-shadow:0 18px 38px -22px rgba(20,87,230,.45)}
+@media (prefers-reduced-motion:reduce){.nz-tcard{transition:none}.nz-tcard:hover{transform:none}}
 .nz-tcard h3{font-size:1.02rem;font-weight:800}
 .nz-card-head{display:flex;align-items:flex-start;gap:.7rem;margin-bottom:.6rem}
 .nz-card-head .h-ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none}

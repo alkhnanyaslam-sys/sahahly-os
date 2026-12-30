@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/magic/magic.css";
 import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useCallback, useEffect, useState } from "react";
 import { AvatarInitials, EmptyState, StatusPill } from "@/components/dashboard/TeacherUI";
@@ -69,6 +70,23 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
     void load();
   }, [load]);
 
+  async function approveAll() {
+    setBusyId("all");
+    setError(null);
+    try {
+      const response = await fetch(`/api/assessments/${assessmentId}/attempts`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approve_all: true }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { error?: string; blocked_essay?: number };
+      if (!response.ok) { setError(data.error ?? "مقدرناش نعتمد الكل."); return; }
+      if (data.blocked_essay) setError(`اتعتمد الجاهز. لسه ${data.blocked_essay} تسليم فيه مقالي من غير درجة.`);
+      await load();
+    } catch { setError("مفيش اتصال. جرّب تاني."); }
+    finally { setBusyId(null); }
+  }
+
   async function save(attempt: AttemptRow, approve: boolean) {
     const edit = draft[attempt.id];
     const score = edit?.score ? Number(edit.score) : attempt.score;
@@ -132,12 +150,27 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-bold tabular-nums text-[light-dark(#334155,#c3d2ea)]">{toArabicDigits(rows.length)} تسليم</p>
-        <button type="button" onClick={() => void load()} className="nz-ghost-btn px-3 py-1.5 text-xs">
-          <DemoIcon name="refresh" size={14} /> حدّث
-        </button>
-      </div>
+      <section className="nz-magic-spot rounded-[20px] bg-[linear-gradient(120deg,#0a2154,#1457e6_70%,#0bb39a_140%)] p-5 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold">اعتمد النتيجة فتدخل التقرير</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-7 text-white/80">
+              الاختياري اتصحح تلقائيًا. لو فيه مقالي حط درجته الأول. بعد الاعتماد الدرجة تظهر للطالب في «درجاتك عند كل مدرس» وتنضاف لتقاريرك ومتوسط المجموعة، ويوصله إشعار.
+            </p>
+            <p className="mt-2 text-sm font-extrabold tabular-nums">
+              {toArabicDigits(rows.length)} تسليم · {toArabicDigits(rows.filter((r) => r.status !== "approved").length)} مستني اعتمادك · {toArabicDigits(rows.filter((r) => r.status === "approved").length)} معتمدة
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void approveAll()} disabled={busyId === "all" || !rows.some((r) => r.status !== "approved")} className="nz-magic-shine inline-flex min-h-11 items-center gap-2 rounded-[13px] bg-white px-4 text-sm font-extrabold text-[#0a2154] disabled:opacity-50">
+              <DemoIcon name="checkCircle" size={16} /> اعتمد كل الجاهز
+            </button>
+            <button type="button" onClick={() => void load()} className="inline-flex min-h-11 items-center gap-2 rounded-[13px] border border-white/40 px-3 text-xs font-bold text-white">
+              <DemoIcon name="refresh" size={14} /> حدّث
+            </button>
+          </div>
+        </div>
+      </section>
 
       {error ? (
         <p role="alert" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]">{error}</p>
@@ -154,7 +187,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
           essay: {},
         };
         return (
-          <section key={attempt.id} className="nz-tcard p-5">
+          <section key={attempt.id} className="nz-tcard nz-magic-spot p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 <AvatarInitials name={attempt.student_name} tone="teal" />
@@ -286,7 +319,7 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
                 ) : (
                   <DemoIcon name="checkCircle" size={15} />
                 )}
-                اعتمد الدرجة
+                اعتمد وأضف للتقرير
               </button>
             </div>
           </section>

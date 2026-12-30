@@ -10,10 +10,10 @@ import {
 } from "@/lib/teacher-subject-lock";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "إدخال أسئلة يدوي" };
+export const metadata = { title: "سؤال خاص من عندي" };
 
 /**
- * إدخال أسئلة يدوي: المدرس يكتب سؤاله بإجابته فيتحفظ في بنك مادته
+ * سؤال خاص من عندي: المدرس يكتب سؤاله بإجابته فيتحفظ في بنك مادته
  * بس (قاعدة إسلام: «مدرس اختار مادة مفيش غير المادة دي بس جوه»)،
  * وتحت نموذج الإدخال تصفح بنك مادته نفسه اللي بتتجمع منه الأوراق.
  * مفيش مادة تانية بتظهر، ولو مادته مش مسجلة البنك مقفول.
@@ -27,7 +27,7 @@ export default async function BankEntryPage() {
     <div className="space-y-5">
       <PageHeader
         icon="pen"
-        title="إدخال أسئلة يدوي"
+        title="سؤال خاص من عندي"
         subtitle={
           subject
             ? `ضيف سؤالك في مادتك ${subject} بس — بيتحفظ باسمك وبانتظار المراجعة قبل النشر العام، وتقدر تستخدمه في ورقتك فورًا.`

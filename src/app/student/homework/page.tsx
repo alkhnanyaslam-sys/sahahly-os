@@ -88,7 +88,7 @@ export default async function StudentHomeworkPage() {
                           {membership?.groupName} • كودك: <b dir="ltr">{membership?.studentCode}</b> •{" "}
                           <span className="num">{toArabicDigits(counts.get(item.id) ?? item.expected_question_count ?? 0)}</span> سؤال
                           {item.duration_minutes ? ` • مدة الحل ${toArabicDigits(item.duration_minutes)} دقيقة` : ""}
-                          {done ? ` • نتيجتك ${toArabicDigits(Number(attempt.score))} / ${toArabicDigits(Number(attempt.max_score))}` : ""}
+                          {done ? attempt.status === "approved" ? ` • درجتك المعتمدة ${toArabicDigits(Number(attempt.score))} / ${toArabicDigits(Number(attempt.max_score))} — محفوظة في درجاتك عند مدرسك` : " • مستنية اعتماد مدرسك" : ""}
                         </p>
                         <Link href={`/student/assessments/${item.id}`} className="btn sm" style={{ textDecoration: "none" }}>
                           <DemoIcon name="play" /> {done ? "شوف تسليمك" : started ? "كمّل الكويز" : "ابدأ الكويز الإلكتروني"}
