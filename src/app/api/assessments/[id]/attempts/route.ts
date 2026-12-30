@@ -55,15 +55,16 @@ export async function GET(
 
   const admin = createAdminClient();
   const [{ data: questions }, { data: attempts }] = await Promise.all([
-    admin
+    (admin as any)
       .from("assessment_questions")
-      .select("id, position, prompt, options, correct_index, points, question_type")
+      .select("id, position, prompt, options, correct_index, points, question_type, model_answer")
       .eq("assessment_id", id)
       .order("position", { ascending: true }),
-    admin
+    (admin as any)
       .from("assessment_attempts")
-      .select("id, student_id, answers, essay_answers, essay_scores, mcq_score, justify_text, score, max_score, status, teacher_note, submitted_at, approved_at")
+      .select("id, student_id, answers, essay_answers, essay_scores, mcq_score, justify_text, score, max_score, status, teacher_note, submitted_at, approved_at, student_code_snapshot, started_at")
       .eq("assessment_id", id)
+      .in("status", ["submitted", "approved"])
       .order("submitted_at", { ascending: false }),
   ]);
 
@@ -96,6 +97,7 @@ export async function GET(
         points: Number(question.points) || 0,
         question_type: question.question_type === "essay" ? "essay" : "mcq",
         essay_answer: essayAnswers[question.id] ?? null,
+        model_answer: question.model_answer ?? null,
         essay_score: typeof essayScores[question.id] === "number" ? essayScores[question.id] : null,
       };
     });
@@ -103,6 +105,7 @@ export async function GET(
       id: attempt.id,
       student_id: attempt.student_id,
       student_name: names.get(attempt.student_id) ?? "طالب",
+      student_code: attempt.student_code_snapshot ?? null,
       score: Number(attempt.score),
       max_score: Number(attempt.max_score),
       status: attempt.status,

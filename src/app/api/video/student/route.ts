@@ -16,7 +16,7 @@ import {
   ipHashFrom,
   mergeSegments,
   openSubscription,
-  rosterForPortalUser,
+  rostersForPortalUser,
   subscriptionLive,
   videoSettings,
   watchedFromSegments,
@@ -48,8 +48,6 @@ async function eligibleLecture(
   portalUserId: string,
   lectureId: string
 ) {
-  const roster = await rosterForPortalUser(portalUserId, admin);
-  if (!roster || !roster.is_active) return { error: "حسابك مش مربوط بمدرس.", status: 403 as const };
   const { data: lecture } = await admin
     .from("video_lectures")
     .select("*")
@@ -61,9 +59,9 @@ async function eligibleLecture(
   if (lecture.expires_at && new Date(lecture.expires_at).getTime() <= Date.now()) {
     return { error: "المحاضرة دي خلصت مدتها واتحذفت.", status: 410 as const };
   }
-  if (roster.group_id !== lecture.group_id) {
-    return { error: "المحاضرة دي لمجموعة تانية.", status: 403 as const };
-  }
+  const rosters = await rostersForPortalUser(portalUserId, admin);
+  const roster = rosters.find((row) => row.group_id === lecture.group_id && row.teacher_id === lecture.teacher_id);
+  if (!roster) return { error: "المحاضرة دي لمجموعة تانية.", status: 403 as const };
   const sub = await openSubscription(lecture.teacher_id, admin);
   if (!subscriptionLive(sub)) {
     return { error: "قسم الفيديو عند مدرسك مش مفعّل حاليًا.", status: 403 as const };
@@ -82,73 +80,68 @@ async function eligibleLecture(
 export async function GET() {
   const { student, response } = await authorize();
   if (!student) return response;
-  // eslint-disable-next-line
   const admin = createAdminClient() as any;
   const settings = await videoSettings(admin);
-  const roster = await rosterForPortalUser(student.userId, admin);
-  if (!roster?.group_id) {
-    return Response.json({ ok: true, lectures: [], linked: Boolean(roster), settings });
+  const rosters = await rostersForPortalUser(student.userId, admin);
+  const memberships = rosters.filter((row) => row.group_id);
+  if (!memberships.length) {
+    return Response.json({ ok: true, lectures: [], linked: Boolean(rosters.length), memberships: [], settings });
   }
-  const { data: seat } = await admin
-    .from("video_seat_assignments")
-    .select("id")
-    .eq("teacher_id", (roster as { teacher_id?: string }).teacher_id ?? "")
-    .eq("student_id", roster.id)
-    .is("released_at", null)
-    .maybeSingle();
-  const { data: lectures } = await admin
-    .from("video_lectures")
-    .select("id, title, description, duration_seconds, height, homework_assessment_id, exam_assessment_id, published_at, expires_at, teacher_id")
-    .eq("group_id", roster.group_id)
-    .eq("status", "published")
-    .gt("expires_at", new Date().toISOString())
-    .order("published_at", { ascending: false })
-    .limit(100);
-  const rows = lectures ?? [];
+  const rosterIds = memberships.map((row) => row.id);
+  const groupIds = [...new Set(memberships.map((row) => row.group_id as string))];
+  const teacherIds = [...new Set(memberships.map((row) => row.teacher_id))];
+  const [{ data: seats }, { data: lectures }, { data: teachers }, { data: groups }] = await Promise.all([
+    admin.from("video_seat_assignments").select("teacher_id, student_id").in("student_id", rosterIds).is("released_at", null),
+    admin.from("video_lectures")
+      .select("id, title, description, duration_seconds, height, homework_assessment_id, exam_assessment_id, published_at, expires_at, teacher_id, group_id")
+      .in("group_id", groupIds).eq("status", "published").gt("expires_at", new Date().toISOString())
+      .order("published_at", { ascending: false }).limit(200),
+    admin.from("teachers").select("id, name, subject").in("id", teacherIds),
+    admin.from("groups").select("id, name").in("id", groupIds),
+  ]);
+  const seatKeys = new Set((seats ?? []).map((row: any) => `${row.teacher_id}:${row.student_id}`));
+  const teacherMap = new Map<string, any>((teachers ?? []).map((row: any) => [row.id as string, row]));
+  const groupMap = new Map((groups ?? []).map((row: any) => [row.id, row.name]));
+  const membershipViews = memberships.map((row) => ({
+    rosterId: row.id, teacherId: row.teacher_id, groupId: row.group_id,
+    teacherName: teacherMap.get(row.teacher_id)?.name ?? "مدرسك",
+    subject: teacherMap.get(row.teacher_id)?.subject ?? "المادة",
+    groupName: groupMap.get(row.group_id as string) ?? "مجموعتك",
+    studentCode: row.student_code,
+    hasSeat: seatKeys.has(`${row.teacher_id}:${row.id}`),
+  }));
+  const rows = (lectures ?? []).filter((lecture: any) =>
+    memberships.some((row) => row.group_id === lecture.group_id && row.teacher_id === lecture.teacher_id));
   const { data: entitlements } = rows.length
-    ? await admin
-        .from("video_view_entitlements")
-        .select("lecture_id, views_total, views_used")
-        .eq("student_id", roster.id)
-        .in("lecture_id", rows.map((l: { id: string }) => l.id))
+    ? await admin.from("video_view_entitlements").select("lecture_id, student_id, views_total, views_used")
+        .in("student_id", rosterIds).in("lecture_id", rows.map((l: any) => l.id))
     : { data: [] };
-  const entMap = new Map(
-    (entitlements ?? []).map((e: { lecture_id: string }) => [e.lecture_id, e])
-  );
+  const entMap = new Map((entitlements ?? []).map((e: any) => [`${e.lecture_id}:${e.student_id}`, e]));
   const { data: assets } = rows.length
-    ? await admin
-        .from("video_lecture_assets")
-        .select("id, lecture_id, kind, title, storage_path, mime_type, size_bytes")
-        .in("lecture_id", rows.map((l: { id: string }) => l.id))
+    ? await admin.from("video_lecture_assets").select("id, lecture_id, kind, title, storage_path, mime_type, size_bytes")
+        .in("lecture_id", rows.map((l: any) => l.id))
     : { data: [] };
   const assetRows: Record<string, unknown>[] = [];
   for (const asset of assets ?? []) {
-    const { data: signed } = await admin.storage
-      .from("video-assets")
-      .createSignedUrl(asset.storage_path, 600);
+    const { data: signed } = await admin.storage.from("video-assets").createSignedUrl(asset.storage_path, 600);
     assetRows.push({ ...asset, storage_path: undefined, url: signed?.signedUrl ?? null });
   }
-
   return Response.json({
-    ok: true,
-    linked: true,
-    hasSeat: Boolean(seat),
-    studentCode: roster.student_code,
-    studentName: roster.name,
-    settings,
-    playbackConfigured: videoPlaybackConfigured(),
-    lectures: rows.map((lecture: { id: string }) => {
-      const ent = entMap.get(lecture.id) as
-        | { views_total: number; views_used: number }
-        | undefined;
+    ok: true, linked: true, hasSeat: membershipViews.some((row) => row.hasSeat),
+    memberships: membershipViews,
+    studentCode: membershipViews[0]?.studentCode, studentName: memberships[0]?.name,
+    settings, playbackConfigured: videoPlaybackConfigured(),
+    lectures: rows.map((lecture: any) => {
+      const membership = membershipViews.find((row) => row.groupId === lecture.group_id && row.teacherId === lecture.teacher_id);
+      const ent = membership ? entMap.get(`${lecture.id}:${membership.rosterId}`) as any : undefined;
       return {
         ...lecture,
+        teacherName: membership?.teacherName, subject: membership?.subject,
+        groupName: membership?.groupName, studentCode: membership?.studentCode,
+        hasSeat: Boolean(membership?.hasSeat),
         viewsTotal: ent?.views_total ?? settings.views_per_lecture,
         viewsUsed: ent?.views_used ?? 0,
-        viewsLeft: Math.max(
-          0,
-          (ent?.views_total ?? settings.views_per_lecture) - (ent?.views_used ?? 0)
-        ),
+        viewsLeft: Math.max(0, (ent?.views_total ?? settings.views_per_lecture) - (ent?.views_used ?? 0)),
         assets: assetRows.filter((a) => a.lecture_id === lecture.id),
       };
     }),

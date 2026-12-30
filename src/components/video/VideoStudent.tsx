@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MagicStat, SpotlightCard, VideoHero, VideoMarquee } from "./VideoMagic";
+import SensitiveScreenGuard from "@/components/student/SensitiveScreenGuard";
 
 /**
  * محاضرات الفيديو للطالب: محاضرات مجموعته بس وبمقعد، مرتا مشاهدة
@@ -21,6 +22,7 @@ interface Lecture {
   viewsTotal: number;
   viewsUsed: number;
   viewsLeft: number;
+  teacherName?: string; subject?: string; groupName?: string; studentCode?: string; hasSeat?: boolean;
   assets: { id: string; kind: string; title: string; url: string | null }[];
 }
 
@@ -29,6 +31,7 @@ interface Data {
   hasSeat?: boolean;
   studentName?: string;
   studentCode?: string;
+  memberships?: { teacherId: string; teacherName: string; subject: string; groupName: string; studentCode: string; hasSeat: boolean }[];
   playbackConfigured?: boolean;
   settings: { reactivation_price: number; views_per_lecture: number };
   lectures: Lecture[];
@@ -217,13 +220,13 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
 
   return (
     <div className="space-y-5">
-      <VideoHero eyebrow="محاضرات مدرسي • مجموعتك بس" title="محاضراتك المحمية" glow="بعلامة هادية">
+      <VideoHero eyebrow="محاضرات مدرسينك • كل مدرس ومجموعته لوحدهم" title="محاضراتك المحمية" glow="بعلامة هادية">
         <p>مرتا مشاهدة لكل محاضرة والخروج بيستهلك مرة، والواجب والامتحان كويز إلكتروني جنب المحاضرة وملفات الشرح.</p>
       </VideoHero>
       <VideoMarquee items={["محاضرة مجموعتك بس","إشعار عند نزول محاضرة","علامة هادية باسمك وكودك","مرتا مشاهدة","كود إعادة تفعيل مرة واحدة","واجب وامتحان إلكتروني","المحاضرة شهر وتتحذف"]} />
       {data.linked && data.hasSeat && (
         <div className="nz-video-stats">
-          <MagicStat label="محاضرات متاحة لمجموعتك" value={lectures.length} />
+          <MagicStat label="محاضرات متاحة لمجموعاتك" value={lectures.length} />
           <MagicStat label="مرات مشاهدة متبقية" value={totalViewsLeft} />
           <MagicStat label="أيام لأقرب حذف" value={daysLeft} pct={Math.min(100, (daysLeft / 30) * 100)} />
         </div>
@@ -235,16 +238,23 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
           حسابك مش مربوط بمدرس لسه. انضم لمدرسك الأول عشان محاضرات مجموعتك تظهر لك.
         </p>
       )}
-      {data.linked && !data.hasSeat && (
-        <p className="rounded-xl border p-4">
-          لسه معندكش مقعد فيديو عند مدرسك. كلّمه يفعّلك مقعد عشان تشاهد محاضرات مجموعتك.
-        </p>
-      )}
-      {data.linked && data.hasSeat && lectures.length === 0 && (
-        <p className="rounded-xl border p-4">لسه مفيش محاضرات منشورة لمجموعتك.</p>
+      {data.memberships?.length ? (
+        <section className="grid gap-2" aria-label="مدرسيني ومجموعاتي في الفيديو">
+          {data.memberships.map((membership) => (
+            <p key={`${membership.teacherId}-${membership.groupName}`} className="rounded-xl border p-3">
+              <b>{membership.teacherName} — {membership.subject} — {membership.groupName}</b>
+              {" • كودك: "}<b dir="ltr">{membership.studentCode}</b>
+              {membership.hasSeat ? " • مقعد الفيديو مفعّل" : " • لسه مفيش مقعد فيديو عند المدرس ده"}
+            </p>
+          ))}
+        </section>
+      ) : null}
+      {data.linked && lectures.length === 0 && (
+        <p className="rounded-xl border p-4">لسه مفيش محاضرات منشورة لمجموعاتك.</p>
       )}
 
       {playing && (
+        <SensitiveScreenGuard surface="video" resourceId={playing.lectureId} label="المحاضرة محمية">
         <section className="rounded-2xl border p-3">
           <div className="relative overflow-hidden rounded-xl bg-black" onContextMenu={(e) => e.preventDefault()}>
             <video
@@ -272,10 +282,12 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
             اخرج من المشاهدة (بيستهلك المرة)
           </button>
         </section>
+        </SensitiveScreenGuard>
       )}
 
       {lectures.map((lecture) => (
         <SpotlightCard key={lecture.id} className="nz-video-lecture">
+          <p className="text-sm font-bold">{lecture.teacherName} — {lecture.subject} — {lecture.groupName} • كودك: <span dir="ltr">{lecture.studentCode}</span></p>
           <h3 className="font-bold">{lecture.title}</h3>
           {lecture.description && <p>{lecture.description}</p>}
           <p className="text-sm">
@@ -287,7 +299,7 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
             <i style={{ width: `${lecture.viewsTotal ? (lecture.viewsLeft / lecture.viewsTotal) * 100 : 0}%` }} />
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
-            {playing?.lectureId !== lecture.id && lecture.viewsLeft > 0 && (
+            {playing?.lectureId !== lecture.id && lecture.viewsLeft > 0 && lecture.hasSeat && (
               <button className="rounded-xl bg-teal-700 px-4 py-2 text-white nz-magic-shine" onClick={() => void start(lecture)}>
                 شاهد المحاضرة
               </button>
@@ -310,7 +322,8 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
               ) : null
             )}
           </div>
-          {lecture.viewsLeft === 0 && (
+          {!lecture.hasSeat && <p className="mt-2 text-sm">لسه معندكش مقعد فيديو عند {lecture.teacherName}. كلّمه يفعّلك مقعد.</p>}
+          {lecture.hasSeat && lecture.viewsLeft === 0 && (
             <div className="mt-3 rounded-xl bg-amber-50 p-3">
               <p>
                 خلصت مرات مشاهدتك. إعادة التفعيل {data.settings.reactivation_price}{" "}

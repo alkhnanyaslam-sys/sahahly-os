@@ -11,6 +11,7 @@ interface ParsedQuestion {
   correct_index: number | null;
   points: number;
   question_type?: "mcq" | "essay";
+  model_answer?: string | null;
 }
 
 interface SavedQuestion {
@@ -21,6 +22,7 @@ interface SavedQuestion {
   correct_index: number | null;
   points: number;
   question_type?: "mcq" | "essay";
+  model_answer?: string | null;
 }
 
 const PASTE_SAMPLE = `س: ما وحدة قياس شدة التيار الكهربي؟
@@ -28,6 +30,7 @@ const PASTE_SAMPLE = `س: ما وحدة قياس شدة التيار الكهر�
 ب) الأمبير *
 ج) الأوم
 د) الواط
+موديل: الأمبير هو وحدة شدة التيار الكهربي.
 
 س: المقاومة الكهربية بتقيس إيه؟
 أ) فرق الجهد
@@ -35,7 +38,8 @@ const PASTE_SAMPLE = `س: ما وحدة قياس شدة التيار الكهر�
 ج) معارضة مرور التيار *
 د) القدرة
 
-مقالي: اشرح الفرق بين التيار والجهد مع مثال [5]`;
+مقالي: اشرح الفرق بين التيار والجهد مع مثال [5]
+موديل: التيار مقدار الشحنة المارة في الثانية، والجهد فرق الطاقة لكل شحنة.`;
 
 export default function QuestionsEditor({
   assessmentId,
@@ -85,7 +89,7 @@ export default function QuestionsEditor({
         return;
       }
 
-      setMessage(`اتحفظ ${data.saved ?? 0} سؤال.`);
+      setMessage(`اتحفظ ${data.saved ?? 0} سؤال واتنشر للمجموعة، ووصل إشعار على شاشة الطلاب.`);
       setPreview(null);
       setText("");
       const refreshed = await fetch(`/api/assessments/${assessmentId}/questions`).then((r) => r.json());
@@ -142,7 +146,7 @@ export default function QuestionsEditor({
           {format === "paste" ? (
             <>
               سطر «س:» بيبدأ سؤال اختياري، وكل خيار في سطر لوحده (أ) ب) ج) أو -) وحط <span className="font-bold">*</span> في
-              آخر الخيار الصح. والسؤال المقالي سطر واحد: «مقالي: نص السؤال [5]» والرقم درجته، وانت اللي بتصححه.
+              آخر الخيار الصح. والسؤال المقالي سطر واحد: «مقالي: نص السؤال [5]» والرقم درجته، وانت اللي بتصححه. بعد أي سؤال اكتب «موديل: ...» لنموذج إجابته.
               سيب سطر فاضي بين كل سؤال والتاني.
             </>
           ) : (
@@ -235,6 +239,7 @@ export default function QuestionsEditor({
                   ))}
                 </ul>
                 )}
+                {question.model_answer ? <p className="mt-2 text-sm"><b>الموديل:</b> {question.model_answer}</p> : null}
               </li>
             ))}
           </ol>
@@ -259,6 +264,7 @@ export default function QuestionsEditor({
                     الصح: {question.correct_index === null ? "—" : question.options[question.correct_index] ?? "—"}
                   </p>
                 )}
+                {question.model_answer ? <p className="mt-1.5 text-sm"><b>الموديل:</b> {question.model_answer}</p> : null}
               </li>
             ))}
           </ol>

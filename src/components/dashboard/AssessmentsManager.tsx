@@ -29,6 +29,8 @@ export interface ManagerAssessment {
   deadline: string | null;
   /** شكل الأسئلة: اختيار من متعدد بس، أو اختيار من متعدد + مقالي. */
   answer_mode?: "mcq" | "mcq_essay" | null;
+  duration_minutes?: number | null;
+  expected_question_count?: number | null;
   created_at: string;
   submissions_count: number;
 }
@@ -49,6 +51,8 @@ interface AssessmentForm {
   total_marks: string;
   /** قيمة حقل datetime-local (بتوقيت القاهرة) أو فارغ. */
   deadline: string;
+  duration_minutes: string;
+  expected_question_count: string;
   /** مسار نموذج الإجابة الحالي في التخزين (إن وُجد). */
   existing_scheme: string | null;
   new_scheme_file: File | null;
@@ -84,6 +88,8 @@ const EMPTY_FORM: AssessmentForm = {
   group_id: "",
   total_marks: "",
   deadline: "",
+  duration_minutes: "30",
+  expected_question_count: "10",
   existing_scheme: null,
   new_scheme_file: null,
   remove_scheme: false,
@@ -190,7 +196,6 @@ export default function AssessmentsManager({
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
-  const [copied, setCopied] = useState(false);
 
   const groupNameById = useMemo(
     () => new Map(groups.map((group) => [group.id, group.name])),
@@ -212,6 +217,8 @@ export default function AssessmentsManager({
       group_id: assessment.group_id ?? "",
       total_marks: String(assessment.total_marks),
       deadline: isoToLocalInput(assessment.deadline),
+      duration_minutes: String(assessment.duration_minutes ?? 30),
+      expected_question_count: String(assessment.expected_question_count ?? 10),
       existing_scheme: assessment.mark_scheme_url,
       new_scheme_file: null,
       remove_scheme: false,
@@ -250,6 +257,11 @@ export default function AssessmentsManager({
       setModalError("الدرجة الكلية لازم تكون رقم أكبر من صفر.");
       return;
     }
+    if (!form.group_id) { setModalError("اختار المجموعة اللي هيوصلها التقييم."); return; }
+    const durationMinutes = Number(form.duration_minutes);
+    const expectedCount = Number(form.expected_question_count);
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 600) { setModalError("مدة الحل لازم تكون من 1 لـ600 دقيقة."); return; }
+    if (!Number.isInteger(expectedCount) || expectedCount < 1 || expectedCount > 500) { setModalError("عدد الأسئلة لازم يكون من 1 لـ500."); return; }
     if (form.title.trim().length < 2) {
       setModalError("العنوان قصير جدًا.");
       return;
@@ -285,7 +297,9 @@ export default function AssessmentsManager({
           title: form.title.trim(),
           type: form.type,
           answer_mode: form.answer_mode,
-          group_id: form.group_id || null,
+          group_id: form.group_id,
+          duration_minutes: durationMinutes,
+          expected_question_count: expectedCount,
           total_marks: totalMarks,
           mark_scheme_url: schemePath,
           deadline: localInputToIso(form.deadline),
@@ -301,7 +315,7 @@ export default function AssessmentsManager({
         kind: "success",
         text: isEdit
           ? "اتعدل الواجب."
-          : "الواجب اتعمل. ابعت للطلاب رابط بوابة التسليم.",
+          : "اتعمل التقييم الإلكتروني. ضيف الأسئلة والموديل، وبعد الحفظ هيوصل إشعار على شاشة طلاب المجموعة.",
       });
       closeModal();
       router.refresh();
@@ -354,16 +368,6 @@ export default function AssessmentsManager({
     }
   }
 
-  async function copySubmitLink() {
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}/submit`);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setFeedback({ kind: "error", text: "مقدرناش ننسخ الرابط. انسخه بإيدك من شريط العنوان." });
-    }
-  }
-
   const now = Date.now();
 
   return (
@@ -392,31 +396,16 @@ export default function AssessmentsManager({
         </p>
       ) : null}
 
-      <section className="bg-[linear-gradient(120deg,#0a2154,#1457e6_75%,#0bb39a_140%)] flex flex-wrap items-center justify-between gap-3 rounded-[18px] px-5 py-4 text-white" aria-label="رابط التسليم">
-        <div className="flex items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#1457e6] text-white shadow-[0_4px_0_#1e40af]" aria-hidden="true">
-            <DemoIcon name="link" size={20} />
-          </span>
-          <div>
-            <h2 className="text-base font-extrabold">رابط بوابة تسليم الطلاب</h2>
-            <p className="mt-0.5 text-sm text-white/65">
-              الطالب بيدخل كوده من الرابط ده ويرفع حلّه، من غير ما يعمل حساب.
-            </p>
-          </div>
+      <section className="bg-[linear-gradient(120deg,#0a2154,#1457e6_75%,#0bb39a_140%)] flex flex-wrap items-center justify-between gap-3 rounded-[18px] px-5 py-4 text-white" aria-label="التسليم الإلكتروني">
+        <div>
+          <h2 className="text-base font-extrabold">التسليم إلكتروني جوه حساب الطالب</h2>
+          <p className="mt-0.5 text-sm text-white/75">مفيش بوابة ومفيش تسليم بصورة. الطالب بيفتح الكويز من حسابه، يكتب كوده عندك، ويحل في الوقت اللي حددته.</p>
         </div>
-        <button
-          type="button"
-          className="nz-copy-link-btn inline-flex min-h-11 items-center gap-2 rounded-[12px] px-4 py-2 text-sm font-extrabold transition-colors"
-          onClick={() => void copySubmitLink()}
-        >
-          {copied ? <DemoIcon name="check" size={16} aria-hidden="true" /> : <DemoIcon name="copy" size={16} aria-hidden="true" />}
-          {copied ? "اتنسخ" : "انسخ رابط التسليم"}
-        </button>
       </section>
 
       <SectionCard
         title={`التقييمات (${toArabicDigits(assessments.length)})`}
-        subtitle="نموذج الإجابة والتسليمات والمواعيد في جدول واحد"
+        subtitle="المدة وعدد الأسئلة والموديل والتسليمات الإلكترونية في جدول واحد"
         icon="clipboard"
         tone="blue"
         ariaLabel="قائمة الواجبات"
@@ -528,7 +517,7 @@ export default function AssessmentsManager({
             </table>
           </div>
         ) : (
-          <EmptyState icon="clipboard" tone="blue" title="لسه مفيش واجبات" body="اعمل أول واجب وارفع نموذج إجابته، وشارك رابط التسليم مع طلابك." />
+          <EmptyState icon="clipboard" tone="blue" title="لسه مفيش واجبات" body="اعمل أول تقييم إلكتروني لمجموعة، حدد وقته وعدد أسئلته، وبعدين ضيف الأسئلة والموديل." />
         )}
       </SectionCard>
 
@@ -625,7 +614,7 @@ export default function AssessmentsManager({
                   onChange={(e) => setForm({ ...form, group_id: e.target.value })}
                   disabled={busy}
                 >
-                  <option value="">كل المجموعات</option>
+                  <option value="">اختار المجموعة</option>
                   {groups.map((group) => (
                     <option key={group.id} value={group.id}>
                       {group.name}
@@ -649,8 +638,18 @@ export default function AssessmentsManager({
               </div>
             </div>
 
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="assessment-duration" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">مدة الحل بالدقائق</label>
+                <input id="assessment-duration" type="number" min={1} max={600} dir="ltr" className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm" value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })} disabled={busy} required />
+              </div>
+              <div>
+                <label htmlFor="assessment-count" className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">عدد الأسئلة</label>
+                <input id="assessment-count" type="number" min={1} max={500} dir="ltr" className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm" value={form.expected_question_count} onChange={(e) => setForm({ ...form, expected_question_count: e.target.value })} disabled={busy} required />
+              </div>
+            </div>
             <div>
-              <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">نموذج الإجابة (صورة أو PDF)</span>
+              <span className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">ملف موديل إجابة عام (اختياري)</span>
               <input
                 ref={schemeInputRef}
                 type="file"
@@ -709,9 +708,7 @@ export default function AssessmentsManager({
                 </button>
               )}
               <p className="mt-1.5 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
-                {form.type === "homework"
-                  ? "نموذج الإجابة إلزامي للواجب المصوّر. من غيره مفيش تصحيح آلي، والواجب مش هينشر."
-                  : "الكويز/الامتحان الإلكتروني مش محتاج نموذج إجابة: الاختياري بيتصحح آليًا من إجاباته والمقالي بتصححه انت. النموذج اختياري هنا."}
+                الواجب والكويز والامتحان كلهم إلكتروني. الاختياري بيتصحح تلقائيًا، والمقالي بدرجته وانت اللي بتصححه. تقدر تكتب موديل كل سؤال بسطر «موديل: ...» في صفحة الأسئلة، وملف الموديل العام اختياري.
               </p>
             </div>
 

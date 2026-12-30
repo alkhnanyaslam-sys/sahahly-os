@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { EmptyState, PageHeader } from "@/components/student/StudentUI";
 import StudentSections from "@/components/student/StudentSections";
 import DemoIcon, { type DemoIconName } from "@/components/student/DemoIcon";
@@ -125,11 +126,15 @@ export default function NotificationList({
                       {!item.readAt ? <> <span className="pill rose">جديد</span></> : null}
                     </b>
                     <span className="sub">
+                      {[item.teacherName, item.subject, item.groupName].filter(Boolean).join(" — ")}
+                      {[item.teacherName, item.subject, item.groupName].filter(Boolean).length ? " • " : ""}
                       {item.body} • {formatDateTimeAr(item.createdAt)}
                     </span>
                   </div>
                   <span className="end">
-                    {wa ? (
+                    {item.actionUrl ? (
+                      <Link href={item.actionUrl} className="mini-btn" style={{ textDecoration: "none" }}>افتح دلوقتي</Link>
+                    ) : wa ? (
                       <a href={wa} target="_blank" rel="noreferrer" className="mini-btn" style={{ textDecoration: "none" }}>
                         <DemoIcon name="message" size={13} /> افتح
                       </a>

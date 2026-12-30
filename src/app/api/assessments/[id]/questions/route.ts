@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { parseCsvQuestions, parsePastedQuestions } from "@/lib/quiz-import";
 import { guardTeacherSubjectRequest } from "@/lib/teacher-subject-lock-server";
+import { after } from "next/server";
+import { sendPushToUsers, studentPortalIdsForTeacher } from "@/lib/web-push";
 
 export const runtime = "nodejs";
 
@@ -25,9 +27,9 @@ async function authorize() {
 
 async function ownedAssessment(assessmentId: string, teacherId: string) {
   const admin = createAdminClient();
-  const { data } = await admin
+  const { data } = await (admin as any)
     .from("assessments")
-    .select("id, title, answer_mode, total_marks")
+    .select("id, title, type, group_id, answer_mode, total_marks, duration_minutes, expected_question_count, published_at")
     .eq("id", assessmentId)
     .eq("teacher_id", teacherId)
     .maybeSingle();
@@ -56,9 +58,9 @@ export async function GET(
   }
 
   const admin = createAdminClient();
-  const { data, error } = await admin
+  const { data, error } = await (admin as any)
     .from("assessment_questions")
-    .select("id, position, prompt, options, correct_index, points, question_type")
+    .select("id, position, prompt, options, correct_index, points, question_type, model_answer")
     .eq("assessment_id", id)
     .order("position", { ascending: true });
 
@@ -122,6 +124,9 @@ export async function POST(
   if (result.questions.length === 0) {
     return Response.json({ error: "مفيش أسئلة في النص ده." }, { status: 422 });
   }
+  if (assessment.expected_question_count && result.questions.length !== assessment.expected_question_count) {
+    return Response.json({ error: `انت حددت ${assessment.expected_question_count} سؤال، واللي مكتوب ${result.questions.length}. كمّل العدد أو عدّل عدد الأسئلة في التقييم.` }, { status: 422 });
+  }
 
   // حارس على رقم الإجابة: correct_index بره مدى اختياراته = سطر مش مفهوم،
   // والحفظ بيترفض. الفحص ده ممكن يفشل فعلًا - وده الفرق بينه وبين إعادة صياغة.
@@ -166,11 +171,12 @@ export async function POST(
     correct_index: question.correct_index,
     points: question.points,
     question_type: question.question_type,
+    model_answer: question.model_answer ?? null,
   }));
 
   // بنكتب فوق نفس المواضع الأول، وبعدين بنمسح الزيادة.
   // كده لو الكتابة فشلت الأسئلة القديمة تفضل زي ما هي.
-  const { error: upsertError } = await admin
+  const { error: upsertError } = await (admin as any)
     .from("assessment_questions")
     .upsert(rows, { onConflict: "assessment_id,position" });
 
@@ -192,6 +198,25 @@ export async function POST(
   // ننزّل امتحان تعليل قديم لاختياري بس من ورا المدرس.
   if (rows.some((row) => row.question_type === "essay")) {
     await admin.from("assessments").update({ answer_mode: "mcq_essay" }).eq("id", id);
+  }
+  if (!assessment.published_at && assessment.group_id) {
+    await (admin as any).from("assessments").update({ published_at: new Date().toISOString() }).eq("id", id);
+    const [{ data: teacher }, { data: group }] = await Promise.all([
+      admin.from("teachers").select("name, subject").eq("id", auth.teacherId).maybeSingle(),
+      admin.from("groups").select("name").eq("id", assessment.group_id).maybeSingle(),
+    ]);
+    const typeLabel = assessment.type === "homework" ? "واجب جديد" : assessment.type === "mock_exam" ? "امتحان جديد" : "كويز جديد";
+    const title = `${typeLabel} من ${teacher?.name ?? "مدرسك"}`;
+    const body = `${teacher?.subject ?? "المادة"} — ${group?.name ?? "مجموعتك"}: «${assessment.title}» (${rows.length} سؤال${assessment.duration_minutes ? `، ${assessment.duration_minutes} دقيقة` : ""}). افتحه وسلّمه إلكترونيًا من حسابك.`;
+    await (admin as any).from("notifications").insert({
+      teacher_id: auth.teacherId, title, body, audience: "group", group_id: assessment.group_id,
+      kind: "assessment_published", action_url: `/student/assessments/${id}`,
+      dedupe_key: `assessment-published:${id}`,
+    });
+    after(async () => {
+      const userIds = await studentPortalIdsForTeacher(auth.teacherId, assessment.group_id);
+      await sendPushToUsers(userIds, "homework", { title, body: body.slice(0, 180), url: `/student/assessments/${id}`, tag: `assessment-${id}` }, `assessment-published:${id}`);
+    });
   }
 
   return Response.json({

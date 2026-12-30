@@ -6,85 +6,106 @@ import { formatDateTimeAr, toArabicDigits } from "@/lib/utils";
 import StudentSections from "@/components/student/StudentSections";
 import { EmptyState, PageHeader, PageShell } from "@/components/student/StudentUI";
 import DemoIcon from "@/components/student/DemoIcon";
+import MyTeachers from "@/components/student/MyTeachers";
+import { membershipsForStudent, groupMemberships } from "@/lib/student-teachers";
 
-export const metadata: Metadata = { title: "واجبات المدرس" };
+export const metadata: Metadata = { title: "واجبات وكويزات مدرسيني" };
 export const dynamic = "force-dynamic";
 
-/** واجبات المدرس: تكليفات/اختبارات مجموعة الطالب الحقيقية وحالة تسليمها. */
+const TYPE_LABELS: Record<string, string> = {
+  homework: "واجب إلكتروني",
+  quiz: "كويز إلكتروني",
+  mock_exam: "امتحان إلكتروني",
+};
+
+/** كل مدرس لوحده: مادته ومجموعته وكود الطالب وتقييماته الإلكترونية. */
 export default async function StudentHomeworkPage() {
   const student = await requireStudent();
   const admin = createAdminClient();
-  const { data: roster } = await admin
-    .from("students").select("group_id")
-    .eq("portal_user_id", student.userId)
-    .abortSignal(AbortSignal.timeout(5000))
-    .maybeSingle<{ group_id: string | null }>();
+  const memberships = await membershipsForStudent(student.userId).catch(() => []);
+  const active = memberships.filter((row) => row.isActive && row.groupId);
+  const groupIds = [...new Set(active.map((row) => row.groupId as string))];
 
-  let items: { id: string; title: string; deadline: string | null; count: number;
-    attempt: { score: number; max_score: number; status: string } | null }[] = [];
-  if (roster?.group_id) {
-    const { data: rows } = await admin
-      .from("assessments").select("id, title, deadline")
-      .eq("group_id", roster.group_id).is("archived_at", null)
-      .order("created_at", { ascending: false }).limit(50)
-      .abortSignal(AbortSignal.timeout(5000));
-    const ids = (rows ?? []).map((r) => r.id);
-    if (ids.length) {
-      const [{ data: q }, { data: a }] = await Promise.all([
-        admin.from("assessment_questions").select("assessment_id").in("assessment_id", ids).abortSignal(AbortSignal.timeout(5000)),
-        admin.from("assessment_attempts").select("assessment_id, score, max_score, status")
-          .eq("student_id", student.userId).in("assessment_id", ids).abortSignal(AbortSignal.timeout(5000)),
-      ]);
-      const counts = new Map<string, number>();
-      for (const r of q ?? []) counts.set(r.assessment_id as string, (counts.get(r.assessment_id as string) ?? 0) + 1);
-      const attempts = new Map((a ?? []).map((r) => [r.assessment_id as string,
-        { score: Number(r.score), max_score: Number(r.max_score), status: r.status as string }]));
-      items = (rows ?? []).map((r) => ({ id: r.id, title: r.title as string,
-        deadline: (r.deadline as string | null) ?? null, count: counts.get(r.id) ?? 0,
-        attempt: attempts.get(r.id) ?? null })).filter((i) => i.count > 0);
-    }
+  let rows: any[] = [];
+  if (groupIds.length) {
+    const { data } = await (admin as any).from("assessments")
+      .select("id, title, type, group_id, teacher_id, deadline, duration_minutes, expected_question_count")
+      .in("group_id", groupIds).is("archived_at", null)
+      .order("created_at", { ascending: false }).limit(200)
+      .abortSignal(AbortSignal.timeout(8000));
+    rows = data ?? [];
   }
+  const ids = rows.map((row) => row.id);
+  const counts = new Map<string, number>();
+  const attempts = new Map<string, any>();
+  if (ids.length) {
+    const [{ data: questions }, { data: attemptRows }] = await Promise.all([
+      admin.from("assessment_questions").select("assessment_id").in("assessment_id", ids),
+      admin.from("assessment_attempts").select("assessment_id, score, max_score, status")
+        .eq("student_id", student.userId).in("assessment_id", ids),
+    ]);
+    for (const row of questions ?? []) counts.set(row.assessment_id as string, (counts.get(row.assessment_id as string) ?? 0) + 1);
+    for (const row of attemptRows ?? []) attempts.set(row.assessment_id as string, row);
+  }
+  const visible = rows.filter((row) => (counts.get(row.id) ?? 0) > 0);
+  const teachers = groupMemberships(active);
+
   return (
     <PageShell>
       <StudentSections variant="bar" />
-      <PageHeader demoIcon="clipboard" title="واجبات المدرس"
-        description="اللي مدرسينك بعتوه ليك — سلّم قبل الموعد." className="mt-5" />
-      {items.length ? (
-        <div className="grid" style={{ gap: ".9rem" }}>
-          {items.map((item) => {
-            const done = Boolean(item.attempt);
+      <PageHeader demoIcon="clipboard" title="واجبات وكويزات مدرسيني"
+        description="كل مدرس لوحده بمادته ومجموعته وكودك عنده. التسليم كويز إلكتروني جوه حسابك، من غير بوابة ومن غير صورة." className="mt-5" />
+      <MyTeachers memberships={memberships} />
+      {visible.length ? (
+        <div className="grid" style={{ gap: "1.2rem", marginTop: "1.2rem" }}>
+          {teachers.map((teacher) => {
+            const teacherRows = visible.filter((row) => row.teacher_id === teacher.teacherId);
+            if (!teacherRows.length) return null;
             return (
-              <section className="card" key={item.id}>
-                <div style={{ display: "flex", gap: ".6rem", alignItems: "center", flexWrap: "wrap" }}>
-                  <b>{item.title}</b>
-                  <span className={`pill ${done ? "green" : "amber"}`} style={{ marginInlineStart: "auto" }}>
-                    {done
-                      ? item.attempt!.status === "approved" ? "تم التسليم — معتمد" : "تم التسليم"
-                      : item.deadline ? `الموعد: ${formatDateTimeAr(item.deadline)}` : "لسه ماحلّوش"}
-                  </span>
+              <section key={teacher.teacherId} aria-label={`${teacher.teacherName} ${teacher.subject}`}>
+                <div className="sec-title"><div>
+                  <h2>{teacher.teacherName} — {teacher.subject}</h2>
+                  <p className="small muted">{teacher.rows.map((row) => `${row.groupName}: كودك ${row.studentCode}`).join(" • ")}</p>
+                </div></div>
+                <div className="grid" style={{ gap: ".9rem" }}>
+                  {teacherRows.map((item) => {
+                    const membership = active.find((row) => row.groupId === item.group_id);
+                    const attempt = attempts.get(item.id);
+                    const done = attempt && attempt.status !== "in_progress";
+                    const started = attempt?.status === "in_progress";
+                    return (
+                      <article className="card" key={item.id}>
+                        <div style={{ display: "flex", gap: ".6rem", alignItems: "center", flexWrap: "wrap" }}>
+                          <span className="pill">{TYPE_LABELS[item.type] ?? "تقييم إلكتروني"}</span>
+                          <b>{item.title}</b>
+                          <span className={`pill ${done ? "green" : "amber"}`} style={{ marginInlineStart: "auto" }}>
+                            {done ? (attempt.status === "approved" ? "تم التسليم — معتمد" : "تم التسليم")
+                              : started ? "بدأته ولسه ما سلّمتش"
+                              : item.deadline ? `الموعد: ${formatDateTimeAr(item.deadline)}` : "لسه ما حلّيتوش"}
+                          </span>
+                        </div>
+                        <p className="card-sub" style={{ margin: ".5rem 0 .8rem" }}>
+                          {membership?.groupName} • كودك: <b dir="ltr">{membership?.studentCode}</b> •{" "}
+                          <span className="num">{toArabicDigits(counts.get(item.id) ?? item.expected_question_count ?? 0)}</span> سؤال
+                          {item.duration_minutes ? ` • مدة الحل ${toArabicDigits(item.duration_minutes)} دقيقة` : ""}
+                          {done ? ` • نتيجتك ${toArabicDigits(Number(attempt.score))} / ${toArabicDigits(Number(attempt.max_score))}` : ""}
+                        </p>
+                        <Link href={`/student/assessments/${item.id}`} className="btn sm" style={{ textDecoration: "none" }}>
+                          <DemoIcon name="play" /> {done ? "شوف تسليمك" : started ? "كمّل الكويز" : "ابدأ الكويز الإلكتروني"}
+                        </Link>
+                      </article>
+                    );
+                  })}
                 </div>
-                <p className="card-sub" style={{ margin: ".4rem 0 .8rem" }}>
-                  <span className="num">{toArabicDigits(item.count)}</span> أسئلة • الشرح يظهر بعد التسليم
-                  {done ? ` • نتيجتك ${toArabicDigits(item.attempt!.score)} / ${toArabicDigits(item.attempt!.max_score)}` : ""}
-                </p>
-                {done ? (
-                  <Link href="/student/results" className="btn line sm" style={{ textDecoration: "none" }}>
-                    شوف نتيجتك في السجل
-                  </Link>
-                ) : (
-                  <Link href={`/student/assessments/${item.id}`} className="btn sm" style={{ textDecoration: "none" }}>
-                    <DemoIcon name="play" /> ابدأ الواجب
-                  </Link>
-                )}
               </section>
             );
           })}
         </div>
       ) : (
-        <EmptyState demoIcon="clipboard" title="مفيش واجبات دلوقتي"
-          description={roster?.group_id
-            ? "أول ما مدرسك يبعت تكليف لمجموعتك هيظهر هنا."
-            : "حسابك مش مربوط بمجموعة عند مدرس لسه. انضم لمدرسك برابط الدعوة وهتظهر واجباته هنا."}
+        <EmptyState demoIcon="clipboard" title="مفيش واجبات أو كويزات دلوقتي"
+          description={active.length
+            ? "أول ما أي مدرس يرفع واجب أو كويز أو امتحان لمجموعتك، هيظهر إشعار على شاشتك وهيتظّم هنا تحت اسم المدرس والمادة والمجموعة."
+            : "حسابك مش مربوط بمجموعة عند مدرس لسه. افتح لينك مجموعة مدرسك وسجّل بياناتك، وبعد موافقته هتظهر هنا."}
           action={<Link href="/student/join-teacher" className="btn" style={{ textDecoration: "none" }}>الانضمام لمدرس</Link>} />
       )}
     </PageShell>

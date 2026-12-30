@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { firstZodError } from "@/lib/validation";
 import { allowRequest, clientKey } from "@/lib/rate-limit";
+import { getStudentContext } from "@/lib/student-auth";
 
 export const runtime = "nodejs";
 
@@ -57,7 +58,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   }
 
   const input = parsed.data;
+  const student = await getStudentContext().catch(() => null);
+  if (student) {
+    const { data: member } = await admin.from("students")
+      .select("student_code, is_active")
+      .eq("portal_user_id", student.userId)
+      .eq("teacher_id", invite.teacher_id)
+      .eq("group_id", invite.group_id)
+      .maybeSingle();
+    if (member) {
+      return Response.json({ ok: true, alreadyMember: true, student_code: member.student_code,
+        message: `انت بالفعل في المجموعة دي. كودك عند المدرس: ${member.student_code}` });
+    }
+    const { data: pending } = await requests.select("id")
+      .eq("portal_user_id", student.userId).eq("teacher_id", invite.teacher_id)
+      .eq("group_id", invite.group_id).eq("status", "pending").maybeSingle();
+    if (pending) return Response.json({ ok: true, alreadyPending: true, message: "طلبك وصل قبل كده ولسه عند المدرس." });
+  }
   const { error } = await requests.insert({
+    portal_user_id: student?.userId ?? null,
     invite_id: invite.id,
     teacher_id: invite.teacher_id,
     group_id: invite.group_id,

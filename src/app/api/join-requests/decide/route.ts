@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   const requests = admin.from("enrollment_requests") as any;
 
   const { data: row } = await requests
-    .select("id, teacher_id, group_id, full_name, student_phone, parent_phone, status")
+    .select("id, teacher_id, group_id, full_name, student_phone, parent_phone, status, portal_user_id")
     .eq("id", request_id)
     .eq("teacher_id", auth.teacherId)
     .maybeSingle();
@@ -85,13 +85,14 @@ export async function POST(request: Request) {
   if (!claimed?.length) return Response.json({ error: "الطلب ده اتقرر فيه خلاص." }, { status: 409 });
 
   let created = false;
+  let studentCode = "";
   for (let attempt = 0; attempt < 6 && !created; attempt += 1) {
-    const { error } = await admin.from("students").insert({
+    studentCode = generateStudentCode();
+    const { error } = await (admin as any).from("students").insert({
       teacher_id: auth.teacherId,
       group_id: row.group_id,
-      // مولّد موحّد: الكود القديم هنا كان 6 حروف بـMath.random وبيترفض من
-      // تحقق التسليم/الحضور اللي بيشترط 8 على الأقل (انظر lib/student-code).
-      student_code: generateStudentCode(),
+      portal_user_id: row.portal_user_id ?? null,
+      student_code: studentCode,
       name: row.full_name,
       student_phone: row.student_phone,
       parent_phone: row.parent_phone,
@@ -106,5 +107,19 @@ export async function POST(request: Request) {
     return Response.json({ error: "مقدرناش نضيف الطالب. جرّب تاني." }, { status: 500 });
   }
 
-  return Response.json({ ok: true, action });
+  if (row.portal_user_id) {
+    const [{ data: teacher }, { data: group }] = await Promise.all([
+      admin.from("teachers").select("name, subject").eq("id", auth.teacherId).maybeSingle(),
+      row.group_id ? admin.from("groups").select("name").eq("id", row.group_id).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    await (admin as any).from("notifications").insert({
+      teacher_id: auth.teacherId,
+      title: "اتقبلت في المجموعة",
+      body: `${teacher?.name ?? "مدرسك"} — ${teacher?.subject ?? "المادة"} — ${group?.name ?? "مجموعتك"}. كودك عند المدرس: ${studentCode}`,
+      audience: "group", group_id: row.group_id, audience_user_id: row.portal_user_id,
+      kind: "group_joined", action_url: "/student/profile",
+      dedupe_key: `group-joined:${row.id}`,
+    });
+  }
+  return Response.json({ ok: true, action, student_code: studentCode });
 }

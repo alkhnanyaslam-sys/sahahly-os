@@ -9,26 +9,30 @@ export const runtime = "nodejs";
 const MIN_JUSTIFY = 10;
 
 const submitSchema = z.object({
+  student_code: z.string().trim().min(4).max(40),
   answers: z.record(z.string(), z.number().int().min(0).max(9)),
   essay_answers: z.record(z.string(), z.string().max(10000)).optional(),
   justify_text: z.string().max(5000).optional(),
 });
 
-async function studentAccess(userId: string) {
+async function studentAccess(userId: string, groupId: string | null) {
+  if (!groupId) return null;
   const admin = createAdminClient();
-  const { data } = await admin
-    .from("students")
-    .select("id, teacher_id, group_id, is_active")
-    .eq("portal_user_id", userId)
-    .maybeSingle<{ id: string; teacher_id: string; group_id: string | null; is_active: boolean }>();
+  const { data } = await admin.from("students")
+    .select("id, teacher_id, group_id, is_active, student_code")
+    .eq("portal_user_id", userId).eq("group_id", groupId).eq("is_active", true)
+    .maybeSingle<{ id: string; teacher_id: string; group_id: string | null; is_active: boolean; student_code: string }>();
   return data;
+}
+function codeMatches(input: string, expected: string) {
+  return input.trim().toUpperCase() === expected.trim().toUpperCase();
 }
 
 async function loadAssessment(assessmentId: string) {
   const admin = createAdminClient();
-  const { data } = await admin
+  const { data } = await (admin as any)
     .from("assessments")
-    .select("id, teacher_id, group_id, title, total_marks, deadline, answer_mode, archived_at")
+    .select("id, teacher_id, group_id, title, type, total_marks, deadline, answer_mode, duration_minutes, expected_question_count, archived_at")
     .eq("id", assessmentId)
     .maybeSingle();
   return data;
@@ -48,21 +52,10 @@ export async function GET(
   }
 
   const { id } = await context.params;
-  const access = await studentAccess(student.userId);
-  if (!access) {
-    return Response.json({ error: "مفيش صف طالب مربوط بحسابك. كلّم مدرسك." }, { status: 404 });
-  }
-  if (!access.is_active) {
-    return Response.json({ error: "حسابك مش مفعّل. كلّم المدرس." }, { status: 403 });
-  }
-
   const assessment = await loadAssessment(id);
-  if (!assessment || assessment.archived_at) {
-    return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
-  }
-  if (!assessment.group_id || assessment.group_id !== access.group_id) {
-    return Response.json({ error: "الاختبار ده مش لمجموعتك." }, { status: 403 });
-  }
+  if (!assessment || assessment.archived_at) return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
+  const access = await studentAccess(student.userId, assessment.group_id);
+  if (!access) return Response.json({ error: "التقييم ده مش لمجموعة نشطة من مجموعاتك." }, { status: 403 });
 
   const admin = createAdminClient();
   const [{ data: questions }, { data: attempt }] = await Promise.all([
@@ -71,9 +64,9 @@ export async function GET(
       .select("id, position, prompt, options, points, question_type")
       .eq("assessment_id", id)
       .order("position", { ascending: true }),
-    admin
+    (admin as any)
       .from("assessment_attempts")
-      .select("answers, essay_answers, essay_scores, mcq_score, justify_text, score, max_score, status, submitted_at, approved_at, teacher_note")
+      .select("answers, essay_answers, essay_scores, mcq_score, justify_text, score, max_score, status, submitted_at, approved_at, teacher_note, started_at, student_code_snapshot")
       .eq("assessment_id", id)
       .eq("student_id", student.userId)
       .maybeSingle(),
@@ -101,6 +94,9 @@ export async function GET(
       deadline: assessment.deadline,
       answer_mode: assessment.answer_mode,
       total_marks: assessment.total_marks,
+      duration_minutes: assessment.duration_minutes ?? null,
+      expected_question_count: assessment.expected_question_count ?? null,
+      student_code: access.student_code,
     },
     questions: safeQuestions,
     attempt: attempt ?? null,
@@ -126,21 +122,10 @@ export async function POST(
   if (!(await allowRequest("student-assessment-submit", `${student.userId}:${id}`, 86_400, 5))) {
     return Response.json({ error: "وصلت لحد مرات التسليم النهاردة. كلّم مدرسك لو محتاج تعديل." }, { status: 429 });
   }
-  const access = await studentAccess(student.userId);
-  if (!access) {
-    return Response.json({ error: "مفيش صف طالب مربوط بحسابك. كلّم مدرسك." }, { status: 404 });
-  }
-  if (!access.is_active) {
-    return Response.json({ error: "حسابك مش مفعّل. كلّم المدرس." }, { status: 403 });
-  }
-
   const assessment = await loadAssessment(id);
-  if (!assessment || assessment.archived_at) {
-    return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
-  }
-  if (!assessment.group_id || assessment.group_id !== access.group_id) {
-    return Response.json({ error: "الاختبار ده مش لمجموعتك." }, { status: 403 });
-  }
+  if (!assessment || assessment.archived_at) return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
+  const access = await studentAccess(student.userId, assessment.group_id);
+  if (!access) return Response.json({ error: "التقييم ده مش لمجموعة نشطة من مجموعاتك." }, { status: 403 });
   if (assessment.deadline && new Date(assessment.deadline).getTime() < Date.now()) {
     return Response.json({ error: "ميعاد الاختبار خلص." }, { status: 409 });
   }
@@ -159,6 +144,9 @@ export async function POST(
     );
   }
 
+  if (!codeMatches(parsed.data.student_code, access.student_code)) {
+    return Response.json({ error: "الكود مش بتاعك عند مدرس التقييم ده. هتلاقي كودك في «مدرسيني ومجموعاتي» تحت اسم المدرس والمجموعة." }, { status: 422 });
+  }
   const admin = createAdminClient();
   const { data: questions } = await admin
     .from("assessment_questions")
@@ -169,13 +157,17 @@ export async function POST(
     return Response.json({ error: "الاختبار ده لسه مفيش فيه أسئلة." }, { status: 409 });
   }
 
-  const existing = await admin
+  const existing = await (admin as any)
     .from("assessment_attempts")
-    .select("id, status")
+    .select("id, status, started_at")
     .eq("assessment_id", id)
     .eq("student_id", student.userId)
     .maybeSingle();
 
+  if (existing.data?.started_at && assessment.duration_minutes) {
+    const limit = Date.parse(existing.data.started_at) + assessment.duration_minutes * 60000 + 60000;
+    if (Date.now() > limit) return Response.json({ error: "وقت الحل خلص." }, { status: 409 });
+  }
   if (existing.data?.status === "approved") {
     return Response.json({ error: "الدرجة اتعتمدت خلاص، مش هينفع التسليم يتغير." }, { status: 409 });
   }
@@ -225,6 +217,9 @@ export async function POST(
   const payload = {
     assessment_id: id,
     student_id: student.userId,
+    roster_student_id: access.id,
+    student_code_snapshot: access.student_code,
+    started_at: existing.data?.started_at ?? new Date().toISOString(),
     answers: answers as Record<string, number>,
     essay_answers: essayAnswers,
     essay_scores: {},
@@ -241,7 +236,7 @@ export async function POST(
   // ما يدهسش الاعتماد. upsert الأعمى كان بيعمل كده.
   let writeError: { message: string } | null = null;
   if (existing.data) {
-    const { data: updatedRows, error } = await admin
+    const { data: updatedRows, error } = await (admin as any)
       .from("assessment_attempts")
       .update(payload)
       .eq("id", existing.data.id)
@@ -252,7 +247,7 @@ export async function POST(
       return Response.json({ error: "الدرجة اتعتمدت خلاص، مش هينفع التسليم يتغير." }, { status: 409 });
     }
   } else {
-    const { error } = await admin.from("assessment_attempts").insert(payload);
+    const { error } = await (admin as any).from("assessment_attempts").insert(payload);
     if (error) {
       // تسليم متزامن سبقنا وخلق الصف: دي مش خسارة بيانات، دي إعادة تسليم.
       return Response.json({ error: "تسليمك وصل قبل كده. حدّث الصفحة وشوف نتيجتك." }, { status: 409 });
@@ -276,4 +271,47 @@ export async function POST(
     needs_justify: needsJustify,
     pending_teacher: essayQuestions.length > 0 || needsJustify,
   });
+}
+
+
+export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
+  let student;
+  try { student = await requireApiStudent(); }
+  catch (error) { return studentAuthErrorResponse(error) ?? Response.json({ error: "مش عارفين نتأكد من حسابك." }, { status: 500 }); }
+  const { id } = await context.params;
+  const assessment = await loadAssessment(id);
+  if (!assessment || assessment.archived_at) return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
+  const access = await studentAccess(student.userId, assessment.group_id);
+  if (!access) return Response.json({ error: "التقييم ده مش لمجموعة نشطة من مجموعاتك." }, { status: 403 });
+  const body = await request.json().catch(() => null) as { student_code?: unknown } | null;
+  const code = typeof body?.student_code === "string" ? body.student_code : "";
+  if (!codeMatches(code, access.student_code)) {
+    return Response.json({ error: "اكتب كودك عند مدرس التقييم ده عشان تبدأ. هتلاقيه في «مدرسيني ومجموعاتي»." }, { status: 422 });
+  }
+  if (assessment.deadline && new Date(assessment.deadline).getTime() < Date.now()) {
+    return Response.json({ error: "ميعاد الاختبار خلص." }, { status: 409 });
+  }
+  const admin = createAdminClient();
+  const { data: existing } = await (admin as any).from("assessment_attempts")
+    .select("id, status, started_at").eq("assessment_id", id).eq("student_id", student.userId).maybeSingle();
+  if (existing?.status === "submitted" || existing?.status === "approved") {
+    return Response.json({ error: "انت سلّمت التقييم ده خلاص." }, { status: 409 });
+  }
+  const startedAt = existing?.started_at ?? new Date().toISOString();
+  if (existing) {
+    if (!existing.started_at) {
+      await (admin as any).from("assessment_attempts").update({
+        started_at: startedAt, roster_student_id: access.id,
+        student_code_snapshot: access.student_code, status: "in_progress",
+      }).eq("id", existing.id);
+    }
+  } else {
+    const { error } = await (admin as any).from("assessment_attempts").insert({
+      assessment_id: id, student_id: student.userId, roster_student_id: access.id,
+      student_code_snapshot: access.student_code, started_at: startedAt,
+      answers: {}, essay_answers: {}, essay_scores: {}, score: 0, max_score: 0, status: "in_progress",
+    });
+    if (error) return Response.json({ error: "مقدرناش نبدأ التقييم. جرّب تاني." }, { status: 500 });
+  }
+  return Response.json({ ok: true, started_at: startedAt, duration_minutes: assessment.duration_minutes ?? null });
 }

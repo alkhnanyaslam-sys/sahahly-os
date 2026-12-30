@@ -207,6 +207,8 @@ export const assessmentSchema = z.object({
    * وعمره ما بيتصحح آليًا.
    */
   answer_mode: z.enum(["mcq", "mcq_essay"]).optional().default("mcq"),
+  duration_minutes: z.number().int().min(1).max(600).nullable().optional(),
+  expected_question_count: z.number().int().min(1).max(500).nullable().optional(),
 });
 
 export type AssessmentInput = z.infer<typeof assessmentSchema>;

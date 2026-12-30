@@ -4,7 +4,6 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { extractRubric, fetchAsInlineFile } from "@/lib/gemini";
 import { assessmentSchema, firstZodError, uuidSchema } from "@/lib/validation";
-import { sendPushToUsers, studentPortalIdsForTeacher } from "@/lib/web-push";
 import {
   guardTeacherSubjectRequest,
   guardTeacherSubjectText,
@@ -71,7 +70,7 @@ async function buildRubric(assessmentId: string, schemePath: string, totalMarks:
 }
 
 const ASSESSMENT_COLUMNS =
-  "id, group_id, title, type, total_marks, mark_scheme_url, deadline, answer_mode, created_at";
+  "id, group_id, title, type, total_marks, mark_scheme_url, deadline, answer_mode, duration_minutes, expected_question_count, published_at, created_at";
 
 function storagePath(value: unknown, bucket: string): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -135,35 +134,22 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient();
 
-  if (input.group_id) {
-    const { data: group } = await admin
-      .from("groups")
-      .select("id")
-      .eq("id", input.group_id)
-      .eq("teacher_id", auth.teacherId)
-      .maybeSingle();
-
-    if (!group) {
-      return Response.json({ error: "المجموعة دي مش موجودة." }, { status: 404 });
-    }
+  if (!input.group_id) {
+    return Response.json({ error: "اختار المجموعة اللي هيوصلها التقييم الإلكتروني." }, { status: 422 });
   }
-
+  {
+    const { data: group } = await admin.from("groups").select("id")
+      .eq("id", input.group_id).eq("teacher_id", auth.teacherId).maybeSingle();
+    if (!group) return Response.json({ error: "المجموعة دي مش موجودة." }, { status: 404 });
+  }
   const scheme = normalizeSchemePath(input.mark_scheme_url, auth.teacherId);
   if (!scheme.valid) {
     return Response.json({ error: "مسار نموذج الإجابة مش مظبوط. ارفع الملف تاني." }, { status: 400 });
   }
+  // لا تسليم بصورة ولا بوابة: واجب/كويز/امتحان كله كويز إلكتروني.
+  // ملف الموديل العام اختياري، وموديل كل سؤال بيتكتب مع أسئلته.
 
-  // الواجب المصوّر ممنوع من غير نموذج إجابة: التصحيح الآلي بلا نموذج
-  // بيخمّن الدرجة. الكويز/الامتحان الإلكتروني إجاباته الصح متخزنة مع
-  // كل سؤال والمقالي بيصححه المدرس، فالنموذج اختياري له.
-  if (!scheme.path && input.type === "homework") {
-    return Response.json(
-      { error: "لازم ترفع نموذج الإجابة قبل ما تنشر الواجب. من غير نموذج مفيش تصحيح آلي." },
-      { status: 400 }
-    );
-  }
-
-  const { data, error } = await admin
+  const { data, error } = await (admin as any)
     .from("assessments")
     .insert({
       teacher_id: auth.teacherId,
@@ -174,6 +160,8 @@ export async function POST(request: Request) {
       mark_scheme_url: scheme.path,
       deadline: input.deadline ?? null,
       answer_mode: input.answer_mode,
+      duration_minutes: input.duration_minutes ?? 30,
+      expected_question_count: input.expected_question_count ?? 10,
     })
     .select(ASSESSMENT_COLUMNS)
     .single();
@@ -181,22 +169,6 @@ export async function POST(request: Request) {
   if (error || !data) {
     return Response.json({ error: "مقدرناش نعمل الواجب. جرّب تاني." }, { status: 500 });
   }
-
-  // إشعار ويب بموافقة الطالب فقط: واجب جديد لطلاب المجموعة/المدرس.
-  after(async () => {
-    const userIds = await studentPortalIdsForTeacher(auth.teacherId, input.group_id ?? null);
-    await sendPushToUsers(
-      userIds,
-      "homework",
-      {
-        title: "واجب جديد",
-        body: input.title,
-        url: "/student/assessments",
-        tag: `homework-${data.id}`,
-      },
-      `homework:${data.id}`
-    );
-  });
 
   if (scheme.path) {
     const schemePath = scheme.path;
@@ -273,11 +245,8 @@ export async function PATCH(request: Request) {
     return Response.json({ error: "مسار نموذج الإجابة مش مظبوط. ارفع الملف تاني." }, { status: 400 });
   }
 
-  if (!scheme.path && input.type === "homework") {
-    return Response.json(
-      { error: "ممنوع تشيل نموذج الإجابة من واجب منشور. ارفع نموذج بديل الأول." },
-      { status: 400 }
-    );
+  if (!input.group_id) {
+    return Response.json({ error: "اختار المجموعة اللي هيوصلها التقييم الإلكتروني." }, { status: 422 });
   }
 
   const schemeChanged = scheme.path !== current.mark_scheme_url;
@@ -291,12 +260,14 @@ export async function PATCH(request: Request) {
     mark_scheme_url: scheme.path,
     deadline: input.deadline ?? null,
     answer_mode: input.answer_mode,
+    duration_minutes: input.duration_minutes ?? 30,
+    expected_question_count: input.expected_question_count ?? 10,
   };
   if (schemeChanged && !scheme.path) {
     update.ai_rubric = null;
   }
 
-  const { data, error } = await admin
+  const { data, error } = await (admin as any)
     .from("assessments")
     .update(update)
     .eq("id", idCheck.data)

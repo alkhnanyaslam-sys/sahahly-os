@@ -56,7 +56,7 @@ export default function NotificationComposer({
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [audience, setAudience] = useState<"all" | "group">("all");
-  const [groupId, setGroupId] = useState(groups[0]?.id ?? "");
+  const [groupIds, setGroupIds] = useState<string[]>(groups[0] ? [groups[0].id] : []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -104,7 +104,7 @@ export default function NotificationComposer({
           title,
           body,
           audience,
-          group_id: audience === "group" ? groupId : null,
+          group_ids: audience === "group" ? groupIds : [],
         }),
       });
       const json = (await response.json()) as { error?: string };
@@ -114,7 +114,7 @@ export default function NotificationComposer({
       }
       setTitle("");
       setBody("");
-      setOk("الإشعار محفوظ. الطالب هيشوفه أول ما يفتح المنصة.");
+      setOk("الإشعار اتبعت وهيظهر للطالب على الشاشة جوه المنصة.");
       router.refresh();
     } catch {
       setError("مفيش اتصال.");
@@ -125,7 +125,7 @@ export default function NotificationComposer({
 
   return (
     <div className="space-y-5">
-      <SectionCard title="إشعار جديد" subtitle="يوصل داخل المنصة فقط — مفيش رسالة بتتبعت لوحدها على واتساب" icon="bellPlus" tone="amber" bodyClassName="p-4 sm:p-5">
+      <SectionCard title="إشعار جديد" subtitle="اختار مجموعة أو أكثر، والإشعار هيظهر للطالب على الشاشة جوه المنصة" icon="bellPlus" tone="amber" bodyClassName="p-4 sm:p-5">
         <div className="space-y-3">
           <label className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]" htmlFor="notification-title">
             العنوان
@@ -168,37 +168,35 @@ export default function NotificationComposer({
                 data-state={audience === "group" ? "selected" : undefined}
                 className="option items-center justify-between disabled:opacity-50"
               >
-                <span className="text-sm font-bold">مجموعة واحدة</span>
+                <span className="text-sm font-bold">مجموعة أو أكثر</span>
                 <StatusPill tone="violet" dot={false}>{groupsPhrase(groups.length)}</StatusPill>
               </button>
             </div>
             {audience === "group" ? (
-              <label className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)] mt-2 block" htmlFor="notification-group">
-                المجموعة
-                <select
-                  id="notification-group"
-                  className="w-full rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-2.5 text-sm text-[light-dark(#0a1e46,#f2f6ff)] placeholder:text-[light-dark(#93a3bb,#7d90b3)] outline-none transition-colors focus:border-[#1457e6] disabled:opacity-60 mt-1"
-                  value={groupId}
-                  onChange={(event) => setGroupId(event.target.value)}
-                >
-                  {groups.map((group) => (
-                    <option key={group.id} value={group.id}>
-                      {group.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {groups.map((group) => {
+                  const checked = groupIds.includes(group.id);
+                  return (
+                    <label key={group.id} className="option items-center justify-between" style={{ cursor: "pointer" }}>
+                      <span className="text-sm font-bold">{group.name}</span>
+                      <input type="checkbox" checked={checked} onChange={(event) => {
+                        setGroupIds((prev) => event.target.checked ? [...new Set([...prev, group.id])] : prev.filter((id) => id !== group.id));
+                      }} />
+                    </label>
+                  );
+                })}
+              </div>
             ) : null}
           </fieldset>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void send()}
-              disabled={busy || title.trim().length < 2 || body.trim().length < 2}
+              disabled={busy || title.trim().length < 2 || body.trim().length < 2 || (audience === "group" && groupIds.length === 0)}
               className="nz-btn nz-sm px-5 py-2.5"
             >
               {busy ? <DemoIcon name="loader" size={16} className="animate-spin" aria-hidden="true" /> : <DemoIcon name="bellPlus" size={16} aria-hidden="true" />}
-              {audience === "all" ? `ابعت لـ ${countPhrase(studentCount, STUDENTS)}` : "ابعت للمجموعة"}
+              {audience === "all" ? `ابعت لـ ${countPhrase(studentCount, STUDENTS)}` : `ابعت لـ ${groupsPhrase(groupIds.length)}`}
             </button>
           </div>
           {error ? <p role="alert" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]">{error}</p> : null}

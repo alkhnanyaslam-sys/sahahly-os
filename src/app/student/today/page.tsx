@@ -13,6 +13,8 @@ import { DemoSpark, SubjectCard } from "@/components/student/DemoBodies";
 import InstallApp from "@/components/InstallApp";
 import { DarkToggleButton, StudentTourButton } from "@/components/student/DemoControls";
 import { studyStreak } from "@/lib/streak";
+import MyTeachers from "@/components/student/MyTeachers";
+import { membershipsForStudent } from "@/lib/student-teachers";
 
 export const metadata: Metadata = { title: "النهاردة" };
 export const dynamic = "force-dynamic";
@@ -43,36 +45,21 @@ export default async function StudentTodayPage() {
       .limit(1)
       .abortSignal(AbortSignal.timeout(5000))
       .maybeSingle(),
-    admin
-      .from("students")
-      .select("id")
-      .eq("portal_user_id", student.userId)
-      .abortSignal(AbortSignal.timeout(5000))
-      .maybeSingle<{ id: string }>(),
+    membershipsForStudent(student.userId).catch(() => []),
   ]);
-  const studentRow = studentRowResult.data;
-
-  const lessons = studentRow
-    ? ((await (
-        admin.from("student_lessons") as unknown as {
-          select: (columns: string) => {
-            eq: (column: string, value: string) => {
-              order: (column: string, options: { ascending: boolean }) => Promise<{
-                data: { id: string; subject: string; starts_at: string; duration_minutes: number; place: string | null; weekday: number }[] | null;
-              }>;
-            };
-          };
-        }
-      )
+  const memberships = studentRowResult;
+  const rosterIds = memberships.map((row) => row.rosterId);
+  const lessons = rosterIds.length
+    ? ((await (admin.from("student_lessons") as any)
         .select("id, subject, starts_at, duration_minutes, place, weekday")
-        .eq("student_id", studentRow.id)
+        .in("student_id", rosterIds)
         .order("starts_at", { ascending: true })).data ?? [])
     : [];
 
   // الجدول مخزّن بالسبت = 0، وgetDay بيبدأ بالأحد = 0.
   const todayIndex = (new Date().getDay() + 1) % 7;
-  const todayLessons = lessons.filter((lesson) => lesson.weekday === todayIndex);
-  const nextLesson = lessons.find((lesson) => lesson.weekday !== todayIndex) ?? null;
+  const todayLessons = lessons.filter((lesson: any) => lesson.weekday === todayIndex);
+  const nextLesson = lessons.find((lesson: any) => lesson.weekday !== todayIndex) ?? null;
 
   const [personalization, sessionsResult, mistakeSubjectsResult, chapterSessionsResult] = await Promise.all([
     personalizationFor(student.userId).catch(() => null),
@@ -183,6 +170,7 @@ export default async function StudentTodayPage() {
         </div>
       </section>
 
+      <MyTeachers memberships={memberships} />
       <div className="dash-3">
         {/* النهاردة */}
         <section className="card nz-magic-spot">

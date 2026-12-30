@@ -13,10 +13,11 @@ const bodySchema = z
     body: z.string().trim().min(2, "اكتب نص الإشعار.").max(2000),
     audience: z.enum(["all", "group"]).default("all"),
     group_id: uuidSchema.nullable().optional(),
+    group_ids: z.array(uuidSchema).max(100).optional(),
   })
-  .refine((value) => value.audience === "all" || Boolean(value.group_id), {
-    message: "اختار المجموعة.",
-    path: ["group_id"],
+  .refine((value) => value.audience === "all" || Boolean(value.group_id) || Boolean(value.group_ids?.length), {
+    message: "اختار مجموعة واحدة على الأقل.",
+    path: ["group_ids"],
   });
 
 /** إنشاء إشعار داخلي. لا يرسل شيئًا خارج المنصة. */
@@ -43,48 +44,40 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
+  const groupIds = parsed.data.audience === "group"
+    ? [...new Set([...(parsed.data.group_ids ?? []), ...(parsed.data.group_id ? [parsed.data.group_id] : [])])]
+    : [];
   if (parsed.data.audience === "group") {
-    const { data: group } = await admin
-      .from("groups")
-      .select("id")
-      .eq("id", parsed.data.group_id!)
-      .eq("teacher_id", auth.teacherId)
-      .maybeSingle();
-    if (!group) return Response.json({ error: "المجموعة مش موجودة." }, { status: 404 });
+    const { data: groups } = await admin.from("groups").select("id").in("id", groupIds).eq("teacher_id", auth.teacherId);
+    if (!groups || groups.length !== groupIds.length) {
+      return Response.json({ error: "في مجموعة مش موجودة أو مش بتاعتك." }, { status: 404 });
+    }
   }
-
-  const { data, error } = await admin
-    .from("notifications")
-    .insert({
-      teacher_id: auth.teacherId,
-      title: parsed.data.title,
-      body: parsed.data.body,
-      audience: parsed.data.audience,
-      group_id: parsed.data.audience === "group" ? parsed.data.group_id! : null,
-    })
-    .select("id")
-    .single();
-
-  if (error || !data) {
+  const rows = parsed.data.audience === "group"
+    ? groupIds.map((groupId) => ({
+        teacher_id: auth.teacherId, title: parsed.data.title, body: parsed.data.body,
+        audience: "group", group_id: groupId, kind: "teacher_message", action_url: "/student/notifications",
+      }))
+    : [{
+        teacher_id: auth.teacherId, title: parsed.data.title, body: parsed.data.body,
+        audience: "all", group_id: null, kind: "teacher_message", action_url: "/student/notifications",
+      }];
+  const { data, error } = await (admin as any).from("notifications").insert(rows).select("id");
+  if (error || !data?.length) {
     return Response.json({ error: "مقدرناش نحفظ الإشعار. جرّب تاني." }, { status: 500 });
   }
-  // نفس الإعلان يوصل إشعار ويب لمن فعّله بنفسه فقط.
   after(async () => {
-    const userIds = await studentPortalIdsForTeacher(
-      auth.teacherId,
-      parsed.data.audience === "group" ? parsed.data.group_id! : null
+    const sets = await Promise.all(
+      (parsed.data.audience === "group" ? groupIds : [null]).map((groupId) =>
+        studentPortalIdsForTeacher(auth.teacherId, groupId))
     );
-    await sendPushToUsers(
-      userIds,
-      "announcement",
-      {
-        title: parsed.data.title,
-        body: parsed.data.body.slice(0, 180),
-        url: "/student/notifications",
-        tag: `announcement-${data.id}`,
-      },
-      `teacher-announcement:${data.id}`
-    );
+    const userIds = [...new Set(sets.flat())];
+    await sendPushToUsers(userIds, "announcement", {
+      title: parsed.data.title,
+      body: parsed.data.body.slice(0, 180),
+      url: "/student/notifications",
+      tag: `announcement-${data[0].id}`,
+    }, `teacher-announcement:${data[0].id}`);
   });
-  return Response.json({ ok: true, id: data.id }, { status: 201 });
+  return Response.json({ ok: true, id: data[0].id, ids: data.map((row: any) => row.id) }, { status: 201 });
 }

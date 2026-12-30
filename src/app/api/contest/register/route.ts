@@ -84,6 +84,7 @@ export async function POST(request: Request) {
     .from<{ teacher_id: string }>("students")
     .select("teacher_id")
     .eq("portal_user_id", context.userId)
+    .limit(1)
     .maybeSingle();
 
   const centerId = roster?.teacher_id ?? null;

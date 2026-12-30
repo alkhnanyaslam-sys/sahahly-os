@@ -22,14 +22,11 @@ const lessonSchema = z.object({
 const deleteSchema = z.object({ id: z.string().uuid("الدرس مش موجود.") });
 
 /** جدول دروس الطالب: كل صف بيتكتب لصاحب الجلسة بس، من غير أي وسيط. */
-async function studentRow(userId: string) {
+async function studentRows(userId: string) {
   const admin = createAdminClient();
-  const { data } = await admin
-    .from("students")
-    .select("id, teacher_id")
-    .eq("portal_user_id", userId)
-    .maybeSingle<{ id: string; teacher_id: string }>();
-  return data;
+  const { data } = await admin.from("students").select("id, teacher_id")
+    .eq("portal_user_id", userId).eq("is_active", true).limit(100);
+  return (data ?? []) as { id: string; teacher_id: string }[];
 }
 
 export async function POST(request: Request) {
@@ -59,7 +56,8 @@ export async function POST(request: Request) {
     if (!guard.allowed) return subjectGuardResponse(guard);
   }
 
-  const row = await studentRow(student.userId);
+  const rows = await studentRows(student.userId);
+  const row = rows[0];
   if (!row) return Response.json({ error: "مفيش صف طالب مربوط بحسابك. كلّم مدرسك." }, { status: 404 });
 
   const admin = createAdminClient();
@@ -94,13 +92,13 @@ export async function DELETE(request: Request) {
   const parsed = deleteSchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: firstZodError(parsed.error) }, { status: 400 });
 
-  const row = await studentRow(student.userId);
-  if (!row) return Response.json({ error: "مفيش صف طالب مربوط بحسابك." }, { status: 404 });
+  const rows = await studentRows(student.userId);
+  if (!rows.length) return Response.json({ error: "مفيش صف طالب مربوط بحسابك." }, { status: 404 });
 
   const admin = createAdminClient();
   // eslint-disable-next-line
   const lessons = admin.from("student_lessons") as any;
-  const { error } = await lessons.delete().eq("id", parsed.data.id).eq("student_id", row.id);
+  const { error } = await lessons.delete().eq("id", parsed.data.id).in("student_id", rows.map((row) => row.id));
   if (error) return Response.json({ error: "مقدرناش نحذف الدرس. جرّب تاني." }, { status: 500 });
   return Response.json({ ok: true });
 }

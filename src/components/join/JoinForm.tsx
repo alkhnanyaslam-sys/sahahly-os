@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { IconTile } from "@/components/dashboard/TeacherUI";
 import { DemoIcon, DemoSpinner } from "@/components/DemoIcon";
 
-export default function JoinForm({ token }: { token: string }) {
+export default function JoinForm({ token, initialName = "", initialPhone = "", loggedIn = false }: { token: string; initialName?: string; initialPhone?: string; loggedIn?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -47,7 +47,8 @@ export default function JoinForm({ token }: { token: string }) {
         </span>
         <h2 className="mt-3 text-lg font-extrabold text-ink">طلبك وصل</h2>
         <p className="mt-2 text-sm leading-7 text-ink-soft">
-          المدرس هيراجع الطلب ويبلغك. لو محتاج تعدّل حاجة، كلّمه على واتساب.
+          المدرس هيراجع الطلب. بعد الموافقة افتح حسابك: هتلاقي المجموعة باسم المدرس والمادة
+          في «مدرسيني ومجموعاتي» وفي ملفك، وكودك عند المدرس مكتوب تحتها.
         </p>
       </section>
     );
@@ -64,7 +65,7 @@ export default function JoinForm({ token }: { token: string }) {
       </div>
       <label className="block">
         <span className="label">اسمك بالكامل</span>
-        <input name="full_name" required minLength={3} maxLength={80} className="input mt-1.5 w-full" />
+        <input name="full_name" required minLength={3} maxLength={80} defaultValue={initialName} className="input mt-1.5 w-full" />
       </label>
       <label className="block">
         <span className="label">رقم ولي الأمر</span>
@@ -85,6 +86,7 @@ export default function JoinForm({ token }: { token: string }) {
           inputMode="tel"
           dir="ltr"
           maxLength={20}
+          defaultValue={initialPhone}
           className="input mt-1.5 w-full text-left"
           placeholder="01xxxxxxxxx"
         />
@@ -109,7 +111,9 @@ export default function JoinForm({ token }: { token: string }) {
         ابعت الطلب
       </button>
       <p className="text-center text-xs leading-6 text-ink-muted">
-        الطلب مش بيعمل حساب ولا بيدفع أي حاجة. المدرس هو اللي بيوافق.
+        {loggedIn
+          ? "انت مسجل دخولك، فبعد موافقة المدرس المجموعة وكودك هيظهروا في حسابك على طول."
+          : "سجّل دخولك بحساب الطالب الأول عشان بعد موافقة المدرس المجموعة وكودك يظهروا عندك. الطلب نفسه مش بيعمل حساب ولا بيدفع أي حاجة."}
       </p>
     </form>
   );

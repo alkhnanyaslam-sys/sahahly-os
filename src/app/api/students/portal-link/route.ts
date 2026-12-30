@@ -42,13 +42,15 @@ export async function POST(request: Request) {
 
   const { data: student } = await admin
     .from("students")
-    .select("id, student_phone, portal_user_id")
+    .select("id, student_phone, portal_user_id, teacher_id, group_id")
     .eq("id", student_id)
     .eq("teacher_id", auth.teacherId)
     .maybeSingle<{
       id: string;
       student_phone: string | null;
       portal_user_id: string | null;
+      teacher_id: string;
+      group_id: string | null;
     }>();
 
   if (!student) {
@@ -107,15 +109,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: alreadyLinked } = await admin
-      .from("students")
-      .select("id, name")
+    // طالب واحد يقدر يرتبط بأكثر من مدرس/مجموعة؛ الممنوع تكرار نفس العلاقة بس.
+    let duplicateQuery = admin.from("students").select("id, name")
       .eq("portal_user_id", portal_user_id)
-      .neq("id", student_id)
-      .maybeSingle<{ id: string; name: string }>();
+      .eq("teacher_id", student.teacher_id)
+      .neq("id", student_id);
+    duplicateQuery = student.group_id
+      ? duplicateQuery.eq("group_id", student.group_id)
+      : duplicateQuery.is("group_id", null);
+    const { data: alreadyLinked } = await duplicateQuery.maybeSingle<{ id: string; name: string }>();
     if (alreadyLinked) {
       return Response.json(
-        { error: "الحساب ده مربوط بطالب تاني بالفعل. افكّ الربط منه الأول." },
+        { error: "الحساب ده مربوط بالفعل بنفس المدرس والمجموعة." },
         { status: 409 }
       );
     }
@@ -130,7 +135,7 @@ export async function POST(request: Request) {
   if (error) {
     if (error.code === "23505") {
       return Response.json(
-        { error: "الحساب ده مربوط بطالب تاني بالفعل. افكّ الربط منه الأول." },
+        { error: "الحساب ده مربوط بالفعل بنفس المدرس والمجموعة." },
         { status: 409 }
       );
     }

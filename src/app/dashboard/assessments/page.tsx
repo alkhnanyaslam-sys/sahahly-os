@@ -40,10 +40,10 @@ export default async function AssessmentsPage({
       .select("id, name, grade_level")
       .eq("teacher_id", teacherId)
       .order("name", { ascending: true }),
-    admin
+    (admin as any)
       .from("assessments")
       .select(
-        "id, group_id, title, type, total_marks, mark_scheme_url, ai_rubric, deadline, answer_mode, created_at"
+        "id, group_id, title, type, total_marks, mark_scheme_url, ai_rubric, deadline, answer_mode, duration_minutes, expected_question_count, created_at"
       )
       .eq("teacher_id", teacherId)
       .order("created_at", { ascending: false })
@@ -51,7 +51,7 @@ export default async function AssessmentsPage({
   ]);
 
   const assessmentRows = assessmentsResult.data ?? [];
-  const assessmentIds = assessmentRows.map((a) => a.id);
+  const assessmentIds = assessmentRows.map((a: any) => a.id as string);
 
   const submissionCounts = new Map<string, number>();
   const submissionPageSize = 500;
@@ -70,23 +70,28 @@ export default async function AssessmentsPage({
       }
 
       for (const row of submissionRows ?? []) {
-        submissionCounts.set(
-          row.assessment_id,
-          (submissionCounts.get(row.assessment_id) ?? 0) + 1
-        );
+        submissionCounts.set(row.assessment_id, (submissionCounts.get(row.assessment_id) ?? 0) + 1);
       }
 
       if (!submissionRows || submissionRows.length < submissionPageSize) break;
     }
   }
 
+  if (assessmentIds.length > 0) {
+    const { data: attemptRows } = await admin.from("assessment_attempts")
+      .select("assessment_id, status").in("assessment_id", assessmentIds)
+      .in("status", ["submitted", "approved"]).limit(10000);
+    for (const row of attemptRows ?? []) {
+      submissionCounts.set(row.assessment_id, (submissionCounts.get(row.assessment_id) ?? 0) + 1);
+    }
+  }
   const groups: ManagerAssessmentGroup[] = (groupsResult.data ?? []).map((group) => ({
     id: group.id,
     name: group.name,
     grade_level: group.grade_level,
   }));
 
-  const assessments: ManagerAssessment[] = assessmentRows.map((assessment) => ({
+  const assessments: ManagerAssessment[] = assessmentRows.map((assessment: any) => ({
     id: assessment.id,
     group_id: assessment.group_id,
     title: assessment.title,
@@ -98,6 +103,8 @@ export default async function AssessmentsPage({
     created_at: assessment.created_at,
     submissions_count: submissionCounts.get(assessment.id) ?? 0,
     answer_mode: assessment.answer_mode === "mcq_essay" ? "mcq_essay" : "mcq",
+    duration_minutes: assessment.duration_minutes ?? null,
+    expected_question_count: assessment.expected_question_count ?? null,
   }));
 
   return (

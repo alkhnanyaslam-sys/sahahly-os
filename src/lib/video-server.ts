@@ -124,9 +124,9 @@ export async function notifyLectureGroup(
   body: string,
   admin: Admin = createAdminClient()
 ): Promise<void> {
-  const { data } = await admin
+  const { data } = await (admin as any)
     .from("notifications")
-    .insert({ teacher_id: teacherId, title, body, audience: "group", group_id: groupId })
+    .insert({ teacher_id: teacherId, title, body, audience: "group", group_id: groupId, kind: "video_published", action_url: "/student/video", dedupe_key: `video-published:${groupId}:${title}` })
     .select("id")
     .single();
   try {
@@ -152,17 +152,20 @@ export interface RosterStudent {
   is_active: boolean;
 }
 
-/** طالب البوابة الحالي كسجل عند مدرسه (portal_user_id هو الرابط). */
+export async function rostersForPortalUser(
+  portalUserId: string,
+  admin: Admin = createAdminClient()
+): Promise<(RosterStudent & { teacher_id: string })[]> {
+  const { data } = await admin.from("students")
+    .select("id, name, student_code, group_id, portal_user_id, is_active, teacher_id")
+    .eq("portal_user_id", portalUserId).eq("is_active", true).limit(100);
+  return (data ?? []) as (RosterStudent & { teacher_id: string })[];
+}
 export async function rosterForPortalUser(
   portalUserId: string,
   admin: Admin = createAdminClient()
 ): Promise<RosterStudent | null> {
-  const { data } = await admin
-    .from("students")
-    .select("id, name, student_code, group_id, portal_user_id, is_active, teacher_id")
-    .eq("portal_user_id", portalUserId)
-    .maybeSingle();
-  return (data as (RosterStudent & { teacher_id: string }) | null) ?? null;
+  return (await rostersForPortalUser(portalUserId, admin))[0] ?? null;
 }
 
 export async function ensureEntitlement(

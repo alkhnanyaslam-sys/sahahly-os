@@ -7,6 +7,8 @@ import LessonsManager, { type LessonRow } from "@/components/student/LessonsMana
 import { personalizationFor } from "@/lib/student-personalization";
 import { SubjectCard, SubjectMapNote } from "@/components/student/DemoBodies";
 import DemoIcon from "@/components/student/DemoIcon";
+import MyTeachers from "@/components/student/MyTeachers";
+import { membershipsForStudent } from "@/lib/student-teachers";
 
 export const metadata: Metadata = { title: "دروسي" };
 export const dynamic = "force-dynamic";
@@ -16,24 +18,12 @@ export default async function StudentLessonsPage() {
   const student = await requireStudent();
   const admin = createAdminClient();
 
-  const { data: studentRow } = await admin
-    .from("students")
-    .select("id")
-    .eq("portal_user_id", student.userId)
-    .maybeSingle<{ id: string }>();
-
-  const lessons = studentRow
-    ? ((await (
-        admin.from("student_lessons") as unknown as {
-          select: (columns: string) => {
-            eq: (column: string, value: string) => {
-              order: (column: string, options: { ascending: boolean }) => Promise<{ data: unknown[] | null }>;
-            };
-          };
-        }
-      )
+  const memberships = await membershipsForStudent(student.userId).catch(() => []);
+  const rosterIds = memberships.map((row) => row.rosterId);
+  const lessons = rosterIds.length
+    ? ((await (admin.from("student_lessons") as any)
         .select("id, subject, teacher_name, place, weekday, starts_at, duration_minutes")
-        .eq("student_id", studentRow.id)
+        .in("student_id", rosterIds)
         .order("starts_at", { ascending: true })).data ?? [])
     : [];
 
@@ -68,7 +58,8 @@ export default async function StudentLessonsPage() {
           <p className="small muted">مواعيد دروسك عند مدرسينك، باليوم والوقت.</p>
         </div>
       </div>
-      {studentRow ? (
+      <MyTeachers memberships={memberships} />
+      {rosterIds.length ? (
         <LessonsManager initialLessons={(lessons as LessonRow[]).sort((a, b) => a.weekday - b.weekday)} />
       ) : (
         <section className="card px-4 py-4">

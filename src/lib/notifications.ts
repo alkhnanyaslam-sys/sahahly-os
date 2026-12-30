@@ -26,6 +26,11 @@ export interface StudentNotification {
   readAt: string | null;
   /** teacher = من مدرسه، platform = إعلان مالك المنصة. */
   source: "teacher" | "platform";
+  teacherName?: string | null;
+  subject?: string | null;
+  groupName?: string | null;
+  kind?: string | null;
+  actionUrl?: string | null;
 }
 
 interface Recipient {
@@ -33,15 +38,21 @@ interface Recipient {
   groupId: string | null;
 }
 
-async function recipientFor(userId: string): Promise<Recipient | null> {
+async function recipientsFor(userId: string): Promise<Recipient[]> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("students")
     .select("teacher_id, group_id")
     .eq("portal_user_id", userId)
-    .maybeSingle();
-  if (!data) return null;
-  return { teacherId: data.teacher_id as string, groupId: (data.group_id as string) ?? null };
+    .eq("is_active", true)
+    .limit(100);
+  return (data ?? []).map((row: any) => ({
+    teacherId: row.teacher_id as string,
+    groupId: (row.group_id as string) ?? null,
+  }));
+}
+async function recipientFor(userId: string): Promise<Recipient | null> {
+  return (await recipientsFor(userId))[0] ?? null;
 }
 
 const BROADCAST_COLUMNS =
@@ -184,42 +195,53 @@ export async function broadcastsForTeacher(teacherId: string): Promise<StudentNo
  * شخصيًا وإعلانات المنصة؛ دلوقتي يستلم ما يخصه من غير مدرس.
  */
 export async function notificationsForStudent(userId: string): Promise<StudentNotification[]> {
-  const [recipient, platform] = await Promise.all([
-    recipientFor(userId),
+  const [recipients, platform] = await Promise.all([
+    recipientsFor(userId),
     broadcastsForStudent(userId),
   ]);
   const admin = createAdminClient();
-
-  // eslint-disable-next-line
-  let query = (admin as any)
-    .from("notifications")
-    .select("id, title, body, created_at, audience, group_id, kind, teacher_id, audience_user_id")
-    .order("created_at", { ascending: false })
-    .limit(50);
-  query = recipient
-    ? query
-        .eq("teacher_id", recipient.teacherId)
-        .or(
-          recipient.groupId
-            ? `audience.eq.all,and(audience.eq.group,group_id.eq.${recipient.groupId}),audience_user_id.eq.${userId}`
-            : `audience.eq.all,audience_user_id.eq.${userId}`
-        )
-    : query.eq("audience_user_id", userId);
-
-  const { data: rows, error } = await query;
-  const teacherRows = error || !rows ? [] : (rows as Record<string, unknown>[]);
-
+  const teacherIds = [...new Set(recipients.map((r) => r.teacherId))];
+  let teacherRows: Record<string, unknown>[] = [];
+  if (teacherIds.length) {
+    const { data, error } = await (admin as any)
+      .from("notifications")
+      .select("id, title, body, created_at, audience, group_id, kind, teacher_id, audience_user_id, action_url")
+      .in("teacher_id", teacherIds)
+      .order("created_at", { ascending: false })
+      .limit(150);
+    if (!error && data) {
+      teacherRows = (data as Record<string, unknown>[]).filter((row) => {
+        if (row.audience_user_id === userId) return true;
+        return recipients.some((r) =>
+          r.teacherId === row.teacher_id &&
+          (row.audience === "all" || (row.audience === "group" && row.group_id === r.groupId))
+        );
+      });
+    }
+  } else {
+    const { data } = await (admin as any)
+      .from("notifications")
+      .select("id, title, body, created_at, audience, group_id, kind, teacher_id, audience_user_id, action_url")
+      .eq("audience_user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    teacherRows = (data ?? []) as Record<string, unknown>[];
+  }
   const ids = teacherRows.map((row) => row.id as string);
-  const { data: reads } = ids.length
-    ? await admin
-        .from("notification_reads")
-        .select("notification_id, read_at")
-        .eq("user_id", userId)
-        .in("notification_id", ids)
-    : { data: [] as { notification_id: string; read_at: string }[] };
-
-  const readMap = new Map((reads ?? []).map((r) => [r.notification_id as string, r.read_at as string]));
-
+  const [{ data: reads }, { data: teachers }, { data: groups }] = await Promise.all([
+    ids.length
+      ? admin.from("notification_reads").select("notification_id, read_at").eq("user_id", userId).in("notification_id", ids)
+      : Promise.resolve({ data: [] as { notification_id: string; read_at: string }[] }),
+    teacherIds.length
+      ? admin.from("teachers").select("id, name, subject").in("id", teacherIds)
+      : Promise.resolve({ data: [] as any[] }),
+    teacherRows.some((r) => r.group_id)
+      ? admin.from("groups").select("id, name").in("id", [...new Set(teacherRows.map((r) => r.group_id as string | null).filter((id: string | null): id is string => Boolean(id)))])
+      : Promise.resolve({ data: [] as any[] }),
+  ]);
+  const readMap = new Map((reads ?? []).map((r: any) => [r.notification_id as string, r.read_at as string]));
+  const teacherMap = new Map((teachers ?? []).map((t: any) => [t.id, t]));
+  const groupMap = new Map((groups ?? []).map((g: any) => [g.id, g.name]));
   const merged: StudentNotification[] = [
     ...teacherRows.map((row) => ({
       id: row.id as string,
@@ -228,11 +250,31 @@ export async function notificationsForStudent(userId: string): Promise<StudentNo
       createdAt: row.created_at as string,
       readAt: readMap.get(row.id as string) ?? null,
       source: "teacher" as const,
+      teacherName: teacherMap.get(row.teacher_id as string)?.name ?? null,
+      subject: teacherMap.get(row.teacher_id as string)?.subject ?? null,
+      groupName: row.group_id ? groupMap.get(row.group_id as string) ?? null : null,
+      kind: (row.kind as string) ?? null,
+      actionUrl: (row.action_url as string) ?? null,
     })),
     ...platform,
   ];
   merged.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   return merged.slice(0, 50);
+}
+
+export async function markNotificationsReadForStudent(userId: string, ids: string[]): Promise<boolean> {
+  const all = await notificationsForStudent(userId);
+  const allowed = new Set(all.filter((n) => n.source === "teacher").map((n) => n.id));
+  const mine = [...new Set(ids)].filter((id) => allowed.has(id));
+  const platformIds = [...new Set(ids)].filter((id) => all.some((n) => n.id === id && n.source === "platform"));
+  await markBroadcastsRead(userId, platformIds);
+  if (!mine.length) return true;
+  const admin = createAdminClient();
+  const { error } = await admin.from("notification_reads").upsert(
+    mine.map((id) => ({ notification_id: id, user_id: userId })),
+    { onConflict: "notification_id,user_id", ignoreDuplicates: true }
+  );
+  return !error;
 }
 
 export async function unreadCountForStudent(userId: string): Promise<number> {

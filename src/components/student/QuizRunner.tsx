@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DemoIcon, DemoSpinner } from "@/components/DemoIcon";
 
 interface Question {
@@ -27,21 +27,21 @@ interface Attempt {
 }
 
 export default function QuizRunner({
-  assessmentId,
-  title,
-  needsJustify,
-  questions,
-  attempt,
+  assessmentId, title, needsJustify, questions, attempt,
+  studentCode = "", durationMinutes = null, startedAt = null,
 }: {
-  assessmentId: string;
-  title: string;
-  needsJustify: boolean;
-  questions: Question[];
-  attempt: Attempt | null;
+  assessmentId: string; title: string; needsJustify: boolean;
+  questions: Question[]; attempt: Attempt | null;
+  studentCode?: string; durationMinutes?: number | null; startedAt?: string | null;
 }) {
   const [answers, setAnswers] = useState<Record<string, number>>(attempt?.answers ?? {});
   const [essayAnswers, setEssayAnswers] = useState<Record<string, string>>(attempt?.essay_answers ?? {});
-  const [started, setStarted] = useState(Boolean(attempt));
+  const [started, setStarted] = useState(Boolean(attempt || startedAt));
+  const [code, setCode] = useState(studentCode);
+  const [deadlineAt, setDeadlineAt] = useState<number | null>(
+    startedAt && durationMinutes ? Date.parse(startedAt) + durationMinutes * 60000 : null);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const autoSubmitted = useRef(false);
   const [justify, setJustify] = useState(attempt?.justify_text ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +63,7 @@ export default function QuizRunner({
       const response = await fetch(`/api/student/assessments/${assessmentId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers, essay_answers: essayAnswers, justify_text: justify }),
+        body: JSON.stringify({ student_code: code, answers, essay_answers: essayAnswers, justify_text: justify }),
       });
       const data = (await response.json().catch(() => ({}))) as {
         score?: number;
@@ -81,6 +81,39 @@ export default function QuizRunner({
     } finally {
       setBusy(false);
     }
+  }
+
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+  useEffect(() => {
+    if (!started || submitted || !deadlineAt) return;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000));
+      setSecondsLeft(left);
+      if (left <= 0 && !autoSubmitted.current) {
+        autoSubmitted.current = true;
+        void submitRef.current();
+      }
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [started, submitted, deadlineAt]);
+
+  async function start() {
+    setBusy(true); setError(null);
+    try {
+      const response = await fetch(`/api/student/assessments/${assessmentId}`, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_code: code }),
+      });
+      const data = await response.json().catch(() => ({})) as { started_at?: string; duration_minutes?: number | null; error?: string };
+      if (!response.ok) { setError(data.error ?? "مقدرناش نبدأ."); return; }
+      if (data.started_at && data.duration_minutes) setDeadlineAt(Date.parse(data.started_at) + data.duration_minutes * 60000);
+      setStarted(true);
+      try { await document.documentElement.requestFullscreen(); } catch { /* اختياري */ }
+    } catch { setError("مفيش اتصال. جرّب تاني."); }
+    finally { setBusy(false); }
   }
 
   return (
@@ -107,6 +140,11 @@ export default function QuizRunner({
         </div>
       ) : null}
 
+      {started && !submitted && secondsLeft !== null ? (
+        <p role="timer" className="alert-success" style={{ justifyContent: "center", fontWeight: 800 }}>
+          الوقت المتبقي: {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, "0")}
+        </p>
+      ) : null}
       {!started ? (
         <div className="card p-5 text-center">
           <h2 style={{ fontSize: "1.3rem", fontWeight: 700, marginBottom: ".6rem" }}>{title}</h2>
@@ -114,9 +152,13 @@ export default function QuizRunner({
             {mcqQuestions.length} سؤال اختياري بيتصحح آليًا
             {essayQuestions.length > 0 ? ` و${essayQuestions.length} سؤال مقالي بيصححه المدرس` : ""}.
             الإجابات الصح مش بتظهر قبل التسليم.
+            {durationMinutes ? ` مدة الحل ${durationMinutes} دقيقة من لحظة البدء.` : ""}
           </p>
-          <button type="button" onClick={() => setStarted(true)} className="btn px-6 mt-4">
-            ابدأ الامتحان
+          <label className="label" htmlFor="assessment-student-code" style={{ display: "block", marginTop: "1rem" }}>اكتب كودك عند مدرس التقييم</label>
+          <input id="assessment-student-code" dir="ltr" value={code} onChange={(event) => setCode(event.target.value)} className="input" style={{ maxWidth: 320, margin: ".4rem auto 0", textAlign: "center" }} autoComplete="off" />
+          {error ? <p role="alert" className="alert-error" style={{ marginTop: ".8rem" }}>{error}</p> : null}
+          <button type="button" disabled={busy || code.trim().length < 4} onClick={() => void start()} className="btn px-6 mt-4">
+            {busy ? <DemoSpinner size={16} /> : null} ابدأ الكويز الإلكتروني
           </button>
         </div>
       ) : null}

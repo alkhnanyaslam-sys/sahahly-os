@@ -12,6 +12,7 @@ import ShareAchievement from "@/components/student/ShareAchievement";
 import { ResultRing } from "@/components/student/DemoBodies";
 import DemoIcon, { DemoSpinner } from "@/components/student/DemoIcon";
 import ModalPortal from "@/components/ModalPortal";
+import SensitiveScreenGuard from "@/components/student/SensitiveScreenGuard";
 
 interface Question {
   id: number;
@@ -584,6 +585,7 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
   const progress = ((index + 1) / questions.length) * 100;
 
   return (
+    <SensitiveScreenGuard surface="bank_quiz" resourceId={id} label="الكويز محمي">
     <main className="content-print-guard" style={{ maxWidth: 820, margin: "0 auto" }}>
       <div className="back-bar">
         <Link href="/student/bank" className="back-link" style={{ textDecoration: "none" }}>
@@ -780,5 +782,6 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
         </ModalPortal>
       ) : null}
     </main>
+    </SensitiveScreenGuard>
   );
     }
