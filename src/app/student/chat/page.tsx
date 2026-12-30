@@ -4,6 +4,7 @@ import { PageHeader, PageShell } from "@/components/student/StudentUI";
 import StudentChatClient from "@/components/student/StudentChatClient";
 import { personalizationFor } from "@/lib/student-personalization";
 import { requireStudent } from "@/lib/student-auth";
+import { botOverview, studentBotContext } from "@/lib/student-bot-context";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +25,8 @@ export default async function StudentChatPage() {
           <>
             <StudentSections variant="bar" />
             <PageHeader demoIcon="bot"
-              title="مساعد المذاكرة"
-              description="بيجاوب من بنك الأسئلة الموثّق، ومش بيحل أسئلة امتحان شغال."
+              title="نظملي"
+              description="مساعدك الشخصي المتوصل بمدرسينك وكويزاتك ومواعيدك وفيديوهاتك ونتائجك — شرح وتلخيص وأسئلة من مكان واحد."
               className="mt-5"
             />
           </>
@@ -37,6 +38,7 @@ export default async function StudentChatPage() {
             : null
         }
         firstName={student.fullName.trim().split(/\s+/)[0]}
+        overview={botOverview(await studentBotContext(student.userId).catch(() => ({ memberships: [], schedules: [], assessments: [], videos: [], results: [], mistakesDue: 0 })))}
       />
     </PageShell>
   );

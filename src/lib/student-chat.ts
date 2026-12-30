@@ -36,6 +36,7 @@ import {
   type ChatBankRow,
   type ChatGuardState,
 } from "@/lib/student-chat-core";
+import { personalBotReply, studentBotContext } from "@/lib/student-bot-context";
 import {
   detectIntent,
   historyText,
@@ -245,10 +246,14 @@ async function accountReply(
   message: string,
   personalization: Personalization,
   subjects: string[]
-): Promise<string | null> {
+): Promise<{ reply: string; actions?: ChatAction[] } | null> {
   const text = message.replace(/[؟?!.،]/g, " ");
   const has = (...words: string[]) => words.some((w) => text.includes(w));
   const admin = createAdminClient();
+  if (has("انهارده", "النهارده", "ورايا", "اللي عليا", "مهامي", "كويزاتي", "واجباتي", "امتحاناتي", "تقييماتي", "مدرسيني", "مجموعاتي", "كودي عند", "مواعيدي", "حصصي", "جدولي", "فيديوهاتي", "محاضراتي", "مشاهداتي", "نتائجي", "نتيجتي", "درجاتي", "تقدر تعمل", "تقدر تساعدني", "انت مين", "إنت مين", "اسمك ايه", "قدراتك")) {
+    const personal = personalBotReply(message, await studentBotContext(userId));
+    if (personal) return personal;
+  }
 
   if (has("أخطائي", "غلطاتي", "أخطاء محتاجة مراجعة", "غلطات محتاجة")) {
     const [dueResult, totalResult] = await Promise.all([
@@ -267,9 +272,9 @@ async function accountReply(
     if (dueResult.error || totalResult.error) throw new Error("student chat: mistakes query failed");
     const due = dueResult.count ?? 0;
     const total = totalResult.count ?? 0;
-    return total === 0
+    return { reply: total === 0
       ? "لسه مفيش أخطاء محفوظة عندك في قسم «أخطائي». أي سؤال تغلط فيه في كويز جاي هيتحفظ هناك ويرجع لك في ميعاد مراجعته."
-      : `عندك ${total} غلطة محفوظة في قسم «أخطائي»، منها ${due} مستحقة للمراجعة دلوقتي. ادخل قسم «أخطائي» وراجعها وحلّها تاني لحد ما تثبت.`;
+      : `عندك ${total} غلطة محفوظة في قسم «أخطائي»، منها ${due} مستحقة للمراجعة دلوقتي. ادخل قسم «أخطائي» وراجعها وحلّها تاني لحد ما تثبت.` };
   }
 
   if (has("نتائجي", "نتيجتي", "درجاتي", "آخر كويز", "نتائج الكويز", "متوسطي")) {
@@ -286,7 +291,7 @@ async function accountReply(
       (r) => typeof r.score === "number" && r.num_questions
     );
     if (rows.length === 0) {
-      return "لسه مفيش نتائج كويزات مسلّمة عندك. ابدأ أول كويز من «بنك الأسئلة» ونتيجته هتظهر في «سجل النتائج» وهقدر ألخصهالك هنا.";
+      return { reply: "لسه مفيش نتائج كويزات مسلّمة عندك. ابدأ أول كويز من «بنك الأسئلة» ونتيجته هتظهر في «سجل النتائج» وهقدر ألخصهالك هنا." };
     }
     const pcts = rows.map((r) => Math.round(((r.score as number) / (r.num_questions as number)) * 100));
     const average = Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length);
@@ -294,7 +299,7 @@ async function accountReply(
       .slice(0, 5)
       .map((r, i) => `• ${r.subject ?? "كويز"}${r.topic ? ` — ${r.topic}` : ""}: ${r.score}/${r.num_questions} (${pcts[i]}٪)`)
       .join("\n");
-    return `آخر نتائجك المسلّمة (متوسط آخر ${rows.length} كويز: ${average}٪):\n${latest}\nالتفاصيل الكاملة في قسم «سجل النتائج».`;
+    return { reply: `آخر نتائجك المسلّمة (متوسط آخر ${rows.length} كويز: ${average}٪):\n${latest}\nالتفاصيل الكاملة في قسم «سجل النتائج».` };
   }
 
   if (has("خطة المذاكرة", "خطط المذاكرة", "خطة مذاكرة", "خطط متبقية", "خطط باقية")) {
@@ -315,22 +320,22 @@ async function accountReply(
     if (error) throw new Error("student chat: study plans query failed");
     const used = count ?? 0;
     const limit = plan.limits.studyPlansPerMonth;
-    return limit === null
+    return { reply: limit === null
       ? `خطط المذاكرة على باقتك «${plan.label}» بلا حد شهري، وعملت ${used} خطة لحد دلوقتي. اعمل خطة جديدة من قسم «خطط المذاكرة».`
-      : `على باقتك «${plan.label}» ليك ${limit} ${limit === 1 ? "خطة مذاكرة" : "خطط مذاكرة"} ${plan.plan === "free" ? "عند التسجيل" : "في الشهر"}، استخدمت ${used} ومتبقي لك ${Math.max(0, limit - used)}. اعمل خطتك من قسم «خطط المذاكرة».`;
+      : `على باقتك «${plan.label}» ليك ${limit} ${limit === 1 ? "خطة مذاكرة" : "خطط مذاكرة"} ${plan.plan === "free" ? "عند التسجيل" : "في الشهر"}، استخدمت ${used} ومتبقي لك ${Math.max(0, limit - used)}. اعمل خطتك من قسم «خطط المذاكرة».` };
   }
 
   if (has("اشتراكي", "باقتي", "حدود خطتي", "خطة الاشتراك", "الاشتراك الحالي", "باقة الاشتراك")) {
     const plan = await studentPlanFor(userId);
     const l = plan.limits;
     const perDay = (v: number | null) => (v === null ? "بلا حد" : `${v} في اليوم`);
-    return [
+    return { reply: [
       `باقتك الحالية: «${plan.label}».`,
       `كويزات بنك الأسئلة: ${perDay(l.bankQuizzesPerDay)}، وكل كويز لحد ${l.questionsPerQuiz} سؤال.`,
       `جولات أسئلة الامتحان: ${perDay(l.examRoundsPerDay)}.`,
       `خطط المذاكرة: ${l.studyPlansPerMonth === null ? "بلا حد" : `${l.studyPlansPerMonth} ${plan.plan === "free" ? "عند التسجيل" : "في الشهر"}`}.`,
       "تفاصيل الباقات والتفعيل في قسم «الاشتراك» عندك.",
-    ].join("\n");
+    ].join("\n") };
   }
 
   if (has("موادي", "مساري", "شعبتي", "صفي", "لغة دراستي", "لغتي", "بياناتي الدراسية", "مواد شعبت")) {
@@ -346,12 +351,12 @@ async function accountReply(
         : profile?.study_language === "ar"
           ? "العربية"
           : profile?.study_language ?? "مش مسجلة";
-    return [
+    return { reply: [
       `صفك: ${personalization.gradeName ?? "مش مسجل"}${personalization.trackName ? ` — شعبة ${personalization.trackName}` : ""}.`,
       `لغة دراستك المسجلة: ${language}، وأسئلة البنك بتجيلك بيها (مادة اللغة نفسها استثناء طبيعي).`,
       `موادك: ${subjects.join("، ")}.`,
       "أنا بجاوبك من مواد مسارك دي بس، ومن بنك الأسئلة الموثق فقط.",
-    ].join("\n");
+    ].join("\n") };
   }
 
   return null;
@@ -417,7 +422,7 @@ function actionReply(
       };
     case "summary":
       return {
-        reply: "الملخصات عندك في صفحة الملخصات: ارفع مذكرة أو اختار درسًا وأنا ألخصه لك بنقاط وأسئلة تثبيت، ضمن حدود باقتك.",
+        reply: "اكتب اسم الدرس هنا وأنا ألخصه لك على طول، أو افتح الملخصات لو عاوز تلخيص ملف أو مذكرة.",
         actions: [{ label: "افتح الملخصات", href: "/student/summaries", kind: "open" }],
       };
     default:
@@ -468,11 +473,12 @@ export async function answerStudentChat(input: {
   if (account) {
     return {
       outcome: "account",
-      reply: account,
+      reply: account.reply,
       grounded: true,
       simplified: false,
       source: null,
       subjects,
+      actions: account.actions ?? [],
     };
   }
 
