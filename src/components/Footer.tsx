@@ -34,6 +34,7 @@ function SocialLink({
   return (
     <a
       className="nz-social-icon"
+      data-platform={name}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
@@ -110,7 +111,7 @@ export default function Footer({
           <Link href="/" aria-label="نظملي — الصفحة الرئيسية">
             <DemoLogoLock />
           </Link>
-          <h3 style={{ marginTop: ".9rem" }}>
+          <h3 className="nz-foot-tagline" style={{ marginTop: ".9rem" }}>
             نظملي — مذاكرتك رحلة منظمة، وفصلك تحت سيطرتك
           </h3>
           <p>
@@ -183,6 +184,7 @@ export default function Footer({
           >
             <a
               className="nz-social-icon"
+              data-platform="mail"
               href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("دعم نظملي")}`}
               aria-label="إرسال بريد للدعم"
               title="إرسال بريد للدعم"
