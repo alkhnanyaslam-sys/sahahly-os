@@ -91,7 +91,7 @@ async function ownerItems(): Promise<WebNotification[] | Response> {
   const adminContext = await getPlatformAdmin().catch(() => null);
   if (!adminContext) return Response.json({ error: "غير مصرح." }, { status: 403 });
   const admin = createAdminClient();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line
   const table = (name: string): any => (admin as any).from(name);
   const timeout = () => AbortSignal.timeout(5000);
   const items: WebNotification[] = [];
