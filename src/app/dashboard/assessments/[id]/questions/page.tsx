@@ -7,6 +7,7 @@ import PageHeader from "@/components/dashboard/PageHeader";
 import QuestionsEditor from "@/components/dashboard/QuestionsEditor";
 import TeacherSubjectLockNotice from "@/components/dashboard/TeacherSubjectLockNotice";
 import { teacherSubjectPageViolation } from "@/lib/teacher-subject-lock-server";
+import { lockedSubjectForTeacherPage } from "@/lib/teacher-subject-lock";
 
 export const dynamic = "force-dynamic";
 
@@ -89,6 +90,7 @@ export default async function AssessmentQuestionsPage({
 
       <QuestionsEditor
         assessmentId={id}
+        lockedSubject={(await lockedSubjectForTeacherPage(auth.teacherId)) ?? ""}
         initialPublishedAt={(assessment.published_at as string | null) ?? null}
         expectedQuestionCount={(assessment.expected_question_count as number | null) ?? null}
         initialQuestions={(questions ?? []) as {
