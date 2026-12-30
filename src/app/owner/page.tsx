@@ -31,7 +31,7 @@ export default async function OwnerDashboardPage({
   const admin = createAdminClient();
   const nowIso = new Date().toISOString();
   const empty = Promise.resolve({ count: null, error: false });
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // eslint-disable-next-line
   const count = (name: string, build?: (q: any) => any, allowed = true) =>
     allowed
       ? countRows(build ? build(table(admin, name).select("id", { count: "exact", head: true })) : table(admin, name).select("id", { count: "exact", head: true }))
