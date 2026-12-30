@@ -93,7 +93,7 @@ export default function TeacherChat() {
         <section
           aria-label="مساعد المدرس"
           data-testid="teacher-chat-panel"
-          className="nz-magic-beam no-print fixed bottom-[calc(9.65rem+env(safe-area-inset-bottom))] left-3 z-[115] flex h-[min(560px,calc(100dvh-10.75rem))] w-[min(400px,calc(100vw-1.5rem))] origin-bottom-left flex-col overflow-hidden rounded-[24px] border border-[light-dark(#dbe5f5,#263453)] bg-[light-dark(#ffffff,#131e33)] shadow-[0_24px_60px_-20px_rgba(10,30,70,.45)] sm:left-5 lg:bottom-[5.65rem] lg:h-[min(560px,calc(100dvh-7rem))]"
+          className="no-print fixed bottom-[calc(9.65rem+env(safe-area-inset-bottom))] left-3 z-[115] flex h-[min(560px,calc(100dvh-10.75rem))] w-[min(400px,calc(100vw-1.5rem))] origin-bottom-left flex-col overflow-hidden rounded-[24px] border border-[light-dark(#dbe5f5,#263453)] bg-[light-dark(#ffffff,#131e33)] shadow-[0_24px_60px_-20px_rgba(10,30,70,.45)] sm:left-5 lg:bottom-[5.65rem] lg:h-[min(560px,calc(100dvh-7rem))]"
         >
       <header className="flex items-start gap-[0.7rem] bg-[linear-gradient(120deg,#2a1a7a,#1457e6_60%,#0bb39a)] px-4 py-[0.85rem] text-white">
         <span className="nz-magic-beam grid size-[48px] shrink-0 place-items-center rounded-full bg-[#071a3d]" aria-hidden="true">
@@ -202,7 +202,7 @@ export default function TeacherChat() {
         aria-expanded={open}
         title={open ? "اقفل مساعد نظملي" : "اسأل نظملي عن طلابك ونتائجك"}
         data-testid="teacher-chat-launcher"
-        className="nz-floatable nz-magic-beam nz-magic-shine no-print fixed bottom-[calc(5.35rem+env(safe-area-inset-bottom))] left-3 z-[116] flex h-14 items-center gap-2.5 rounded-full border-2 border-white/90 bg-[linear-gradient(135deg,#071a3d,#1457e6_58%,#0bb39a)] py-1.5 pe-4 ps-1.5 text-white shadow-[0_16px_36px_-12px_rgba(20,87,230,.75)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#1457e6] sm:left-5 lg:bottom-5"
+        className="nz-floatable nz-magic-shine no-print fixed bottom-[calc(5.35rem+env(safe-area-inset-bottom))] left-3 z-[116] flex h-14 items-center gap-2.5 rounded-full border-2 border-white/90 bg-[linear-gradient(135deg,#071a3d,#1457e6_58%,#0bb39a)] py-1.5 pe-4 ps-1.5 text-white shadow-[0_16px_36px_-12px_rgba(20,87,230,.75)] transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#1457e6] sm:left-5 lg:bottom-5"
       >
         <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-white/12 ring-1 ring-white/25">
           {open ? <DemoIcon name="x" size={22} aria-hidden="true" /> : <BrandMark className="h-8 w-8" />}
