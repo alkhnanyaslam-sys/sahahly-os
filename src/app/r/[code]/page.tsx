@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { normalizePromoCode, sanitizeSource } from "@/lib/growth";
 import BrandMark from "@/components/BrandMark";
@@ -9,7 +9,7 @@ import BrandMark from "@/components/BrandMark";
  * رابط إحالة المدرس (QR/واتساب): بيحفظ الكود والمصدر محليًا ويودّي
  * الطالب للتسجيل. الإسناد الفعلي بيتسجل على السيرفر عند إنشاء الحساب.
  */
-export default function ReferralLandingPage() {
+function ReferralLandingInner() {
   const params = useParams<{ code: string }>();
   const search = useSearchParams();
   const router = useRouter();
@@ -36,5 +36,21 @@ export default function ReferralLandingPage() {
       <p className="text-base font-extrabold text-ink">بنجهّز حسابك في نظملي…</p>
       <span className="spinner" role="status" aria-label="جارٍ التحويل" />
     </main>
+  );
+}
+
+export default function ReferralLandingPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center gap-4 px-4 text-center" aria-busy="true" aria-live="polite">
+          <BrandMark className="h-14 w-14 shrink-0" />
+          <p className="text-base font-extrabold text-ink">بنجهّز حسابك في نظملي…</p>
+          <span className="spinner" role="status" aria-label="جارٍ التحويل" />
+        </main>
+      }
+    >
+      <ReferralLandingInner />
+    </Suspense>
   );
 }

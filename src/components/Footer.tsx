@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { DemoBrandIcon, DemoIcon, DemoLogoLock } from "@/components/entry/DemoArt";
 import AccessibilitySettings from "@/components/AccessibilitySettings";
-import InstallApp from "@/components/InstallApp";
 import ServiceStatus from "@/components/entry/ServiceStatus";
 import { SUPPORT_HOURS_TEXT, SUPPORT_REPLY_TEXT } from "@/lib/support-hours";
 import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP_HREF } from "@/lib/wa-link";
@@ -144,7 +143,12 @@ export default function Footer({
             <Link href="/pricing" className="nz-ghost-btn">
               <DemoIcon name="crown" /> الأسعار والأسئلة الشائعة
             </Link>
-            <InstallApp variant="ghost" label="ثبّت نظملي على الشاشة الرئيسية" listenShortcut />
+            <Link href="/library" className="nz-ghost-btn">
+              <DemoIcon name="book" /> مكتبة الكتب الرسمية
+            </Link>
+            <Link href="/contest" className="nz-ghost-btn">
+              <DemoIcon name="trophy" /> مسابقة نظملي
+            </Link>
             <ServiceStatus variant="ghost" label="حالة الخدمة ومواعيد الدعم" />
             <AccessibilitySettings variant="demo" />
           </div>
