@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { bidi } from "@/lib/text-dir";
 import DemoIcon, { DemoSpinner } from "@/components/student/DemoIcon";
+import { Meteors, NumberTicker, Spotlight, WordRotate } from "@/components/magic/Magic";
 
 /**
  * واجهة مساعد المذاكرة: رسائل الطالب والردود الموثقة من بنك الأسئلة.
@@ -25,8 +26,10 @@ export default function StudentChatClient({
   contextLabel,
   firstName,
   header,
+  overview,
 }: {
   subjects: string[];
+  overview?: { teachers: number; today: number; pending: number; overdue: number; videos: number; mistakesDue: number };
   /** صف الطالب وشعبته: المساعد بيجاوب من مواد المسار ده بس. */
   contextLabel?: string | null;
   firstName?: string;
@@ -88,11 +91,11 @@ export default function StudentChatClient({
           setError("كمّل بياناتك الدراسية من صفحة اختيار الشعبة وبعدين ارجع اسأل.");
         }
       } else {
-        setError(data.error ?? "المساعد مش متاح دلوقتي. جرّب تاني.");
+        setError(data.error ?? "نظملي مش متاح دلوقتي. جرّب تاني.");
         setInput(message);
       }
     } catch {
-      setError("مش عارفين نوصل للمساعد دلوقتي. اتأكد من النت وجرّب تاني.");
+      setError("مش عارفين نوصل لنظملي دلوقتي. اتأكد من النت وجرّب تاني.");
       setInput(message);
     } finally {
       setBusy(false);
@@ -103,44 +106,56 @@ export default function StudentChatClient({
   return (
     <>
       {/* x-assistant-head الديمو: بطاقة الرأس ورقائق «اشرحلي» قبل العنوان */}
-      <section className="card mb" id="x-assistant-head">
-        <h3>
-          <DemoIcon name="bot" /> مدرسك المصري في نظملي
-        </h3>
-        <p className="card-sub">
-          {contextLabel ?? "صفك"} — موادك المفتوحة: {subjects.join("، ")}. بيشرح خطوة
-          بخطوة بأمثلة مصرية، ومش بيخلط مناهج ولا بيكشف إجابة اختبار شغال.
-        </p>
-        <div className="x-share" style={{ border: 0, paddingTop: ".6rem", marginTop: 0 }}>
-          {subjects.slice(0, 3).map((name) => (
-            <button
-              key={name}
-              type="button"
-              className="ghost-btn"
-              disabled={busy}
-              onClick={() => void send(`اشرحلي ${name}`)}
-            >
-              اشرحلي {name}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="ghost-btn"
-            disabled={busy}
-            onClick={() => void send("اعملي خطة مذاكرة")}
-          >
-            خطة مذاكرة
-          </button>
+      <Spotlight className="card mb nz-magic-beam" >
+        <div id="x-assistant-head" style={{ position: "relative" }}>
+          <Meteors count={5} />
+          <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap" }}>
+            <span className="nz-magic-beam" style={{ width: 76, height: 76, borderRadius: "50%", display: "grid", placeItems: "center", background: "linear-gradient(145deg,#071a3d,#1457e6)", boxShadow: "0 12px 32px rgba(20,87,230,.35)", flex: "0 0 auto" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/icon-192.png" alt="نظملي" width={64} height={64} style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover" }} />
+            </span>
+            <div style={{ minWidth: 220, flex: 1 }}>
+              <h3 style={{ margin: 0, fontSize: "1.55rem" }}>أنا <span className="nz-magic-glow">نظملي</span></h3>
+              <p className="card-sub" style={{ margin: ".35rem 0 0" }}>
+                مساعدك الشخصي ومتوصل بكل حاجة خاصة بيك: مدرسينك ومجموعاتك وكويزاتك ومواعيدك وفيديوهاتك ونتائجك.
+                أقدر <WordRotate words={["أشرح لك", "ألخص لك", "أعملك أسئلة", "أنظم يومك"]} /> من مكان واحد.
+              </p>
+              <p className="tiny muted" style={{ marginTop: ".4rem" }}>{contextLabel ?? "صفك"} — موادك: {subjects.join("، ")}</p>
+            </div>
+          </div>
+          {overview ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(105px,1fr))", gap: ".6rem", marginTop: "1rem" }} aria-label="حالتك دلوقتي">
+              {[
+                ["كويزات انهارده", overview.today], ["اللي وراك", overview.pending],
+                ["متأخر", overview.overdue], ["فيديوهات متاحة", overview.videos],
+                ["أخطاء للمراجعة", overview.mistakesDue], ["مدرسينك", overview.teachers],
+              ].map(([label, value]) => (
+                <div key={label as string} style={{ border: "1px solid rgba(47,123,255,.25)", borderRadius: 14, padding: ".65rem", textAlign: "center", background: "rgba(20,87,230,.06)" }}>
+                  <b style={{ display: "block", fontSize: "1.25rem" }}><NumberTicker value={value as number} /></b>
+                  <span className="tiny muted">{label}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <div className="x-share" style={{ border: 0, paddingTop: ".8rem", marginTop: 0 }}>
+            {["مين عنده كويزات انهارده؟", "إيه اللي ورايا؟", "مدرسيني ومجموعاتي", "فيديوهاتي ومواعيدي", "نتائجي", "تقدر تساعدني في إيه؟"].map((q) => (
+              <button key={q} type="button" className="ghost-btn" disabled={busy} onClick={() => void send(q)}>{q}</button>
+            ))}
+            {subjects.slice(0, 2).map((name) => (
+              <button key={name} type="button" className="ghost-btn" disabled={busy} onClick={() => void send(`اشرحلي درس مهم في ${name}`)}>اشرحلي {name}</button>
+            ))}
+            <button type="button" className="ghost-btn" disabled={busy} onClick={() => void send(`لخصلي أهم درس في ${subjects[0] ?? "مادتي"}`)}>لخصلي درس</button>
+            <button type="button" className="ghost-btn" disabled={busy} onClick={() => void send(`اعملي 5 أسئلة تدريب في ${subjects[0] ?? "مادتي"} من غير ما تقول الإجابات الأول`)}>اعملي أسئلة</button>
+          </div>
         </div>
-      </section>
+      </Spotlight>
       {header}
     <section className="card">
       <div ref={listRef} className="chat" id="chat-box" aria-live="polite" style={{ maxHeight: "30rem" }}>
         {messages.length === 0 ? (
           <>
             <div className="msg bot">
-              أهلًا يا {firstName ?? "بطل"}، أنا مساعد المذاكرة. اسألني في أي درس، وهجاوبك من بنك
-              الأسئلة الموثّق بس — ولو مش متأكد هقولك بصراحة.
+              أهلًا يا {firstName ?? "بطل"}، أنا نظملي ومتوصل بحسابك ومدرسينك ومجموعاتك. اسألني: «مين عنده كويزات انهارده؟» أو «إيه اللي ورايا؟»، أو اطلب شرح وتلخيص وأسئلة في أي درس.
             </div>
           </>
         ) : (
@@ -181,8 +196,8 @@ export default function StudentChatClient({
           ))
         )}
         {busy ? (
-          <div className="msg bot" role="status" aria-label="المساعد بيبحث في بنك الأسئلة">
-            <DemoSpinner size={16} aria-hidden /> ببحث في بنك الأسئلة…
+          <div className="msg bot" role="status" aria-label="نظملي بيفكر">
+            <DemoSpinner size={16} aria-hidden /> نظملي بيفكر ويراجع بياناتك…
           </div>
         ) : null}
       </div>
@@ -230,7 +245,7 @@ export default function StudentChatClient({
             value={input}
             onChange={(event) => setInput(event.target.value.slice(0, MAX_MESSAGE))}
             maxLength={MAX_MESSAGE}
-            placeholder="اكتب سؤالك هنا…"
+            placeholder="اسأل نظملي عن كويزاتك أو اطلب شرح وتلخيص وأسئلة…"
             aria-label="سؤالك"
             disabled={busy}
           />

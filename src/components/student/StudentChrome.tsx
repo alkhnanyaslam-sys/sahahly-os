@@ -199,7 +199,7 @@ export default function StudentChrome({
               <DemoIcon name="plus" /> كويز جديد
             </Link>
             {bell}
-            <Link href="/student/chat" className="icon-btn" aria-label="المساعدة" title="مساعد المذاكرة">
+            <Link href="/student/chat" className="icon-btn" aria-label="نظملي" title="نظملي — مساعدك الشخصي">
               <DemoIcon name="help" />
             </Link>
             <button
@@ -300,10 +300,11 @@ export default function StudentChrome({
         <Link
           href="/student/chat"
           className="x-fab student nz-floatable"
-          aria-label="مساعد المذاكرة"
-          title="مساعد المذاكرة — مدرسك المصري"
+          aria-label="نظملي"
+          title="نظملي — مساعدك الشخصي"
         >
-          <DemoIcon name="bot" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/icon-192.png" alt="" width={34} height={34} style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover" }} />
         </Link>
       ) : null}
     </>

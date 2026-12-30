@@ -76,8 +76,8 @@ export const STUDENT_SECTION_GROUPS: readonly StudentSectionGroup[] = [
     ],
   },
   {
-    ...s("/student/chat", "مساعد المذاكرة", "اسأل من بنك الأسئلة", "spark"),
-    children: [s("/student/chat", "مساعد المذاكرة", "اسأل من بنك الأسئلة", "spark")],
+    ...s("/student/chat", "نظملي", "مساعدك الشخصي المتوصل بيك", "spark"),
+    children: [s("/student/chat", "نظملي", "مساعدك الشخصي المتوصل بيك", "spark")],
   },
   {
     ...s("/student/notifications", "الإشعارات", "آخر التنبيهات", "bell"),
