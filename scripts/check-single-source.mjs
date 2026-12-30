@@ -1,7 +1,8 @@
 // حارس المصدر الواحد: أي تغيير سعر/رقم دعم يسمع في كل مكان.
 // ممنوع: رقم دعم ثابت بره wa-link.ts، وسعر باقة ثابت في شاشة عرض
 // (الأسعار الحية من billing_plans عبر live-pricing.ts، وpricing.ts
-// fallback بس). التشغيل: npm run check:single-source
+// fallback بس)، وعدد أسئلة البنك ثابت في شاشة عرض (العدد الحي
+// من question_bank عبر question-count.ts). التشغيل: npm run check:single-source
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -15,6 +16,7 @@ const ALLOW = new Set([
   "scripts/check-single-source.mjs",
   "scripts/check-support-number.mjs",
 ]);
+const QUESTION_COUNT_LITERAL = /144000|144,000|120318/;
 const bad = [];
 function walk(dir) {
   for (const name of readdirSync(dir)) {
@@ -25,6 +27,7 @@ function walk(dir) {
       const text = readFileSync(path, "utf8");
       if (SUPPORT_LITERAL.test(text)) bad.push(`${path}: support number literal`);
       if (PRICE_LITERAL.test(text)) bad.push(`${path}: hardcoded plan price`);
+      if (QUESTION_COUNT_LITERAL.test(text)) bad.push(`${path}: hardcoded question count`);
     }
   }
 }

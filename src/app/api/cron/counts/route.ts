@@ -1,5 +1,6 @@
 import { revalidateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
+import { QUESTION_COUNT_TAG } from "@/lib/question-count";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -63,6 +64,7 @@ export async function GET(request: Request) {
     console.error("[cron/counts] owner chapters refresh failed:", chaptersOwner.error.message);
   }
   revalidateTag("printable-counts");
+  revalidateTag(QUESTION_COUNT_TAG);
   revalidateTag("bank-subjects");
   revalidateTag("ministry-counts");
   // خريطة المواد المرجعية بتتزرع بهجرات بره التطبيق (بكالوريا 071):
