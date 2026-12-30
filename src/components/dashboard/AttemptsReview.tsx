@@ -19,6 +19,7 @@ interface DetailRow {
   essay_answer?: string | null;
   essay_score?: number | null;
   model_answer?: string | null;
+  explanation?: string | null;
 }
 
 interface AttemptRow {
@@ -261,6 +262,12 @@ export default function AttemptsReview({ assessmentId }: { assessmentId: string 
                     </>
                   )}
                   {row.model_answer ? <p className="mt-2 text-sm"><b>الموديل:</b> {row.model_answer}</p> : null}
+                  {row.explanation ? (
+                    <div className="mt-2 rounded-[12px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#f8fafc,#101b31)] px-3 py-2">
+                      <p className="text-xs font-extrabold text-[light-dark(#0d43b8,#9dc2ff)]">الشرح</p>
+                      <p className="mt-0.5 whitespace-pre-wrap text-sm leading-7 text-[light-dark(#334155,#c3d2ea)]">{row.explanation}</p>
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ol>

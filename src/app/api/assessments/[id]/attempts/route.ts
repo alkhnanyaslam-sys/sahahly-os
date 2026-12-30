@@ -157,7 +157,15 @@ export async function GET(
     };
   });
 
-  return Response.json({ ok: true, assessment, questions: questions ?? [], attempts: rows });
+  return Response.json({
+    ok: true,
+    assessment,
+    questions: ((questions ?? []) as any[]).map((question) => ({
+      ...question,
+      explanation: explanationByQuestion.get(question.id) ?? null,
+    })),
+    attempts: rows,
+  });
 }
 
 export async function PATCH(

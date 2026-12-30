@@ -7,6 +7,7 @@ import {
   publishBlockers,
 } from "@/lib/owner-quiz-core";
 import { createAdminClient } from "@/lib/supabase/server";
+import { buildExplanation } from "@/lib/explanation-core";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +29,20 @@ export const dynamic = "force-dynamic";
  */
 
 const BANK_COLUMNS =
-  "id, subject, topic, level, format, question, options, correct_index, explanation, answer_status, source_book, has_figure, needs_figure";
+  "id, subject, topic, level, format, question, options, correct_index, model_answer, explanation, answer_status, source_book, has_figure, needs_figure";
+
+/** شرح مضمون لصف بنك: كافٍ ومطابق زي ما هو، وإلا بديل آمن غير فارغ. */
+function bankExplanation(row: Record<string, unknown>): string {
+  return buildExplanation({
+    explanation: (row.explanation as string | null) ?? null,
+    modelAnswer: (row.model_answer as string | null) ?? null,
+    options: Array.isArray(row.options) ? row.options.map((option) => String(option ?? "")) : [],
+    correctIndex: typeof row.correct_index === "number" ? row.correct_index : null,
+    topic: (row.topic as string | null) ?? null,
+    subject: (row.subject as string | null) ?? null,
+    format: (row.format as string | null) ?? null,
+  }).text;
+}
 const OWNER_QUIZ_COLUMNS =
   "id, title, type, total_marks, deadline, answer_mode, owner_status, published_at, archived_at, created_at";
 
@@ -104,17 +118,71 @@ export async function GET(request: Request) {
       return ownerJson({ error: "مقدرناش نقرا الاختبار دلوقتي." }, 500);
     }
     if (!quiz) return ownerJson({ error: "الاختبار مش موجود." }, 404);
-    const { data: questions, error: questionsError } = await anyTable(admin, "assessment_questions")
-      .select("id, position, prompt, options, correct_index, points, bank_question_id")
+    let { data: questions, error: questionsError } = await anyTable(admin, "assessment_questions")
+      .select("id, position, prompt, options, correct_index, points, question_type, model_answer, explanation, bank_question_id")
       .eq("assessment_id", id)
       .order("position", { ascending: true })
       .limit(500)
       .abortSignal(ownerTimeout(8000));
+    if (questionsError && /explanation|question_type/.test(questionsError.message ?? "")) {
+      // قبل هجرة 086: نفس المعاينة من غير عمود الشرح المحفوظ.
+      ({ data: questions, error: questionsError } = await anyTable(admin, "assessment_questions")
+        .select("id, position, prompt, options, correct_index, points, model_answer, bank_question_id")
+        .eq("assessment_id", id)
+        .order("position", { ascending: true })
+        .limit(500)
+        .abortSignal(ownerTimeout(8000)));
+    }
     if (questionsError) {
       if (isMissingOwnerSchemaError(questionsError.message)) return migrationPending();
       return ownerJson({ error: "مقدرناش نقرا أسئلة الاختبار دلوقتي." }, 500);
     }
-    return ownerJson({ ok: true, quiz, questions: questions ?? [] });
+    // المعاينة بتجلب شرح البنك الحي بالرابط، والمحفوظ على السؤال
+    // بيكسب لو موجود — والناتج دايمًا شرح مضمون غير فارغ.
+    const questionRows = (questions ?? []) as Record<string, unknown>[];
+    const bankIds = [
+      ...new Set(
+        questionRows
+          .map((row) => row.bank_question_id)
+          .filter((value): value is string => typeof value === "string" && value.length > 0)
+      ),
+    ];
+    const bankById = new Map<string, Record<string, unknown>>();
+    if (bankIds.length > 0) {
+      const { data: bankRows } = await anyTable(admin, "question_bank")
+        .select("id, subject, topic, format, options, correct_index, model_answer, explanation")
+        .in("id", bankIds)
+        .abortSignal(ownerTimeout(8000));
+      for (const row of (bankRows ?? []) as Record<string, unknown>[]) {
+        bankById.set(String(row.id), row);
+      }
+    }
+    return ownerJson({
+      ok: true,
+      quiz,
+      questions: questionRows.map((row) => {
+        const bank = row.bank_question_id ? bankById.get(String(row.bank_question_id)) : undefined;
+        const options = Array.isArray(row.options)
+          ? row.options.map((option) => String(option ?? ""))
+          : [];
+        return {
+          ...row,
+          explanation: buildExplanation({
+            explanation:
+              typeof row.explanation === "string" && row.explanation.trim()
+                ? row.explanation
+                : ((bank?.explanation as string | null) ?? null),
+            modelAnswer:
+              (row.model_answer as string | null) ?? ((bank?.model_answer as string | null) ?? null),
+            options,
+            correctIndex: typeof row.correct_index === "number" ? row.correct_index : null,
+            topic: (bank?.topic as string | null) ?? null,
+            subject: (bank?.subject as string | null) ?? null,
+            format: (row.question_type as string | null) ?? ((bank?.format as string | null) ?? null),
+          }).text,
+        };
+      }),
+    });
   }
 
   if (view !== "bank") return ownerJson({ error: "طلب غير معروف." }, 400);
@@ -137,7 +205,13 @@ export async function GET(request: Request) {
     .limit(30)
     .abortSignal(ownerTimeout(8000));
   if (error) return ownerJson({ error: "مقدرناش نقرا بنك الأسئلة دلوقتي." }, 500);
-  return ownerJson({ ok: true, questions: data ?? [] });
+  return ownerJson({
+    ok: true,
+    questions: ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+      ...row,
+      explanation: bankExplanation(row),
+    })),
+  });
 }
 
 const copySchema = z.object({ action: z.literal("copy"), id: z.string().uuid() });
@@ -182,7 +256,7 @@ export async function POST(request: Request) {
     const { title, type, ids, pointsPerQuestion, deadline } = parsed.data;
 
     const { data, error } = await anyTable(admin, "question_bank")
-      .select("id, question, options, correct_index, answer_status, has_figure, needs_figure")
+      .select("id, question, options, correct_index, model_answer, explanation, answer_status, has_figure, needs_figure")
       .in("id", ids)
       .abortSignal(ownerTimeout(10000));
     if (error) return ownerJson({ error: "مقدرناش نقرا الأسئلة المختارة من البنك." }, 500);
@@ -221,9 +295,21 @@ export async function POST(request: Request) {
       return ownerJson({ error: "مقدرناش نحفظ الاختبار. جرّب تاني." }, 500);
     }
 
-    const { error: questionsError } = await anyTable(admin, "assessment_questions")
+    let { error: questionsError } = await anyTable(admin, "assessment_questions")
       .insert(built.rows.map((row) => ({ assessment_id: created.id, ...row })))
       .abortSignal(ownerTimeout(10000));
+    if (questionsError && /explanation/.test(questionsError.message ?? "")) {
+      // قبل هجرة 086: الشرح بيتحفظ في model_answer لو فاضي بدل ما يضيع.
+      ({ error: questionsError } = await anyTable(admin, "assessment_questions")
+        .insert(
+          built.rows.map(({ explanation, ...row }) => ({
+            assessment_id: created.id,
+            ...row,
+            model_answer: row.model_answer ?? explanation,
+          }))
+        )
+        .abortSignal(ownerTimeout(10000)));
+    }
     if (questionsError) {
       // تعويض منطقي: أرشفة المسودة الفارغة بدل حذفها أو تركها نصف محفوظة.
       await anyTable(admin, "assessments")
@@ -419,7 +505,9 @@ export async function POST(request: Request) {
     if (error) return ownerJson({ error: "مقدرناش نقرا الأسئلة المختارة." }, 500);
 
     const byId = new Map(((data ?? []) as Record<string, unknown>[]).map((row) => [String(row.id), row]));
-    const ordered = ids.map((id) => byId.get(id)).filter(Boolean) as Record<string, unknown>[];
+    const ordered = (
+      ids.map((id) => byId.get(id)).filter(Boolean) as Record<string, unknown>[]
+    ).map((row): Record<string, unknown> => ({ ...row, explanation: bankExplanation(row) }));
 
     await auditOwnerAction({
       action: "owner.quizzes.export_builder",
@@ -521,7 +609,7 @@ async function copyAssessment(
   }
 
   const { data: questions, error: questionsError } = await anyTable(admin, "assessment_questions")
-    .select("position, prompt, options, correct_index, points, bank_question_id")
+    .select("position, prompt, options, correct_index, points, question_type, model_answer, explanation, bank_question_id")
     .eq("assessment_id", id)
     .order("position", { ascending: true })
     .limit(500)
@@ -530,15 +618,22 @@ async function copyAssessment(
   let copiedQuestions = 0;
   let questionsWarning: string | null = null;
   if (questionsError) {
-    // قبل 050 عمود bank_question_id مش موجود: أعد القراءة من غيره.
-    const retry = isMissingOwnerSchemaError(questionsError.message)
+    // قبل 050/086 أعمدة الرابط/الشرح مش موجودة: أعد القراءة من غيرها.
+    const retry = /explanation|question_type/.test(questionsError.message ?? "")
       ? await anyTable(admin, "assessment_questions")
-          .select("position, prompt, options, correct_index, points")
+          .select("position, prompt, options, correct_index, points, model_answer, bank_question_id")
           .eq("assessment_id", id)
           .order("position", { ascending: true })
           .limit(500)
           .abortSignal(ownerTimeout())
-      : null;
+      : isMissingOwnerSchemaError(questionsError.message)
+        ? await anyTable(admin, "assessment_questions")
+            .select("position, prompt, options, correct_index, points")
+            .eq("assessment_id", id)
+            .order("position", { ascending: true })
+            .limit(500)
+            .abortSignal(ownerTimeout())
+        : null;
     if (!retry || retry.error) {
       questionsWarning = "النسخة اتعملت لكن قراءة أسئلة الأصلي فشلت، فالنسخة من غير أسئلة إلكترونية.";
     } else {
@@ -586,10 +681,22 @@ async function insertCopiedQuestions(
     options: row.options,
     correct_index: row.correct_index,
     points: row.points,
+    ...(row.question_type ? { question_type: row.question_type } : {}),
+    ...(row.model_answer ? { model_answer: row.model_answer } : {}),
+    ...(row.explanation ? { explanation: row.explanation } : {}),
     ...(row.bank_question_id ? { bank_question_id: row.bank_question_id } : {}),
   }));
-  const { error } = await anyTable(admin, "assessment_questions")
+  let { error } = await anyTable(admin, "assessment_questions")
     .insert(rows)
     .abortSignal(ownerTimeout());
+  if (error && /explanation/.test(error.message ?? "")) {
+    const legacyRows = rows.map(({ explanation, ...row }) => ({
+      ...row,
+      model_answer: row.model_answer ?? explanation,
+    }));
+    ({ error } = await anyTable(admin, "assessment_questions")
+      .insert(legacyRows)
+      .abortSignal(ownerTimeout()));
+  }
   return error ? -1 : rows.length;
 }

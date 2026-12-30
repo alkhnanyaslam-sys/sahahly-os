@@ -12,6 +12,9 @@ import {
   isAdequateExplanation,
 } from "../src/lib/explanation-core";
 import { mistakeQuestionHash, prepareMistakes } from "../src/lib/student-mistakes";
+import { parseCsvQuestions, parsePastedQuestions } from "../src/lib/quiz-import";
+import { buildOwnerQuizRows } from "../src/lib/owner-quiz-core";
+import { buildAssessmentReview } from "../src/lib/assessment-review";
 
 let failures = 0;
 function check(name: string, condition: boolean, detail = "") {
@@ -126,6 +129,80 @@ for (const [name, path] of [
   const text = source(path);
   check(`${name} records mistakes via unified writer`, text.includes("recordStudentMistakes") || text.includes("recordAssessmentMistakes"));
 }
+
+
+// 8. استيراد المدرس: «شرح:» في اللصق وعمود explanation في CSV.
+const pasted = parsePastedQuestions(
+  "س: ما وحدة التيار؟\nأ) الفولت\nب) الأمبير *\nموديل: الأمبير\nشرح: الأمبير بيقيس معدل مرور الشحنة في الثانية."
+);
+check("paste import keeps explanation", pasted.errors.length === 0 && (pasted.questions[0]?.explanation ?? "").includes("معدل مرور الشحنة"), JSON.stringify(pasted));
+const csv = parseCsvQuestions(
+  "question,option1,option2,correct,points,explanation\nما وحدة التيار؟,الفولت,الأمبير,2,1,الأمبير وحدة شدة التيار لأنه معدل الشحنة"
+);
+check("csv import keeps explanation", csv.errors.length === 0 && csv.questions[0]?.correct_index === 1 && (csv.questions[0]?.explanation ?? "").includes("شدة التيار"), JSON.stringify(csv));
+const csvLegacy = parseCsvQuestions("ما وحدة التيار؟,الفولت,الأمبير,2,1");
+check("legacy csv still parses", csvLegacy.errors.length === 0 && csvLegacy.questions[0]?.correct_index === 1);
+
+// 8/9. مراجعة التقييم: الشرح المحفوظ يكسب، وإلا شرح البنك المرتبط.
+const reviewBuilt = buildAssessmentReview({
+  questions: [
+    { id: "q1", position: 1, prompt: "س1", options: ["أ", "ب"], correct_index: 1, points: 1, question_type: "mcq", model_answer: "ب", explanation: "شرح المدرس المحفوظ هنا بالتفصيل الكافي للطالب.", bank_question_id: "bank1" },
+    { id: "q2", position: 2, prompt: "س2", options: ["أ", "ب"], correct_index: 0, points: 1, question_type: "mcq", model_answer: "أ", explanation: null, bank_question_id: "bank2" },
+  ],
+  bankById: new Map([
+    ["bank1", { explanation: "شرح البنك القديم المفصّل بما يكفي للعرض هنا.", topic: "موضوع", subject: "فيزياء" }],
+    ["bank2", { explanation: "شرح البنك المرتبط المفصّل بما يكفي للعرض هنا.", topic: "موضوع", subject: "فيزياء" }],
+  ]),
+  attempt: { student_id: "s1", answers: { q1: 0, q2: 1 }, essay_answers: {}, essay_scores: {} },
+  subject: "فيزياء",
+});
+check("saved explanation wins over bank", reviewBuilt.review[0].explanation.includes("شرح المدرس"));
+check("bank explanation used when none saved", reviewBuilt.review[1].explanation.includes("شرح البنك المرتبط"));
+check("assessment mistakes carry explanation", reviewBuilt.mistakes.length === 2 && reviewBuilt.mistakes.every((m) => (m.explanation ?? "").length > 10));
+
+// 11. بناء كويز المالك بيحفظ الرابط ولقطة الشرح/النموذج.
+const ownerBuilt = buildOwnerQuizRows(
+  ["b1"],
+  [{ id: "b1", question: "س؟", options: ["أ", "ب"], correct_index: 1, answer_status: "official", model_answer: "ب", explanation: "شرح كافٍ ومفصّل لسبب صحة الإجابة هنا." }],
+  2
+);
+check("owner quiz row keeps bank link + explanation", ownerBuilt.ok && ownerBuilt.rows[0].bank_question_id === "b1" && (ownerBuilt.rows[0].explanation ?? "").includes("شرح كافٍ"));
+
+// 6-11. فحص ثابت على الأسطح.
+const browse = source("src/app/api/teacher/bank/browse/route.ts");
+check("teacher browse returns options+correct+explanation", browse.includes("options,") && browse.includes("correct_index: correctIndex") && browse.includes("buildExplanation({"));
+check("teacher browse hides source identity", !browse.includes("source_book:") && !browse.includes("source_url") && !browse.includes("check_note"));
+check("teacher browse keeps subject lock", browse.includes("resolveLockedTeacherSubject") && browse.includes("subjectLockError"));
+const bankBrowser = source("src/components/dashboard/BankBrowser.tsx");
+check("teacher browse UI renders green correct + explanation", bankBrowser.includes("row.correct_index") && bankBrowser.includes("row.explanation"));
+
+const paperApi = source("src/app/api/teacher/bank/paper/route.ts");
+check("paper API explanation built + variant-safe", paperApi.includes("paperExplanation(row)") && paperApi.includes("paperExplanation(original, variantRow)") && paperApi.includes("variant?.changed"));
+const bankPaper = source("src/components/dashboard/BankPaper.tsx");
+const questionSheet = bankPaper.slice(bankPaper.indexOf("ورقة الأسئلة: {subject}</h2>"), bankPaper.indexOf("ورقة الإجابة: {subject}"));
+check("paper explanation only on answer sheet", !questionSheet.includes("question.explanation") && bankPaper.includes("question.explanation"));
+
+const assessmentQuestions = source("src/app/api/assessments/[id]/questions/route.ts");
+check("assessment save keeps bank link + explanation", assessmentQuestions.includes("bank_question_id: bankQuestionId") && assessmentQuestions.includes("bank?.explanation"));
+check("assessment bank link verified server-side", assessmentQuestions.includes("row.subject === lockedSubject") && assessmentQuestions.includes("bankById.size !== bankIds.length"));
+check("AI explanation kept separate from model", assessmentQuestions.includes("explanation: q.explanation || null") && assessmentQuestions.includes("model_answer: q.model_answer || null"));
+const questionsEditor = source("src/components/dashboard/QuestionsEditor.tsx");
+check("editor carries bank id/explanation + manual explanation", questionsEditor.includes("bank_question_id: q.id") && questionsEditor.includes("manual.explanation"));
+
+const attemptsUi = source("src/components/dashboard/AttemptsReview.tsx");
+check("teacher attempts UI renders explanation", attemptsUi.includes("row.explanation"));
+
+const ownerList = source("src/app/owner/questions/page.tsx");
+const ownerTable = source("src/components/owner/QuestionsTable.tsx");
+check("owner question list fetches + renders explanation", ownerList.includes("model_answer, explanation") && ownerTable.includes("buildExplanation({") && ownerTable.includes("الشرح"));
+
+const ownerQuizzes = source("src/app/api/owner/quizzes/route.ts");
+check("owner quiz preview fetches bank explanation", ownerQuizzes.includes("bankById.get(String(row.bank_question_id))") && ownerQuizzes.includes("bankExplanation(row)"));
+const ownerQuizzesUi = source("src/app/owner/quizzes/quizzes-client.tsx");
+check("owner quiz UI renders explanation in search + preview", (ownerQuizzesUi.match(/question\.explanation/g) ?? []).length >= 3);
+
+const migration = source("supabase/migrations/086_assessment_question_explanation.sql");
+check("migration 086 is additive only", migration.includes("add column if not exists explanation") && !/update|delete|drop table/i.test(migration));
 
 if (failures > 0) {
   console.error(`\n${failures} failure(s)`);

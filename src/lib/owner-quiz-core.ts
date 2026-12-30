@@ -22,6 +22,8 @@ export interface BankQuestionForOwnerQuiz {
   question: string | null;
   options: unknown;
   correct_index: number | null;
+  model_answer?: string | null;
+  explanation?: string | null;
   answer_status: string | null;
   has_figure?: boolean | null;
   needs_figure?: boolean | null;
@@ -34,6 +36,8 @@ export interface OwnerQuizQuestionRow {
   correct_index: number;
   points: number;
   bank_question_id: string;
+  model_answer: string | null;
+  explanation: string | null;
 }
 
 export type OwnerQuizValidation =
@@ -109,6 +113,9 @@ export function buildOwnerQuizRows(
       correct_index: correct,
       points: pointsPerQuestion,
       bank_question_id: id,
+      // لقطة شرح/نموذج البنك وقت الحفظ، والرابط بيضل للمعاينة الحية.
+      model_answer: question.model_answer?.trim() || null,
+      explanation: question.explanation?.trim() || null,
     });
   });
 

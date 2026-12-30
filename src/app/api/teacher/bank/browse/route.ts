@@ -13,6 +13,7 @@ import {
   parseTeacherBankScope,
   partialSelectionOrFilter,
 } from "@/lib/teacher-bank-core";
+import { buildExplanation } from "@/lib/explanation-core";
 
 export const runtime = "nodejs";
 
@@ -22,8 +23,10 @@ export const runtime = "nodejs";
  * قاعدة إسلام: «مدرس اختار مادة مفيش غير المادة دي بس جوه». المادة
  * من حساب المدرس، وطلب مادة تانية 403، والتصفح في نطاق
  * صف/نظام/شعبة واحد وبلغة المادة، والجزئيات اختيار متعدد مدمج
- * من القايمة النظيفة. الصفوف اللي من غير إجابة مش بتظهر، والمفتاح
- * الخام واسم المصدر ما بيطلعوش في الرد.
+ * من القايمة النظيفة. الصفوف اللي من غير إجابة مش بتظهر. المدرس
+ * بيشوف الاختيارات والصح والشرح المضمون (buildExplanation) عشان
+ * يراجع قبل ما يختار، لكن اسم المصدر وكتابه ورابطه وصفحته ما
+ * بيطلعوش في الرد أبدًا — نوع المصدر بس لوسم الإجابة.
  */
 export async function GET(request: Request) {
   let auth;
@@ -102,7 +105,7 @@ export async function GET(request: Request) {
   }
   const language = contentLanguageOf(subject);
   const COLUMNS =
-    "id, subject, grade, system, track, lesson_key, topic, format, question, marks, answer_status, source, options, has_figure, figures, language, check_status, cross_confirmed_by, check_note, needs_figure";
+    "id, subject, grade, system, track, lesson_key, topic, format, question, marks, answer_status, source, options, correct_index, model_answer, explanation, has_figure, figures, language, check_status, cross_confirmed_by, needs_figure";
   const buildQuery = (columns: string, withCount = false) => {
     let query = admin
       .from("question_bank")
@@ -215,7 +218,10 @@ export async function GET(request: Request) {
 
   const raw = (data ?? []) as unknown as Record<string, unknown>[];
   const rows = raw.map((r) => {
-    const options = Array.isArray(r.options) ? (r.options as unknown[]) : [];
+    const options = (Array.isArray(r.options) ? (r.options as unknown[]) : []).map((option) =>
+      String(option ?? "")
+    );
+    const correctIndex = typeof r.correct_index === "number" ? r.correct_index : null;
     const source = typeof r.source === "string" ? r.source : null;
     return {
       id: r.id,
@@ -239,10 +245,22 @@ export async function GET(request: Request) {
           : source && /وزار|moe\.gov|ministry/i.test(source)
             ? "ministry"
             : "published",
+      options,
       options_count: options.length,
+      correct_index: correctIndex,
+      // شرح مضمون غير فارغ وحرفه مطابق للصح، حتى لو صف البنك
+      // ناقص — من غير ما نكتب في البنك ولا نكشف مصدره.
+      explanation: buildExplanation({
+        explanation: (r.explanation as string | null) ?? null,
+        modelAnswer: (r.model_answer as string | null) ?? null,
+        options,
+        correctIndex,
+        topic: (r.topic as string | null) ?? null,
+        subject: (r.subject as string | null) ?? subject,
+        format: (r.format as string | null) ?? null,
+      }).text,
       language: (r.language as string | null) ?? null,
       check_status: (r.check_status as string | null) ?? null,
-      check_note: (r.check_note as string | null) ?? null,
       cross_confirmed: typeof r.cross_confirmed_by === "string" && r.cross_confirmed_by.trim().length > 0,
       needs_figure: r.needs_figure === true,
       has_figure: r.has_figure === true,

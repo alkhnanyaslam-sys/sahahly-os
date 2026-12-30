@@ -12,6 +12,7 @@ import {
 } from "@/lib/owner-question-shared";
 import { formatDateAr, formatNumber } from "@/lib/utils";
 import { Tone } from "@/components/owner/ui";
+import { buildExplanation } from "@/lib/explanation-core";
 
 export interface QuestionListRow {
   id: string;
@@ -20,7 +21,10 @@ export interface QuestionListRow {
   format: string | null;
   language: string | null;
   question: string | null;
+  options: string[] | null;
   correct_index: number | null;
+  model_answer: string | null;
+  explanation: string | null;
   source_book: string | null;
   answer_status: string | null;
   hold_reason: string | null;
@@ -209,6 +213,55 @@ export function QuestionsTable({ rows }: { rows: QuestionListRow[] }) {
                   {row.answer_status === "held" && row.hold_reason ? (
                     <p className="mt-1 text-xs nz-x-amber-d">سبب الحجز: {row.hold_reason}</p>
                   ) : null}
+                  {Array.isArray(row.options) && row.options.length > 0 ? (
+                    <ul className="mt-1.5 grid gap-1 text-xs nz-x-soft sm:grid-cols-2">
+                      {row.options.map((option, optionIndex) => (
+                        <li
+                          key={optionIndex}
+                          className={
+                            optionIndex === row.correct_index
+                              ? "font-extrabold nz-x-green"
+                              : ""
+                          }
+                        >
+                          {formatNumber(optionIndex + 1)}. {option}
+                          {optionIndex === row.correct_index ? (
+                            <DemoIcon name="check" size={13} className="ms-1 inline nz-x-teal-d" />
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {(() => {
+                    const built = buildExplanation({
+                      explanation: row.explanation,
+                      modelAnswer: row.model_answer,
+                      options: Array.isArray(row.options) ? row.options : [],
+                      correctIndex: row.correct_index,
+                      topic: row.topic,
+                      subject: row.subject,
+                      format: row.format,
+                    });
+                    return (
+                      <div className="mt-1.5 rounded-lg border nz-x-line px-2.5 py-2">
+                        <p className="text-xs font-extrabold nz-x-ink">
+                          الشرح
+                          {built.quality !== "adequate" ? (
+                            <span className="ms-2 font-bold nz-x-amber-d">
+                              {built.quality === "dropped_mismatch"
+                                ? "(المخزّن حرف إجابته مخالف — المعروض بديل آمن)"
+                                : built.quality === "fallback"
+                                  ? "(مفيش شرح مخزّن كافٍ — المعروض بديل آمن)"
+                                  : "(المخزّن قصير/عام — المعروض مكمّل)"}
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="mt-0.5 whitespace-pre-wrap text-xs leading-6 nz-x-soft">
+                          {built.text}
+                        </p>
+                      </div>
+                    );
+                  })()}
                 </td>
                 <td>
                   <p className="font-semibold nz-x-ink">{row.subject ?? "—"}</p>
