@@ -171,6 +171,7 @@ export default function StudentSignupPage() {
               <label htmlFor="f-name">الاسم بالكامل</label>
               <input
                 id="f-name"
+                required
                 autoComplete="name"
                 placeholder="مثال: أحمد محمود سامي"
                 value={fullName}
@@ -183,6 +184,7 @@ export default function StudentSignupPage() {
                 <label htmlFor="f-email">البريد الإلكتروني</label>
                 <input
                   id="f-email"
+                  required
                   type="email"
                   dir="ltr"
                   style={{ textAlign: "left" }}
@@ -197,6 +199,7 @@ export default function StudentSignupPage() {
                 <label htmlFor="f-pass">كلمة السر</label>
                 <input
                   id="f-pass"
+                  required
                   type="password"
                   autoComplete="new-password"
                   placeholder="••••••••"

@@ -21,7 +21,7 @@ interface Saved {
  * مفيش اختيار مادة، والسؤال بيتحفظ بصف/نظام/شعبة ولغة مادته.
  *
  * ده الطريق اللي بيطلّع المدرس من ورقة فاضية: بدل ما يقعد يستنى بنك مليان،
- * بيدخل سؤال بإجابة يعرفها، وبيصنّف إجابته بنفسه في الحقل الوظيفي تحت.
+ * بيدخل سؤال بإجابة يعرفها، والتصنيف الداخلي بيتم من غير تعليقات على الشاشة.
  */
 export default function BankEntry({
   lockedSubject,
@@ -40,7 +40,6 @@ export default function BankEntry({
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [marks, setMarks] = useState(1);
-  const [status, setStatus] = useState<"official" | "derived">("official");
   const [lesson, setLesson] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +58,7 @@ export default function BankEntry({
           grade: scope.grade,
           system: scope.system,
           track: scope.track,
-          answer_status: status,
+          answer_status: "derived",
           rows: [
             {
               question,
@@ -146,21 +145,6 @@ export default function BankEntry({
         />
       </label>
 
-      <fieldset className="space-y-2 text-sm">
-        <legend className="mb-1.5 block text-sm font-semibold text-[light-dark(#334155,#c3d2ea)]">الإجابة دي إيه؟</legend>
-        <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-3.5 py-3">
-          <input type="radio" className="mt-1 size-4 accent-[#1457e6]" checked={status === "official"} onChange={() => setStatus("official")} />
-          <span>
-            إجابة رسمية من الوزارة
-          </span>
-        </label>
-        <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-[16px] border border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#ffffff,#131e33)] px-3.5 py-3">
-          <input type="radio" className="mt-1 size-4 accent-[#1457e6]" checked={status === "derived"} onChange={() => setStatus("derived")} />
-          <span>
-            إجابة مستخرجة أو محسوبة
-          </span>
-        </label>
-      </fieldset>
 
       <div className="flex flex-wrap items-end gap-3">
         <button type="button" onClick={save} disabled={!ready || saving} className="nz-btn nz-sm px-5 py-2.5">

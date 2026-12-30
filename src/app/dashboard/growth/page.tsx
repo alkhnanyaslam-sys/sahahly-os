@@ -3,7 +3,7 @@ import DemoIcon from "@/components/dashboard/DemoIcon";
 import { requirePermission } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { teacherGrowthStats, teacherPromoTerms } from "@/lib/growth-server";
-import { billingPlans } from "@/lib/billing-server";
+import { billingPlans, currentSubscription } from "@/lib/billing-server";
 import { livePricing } from "@/lib/live-pricing";
 import { formatEGP, toArabicDigits } from "@/lib/utils";
 import PageHeader from "@/components/dashboard/PageHeader";
@@ -31,13 +31,14 @@ const PLAN_NAMES: Record<string, string> = {
 export default async function TeacherGrowthPage() {
   const auth = await requirePermission("billing.manage");
   const admin = createAdminClient();
-  const [{ data: teacher }, stats] = await Promise.all([
+  const [{ data: teacher }, stats, subscription] = await Promise.all([
     admin
       .from("teachers")
       .select("plan")
       .eq("id", auth.teacherId)
       .maybeSingle<{ plan: string | null }>(),
     teacherGrowthStats(auth.teacherId),
+    currentSubscription("teacher", auth.teacherId),
   ]);
   const planId = (teacher?.plan ?? "").toLowerCase();
   const pricing = await livePricing();
@@ -49,7 +50,12 @@ export default async function TeacherGrowthPage() {
     promoTerms.find((term) => term.plan_key === key)?.final_amount ?? fallback;
   const promoCommission = (key: string, fallback: number) =>
     promoTerms.find((term) => term.plan_key === key)?.commission_amount ?? fallback;
-  const currentTier = pricing.teacher.find((t) => planId.includes(t.id)) ?? null;
+  const paidSubscriptionActive =
+    subscription?.status === "active" &&
+    (!subscription.ends_at || Date.parse(subscription.ends_at) > Date.now());
+  const currentTier = paidSubscriptionActive
+    ? pricing.teacher.find((t) => planId.includes(t.id) || subscription.plan_code?.includes(t.id)) ?? null
+    : null;
   const commissionDue = stats.commissionPayable + stats.commissionApproved;
 
   return (
@@ -70,14 +76,14 @@ export default async function TeacherGrowthPage() {
           label={<><DemoIcon name="star" size={14} /> خطتك</>}
           value={
             <span style={{ fontSize: "1.25rem", paddingTop: ".35rem", display: "block" }}>
-              {currentTier ? `${PLAN_NAMES[currentTier.id]} للمدرس` : "الخطة الحالية"}
+              {currentTier ? `${PLAN_NAMES[currentTier.id]} للمدرس` : "البداية المجانية الدائمة"}
             </span>
           }
         >
           <span className="d">
             {currentTier && !currentTier.onRequest
               ? `${toArabicDigits(currentTier.monthly)} ج.م / شهر`
-              : "التفاصيل في فواتير الاشتراك"}
+              : "حدود البداية شغالة من غير دفع"}
           </span>
         </DemoMetric>
         <DemoMetric

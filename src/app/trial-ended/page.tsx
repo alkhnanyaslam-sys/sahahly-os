@@ -5,12 +5,12 @@ import { DemoIcon } from "@/components/DemoIcon";
 import { WHATSAPP_NUMBER } from "@/lib/wa-link";
 
 export const metadata: Metadata = {
-  title: "انتهت فترة التجربة",
+  title: "انتهت الباقة المدفوعة",
   robots: { index: false, follow: false },
 };
 
 const WHATSAPP = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-  "السلام عليكم، حسابي على NAZEMLY OS انتهت فترة تجربته وعايز أفعّله."
+  "السلام عليكم، حسابي على نظملي انتهت باقته المدفوعة وعايز أفعّلها."
 )}`;
 
 export default function TrialEndedPage() {
@@ -21,11 +21,10 @@ export default function TrialEndedPage() {
           <DemoIcon name="calendar" size={24} />
         </span>
 
-        <h1 className="mt-6 text-2xl font-bold text-ink">انتهت فترة التجربة المجانية</h1>
+        <h1 className="mt-6 text-2xl font-bold text-ink">انتهت الباقة المدفوعة</h1>
         <p className="mt-3 text-sm leading-8 text-ink-soft">
-          سبعة أيام كاملة على {siteConfig.name} وصلت لنهايتها. بياناتك كما هي: الطلاب
-          والمجموعات والحضور والاشتراكات والأوراق المصححة لم يُحذف منها شيء، وكلها في
-          انتظارك.
+          حسابك على {siteConfig.name} رجع لحدود الخطة المجانية الدائمة. بياناتك كما هي:
+          الطلاب والمجموعات والحضور والاشتراكات والأوراق المصححة لم يُحذف منها شيء.
         </p>
         <p className="mt-3 text-sm leading-8 text-ink-soft">
           للاستمرار، كلّمنا على واتساب وفعّلنا حسابك. لا يوجد أي مبلغ مسحوب تلقائيًا، ولا

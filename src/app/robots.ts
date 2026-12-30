@@ -10,12 +10,11 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/ministry", "/student/ministry-practice"],
+        allow: ["/", "/library", "/student/ministry-practice"],
         disallow: [
           "/student",
           "/teacher",
           "/owner",
-          "/library",
           "/api/",
           "/dashboard",
           "/submit",

@@ -13,7 +13,7 @@ export default async function TeacherVideoPage() {
       <PageHeader
         icon="play"
         title="محاضرات الفيديو والمتابعة"
-        subtitle="محاضرة لمجموعة واحدة، مرتا مشاهدة لكل طالب، واجب وامتحان إلكتروني وتحليل مشاهدة."
+        subtitle="محاضرات مجموعاتك ومتابعتها."
       />
       <VideoTeacher />
     </div>

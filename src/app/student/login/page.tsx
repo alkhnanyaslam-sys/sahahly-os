@@ -192,6 +192,7 @@ function StudentLoginForm() {
           <label htmlFor="student-email">البريد المسجل</label>
           <input
             id="student-email"
+            required
             type="email"
             dir="ltr"
             style={{ textAlign: "left" }}
@@ -206,6 +207,7 @@ function StudentLoginForm() {
           <label htmlFor="student-password">كلمة السر</label>
           <input
             id="student-password"
+            required
             type="password"
             autoComplete="current-password"
             placeholder="••••••••"

@@ -58,7 +58,7 @@ export default async function DashboardPage({
   const [assessmentsResult, activeStudents, payments] = await Promise.all([
     admin
       .from("assessments")
-      .select("id, title, created_at, total_marks, deadline")
+      .select("id, title, created_at, total_marks, deadline, published_at")
       .eq("teacher_id", teacherId)
       .order("created_at", { ascending: false }),
     canSeeStudents
@@ -80,6 +80,11 @@ export default async function DashboardPage({
   const assessments = assessmentsResult.data;
   const assessmentIds = (assessments ?? []).map((a) => a.id);
   const latestAssessment = assessments?.[0] ?? null;
+  const upcomingAssessments = (assessments ?? []).filter((assessment) => {
+    const row = assessment as { published_at?: string | null; deadline?: string | null };
+    if (!row.published_at) return false;
+    return !row.deadline || Date.parse(row.deadline) >= Date.now();
+  });
 
   // الموجة الثانية: كلها تحتاج معرّفات الامتحانات، فتُطلق معًا.
   const [pendingReview, latestScores, queue] = await Promise.all([
@@ -368,8 +373,8 @@ export default async function DashboardPage({
       </div>
 
       <div className="nz-metrics nz-magic-spot">
-        <DemoMetric icon="doc" iconBg="#f59e0b" label="تقييمات قادمة" value={toArabicDigits((assessments ?? []).length)} spark="#f59e0b">
-          <span className="d">{latestAssessment ? `أحدثها «${latestAssessment.title}»` : "لسه مفيش تقييمات"}</span>
+        <DemoMetric icon="doc" iconBg="#f59e0b" label="تقييمات قادمة" value={toArabicDigits(upcomingAssessments.length)} spark="#f59e0b">
+          <span className="d">{upcomingAssessments[0] ? `أقربها «${upcomingAssessments[0].title}»` : "مفيش تقييم منشور قادم"}</span>
           <br />
           <Link href="/dashboard/assessments" style={{ color: "var(--nz-blue)", fontWeight: 700, fontSize: ".85rem" }}>
             عرض الكل <DemoIcon name="arrow" size={14} className="inline" />
@@ -378,15 +383,15 @@ export default async function DashboardPage({
         <DemoMetric icon="calendar" iconBg="var(--nz-teal)" label="نسبة الحضور — هذا الأسبوع" value={weekAttPct === null ? "—" : `٪${toArabicDigits(weekAttPct)}`} spark="#0bb39a">
           {weekAttPct !== null ? <span style={{display:"flex",justifyContent:"center"}}><ProgressCircle pct={weekAttPct} label="نسبة حضور الأسبوع" /></span> : null}
           <span className="d">
-            {todayPoint && todayPoint.total > 0
-              ? `اليوم: ${toArabicDigits(todayPoint.present)}/${toArabicDigits(todayPoint.total)} مسجّلين`
+            {weekTotal > 0
+              ? `الأسبوع: ${toArabicDigits(weekPresent)}/${toArabicDigits(weekTotal)} مسجّلين`
               : "لسه مفيش حضور مسجل الأسبوع ده"}
           </span>
         </DemoMetric>
         <DemoMetric icon="layers" iconBg="var(--nz-violet)" label="المجموعات" value={toArabicDigits(demoGroups.length)} spark="#7b5cff">
           <span className="d">كلها نشطة هذا الفصل</span>
         </DemoMetric>
-        <DemoMetric icon="users" iconBg="var(--nz-blue)" label="إجمالي الطلاب" value={<NumberTicker value={studentsCount} />} spark="#1457e6">
+        <DemoMetric icon="users" iconBg="var(--nz-blue)" label="الطلاب النشطون" value={<NumberTicker value={studentsCount} />} spark="#1457e6">
           <span className="d">طالب نشط هذا الفصل</span>
           <br />
           <span className="nz-delta">▲ هذا الشهر</span>

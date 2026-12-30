@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getAuthContext } from "@/lib/auth";
 import { activationHref } from "@/lib/wa-link";
 import { egp, tierPriceLabel } from "@/lib/pricing";
@@ -16,8 +17,9 @@ export const dynamic = "force-dynamic";
  */
 export default async function SubscriptionPage() {
   const auth = await getAuthContext();
-  const name = auth?.name ?? "حسابي";
-  const state = auth?.trialEnded ? "فترة التجربة خلصت" : "الاشتراك انتهى";
+  if (!auth) redirect("/login?next=%2Fsubscription");
+  const name = auth.name;
+  const state = auth.trialEnded ? "فترة التجربة خلصت" : "الاشتراك انتهى";
   const pricing = await livePricing();
   const sentence = await livePriceSentence("teacher");
   const href = activationHref({ kind: "teacher", name, state, priceSentence: sentence });
