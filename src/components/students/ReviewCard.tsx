@@ -7,7 +7,6 @@ import { formatScore } from "@/lib/utils";
 import { bidi } from "@/lib/text-dir";
 import { isolateNotation } from "@/lib/text-dir";
 import { subjectLabel } from "@/lib/utils";
-import { answerProvenance } from "@/lib/answer-provenance";
 import { DemoIcon } from "@/components/DemoIcon";
 
 interface Question {
@@ -19,7 +18,6 @@ interface Question {
   format?: string;
   model_answer?: string;
   scoring_points?: string[];
-  /** null يعني مش معروف، وبيتعرض باسم أضعف: «الإجابة المرجّحة». */
   answer_status?: string | null;
 }
 
@@ -116,11 +114,6 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
     }
   }
 
-  // الوسم بيتحسب من الحالة، والبطاقة مش عندها المصدر (student_mistakes مفيهاش
-  // source_book)، فإجابة الوزارة هنا بتتسمّى «إجابة منشورة» زي أي إجابة مطبوعة.
-  // الاتجاه آمن: بينقص ولا بيدّعي.
-  const provenance = answerProvenance({ status: question?.answer_status ?? "" });
-
   const isWritten = Boolean(question?.format && question.format !== "mcq");
   const points = question?.scoring_points ?? [];
   const options = Array.isArray(question?.options) ? (question.options as string[]) : [];
@@ -182,9 +175,7 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
             <div className="mt-3">
               <p className="alert-warning text-xs leading-6">
                 <DemoIcon name="alert" size={14} className="mt-0.5 shrink-0" />
-                {provenance.official
-                  ? "سؤال متولّد، راجع الإجابة النموذجية بنفسك. لو فيها خطأ، بلّغنا."
-                  : "سؤال متولّد، راجع الإجابة المرجّحة بنفسك. لو فيها خطأ، بلّغنا."}
+                سؤال متولّد، راجع الإجابة بنفسك. لو فيها خطأ، بلّغنا.
               </p>
 
               <textarea
@@ -198,22 +189,13 @@ export default function ReviewCard({ initialDue }: { initialDue: number }) {
 
               {!showModel ? (
                 <button type="button" onClick={() => setShowModel(true)} className="btn line mt-2 w-full py-2.5">
-                  {provenance.official ? "أظهر نموذج الإجابة" : "أظهر الإجابة المرجّحة"}
+                  أظهر الإجابة
                 </button>
               ) : (
                 <div className="mt-3">
-                  {/* الوسم هنا مش ثنائي: «الإجابة المرجّحة» كانت بتتقال على
-                      إجابة من كتاب تجاري وعلى إجابة مولّدة بالحساب، فالاتنين
-                      كانوا بيبانوا بنفس السلطة. الوسم بيفرّقهم. */}
                   <p className="text-xs font-bold text-[var(--d-blue-d)]">
-                    {provenance.official ? "نموذج الإجابة" : "الإجابة المرجّحة"}
+                    الإجابة
                   </p>
-                  {provenance.badge ? (
-                    <p className="mt-1 text-xs leading-6 text-ink-muted">
-                      <span className="font-bold">{provenance.badge}</span>
-                      {provenance.note ? <span> — {provenance.note}</span> : null}
-                    </p>
-                  ) : null}
                   <p
                     className={`mt-1 whitespace-pre-wrap rounded-control bg-[var(--d-blue-soft)] px-3 py-2 text-sm leading-7 text-ink-soft ${bidi(question?.model_answer).align}`}
                     dir={bidi(question?.model_answer).dir}

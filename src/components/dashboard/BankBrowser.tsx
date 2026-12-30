@@ -4,7 +4,6 @@ import DemoIcon from "@/components/dashboard/DemoIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EmptyState, SectionCard, StatusPill } from "@/components/dashboard/TeacherUI";
 import { toArabicDigits } from "@/lib/utils";
-import { answerProvenance } from "@/lib/answer-provenance";
 import { bidiText } from "@/lib/bidi";
 import {
   BankScopeFields,
@@ -245,7 +244,7 @@ export default function BankBrowser({ lockedSubject }: { lockedSubject: string }
         {error && <p role="alert" className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#f3c2cd,#6d2438)] bg-[light-dark(#fdeef1,#3a1622)] text-[light-dark(#b02a45,#ff9db2)]">{error}</p>}
       </SectionCard>
 
-      <SectionCard title="الأسئلة" subtitle="كل سؤال بمصدر إجابته وحالته" icon="book" tone="violet">
+      <SectionCard title="الأسئلة" subtitle="الأسئلة المطابقة للفلتر" icon="book" tone="violet">
         <div className="divide-y divide-[light-dark(#edf1f8,#1b2947)]">
         {rows.length === 0 && loading && (
           <div className="space-y-3 p-5" aria-busy="true">
@@ -259,27 +258,9 @@ export default function BankBrowser({ lockedSubject }: { lockedSubject: string }
           <EmptyState icon="book" tone="violet" title="مفيش أسئلة بالفلتر ده" body="شيل تحديد الجزئيات أو وسّع البحث — البنك على مادتك بس." />
         )}
         {rows.map((row) => {
-          const provenance = answerProvenance({
-            status: row.answer_status,
-            source: row.source,
-            checkStatus: row.check_status,
-          });
           return (
             <article key={row.id} className="space-y-1.5 px-4 py-3.5 transition-colors hover:bg-[light-dark(#f5f8fd,#16243f)] sm:px-5">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
-                <StatusPill
-                  tone={
-                    provenance.tone === "official"
-                      ? "success"
-                      : provenance.tone === "published"
-                        ? "blue"
-                        : provenance.tone === "question_official" || provenance.tone === "teacher"
-                          ? "amber"
-                          : "danger"
-                  }
-                >
-                  {provenance.badge}
-                </StatusPill>
                 <span>{row.format === "mcq" ? "اختيار من متعدد" : "إجابة قصيرة"}</span>
                 <span>{row.marks ?? 1} درجة</span>
                 {row.options_count > 0 && <span>{row.options_count} اختيارات</span>}
@@ -299,12 +280,6 @@ export default function BankBrowser({ lockedSubject }: { lockedSubject: string }
                 {row.cross_confirmed && (
                   <StatusPill tone="success">متأكد من نسختين (عربي وإنجليزي)</StatusPill>
                 )}
-                {row.check_status === "verified_key_defective" && (
-                  <StatusPill tone="amber">خلية المفتاح الرسمي كانت معطوبة — الإجابة متحققة من المادة</StatusPill>
-                )}
-                {row.check_status === "verified_magnitude" && (
-                  <StatusPill tone="amber">المفتاح الرسمي بالمقدار بس</StatusPill>
-                )}
                 {row.figures_count > 0 && (
                   <StatusPill tone="blue" dot={false}>فيه شكل مقصوص ({toArabicDigits(row.figures_count)})</StatusPill>
                 )}
@@ -322,8 +297,6 @@ export default function BankBrowser({ lockedSubject }: { lockedSubject: string }
                 {row.partial_label && <span>{row.partial_label}</span>}
               </div>
               <p className="font-semibold leading-8 text-[light-dark(#0a1e46,#f2f6ff)]">{bidiText(row.question)}</p>
-              {/* ملاحظة الوزارة داخلية: بتفضل في قاعدة البيانات وبتتخفي عن المدرس، زي قرار المالك 08:50. */}
-                            <p className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">{provenance.note}</p>
             </article>
           );
         })}

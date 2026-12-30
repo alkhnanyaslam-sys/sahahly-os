@@ -1,5 +1,10 @@
 import { normalizeSubjectName } from "./student-personalization-core";
 import { contentWords } from "./summary-traceability";
+import {
+  otherSubjectMention,
+  subjectKeyOf,
+  teacherSubjectLabel,
+} from "./teacher-subject-lock-core";
 import { subjectLabel } from "./utils";
 
 /**
@@ -58,6 +63,40 @@ export function teacherSubjectLock(
   return same
     ? { allowed: true, subject }
     : { allowed: false, reason: "mismatch", subject };
+}
+
+/** رسالة محترمة وواضحة لما مدرس يطلب ملخصًا خارج مادته المسجلة. */
+export function teacherSummarySubjectMessage(
+  teacherSubject: string | null | undefined,
+  requestedSubject?: string | null
+): string {
+  const own = teacherSubjectLabel(teacherSubject) || subjectLabel(teacherSubject);
+  const requested = requestedSubject?.trim();
+  return requested && subjectKeyOf(requested) !== subjectKeyOf(own)
+    ? `معلش، قسم الملخصات مقفول على مادتك بس. حسابك مسجل على ${own}، فمش هينفع نعمل ملخص ${requested} من هنا. اكتب موضوعًا من ${own} وهنجهزه لك على طول.`
+    : `معلش، قسم الملخصات مقفول على مادتك بس. حسابك مسجل على ${own}، فاكتب موضوعًا من ${own} وهنجهزه لك على طول.`;
+}
+
+/**
+ * حقل المادة وحده مش كفاية: الموضوع أو النص الحر ممكن يطلب مادة تانية
+ * صراحة («ملخص كيمياء» من مدرس رياضيات). أي ذكر صريح لمادة غير مادته
+ * يترفض قبل الحصة والتوليد، في الواجهة والخادم بنفس القاعدة والرسالة.
+ */
+export function teacherSummaryTextViolation(
+  teacherSubject: string | null | undefined,
+  text: string | null | undefined
+): string | null {
+  const other = otherSubjectMention(teacherSubject, text);
+  return other ? teacherSummarySubjectMessage(teacherSubject, other) : null;
+}
+
+/** هل صف ملخص محفوظ يخص مادة المدرس الحالية فعلًا؟ */
+export function teacherSummaryBelongsToSubject(
+  teacherSubject: string | null | undefined,
+  summarySubject: string | null | undefined
+): boolean {
+  const ownKey = subjectKeyOf(teacherSubject);
+  return Boolean(ownKey && ownKey === subjectKeyOf(summarySubject));
 }
 
 /**

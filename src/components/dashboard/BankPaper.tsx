@@ -17,11 +17,6 @@ import {
   understandingLine,
   type TeacherBankScope,
 } from "@/lib/teacher-bank-core";
-import {
-  ANSWER_SHEET_PROVENANCE_LINE,
-  answerProvenance,
-  hasDerivedAnswers,
-} from "@/lib/answer-provenance";
 
 /** جزء من سؤال متعدد الأجزاء. اختيارات الجزء نفسه بتتطبع تحته. */
 interface PaperPart {
@@ -102,8 +97,6 @@ interface PaperResponse {
   shortfall?: { message: string; missingQuestions: number; missingMarks: number } | null;
   variants?: PaperVariant[];
   skipped?: { id: string; reason: string }[];
-  /** خلط الورقة الفعلي: نسبة الصور وتوزيع المستوى زي ما طلعوا. */
-  mix?: { note: string; imagePercent: number; imageShortfall: boolean };
 }
 
 /** حروف الاختيارات زي ما بتتطبع: أ ب ج د (مش أ ؤ إ ئ). */
@@ -118,7 +111,7 @@ const ARABIC_LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];
  * ويتعرض فهمها قبل البناء.
  *
  * الورقة بتتجمّع من البنك، مش بتتولّد. والبنك بيرد بأسئلة موجودة
- * أو بيقول بالنص إنه مش كفاية. ورقة الإجابة فيها وسم لكل إجابة.
+ * أو بيقول بالنص إنه مش كفاية.
  */
 export default function BankPaper({
   lockedSubject,
@@ -148,8 +141,7 @@ export default function BankPaper({
   // كان بيحرم الورقة من كل سؤال شكله هو نص السؤال، من غير ما حد يختار كده.
   const [allowFigures, setAllowFigures] = useState(true);
   const [format, setFormat] = useState("all");
-  // مستوى الصعوبة اللي المدرس يحدده؛ «الكل» بلا حصص نطاق. نسبة
-  // الصور ٢٥٪ بتتطبق طول ما الأشكال مسموحة، والفعلي بيظهر بعد البناء.
+  // مستوى الصعوبة اللي المدرس يحدده؛ التنفيذ صامت بلا تعليقات عرض.
   const [difficulty, setDifficulty] = useState("all");
   const [officialOnly, setOfficialOnly] = useState(false);
   const [variantCount, setVariantCount] = useState(1);
@@ -336,9 +328,6 @@ export default function BankPaper({
     }
     return [...counts.entries()];
   })();
-  const derived = hasDerivedAnswers(
-    questions.map((question) => ({ answer_status: question.answer_status }))
-  );
 
   return (
     <div className="space-y-5">
@@ -502,9 +491,6 @@ export default function BankPaper({
               <option value="hard">صعب</option>
               <option value="expert">متفوق</option>
             </select>
-            <span className="mt-1 block text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">
-              الأسئلة عشوائية نص وصور: ٢٥٪ بصور بقدر التوفر، ومتدرجة حسب المستوى.
-            </span>
           </label>
 
           <label className="flex min-h-11 items-center gap-2 text-sm text-[light-dark(#334155,#c3d2ea)]">
@@ -567,12 +553,6 @@ export default function BankPaper({
       {result?.understanding && questions.length > 0 && (
         <section className="rounded-[14px] border-[1.5px] border-[light-dark(#bfe6cc,#1d5c3a)] bg-[light-dark(#f0faf3,#0f2417)] px-4 py-3 text-sm font-semibold leading-7 text-[light-dark(#14663a,#7fe3ae)] no-print" role="status">
           {result.understanding}
-        </section>
-      )}
-
-      {result?.mix && questions.length > 0 && (
-        <section className="flex items-start gap-2.5 rounded-[14px] border-[1.5px] px-4 py-3 text-sm font-semibold leading-7 border-[light-dark(#c3d4f5,#35507f)] bg-[light-dark(#f5f9ff,#101b31)] text-[light-dark(#0d43b8,#9dc2ff)] no-print flex-col p-4" role="note">
-          <p>{result.mix.note}</p>
         </section>
       )}
 
@@ -700,22 +680,13 @@ export default function BankPaper({
             <div className="border-t pt-3">
               <h3 className="mb-2 font-bold">ورقة الإجابة — نموذج {variant.label}</h3>
               <ol className="space-y-1 text-sm">
-                {variant.questions.map((question, index) => {
-                  const provenance = answerProvenance({
-                    status: question.answer_status,
-                    source: question.source,
-                    sourcePage: question.source_page,
-                    checkStatus: question.check_status,
-                  });
-                  return (
+                {variant.questions.map((question, index) => (
                     <li key={question.id} className="flex flex-wrap items-center gap-2">
                       <span className="text-[light-dark(#5d6d8c,#a9b8d2)]">{index + 1})</span>
                       <span className="font-medium">{question.answer ? bidiText(question.answer) : "لا توجد إجابة محفوظة"}</span>
-                      <span className="text-xs text-[light-dark(#5d6d8c,#a9b8d2)]">{provenance.badge}</span>
                       {question.reason && <span className="text-xs text-danger-700">({question.reason})</span>}
                     </li>
-                  );
-                })}
+                  ))}
               </ol>
             </div>
           </section>
@@ -832,42 +803,14 @@ export default function BankPaper({
         <section className="print-sheet nz-tcard space-y-5 p-6">
           <header className="space-y-2 border-b pb-3">
             <h2 className="text-lg font-bold">ورقة الإجابة: {subject}</h2>
-            <p className="text-sm leading-6" style={{ color: "var(--nz-ink-soft, #334155)" }}>
-              {ANSWER_SHEET_PROVENANCE_LINE}
-            </p>
-            {derived && (
-              <p className="text-sm font-semibold" style={{ color: "var(--nz-rose-d, #b02a45)" }}>
-                في الورقة دي إجابات مش رسمية. الإجابات دي مش إجابة رسمية من الوزارة.
-              </p>
-            )}
           </header>
 
           <ol className="space-y-4">
             {questions.map((question, index) => {
-              const provenance = answerProvenance({
-                status: question.answer_status,
-                sourcePage: question.source_page,
-                source: question.source,
-                checkStatus: question.check_status,
-              });
               return (
                 <li key={question.id} className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[light-dark(#5d6d8c,#a9b8d2)]">{index + 1})</span>
-                    <span
-                      className="rounded-full px-2 py-0.5 text-xs font-semibold"
-                      style={
-                        provenance.tone === "official"
-                          ? { backgroundColor: "var(--nz-green-soft, #dcfce7)", color: "var(--nz-green-d, #166534)" }
-                          : provenance.tone === "published"
-                            ? { backgroundColor: "var(--nz-blue-soft, #e0f2fe)", color: "var(--nz-blue-d, #075985)" }
-                            : provenance.tone === "question_official" || provenance.tone === "teacher"
-                              ? { backgroundColor: "var(--nz-amber-soft, #fef3c7)", color: "var(--nz-amber-d, #92400e)" }
-                              : { backgroundColor: "var(--nz-rose-soft, #fee2e2)", color: "var(--nz-rose-d, #b02a45)" }
-                      }
-                    >
-                      {provenance.badge}
-                    </span>
                   </div>
                   {Array.isArray(question.parts) && question.parts.length > 0 ? (
                     <ol className="space-y-1 pr-6">
@@ -891,9 +834,6 @@ export default function BankPaper({
                       ) : null}
                     </p>
                   )}
-                  <p className="text-xs" style={{ color: "var(--nz-muted, #64748b)" }}>
-                    {provenance.note}
-                  </p>
                 </li>
               );
             })}

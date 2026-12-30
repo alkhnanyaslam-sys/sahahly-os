@@ -47,12 +47,14 @@ export function activationRequestHref(params: {
   planName: string;
   priceLabel: string;
   invoiceNumber: string;
+  extraLine?: string;
 }): string {
   const typeLabel = params.kind === "teacher" ? "مدرس/سنتر" : "طالب";
   const lines = [
     `السلام عليكم، أنا ${params.name} (${typeLabel}) على NAZEMLY OS.`,
     params.email ? `بريد الحساب: ${params.email}` : null,
     `عايز أفعّل باقة: ${params.planName} (${params.priceLabel}).`,
+    params.extraLine ?? null,
     `رقم طلب التفعيل: ${params.invoiceNumber}`,
     "سجلت الطلب على الموقع ومستني تأكيد التفعيل.",
   ].filter(Boolean);

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { SectionCard } from "@/components/dashboard/TeacherUI";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyClientError } from "@/lib/ai-errors";
+import { teacherSummaryTextViolation } from "@/lib/summary-source-core";
 
 const SOURCE_BUCKET = "mark-schemes";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -94,6 +95,13 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
     }
     if (!subject.trim()) {
       setError("حدّد مادتك في حسابك الأول، عشان الملخصات تطلع في مادتك بس.");
+      return;
+    }
+    const subjectViolation =
+      teacherSummaryTextViolation(subject, topic) ??
+      (mode === "text" ? teacherSummaryTextViolation(subject, sourceText) : null);
+    if (subjectViolation) {
+      setError(subjectViolation);
       return;
     }
     if (mode === "platform" && !sourcePath) {
@@ -188,6 +196,11 @@ export default function TeacherSummaryGenerator({ teacherId, teacherSubject }: {
             aria-readonly="true"
             title="ملخصاتك في مادتك المختارة بس"
           />
+          <p className="mt-1.5 text-xs leading-5 text-[light-dark(#5d6d8c,#a9b8d2)]">
+            {subject
+              ? `حسابك مسجل على ${subject}، فالملخصات هنا لـ${subject} بس.`
+              : "حدّد مادتك في حسابك الأول عشان قسم الملخصات يشتغل على مادتك بس."}
+          </p>
         </div>
       </div>
 

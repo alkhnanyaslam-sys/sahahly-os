@@ -353,17 +353,11 @@ export default function VideoTeacher() {
                   className="rounded-xl bg-teal-700 px-5 py-2.5 font-bold text-white nz-magic-shine disabled:opacity-50"
                   disabled={busy}
                   onClick={async () => {
-                    const waWindow = window.open("about:blank", "_blank");
                     const body = await act(
                       { action: "request_activation", quantity: 4 },
                       "طلب التفعيل اتسجل."
                     );
-                    if (body && waWindow) {
-                      waWindow.opener = null;
-                      waWindow.location.href = proVideoWhatsAppHref();
-                    } else {
-                      waWindow?.close();
-                    }
+                    if (body) window.location.href = proVideoWhatsAppHref();
                   }}
                 >
                   اطلب تفعيل قسم الفيديو
@@ -371,9 +365,7 @@ export default function VideoTeacher() {
               ) : null}
               <a
                 href={proVideoWhatsAppHref()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-xl bg-[#25d366] px-5 py-2.5 font-bold text-white nz-magic-shine"
+                className="relative z-10 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#25d366] px-5 py-2.5 font-bold text-white nz-magic-shine"
               >
                 فعّل الاحترافية والفيديو على واتساب
               </a>

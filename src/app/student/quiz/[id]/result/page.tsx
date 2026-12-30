@@ -252,7 +252,7 @@ export default async function QuizResultPage({
                   </p>
                   {k?.model_answer ? (
                     <p className="whitespace-pre-wrap rounded-card px-3 py-2 text-ink-soft" style={{ backgroundColor: "var(--d-blue-soft)" }}>
-                      <strong style={{ color: "var(--d-blue-d)" }}>الإجابة المرجّحة: </strong>
+                      <strong style={{ color: "var(--d-blue-d)" }}>الإجابة: </strong>
                       {k.model_answer}
                     </p>
                   ) : null}

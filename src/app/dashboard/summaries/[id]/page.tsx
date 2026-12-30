@@ -7,7 +7,11 @@ import { requirePermission } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { formatDateTimeAr } from "@/lib/utils";
 import SummaryArticle, { parseSummaryContent } from "@/components/SummaryArticle";
-import { summarySourceLabel, type SummarySourceKind } from "@/lib/summary-source-core";
+import {
+  summarySourceLabel,
+  teacherSummaryBelongsToSubject,
+  type SummarySourceKind,
+} from "@/lib/summary-source-core";
 
 export const metadata: Metadata = { title: "ملخص متقدم" };
 export const dynamic = "force-dynamic";
@@ -31,17 +35,26 @@ export default async function TeacherSummaryPage({ params }: { params: Promise<{
   const auth = await requirePermission("summaries.use");
   const admin = createAdminClient();
 
-  const { data } = await admin
-    .from("teacher_summaries")
-    .select(
-      "id, subject, topic, kind, source_kind, source_label, content, verified_quotes, dropped_quotes, source_short, created_at"
-    )
-    .eq("id", id)
-    .eq("teacher_id", auth.teacherId)
-    .maybeSingle();
+  const [{ data }, { data: teacher }] = await Promise.all([
+    admin
+      .from("teacher_summaries")
+      .select(
+        "id, subject, topic, kind, source_kind, source_label, content, verified_quotes, dropped_quotes, source_short, created_at"
+      )
+      .eq("id", id)
+      .eq("teacher_id", auth.teacherId)
+      .maybeSingle(),
+    admin
+      .from("teachers")
+      .select("subject")
+      .eq("id", auth.teacherId)
+      .maybeSingle<{ subject: string | null }>(),
+  ]);
 
   if (!data) notFound();
   const row = data as unknown as Row;
+  // ملخص قديم خارج مادة المدرس الحالية ما يظهرش في قسم مقفول على مادته.
+  if (!teacherSummaryBelongsToSubject(teacher?.subject, row.subject)) notFound();
   const content = parseSummaryContent(row.content);
 
   return (

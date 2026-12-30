@@ -68,6 +68,7 @@ export async function POST(request: NextRequest) {
       price_on_request: false,
     } as BillingPlan),
     invoiceNumber: invoice.invoice_number,
+    extraLine: actor.audience === "teacher" && invoice.plan_code === "pro" ? "وعايز تفعيل قسم الفيديو مع الباقة الاحترافية." : undefined,
   });
 
   return NextResponse.json(

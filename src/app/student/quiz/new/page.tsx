@@ -159,7 +159,6 @@ export default function NewQuizPage() {
       const body = (await response.json().catch(() => ({}))) as {
         error?: string;
         session_id?: string;
-        mix?: { note?: string };
       };
 
       if (!response.ok || !body.session_id) {
@@ -168,9 +167,6 @@ export default function NewQuizPage() {
         return;
       }
 
-      try {
-        if (body.mix?.note) sessionStorage.setItem(`quiz-mix-${body.session_id}`, body.mix.note);
-      } catch { /* التخزين مش متاح: الكويز بيكمل عادي */ }
       router.push(`/student/quiz/${body.session_id}`);
     } catch {
       setError("مفيش اتصال. جرّب تاني.");
@@ -305,9 +301,6 @@ export default function NewQuizPage() {
                   </button>
                 ))}
               </div>
-              <p className="small muted" style={{ marginTop: ".4rem" }}>
-                الأسئلة عشوائية نص وصور: ٢٥٪ منها بصور بقدر توفرها في المادة، ومتدرجة من الأسهل للأصعب حسب المستوى. النسبة الفعلية بتظهر فوق الكويز.
-              </p>
             </fieldset>
 
             <div className="grid g2">

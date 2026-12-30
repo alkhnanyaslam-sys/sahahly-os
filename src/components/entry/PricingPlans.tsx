@@ -113,21 +113,35 @@ export default function PricingPlans({
                 ))}
               </ul>
 
-              <Link
-                href={resolveHref(plan)}
-                target={plan.cta.external ? "_blank" : undefined}
-                rel={plan.cta.external ? "noopener noreferrer" : undefined}
-                className={
-                  plan.popular
-                    ? "btn-primary mt-6 w-full justify-center px-5 py-3 text-sm"
-                    : tone === "student"
-                      ? "btn-student mt-6 w-full justify-center px-5 py-3 text-sm"
-                      : "btn-secondary mt-6 w-full justify-center px-5 py-3 text-sm"
-                }
-              >
-                {plan.cta.label}
-                <DemoIcon name="arrow" size={16} />
-              </Link>
+              {plan.cta.external ? (
+                <a
+                  href={resolveHref(plan)}
+                  className={`relative z-10 ${
+                    plan.popular
+                      ? "btn-primary mt-6 w-full justify-center px-5 py-3 text-sm"
+                      : tone === "student"
+                        ? "btn-student mt-6 w-full justify-center px-5 py-3 text-sm"
+                        : "btn-secondary mt-6 w-full justify-center px-5 py-3 text-sm"
+                  }`}
+                >
+                  {plan.cta.label}
+                  <DemoIcon name="arrow" size={16} />
+                </a>
+              ) : (
+                <Link
+                  href={resolveHref(plan)}
+                  className={`relative z-10 ${
+                    plan.popular
+                      ? "btn-primary mt-6 w-full justify-center px-5 py-3 text-sm"
+                      : tone === "student"
+                        ? "btn-student mt-6 w-full justify-center px-5 py-3 text-sm"
+                        : "btn-secondary mt-6 w-full justify-center px-5 py-3 text-sm"
+                  }`}
+                >
+                  {plan.cta.label}
+                  <DemoIcon name="arrow" size={16} />
+                </Link>
+              )}
             </motion.article>
           ))}
         </div>

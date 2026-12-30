@@ -8,7 +8,10 @@ import { kindLabel } from "@/lib/summary-kinds";
 import PageHeader from "@/components/dashboard/PageHeader";
 import { EmptyState, IconTile, SectionCard } from "@/components/dashboard/TeacherUI";
 import TeacherSummaryGenerator from "@/components/dashboard/TeacherSummaryGenerator";
-import { summarySourceLabel } from "@/lib/summary-source-core";
+import {
+  summarySourceLabel,
+  teacherSummaryBelongsToSubject,
+} from "@/lib/summary-source-core";
 
 export const metadata: Metadata = { title: "مولد الملخصات" };
 export const dynamic = "force-dynamic";
@@ -37,7 +40,10 @@ export default async function TeacherSummariesPage() {
       .limit(30),
   ]);
 
-  const rows = (listResult.data ?? []) as unknown as Row[];
+  const teacherSubject = String(teacherResult.data?.subject ?? "");
+  const rows = ((listResult.data ?? []) as unknown as Row[]).filter((row) =>
+    teacherSummaryBelongsToSubject(teacherSubject, row.subject)
+  );
 
   return (
     <div className="space-y-5">
@@ -49,7 +55,7 @@ export default async function TeacherSummariesPage() {
 
       <TeacherSummaryGenerator
         teacherId={auth.teacherId}
-        teacherSubject={String(teacherResult.data?.subject ?? "")}
+        teacherSubject={teacherSubject}
       />
 
       <SectionCard title="ملخصاتك" subtitle="كل ملخص اتولّد في مادتك واتحفظ على حسابك، وموسوم بمصدره" icon="spark" tone="violet">
