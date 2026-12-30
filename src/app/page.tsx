@@ -11,7 +11,7 @@ import { getPlatformSettings } from "@/lib/platform-settings";
  * (مالك ← /owner، مدرس/مساعد ← /dashboard، طالب ← /student)، فمفيش
  * قراءة كوكيز أو جلسة في الصفحة دي تمنع الكاش.
  */
-export const revalidate = 300;
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },

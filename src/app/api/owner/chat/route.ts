@@ -17,6 +17,7 @@ import {
   type ChatTurn,
 } from "@/lib/chat-agent-core";
 import { auditOwnerAction } from "@/lib/owner-center";
+import { liveQuestionCount } from "@/lib/question-count";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -67,7 +68,7 @@ async function collectFacts(scopes: {
     }
   };
 
-  const [teachers, students, subsResult, bankResult, printableResult] = await Promise.all([
+  const [teachers, students, subsResult, bankResult, printableResult, liveCount] = await Promise.all([
     scopes.users ? count("teachers") : Promise.resolve(null),
     scopes.users ? count("student_profiles", "user_id") : Promise.resolve(null),
     scopes.payments
@@ -95,6 +96,7 @@ async function collectFacts(scopes: {
           .then((r: AnyTable) => r)
           .catch(() => ({ data: null }))
       : Promise.resolve({ data: null }),
+    scopes.content ? liveQuestionCount() : Promise.resolve(null),
   ]);
 
   const subs = (subsResult.data ?? null) as { audience: string }[] | null;
@@ -110,14 +112,18 @@ async function collectFacts(scopes: {
     students,
     activeStudentSubs: subs ? subs.filter((s) => s.audience === "student").length : null,
     activeTeacherSubs: subs ? subs.filter((s) => s.audience === "teacher").length : null,
-    bankTotal: bankRows ? bankRows.reduce((sum, r) => sum + (Number(r.count) || 0), 0) : null,
+    // الإجمالي من العدّ الحي الواحد (نفس رقم اللاندنج)، مش مجموع
+    // كاش المواد القديم؛ الكاش لسه لأكبر المواد بس.
+    bankTotal:
+      liveCount?.total ??
+      (bankRows ? bankRows.reduce((sum, r) => sum + (Number(r.count) || 0), 0) : null),
     bankTopSubjects: bankRows
       ? bankRows.slice(0, 5).map((r) => ({ subject: r.subject, count: Number(r.count) || 0 }))
       : null,
     printable: printableRows
       ? printableRows.reduce((sum, r) => sum + (Number(r.printable) || 0), 0)
       : null,
-    bankComputedAt: bankRows?.[0]?.computed_at ?? printableRows?.[0]?.computed_at ?? null,
+    bankComputedAt: liveCount?.measuredAt ?? printableRows?.[0]?.computed_at ?? null,
   };
 }
 
@@ -130,7 +136,7 @@ function factsText(facts: OwnerFacts): string {
   }
   if (facts.bankTotal !== null) {
     lines.push(
-      `بنك الأسئلة (من كاش الملخص${facts.bankComputedAt ? `، آخر حساب ${String(facts.bankComputedAt).slice(0, 10)}` : ""}): الإجمالي ${facts.bankTotal}` +
+      `بنك الأسئلة (عدّ حي${facts.bankComputedAt ? `، آخر قياس ${String(facts.bankComputedAt).slice(0, 10)}` : ""}): الإجمالي ${facts.bankTotal}` +
         (facts.printable !== null ? `، والقابل للخدمة للطالب العادي ببوابة المصدر الحالية: ${facts.printable}` : "")
     );
   }
@@ -149,7 +155,7 @@ function deterministicReply(message: string, facts: OwnerFacts): string {
 
   if (has("بنك", "أسئلة", "اسئلة", "مواد")) {
     if (facts.bankTotal === null) return unavailable;
-    return `بنك الأسئلة إجماليه ${facts.bankTotal} سؤال (من كاش الملخص${facts.bankComputedAt ? ` بتاريخ ${String(facts.bankComputedAt).slice(0, 10)}` : ""})${facts.printable !== null ? `، والقابل للخدمة للطالب العادي ببوابة المصدر الحالية ${facts.printable}` : ""}.${facts.bankTopSubjects?.length ? ` أكبر المواد: ${facts.bankTopSubjects.map((s) => `${s.subject} ${s.count}`).join("، ")}.` : ""} التفاصيل في قسم «بنك الأسئلة».`;
+    return `بنك الأسئلة إجماليه ${facts.bankTotal} سؤال (عدّ حي${facts.bankComputedAt ? `، آخر قياس ${String(facts.bankComputedAt).slice(0, 10)}` : ""})${facts.printable !== null ? `، والقابل للخدمة للطالب العادي ببوابة المصدر الحالية ${facts.printable}` : ""}.${facts.bankTopSubjects?.length ? ` أكبر المواد: ${facts.bankTopSubjects.map((s) => `${s.subject} ${s.count}`).join("، ")}.` : ""} التفاصيل في قسم «بنك الأسئلة».`;
   }
   if (has("اشتراك", "مدفوع", "إيراد", "ايراد")) {
     if (facts.activeStudentSubs === null) return unavailable;

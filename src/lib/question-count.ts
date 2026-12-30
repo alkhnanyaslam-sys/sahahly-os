@@ -1,38 +1,81 @@
+import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 
 /**
- * عدد الأسئلة اللي على الصفحة الرئيسية — لايف من البنك، مش رقم مكتوب بالإيد.
+ * مصدر عدد أسئلة البنك الظاهر الواحد.
  *
- * قرار صاحب المشروع (٢١ ديسمبر ٢٠٢٦): «حدّث المنصة بعدد الأسئلة الكلي اللي
- * معانا، وأي سؤال يتعلم جديد يتضاف في وقته.» فالرقم بقى `count(*)` على
- * `question_bank` — الكلي، مش عدد اللي ظاهر للطالب.
+ * قرار صاحب المشروع: الرقم الظاهر هو العدد الحالي ويتحدث أول بأول،
+ * مش رقم ثابت مكتوب بالإيد.
+ * العدّ مباشر من `question_bank` نفسه بعدّ head فقط، ومخزّن
+ * 60 ثانية بوسم واحد: كل الشاشات تشوف نفس الرقم، والرقم يتجدد
+ * كل دقيقة من غير عدّ تقيل مع كل زيارة.
  *
- * الرقم مش بيتحسب على كل طلب: الكاش هنا ٦٠ ثانية. ولو الاستعلام فشل (شبكة أو
- * timeout) الصفحة ما تقعش — بترجع آخر رقم معروف، ولو مفيش، الرقم الاحتياطي.
+ * لو العدّ المباشر فشل، البديل مجموع عدّادات القابل للخدمة
+ * للطالب العادي من `printable_counts_cache` — رقم حقيقي أقدم
+ * شوية، مش رقم ثابت مخترع. ولو الاتنين فشلوا نرجع null
+ * والمستدعي يعرض من غير رقم بدل رقم كدّاب.
  */
+export const QUESTION_COUNT_TAG = "question-count";
 
-const TTL_MS = 600_000;
+export interface LiveQuestionCount {
+  /** إجمالي أسئلة البنك المخزنة حاليًا. */
+  total: number;
+  /** وقت القياس (ISO) — للعرض/التدقيق عند الحاجة. */
+  measuredAt: string;
+  /** direct = عدّ مباشر، cache = بديل عدّادات القابل للخدمة. */
+  source: "direct" | "cache";
+}
 
-/** آخر رقم مقيس يدويًا، بيستخدم بس لو أول استعلام فشل. */
-export const QUESTION_COUNT_FALLBACK = 120318;
-
-let cache: { count: number; at: number } | null = null;
-
-export async function publishedQuestionCount(): Promise<number> {
-  const now = Date.now();
-  if (cache && now - cache.at < TTL_MS) return cache.count;
+async function fetchLiveQuestionCount(): Promise<LiveQuestionCount | null> {
+  const admin = createAdminClient();
   try {
-    const admin = createAdminClient();
     const { count, error } = await admin
-      .from("question_bank")
+      .from("question_bank" as never)
       .select("id", { count: "exact", head: true })
       .abortSignal(AbortSignal.timeout(4000));
-    if (error || typeof count !== "number" || count <= 0) {
-      return cache?.count ?? QUESTION_COUNT_FALLBACK;
+    if (!error && typeof count === "number" && count > 0) {
+      return { total: count, measuredAt: new Date().toISOString(), source: "direct" };
     }
-    cache = { count, at: now };
-    return count;
   } catch {
-    return cache?.count ?? QUESTION_COUNT_FALLBACK;
+    // نكمل للبديل تحت.
   }
+  try {
+    const { data, error } = await admin
+      .from("printable_counts_cache" as never)
+      .select("printable, computed_at")
+      .eq("gate_open", false)
+      .abortSignal(AbortSignal.timeout(4000));
+    const rows = (data ?? []) as unknown as { printable: number; computed_at: string }[];
+    const total = rows.reduce((sum, row) => sum + (Number(row.printable) || 0), 0);
+    if (!error && total > 0) {
+      const measuredAt =
+        rows.reduce<string | null>(
+          (latest, row) => (!latest || row.computed_at > latest ? row.computed_at : latest),
+          null
+        ) ?? new Date().toISOString();
+      return { total, measuredAt, source: "cache" };
+    }
+  } catch {
+    // مفيش رقم صادق متاح لحظيًا.
+  }
+  return null;
+}
+
+const cachedLiveQuestionCount = unstable_cache(fetchLiveQuestionCount, ["live-question-count-v1"], {
+  revalidate: 60,
+  tags: [QUESTION_COUNT_TAG],
+});
+
+/** عدد أسئلة البنك الحالي بالتفصيل — أو null لو القاعدة مش متاحة لحظيًا. */
+export async function liveQuestionCount(): Promise<LiveQuestionCount | null> {
+  try {
+    return await cachedLiveQuestionCount();
+  } catch {
+    return null;
+  }
+}
+
+/** الرقم بس، للشاشات اللي بتعرض عدّاد. */
+export async function publishedQuestionCount(): Promise<number | null> {
+  return (await liveQuestionCount())?.total ?? null;
 }
