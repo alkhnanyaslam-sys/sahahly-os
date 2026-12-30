@@ -99,7 +99,7 @@ async function buildStudentBotContext(userId: string): Promise<BotContext> {
     legacyIds.length
       ? admin.from("assessment_questions").select("assessment_id").in("assessment_id", legacyIds).limit(2000).abortSignal(AbortSignal.timeout(3_500))
       : Promise.resolve({ data: [], error: null }),
-    admin.from("assessment_attempts").select("assessment_id, score, max_score, status, submitted_at, created_at").eq("student_id", userId).in("assessment_id", assessmentIds).abortSignal(AbortSignal.timeout(3_500)),
+    admin.from("assessment_attempts").select("assessment_id, score, max_score, status, submitted_at, started_at").eq("student_id", userId).in("assessment_id", assessmentIds).abortSignal(AbortSignal.timeout(3_500)),
   ]) : [{ data: [], error: null }, { data: [], error: null }];
   if (questionsRes.error) console.error("[student-bot-context] assessment questions query failed", questionsRes.error.code ?? "query_failed");
   if (attemptsRes.error) console.error("[student-bot-context] assessment attempts query failed", attemptsRes.error.code ?? "query_failed");
@@ -133,7 +133,7 @@ async function buildStudentBotContext(userId: string): Promise<BotContext> {
     ...(quizRes.data ?? []).filter((r: any) => typeof r.score === "number" && r.num_questions).map((r: any) => ({ label: `كويز ${r.subject ?? ""}${r.topic ? ` — ${r.topic}` : ""}`, score: Number(r.score), max: Number(r.num_questions), at: r.created_at })),
     ...(attemptsRes.data ?? []).filter((a: any) => a.status !== "in_progress" && a.max_score).map((a: any) => {
       const item = assessments.find((x) => x.id === a.assessment_id);
-      return { label: item ? `${typeLabel(item.type)} ${item.title} — ${item.teacherName}` : "تقييم مدرس", score: Number(a.score ?? 0), max: Number(a.max_score), at: a.submitted_at ?? a.created_at };
+      return { label: item ? `${typeLabel(item.type)} ${item.title} — ${item.teacherName}` : "تقييم مدرس", score: Number(a.score ?? 0), max: Number(a.max_score), at: a.submitted_at ?? a.started_at };
     }),
   ].sort((a, b) => new Date(b.at ?? 0).getTime() - new Date(a.at ?? 0).getTime()).slice(0, 10);
 
