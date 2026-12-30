@@ -4,6 +4,7 @@ import TeacherTopbar from "@/components/dashboard/TeacherTopbar";
 import { permissionsFor, requirePermission, type AppRole } from "@/lib/auth";
 import SubscriptionBanner from "@/components/dashboard/SubscriptionBanner";
 import TeacherChat from "@/components/dashboard/TeacherChat";
+import WebNotificationToast from "@/components/notifications/WebNotificationToast";
 import TeacherSectionTabs from "@/components/dashboard/TeacherSectionTabs";
 import Footer from "@/components/Footer";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -96,6 +97,7 @@ export default async function DashboardLayout({
         <Footer variant="compact" />
       </main>
       <TeacherChat />
+      <WebNotificationToast role="teacher" />
       <UsageBeacon />
     </div>
   );

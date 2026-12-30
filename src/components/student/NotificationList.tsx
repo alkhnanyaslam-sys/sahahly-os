@@ -126,9 +126,8 @@ export default function NotificationList({
                       {!item.readAt ? <> <span className="pill rose">جديد</span></> : null}
                     </b>
                     <span className="sub">
-                      {[item.teacherName, item.subject, item.groupName].filter(Boolean).join(" — ")}
-                      {[item.teacherName, item.subject, item.groupName].filter(Boolean).length ? " • " : ""}
-                      {item.body} • {formatDateTimeAr(item.createdAt)}
+                      <b>{item.source === "platform" ? "من إدارة نظملي" : `من ${item.teacherName || "مدرسك"}${item.subject ? ` — ${item.subject}` : ""}${item.groupName ? ` — ${item.groupName}` : ""}`}</b>
+                      {" • "}{c}{" • "}{item.body} • {formatDateTimeAr(item.createdAt)}
                     </span>
                   </div>
                   <span className="end">

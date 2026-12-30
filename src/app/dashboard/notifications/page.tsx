@@ -63,7 +63,7 @@ export default async function NotificationsPage() {
       {platformAnnouncements.length > 0 ? (
         <SectionCard
           title="إعلانات المنصة"
-          subtitle="إعلانات من إدارة نظملي موجّهة ليك"
+          subtitle="المصدر: إدارة نظملي — الإجراء: اقرأها هنا، وفتح الصفحة بيعلّمها كمقروءة"
           icon="bell"
           tone="amber"
           bodyClassName="p-4 sm:p-5"
@@ -75,6 +75,7 @@ export default async function NotificationsPage() {
                 className="rounded-[13px] border-2 border-[light-dark(#e2e8f4,#263453)] bg-[light-dark(#fcfdff,#101b31)] px-3.5 py-3"
               >
                 <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-violet-100 px-2.5 py-1 text-xs font-extrabold text-violet-800 dark:bg-violet-950 dark:text-violet-200">📣 من إدارة نظملي</span>
                   <b className="text-sm text-[light-dark(#0a1e46,#f2f6ff)]">{item.title}</b>
                   {!item.readAt ? <StatusPill tone="danger">جديد</StatusPill> : null}
                   <span className="text-xs text-[light-dark(#64748b,#9db2d4)]">

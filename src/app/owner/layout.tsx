@@ -3,6 +3,7 @@ import { OwnerShell } from "./owner-shell";
 import { getPlatformAdmin } from "@/lib/auth";
 import { ADMIN_ROLE_LABELS } from "@/lib/admin-roles";
 import OwnerChat from "@/components/owner/OwnerChat";
+import WebNotificationToast from "@/components/notifications/WebNotificationToast";
 import Footer from "@/components/Footer";
 import UsageBeacon from "@/components/UsageBeacon";
 
@@ -34,6 +35,7 @@ export default async function OwnerLayout({
       {children}
       {admin ? <Footer variant="compact" /> : null}
       {admin ? <OwnerChat /> : null}
+      {admin ? <WebNotificationToast role="owner" /> : null}
       {admin ? <UsageBeacon /> : null}
     </OwnerShell>
   );
