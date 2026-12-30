@@ -32,7 +32,7 @@ async function loadAssessment(assessmentId: string) {
   const admin = createAdminClient();
   const { data } = await (admin as any)
     .from("assessments")
-    .select("id, teacher_id, group_id, title, type, total_marks, deadline, answer_mode, duration_minutes, expected_question_count, archived_at")
+    .select("id, teacher_id, group_id, title, type, total_marks, deadline, answer_mode, duration_minutes, expected_question_count, archived_at, published_at")
     .eq("id", assessmentId)
     .maybeSingle();
   return data;
@@ -53,7 +53,7 @@ export async function GET(
 
   const { id } = await context.params;
   const assessment = await loadAssessment(id);
-  if (!assessment || assessment.archived_at) return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
+  if (!assessment || assessment.archived_at || !assessment.published_at) return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
   const access = await studentAccess(student.userId, assessment.group_id);
   if (!access) return Response.json({ error: "التقييم ده مش لمجموعة نشطة من مجموعاتك." }, { status: 403 });
 
@@ -123,7 +123,7 @@ export async function POST(
     return Response.json({ error: "وصلت لحد مرات التسليم النهاردة. كلّم مدرسك لو محتاج تعديل." }, { status: 429 });
   }
   const assessment = await loadAssessment(id);
-  if (!assessment || assessment.archived_at) return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
+  if (!assessment || assessment.archived_at || !assessment.published_at) return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
   const access = await studentAccess(student.userId, assessment.group_id);
   if (!access) return Response.json({ error: "التقييم ده مش لمجموعة نشطة من مجموعاتك." }, { status: 403 });
   if (assessment.deadline && new Date(assessment.deadline).getTime() < Date.now()) {
@@ -280,7 +280,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   catch (error) { return studentAuthErrorResponse(error) ?? Response.json({ error: "مش عارفين نتأكد من حسابك." }, { status: 500 }); }
   const { id } = await context.params;
   const assessment = await loadAssessment(id);
-  if (!assessment || assessment.archived_at) return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
+  if (!assessment || assessment.archived_at || !assessment.published_at) return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
   const access = await studentAccess(student.userId, assessment.group_id);
   if (!access) return Response.json({ error: "التقييم ده مش لمجموعة نشطة من مجموعاتك." }, { status: 403 });
   const body = await request.json().catch(() => null) as { student_code?: unknown } | null;

@@ -29,8 +29,8 @@ export default async function StudentHomeworkPage() {
   let rows: any[] = [];
   if (groupIds.length) {
     const { data } = await (admin as any).from("assessments")
-      .select("id, title, type, group_id, teacher_id, deadline, duration_minutes, expected_question_count")
-      .in("group_id", groupIds).is("archived_at", null)
+      .select("id, title, type, group_id, teacher_id, deadline, duration_minutes, expected_question_count, published_at")
+      .in("group_id", groupIds).is("archived_at", null).not("published_at", "is", null)
       .order("created_at", { ascending: false }).limit(200)
       .abortSignal(AbortSignal.timeout(8000));
     rows = data ?? [];

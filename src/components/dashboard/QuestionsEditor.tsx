@@ -44,15 +44,20 @@ const PASTE_SAMPLE = `س: ما وحدة قياس شدة التيار الكهر�
 export default function QuestionsEditor({
   assessmentId,
   initialQuestions,
+  initialPublishedAt = null,
+  expectedQuestionCount = null,
 }: {
   assessmentId: string;
   initialQuestions: SavedQuestion[];
+  initialPublishedAt?: string | null;
+  expectedQuestionCount?: number | null;
 }) {
   const [format, setFormat] = useState<"paste" | "csv">("paste");
   const [text, setText] = useState("");
   const [preview, setPreview] = useState<ParsedQuestion[] | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
-  const [busy, setBusy] = useState<"preview" | "save" | null>(null);
+  const [busy, setBusy] = useState<"preview" | "save" | "publish" | null>(null);
+  const [publishedAt, setPublishedAt] = useState<string | null>(initialPublishedAt);
   const [message, setMessage] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedQuestion[]>(initialQuestions);
 
@@ -75,6 +80,8 @@ export default function QuestionsEditor({
         errors?: string[];
         error?: string;
         saved?: number;
+        status?: "draft" | "published";
+        published_at?: string | null;
       };
 
       if (!response.ok) {
@@ -89,11 +96,47 @@ export default function QuestionsEditor({
         return;
       }
 
-      setMessage(`اتحفظ ${data.saved ?? 0} سؤال واتنشر للمجموعة، ووصل إشعار على شاشة الطلاب.`);
+      if (data.published_at) setPublishedAt(data.published_at);
+      setMessage(
+        data.status === "published"
+          ? `اتحفظ ${data.saved ?? 0} سؤال. التقييم منشور للطلاب بالفعل.`
+          : `اتحفظ ${data.saved ?? 0} سؤال، والتقييم لسه مسودة وما وصلش للطلاب. اضغط «انشر للطلاب» لما تخلص.`
+      );
       setPreview(null);
       setText("");
       const refreshed = await fetch(`/api/assessments/${assessmentId}/questions`).then((r) => r.json());
       setSaved((refreshed?.questions ?? []) as SavedQuestion[]);
+    } catch {
+      setErrors(["مفيش اتصال. جرّب تاني."]);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function publish() {
+    setBusy("publish");
+    setMessage(null);
+    setErrors([]);
+    try {
+      const response = await fetch(`/api/assessments/${assessmentId}/publish`, {
+        method: "POST",
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        published_at?: string | null;
+        questions_count?: number;
+        already_published?: boolean;
+      };
+      if (!response.ok) {
+        setErrors([data.error ?? "مقدرناش ننشر التقييم. جرّب تاني."]);
+        return;
+      }
+      setPublishedAt(data.published_at ?? new Date().toISOString());
+      setMessage(
+        data.already_published
+          ? "التقييم منشور للطلاب بالفعل."
+          : `اتنشر التقييم للطلاب ووصلهم إشعار على الشاشة (${data.questions_count ?? saved.length} سؤال).`
+      );
     } catch {
       setErrors(["مفيش اتصال. جرّب تاني."]);
     } finally {
@@ -190,6 +233,29 @@ export default function QuestionsEditor({
             {busy === "save" ? <DemoIcon name="loader" size={15} className="animate-spin" /> : <DemoIcon name="save" size={15} />}
             احفظ الأسئلة
           </button>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[14px] border border-[light-dark(#e2e8f4,#263453)] p-3">
+          <p className="min-w-0 flex-1 text-sm font-bold leading-7">
+            {publishedAt
+              ? "منشور للطلاب"
+              : saved.length === 0
+                ? "مسودة: لسه ما اتنشرش للطلاب — ضيف الأسئلة واحفظها الأول."
+                : expectedQuestionCount && saved.length !== expectedQuestionCount
+                  ? `مسودة: لسه ما اتنشرش للطلاب — المحفوظ ${saved.length} من ${expectedQuestionCount} سؤال.`
+                  : "مسودة جاهزة: لسه ما اتنشرش للطلاب."}
+          </p>
+          {!publishedAt ? (
+            <button
+              type="button"
+              onClick={() => void publish()}
+              disabled={busy !== null || saved.length === 0 || Boolean(expectedQuestionCount && saved.length !== expectedQuestionCount)}
+              className="nz-btn nz-sm px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {busy === "publish" ? <DemoIcon name="loader" size={15} className="animate-spin" /> : <DemoIcon name="send" size={15} />}
+              انشر للطلاب
+            </button>
+          ) : null}
         </div>
 
         {message ? (

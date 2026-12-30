@@ -43,7 +43,7 @@ export default async function AssessmentsPage({
     (admin as any)
       .from("assessments")
       .select(
-        "id, group_id, title, type, total_marks, mark_scheme_url, ai_rubric, deadline, answer_mode, duration_minutes, expected_question_count, created_at"
+        "id, group_id, title, type, total_marks, mark_scheme_url, ai_rubric, deadline, answer_mode, duration_minutes, expected_question_count, published_at, created_at"
       )
       .eq("teacher_id", teacherId)
       .order("created_at", { ascending: false })
@@ -85,6 +85,24 @@ export default async function AssessmentsPage({
       submissionCounts.set(row.assessment_id, (submissionCounts.get(row.assessment_id) ?? 0) + 1);
     }
   }
+  const questionCounts = new Map<string, number>();
+  if (assessmentIds.length > 0) {
+    for (let offset = 0; ; offset += submissionPageSize) {
+      const { data: questionRows, error: questionError } = await admin
+        .from("assessment_questions")
+        .select("assessment_id, id")
+        .in("assessment_id", assessmentIds)
+        .order("assessment_id", { ascending: true })
+        .order("id", { ascending: true })
+        .range(offset, offset + submissionPageSize - 1);
+      if (questionError) throw new Error("مقدرناش نحمّل أعداد أسئلة التقييمات.");
+      for (const row of questionRows ?? []) {
+        questionCounts.set(row.assessment_id, (questionCounts.get(row.assessment_id) ?? 0) + 1);
+      }
+      if (!questionRows || questionRows.length < submissionPageSize) break;
+    }
+  }
+
   const groups: ManagerAssessmentGroup[] = (groupsResult.data ?? []).map((group) => ({
     id: group.id,
     name: group.name,
@@ -105,6 +123,8 @@ export default async function AssessmentsPage({
     answer_mode: assessment.answer_mode === "mcq_essay" ? "mcq_essay" : "mcq",
     duration_minutes: assessment.duration_minutes ?? null,
     expected_question_count: assessment.expected_question_count ?? null,
+    published_at: assessment.published_at ?? null,
+    questions_count: questionCounts.get(assessment.id) ?? 0,
   }));
 
   return (
