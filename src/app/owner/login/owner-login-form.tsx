@@ -83,6 +83,7 @@ export function OwnerLoginForm() {
         <div className="relative">
           <input
             id="owner-email"
+            required
             type="email"
             dir="ltr"
             autoComplete="username"
@@ -110,6 +111,7 @@ export function OwnerLoginForm() {
         <div className="relative">
           <input
             id="owner-password"
+            required
             type="password"
             dir="ltr"
             autoComplete="current-password"
@@ -134,6 +136,7 @@ export function OwnerLoginForm() {
           </label>
           <input
             id="owner-totp"
+            required
             type="text"
             dir="ltr"
             inputMode="numeric"
@@ -175,6 +178,13 @@ export function OwnerLoginForm() {
           </>
         )}
       </button>
+      {!mfaRequired ? (
+        <p className="text-center text-sm">
+          <a href="/forgot-password" className="font-semibold underline-offset-4 hover:underline">
+            نسيت كلمة السر؟
+          </a>
+        </p>
+      ) : null}
     </form>
   );
       }

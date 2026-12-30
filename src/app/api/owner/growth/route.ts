@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { guardOwnerApi, anyTable } from "@/lib/owner-ops";
-import { auditOwnerAction, ownerJson } from "@/lib/owner-center";
+import { anyTable } from "@/lib/owner-ops";
+import { auditOwnerAction, isSameOrigin, ownerJson } from "@/lib/owner-center";
+import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,8 +20,16 @@ const TRANSITIONS: Record<string, { from: string[]; to: string }> = {
 };
 
 export async function POST(request: Request) {
-  const denied = await guardOwnerApi(request, "payments.manage");
-  if (denied) return denied;
+  if (!isSameOrigin(request)) return ownerJson({ error: "الطلب ده مش مسموح من هنا." }, 403);
+  let actorId: string;
+  try {
+    actorId = (await requireApiSuperAdmin()).userId;
+  } catch (error) {
+    return ownerJson(
+      { error: error instanceof ApiAuthError ? error.message : "غير مصرح." },
+      error instanceof ApiAuthError ? error.status : 403
+    );
+  }
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return ownerJson({ error: "الطلب مش مظبوط." }, 400);
@@ -43,7 +52,7 @@ export async function POST(request: Request) {
   }
   const payload: Record<string, unknown> = {
     status: transition.to,
-    reviewed_by: "owner",
+    reviewed_by: actorId,
     reviewed_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };

@@ -13,13 +13,13 @@ export function WordRotate({ words }: { words: string[] }) {
 }
 
 export function NumberTicker({ value, suffix = "" }: { value: number; suffix?: string }) {
-  const [n, setN] = useState(0);
+  const [n, setN] = useState(value);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = ref.current; if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setN(value); return; }
+    if (value < 100 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setN(value); return; }
     const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return; io.disconnect();
+      if (!e.isIntersecting) return; io.disconnect(); setN(0);
       const t0 = performance.now();
       const tick = (t: number) => { const p = Math.min(1, (t - t0) / 1400); setN(Math.round(value * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); };
       requestAnimationFrame(tick);

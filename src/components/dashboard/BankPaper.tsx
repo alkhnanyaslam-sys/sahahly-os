@@ -146,7 +146,7 @@ export default function BankPaper({
   const [format, setFormat] = useState("all");
   // مستوى الصعوبة اللي المدرس يحدده؛ التنفيذ صامت بلا تعليقات عرض.
   const [difficulty, setDifficulty] = useState("all");
-  const [officialOnly, setOfficialOnly] = useState(false);
+  const officialOnly = false;
   const [variantCount, setVariantCount] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -496,15 +496,6 @@ export default function BankPaper({
             </select>
           </label>
 
-          <label className="flex min-h-11 items-center gap-2 text-sm text-[light-dark(#334155,#c3d2ea)]">
-            <input
-              type="checkbox"
-              className="size-4 accent-[#1457e6]"
-              checked={officialOnly}
-              onChange={(event) => setOfficialOnly(event.target.checked)}
-            />
-            إجابات رسمية من الوزارة بس
-          </label>
 
           <label className="flex min-h-11 items-center gap-2 text-sm text-[light-dark(#334155,#c3d2ea)]">
             <input
@@ -880,15 +871,6 @@ export default function BankPaper({
                 onClick={() => { setFormat("all"); void buildPaper(); }}
               >
                 كل أنواع الأسئلة
-              </button>
-            )}
-            {officialOnly && (
-              <button
-                type="button"
-                className="nz-ghost-btn px-4 py-2"
-                onClick={() => { setOfficialOnly(false); void buildPaper(); }}
-              >
-                اسمح بالإجابات المستخرجة كمان
               </button>
             )}
             {count > 3 && (

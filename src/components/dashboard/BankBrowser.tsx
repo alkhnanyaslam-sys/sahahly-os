@@ -65,7 +65,7 @@ export default function BankBrowser({ lockedSubject }: { lockedSubject: string }
   const [partialsLoading, setPartialsLoading] = useState(false);
   const [selectedPartialIds, setSelectedPartialIds] = useState<string[]>([]);
   const [format, setFormat] = useState("");
-  const [officialOnly, setOfficialOnly] = useState(true);
+  const officialOnly = false;
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [rows, setRows] = useState<Row[]>([]);
@@ -180,7 +180,6 @@ export default function BankBrowser({ lockedSubject }: { lockedSubject: string }
     setSelectedPartialIds([]);
     setFormat("");
     setSearch("");
-    setOfficialOnly(true);
     setPage(0);
   }
 
@@ -204,15 +203,6 @@ export default function BankBrowser({ lockedSubject }: { lockedSubject: string }
                 <option key={item.value} value={item.value}>{item.label}</option>
               ))}
             </select>
-          </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm text-[light-dark(#334155,#c3d2ea)] lg:pt-6">
-            <input
-              type="checkbox"
-              className="size-4 accent-[#1457e6]"
-              checked={officialOnly}
-              onChange={(e) => { setOfficialOnly(e.target.checked); setPage(0); }}
-            />
-            إجابات من الوزارة بس
           </label>
         </div>
         <PartialMultiSelect
