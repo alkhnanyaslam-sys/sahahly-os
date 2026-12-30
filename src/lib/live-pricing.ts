@@ -17,7 +17,7 @@ import {
  * من لوحته) هي المرجع لكل شاشة بتعرض سعر — باقات، معسكر، لاندنج،
  * أسعار، تفعيل، شروط، أسئلة شائعة. pricing.ts بقى fallback بس لو
  * القاعدة مش متاحة، عشان ما نعرضش سعر غلط ولا الصفحة تقع.
- * الكاش 30 ثانية بوسم، ومسار حفظ أسعار المالك بيبطله فورًا.
+ * الكاش 5 دقائق بوسم، ومسار حفظ أسعار المالك بيبطله فورًا.
  */
 
 export const BILLING_PLANS_TAG = "billing-plans";
@@ -132,7 +132,7 @@ async function fetchLivePricing(): Promise<LivePricing> {
 }
 
 const cachedLivePricing = unstable_cache(fetchLivePricing, ["live-pricing-v1"], {
-  revalidate: 30,
+  revalidate: 300,
   tags: [BILLING_PLANS_TAG],
 });
 

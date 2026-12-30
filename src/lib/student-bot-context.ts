@@ -65,12 +65,18 @@ export async function studentBotContext(userId: string): Promise<BotContext> {
 
   const rawAssessments = assessmentsRes.data ?? [];
   const assessmentIds = rawAssessments.map((a: any) => a.id);
+  // المنشور مكتمل العدد المتوقع؛ لا نسحب كل صفوف الأسئلة لمجرد العد.
+  // الاستعلام الاحتياطي للقديم فقط عندما العدد المتوقع غير مسجل.
+  const legacyIds = rawAssessments.filter((a: any) => !a.expected_question_count).map((a: any) => a.id);
   const [questionsRes, attemptsRes] = assessmentIds.length ? await Promise.all([
-    admin.from("assessment_questions").select("assessment_id").in("assessment_id", assessmentIds).abortSignal(AbortSignal.timeout(6000)),
+    legacyIds.length
+      ? admin.from("assessment_questions").select("assessment_id").in("assessment_id", legacyIds).limit(2000).abortSignal(AbortSignal.timeout(6000))
+      : Promise.resolve({ data: [], error: null }),
     admin.from("assessment_attempts").select("assessment_id, score, max_score, status, submitted_at, created_at").eq("student_id", userId).in("assessment_id", assessmentIds).abortSignal(AbortSignal.timeout(6000)),
-  ]) : [{ data: [] }, { data: [] }];
+  ]) : [{ data: [], error: null }, { data: [], error: null }];
   if (questionsRes.error || attemptsRes.error) console.error("[student-bot-context] assessment detail query failed");
   const counts = new Map<string, number>();
+  for (const a of rawAssessments) if (a.expected_question_count) counts.set(a.id, Number(a.expected_question_count));
   for (const q of questionsRes.data ?? []) counts.set(q.assessment_id, (counts.get(q.assessment_id) ?? 0) + 1);
   const attempts = new Map((attemptsRes.data ?? []).map((a: any) => [a.assessment_id, a]));
   const assessments: BotAssessment[] = rawAssessments.flatMap((a: any) => {
