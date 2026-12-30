@@ -113,7 +113,7 @@ export const STUDENT_ALL_SECTIONS: readonly StudentSection[] = Array.from(
 function matches(pathname: string, href: string): boolean {
   const base = href.split("#")[0]!;
   if (base === "/student/quiz/new") return pathname.startsWith("/student/quiz/");
-  if (base === "/student/homework") return pathname.startsWith("/student/assessments/");
+  if (base === "/student/homework") return pathname === base || pathname.startsWith("/student/assessments/");
   if (base === "/student/summaries") return pathname.startsWith("/student/summaries");
   return pathname === base || pathname.startsWith(`${base}/`);
 }
