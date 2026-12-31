@@ -11,8 +11,20 @@ import SensitiveScreenGuard from "@/components/student/SensitiveScreenGuard";
  * قصيرة، واجب/امتحان إلكتروني وملفات شرح، وكود/طلب إعادة تفعيل.
  */
 
+interface Course {
+  id: string; title: string; description: string | null; coverUrl: string | null;
+  teacherName?: string; subject?: string; groupName?: string; hasSeat: boolean; lectureCount: number;
+}
+interface LectureGate {
+  locked: boolean; previousLectureId: string | null; previousLectureTitle: string | null;
+  missing: { kind: "homework" | "exam"; assessmentId: string; title: string }[];
+}
 interface Lecture {
   id: string;
+  course_id: string | null;
+  sort_order: number;
+  locked?: boolean;
+  gate?: LectureGate;
   title: string;
   description: string | null;
   duration_seconds: number | null;
@@ -34,6 +46,7 @@ interface Data {
   memberships?: { teacherId: string; teacherName: string; subject: string; groupName: string; studentCode: string; hasSeat: boolean }[];
   playbackConfigured?: boolean;
   settings: { reactivation_price: number; views_per_lecture: number };
+  courses?: Course[];
   lectures: Lecture[];
 }
 
@@ -61,6 +74,7 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
     watermark: string;
   } | null>(null);
   const [code, setCode] = useState("");
+  const [selectedCourseId, setSelectedCourseId] = useState("");
   const [watermarkPos, setWatermarkPos] = useState({ top: "12%", right: "8%" });
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const segmentStartRef = useRef(0);
@@ -243,7 +257,9 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
   }
 
   if (!data) return <p className="p-4">{error || "بنحمّل محاضراتك…"}</p>;
-  const lectures = focusId ? data.lectures.filter((l) => l.id === focusId) : data.lectures;
+  const focusedCourseId = focusId ? data.lectures.find((l) => l.id === focusId)?.course_id ?? "" : "";
+  const activeCourseId = selectedCourseId || focusedCourseId || data.courses?.[0]?.id || "";
+  const lectures = data.lectures.filter((l) => !activeCourseId || l.course_id === activeCourseId);
 
   const totalViewsLeft = lectures.reduce((sum, lecture) => sum + lecture.viewsLeft, 0);
   const soonestExpiry = lectures
@@ -274,6 +290,26 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
           حسابك مش مربوط بمدرس لسه. انضم لمدرسك الأول عشان محاضرات مجموعتك تظهر لك.
         </p>
       )}
+      {data.courses?.length ? (
+        <section aria-label="كورسات الفيديو">
+          <h3 className="mb-3 text-lg font-extrabold">كورساتك</h3>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {data.courses.map((course) => (
+              <button key={course.id} type="button" onClick={() => setSelectedCourseId(course.id)}
+                className={`overflow-hidden rounded-2xl border text-right ${activeCourseId === course.id ? "ring-2 ring-teal-600" : ""}`}>
+                {course.coverUrl ? <img src={course.coverUrl} alt={`غلاف ${course.title}`} className="aspect-video w-full object-cover" /> :
+                  <span className="grid aspect-video place-items-center bg-slate-900 p-4 text-center text-lg font-extrabold text-white">{course.title}</span>}
+                <span className="block space-y-1 p-3">
+                  <b className="block">{course.title}</b>
+                  {course.description && <span className="block text-sm text-slate-500">{course.description}</span>}
+                  <span className="block text-sm">{course.teacherName} — {course.subject} — {course.groupName}</span>
+                  <span className="block text-sm">{course.lectureCount} محاضرة{course.hasSeat ? "" : " · لسه مفيش مقعد فيديو"}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
       {data.memberships?.length ? (
         <section className="grid gap-2" aria-label="مدرسيني ومجموعاتي في الفيديو">
           {data.memberships.map((membership) => (
@@ -322,10 +358,22 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
         </SensitiveScreenGuard>
       )}
 
-      {lectures.map((lecture) => (
+      {lectures.map((lecture, lectureIndex) => (
         <SpotlightCard key={lecture.id} className="nz-video-lecture">
           <p className="text-sm font-bold">{lecture.teacherName} — {lecture.subject} — {lecture.groupName} • كودك: <span dir="ltr">{lecture.studentCode}</span></p>
-          <h3 className="font-bold">{lecture.title}</h3>
+          <h3 className="font-bold">{lectureIndex + 1}. {lecture.title}{lecture.locked ? " 🔒" : ""}</h3>
+          {lecture.locked && lecture.gate && (
+            <div className="mt-2 rounded-xl bg-amber-50 p-3 text-amber-950">
+              <p className="font-bold">المحاضرة دي مقفولة لحد ما تسلّم المطلوب من المحاضرة اللي قبلها{lecture.gate.previousLectureTitle ? ` «${lecture.gate.previousLectureTitle}»` : ""}.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {lecture.gate.missing.map((item) => (
+                  <Link key={item.assessmentId} className="rounded-lg bg-amber-600 px-3 py-1.5 font-bold text-white" href={`/student/assessments/${item.assessmentId}`}>
+                    سلّم {item.kind === "homework" ? "الواجب" : "الامتحان"}: {item.title}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
           {lecture.description && <p>{lecture.description}</p>}
           <p className="text-sm">
             مرات المشاهدة: فاضل {lecture.viewsLeft} من {lecture.viewsTotal}
@@ -336,17 +384,17 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
             <i style={{ width: `${lecture.viewsTotal ? (lecture.viewsLeft / lecture.viewsTotal) * 100 : 0}%` }} />
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
-            {playing?.lectureId !== lecture.id && lecture.viewsLeft > 0 && lecture.hasSeat && (
+            {!lecture.locked && playing?.lectureId !== lecture.id && lecture.viewsLeft > 0 && lecture.hasSeat && (
               <button className="rounded-xl bg-teal-700 px-4 py-2 text-white nz-magic-shine" onClick={() => void start(lecture)}>
                 شاهد المحاضرة
               </button>
             )}
-            {lecture.hasSeat && lecture.homework_assessment_id && (
+            {!lecture.locked && lecture.hasSeat && lecture.homework_assessment_id && (
               <Link className="rounded-xl border px-3 py-2" href={`/student/assessments/${lecture.homework_assessment_id}`}>
                 واجب المحاضرة
               </Link>
             )}
-            {lecture.hasSeat && lecture.exam_assessment_id && (
+            {!lecture.locked && lecture.hasSeat && lecture.exam_assessment_id && (
               <Link className="rounded-xl border px-3 py-2" href={`/student/assessments/${lecture.exam_assessment_id}`}>
                 امتحان المحاضرة
               </Link>
@@ -360,7 +408,7 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
             )}
           </div>
           {!lecture.hasSeat && <p className="mt-2 text-sm">لسه معندكش مقعد فيديو عند {lecture.teacherName}. كلّمه يفعّلك مقعد.</p>}
-          {lecture.hasSeat && lecture.viewsLeft === 0 && (
+          {!lecture.locked && lecture.hasSeat && lecture.viewsLeft === 0 && (
             <div className="mt-3 rounded-xl bg-amber-50 p-3">
               <p>
                 خلصت مرات مشاهدتك. إعادة التفعيل {data.settings.reactivation_price}{" "}

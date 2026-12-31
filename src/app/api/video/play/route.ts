@@ -7,6 +7,8 @@ import {
   verifyPlaybackToken,
 } from "@/lib/video-provider";
 import {
+  lectureGate,
+  lectureGateError,
   openSubscription,
   rostersForPortalUser,
   subscriptionLive,
@@ -51,7 +53,7 @@ async function play(request: Request, method: "GET" | "HEAD") {
       .maybeSingle(),
     admin
       .from("video_lectures")
-      .select("id, teacher_id, group_id, status, expires_at, provider_key")
+      .select("id, course_id, sort_order, created_at, teacher_id, group_id, status, expires_at, provider_key")
       .eq("id", claims.lectureId)
       .maybeSingle(),
   ]);
@@ -92,6 +94,8 @@ async function play(request: Request, method: "GET" | "HEAD") {
   if (!subscriptionLive(sub) || !seatResult.data) {
     return Response.json({ error: "مقعد الفيديو مش مفعّل حاليًا." }, { status: 403 });
   }
+  const gate = await lectureGate(lecture, roster.id, student.userId, admin);
+  if (gate.locked) return Response.json({ error: lectureGateError(gate), gate }, { status: 403 });
 
   const objectUrl = presignedPlaybackObjectUrl(claims.key, 300);
   if (!objectUrl) return Response.json({ error: "تشغيل الفيديو مش مربوط." }, { status: 503 });

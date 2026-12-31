@@ -57,15 +57,17 @@ export async function GET() {
     teacherIsPro(auth.teacherId),
   ]);
 
-  const [groups, lectures, seats, students, orders] = await Promise.all([
+  const [groups, courses, lectures, seats, students, orders] = await Promise.all([
     admin.from("groups").select("id, name, grade_level").eq("teacher_id", auth.teacherId).order("name"),
+    admin.from("video_courses").select("id, group_id, title, description, cover_path, sort_order, status, created_at").eq("teacher_id", auth.teacherId).neq("status", "archived").order("sort_order").order("created_at"),
     admin
       .from("video_lectures")
-      .select("id, group_id, title, description, status, duration_seconds, width, height, original_size_bytes, compressed_size_bytes, gate, homework_assessment_id, exam_assessment_id, published_at, expires_at, created_at")
+      .select("id, course_id, sort_order, group_id, title, description, status, duration_seconds, width, height, original_size_bytes, compressed_size_bytes, gate, homework_assessment_id, exam_assessment_id, published_at, expires_at, created_at")
       .eq("teacher_id", auth.teacherId)
       .neq("status", "deleted")
-      .order("created_at", { ascending: false })
-      .limit(100),
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true })
+      .limit(500),
     admin
       .from("video_seat_assignments")
       .select("id, student_id, assigned_at")
@@ -86,6 +88,13 @@ export async function GET() {
       .limit(20),
   ]);
 
+  const courseRows = [];
+  for (const course of courses.data ?? []) {
+    const { data: signed } = course.cover_path
+      ? await admin.storage.from("video-assets").createSignedUrl(course.cover_path, 3600)
+      : { data: null };
+    courseRows.push({ ...course, cover_path: undefined, coverUrl: signed?.signedUrl ?? null });
+  }
   const lectureRows = lectures.data ?? [];
   const lectureIds = lectureRows.map((l: { id: string }) => l.id);
   let analytics: Record<string, unknown>[] = [];
@@ -176,6 +185,7 @@ export async function GET() {
     videosThisMonth: await videosThisMonth(auth.teacherId, admin),
     seatsUsed: (seats.data ?? []).length,
     groups: groups.data ?? [],
+    courses: courseRows,
     lectures: lectureRows,
     seats: seats.data ?? [],
     students: students.data ?? [],
@@ -191,6 +201,11 @@ const actionSchema = z.object({
     "request_videos",
     "assign_seat",
     "release_seat",
+    "create_course",
+    "update_course",
+    "move_course",
+    "move_lecture",
+    "assign_lecture_course",
     "create_lecture",
     "complete_upload",
     "publish_lecture",
@@ -204,6 +219,8 @@ const actionSchema = z.object({
   studentId: uuidSchema.optional(),
   lectureId: uuidSchema.optional(),
   groupId: uuidSchema.optional(),
+  courseId: uuidSchema.optional(),
+  direction: z.enum(["up", "down"]).optional(),
   title: z.string().trim().min(2).max(200).optional(),
   description: z.string().trim().max(2000).optional(),
   probe: z
@@ -353,11 +370,51 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   }
 
+  if (input.action === "create_course" || input.action === "update_course" || input.action === "move_course") {
+    if (!live) return Response.json({ error: "اشتراك الفيديو مش نشط." }, { status: 403 });
+    if (input.action === "create_course") {
+      if (!input.groupId || !input.title) return Response.json({ error: "اكتب اسم الكورس واختار مجموعته." }, { status: 400 });
+      const { data: group } = await admin.from("groups").select("id").eq("id", input.groupId).eq("teacher_id", auth.teacherId).maybeSingle();
+      if (!group) return Response.json({ error: "المجموعة مش موجودة." }, { status: 404 });
+      const { data: last } = await admin.from("video_courses").select("sort_order").eq("teacher_id", auth.teacherId).eq("group_id", input.groupId).order("sort_order", { ascending: false }).limit(1).maybeSingle();
+      const { data: course, error } = await admin.from("video_courses").insert({
+        teacher_id: auth.teacherId, group_id: input.groupId, title: input.title,
+        description: input.description ?? null, sort_order: Number(last?.sort_order ?? -1) + 1,
+      }).select("*").single();
+      if (error) return Response.json({ error: "مقدرناش نعمل الكورس." }, { status: 500 });
+      await auditVideo("teacher", auth.userId, "create_course", "video_course", course.id, {}, admin);
+      return Response.json({ ok: true, course });
+    }
+    if (!input.courseId) return Response.json({ error: "اختار الكورس." }, { status: 400 });
+    const { data: course } = await admin.from("video_courses").select("*").eq("id", input.courseId).eq("teacher_id", auth.teacherId).maybeSingle();
+    if (!course) return Response.json({ error: "الكورس مش موجود." }, { status: 404 });
+    if (input.action === "update_course") {
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (input.title) patch.title = input.title;
+      if (input.description !== undefined) patch.description = input.description || null;
+      const { data, error } = await admin.from("video_courses").update(patch).eq("id", course.id).select("*").single();
+      if (error) return Response.json({ error: "مقدرناش نعدّل الكورس." }, { status: 500 });
+      return Response.json({ ok: true, course: data });
+    }
+    if (!input.direction) return Response.json({ error: "اختار اتجاه الترتيب." }, { status: 400 });
+    const { data: siblings } = await admin.from("video_courses").select("id, sort_order").eq("teacher_id", auth.teacherId).eq("group_id", course.group_id).neq("status", "archived").order("sort_order").order("created_at");
+    const rows = siblings ?? []; const index = rows.findIndex((row: any) => row.id === course.id);
+    const swap = rows[index + (input.direction === "up" ? -1 : 1)];
+    if (swap) {
+      await admin.from("video_courses").update({ sort_order: swap.sort_order }).eq("id", course.id);
+      await admin.from("video_courses").update({ sort_order: course.sort_order }).eq("id", swap.id);
+    }
+    return Response.json({ ok: true });
+  }
+
   if (input.action === "create_lecture") {
     if (!live) return Response.json({ error: "اشتراك الفيديو مش نشط. التفعيل باعتماد المالك بعد الاتفاق." }, { status: 403 });
-    if (!input.groupId || !input.title || !input.probe) {
-      return Response.json({ error: "اختار مجموعة واحدة وعنوان وملف فيديو." }, { status: 400 });
+    if (!input.courseId || !input.title || !input.probe) {
+      return Response.json({ error: "اختار الكورس/القسم وعنوان وملف فيديو." }, { status: 400 });
     }
+    const { data: course } = await admin.from("video_courses").select("id, group_id").eq("id", input.courseId).eq("teacher_id", auth.teacherId).neq("status", "archived").maybeSingle();
+    if (!course) return Response.json({ error: "الكورس مش موجود." }, { status: 404 });
+    input.groupId = course.group_id;
     const { data: group } = await admin
       .from("groups")
       .select("id")
@@ -379,6 +436,11 @@ export async function POST(request: Request) {
       .from("video_lectures")
       .insert({
         teacher_id: auth.teacherId,
+        course_id: course.id,
+        sort_order: await (async () => {
+          const { data: last } = await admin.from("video_lectures").select("sort_order").eq("course_id", course.id).neq("status", "deleted").order("sort_order", { ascending: false }).limit(1).maybeSingle();
+          return Number(last?.sort_order ?? -1) + 1;
+        })(),
         group_id: input.groupId,
         title: input.title,
         description: input.description ?? null,
@@ -419,6 +481,29 @@ export async function POST(request: Request) {
     .eq("teacher_id", auth.teacherId)
     .maybeSingle();
   if (!lecture) return Response.json({ error: "المحاضرة مش موجودة." }, { status: 404 });
+
+  if (input.action === "move_lecture" || input.action === "assign_lecture_course") {
+    if (input.action === "assign_lecture_course") {
+      if (!input.courseId) return Response.json({ error: "اختار الكورس." }, { status: 400 });
+      const { data: course } = await admin.from("video_courses").select("id, group_id").eq("id", input.courseId).eq("teacher_id", auth.teacherId).neq("status", "archived").maybeSingle();
+      if (!course) return Response.json({ error: "الكورس مش موجود." }, { status: 404 });
+      if (course.group_id !== lecture.group_id) return Response.json({ error: "الكورس لمجموعة مختلفة عن المحاضرة." }, { status: 422 });
+      const { data: last } = await admin.from("video_lectures").select("sort_order").eq("course_id", course.id).neq("status", "deleted").order("sort_order", { ascending: false }).limit(1).maybeSingle();
+      await admin.from("video_lectures").update({ course_id: course.id, sort_order: Number(last?.sort_order ?? -1) + 1, updated_at: new Date().toISOString() }).eq("id", lecture.id);
+      return Response.json({ ok: true });
+    }
+    if (!input.direction) return Response.json({ error: "اختار اتجاه الترتيب." }, { status: 400 });
+    let siblingsQuery = admin.from("video_lectures").select("id, sort_order").eq("teacher_id", auth.teacherId).eq("group_id", lecture.group_id).neq("status", "deleted").order("sort_order").order("created_at");
+    siblingsQuery = lecture.course_id ? siblingsQuery.eq("course_id", lecture.course_id) : siblingsQuery.is("course_id", null);
+    const { data: siblings } = await siblingsQuery;
+    const rows = siblings ?? []; const index = rows.findIndex((row: any) => row.id === lecture.id);
+    const swap = rows[index + (input.direction === "up" ? -1 : 1)];
+    if (swap) {
+      await admin.from("video_lectures").update({ sort_order: swap.sort_order }).eq("id", lecture.id);
+      await admin.from("video_lectures").update({ sort_order: lecture.sort_order }).eq("id", swap.id);
+    }
+    return Response.json({ ok: true });
+  }
 
   if (input.action === "complete_upload") {
     if (!videoStorageConfigured() || !lecture.provider_key) {
@@ -631,10 +716,11 @@ export async function PUT(request: Request) {
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   const lectureId = String(form?.get("lectureId") ?? "");
+  const courseId = String(form?.get("courseId") ?? "");
   const kind = String(form?.get("kind") ?? "explanation");
   const title = String(form?.get("title") ?? "").trim();
-  if (!(file instanceof File) || !lectureId) {
-    return Response.json({ error: "اختار ملف ومحاضرة." }, { status: 400 });
+  if (!(file instanceof File) || (!lectureId && !(kind === "course_cover" && courseId))) {
+    return Response.json({ error: "اختار ملف ومحاضرة أو كورس." }, { status: 400 });
   }
   if (file.size > MAX_ASSET_BYTES) {
     return Response.json({ error: "الملف أكبر من 25MB. اضغطه الأول." }, { status: 422 });
@@ -649,22 +735,35 @@ export async function PUT(request: Request) {
   }
   // eslint-disable-next-line
   const admin = createAdminClient() as any;
-  const { data: lecture } = await admin
-    .from("video_lectures")
-    .select("id, teacher_id")
-    .eq("id", lectureId)
-    .eq("teacher_id", auth.teacherId)
-    .maybeSingle();
-  if (!lecture) return Response.json({ error: "المحاضرة مش موجودة." }, { status: 404 });
+  let lecture: any = null;
+  let course: any = null;
+  if (kind === "course_cover") {
+    if (sniffed === "pdf") return Response.json({ error: "غلاف الكورس لازم صورة PNG أو JPG أو WebP." }, { status: 422 });
+    const result = await admin.from("video_courses").select("id, teacher_id").eq("id", courseId).eq("teacher_id", auth.teacherId).maybeSingle();
+    course = result.data;
+    if (!course) return Response.json({ error: "الكورس مش موجود." }, { status: 404 });
+  } else {
+    const result = await admin.from("video_lectures").select("id, teacher_id").eq("id", lectureId).eq("teacher_id", auth.teacherId).maybeSingle();
+    lecture = result.data;
+    if (!lecture) return Response.json({ error: "المحاضرة مش موجودة." }, { status: 404 });
+  }
 
   const ext = sniffed === "jpeg" ? "jpg" : sniffed;
-  const path = `${auth.teacherId}/${lectureId}/${randomBytes(8).toString("hex")}.${ext}`;
+  const path = kind === "course_cover"
+    ? `${auth.teacherId}/courses/${courseId}/cover-${randomBytes(8).toString("hex")}.${ext}`
+    : `${auth.teacherId}/${lectureId}/${randomBytes(8).toString("hex")}.${ext}`;
   const mime = sniffed === "pdf" ? "application/pdf" : `image/${sniffed}`;
   const { error: uploadError } = await admin.storage
     .from("video-assets")
     .upload(path, bytes, { contentType: mime, upsert: false });
   if (uploadError) return Response.json({ error: "مقدرناش نرفع الملف." }, { status: 500 });
 
+  if (kind === "course_cover") {
+    const { error } = await admin.from("video_courses").update({ cover_path: path, updated_at: new Date().toISOString() }).eq("id", courseId);
+    if (error) return Response.json({ error: "الصورة اترفعت بس ما اتربطتش بالكورس." }, { status: 500 });
+    const { data: signed } = await admin.storage.from("video-assets").createSignedUrl(path, 3600);
+    return Response.json({ ok: true, coverPath: path, coverUrl: signed?.signedUrl ?? null, sniffed });
+  }
   if (kind === "question_image") {
     return Response.json({ ok: true, imagePath: path, sniffed });
   }
