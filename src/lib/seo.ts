@@ -35,9 +35,10 @@ export function publicMetadata(options: {
       description: options.description,
       images: [
         {
-          url: "/api/og-image",
-          width: 1200,
+          url: "/brand/og-nazemly-logo-navy-20261231.jpg",
+          width: 1197,
           height: 630,
+          type: "image/jpeg",
           alt: "نظملي NAZEMLY OS",
         },
       ],
@@ -46,7 +47,7 @@ export function publicMetadata(options: {
       card: "summary_large_image",
       title: shareTitle,
       description: options.description,
-      images: ["/api/og-image"],
+      images: ["/brand/og-nazemly-logo-navy-20261231.jpg"],
     },
   };
 }

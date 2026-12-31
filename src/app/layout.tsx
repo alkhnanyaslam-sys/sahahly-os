@@ -60,9 +60,10 @@ export async function generateMetadata(): Promise<Metadata> {
       description: siteConfig.description,
       images: [
         {
-          url: "/api/og-image",
-          width: 1200,
+          url: "/brand/og-nazemly-logo-navy-20261231.jpg",
+          width: 1197,
           height: 630,
+          type: "image/jpeg",
           alt: "نظملي NAZEMLY OS",
         },
       ],
@@ -71,7 +72,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title: "نظملي — مذاكرتك رحلة منظمة وفصلك كله تحت سيطرتك",
       description: siteConfig.description,
-      images: ["/api/og-image"],
+      images: ["/brand/og-nazemly-logo-navy-20261231.jpg"],
     },
   };
 }

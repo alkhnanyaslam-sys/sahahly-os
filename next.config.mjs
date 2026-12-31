@@ -10,6 +10,17 @@ const nextConfig = {
     return config;
   },
   poweredByHeader: false,
+  async rewrites() {
+    // واتساب بيتجاهل صورة OG أحيانًا لو رابطها API من غير امتداد؛
+    // الرابط العام .jpg جديد (بيكسر كاش المعاينة القديم) وبيوصل لنفس
+    // صورة اللوجو الرسمي لوحده على كحلي من غير نسخة تانية تتلخبط.
+    return [
+      {
+        source: "/brand/og-nazemly-logo-navy-20261231.jpg",
+        destination: "/api/og-image",
+      },
+    ];
+  },
   // pdfjs والكانفس بيتحمّلوا وقت التشغيل، فلازم يفضلوا بره الحزمة.
   serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas"],
   experimental: {
