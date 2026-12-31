@@ -97,3 +97,44 @@ html[data-motion="reduce"] #main-content *,html[data-motion="reduce"] #main-cont
 #main-content .nz-intro-card::before{inset:0 0 auto;height:6px;border-radius:0;background:linear-gradient(90deg,var(--nz-blue,#1457e6),var(--nz-teal,#0bb39a));opacity:1}
 #main-content .nz-intro-card.nz-teacher::before{background:linear-gradient(90deg,var(--nz-violet,#7b5cff),var(--nz-blue,#1457e6))}
 #main-content .nz-tcard::before{background:radial-gradient(340px circle at var(--mx,85%) var(--my,0%),rgba(47,123,255,.16),transparent 65%)}
+
+/* ===== Magic UI layer 2 (2026-12-31) — نفس هوية نظملي داخلي/خارجي =====
+   عناوين/تبويبات/تنبيهات/جداول/حالات فراغ وتحميل. CSS فقط، بلا أبعاد جديدة،
+   والحركة مستثناة من الامتحانات الجارية والطباعة وتقليل الحركة. */
+::selection{background:rgba(20,87,230,.28)}
+#main-content :is(h1,.title){position:relative}
+#main-content :is(h1,.title)::after{content:"";display:block;width:54px;height:4px;margin-top:6px;border-radius:99px;background:linear-gradient(90deg,#1457e6,#0bb39a,#7b5cff);background-size:200% 100%;animation:nz-magic-pan 6s linear infinite}
+#main-content[data-route*="/student/quiz/"] :is(h1,.title)::after,#main-content[data-route*="/student/exam"] :is(h1,.title)::after,#main-content[data-route*="/student/homework/"] :is(h1,.title)::after{animation:none}
+#main-content .stat-value{background:linear-gradient(90deg,#1457e6,#0bb39a,#7b5cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+html.dark #main-content .stat-value{background:linear-gradient(90deg,#7db4ff,#2ee6c8,#b79cff);-webkit-background-clip:text;background-clip:text}
+#main-content :is(.nz-seg,.nz-seg-tabs){box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 22px -18px rgba(20,87,230,.8)}
+#main-content :is(.nz-seg button.nz-on,.nz-seg-tabs span.on,.nz-seg-tabs a.on){box-shadow:0 6px 18px -8px rgba(20,87,230,.75);transition:transform .18s ease,box-shadow .18s ease}
+#main-content :is(.alert,.alert-info,.alert-success,.alert-warning,.alert-error,.nz-x-alert){position:relative;overflow:hidden;animation:nz-magic-rise .4s ease both}
+#main-content :is(.alert,.alert-info,.alert-success,.alert-warning,.alert-error,.nz-x-alert)::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#1457e6,#0bb39a)}
+#main-content .alert-success::before{background:linear-gradient(180deg,#0bb39a,#34d399)}
+#main-content .alert-warning::before{background:linear-gradient(180deg,#f5b301,#ff8a3d)}
+#main-content .alert-error::before{background:linear-gradient(180deg,#ff5c7a,#e11d48)}
+#main-content :is(.empty-state,.nz-empty){position:relative;border:1.5px dashed rgba(47,123,255,.35);background:radial-gradient(420px 180px at 50% 0%,rgba(47,123,255,.10),transparent 70%)}
+#main-content :is(.skeleton,.nz-skeleton,.nz-x-skeleton){background-image:linear-gradient(100deg,rgba(47,123,255,.10) 35%,rgba(11,179,154,.20) 50%,rgba(123,92,255,.12) 65%);background-size:220% 100%;animation:nz-magic-progress 1.8s linear infinite}
+#main-content table thead th{background:linear-gradient(90deg,rgba(20,87,230,.10),rgba(11,179,154,.10),rgba(123,92,255,.08))}
+#main-content :is(details,.nz-faq-item) summary{cursor:pointer;transition:color .18s ease}
+#main-content :is(details,.nz-faq-item) summary:hover{color:#1457e6}
+#main-content :is(input[type="checkbox"],input[type="radio"]){accent-color:#1457e6}
+#main-content :is(input[type="range"]){accent-color:#0bb39a}
+#main-content hr{border:0;height:2px;background:linear-gradient(90deg,transparent,#1457e6,#0bb39a,#7b5cff,transparent);opacity:.55}
+#main-content :is(.chip,.nz-chip,.tag,.nz-tag){transition:transform .18s ease,box-shadow .18s ease}
+@media(hover:hover){#main-content :is(.chip,.nz-chip,.tag,.nz-tag):hover{transform:translateY(-1px);box-shadow:0 8px 20px -12px rgba(20,87,230,.8)}}
+#main-content :is(dialog,.modal,.nz-modal){border:1px solid rgba(47,123,255,.35)}
+#main-content :is(.nz-row-item,.nz-rows>* ){transition:transform .18s ease,background .18s ease}
+@media(hover:hover){#main-content:not([data-route*="/student/quiz/"]):not([data-route*="/student/exam"]) .nz-row-item:hover{transform:translateX(-2px)}}
+#main-content a:not(.btn):not(.nz-btn):not(.nz-x-btn){text-underline-offset:3px}
+@media(hover:hover){#main-content a:not(.btn):not(.nz-btn):not(.nz-x-btn):hover{text-decoration:underline;text-decoration-color:rgba(11,179,154,.8);text-decoration-thickness:2px}}
+#main-content :is(.nz-toast,.toast){border:1px solid rgba(47,123,255,.35);animation:nz-magic-pop .3s cubic-bezier(.22,1,.36,1) both}
+#main-content :is(.nz-live-dot,.live-dot,.status-dot){box-shadow:0 0 0 0 rgba(11,179,154,.55);animation:nz-magic-pulse 2s ease-out infinite}
+@keyframes nz-magic-pulse{70%{box-shadow:0 0 0 8px rgba(11,179,154,0)}100%{box-shadow:0 0 0 0 rgba(11,179,154,0)}}
+#main-content::-webkit-scrollbar,body::-webkit-scrollbar{width:10px;height:10px}
+body::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#1457e6,#0bb39a);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+@media(max-width:699px){#main-content :is(h1,.title)::after{width:42px}}
+@media print{#main-content :is(h1,.title)::after{display:none}#main-content .stat-value{background:none;color:inherit}}
+@media(prefers-reduced-motion:reduce){#main-content :is(h1,.title)::after,#main-content :is(.skeleton,.nz-skeleton,.nz-x-skeleton),#main-content :is(.nz-live-dot,.live-dot,.status-dot){animation:none!important}}
+html[data-motion="reduce"] #main-content :is(h1,.title)::after,html[data-motion="reduce"] #main-content :is(.skeleton,.nz-skeleton,.nz-x-skeleton){animation:none!important}
