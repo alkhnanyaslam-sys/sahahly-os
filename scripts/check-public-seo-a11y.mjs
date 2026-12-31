@@ -43,6 +43,10 @@ for (const file of seoFiles) {
 const seo = read("src/lib/seo.ts");
 check(seo.includes("canonical") && seo.includes("openGraph") && seo.includes("twitter"),
   "publicMetadata لازم canonical + OG + Twitter");
+check(read("next.config.mjs").includes("/brand/og-nazemly-logo-navy-20261231.jpg"), "رابط صورة معاينة واتساب بامتداد ناقص");
+check(read("src/app/api/og-image/route.ts").includes("Content-Length"), "صورة المعاينة لازم تعلن حجمها لواتساب");
+check(seo.includes("/brand/og-nazemly-logo-navy-20261231.jpg") && !seo.includes("/api/og-image"), "OG لازم صورة ثابتة بامتداد لواتساب");
+check(read("src/app/layout.tsx").includes("/brand/og-nazemly-logo-navy-20261231.jpg"), "OG الرئيسية لازم نفس صورة اللوجو الثابتة");
 const sitemap = read("src/app/sitemap.ts");
 for (const path of ["/pricing", "/faq", "/signup", "/student/signup"]) {
   check(sitemap.includes(`"${path}"`), `sitemap ناقصه ${path}`);
