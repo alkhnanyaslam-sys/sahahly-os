@@ -118,5 +118,11 @@ assert.ok(!teacherUi.includes("Cloudflare"), "لا شرح Cloudflare في واج
 assert.ok(!teacherUi.includes("عرض الإطلاق"), "لا شرح أسعار في واجهة المدرس");
 assert.ok(teacherUi.includes("رفع حاجات الحصة"), "بعد التفعيل واجهة رفع مباشرة");
 assert.ok(teacherUi.includes("CompressionSteps"), "خطوات بوابة الضغط المتحركة موجودة");
+// قرار 2026-12-31: صفر مقعد مشمول، وكل طالب بسعر مقعد فوق الباقة.
+assert.ok(ownerUi.includes("المقاعد المشمولة"), "المالك يرى المقاعد المشمولة من المصدر");
+assert.ok(ownerUi.includes("كل طالب فيديو"), "المالك يرى سعر كل طالب فوق الباقة");
+assert.ok(!ownerUi.includes("الطالب الزيادة"), "لا صياغة طالب إضافي عند المالك");
+assert.ok(!ownerUi.includes("useState(50)"), "تفعيل المالك لا يفترض 50 مقعدًا");
+assert.ok(teacherApi.includes("settings.included_seats"), "طلب التفعيل يبدأ بالمقاعد المشمولة من الإعدادات");
 
 console.log("video gate selftest: ok");

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import DemoHeader from "@/components/entry/DemoHeader";
-import { egp, type PricingShape } from "@/lib/pricing";
+import { egp, videoPricingSentence, type PricingShape } from "@/lib/pricing";
 import { livePricing } from "@/lib/live-pricing";
 import { SUPPORT_PHONE_DISPLAY } from "@/lib/wa-link";
 import { DemoIcon } from "@/components/DemoIcon";
@@ -16,7 +16,7 @@ export const metadata: Metadata = publicMetadata({
   path: "/terms",
 });
 
-const UPDATED = "28 ديسمبر 2026";
+const UPDATED = "31 ديسمبر 2026";
 
 type Section = { id: string; title: string; body: string[]; list?: string[] };
 
@@ -61,6 +61,7 @@ function sections(pricing: PricingShape): Section[] {
       `باقة البداية: ${egp(pricing.teacher.find((tier) => tier.id === "starter")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(pricing.teacher.find((tier) => tier.id === "starter")?.yearly ?? 0)} جنيه سنويًا (شهرين مجانًا).`,
       `باقة الاحتراف: ${egp(pricing.teacher.find((tier) => tier.id === "pro")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(pricing.teacher.find((tier) => tier.id === "pro")?.yearly ?? 0)} جنيه سنويًا (شهرين مجانًا).`,
       "باقة السنتر والمؤسسات: السعر بالاتفاق.",
+      videoPricingSentence(pricing.video),
       `أوراق تصحيح إضافية: ${pricing.extraPapers.papers} ورقة بـ ${pricing.extraPapers.price} جنيه.`,
       `باقات الطالب: مجانًا، أو ${egp(pricing.student.find((tier) => tier.id === "smart")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(pricing.student.find((tier) => tier.id === "camp")?.monthly ?? 0)} جنيه شهريًا، أو ${egp(pricing.term.price)} جنيه للترم (${pricing.term.days} يوم) للمذاكرة الذكية.`,
       "تغيير الأسعار يسري على الاشتراكات والتجديدات الجديدة فقط؛ الاشتراك المدفوع والفاتورة الصادرة قبل التغيير يفضلوا بسعرهم لحد نهاية مدتهم.",

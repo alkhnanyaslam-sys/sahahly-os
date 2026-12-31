@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { teacherPlanFor } from "@/lib/teacher-plan";
 import { hashValue } from "@/lib/video-provider";
+import { FALLBACK_VIDEO_PRICING } from "@/lib/pricing";
 
 /**
  * منطق قسم الفيديو الخادمي: إعدادات وأسعار، اشتراك الإضافة بالاتفاق،
@@ -15,6 +16,7 @@ export interface VideoSettings {
   base_price: number;
   list_price: number;
   launch_offer: boolean;
+  included_seats: number;
   extra_seat_price: number;
   reactivation_price: number;
   teacher_reactivation_share_pct: number;
@@ -28,11 +30,12 @@ export interface VideoSettings {
 }
 
 export const DEFAULT_VIDEO_SETTINGS: VideoSettings = {
-  base_price: 1499,
-  list_price: 1799,
-  launch_offer: true,
-  extra_seat_price: 30,
-  reactivation_price: 20,
+  base_price: FALLBACK_VIDEO_PRICING.basePrice,
+  list_price: FALLBACK_VIDEO_PRICING.listPrice,
+  launch_offer: FALLBACK_VIDEO_PRICING.launchOffer,
+  included_seats: FALLBACK_VIDEO_PRICING.includedSeats,
+  extra_seat_price: FALLBACK_VIDEO_PRICING.seatPrice,
+  reactivation_price: FALLBACK_VIDEO_PRICING.reactivationPrice,
   teacher_reactivation_share_pct: 0,
   views_per_lecture: 2,
   retention_days: 30,

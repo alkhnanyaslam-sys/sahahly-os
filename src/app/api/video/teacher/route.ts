@@ -31,8 +31,8 @@ export const maxDuration = 60;
 /**
  * قسم الفيديو للمدرس: نظرة عامة (باقة/اتفاق/مقاعد/محاضرات/تحليل)
  * وإجراءات محروسة بملكية المدرس. القسم للاحترافية فقط، والتفعيل
- * بالاتفاق (فيديوهات/شهر + مقاعد) باعتماد المالك، والزيادة بطلب
- * مدفوع يدويًا (30 للطالب) — لا شيء مفتوح.
+ * بالاتفاق (فيديوهات/شهر + مقاعد) باعتماد المالك، والمقاعد بطلب
+ * مدفوع يدويًا بسعر كل طالب من إعدادات الفيديو — لا شيء مفتوح.
  */
 
 async function authorize() {
@@ -271,7 +271,7 @@ export async function POST(request: Request) {
         teacher_id: auth.teacherId,
         status: "pending",
         agreed_videos_per_month: input.quantity ?? 4,
-        agreed_seats: 0,
+        agreed_seats: settings.included_seats ?? 0,
         base_price: settings.launch_offer ? settings.base_price : settings.list_price,
         created_by: auth.userId,
       })
@@ -329,7 +329,7 @@ export async function POST(request: Request) {
       const used = await activeSeatCount(auth.teacherId, admin);
       if (used >= sub.agreed_seats) {
         return Response.json(
-          { error: `مقاعدك المتفق عليها ${sub.agreed_seats} وكلها مشغولة. اطلب مقاعد زيادة (${settings.extra_seat_price} جنيه للطالب).` },
+          { error: `مقاعدك المتفق عليها ${sub.agreed_seats} وكلها مشغولة. اطلب مقاعد مدفوعة (${settings.extra_seat_price} جنيه لكل طالب فوق الباقة).` },
           { status: 409 }
         );
       }

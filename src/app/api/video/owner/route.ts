@@ -5,6 +5,9 @@ import { ApiAuthError, requireApiSuperAdmin } from "@/lib/auth";
 import { firstZodError, uuidSchema } from "@/lib/validation";
 import { hashValue, videoPlaybackConfigured, videoStorageConfigured } from "@/lib/video-provider";
 import { auditVideo, notifyLectureGroup, reactivationSplit, videoSettings } from "@/lib/video-server";
+import { videoPricingSentence } from "@/lib/pricing";
+import { BILLING_PLANS_TAG } from "@/lib/live-pricing";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 export const runtime = "nodejs";
 
@@ -161,6 +164,7 @@ const actionSchema = z.object({
       base_price: z.number().min(0).optional(),
       list_price: z.number().min(0).optional(),
       launch_offer: z.boolean().optional(),
+      included_seats: z.number().int().min(0).max(100000).optional(),
       extra_seat_price: z.number().min(0).optional(),
       reactivation_price: z.number().min(0).optional(),
       teacher_reactivation_share_pct: z.number().min(0).max(100).optional(),
@@ -198,13 +202,31 @@ export async function POST(request: Request) {
       .update({ ...input.settings, updated_at: new Date().toISOString() })
       .eq("id", 1);
     if (error) return Response.json({ error: "مقدرناش نحفظ الإعدادات." }, { status: 500 });
-    if (input.settings.base_price != null) {
-      await admin
-        .from("billing_plans")
-        .update({ price_amount: input.settings.base_price })
-        .eq("audience", "teacher")
-        .eq("code", "video_addon");
-    }
+    const nextSettings = { ...settings, ...input.settings };
+    const pricingSentence = videoPricingSentence({
+      basePrice: Number(nextSettings.base_price),
+      listPrice: Number(nextSettings.list_price),
+      launchOffer: nextSettings.launch_offer !== false,
+      includedSeats: Number(nextSettings.included_seats ?? 0),
+      seatPrice: Number(nextSettings.extra_seat_price),
+      reactivationPrice: Number(nextSettings.reactivation_price),
+    });
+    await admin
+      .from("billing_plans")
+      .update({
+        price_amount: nextSettings.launch_offer ? nextSettings.base_price : nextSettings.list_price,
+        description: `إضافة منفصلة لباقة الاحتراف: محاضرات فيديو لمجموعة واحدة، مرتا مشاهدة لكل طالب، واجب وامتحان إلكتروني وتحليل مشاهدة. ${pricingSentence}`,
+        features: [
+          pricingSentence,
+          "عدد فيديوهات الشهر بالاتفاق قبل التفعيل",
+          `مرتا مشاهدة وإعادة تفعيل ${nextSettings.reactivation_price} جنيهًا`,
+        ],
+        updated_at: new Date().toISOString(),
+      })
+      .eq("audience", "teacher")
+      .eq("code", "video_addon");
+    revalidateTag(BILLING_PLANS_TAG);
+    revalidatePath("/", "layout");
     await auditVideo("owner", owner.userId, "update_settings", "video_settings", null, input.settings, admin);
     return Response.json({ ok: true });
   }

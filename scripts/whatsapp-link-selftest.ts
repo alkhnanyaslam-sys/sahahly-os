@@ -56,7 +56,7 @@ check(
 // زر الاحترافية والفيديو: نفس رقم التفعيل ورسالة صريحة في كل المواضع
 const proVideo = proVideoWhatsAppHref();
 check("رابط الاحترافية والفيديو على رقم التفعيل", proVideo.startsWith("https://wa.me/201064138526?text=") && decodeURIComponent(proVideo.split("text=")[1]).includes("الباقة الاحترافية وقسم الفيديو"));
-const proRequest = activationRequestHref({ kind: "teacher", name: "مدرس", planName: "الاحتراف", priceLabel: "1499 جنيه", invoiceNumber: "INV-1", extraLine: "وعايز تفعيل قسم الفيديو مع الباقة الاحترافية." });
+const proRequest = activationRequestHref({ kind: "teacher", name: "مدرس", planName: "الاحتراف", priceLabel: "1299 جنيه", invoiceNumber: "INV-1", extraLine: "وعايز تفعيل قسم الفيديو مع الباقة الاحترافية." });
 check("طلب اشتراك الاحتراف يذكر الفيديو", proRequest.startsWith("https://wa.me/201064138526?text=") && decodeURIComponent(proRequest.split("text=")[1]).includes("تفعيل قسم الفيديو"));
 
 if (failures) {

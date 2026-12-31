@@ -387,7 +387,7 @@ export default function VideoTeacher() {
             </div>
             <div className="flex flex-wrap items-end gap-2">
               <label className="text-sm">
-                مقاعد زيادة
+                مقاعد مدفوعة
                 <input type="number" min={1} value={extraSeats} onChange={(e) => setExtraSeats(Number(e.target.value))} className="mx-2 w-24 rounded-lg border p-2" />
               </label>
               <button className="rounded-xl border px-3 py-2" disabled={busy} onClick={() => void act({ action: "request_seats", quantity: extraSeats }, "طلب المقاعد اتسجل.")}>

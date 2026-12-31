@@ -4,7 +4,7 @@
  * تشغيل: npx tsx src/lib/billing-limits.selftest.ts
  */
 import assert from "node:assert/strict";
-import { FALLBACK_PRICING, PROMO_SENTENCE, foundingOfferSentence, priceSentenceFrom, type PricingShape } from "./pricing";
+import { FALLBACK_PRICING, PROMO_SENTENCE, foundingOfferSentence, priceSentenceFrom, videoPricingSentence, type PricingShape } from "./pricing";
 import {
   PLAN_LIMITS,
   STUDENT_LIMITS,
@@ -51,6 +51,18 @@ check("بعد انتهاء عرض التأسيس: قائمة بلا كود وب�
     assert.ok(sentence.includes(value), `${value} missing: ${sentence}`);
   }
   assert.ok(PROMO_SENTENCE.includes("البرومو دائم لأول دفعة حتى بعد انتهاء عرض التأسيس"));
+});
+
+check("قرار الفيديو: 1499 لوحدها وصفر مقعد مشمول و30 لكل طالب", () => {
+  assert.equal(FALLBACK_PRICING.video.basePrice, 1499);
+  assert.equal(FALLBACK_PRICING.video.includedSeats, 0);
+  assert.equal(FALLBACK_PRICING.video.seatPrice, 30);
+  const sentence = videoPricingSentence(FALLBACK_PRICING.video);
+  assert.ok(sentence.includes("1,499"));
+  assert.ok(sentence.includes("من غير أي مقعد مشمول"));
+  assert.ok(sentence.includes("كل طالب فيديو بـ30"));
+  assert.ok(!sentence.includes("طالب إضافي"));
+  assert.ok(priceSentenceFrom("teacher", FALLBACK_PRICING).includes(sentence));
 });
 
 check("حدود المجانية زي وعد الأسعار بالحرف", () => {
