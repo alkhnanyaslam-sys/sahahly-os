@@ -9,32 +9,42 @@
 // المتدفق. مفيش رابط عام دائم ومفيش bucket عام.
 
 async function verifyToken(token, secret) {
-  const [body, signature] = String(token || "").split(".");
-  if (!body || !signature) return null;
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["verify"]
-  );
-  const sigBytes = Uint8Array.from(
-    atob(signature.replace(/-/g, "+").replace(/_/g, "/")),
-    (c) => c.charCodeAt(0)
-  );
-  const valid = await crypto.subtle.verify(
-    "HMAC",
-    key,
-    sigBytes,
-    new TextEncoder().encode(body)
-  );
-  if (!valid) return null;
-  const claims = JSON.parse(
-    atob(body.replace(/-/g, "+").replace(/_/g, "/"))
-  );
-  if (!claims.exp || claims.exp < Math.floor(Date.now() / 1000)) return null;
-  if (!claims.key || !claims.sessionId || !claims.deviceHash) return null;
-  return claims;
+  // أي توكن مشوه (base64/JSON فاسد، أجزاء ناقصة/زائدة، سر غائب)
+  // يرجع null فيرد 403، عمره ما يرمي استثناء يوقع الـWorker بـ500.
+  try {
+    if (!secret) return null;
+    const parts = String(token || "").split(".");
+    if (parts.length !== 2) return null;
+    const [body, signature] = parts;
+    if (!body || !signature) return null;
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    const sigBytes = Uint8Array.from(
+      atob(signature.replace(/-/g, "+").replace(/_/g, "/")),
+      (c) => c.charCodeAt(0)
+    );
+    const valid = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      sigBytes,
+      new TextEncoder().encode(body)
+    );
+    if (!valid) return null;
+    const claims = JSON.parse(
+      atob(body.replace(/-/g, "+").replace(/_/g, "/"))
+    );
+    if (!claims || typeof claims !== "object") return null;
+    if (!claims.exp || claims.exp < Math.floor(Date.now() / 1000)) return null;
+    if (!claims.key || !claims.sessionId || !claims.deviceHash) return null;
+    return claims;
+  } catch {
+    return null;
+  }
 }
 
 export default {
