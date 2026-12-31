@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 /**
  * مزوّد فيديو نظملي: Cloudflare R2 (تخزين خاص) + Worker (بوابة توقيع).
@@ -46,7 +46,7 @@ export function videoStorageConfigured(): boolean {
 
 export function videoPlaybackConfigured(): boolean {
   const config = videoProviderConfig();
-  return Boolean(config?.workerBaseUrl && config.playbackSecret);
+  return Boolean(config?.playbackSecret);
 }
 
 /* ------------------------------------------------------------------ */
@@ -230,6 +230,12 @@ export function presignedUploadUrl(key: string, expiresSeconds = 3600): string |
   return presignR2(config, "PUT", key, expiresSeconds);
 }
 
+export function presignedPlaybackObjectUrl(key: string, expiresSeconds = 300): string | null {
+  const config = videoProviderConfig();
+  if (!config) return null;
+  return presignR2(config, "GET", key, expiresSeconds);
+}
+
 export async function verifyUploadedObject(
   key: string
 ): Promise<{ ok: boolean; sizeBytes: number | null }> {
@@ -263,20 +269,28 @@ export async function deleteProviderObject(key: string): Promise<boolean> {
 }
 
 /* ------------------------------------------------------------------ */
-/* تشغيل موقّع: توكن قصير مربوط طالب+محاضرة+جلسة+جهاز، يتحقق منه     */
-/* الـWorker قبل تسليم أي مقطع. منسوخ أو من جهاز تاني أو منتهي = رفض. */
+/* تشغيل مربوط بالجلسة والجهاز: الرابط الظاهر للطالب على نطاق نظملي  */
+/* نفسه، وبوابة التطبيق تتحقق من دخوله وكوكي ربط HttpOnly وجلسة     */
+/* المشاهدة والمقعد قبل تمرير Range إلى R2. التوكن موقّع بمفتاح      */
+/* مشتق خاص ببوابة التطبيق، فنسخه إلى رابط Worker أو جهاز/متصفح آخر  */
+/* لا يكفي للتشغيل. التجديد بالنبضة يحافظ على الاستئناف والمشاهدتين. */
 /* ------------------------------------------------------------------ */
 
 export interface PlaybackClaims {
   lectureId: string;
   studentId: string;
+  portalUserId: string;
   sessionId: string;
   deviceHash: string;
   key: string;
   exp: number;
 }
 
-export function signPlaybackToken(claims: Omit<PlaybackClaims, "exp">, ttlSeconds = 600): string | null {
+function playbackSigningKey(secret: string): Buffer {
+  return createHmac("sha256", secret).update("nazemly-app-playback-v2").digest();
+}
+
+export function signPlaybackToken(claims: Omit<PlaybackClaims, "exp">, ttlSeconds = 900): string | null {
   const config = videoProviderConfig();
   if (!config?.playbackSecret) return null;
   const payload: PlaybackClaims = {
@@ -284,14 +298,66 @@ export function signPlaybackToken(claims: Omit<PlaybackClaims, "exp">, ttlSecond
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const signature = createHmac("sha256", config.playbackSecret).update(body).digest("base64url");
+  const signature = createHmac("sha256", playbackSigningKey(config.playbackSecret))
+    .update(body)
+    .digest("base64url");
   return `${body}.${signature}`;
 }
 
-export function playbackUrl(token: string): string | null {
+export function verifyPlaybackToken(token: string | null): PlaybackClaims | null {
   const config = videoProviderConfig();
-  if (!config?.workerBaseUrl) return null;
-  return `${config.workerBaseUrl}/play?t=${encodeURIComponent(token)}`;
+  if (!config?.playbackSecret || !token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const [body, signature] = parts;
+  const expected = createHmac("sha256", playbackSigningKey(config.playbackSecret))
+    .update(body)
+    .digest();
+  let supplied: Buffer;
+  try {
+    supplied = Buffer.from(signature, "base64url");
+  } catch {
+    return null;
+  }
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as PlaybackClaims;
+    if (!claims || typeof claims !== "object") return null;
+    if (!claims.lectureId || !claims.studentId || !claims.portalUserId || !claims.sessionId || !claims.deviceHash || !claims.key) return null;
+    if (!Number.isFinite(claims.exp) || claims.exp < Math.floor(Date.now() / 1000)) return null;
+    return claims;
+  } catch {
+    return null;
+  }
+}
+
+export function playbackUrl(token: string): string {
+  return `/api/video/play?t=${encodeURIComponent(token)}`;
+}
+
+export function playbackBindCookieName(sessionId: string): string {
+  return `nz_video_bind_${sessionId.replace(/-/g, "")}`;
+}
+
+export function playbackBindValue(portalUserId: string, sessionId: string, deviceHash: string): string | null {
+  const config = videoProviderConfig();
+  if (!config?.playbackSecret) return null;
+  return createHmac("sha256", playbackSigningKey(config.playbackSecret))
+    .update(`bind:${portalUserId}:${sessionId}:${deviceHash}`)
+    .digest("base64url");
+}
+
+export function playbackBindMatches(
+  supplied: string | undefined,
+  portalUserId: string,
+  sessionId: string,
+  deviceHash: string
+): boolean {
+  const expected = playbackBindValue(portalUserId, sessionId, deviceHash);
+  if (!supplied || !expected) return false;
+  const a = Buffer.from(supplied);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export function hashValue(value: string): string {

@@ -3,10 +3,12 @@
 // ومتغير VIDEO_PLAYBACK_SECRET نفس قيمة Vercel. من غيره القسم في
 // حالة غير مفعّلة آمنة والتشغيل مقفول خادميًا.
 //
-// التوكن موقّع HMAC من خادم نظملي ومربوط طالب+محاضرة+جلسة+جهاز
-// وينتهي في 10 دقائق ويتجدد بالنبضة. الـWorker بيتحقق من التوقيع
-// والانتهاء قبل ما يسلّم أي بايت من R2، ويدعم Range للتشغيل
-// المتدفق. مفيش رابط عام دائم ومفيش bucket عام.
+// التوكن موقّع HMAC بمفتاح مشتق خاص ببوابة نظملي ومربوط
+// طالب+محاضرة+جلسة+جهاز، وينتهي في 15 دقيقة ويتجدد بالنبضة.
+// التشغيل الطبيعي يمر ببوابة التطبيق على نطاق نظملي للتحقق من
+// جلسة الدخول وكوكي الربط والمقعد؛ ولو استُخدم الـWorker مباشرة
+// مستقبلًا على نطاق فرعي، يطلب كوكي الربط نفسه. نسخ الرابط وحده
+// لجهاز أو متصفح آخر لا يكفي. Range مدعوم ولا يوجد bucket عام.
 
 async function verifyToken(token, secret) {
   // أي توكن مشوه (base64/JSON فاسد، أجزاء ناقصة/زائدة، سر غائب)
@@ -17,9 +19,20 @@ async function verifyToken(token, secret) {
     if (parts.length !== 2) return null;
     const [body, signature] = parts;
     if (!body || !signature) return null;
+    const derived = await crypto.subtle.sign(
+      "HMAC",
+      await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(secret),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      ),
+      new TextEncoder().encode("nazemly-app-playback-v2")
+    );
     const key = await crypto.subtle.importKey(
       "raw",
-      new TextEncoder().encode(secret),
+      derived,
       { name: "HMAC", hash: "SHA-256" },
       false,
       ["verify"]
@@ -40,7 +53,7 @@ async function verifyToken(token, secret) {
     );
     if (!claims || typeof claims !== "object") return null;
     if (!claims.exp || claims.exp < Math.floor(Date.now() / 1000)) return null;
-    if (!claims.key || !claims.sessionId || !claims.deviceHash) return null;
+    if (!claims.key || !claims.sessionId || !claims.deviceHash || !claims.portalUserId) return null;
     return claims;
   } catch {
     return null;
@@ -53,6 +66,9 @@ export default {
     if (url.pathname !== "/play") return new Response("Not found", { status: 404 });
     const claims = await verifyToken(url.searchParams.get("t"), env.VIDEO_PLAYBACK_SECRET);
     if (!claims) return new Response("رابط التشغيل منتهي أو غير صالح.", { status: 403 });
+    if (!(await hasBindCookie(request, claims, env.VIDEO_PLAYBACK_SECRET))) {
+      return new Response("رابط التشغيل مربوط بجلسة وجهاز الطالب الأصليين.", { status: 403 });
+    }
 
     const range = request.headers.get("range");
     const object = await env.VIDEO_BUCKET.get(claims.key, {
@@ -86,4 +102,39 @@ function parseRange(header) {
   const offset = Number(match[1]);
   const end = match[2] ? Number(match[2]) : undefined;
   return end != null ? { offset, length: end - offset + 1 } : { offset };
+}
+
+async function hasBindCookie(request, claims, secret) {
+  try {
+    const name = `nz_video_bind_${String(claims.sessionId).replace(/-/g, "")}`;
+    const cookie = (request.headers.get("cookie") || "")
+      .split(";")
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${name}=`))
+      ?.slice(name.length + 1);
+    if (!cookie) return false;
+    const derived = await crypto.subtle.sign(
+      "HMAC",
+      await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(secret),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      ),
+      new TextEncoder().encode("nazemly-app-playback-v2")
+    );
+    const expected = await crypto.subtle.sign(
+      "HMAC",
+      await crypto.subtle.importKey("raw", derived, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
+      new TextEncoder().encode(`bind:${claims.portalUserId}:${claims.sessionId}:${claims.deviceHash}`)
+    );
+    const expectedText = btoa(String.fromCharCode(...new Uint8Array(expected)))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+    return cookie === expectedText;
+  } catch {
+    return false;
+  }
 }

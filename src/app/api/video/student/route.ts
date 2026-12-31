@@ -5,6 +5,8 @@ import { firstZodError, uuidSchema } from "@/lib/validation";
 import { allowRequest } from "@/lib/rate-limit";
 import {
   hashValue,
+  playbackBindCookieName,
+  playbackBindValue,
   playbackUrl,
   signPlaybackToken,
   videoPlaybackConfigured,
@@ -40,6 +42,23 @@ async function authorize() {
       Response.json({ error: "لازم تسجّل دخول الأول." }, { status: 401 });
     return { student: null, response };
   }
+}
+
+function playbackResponse(
+  body: Record<string, unknown>,
+  portalUserId: string,
+  sessionId: string,
+  deviceHash: string
+) {
+  const bind = playbackBindValue(portalUserId, sessionId, deviceHash);
+  const response = Response.json(body);
+  if (bind) {
+    response.headers.append(
+      "set-cookie",
+      `${playbackBindCookieName(sessionId)}=${bind}; Path=/api/video/play; Max-Age=900; HttpOnly; Secure; SameSite=Lax`
+    );
+  }
+  return response;
 }
 
 async function eligibleLecture(
@@ -309,18 +328,19 @@ export async function POST(request: Request) {
         const token = signPlaybackToken({
           lectureId: lecture.id,
           studentId: roster.id,
+          portalUserId: student.userId,
           sessionId: session.id,
           deviceHash,
           key: lecture.provider_key ?? "",
         });
-        return Response.json({
+        return playbackResponse({
           ok: true,
           resumed: true,
           sessionId: session.id,
           playbackUrl: token ? playbackUrl(token) : null,
           viewsLeft: Math.max(0, entitlement.views_total - entitlement.views_used),
           watermark: `${roster.name} • ${roster.student_code}`,
-        });
+        }, student.userId, session.id, deviceHash);
       }
       // جلسة خاملة قديمة: تتقفل وتتحسب مرة (الخروج/الانقطاع الطويل).
       await admin
@@ -366,17 +386,18 @@ export async function POST(request: Request) {
     const token = signPlaybackToken({
       lectureId: lecture.id,
       studentId: roster.id,
+      portalUserId: student.userId,
       sessionId: session.id,
       deviceHash,
       key: lecture.provider_key ?? "",
     });
-    return Response.json({
+    return playbackResponse({
       ok: true,
       sessionId: session.id,
       playbackUrl: token ? playbackUrl(token) : null,
       viewsLeft: Math.max(0, entitlement.views_total - entitlement.views_used - 1),
       watermark: `${roster.name} • ${roster.student_code}`,
-    });
+    }, student.userId, session.id, deviceHash);
   }
 
   // heartbeat / end على جلسة مملوكة للطالب.
@@ -417,14 +438,18 @@ export async function POST(request: Request) {
       ? signPlaybackToken({
           lectureId: lecture.id,
           studentId: roster.id,
+          portalUserId: student.userId,
           sessionId: session.id,
           deviceHash,
           key: lecture.provider_key ?? "",
         })
       : null;
-  return Response.json({
+  const responseBody = {
     ok: true,
     watchedSeconds: patch.watched_seconds,
     playbackUrl: token ? playbackUrl(token) : undefined,
-  });
+  };
+  return input.action === "heartbeat"
+    ? playbackResponse(responseBody, student.userId, session.id, deviceHash)
+    : Response.json(responseBody);
 }
