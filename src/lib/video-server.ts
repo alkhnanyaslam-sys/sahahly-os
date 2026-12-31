@@ -285,3 +285,113 @@ export function reactivationSplit(price: number, teacherSharePct: number) {
     ownerAmount: Math.round((price - teacherCommission) * 100) / 100,
   };
 }
+
+export interface LectureGateMissing {
+  kind: "homework" | "exam";
+  assessmentId: string;
+  title: string;
+}
+export interface LectureGate {
+  locked: boolean;
+  previousLectureId: string | null;
+  previousLectureTitle: string | null;
+  required: LectureGateMissing[];
+  missing: LectureGateMissing[];
+}
+
+/**
+ * قفل ترتيب المحاضرات داخل الكورس: المحاضرة التالية لا تُفتح إلا بعد
+ * تسليم واجب وامتحان المحاضرة السابقة المنشورين. لو موجود واحد فقط
+ * يُشترط الموجود، ولو لا يوجد شيء فلا قفل. التسليم submitted/approved.
+ */
+export async function lectureGate(
+  lecture: {
+    id: string;
+    teacher_id: string;
+    group_id: string;
+    course_id?: string | null;
+    sort_order?: number | null;
+    created_at?: string | null;
+  },
+  rosterStudentId: string,
+  portalUserId: string,
+  admin: Admin = createAdminClient()
+): Promise<LectureGate> {
+  const empty: LectureGate = {
+    locked: false,
+    previousLectureId: null,
+    previousLectureTitle: null,
+    required: [],
+    missing: [],
+  };
+  let query = admin
+    .from("video_lectures")
+    .select("id, title, course_id, sort_order, created_at, homework_assessment_id, exam_assessment_id")
+    .eq("teacher_id", lecture.teacher_id)
+    .eq("group_id", lecture.group_id)
+    .eq("status", "published")
+    .gt("expires_at", new Date().toISOString())
+    .neq("id", lecture.id);
+  query = lecture.course_id ? query.eq("course_id", lecture.course_id) : query.is("course_id", null);
+  const { data: siblings } = await query.limit(500);
+  const currentOrder = Number(lecture.sort_order ?? 0);
+  const currentCreated = lecture.created_at ? Date.parse(lecture.created_at) : Number.MAX_SAFE_INTEGER;
+  const previous = (siblings ?? [])
+    .filter((row: any) => {
+      const order = Number(row.sort_order ?? 0);
+      if (order !== currentOrder) return order < currentOrder;
+      return Date.parse(row.created_at) < currentCreated;
+    })
+    .sort((a: any, b: any) =>
+      Number(b.sort_order ?? 0) - Number(a.sort_order ?? 0) ||
+      Date.parse(b.created_at) - Date.parse(a.created_at)
+    )[0];
+  if (!previous) return empty;
+
+  const wanted = [
+    previous.homework_assessment_id
+      ? { kind: "homework" as const, assessmentId: previous.homework_assessment_id as string }
+      : null,
+    previous.exam_assessment_id
+      ? { kind: "exam" as const, assessmentId: previous.exam_assessment_id as string }
+      : null,
+  ].filter(Boolean) as { kind: "homework" | "exam"; assessmentId: string }[];
+  if (!wanted.length) {
+    return { ...empty, previousLectureId: previous.id, previousLectureTitle: previous.title };
+  }
+  const { data: assessments } = await admin
+    .from("assessments")
+    .select("id, title, published_at, archived_at")
+    .in("id", wanted.map((row) => row.assessmentId));
+  const required = wanted.flatMap((row) => {
+    const assessment = (assessments ?? []).find((item: any) => item.id === row.assessmentId);
+    if (!assessment?.published_at || assessment.archived_at) return [];
+    return [{ ...row, title: assessment.title as string }];
+  });
+  if (!required.length) {
+    return { ...empty, previousLectureId: previous.id, previousLectureTitle: previous.title };
+  }
+  const { data: attempts } = await admin
+    .from("assessment_attempts")
+    .select("assessment_id, status, roster_student_id, student_id")
+    .in("assessment_id", required.map((row) => row.assessmentId))
+    .in("status", ["submitted", "approved"]);
+  const submitted = new Set(
+    (attempts ?? [])
+      .filter((row: any) => row.roster_student_id === rosterStudentId || row.student_id === portalUserId)
+      .map((row: any) => row.assessment_id as string)
+  );
+  const missing = required.filter((row) => !submitted.has(row.assessmentId));
+  return {
+    locked: missing.length > 0,
+    previousLectureId: previous.id,
+    previousLectureTitle: previous.title,
+    required,
+    missing,
+  };
+}
+
+export function lectureGateError(gate: LectureGate): string {
+  const names = gate.missing.map((row) => row.kind === "homework" ? "واجب" : "امتحان").join(" و");
+  return `المحاضرة دي مقفولة لحد ما تسلّم ${names} المحاضرة اللي قبلها${gate.previousLectureTitle ? ` «${gate.previousLectureTitle}»` : ""}.`;
+}

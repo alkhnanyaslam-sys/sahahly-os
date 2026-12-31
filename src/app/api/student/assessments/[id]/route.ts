@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
 import { isEssay, scoreAttempt } from "@/lib/assessment-scoring";
-import { openSubscription, subscriptionLive } from "@/lib/video-server";
+import { lectureGate, lectureGateError, openSubscription, subscriptionLive } from "@/lib/video-server";
 import {
   buildAssessmentReview,
   loadAssessmentReviewQuestions,
@@ -41,7 +41,7 @@ async function lectureAssessmentAccess(
   const admin = createAdminClient() as any;
   const { data: lecture } = await admin
     .from("video_lectures")
-    .select("id, teacher_id, group_id, status, expires_at")
+    .select("id, course_id, sort_order, created_at, teacher_id, group_id, status, expires_at")
     .or(`homework_assessment_id.eq.${assessment.id},exam_assessment_id.eq.${assessment.id}`)
     .maybeSingle();
   if (!lecture) return null;
@@ -68,6 +68,9 @@ async function lectureAssessmentAccess(
   if (!subscriptionLive(sub) || !seat.data) {
     return Response.json({ error: "واجب/امتحان المحاضرة لطلاب مقاعد الفيديو بس." }, { status: 403 });
   }
+  const { data: roster } = await admin.from("students").select("portal_user_id").eq("id", access.id).maybeSingle();
+  const gate = await lectureGate(lecture, access.id, roster?.portal_user_id ?? "", admin);
+  if (gate.locked) return Response.json({ error: lectureGateError(gate), gate }, { status: 403 });
   return null;
 }
 

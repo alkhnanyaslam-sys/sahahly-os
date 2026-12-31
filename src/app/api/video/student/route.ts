@@ -16,6 +16,8 @@ import {
   deviceHashFrom,
   ensureEntitlement,
   ipHashFrom,
+  lectureGate,
+  lectureGateError,
   mergeSegments,
   openSubscription,
   rostersForPortalUser,
@@ -65,7 +67,8 @@ async function eligibleLecture(
   // eslint-disable-next-line
   admin: any,
   portalUserId: string,
-  lectureId: string
+  lectureId: string,
+  enforceGate = false
 ) {
   const { data: lecture } = await admin
     .from("video_lectures")
@@ -93,7 +96,11 @@ async function eligibleLecture(
     .is("released_at", null)
     .maybeSingle();
   if (!seat) return { error: "معندكش مقعد فيديو. كلّم مدرسك.", status: 403 as const };
-  return { roster, lecture, sub };
+  const gate = await lectureGate(lecture, roster.id, portalUserId, admin);
+  if (enforceGate && gate.locked) {
+    return { error: lectureGateError(gate), status: 403 as const, gate };
+  }
+  return { roster, lecture, sub, gate };
 }
 
 export async function GET() {
@@ -109,12 +116,14 @@ export async function GET() {
   const rosterIds = memberships.map((row) => row.id);
   const groupIds = [...new Set(memberships.map((row) => row.group_id as string))];
   const teacherIds = [...new Set(memberships.map((row) => row.teacher_id))];
-  const [{ data: seats }, { data: lectures }, { data: teachers }, { data: groups }] = await Promise.all([
+  const [{ data: seats }, { data: lectures }, { data: courses }, { data: teachers }, { data: groups }] = await Promise.all([
     admin.from("video_seat_assignments").select("teacher_id, student_id").in("student_id", rosterIds).is("released_at", null),
     admin.from("video_lectures")
-      .select("id, title, description, duration_seconds, height, homework_assessment_id, exam_assessment_id, published_at, expires_at, teacher_id, group_id")
+      .select("id, course_id, sort_order, title, description, duration_seconds, height, homework_assessment_id, exam_assessment_id, published_at, expires_at, teacher_id, group_id, created_at")
       .in("group_id", groupIds).eq("status", "published").gt("expires_at", new Date().toISOString())
-      .order("published_at", { ascending: false }).limit(200),
+      .order("sort_order", { ascending: true }).order("created_at", { ascending: true }).limit(500),
+    admin.from("video_courses").select("id, teacher_id, group_id, title, description, cover_path, sort_order, created_at")
+      .in("group_id", groupIds).eq("status", "active").order("sort_order").order("created_at"),
     admin.from("teachers").select("id, name, subject").in("id", teacherIds),
     admin.from("groups").select("id, name").in("id", groupIds),
   ]);
@@ -145,8 +154,36 @@ export async function GET() {
     const { data: signed } = await admin.storage.from("video-assets").createSignedUrl(asset.storage_path, 600);
     assetRows.push({ ...asset, storage_path: undefined, url: signed?.signedUrl ?? null });
   }
+  const courseRows = (courses ?? []).filter((course: any) =>
+    memberships.some((row) => row.group_id === course.group_id && row.teacher_id === course.teacher_id));
+  const courseViews = [];
+  for (const course of courseRows) {
+    const membership = membershipViews.find((row) => row.groupId === course.group_id && row.teacherId === course.teacher_id);
+    const { data: signed } = course.cover_path
+      ? await admin.storage.from("video-assets").createSignedUrl(course.cover_path, 3600)
+      : { data: null };
+    courseViews.push({
+      id: course.id, teacherId: course.teacher_id, groupId: course.group_id,
+      title: course.title, description: course.description, sortOrder: course.sort_order,
+      coverUrl: signed?.signedUrl ?? null, teacherName: membership?.teacherName,
+      subject: membership?.subject, groupName: membership?.groupName,
+      studentCode: membership?.studentCode, hasSeat: Boolean(membership?.hasSeat),
+      lectureCount: rows.filter((lecture: any) => lecture.course_id === course.id).length,
+    });
+  }
+  const gateByLecture = new Map<string, Awaited<ReturnType<typeof lectureGate>>>();
+  for (const lecture of rows) {
+    const membership = membershipViews.find((row) => row.groupId === lecture.group_id && row.teacherId === lecture.teacher_id);
+    if (membership) gateByLecture.set(lecture.id, await lectureGate(lecture, membership.rosterId, student.userId, admin));
+  }
+  const courseOrder = new Map(courseViews.map((course) => [course.id, course.sortOrder]));
+  rows.sort((a: any, b: any) =>
+    Number(courseOrder.get(a.course_id) ?? 9999) - Number(courseOrder.get(b.course_id) ?? 9999) ||
+    Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0) ||
+    Date.parse(a.created_at) - Date.parse(b.created_at));
   return Response.json({
     ok: true, linked: true, hasSeat: membershipViews.some((row) => row.hasSeat),
+    courses: courseViews,
     memberships: membershipViews,
     studentCode: membershipViews[0]?.studentCode, studentName: memberships[0]?.name,
     settings, playbackConfigured: videoPlaybackConfigured(),
@@ -158,10 +195,12 @@ export async function GET() {
         teacherName: membership?.teacherName, subject: membership?.subject,
         groupName: membership?.groupName, studentCode: membership?.studentCode,
         hasSeat: Boolean(membership?.hasSeat),
+        gate: gateByLecture.get(lecture.id) ?? { locked: false, previousLectureId: null, previousLectureTitle: null, required: [], missing: [] },
+        locked: Boolean(gateByLecture.get(lecture.id)?.locked),
         viewsTotal: ent?.views_total ?? settings.views_per_lecture,
         viewsUsed: ent?.views_used ?? 0,
         viewsLeft: Math.max(0, (ent?.views_total ?? settings.views_per_lecture) - (ent?.views_used ?? 0)),
-        assets: assetRows.filter((a) => a.lecture_id === lecture.id),
+        assets: gateByLecture.get(lecture.id)?.locked ? [] : assetRows.filter((a) => a.lecture_id === lecture.id),
       };
     }),
   });
@@ -197,9 +236,12 @@ export async function POST(request: Request) {
   // eslint-disable-next-line
   const admin = createAdminClient() as any;
   const settings = await videoSettings(admin);
-  const eligible = await eligibleLecture(admin, student.userId, input.lectureId);
+  const eligible = await eligibleLecture(
+    admin, student.userId, input.lectureId,
+    input.action === "start" || input.action === "redeem_code" || input.action === "request_reactivation"
+  );
   if ("error" in eligible) {
-    return Response.json({ error: eligible.error }, { status: eligible.status });
+    return Response.json({ error: eligible.error, gate: (eligible as any).gate ?? null }, { status: eligible.status });
   }
   const { roster, lecture } = eligible;
   const entitlement = await ensureEntitlement(lecture, roster, settings.views_per_lecture, admin);

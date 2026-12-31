@@ -11,7 +11,7 @@ import {
   verifyPlaybackToken,
   videoStorageConfigured,
 } from "../src/lib/video-provider";
-import { mergeSegments, reactivationSplit, watchedFromSegments } from "../src/lib/video-server";
+import { lectureGate, mergeSegments, reactivationSplit, watchedFromSegments } from "../src/lib/video-server";
 import { readFileSync } from "node:fs";
 
 // بوابة الضغط: خام 1080p كبير يحتاج ضغط، ومضغوط 720p يعدي.
@@ -175,3 +175,38 @@ assert.ok(teacherApi.includes("deadline: new Date(deadlineMs).toISOString()"), "
 assert.ok(teacherApi.includes('published_at: lecture.status === "published"'), "النشر مرتبط بنشر المحاضرة");
 assert.ok(teacherUi.includes("مدة الحل بالدقائق") && teacherUi.includes("آخر موعد للتسليم"), "المدرس يحدد المدة والموعد");
 assert.ok(studentAssessmentApi.includes("واجب/امتحان المحاضرة لطلاب مقاعد الفيديو بس"), "غير المؤهل بمقعد يترفض خادميًا");
+
+// كورسات مرتبة وقفل المحاضرة التالية حتى تسليم المطلوب فقط.
+void (async () => {
+  const prev = { id: "prev", title: "الأولى", course_id: "course", sort_order: 0, created_at: "2027-01-01T00:00:00Z", homework_assessment_id: "hw", exam_assessment_id: "ex" };
+  const current = { id: "next", teacher_id: "teacher", group_id: "group", course_id: "course", sort_order: 1, created_at: "2027-01-01T01:00:00Z" };
+  const fake = (attempts: any[], assessments: any[]) => ({
+    from(table: string) {
+      const rows = table === "video_lectures" ? [prev] : table === "assessments" ? assessments : attempts;
+      const chain: any = { select: () => chain, eq: () => chain, neq: () => chain, gt: () => chain, is: () => chain, in: () => chain, limit: async () => ({ data: rows }), then: (resolve: any) => resolve({ data: rows }) };
+      return chain;
+    },
+  });
+  const published = [
+    { id: "hw", title: "واجب الأولى", published_at: "2027-01-01", archived_at: null },
+    { id: "ex", title: "امتحان الأولى", published_at: "2027-01-01", archived_at: null },
+  ];
+  let gate = await lectureGate(current, "roster", "portal", fake([], published));
+  assert.equal(gate.locked, true); assert.equal(gate.missing.length, 2);
+  gate = await lectureGate(current, "roster", "portal", fake([
+    { assessment_id: "hw", status: "submitted", roster_student_id: "roster", student_id: "portal" },
+  ], published));
+  assert.equal(gate.locked, true); assert.deepEqual(gate.missing.map((row) => row.kind), ["exam"]);
+  gate = await lectureGate(current, "roster", "portal", fake([
+    { assessment_id: "hw", status: "submitted", roster_student_id: "roster", student_id: "portal" },
+    { assessment_id: "ex", status: "approved", roster_student_id: "roster", student_id: "portal" },
+  ], published));
+  assert.equal(gate.locked, false);
+  gate = await lectureGate(current, "roster", "portal", fake([], []));
+  assert.equal(gate.locked, false, "لا واجب/امتحان منشور = لا قفل بلا سبب");
+  const migration = readFileSync("supabase/migrations/090_video_courses_gating.sql", "utf8");
+  assert.ok(migration.includes("محاضرات سابقة"), "المحاضرات القديمة تنتقل لكورس سابق");
+  assert.ok(teacherUi.includes("كورساتك وباكيدجاتك") && teacherUi.includes("صورة غلاف الكورس"));
+  const studentUi = readFileSync("src/components/video/VideoStudent.tsx", "utf8");
+  assert.ok(studentUi.includes("كورساتك") && studentUi.includes("المحاضرة دي مقفولة"));
+})();

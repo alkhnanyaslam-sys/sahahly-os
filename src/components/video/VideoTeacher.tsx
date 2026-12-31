@@ -12,8 +12,14 @@ import DemoIcon from "@/components/dashboard/DemoIcon";
  * وتحليل مشاهدة لكل طالب.
  */
 
+interface Course {
+  id: string; group_id: string; title: string; description: string | null;
+  coverUrl: string | null; sort_order: number; status: string;
+}
 interface Lecture {
   id: string;
+  course_id: string | null;
+  sort_order: number;
   group_id: string;
   title: string;
   status: string;
@@ -50,6 +56,7 @@ interface Overview {
   videosThisMonth: number;
   seatsUsed: number;
   groups: { id: string; name: string }[];
+  courses: Course[];
   lectures: Lecture[];
   seats: { student_id: string }[];
   students: {
@@ -190,6 +197,12 @@ export default function VideoTeacher() {
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState("");
   const [groupId, setGroupId] = useState("");
+  const [courseId, setCourseId] = useState("");
+  const [selectedCourseId, setSelectedCourseId] = useState("");
+  const [courseTitle, setCourseTitle] = useState("");
+  const [courseDescription, setCourseDescription] = useState("");
+  const [courseGroupId, setCourseGroupId] = useState("");
+  const [courseCover, setCourseCover] = useState<File | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [probe, setProbe] = useState<Probe | null>(null);
   const [compressedFile, setCompressedFile] = useState<File | null>(null);
@@ -225,7 +238,13 @@ export default function VideoTeacher() {
     }
     setData(body as Overview);
     if (!groupId && body.groups?.[0]) setGroupId(body.groups[0].id);
-  }, [groupId]);
+    if (!courseGroupId && body.groups?.[0]) setCourseGroupId(body.groups[0].id);
+    if (!courseId && body.courses?.[0]) {
+      setCourseId(body.courses[0].id);
+      setSelectedCourseId(body.courses[0].id);
+      setGroupId(body.courses[0].group_id);
+    }
+  }, [groupId, courseGroupId, courseId]);
 
   useEffect(() => {
     void load();
@@ -251,6 +270,29 @@ export default function VideoTeacher() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function onCreateCourse() {
+    if (courseTitle.trim().length < 2 || !courseGroupId) {
+      setError("اكتب اسم الكورس واختار مجموعته.");
+      return;
+    }
+    const body = await act(
+      { action: "create_course", groupId: courseGroupId, title: courseTitle.trim(), description: courseDescription.trim() },
+      "الكورس اتعمل. ادخل جواه وارفع محاضراته بالترتيب."
+    );
+    if (!body?.course) return;
+    if (courseCover) {
+      const form = new FormData();
+      form.set("file", courseCover); form.set("courseId", body.course.id); form.set("kind", "course_cover");
+      const response = await fetch("/api/video/teacher", { method: "PUT", body: form });
+      const coverBody = await response.json().catch(() => ({}));
+      if (!response.ok) { setError(coverBody.error ?? "الكورس اتعمل بس صورة الغلاف ما اترفعتش."); return; }
+      setNotice("الكورس وصورة الغلاف اتعملوا. ادخل جواه وارفع المحاضرات.");
+    }
+    setCourseTitle(""); setCourseDescription(""); setCourseCover(null);
+    setCourseId(body.course.id); setSelectedCourseId(body.course.id); setGroupId(body.course.group_id);
+    await load();
   }
 
   async function onFileChosen(chosen: File | null) {
@@ -290,13 +332,14 @@ export default function VideoTeacher() {
   async function onUpload() {
     const uploadFile = compressedFile ?? file;
     const uploadProbe = compressedProbe ?? probe;
-    if (!uploadFile || !uploadProbe || !groupId || title.trim().length < 2) {
-      setError("اكتب عنوان واختار مجموعة واحدة وملف فيديو.");
+    if (!uploadFile || !uploadProbe || !courseId || title.trim().length < 2) {
+      setError("اكتب عنوان واختار الكورس/القسم وملف فيديو.");
       return;
     }
     const body = await act(
       {
         action: "create_lecture",
+        courseId,
         groupId,
         title: title.trim(),
         probe: {
@@ -420,6 +463,56 @@ export default function VideoTeacher() {
       {data.subscriptionLive && (
         <>
           <SpotlightCard>
+            <h3 className="font-bold">كورساتك وباكيدجاتك</h3>
+            <p className="text-sm text-slate-500">اعمل الكورس الأول بصورة غلاف، وبعدين ادخل جواه وارفع محاضراته مرتبة. الطالب مش هيفتح المحاضرة اللي بعدها غير لما يسلّم واجب وامتحان اللي قبلها.</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <input value={courseTitle} onChange={(e) => setCourseTitle(e.target.value)} placeholder="اسم الكورس — مثال: كورس الباب الأول" className="rounded-lg border p-2" />
+              <select value={courseGroupId} onChange={(e) => setCourseGroupId(e.target.value)} className="rounded-lg border p-2">
+                <option value="">مجموعة الكورس</option>
+                {data.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+              <input value={courseDescription} onChange={(e) => setCourseDescription(e.target.value)} placeholder="وصف قصير للكورس (اختياري)" className="rounded-lg border p-2" />
+              <label className="rounded-lg border p-2 text-sm">صورة غلاف الكورس
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="mt-1 block w-full" onChange={(e) => setCourseCover(e.target.files?.[0] ?? null)} />
+              </label>
+            </div>
+            <button className="mt-3 rounded-xl bg-teal-700 px-4 py-2 font-bold text-white nz-magic-shine disabled:opacity-50" disabled={busy} onClick={() => void onCreateCourse()}>اعمل الكورس</button>
+            {data.courses.length === 0 ? <p className="mt-3">لسه مفيش كورسات. اعمل أول كورس فوق.</p> : (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {data.courses.map((course) => {
+                  const count = data.lectures.filter((lecture) => lecture.course_id === course.id).length;
+                  const groupName = data.groups.find((g) => g.id === course.group_id)?.name;
+                  return (
+                    <article key={course.id} className={`overflow-hidden rounded-2xl border ${selectedCourseId === course.id ? "ring-2 ring-teal-600" : ""}`}>
+                      {course.coverUrl ? <img src={course.coverUrl} alt={`غلاف ${course.title}`} className="aspect-video w-full object-cover" /> :
+                        <div className="grid aspect-video place-items-center bg-slate-900 p-4 text-center text-lg font-extrabold text-white">{course.title}</div>}
+                      <div className="space-y-2 p-3">
+                        <h4 className="font-extrabold">{course.title}</h4>
+                        {course.description && <p className="text-sm text-slate-500">{course.description}</p>}
+                        <p className="text-sm">{groupName} · {count} محاضرة</p>
+                        <div className="flex flex-wrap gap-2">
+                          <button className="rounded-lg bg-teal-700 px-3 py-1.5 text-white" onClick={() => { setSelectedCourseId(course.id); setCourseId(course.id); setGroupId(course.group_id); }}>ادخل الكورس وارفع</button>
+                          <button className="rounded-lg border px-2 py-1.5" disabled={busy} onClick={() => void act({ action: "move_course", courseId: course.id, direction: "up" }, "ترتيب الكورس اتعدّل.")}>↑</button>
+                          <button className="rounded-lg border px-2 py-1.5" disabled={busy} onClick={() => void act({ action: "move_course", courseId: course.id, direction: "down" }, "ترتيب الكورس اتعدّل.")}>↓</button>
+                          <label className="cursor-pointer rounded-lg border px-2 py-1.5">غيّر الغلاف
+                            <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={async (e) => {
+                              const image = e.target.files?.[0]; if (!image) return;
+                              const form = new FormData(); form.set("file", image); form.set("courseId", course.id); form.set("kind", "course_cover");
+                              const response = await fetch("/api/video/teacher", { method: "PUT", body: form });
+                              const body = await response.json().catch(() => ({}));
+                              if (!response.ok) setError(body.error ?? "رفع الغلاف فشل."); else { setNotice("صورة غلاف الكورس اتحدّثت."); await load(); }
+                            }} />
+                          </label>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </SpotlightCard>
+
+          <SpotlightCard>
             <h3 className="font-bold">المقاعد: مين يقدر يشاهد؟</h3>
             <p className="text-sm">المقعد لطالب مربوط بحساب بوابة بس، وعدد المقاعد هو المتفق عليه.</p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -448,14 +541,18 @@ export default function VideoTeacher() {
           </SpotlightCard>
 
           <SpotlightCard>
-            <h3 className="font-bold">رفع محاضرة الحصة</h3>
+            <h3 className="font-bold">رفع محاضرة داخل كورس</h3>
             <CompressionSteps stage={compressionStage} pct={compressPct} detail={compressedProbe ? `اتضغطت من ${mb(probe?.sizeBytes)} إلى ${mb(compressedProbe.sizeBytes)}.` : probe ? `الحجم الحالي ${mb(probe.sizeBytes)}، والتقدير بعد الضغط ${mb(estimated)}.` : "اختار المحاضرة والمجموعة."} />
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان المحاضرة" className="rounded-lg border p-2" />
-              <select value={groupId} onChange={(e) => setGroupId(e.target.value)} className="rounded-lg border p-2">
-                <option value="">المجموعة (واحدة بس)</option>
-                {data.groups.map((g) => (
-                  <option key={g.id} value={g.id}>{g.name}</option>
+              <select value={courseId} onChange={(e) => {
+                const course = data.courses.find((item) => item.id === e.target.value);
+                setCourseId(e.target.value); setSelectedCourseId(e.target.value);
+                if (course) setGroupId(course.group_id);
+              }} className="rounded-lg border p-2">
+                <option value="">اختار الكورس/القسم</option>
+                {data.courses.map((course) => (
+                  <option key={course.id} value={course.id}>{course.title} — {data.groups.find((g) => g.id === course.group_id)?.name}</option>
                 ))}
               </select>
               <input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={(e) => void onFileChosen(e.target.files?.[0] ?? null)} />
@@ -489,15 +586,15 @@ export default function VideoTeacher() {
 
       {data.subscriptionLive && (
       <SpotlightCard>
-        <h3 className="font-bold">محاضراتك وتحليل المشاهدة</h3>
-        {data.lectures.length === 0 && <p>لسه مفيش محاضرات.</p>}
+        <h3 className="font-bold">محاضرات {data.courses.find((course) => course.id === selectedCourseId)?.title ?? "الكورس"} بالترتيب وتحليل المشاهدة</h3>
+        {data.lectures.filter((lecture) => !selectedCourseId || lecture.course_id === selectedCourseId).length === 0 && <p>لسه مفيش محاضرات في الكورس ده.</p>}
         <ul className="space-y-3">
-          {data.lectures.map((lecture) => {
+          {data.lectures.filter((lecture) => !selectedCourseId || lecture.course_id === selectedCourseId).map((lecture, lectureIndex) => {
             const stats = data.analytics.find((a) => a.lectureId === lecture.id);
             return (
               <li key={lecture.id} className="nz-video-lecture nz-magic-spot rounded-xl border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong>{lecture.title}</strong>
+                  <strong>{lectureIndex + 1}. {lecture.title}</strong>
                   <span>{lecture.status === "published" ? "منشورة" : lecture.status === "ready" ? "جاهزة" : lecture.status === "pending_provider" ? "بانتظار ربط التخزين" : lecture.status}</span>
                 </div>
                 <p className="text-sm">
@@ -527,6 +624,12 @@ export default function VideoTeacher() {
                   <button className="rounded-lg border px-3 py-1" disabled={busy} onClick={() => openQuiz(lecture.id, "exam")}>
                     امتحان إلكتروني
                   </button>
+                  <button className="rounded-lg border px-2 py-1" disabled={busy} onClick={() => void act({ action: "move_lecture", lectureId: lecture.id, direction: "up" }, "ترتيب المحاضرة اتعدّل.")}>↑ قبل</button>
+                  <button className="rounded-lg border px-2 py-1" disabled={busy} onClick={() => void act({ action: "move_lecture", lectureId: lecture.id, direction: "down" }, "ترتيب المحاضرة اتعدّل.")}>↓ بعد</button>
+                  <select aria-label="انقل المحاضرة لكورس" value={lecture.course_id ?? ""} className="rounded-lg border px-2 py-1" onChange={(e) => void act({ action: "assign_lecture_course", lectureId: lecture.id, courseId: e.target.value }, "المحاضرة اتنقلت للكورس.")}>
+                    <option value="">انقل لكورس…</option>
+                    {data.courses.filter((course) => course.group_id === lecture.group_id).map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}
+                  </select>
                   <button className="rounded-lg border px-3 py-1 text-red-700" disabled={busy} onClick={() => void act({ action: "delete_lecture", lectureId: lecture.id }, "المحاضرة اتحذفت من العرض.")}>
                     احذف
                   </button>
