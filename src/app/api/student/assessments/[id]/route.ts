@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { requireApiStudent, studentAuthErrorResponse } from "@/lib/student-auth";
 import { allowRequest } from "@/lib/rate-limit";
 import { isEssay, scoreAttempt } from "@/lib/assessment-scoring";
+import { openSubscription, subscriptionLive } from "@/lib/video-server";
 import {
   buildAssessmentReview,
   loadAssessmentReviewQuestions,
@@ -33,6 +34,43 @@ function codeMatches(input: string, expected: string) {
   return input.trim().toUpperCase() === expected.trim().toUpperCase();
 }
 
+async function lectureAssessmentAccess(
+  assessment: any,
+  access: { id: string; teacher_id: string; group_id: string | null }
+) {
+  const admin = createAdminClient() as any;
+  const { data: lecture } = await admin
+    .from("video_lectures")
+    .select("id, teacher_id, group_id, status, expires_at")
+    .or(`homework_assessment_id.eq.${assessment.id},exam_assessment_id.eq.${assessment.id}`)
+    .maybeSingle();
+  if (!lecture) return null;
+  if (
+    lecture.status !== "published" ||
+    lecture.teacher_id !== assessment.teacher_id ||
+    lecture.group_id !== assessment.group_id ||
+    access.teacher_id !== lecture.teacher_id ||
+    access.group_id !== lecture.group_id ||
+    (lecture.expires_at && new Date(lecture.expires_at).getTime() <= Date.now())
+  ) {
+    return Response.json({ error: "واجب/امتحان المحاضرة مش متاح لمجموعتك." }, { status: 403 });
+  }
+  const [sub, seat] = await Promise.all([
+    openSubscription(lecture.teacher_id, admin),
+    admin
+      .from("video_seat_assignments")
+      .select("id")
+      .eq("teacher_id", lecture.teacher_id)
+      .eq("student_id", access.id)
+      .is("released_at", null)
+      .maybeSingle(),
+  ]);
+  if (!subscriptionLive(sub) || !seat.data) {
+    return Response.json({ error: "واجب/امتحان المحاضرة لطلاب مقاعد الفيديو بس." }, { status: 403 });
+  }
+  return null;
+}
+
 async function loadAssessment(assessmentId: string) {
   const admin = createAdminClient();
   const { data } = await (admin as any)
@@ -60,7 +98,9 @@ export async function GET(
   const assessment = await loadAssessment(id);
   if (!assessment || assessment.archived_at || !assessment.published_at) return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
   const access = await studentAccess(student.userId, assessment.group_id);
-  if (!access) return Response.json({ error: "التقييم ده مش لمجموعة نشطة من مجموعاتك." }, { status: 403 });
+  if (!access) return Response.json({ error: "التقييم ده مش لمجموعتك." }, { status: 403 });
+  const lectureBlocked = await lectureAssessmentAccess(assessment, access);
+  if (lectureBlocked) return lectureBlocked;
 
   const admin = createAdminClient();
   const [{ data: questions }, { data: attempt }] = await Promise.all([
@@ -165,7 +205,9 @@ export async function POST(
   const assessment = await loadAssessment(id);
   if (!assessment || assessment.archived_at || !assessment.published_at) return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
   const access = await studentAccess(student.userId, assessment.group_id);
-  if (!access) return Response.json({ error: "التقييم ده مش لمجموعة نشطة من مجموعاتك." }, { status: 403 });
+  if (!access) return Response.json({ error: "التقييم ده مش لمجموعتك." }, { status: 403 });
+  const lectureBlocked = await lectureAssessmentAccess(assessment, access);
+  if (lectureBlocked) return lectureBlocked;
   if (assessment.deadline && new Date(assessment.deadline).getTime() < Date.now()) {
     return Response.json({ error: "ميعاد الاختبار خلص." }, { status: 409 });
   }
@@ -322,7 +364,9 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   const assessment = await loadAssessment(id);
   if (!assessment || assessment.archived_at || !assessment.published_at) return Response.json({ error: "الاختبار مش موجود." }, { status: 404 });
   const access = await studentAccess(student.userId, assessment.group_id);
-  if (!access) return Response.json({ error: "التقييم ده مش لمجموعة نشطة من مجموعاتك." }, { status: 403 });
+  if (!access) return Response.json({ error: "التقييم ده مش لمجموعتك." }, { status: 403 });
+  const lectureBlocked = await lectureAssessmentAccess(assessment, access);
+  if (lectureBlocked) return lectureBlocked;
   const body = await request.json().catch(() => null) as { student_code?: unknown } | null;
   const code = typeof body?.student_code === "string" ? body.student_code : "";
   if (!codeMatches(code, access.student_code)) {

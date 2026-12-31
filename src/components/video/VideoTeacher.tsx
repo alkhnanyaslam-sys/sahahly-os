@@ -199,11 +199,22 @@ export default function VideoTeacher() {
   const [extraSeats, setExtraSeats] = useState(10);
   const [quizLecture, setQuizLecture] = useState("");
   const [quizKind, setQuizKind] = useState<"homework" | "exam">("homework");
+  const [quizDurationMinutes, setQuizDurationMinutes] = useState(30);
+  const [quizDeadline, setQuizDeadline] = useState("");
   const [questions, setQuestions] = useState<
     { prompt: string; type: "mcq" | "essay"; options: string[]; correctIndex: number; points: number; imagePath: string | null }[]
   >([{ prompt: "", type: "mcq", options: ["", ""], correctIndex: 0, points: 1, imagePath: null }]);
   const previewRef = useRef<HTMLVideoElement | null>(null);
   const compressedPreviewRef = useRef<HTMLVideoElement | null>(null);
+
+  function openQuiz(lectureId: string, kind: "homework" | "exam") {
+    setQuizLecture(lectureId);
+    setQuizKind(kind);
+    setQuizDurationMinutes(kind === "homework" ? 30 : 60);
+    const deadline = new Date(Date.now() + (kind === "homework" ? 7 : 3) * 86400000);
+    deadline.setMinutes(deadline.getMinutes() - deadline.getTimezoneOffset());
+    setQuizDeadline(deadline.toISOString().slice(0, 16));
+  }
 
   const load = useCallback(async () => {
     const response = await fetch("/api/video/teacher");
@@ -510,10 +521,10 @@ export default function VideoTeacher() {
                     </button>
                   )}
                   <span className="rounded-lg bg-amber-50 px-3 py-1 text-sm">كود إعادة التفعيل من المالك بس</span>
-                  <button className="rounded-lg border px-3 py-1" disabled={busy} onClick={() => { setQuizLecture(lecture.id); setQuizKind("homework"); }}>
+                  <button className="rounded-lg border px-3 py-1" disabled={busy} onClick={() => openQuiz(lecture.id, "homework")}>
                     واجب إلكتروني
                   </button>
-                  <button className="rounded-lg border px-3 py-1" disabled={busy} onClick={() => { setQuizLecture(lecture.id); setQuizKind("exam"); }}>
+                  <button className="rounded-lg border px-3 py-1" disabled={busy} onClick={() => openQuiz(lecture.id, "exam")}>
                     امتحان إلكتروني
                   </button>
                   <button className="rounded-lg border px-3 py-1 text-red-700" disabled={busy} onClick={() => void act({ action: "delete_lecture", lectureId: lecture.id }, "المحاضرة اتحذفت من العرض.")}>
@@ -543,6 +554,24 @@ export default function VideoTeacher() {
             لا صورة ورقة ولا تصحيح AI: الاختياري بيتصحح آليًا والمقالي
             بيوصلك تصححه بنفسك.
           </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-semibold">
+              مدة الحل بالدقائق
+              <input
+                type="number" min={1} max={600} value={quizDurationMinutes}
+                onChange={(e) => setQuizDurationMinutes(Number(e.target.value))}
+                className="mt-1 w-full rounded-lg border p-2" dir="ltr"
+              />
+            </label>
+            <label className="text-sm font-semibold">
+              آخر موعد للتسليم
+              <input
+                type="datetime-local" value={quizDeadline}
+                onChange={(e) => setQuizDeadline(e.target.value)}
+                className="mt-1 w-full rounded-lg border p-2" dir="ltr"
+              />
+            </label>
+          </div>
           <div className="mt-2 flex items-center gap-2">
             <span>عدد الأسئلة: {questions.length}</span>
             <button className="rounded-lg border px-2 py-1" onClick={() => setQuestions([...questions, { prompt: "", type: "mcq", options: ["", ""], correctIndex: 0, points: 1, imagePath: null }])}>+ سؤال</button>
@@ -620,8 +649,15 @@ export default function VideoTeacher() {
             disabled={busy}
             onClick={async () => {
               const body = await act(
-                { action: "create_quiz", lectureId: quizLecture, kind: quizKind, questions },
-                "الكويز الإلكتروني اتعمل واتربط بالمحاضرة."
+                {
+                  action: "create_quiz",
+                  lectureId: quizLecture,
+                  kind: quizKind,
+                  questions,
+                  durationMinutes: quizDurationMinutes,
+                  deadline: quizDeadline ? new Date(quizDeadline).toISOString() : "",
+                },
+                "الكويز الإلكتروني اتنشر لطلاب المجموعة بالمدة وموعد التسليم."
               );
               if (body) setQuizLecture("");
             }}

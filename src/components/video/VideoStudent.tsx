@@ -64,6 +64,8 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
   const [watermarkPos, setWatermarkPos] = useState({ top: "12%", right: "8%" });
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const segmentStartRef = useRef(0);
+  const renewingRef = useRef(false);
+  const lastRenewRef = useRef(0);
   const playingRef = useRef<typeof playing>(null);
   playingRef.current = playing;
 
@@ -166,19 +168,53 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
         segmentEnd: position,
       });
       segmentStartRef.current = position;
-      if (ok && body.playbackUrl && videoRef.current) {
-        // تجديد الرابط من غير قطع المشاهدة: بنبدل المصدر عند نفس الموضع
-        // بس لو الرابط الحالي قرب ينتهي (كل نبضة خامسة تقريبًا).
-        const currentSrc = videoRef.current.currentSrc;
-        if (currentSrc && !currentSrc.includes(body.playbackUrl.split("t=")[1]?.slice(0, 12) ?? "")) {
-          // الرابط القديم لسه شغال لحد انتهائه؛ التبديل الفوري بيقطع،
-          // فبنخزن الجديد للاستئناف عند أي انقطاع.
-          sessionStorage.setItem(`nz-video-url-${playing.lectureId}`, body.playbackUrl);
-        }
+      if (ok && body.playbackUrl) {
+        sessionStorage.setItem(`nz-video-url-${playing.lectureId}`, body.playbackUrl);
       }
     }, 12000);
     return () => clearInterval(timer);
   }, [playing, send]);
+
+  const renewPlayback = useCallback(async () => {
+    const current = playingRef.current;
+    const video = videoRef.current;
+    if (!current || !video || renewingRef.current) return;
+    if (Date.now() - lastRenewRef.current < 30_000) return;
+    lastRenewRef.current = Date.now();
+    renewingRef.current = true;
+    try {
+      const position = video.currentTime;
+      const wasPaused = video.paused;
+      const { ok, body } = await send({
+        action: "heartbeat",
+        lectureId: current.lectureId,
+        sessionId: current.sessionId,
+        deviceId: deviceId(),
+        positionSeconds: position,
+        segmentStart: segmentStartRef.current,
+        segmentEnd: position,
+      });
+      if (!ok || !body.playbackUrl) return;
+      sessionStorage.setItem(`nz-video-url-${current.lectureId}`, body.playbackUrl);
+      const restore = () => {
+        video.removeEventListener("loadedmetadata", restore);
+        video.currentTime = position;
+        segmentStartRef.current = position;
+        if (!wasPaused) void video.play().catch(() => undefined);
+      };
+      video.addEventListener("loadedmetadata", restore);
+      setPlaying({ ...current, url: body.playbackUrl });
+    } finally {
+      renewingRef.current = false;
+    }
+  }, [send]);
+
+  // تجديد قبل انتهاء توكن 15 دقيقة، واستئناف تلقائي عند خطأ رابط منتهي.
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => void renewPlayback(), 10 * 60_000);
+    return () => clearInterval(timer);
+  }, [playing, renewPlayback]);
 
   async function start(lecture: Lecture) {
     setError("");
@@ -269,6 +305,7 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
                 segmentStartRef.current = videoRef.current?.currentTime ?? 0;
               }}
               onEnded={() => endSession(true)}
+              onError={() => void renewPlayback()}
             />
             <span
               aria-hidden
@@ -304,12 +341,12 @@ export default function VideoStudent({ focusId }: { focusId?: string }) {
                 شاهد المحاضرة
               </button>
             )}
-            {lecture.homework_assessment_id && (
+            {lecture.hasSeat && lecture.homework_assessment_id && (
               <Link className="rounded-xl border px-3 py-2" href={`/student/assessments/${lecture.homework_assessment_id}`}>
                 واجب المحاضرة
               </Link>
             )}
-            {lecture.exam_assessment_id && (
+            {lecture.hasSeat && lecture.exam_assessment_id && (
               <Link className="rounded-xl border px-3 py-2" href={`/student/assessments/${lecture.exam_assessment_id}`}>
                 امتحان المحاضرة
               </Link>

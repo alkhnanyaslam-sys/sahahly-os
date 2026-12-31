@@ -3,8 +3,12 @@ import {
   estimatedCompressedBytes,
   evaluateVideoGate,
   hashValue,
+  playbackBindMatches,
+  playbackBindValue,
+  playbackUrl,
   signPlaybackToken,
   sniffAssetKind,
+  verifyPlaybackToken,
   videoStorageConfigured,
 } from "../src/lib/video-provider";
 import { mergeSegments, reactivationSplit, watchedFromSegments } from "../src/lib/video-server";
@@ -79,6 +83,7 @@ if (!process.env.VIDEO_R2_ACCOUNT_ID) {
     signPlaybackToken({
       lectureId: "l",
       studentId: "s",
+      portalUserId: "u",
       sessionId: "x",
       deviceHash: "d",
       key: "k",
@@ -126,3 +131,47 @@ assert.ok(!ownerUi.includes("useState(50)"), "تفعيل المالك لا يف�
 assert.ok(teacherApi.includes("settings.included_seats"), "طلب التفعيل يبدأ بالمقاعد المشمولة من الإعدادات");
 
 console.log("video gate selftest: ok");
+
+// ربط التشغيل: توكن بوابة التطبيق لا يعمل منسوخًا بلا كوكي الجهاز،
+// والتعديل/الانتهاء يترفضان، والرابط الظاهر على نطاق نظملي نفسه.
+{
+  const saved = { ...process.env };
+  Object.assign(process.env, {
+    VIDEO_R2_ACCOUNT_ID: "acct",
+    VIDEO_R2_ACCESS_KEY_ID: "access",
+    VIDEO_R2_SECRET_ACCESS_KEY: "secret",
+    VIDEO_R2_BUCKET: "bucket",
+    VIDEO_PLAYBACK_SECRET: "playback-secret-for-selftest",
+  });
+  const claims = {
+    lectureId: "lecture",
+    studentId: "student",
+    portalUserId: "portal",
+    sessionId: "session",
+    deviceHash: "device",
+    key: "lectures/test.mp4",
+  };
+  const token = signPlaybackToken(claims, 900);
+  assert.ok(token);
+  assert.equal(verifyPlaybackToken(token)?.sessionId, "session");
+  assert.equal(verifyPlaybackToken(`${token}x`), null, "توكن معدل يترفض");
+  assert.equal(verifyPlaybackToken(signPlaybackToken(claims, -1)), null, "توكن منتهي يترفض");
+  assert.ok(playbackUrl(token).startsWith("/api/video/play?t="), "رابط التشغيل على نطاق نظملي");
+  const bind = playbackBindValue("portal", "session", "device");
+  assert.ok(bind);
+  assert.equal(playbackBindMatches(bind, "portal", "session", "device"), true);
+  assert.equal(playbackBindMatches(undefined, "portal", "session", "device"), false, "نسخ الرابط بلا كوكي يترفض");
+  assert.equal(playbackBindMatches(bind, "portal", "session", "other-device"), false, "جهاز آخر يترفض");
+  process.env = saved;
+}
+const studentVideoApi = readFileSync("src/app/api/video/student/route.ts", "utf8");
+const playApi = readFileSync("src/app/api/video/play/route.ts", "utf8");
+const studentAssessmentApi = readFileSync("src/app/api/student/assessments/[id]/route.ts", "utf8");
+assert.ok(studentVideoApi.includes("HttpOnly; Secure; SameSite=Lax"), "كوكي ربط الجهاز HttpOnly");
+assert.ok(playApi.includes("requireApiStudent"), "بوابة التشغيل تطلب جلسة الطالب");
+assert.ok(playApi.includes('headers: range ? { range }'), "Range يمر كما هو");
+assert.ok(teacherApi.includes("duration_minutes: input.durationMinutes"), "واجب/امتحان المحاضرة بمدة");
+assert.ok(teacherApi.includes("deadline: new Date(deadlineMs).toISOString()"), "واجب/امتحان المحاضرة بموعد");
+assert.ok(teacherApi.includes('published_at: lecture.status === "published"'), "النشر مرتبط بنشر المحاضرة");
+assert.ok(teacherUi.includes("مدة الحل بالدقائق") && teacherUi.includes("آخر موعد للتسليم"), "المدرس يحدد المدة والموعد");
+assert.ok(studentAssessmentApi.includes("واجب/امتحان المحاضرة لطلاب مقاعد الفيديو بس"), "غير المؤهل بمقعد يترفض خادميًا");

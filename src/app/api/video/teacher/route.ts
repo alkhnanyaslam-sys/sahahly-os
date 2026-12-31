@@ -218,6 +218,8 @@ const actionSchema = z.object({
     })
     .optional(),
   kind: z.enum(["homework", "exam"]).optional(),
+  durationMinutes: z.number().int().min(1).max(600).optional(),
+  deadline: z.string().datetime({ offset: true }).optional(),
   questions: z
     .array(
       z.object({
@@ -447,6 +449,22 @@ export async function POST(request: Request) {
       );
     }
     const expires = new Date(Date.now() + settings.retention_days * 86400000);
+    const linkedAssessmentIds = [lecture.homework_assessment_id, lecture.exam_assessment_id].filter(Boolean);
+    if (linkedAssessmentIds.length) {
+      const { data: linked } = await admin
+        .from("assessments")
+        .select("id, deadline, duration_minutes, published_at")
+        .in("id", linkedAssessmentIds);
+      const incomplete = (linked ?? []).some(
+        (row: any) => !row.duration_minutes || !row.deadline || new Date(row.deadline).getTime() <= Date.now()
+      );
+      if (incomplete) {
+        return Response.json(
+          { error: "واجب/امتحان المحاضرة ناقص مدة أو موعد تسليم صالح. عدّله قبل نشر المحاضرة." },
+          { status: 409 }
+        );
+      }
+    }
     await admin
       .from("video_lectures")
       .update({
@@ -456,6 +474,14 @@ export async function POST(request: Request) {
         updated_at: new Date().toISOString(),
       })
       .eq("id", lecture.id);
+    if (linkedAssessmentIds.length) {
+      await admin
+        .from("assessments")
+        .update({ published_at: new Date().toISOString() })
+        .in("id", linkedAssessmentIds)
+        .is("published_at", null)
+        .gt("deadline", new Date().toISOString());
+    }
     await notifyLectureGroup(
       auth.teacherId,
       lecture.group_id,
@@ -501,6 +527,24 @@ export async function POST(request: Request) {
     if (!input.kind || !input.questions?.length) {
       return Response.json({ error: "حدد واجب ولا امتحان وضيف أسئلة." }, { status: 400 });
     }
+    if (!input.durationMinutes || !input.deadline) {
+      return Response.json({ error: "حدد مدة الحل وموعد التسليم قبل النشر." }, { status: 400 });
+    }
+    const deadlineMs = new Date(input.deadline).getTime();
+    if (!Number.isFinite(deadlineMs) || deadlineMs <= Date.now() + input.durationMinutes * 60_000) {
+      return Response.json(
+        { error: "موعد التسليم لازم يكون بعد مدة الحل من دلوقتي على الأقل." },
+        { status: 422 }
+      );
+    }
+    if (lecture.expires_at && deadlineMs > new Date(lecture.expires_at).getTime()) {
+      return Response.json({ error: "موعد التسليم بعد حذف المحاضرة. قرّبه قبل انتهاء المحاضرة." }, { status: 422 });
+    }
+    const existingAssessmentId =
+      input.kind === "homework" ? lecture.homework_assessment_id : lecture.exam_assessment_id;
+    if (existingAssessmentId) {
+      return Response.json({ error: "المحاضرة مربوطة بالفعل بواجب/امتحان من النوع ده." }, { status: 409 });
+    }
     for (const question of input.questions) {
       if (question.type === "mcq") {
         if (!question.options || question.options.length < 2) {
@@ -525,6 +569,10 @@ export async function POST(request: Request) {
         type: input.kind === "homework" ? "quiz" : "mock_exam",
         total_marks: totalMarks,
         answer_mode: hasEssay ? "mcq_essay" : "mcq",
+        duration_minutes: input.durationMinutes,
+        deadline: new Date(deadlineMs).toISOString(),
+        expected_question_count: input.questions.length,
+        published_at: lecture.status === "published" ? new Date().toISOString() : null,
       })
       .select("id")
       .single();
@@ -552,8 +600,25 @@ export async function POST(request: Request) {
           : { exam_assessment_id: assessment.id }
       )
       .eq("id", lecture.id);
-    await auditVideo("teacher", auth.userId, "create_quiz", "video_lecture", lecture.id, { kind: input.kind, count: rows.length }, admin);
-    return Response.json({ ok: true, assessmentId: assessment.id, questionCount: rows.length });
+    const published = lecture.status === "published";
+    if (published) {
+      await notifyLectureGroup(
+        auth.teacherId,
+        lecture.group_id,
+        input.kind === "homework" ? "واجب محاضرة جديد" : "امتحان محاضرة جديد",
+        `${input.kind === "homework" ? "واجب" : "امتحان"} «${lecture.title}» اتنشر لمجموعتك: ${rows.length} سؤال في ${input.durationMinutes} دقيقة، وآخر تسليم ${new Date(deadlineMs).toLocaleString("ar-EG", { timeZone: "Africa/Cairo" })}.`,
+        admin
+      );
+    }
+    await auditVideo("teacher", auth.userId, "create_quiz", "video_lecture", lecture.id, { kind: input.kind, count: rows.length, durationMinutes: input.durationMinutes, deadline: input.deadline, published }, admin);
+    return Response.json({
+      ok: true,
+      assessmentId: assessment.id,
+      questionCount: rows.length,
+      durationMinutes: input.durationMinutes,
+      deadline: new Date(deadlineMs).toISOString(),
+      published,
+    });
   }
 
   return Response.json({ error: "إجراء غير معروف." }, { status: 400 });
