@@ -71,6 +71,46 @@ export function foundingOfferSentence(offer?: FoundingOffer | null): string {
 /** أوراق التصحيح الإضافية: 500 ورقة بـ149 جنيهًا. */
 export const EXTRA_PAPERS = { papers: 500, price: 149 } as const;
 
+/**
+ * تسعير إضافة الفيديو كما قرره إسلام في 2026-12-31: سعر الباقة لوحده،
+ * وصفر مقعد مشمول، وكل طالب فيديو بسعر مقعد منفصل فوق الباقة.
+ * دي قيم fallback بس؛ المصدر الحي هو video_settings عبر live-pricing.ts.
+ */
+export interface VideoPricing {
+  basePrice: number;
+  listPrice: number;
+  launchOffer: boolean;
+  includedSeats: number;
+  seatPrice: number;
+  reactivationPrice: number;
+}
+
+export const FALLBACK_VIDEO_PRICING: VideoPricing = {
+  basePrice: 1499,
+  listPrice: 1799,
+  launchOffer: true,
+  includedSeats: 0,
+  seatPrice: 30,
+  reactivationPrice: 20,
+};
+
+/** جملة تسعير الفيديو الواحدة لكل الشاشات والكتالوجات والمساعدات. */
+export function videoPricingSentence(
+  video: VideoPricing = FALLBACK_VIDEO_PRICING,
+  currency = "EGP"
+): string {
+  const unit = currencyLabel(currency);
+  const current = video.launchOffer ? video.basePrice : video.listPrice;
+  const launch = video.launchOffer
+    ? ` بدل ${egp(video.listPrice)} ${unit} في عرض الإطلاق`
+    : "";
+  const seats =
+    video.includedSeats === 0
+      ? `من غير أي مقعد مشمول؛ كل طالب فيديو بـ${egp(video.seatPrice)} ${unit} فوق سعر الباقة`
+      : `وتشمل ${egp(video.includedSeats)} مقعد، وكل طالب فوقهم بـ${egp(video.seatPrice)} ${unit}`;
+  return `قسم الفيديو إضافة لباقة الاحتراف بـ${egp(current)} ${unit} شهريًا${launch}، ${seats}.`;
+}
+
 /** باقة ترم الطالب: قائمة 599، إطلاق 499، برومو أول دفعة 449. */
 export const STUDENT_TERM = {
   planId: "smart", name: "المذاكرة الذكية — ترم", price: 599,
@@ -111,6 +151,7 @@ export interface PricingShape {
   term: { price: number; days: number; launch?: number | null; promo?: number | null; commission?: number | null };
   foundingOffer?: FoundingOffer;
   extraPapers: { papers: number; price: number };
+  video: VideoPricing;
 }
 
 export const FALLBACK_PRICING: PricingShape = {
@@ -118,6 +159,7 @@ export const FALLBACK_PRICING: PricingShape = {
   student: STUDENT_TIERS,
   term: { price: STUDENT_TERM.price, days: STUDENT_TERM.days, launch: STUDENT_TERM.launch, promo: STUDENT_TERM.promo, commission: STUDENT_TERM.commission },
   extraPapers: { papers: EXTRA_PAPERS.papers, price: EXTRA_PAPERS.price },
+  video: FALLBACK_VIDEO_PRICING,
 };
 
 /** جملة السعر من شكل أسعار معطى — الحي من live-pricing أو fallback. */
@@ -134,6 +176,7 @@ export function priceSentenceFrom(
       `باقات المدرس: البداية ${egp(starter?.monthly ?? 0)} ${unit} في الشهر (أو ${egp(starter?.yearly ?? 0)} في السنة)،`,
       `الاحتراف ${egp(pro?.monthly ?? 0)} ${unit} في الشهر (أو ${egp(pro?.yearly ?? 0)} في السنة)،`,
       "والسنتر والمؤسسات السعر بالاتفاق.",
+      videoPricingSentence(pricing.video, currency),
       `ولو محتاج أوراق تصحيح زيادة: ${pricing.extraPapers.papers} ورقة بـ${pricing.extraPapers.price} ${unit}.`,
     ].join(" ");
   }

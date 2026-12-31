@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   EXTRA_PAPERS,
+  FALLBACK_VIDEO_PRICING,
   FOUNDING_OFFER,
   STUDENT_TERM,
   STUDENT_TIERS,
@@ -10,6 +11,7 @@ import {
   type PayerKind,
   type FoundingOffer,
   type PriceTier,
+  type VideoPricing,
 } from "@/lib/pricing";
 
 /**
@@ -29,6 +31,7 @@ export interface LivePricing {
   student: PriceTier[];
   term: { price: number; days: number; launch?: number | null; promo?: number | null; commission?: number | null };
   extraPapers: { papers: number; price: number };
+  video: VideoPricing;
   foundingOffer: FoundingOffer;
   fromDb: boolean;
 }
@@ -58,6 +61,7 @@ const FALLBACK: LivePricing = {
   student: STUDENT_TIERS,
   term: { price: STUDENT_TERM.price, days: STUDENT_TERM.days, launch: STUDENT_TERM.launch, promo: STUDENT_TERM.promo, commission: STUDENT_TERM.commission },
   extraPapers: { papers: EXTRA_PAPERS.papers, price: EXTRA_PAPERS.price },
+  video: FALLBACK_VIDEO_PRICING,
   foundingOffer: FALLBACK_OFFER,
   fromDb: false,
 };
@@ -82,7 +86,7 @@ function mergeTiers(base: PriceTier[], rows: PlanRow[], audience: string): Price
 
 async function fetchLivePricing(): Promise<LivePricing> {
   const admin = createAdminClient();
-  const [{ data, error }, settingsResult, claimedResult] = await Promise.all([
+  const [{ data, error }, settingsResult, claimedResult, videoResult] = await Promise.all([
     admin
       .from("billing_plans")
       .select("audience, code, price_amount, launch_price_amount, promo_price_amount, commission_amount, duration_days, price_on_request")
@@ -96,6 +100,11 @@ async function fetchLivePricing(): Promise<LivePricing> {
     (admin.from("founding_offer_claims") as any)
       .select("subject_id", { count: "exact", head: true })
       .abortSignal(AbortSignal.timeout(1_500)),
+    (admin.from("video_settings") as any)
+      .select("base_price, list_price, launch_offer, included_seats, extra_seat_price, reactivation_price")
+      .eq("id", 1)
+      .abortSignal(AbortSignal.timeout(1_500))
+      .maybeSingle(),
   ]);
   if (error || !data?.length) throw new Error("billing_plans unavailable");
   const rows = data as PlanRow[];
@@ -109,6 +118,19 @@ async function fetchLivePricing(): Promise<LivePricing> {
     ? Number(settings.founding_offer_student_cap)
     : FALLBACK_OFFER.studentCap;
   const claimed = claimedResult.count ?? 0;
+  const videoRow = videoResult.data as Record<string, unknown> | null;
+  const video: VideoPricing = videoRow
+    ? {
+        basePrice: Number(videoRow.base_price ?? FALLBACK_VIDEO_PRICING.basePrice),
+        listPrice: Number(videoRow.list_price ?? FALLBACK_VIDEO_PRICING.listPrice),
+        launchOffer: videoRow.launch_offer !== false,
+        includedSeats: Number(videoRow.included_seats ?? 0),
+        seatPrice: Number(videoRow.extra_seat_price ?? FALLBACK_VIDEO_PRICING.seatPrice),
+        reactivationPrice: Number(
+          videoRow.reactivation_price ?? FALLBACK_VIDEO_PRICING.reactivationPrice
+        ),
+      }
+    : FALLBACK_VIDEO_PRICING;
   const active = enabled
     && (!endsAt || Date.parse(endsAt) > Date.now())
     && (studentCap == null || claimed < studentCap);
@@ -125,6 +147,7 @@ async function fetchLivePricing(): Promise<LivePricing> {
         }
       : FALLBACK.term,
     extraPapers: FALLBACK.extraPapers,
+    video,
     foundingOffer: {
       enabled, endsAt, studentCap, claimed, active,
       remaining: studentCap == null ? null : Math.max(0, studentCap - claimed),
@@ -157,7 +180,7 @@ async function fetchPricingSnapshot(): Promise<PricingSnapshot> {
   }
 }
 
-const cachedLivePricing = unstable_cache(fetchPricingSnapshot, ["live-pricing-v2"], {
+const cachedLivePricing = unstable_cache(fetchPricingSnapshot, ["live-pricing-v3-video-seats"], {
   revalidate: 300,
   tags: [BILLING_PLANS_TAG],
 });

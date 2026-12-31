@@ -3,7 +3,7 @@
  * الأسعار نفسها بتتقرا من pricing.ts، والصفحة دي بتضيف الجمهور والمميزات والزرار.
  */
 
-import { FALLBACK_PRICING, egp, foundingOfferSentence, type PricingShape } from "@/lib/pricing";
+import { FALLBACK_PRICING, egp, foundingOfferSentence, videoPricingSentence, type PricingShape } from "@/lib/pricing";
 import { PLAN_LIMITS, STUDENT_LIMITS, studentLimitsSentence, teacherLimitsSentence } from "@/lib/plan-limits";
 import { currencyLabel } from "@/lib/platform-settings-core";
 
@@ -92,7 +92,7 @@ export function teacherPlans(currency = "EGP", pricing: PricingShape = FALLBACK_
       "رسائل واتساب جاهزة بضغطة زر للغياب والنتائج.",
       "أولوية في الدعم الفني عبر واتساب.",
       teacherLimitsSentence("pro"),
-      "قسم الفيديو والمتابعة متاح للاحترافية بالاتفاق على الفيديوهات والمقاعد.",
+      videoPricingSentence(pricing.video, currency),
     ],
     cta: { label: "فعّل الاحترافية والفيديو على واتساب", href: "whatsapp-pro-video", external: true },
   },
