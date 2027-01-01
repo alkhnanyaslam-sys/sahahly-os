@@ -207,8 +207,18 @@ function presignR2(
   ];
   const canonicalQuery = queryEntries
     .map(([name, value]) => [awsEncode(name), awsEncode(value)] as const)
+    // ترتيب SigV4 بايت-ببايت؛ localeCompare يرتب uploads/partNumber قبل
+    // X-Amz-* فينتج توقيعًا مختلفًا عن حساب R2 ويرفض بدء/رفع الأجزاء.
     .sort(([aName, aValue], [bName, bValue]) =>
-      aName === bName ? aValue.localeCompare(bValue) : aName.localeCompare(bName)
+      aName === bName
+        ? aValue < bValue
+          ? -1
+          : aValue > bValue
+            ? 1
+            : 0
+        : aName < bName
+          ? -1
+          : 1
     )
     .map(([name, value]) => `${name}=${value}`)
     .join("&");
