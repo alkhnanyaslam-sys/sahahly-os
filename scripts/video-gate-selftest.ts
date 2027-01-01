@@ -1,8 +1,11 @@
 import assert from "node:assert";
 import {
+  buildCompleteMultipartXml,
   estimatedCompressedBytes,
   evaluateVideoGate,
   hashValue,
+  parseMultipartPartsXml,
+  planMultipartUpload,
   playbackBindMatches,
   playbackBindValue,
   playbackUrl,
@@ -210,3 +213,34 @@ void (async () => {
   const studentUi = readFileSync("src/components/video/VideoStudent.tsx", "utf8");
   assert.ok(studentUi.includes("كورساتك") && studentUi.includes("المحاضرة دي مقفولة"));
 })();
+
+
+// رفع مستمر عبر التنقل وقابل للاستئناف: خطة أجزاء صحيحة، XML مرتب،
+// مزود عالمي في لوحة المدرس، وحفظ محلي/idempotency على نفس المحاضرة.
+{
+  assert.deepEqual(planMultipartUpload(1), [
+    { partNumber: 1, start: 0, end: 1, sizeBytes: 1 },
+  ]);
+  const twentyMiB = 20 * 1024 * 1024;
+  const plan = planMultipartUpload(twentyMiB);
+  assert.equal(plan.length, 3);
+  assert.equal(plan.reduce((sum, part) => sum + part.sizeBytes, 0), twentyMiB);
+  assert.ok(plan.slice(0, -1).every((part) => part.sizeBytes >= 5 * 1024 * 1024));
+  assert.equal(planMultipartUpload(6 * 1024 * 1024, 1024).length, 2, "حجم جزء أقل من حد R2 يترفع للحد الآمن");
+  const parsed = parseMultipartPartsXml(
+    "<ListPartsResult><Part><PartNumber>2</PartNumber><ETag>&quot;b&quot;</ETag><Size>4</Size></Part><Part><PartNumber>1</PartNumber><ETag>&quot;a&quot;</ETag><Size>8</Size></Part></ListPartsResult>"
+  );
+  assert.deepEqual(parsed.map((part) => part.partNumber), [1, 2]);
+  const completeXml = buildCompleteMultipartXml([...parsed].reverse());
+  assert.ok(completeXml.indexOf("<PartNumber>1</PartNumber>") < completeXml.indexOf("<PartNumber>2</PartNumber>"));
+  const providerUi = readFileSync("src/components/video/VideoUploadProvider.tsx", "utf8");
+  const dashboardLayout = readFileSync("src/app/dashboard/layout.tsx", "utf8");
+  const migration091 = readFileSync("supabase/migrations/091_video_upload_resume.sql", "utf8");
+  assert.ok(dashboardLayout.includes("<VideoUploadProvider>"), "مدير الرفع يعيش في تخطيط اللوحة لا صفحة الفيديو");
+  assert.ok(providerUi.includes("indexedDB.open") && providerUi.includes("nazemly-video-uploads"), "الملف والحالة محفوظان محليًا للاستئناف بعد التحديث");
+  assert.ok(providerUi.includes('action: "upload_session"') && providerUi.includes("XMLHttpRequest"), "استئناف أجزاء مع تقدم حقيقي");
+  assert.ok(providerUi.includes("ارجع للمحاضرة") && providerUi.includes("beforeunload"), "مؤشر عالمي قابل للعودة وتحذير مغادرة");
+  assert.ok(teacherUi.includes("uploads.startUpload") && !teacherUi.includes('fetch(uploadUrl, { method: "PUT"'), "واجهة المدرس لا ترفع PUT واحدًا مرتبطًا بالصفحة");
+  assert.ok(teacherApi.includes("client_upload_id") && teacherApi.includes("resumed: true"), "إعادة المحاولة ترجع لنفس المحاضرة");
+  assert.ok(migration091.includes("video_lectures_teacher_client_upload_idx") && migration091.includes("upload_failed"), "قيد عدم التكرار وحالة الفشل في قاعدة البيانات");
+}

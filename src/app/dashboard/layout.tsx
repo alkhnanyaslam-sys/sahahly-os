@@ -11,6 +11,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { currentMonthKey } from "@/lib/utils";
 import UsageBeacon from "@/components/UsageBeacon";
 import { livePriceSentence } from "@/lib/live-pricing";
+import VideoUploadProvider from "@/components/video/VideoUploadProvider";
 
 const ROLE_LABELS: Record<AppRole, string> = {
   owner: "المدرس (صاحب الحساب)",
@@ -75,6 +76,7 @@ export default async function DashboardLayout({
   // غلاف المدرس (الديمو المعتمد): شريط جانبي كحلي كامل الارتفاع،
   // خلفية بيضاء دافئة، هيدر علوي نظيف، وتنقّل سفلي على الموبايل.
   return (
+    <VideoUploadProvider>
     <div className="nz-teacher flex min-h-dvh flex-col lg:flex-row">
       <Sidebar
         userName={auth.name}
@@ -100,5 +102,6 @@ export default async function DashboardLayout({
       <WebNotificationToast role="teacher" />
       <UsageBeacon />
     </div>
+    </VideoUploadProvider>
   );
 }

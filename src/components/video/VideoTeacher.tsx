@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CompressionSteps, MagicStat, SpotlightCard, type CompressionStage } from "./VideoMagic";
 import { proVideoWhatsAppHref } from "@/lib/wa-link";
 import DemoIcon from "@/components/dashboard/DemoIcon";
+import { useVideoUploads } from "./VideoUploadProvider";
 
 /**
  * قسم الفيديو للمدرس: تفعيل بالاتفاق، مقاعد، رفع ببوابة ضغط وفحص
@@ -30,6 +31,12 @@ interface Lecture {
   homework_assessment_id: string | null;
   exam_assessment_id: string | null;
   expires_at: string | null;
+  client_upload_id?: string | null;
+  upload_total_parts?: number | null;
+  upload_completed_parts?: unknown;
+  upload_uploaded_bytes?: number | null;
+  upload_error?: string | null;
+  mime_type?: string | null;
 }
 
 interface Overview {
@@ -191,6 +198,7 @@ async function compressInBrowser(
 }
 
 export default function VideoTeacher() {
+  const uploads = useVideoUploads();
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -249,6 +257,35 @@ export default function VideoTeacher() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const course = params.get("courseId");
+    const lecture = params.get("lectureId");
+    if (course) {
+      setCourseId(course);
+      setSelectedCourseId(course);
+    }
+    if (lecture && data) {
+      window.setTimeout(() => {
+        document.getElementById(`video-lecture-${lecture}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 150);
+    }
+    // قراءة رابط العودة مرة عند فتح القسم؛ تحديث البيانات لا يعيد التمرير.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(data)]);
+
+  const uploadStates = uploads.jobs.map((job) => `${job.lectureId ?? job.id}:${job.state}`).join("|");
+  useEffect(() => {
+    if (uploads.jobs.some((job) => job.state === "ready")) void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uploadStates]);
+
+  useEffect(() => {
+    if (!data?.lectures.some((lecture) => lecture.status === "uploading" || lecture.status === "upload_failed")) return;
+    const timer = window.setInterval(() => void load(), 10000);
+    return () => window.clearInterval(timer);
+  }, [data, load]);
 
   async function act(payload: Record<string, unknown>, success: string) {
     setBusy(true);
@@ -336,42 +373,25 @@ export default function VideoTeacher() {
       setError("اكتب عنوان واختار الكورس/القسم وملف فيديو.");
       return;
     }
-    const body = await act(
-      {
-        action: "create_lecture",
-        courseId,
-        groupId,
-        title: title.trim(),
-        probe: {
-          ...uploadProbe,
-          originalSizeBytes: file?.size ?? uploadProbe.sizeBytes,
-          compressedInBrowser: Boolean(compressedFile),
-        },
+    setError("");
+    await uploads.startUpload({
+      title: title.trim(),
+      courseId,
+      groupId,
+      file: uploadFile,
+      probe: {
+        ...uploadProbe,
+        originalSizeBytes: file?.size ?? uploadProbe.sizeBytes,
+        compressedInBrowser: Boolean(compressedFile),
       },
-      "المحاضرة اتسجلت وعدّت بوابة الضغط والفحص."
-    );
-    if (!body) return;
-    if (body.uploadUrl) {
-      setBusy(true);
-      try {
-        const put = await fetch(body.uploadUrl, {
-          method: "PUT",
-          body: uploadFile,
-          headers: { "content-type": uploadFile.type || "video/mp4" },
-        });
-        if (!put.ok) throw new Error("الرفع للتخزين فشل. جرّب تاني.");
-        await act(
-          { action: "complete_upload", lectureId: body.lecture.id },
-          "الفيديو اترفع واتفحص وبقى جاهز للنشر لمجموعته."
-        );
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "الرفع فشل.");
-      } finally {
-        setBusy(false);
-      }
-    } else if (body.message) {
-      setNotice(body.message);
-    }
+    });
+    setNotice("الرفع بدأ وبيكمل في الخلفية. تقدر تروح أي قسم وترجع؛ هتلاقي تقدم الرفع ظاهر قدامك، ولو حدثت الصفحة هنكمل من الأجزاء اللي وصلت.");
+    setTitle("");
+    setFile(null);
+    setProbe(null);
+    setCompressedFile(null);
+    setCompressedProbe(null);
+    window.setTimeout(() => void load(), 1200);
   }
 
   if (!data) return <p className="p-4">{error || "بنحمّل قسم الفيديو…"}</p>;
@@ -591,17 +611,80 @@ export default function VideoTeacher() {
         <ul className="space-y-3">
           {data.lectures.filter((lecture) => !selectedCourseId || lecture.course_id === selectedCourseId).map((lecture, lectureIndex) => {
             const stats = data.analytics.find((a) => a.lectureId === lecture.id);
+            const uploadJob = uploads.jobs.find((job) => job.lectureId === lecture.id || (lecture.client_upload_id && job.clientUploadId === lecture.client_upload_id));
+            const uploadPct = uploadJob?.fileSize
+              ? Math.min(100, Math.round((uploadJob.uploadedBytes / uploadJob.fileSize) * 100))
+              : lecture.compressed_size_bytes
+                ? Math.min(100, Math.round((Number(lecture.upload_uploaded_bytes ?? 0) / lecture.compressed_size_bytes) * 100))
+                : 0;
+            const statusLabel =
+              lecture.status === "published" ? "منشورة" :
+              lecture.status === "ready" ? "جاهزة للنشر" :
+              lecture.status === "uploading" ? `بيترفع ${uploadPct}%` :
+              lecture.status === "upload_failed" ? `الرفع وقف عند ${uploadPct}%` :
+              lecture.status === "pending_provider" ? "بانتظار ربط التخزين" :
+              lecture.status === "archived" ? "مؤرشفة" : lecture.status;
             return (
-              <li key={lecture.id} className="nz-video-lecture nz-magic-spot rounded-xl border p-3">
+              <li key={lecture.id} id={`video-lecture-${lecture.id}`} className="nz-video-lecture nz-magic-spot scroll-mt-32 rounded-xl border p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <strong>{lectureIndex + 1}. {lecture.title}</strong>
-                  <span>{lecture.status === "published" ? "منشورة" : lecture.status === "ready" ? "جاهزة" : lecture.status === "pending_provider" ? "بانتظار ربط التخزين" : lecture.status}</span>
+                  <span>{statusLabel}</span>
                 </div>
                 <p className="text-sm">
                   الحجم قبل {mb(lecture.original_size_bytes)} / بعد {mb(lecture.compressed_size_bytes)}
                   {lecture.expires_at && ` — تتحذف ${new Date(lecture.expires_at).toLocaleDateString("ar-EG")}`}
                   {stats && ` — شاهد ${stats.viewers} طالب، ${stats.sessions} جلسة، متوسط إكمال ${stats.avgCompletionPct}%، خلّصوا مراتهم ${stats.exhausted}`}
                 </p>
+                {(lecture.status === "uploading" || lecture.status === "upload_failed" || uploadJob) && lecture.status !== "ready" && lecture.status !== "published" && (
+                  <div className="mt-2 rounded-xl bg-slate-50 p-3">
+                    <div className="h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadPct} aria-label={`تقدم رفع ${lecture.title}`}>
+                      <div className={`h-full rounded-full ${lecture.status === "upload_failed" || uploadJob?.state === "failed" || uploadJob?.state === "needs_file" ? "bg-red-500" : "bg-teal-600"}`} style={{ width: `${uploadPct}%` }} />
+                    </div>
+                    <p className="mt-1 text-sm">
+                      {uploadJob
+                        ? uploadJob.state === "ready"
+                          ? "الرفع كمل والمحاضرة جاهزة للنشر."
+                          : uploadJob.state === "needs_file"
+                            ? "المحاضرة محفوظة. اختار نفس ملف الفيديو وهنكمل من الأجزاء اللي وصلت، من غير محاضرة مكررة."
+                            : uploadJob.state === "offline"
+                              ? "الاتصال اتقطع. الأجزاء اللي وصلت محفوظة وهنكمل تلقائيًا لما الإنترنت يرجع."
+                              : uploadJob.state === "paused"
+                                ? "الرفع متوقف مؤقتًا والأجزاء اللي وصلت محفوظة."
+                                : "الرفع بيكمل في الخلفية حتى لو رحت قسم تاني، وتقدمه ظاهر في مؤشر الرفع."
+                        : "المحاضرة دي رفعها ما كملش. اختار نفس ملف الفيديو وهنكمل من الأجزاء اللي وصلت، من غير محاضرة مكررة."}
+                    </p>
+                    {(uploadJob?.error || lecture.upload_error) && (
+                      <p className="mt-1 text-sm text-red-700">{uploadJob?.error || lecture.upload_error}</p>
+                    )}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {uploadJob && ["paused", "failed", "offline"].includes(uploadJob.state) && (
+                        <button className="rounded-lg bg-teal-700 px-3 py-1 text-white" onClick={() => uploads.retry(uploadJob.id)}>
+                          استئناف الرفع
+                        </button>
+                      )}
+                      {uploadJob && ["uploading", "creating", "queued", "completing"].includes(uploadJob.state) && (
+                        <button className="rounded-lg border px-3 py-1" onClick={() => uploads.pause(uploadJob.id)}>
+                          إيقاف مؤقت
+                        </button>
+                      )}
+                      {(!uploadJob || uploadJob.state === "needs_file") && (
+                        <label className="cursor-pointer rounded-lg bg-teal-700 px-3 py-1 text-white">
+                          اختار نفس الملف واستأنف
+                          <input
+                            type="file"
+                            accept="video/mp4,video/webm,video/quicktime"
+                            className="hidden"
+                            onChange={(event) => {
+                              const chosen = event.target.files?.[0];
+                              if (chosen) void uploads.resumeLecture(lecture, chosen);
+                              event.target.value = "";
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {stats && stats.students.length > 0 && (
                   <ul className="mt-1 text-sm">
                     {stats.students.map((s) => (
