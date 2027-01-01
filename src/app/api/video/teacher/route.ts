@@ -5,14 +5,22 @@ import { authErrorResponse, requireApiAuth } from "@/lib/auth";
 import { firstZodError, uuidSchema } from "@/lib/validation";
 import { allowRequest } from "@/lib/rate-limit";
 import {
+  abortMultipartUpload,
+  completeMultipartUpload,
   evaluateVideoGate,
+  initiateMultipartUpload,
+  listMultipartParts,
   newLectureKey,
+  planMultipartUpload,
+  presignedMultipartPartUrl,
   presignedUploadUrl,
   sniffAssetKind,
   verifyUploadedObject,
   videoPlaybackConfigured,
   videoStorageConfigured,
   MAX_ASSET_BYTES,
+  VIDEO_UPLOAD_PART_SIZE_BYTES,
+  type CompletedMultipartPart,
 } from "@/lib/video-provider";
 import {
   activeSeatCount,
@@ -46,11 +54,21 @@ async function authorize() {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const { auth, response } = await authorize();
   if (!auth) return response;
   // eslint-disable-next-line
   const admin = createAdminClient() as any;
+  if (new URL(request.url).searchParams.get("uploads") === "1") {
+    const { data: uploads } = await admin
+      .from("video_lectures")
+      .select("id, course_id, group_id, title, status, compressed_size_bytes, mime_type, client_upload_id, upload_part_size_bytes, upload_total_parts, upload_completed_parts, upload_uploaded_bytes, upload_error, upload_updated_at, created_at")
+      .eq("teacher_id", auth.teacherId)
+      .in("status", ["uploading", "upload_failed", "pending_provider"])
+      .order("upload_updated_at", { ascending: false, nullsFirst: false })
+      .limit(20);
+    return Response.json({ ok: true, uploads: uploads ?? [] });
+  }
   const [settings, sub, isPro] = await Promise.all([
     videoSettings(admin),
     openSubscription(auth.teacherId, admin),
@@ -62,7 +80,7 @@ export async function GET() {
     admin.from("video_courses").select("id, group_id, title, description, cover_path, sort_order, status, created_at").eq("teacher_id", auth.teacherId).neq("status", "archived").order("sort_order").order("created_at"),
     admin
       .from("video_lectures")
-      .select("id, course_id, sort_order, group_id, title, description, status, duration_seconds, width, height, original_size_bytes, compressed_size_bytes, gate, homework_assessment_id, exam_assessment_id, published_at, expires_at, created_at")
+      .select("id, course_id, sort_order, group_id, title, description, status, duration_seconds, width, height, original_size_bytes, compressed_size_bytes, gate, homework_assessment_id, exam_assessment_id, published_at, expires_at, created_at, client_upload_id, upload_part_size_bytes, upload_total_parts, upload_completed_parts, upload_uploaded_bytes, upload_error, upload_updated_at")
       .eq("teacher_id", auth.teacherId)
       .neq("status", "deleted")
       .order("sort_order", { ascending: true })
@@ -207,6 +225,9 @@ const actionSchema = z.object({
     "move_lecture",
     "assign_lecture_course",
     "create_lecture",
+    "upload_session",
+    "upload_part_complete",
+    "upload_failed",
     "complete_upload",
     "publish_lecture",
     "archive_lecture",
@@ -218,6 +239,11 @@ const actionSchema = z.object({
   quantity: z.number().int().min(1).max(100000).optional(),
   studentId: uuidSchema.optional(),
   lectureId: uuidSchema.optional(),
+  clientUploadId: uuidSchema.optional(),
+  partNumber: z.number().int().min(1).max(10000).optional(),
+  etag: z.string().trim().min(1).max(256).optional(),
+  sizeBytes: z.number().int().positive().max(2 * 1024 * 1024 * 1024).optional(),
+  error: z.string().trim().min(1).max(500).optional(),
   groupId: uuidSchema.optional(),
   courseId: uuidSchema.optional(),
   direction: z.enum(["up", "down"]).optional(),
@@ -253,10 +279,192 @@ const actionSchema = z.object({
     .optional(),
 });
 
+function publicLecture(lecture: any) {
+  if (!lecture) return lecture;
+  const { provider_key: _providerKey, upload_id: _uploadId, ...safe } = lecture;
+  return safe;
+}
+
+function uploadSummary(lecture: any, completedParts?: CompletedMultipartPart[]) {
+  const sizeBytes = Number(lecture.compressed_size_bytes ?? 0);
+  const partSizeBytes = Number(lecture.upload_part_size_bytes ?? VIDEO_UPLOAD_PART_SIZE_BYTES);
+  const plan = planMultipartUpload(sizeBytes, partSizeBytes);
+  const completed = completedParts ?? (Array.isArray(lecture.upload_completed_parts) ? lecture.upload_completed_parts : []);
+  const completedNumbers = new Set(completed.map((part: any) => Number(part.partNumber)));
+  const uploadedBytes = plan
+    .filter((part) => completedNumbers.has(part.partNumber))
+    .reduce((sum, part) => sum + part.sizeBytes, 0);
+  return {
+    mode: "multipart" as const,
+    lectureId: lecture.id,
+    clientUploadId: lecture.client_upload_id ?? null,
+    status: lecture.status,
+    sizeBytes,
+    partSizeBytes,
+    totalParts: plan.length,
+    completedParts: completed,
+    uploadedBytes: lecture.status === "ready" || lecture.status === "published" ? sizeBytes : uploadedBytes,
+    error: lecture.upload_error ?? null,
+    updatedAt: lecture.upload_updated_at ?? null,
+  };
+}
+
+async function ensureUploadSession(admin: any, auth: any, lectureInput: any, expectedSizeBytes?: number) {
+  let lecture = lectureInput;
+  if (["ready", "published", "archived"].includes(lecture.status)) {
+    return { ok: true as const, lecture, upload: { ...uploadSummary(lecture), complete: true, parts: [] } };
+  }
+  if (!["uploading", "upload_failed", "pending_provider"].includes(lecture.status)) {
+    return { ok: false as const, status: 409, error: "المحاضرة دي مش في حالة رفع قابلة للاستئناف." };
+  }
+  if (!videoStorageConfigured()) {
+    return { ok: false as const, status: 409, error: "تخزين الفيديو مش مربوط دلوقتي. المحاضرة محفوظة، جرّب الاستئناف بعد ربط التخزين." };
+  }
+  const sizeBytes = Number(lecture.compressed_size_bytes ?? expectedSizeBytes ?? 0);
+  if (!sizeBytes) return { ok: false as const, status: 422, error: "حجم ملف المحاضرة مش محفوظ. اختار نفس الملف وحاول تاني." };
+  if (expectedSizeBytes && expectedSizeBytes !== sizeBytes) {
+    return {
+      ok: false as const,
+      status: 422,
+      error: "الملف اللي اخترته حجمه مختلف عن ملف المحاضرة الأصلي. اختار نفس الفيديو عشان نكمل من غير تكرار.",
+    };
+  }
+  const partSizeBytes = Number(lecture.upload_part_size_bytes ?? VIDEO_UPLOAD_PART_SIZE_BYTES);
+  const plan = planMultipartUpload(sizeBytes, partSizeBytes);
+
+  if (!lecture.provider_key) {
+    const key = newLectureKey(auth.teacherId, lecture.id, lecture.mime_type || "video/mp4");
+    const { data } = await admin
+      .from("video_lectures")
+      .update({ provider_key: key, updated_at: new Date().toISOString() })
+      .eq("id", lecture.id)
+      .is("provider_key", null)
+      .select("*")
+      .maybeSingle();
+    if (data) lecture = data;
+    else {
+      const { data: fresh } = await admin.from("video_lectures").select("*").eq("id", lecture.id).single();
+      lecture = fresh;
+    }
+  }
+
+  let completed: CompletedMultipartPart[] = [];
+  if (lecture.upload_id) {
+    const listed = await listMultipartParts(lecture.provider_key, lecture.upload_id);
+    if (listed.ok) {
+      completed = listed.parts.filter((part) => {
+        const planned = plan.find((row) => row.partNumber === part.partNumber);
+        return planned && planned.sizeBytes === part.sizeBytes;
+      });
+    } else if (!listed.missingUpload) {
+      return { ok: false as const, status: 503, error: listed.error };
+    } else {
+      // لو التجميع نجح في R2 والرد/تحديث DB ضاع، الكائن الكامل موجود؛
+      // نعلّم المحاضرة جاهزة بدل إعادة رفع كل الأجزاء.
+      const verified = await verifyUploadedObject(lecture.provider_key);
+      if (verified.ok && verified.sizeBytes === sizeBytes) {
+        const { data: ready } = await admin
+          .from("video_lectures")
+          .update({
+            status: "ready",
+            upload_id: null,
+            upload_completed_parts: plan.map((part) => ({ partNumber: part.partNumber, etag: "complete", sizeBytes: part.sizeBytes })),
+            upload_uploaded_bytes: sizeBytes,
+            upload_total_parts: plan.length,
+            upload_error: null,
+            upload_updated_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", lecture.id)
+          .select("*")
+          .single();
+        const readyLecture = ready ?? { ...lecture, status: "ready", upload_id: null };
+        return { ok: true as const, lecture: readyLecture, upload: { ...uploadSummary(readyLecture), complete: true, parts: [] } };
+      }
+      // جلسة R2 انتهت/اتلغت: نبدأ جلسة جديدة على نفس المحاضرة والمفتاح.
+      await admin
+        .from("video_lectures")
+        .update({ upload_id: null, upload_completed_parts: [], upload_uploaded_bytes: 0 })
+        .eq("id", lecture.id)
+        .eq("upload_id", lecture.upload_id);
+      lecture = { ...lecture, upload_id: null, upload_completed_parts: [], upload_uploaded_bytes: 0 };
+    }
+  }
+
+  if (!lecture.upload_id) {
+    const initiated = await initiateMultipartUpload(lecture.provider_key, lecture.mime_type || "video/mp4");
+    if (!initiated.ok) return { ok: false as const, status: 503, error: initiated.error };
+    const { data: claimed } = await admin
+      .from("video_lectures")
+      .update({
+        upload_id: initiated.uploadId,
+        status: "uploading",
+        upload_part_size_bytes: partSizeBytes,
+        upload_total_parts: plan.length,
+        upload_completed_parts: [],
+        upload_uploaded_bytes: 0,
+        upload_error: null,
+        upload_updated_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", lecture.id)
+      .is("upload_id", null)
+      .select("*")
+      .maybeSingle();
+    if (claimed) {
+      lecture = claimed;
+      completed = [];
+    } else {
+      // تبويب آخر بدأ الجلسة في نفس اللحظة؛ نستخدم جلسته ولا نكرر،
+      // ونلغي الجلسة اليتيمة اللي بدأناها للتو.
+      void abortMultipartUpload(lecture.provider_key, initiated.uploadId);
+      // نستخدم جلسة التبويب الآخر.
+      const { data: fresh } = await admin.from("video_lectures").select("*").eq("id", lecture.id).single();
+      return ensureUploadSession(admin, auth, fresh, expectedSizeBytes);
+    }
+  }
+
+  const completedNumbers = new Set(completed.map((part) => part.partNumber));
+  const uploadedBytes = plan
+    .filter((part) => completedNumbers.has(part.partNumber))
+    .reduce((sum, part) => sum + part.sizeBytes, 0);
+  const { data: updated } = await admin
+    .from("video_lectures")
+    .update({
+      status: "uploading",
+      upload_part_size_bytes: partSizeBytes,
+      upload_total_parts: plan.length,
+      upload_completed_parts: completed,
+      upload_uploaded_bytes: uploadedBytes,
+      upload_error: null,
+      upload_updated_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", lecture.id)
+    .select("*")
+    .single();
+  if (updated) lecture = updated;
+
+  const parts = plan
+    .filter((part) => !completedNumbers.has(part.partNumber))
+    .map((part) => ({
+      ...part,
+      uploadUrl: presignedMultipartPartUrl(lecture.provider_key, lecture.upload_id, part.partNumber),
+    }));
+  if (parts.some((part) => !part.uploadUrl)) {
+    return { ok: false as const, status: 503, error: "مقدرناش نجهز روابط استئناف الرفع." };
+  }
+  return {
+    ok: true as const,
+    lecture,
+    upload: { ...uploadSummary(lecture, completed), complete: parts.length === 0, parts },
+  };
+}
+
 export async function POST(request: Request) {
   const { auth, response } = await authorize();
   if (!auth) return response;
-  if (!(await allowRequest("video-teacher", auth.teacherId, 3600, 300))) {
+  if (!(await allowRequest("video-teacher", auth.teacherId, 3600, 1500))) {
     return Response.json({ error: "وصلت لحد العمليات في الساعة." }, { status: 429 });
   }
   let body: unknown;
@@ -408,10 +616,38 @@ export async function POST(request: Request) {
   }
 
   if (input.action === "create_lecture") {
-    if (!live) return Response.json({ error: "اشتراك الفيديو مش نشط. التفعيل باعتماد المالك بعد الاتفاق." }, { status: 403 });
     if (!input.courseId || !input.title || !input.probe) {
       return Response.json({ error: "اختار الكورس/القسم وعنوان وملف فيديو." }, { status: 400 });
     }
+    // إعادة المحاولة بنفس clientUploadId ترجع لنفس المحاضرة دائمًا،
+    // حتى لو الرد الأول ضاع أو الصفحة اتحدثت أثناء الإنشاء.
+    if (input.clientUploadId) {
+      const { data: existing } = await admin
+        .from("video_lectures")
+        .select("*")
+        .eq("teacher_id", auth.teacherId)
+        .eq("client_upload_id", input.clientUploadId)
+        .maybeSingle();
+      if (existing) {
+        if (Number(existing.compressed_size_bytes ?? 0) !== input.probe.sizeBytes) {
+          return Response.json(
+            { error: "محاولة الرفع دي مربوطة بملف مختلف. اختار نفس الفيديو عشان تكمل من غير تكرار." },
+            { status: 409 }
+          );
+        }
+        const session = await ensureUploadSession(admin, auth, existing, input.probe.sizeBytes);
+        if (!session.ok) return Response.json({ error: session.error, lecture: publicLecture(existing), resumed: true }, { status: session.status });
+        return Response.json({
+          ok: true,
+          lecture: publicLecture(session.lecture),
+          upload: session.upload,
+          resumed: true,
+          storageConfigured: videoStorageConfigured(),
+          message: "لقينا محاولة الرفع السابقة وهنكمل على نفس المحاضرة من غير تكرار.",
+        });
+      }
+    }
+    if (!live) return Response.json({ error: "اشتراك الفيديو مش نشط. التفعيل باعتماد المالك بعد الاتفاق." }, { status: 403 });
     const { data: course } = await admin.from("video_courses").select("id, group_id").eq("id", input.courseId).eq("teacher_id", auth.teacherId).neq("status", "archived").maybeSingle();
     if (!course) return Response.json({ error: "الكورس مش موجود." }, { status: 404 });
     input.groupId = course.group_id;
@@ -431,12 +667,14 @@ export async function POST(request: Request) {
     }
     const gate = evaluateVideoGate(input.probe);
     if (!gate.ok) return Response.json({ error: gate.errors[0], gate }, { status: 422 });
+    const plan = planMultipartUpload(input.probe.sizeBytes);
 
     const { data: lecture, error } = await admin
       .from("video_lectures")
       .insert({
         teacher_id: auth.teacherId,
         course_id: course.id,
+        client_upload_id: input.clientUploadId ?? null,
         sort_order: await (async () => {
           const { data: last } = await admin.from("video_lectures").select("sort_order").eq("course_id", course.id).neq("status", "deleted").order("sort_order", { ascending: false }).limit(1).maybeSingle();
           return Number(last?.sort_order ?? -1) + 1;
@@ -452,23 +690,59 @@ export async function POST(request: Request) {
         height: input.probe.height,
         mime_type: input.probe.mimeType,
         gate: { ...gate, compressedInBrowser: Boolean(input.probe.compressedInBrowser) },
+        upload_part_size_bytes: VIDEO_UPLOAD_PART_SIZE_BYTES,
+        upload_total_parts: plan.length,
+        upload_completed_parts: [],
+        upload_uploaded_bytes: 0,
+        upload_error: null,
+        upload_updated_at: new Date().toISOString(),
       })
       .select("*")
       .single();
-    if (error) return Response.json({ error: "مقدرناش نعمل المحاضرة." }, { status: 500 });
+    if (error) {
+      // سباق تبويبين بنفس المعرّف: الفهرس الفريد يمنع التكرار،
+      // فنقرأ المحاضرة الفائزة ونكمل عليها.
+      if (input.clientUploadId) {
+        const { data: existing } = await admin
+          .from("video_lectures")
+          .select("*")
+          .eq("teacher_id", auth.teacherId)
+          .eq("client_upload_id", input.clientUploadId)
+          .maybeSingle();
+        if (existing) {
+          const session = await ensureUploadSession(admin, auth, existing, input.probe.sizeBytes);
+          if (!session.ok) return Response.json({ error: session.error, lecture: publicLecture(existing), resumed: true }, { status: session.status });
+          return Response.json({ ok: true, lecture: publicLecture(session.lecture), upload: session.upload, resumed: true });
+        }
+      }
+      return Response.json({ error: "مقدرناش نعمل المحاضرة." }, { status: 500 });
+    }
 
     const key = newLectureKey(auth.teacherId, lecture.id, input.probe.mimeType);
-    await admin.from("video_lectures").update({ provider_key: key }).eq("id", lecture.id);
+    const { data: keyedLecture } = await admin
+      .from("video_lectures")
+      .update({ provider_key: key, updated_at: new Date().toISOString() })
+      .eq("id", lecture.id)
+      .select("*")
+      .single();
     await auditVideo("teacher", auth.userId, "create_lecture", "video_lecture", lecture.id, { gate }, admin);
+    const session = await ensureUploadSession(admin, auth, keyedLecture ?? { ...lecture, provider_key: key }, input.probe.sizeBytes);
+    if (!session.ok) {
+      return Response.json(
+        { error: session.error, lecture: publicLecture(keyedLecture ?? lecture), upload: uploadSummary(keyedLecture ?? lecture) },
+        { status: session.status }
+      );
+    }
     return Response.json({
       ok: true,
-      lecture: { ...lecture, provider_key: key },
+      lecture: publicLecture(session.lecture),
       gate,
+      upload: session.upload,
+      // توافق مؤقت مع تبويب قديم مفتوح قبل النشر؛ الواجهة الجديدة
+      // تستخدم الرفع المتعدد القابل للاستئناف فقط.
       uploadUrl: presignedUploadUrl(key),
       storageConfigured: videoStorageConfigured(),
-      message: videoStorageConfigured()
-        ? "عدّى بوابة الضغط والفحص. ارفع الملف بالرابط الموقّع."
-        : "عدّى بوابة الضغط والفحص واتسجلت المحاضرة، لكن تخزين Cloudflare لسه مش مربوط بمفاتيح، فالرفع واقف بأمان لحد ما تتحط.",
+      message: "المحاضرة اتسجلت والرفع بدأ. تقدر تتنقل لأي قسم والرفع هيكمل، وهتلاقي تقدمه ظاهر قدامك.",
     });
   }
 
@@ -505,24 +779,160 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   }
 
+  if (input.action === "upload_session") {
+    const session = await ensureUploadSession(admin, auth, lecture, input.sizeBytes);
+    if (!session.ok) return Response.json({ error: session.error, lecture: publicLecture(lecture) }, { status: session.status });
+    return Response.json({ ok: true, lecture: publicLecture(session.lecture), upload: session.upload });
+  }
+
+  if (input.action === "upload_part_complete") {
+    if (!input.partNumber || !input.etag) {
+      return Response.json({ error: "بيانات جزء الرفع ناقصة." }, { status: 400 });
+    }
+    const sizeBytes = Number(lecture.compressed_size_bytes ?? 0);
+    const plan = planMultipartUpload(sizeBytes, Number(lecture.upload_part_size_bytes ?? VIDEO_UPLOAD_PART_SIZE_BYTES));
+    const planned = plan.find((part) => part.partNumber === input.partNumber);
+    if (!planned) return Response.json({ error: "رقم جزء الرفع مش صحيح." }, { status: 422 });
+    const completedMap = new Map<number, CompletedMultipartPart>();
+    for (const part of Array.isArray(lecture.upload_completed_parts) ? lecture.upload_completed_parts : []) {
+      if (part?.partNumber && part?.etag) {
+        completedMap.set(Number(part.partNumber), {
+          partNumber: Number(part.partNumber),
+          etag: String(part.etag),
+          sizeBytes: Number(part.sizeBytes ?? plan.find((row) => row.partNumber === Number(part.partNumber))?.sizeBytes ?? 0),
+        });
+      }
+    }
+    completedMap.set(planned.partNumber, {
+      partNumber: planned.partNumber,
+      etag: input.etag,
+      sizeBytes: planned.sizeBytes,
+    });
+    const completed = [...completedMap.values()].sort((a, b) => a.partNumber - b.partNumber);
+    const uploadedBytes = completed.reduce((sum, part) => sum + part.sizeBytes, 0);
+    const { data: updated } = await admin
+      .from("video_lectures")
+      .update({
+        status: lecture.status === "ready" || lecture.status === "published" ? lecture.status : "uploading",
+        upload_completed_parts: completed,
+        upload_uploaded_bytes: uploadedBytes,
+        upload_total_parts: plan.length,
+        upload_error: null,
+        upload_updated_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", lecture.id)
+      .select("*")
+      .single();
+    return Response.json({ ok: true, upload: uploadSummary(updated ?? lecture, completed) });
+  }
+
+  if (input.action === "upload_failed") {
+    if (lecture.status === "ready" || lecture.status === "published") {
+      return Response.json({ ok: true, upload: uploadSummary(lecture) });
+    }
+    const message = input.error || "الرفع اتوقف قبل ما يكمل. المحاضرة والأجزاء اللي وصلت محفوظة، دوس استئناف لما الاتصال يرجع.";
+    const { data: updated } = await admin
+      .from("video_lectures")
+      .update({
+        status: "upload_failed",
+        upload_error: message,
+        upload_updated_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", lecture.id)
+      .select("*")
+      .single();
+    await auditVideo("teacher", auth.userId, "upload_failed", "video_lecture", lecture.id, { error: message }, admin);
+    return Response.json({ ok: true, upload: uploadSummary(updated ?? { ...lecture, status: "upload_failed", upload_error: message }) });
+  }
+
   if (input.action === "complete_upload") {
+    if (lecture.status === "ready" || lecture.status === "published" || lecture.status === "archived") {
+      return Response.json({ ok: true, sizeBytes: lecture.compressed_size_bytes, upload: uploadSummary(lecture), alreadyComplete: true });
+    }
     if (!videoStorageConfigured() || !lecture.provider_key) {
       return Response.json(
-        { error: "تخزين Cloudflare لسه مش مربوط، فالمحاضرة في حالة انتظار آمنة." },
+        { error: "تخزين الفيديو مش مربوط دلوقتي. المحاضرة محفوظة وتقدر تستأنف الرفع بعد ربطه." },
         { status: 409 }
       );
     }
+    const expectedSize = Number(lecture.compressed_size_bytes ?? 0);
+    if (lecture.upload_id) {
+      const listed = await listMultipartParts(lecture.provider_key, lecture.upload_id);
+      if (!listed.ok && !listed.missingUpload) {
+        return Response.json({ error: listed.error }, { status: 503 });
+      }
+      if (!listed.ok && listed.missingUpload) {
+        const verifiedExisting = await verifyUploadedObject(lecture.provider_key);
+        if (!verifiedExisting.ok || verifiedExisting.sizeBytes !== expectedSize) {
+          return Response.json(
+            { error: "جلسة الرفع القديمة انتهت. دوس استئناف وهنبدأ جلسة جديدة على نفس المحاضرة." },
+            { status: 409 }
+          );
+        }
+        // التجميع كان نجح أصلًا؛ التحقق النهائي تحت هيعلّمها جاهزة.
+      } else if (listed.ok) {
+      const plan = planMultipartUpload(expectedSize, Number(lecture.upload_part_size_bytes ?? VIDEO_UPLOAD_PART_SIZE_BYTES));
+      const byNumber = new Map(listed.parts.map((part) => [part.partNumber, part]));
+      const missing = plan.filter((part) => byNumber.get(part.partNumber)?.sizeBytes !== part.sizeBytes);
+      if (missing.length > 0) {
+        await admin
+          .from("video_lectures")
+          .update({
+            status: "upload_failed",
+            upload_completed_parts: listed.parts,
+            upload_uploaded_bytes: listed.parts.reduce((sum, part) => sum + part.sizeBytes, 0),
+            upload_error: `لسه ناقص ${missing.length} جزء من الفيديو. دوس استئناف الرفع وهنكمل الناقص بس.`,
+            upload_updated_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", lecture.id);
+        return Response.json(
+          { error: `لسه ناقص ${missing.length} جزء من الفيديو. دوس استئناف الرفع وهنكمل الناقص بس.` },
+          { status: 409 }
+        );
+      }
+      const completed = await completeMultipartUpload(lecture.provider_key, lecture.upload_id, listed.parts);
+      if (!completed.ok) {
+        const verifiedExisting = completed.missingUpload
+          ? await verifyUploadedObject(lecture.provider_key)
+          : null;
+        if (!verifiedExisting?.ok || verifiedExisting.sizeBytes !== expectedSize) {
+          return Response.json(
+            { error: completed.missingUpload ? "جلسة الرفع القديمة انتهت. دوس استئناف وهنبدأ جلسة جديدة على نفس المحاضرة." : completed.error },
+            { status: completed.missingUpload ? 409 : 503 }
+          );
+        }
+      }
+      }
+    }
     const verified = await verifyUploadedObject(lecture.provider_key);
-    if (!verified.ok) return Response.json({ error: "الملف ما وصلش التخزين. ارفعه تاني." }, { status: 422 });
-    await admin
+    if (!verified.ok || (expectedSize > 0 && verified.sizeBytes !== expectedSize)) {
+      return Response.json(
+        { error: "الفيديو لسه ما اكتملش في التخزين. دوس استئناف الرفع وهنكمل على نفس المحاضرة." },
+        { status: 422 }
+      );
+    }
+    const plan = planMultipartUpload(expectedSize, Number(lecture.upload_part_size_bytes ?? VIDEO_UPLOAD_PART_SIZE_BYTES));
+    const { data: updated } = await admin
       .from("video_lectures")
       .update({
         status: "ready",
         compressed_size_bytes: verified.sizeBytes ?? lecture.compressed_size_bytes,
+        upload_id: null,
+        upload_completed_parts: plan.map((part) => ({ partNumber: part.partNumber, etag: "complete", sizeBytes: part.sizeBytes })),
+        upload_uploaded_bytes: expectedSize,
+        upload_total_parts: plan.length,
+        upload_error: null,
+        upload_updated_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       })
-      .eq("id", lecture.id);
-    return Response.json({ ok: true, sizeBytes: verified.sizeBytes });
+      .eq("id", lecture.id)
+      .select("*")
+      .single();
+    await auditVideo("teacher", auth.userId, "complete_upload", "video_lecture", lecture.id, { sizeBytes: verified.sizeBytes }, admin);
+    return Response.json({ ok: true, sizeBytes: verified.sizeBytes, upload: uploadSummary(updated ?? { ...lecture, status: "ready" }) });
   }
 
   if (input.action === "publish_lecture") {

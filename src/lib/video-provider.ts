@@ -176,11 +176,18 @@ function hmac(key: Buffer | string, data: string): Buffer {
   return createHmac("sha256", key).update(data).digest();
 }
 
+function awsEncode(value: string): string {
+  return encodeURIComponent(value).replace(/[!'()*]/g, (char) =>
+    `%${char.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
 function presignR2(
   config: VideoProviderConfig,
-  method: "PUT" | "GET" | "HEAD" | "DELETE",
+  method: "PUT" | "GET" | "HEAD" | "DELETE" | "POST",
   key: string,
-  expiresSeconds: number
+  expiresSeconds: number,
+  extraQuery: Record<string, string> = {}
 ): string {
   const host = `${config.accountId}.r2.cloudflarestorage.com`;
   const now = new Date();
@@ -189,18 +196,26 @@ function presignR2(
   const region = "auto";
   const service = "s3";
   const scope = `${dateStamp}/${region}/${service}/aws4_request`;
-  const canonicalUri = `/${config.bucket}/${key.split("/").map(encodeURIComponent).join("/")}`;
-  const params = new URLSearchParams({
-    "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
-    "X-Amz-Credential": `${config.accessKeyId}/${scope}`,
-    "X-Amz-Date": amzDate,
-    "X-Amz-Expires": String(expiresSeconds),
-    "X-Amz-SignedHeaders": "host",
-  });
+  const canonicalUri = `/${config.bucket}/${key.split("/").map(awsEncode).join("/")}`;
+  const queryEntries: [string, string][] = [
+    ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
+    ["X-Amz-Credential", `${config.accessKeyId}/${scope}`],
+    ["X-Amz-Date", amzDate],
+    ["X-Amz-Expires", String(expiresSeconds)],
+    ["X-Amz-SignedHeaders", "host"],
+    ...Object.entries(extraQuery),
+  ];
+  const canonicalQuery = queryEntries
+    .map(([name, value]) => [awsEncode(name), awsEncode(value)] as const)
+    .sort(([aName, aValue], [bName, bValue]) =>
+      aName === bName ? aValue.localeCompare(bValue) : aName.localeCompare(bName)
+    )
+    .map(([name, value]) => `${name}=${value}`)
+    .join("&");
   const canonicalRequest = [
     method,
     canonicalUri,
-    params.toString(),
+    canonicalQuery,
     `host:${host}\n`,
     "host",
     "UNSIGNED-PAYLOAD",
@@ -216,7 +231,7 @@ function presignR2(
   const kService = hmac(kRegion, service);
   const kSigning = hmac(kService, "aws4_request");
   const signature = createHmac("sha256", kSigning).update(stringToSign).digest("hex");
-  return `https://${host}${canonicalUri}?${params.toString()}&X-Amz-Signature=${signature}`;
+  return `https://${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
 }
 
 export function newLectureKey(teacherId: string, lectureId: string, mimeType: string): string {
@@ -228,6 +243,202 @@ export function presignedUploadUrl(key: string, expiresSeconds = 3600): string |
   const config = videoProviderConfig();
   if (!config) return null;
   return presignR2(config, "PUT", key, expiresSeconds);
+}
+
+export const VIDEO_UPLOAD_PART_SIZE_BYTES = 8 * 1024 * 1024;
+
+export interface MultipartPartPlan {
+  partNumber: number;
+  start: number;
+  end: number;
+  sizeBytes: number;
+}
+
+export interface CompletedMultipartPart {
+  partNumber: number;
+  etag: string;
+  sizeBytes: number;
+}
+
+export function planMultipartUpload(
+  sizeBytes: number,
+  partSizeBytes = VIDEO_UPLOAD_PART_SIZE_BYTES
+): MultipartPartPlan[] {
+  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) return [];
+  const safePartSize = Math.max(5 * 1024 * 1024, Math.floor(partSizeBytes));
+  const parts: MultipartPartPlan[] = [];
+  for (let start = 0, partNumber = 1; start < sizeBytes; start += safePartSize, partNumber += 1) {
+    const end = Math.min(sizeBytes, start + safePartSize);
+    parts.push({ partNumber, start, end, sizeBytes: end - start });
+  }
+  return parts;
+}
+
+export function presignedMultipartPartUrl(
+  key: string,
+  uploadId: string,
+  partNumber: number,
+  expiresSeconds = 3600
+): string | null {
+  const config = videoProviderConfig();
+  if (!config) return null;
+  return presignR2(config, "PUT", key, expiresSeconds, {
+    partNumber: String(partNumber),
+    uploadId,
+  });
+}
+
+function xmlDecode(value: string): string {
+  return value
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+function xmlEncode(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function xmlTag(xml: string, tag: string): string | null {
+  const match = xml.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`));
+  return match ? xmlDecode(match[1].trim()) : null;
+}
+
+export function parseMultipartPartsXml(xml: string): CompletedMultipartPart[] {
+  const parts: CompletedMultipartPart[] = [];
+  for (const match of xml.matchAll(/<Part>([\s\S]*?)<\/Part>/g)) {
+    const block = match[1];
+    const partNumber = Number(xmlTag(block, "PartNumber"));
+    const etag = xmlTag(block, "ETag");
+    const sizeBytes = Number(xmlTag(block, "Size"));
+    if (Number.isInteger(partNumber) && partNumber > 0 && etag && Number.isFinite(sizeBytes)) {
+      parts.push({ partNumber, etag, sizeBytes });
+    }
+  }
+  return parts.sort((a, b) => a.partNumber - b.partNumber);
+}
+
+export function buildCompleteMultipartXml(parts: CompletedMultipartPart[]): string {
+  const rows = [...parts]
+    .sort((a, b) => a.partNumber - b.partNumber)
+    .map(
+      (part) =>
+        `<Part><PartNumber>${part.partNumber}</PartNumber><ETag>${xmlEncode(part.etag)}</ETag></Part>`
+    )
+    .join("");
+  return `<CompleteMultipartUpload>${rows}</CompleteMultipartUpload>`;
+}
+
+export async function initiateMultipartUpload(
+  key: string,
+  mimeType: string
+): Promise<{ ok: true; uploadId: string } | { ok: false; error: string }> {
+  const config = videoProviderConfig();
+  if (!config) return { ok: false, error: "تخزين الفيديو مش مربوط." };
+  try {
+    const response = await fetch(presignR2(config, "POST", key, 300, { uploads: "" }), {
+      method: "POST",
+      headers: { "content-type": mimeType || "video/mp4" },
+      signal: AbortSignal.timeout(15000),
+    });
+    const xml = await response.text();
+    const uploadId = xmlTag(xml, "UploadId");
+    if (!response.ok || !uploadId) {
+      return { ok: false, error: xmlTag(xml, "Message") || "مقدرناش نبدأ رفع الفيديو." };
+    }
+    return { ok: true, uploadId };
+  } catch {
+    return { ok: false, error: "الاتصال بالتخزين اتقطع قبل بدء الرفع." };
+  }
+}
+
+export async function listMultipartParts(
+  key: string,
+  uploadId: string
+): Promise<
+  | { ok: true; parts: CompletedMultipartPart[] }
+  | { ok: false; error: string; missingUpload: boolean }
+> {
+  const config = videoProviderConfig();
+  if (!config) return { ok: false, error: "تخزين الفيديو مش مربوط.", missingUpload: false };
+  const parts: CompletedMultipartPart[] = [];
+  let marker = 0;
+  try {
+    for (let page = 0; page < 20; page += 1) {
+      const query: Record<string, string> = { uploadId };
+      if (marker > 0) query["part-number-marker"] = String(marker);
+      const response = await fetch(presignR2(config, "GET", key, 300, query), {
+        signal: AbortSignal.timeout(15000),
+      });
+      const xml = await response.text();
+      if (!response.ok) {
+        const code = xmlTag(xml, "Code") || "";
+        return {
+          ok: false,
+          error: xmlTag(xml, "Message") || "مقدرناش نقرأ أجزاء الرفع السابقة.",
+          missingUpload: code === "NoSuchUpload" || response.status === 404,
+        };
+      }
+      const pageParts = parseMultipartPartsXml(xml);
+      parts.push(...pageParts);
+      if (xmlTag(xml, "IsTruncated") !== "true") break;
+      marker = Number(xmlTag(xml, "NextPartNumberMarker") || pageParts.at(-1)?.partNumber || 0);
+      if (!marker) break;
+    }
+    return { ok: true, parts: parts.sort((a, b) => a.partNumber - b.partNumber) };
+  } catch {
+    return { ok: false, error: "الاتصال بالتخزين اتقطع أثناء قراءة تقدم الرفع.", missingUpload: false };
+  }
+}
+
+export async function completeMultipartUpload(
+  key: string,
+  uploadId: string,
+  parts: CompletedMultipartPart[]
+): Promise<{ ok: true } | { ok: false; error: string; missingUpload: boolean }> {
+  const config = videoProviderConfig();
+  if (!config) return { ok: false, error: "تخزين الفيديو مش مربوط.", missingUpload: false };
+  try {
+    const response = await fetch(presignR2(config, "POST", key, 300, { uploadId }), {
+      method: "POST",
+      headers: { "content-type": "application/xml" },
+      body: buildCompleteMultipartXml(parts),
+      signal: AbortSignal.timeout(30000),
+    });
+    const xml = await response.text();
+    const code = xmlTag(xml, "Code");
+    if (!response.ok || code) {
+      return {
+        ok: false,
+        error: xmlTag(xml, "Message") || "مقدرناش نجمع أجزاء الفيديو في التخزين.",
+        missingUpload: code === "NoSuchUpload" || response.status === 404,
+      };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "الاتصال بالتخزين اتقطع أثناء تجميع الفيديو.", missingUpload: false };
+  }
+}
+
+export async function abortMultipartUpload(key: string, uploadId: string): Promise<boolean> {
+  const config = videoProviderConfig();
+  if (!config) return false;
+  try {
+    const response = await fetch(presignR2(config, "DELETE", key, 300, { uploadId }), {
+      method: "DELETE",
+      signal: AbortSignal.timeout(15000),
+    });
+    return response.ok || response.status === 404;
+  } catch {
+    return false;
+  }
 }
 
 export function presignedPlaybackObjectUrl(key: string, expiresSeconds = 300): string | null {
