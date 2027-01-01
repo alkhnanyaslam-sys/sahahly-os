@@ -243,4 +243,6 @@ void (async () => {
   assert.ok(teacherUi.includes("uploads.startUpload") && !teacherUi.includes('fetch(uploadUrl, { method: "PUT"'), "واجهة المدرس لا ترفع PUT واحدًا مرتبطًا بالصفحة");
   assert.ok(teacherApi.includes("client_upload_id") && teacherApi.includes("resumed: true"), "إعادة المحاولة ترجع لنفس المحاضرة");
   assert.ok(migration091.includes("video_lectures_teacher_client_upload_idx") && migration091.includes("upload_failed"), "قيد عدم التكرار وحالة الفشل في قاعدة البيانات");
+  const providerSource = readFileSync("src/lib/video-provider.ts", "utf8");
+  assert.ok(!providerSource.includes(".localeCompare("), "ترتيب SigV4 بايت-ببايت لا localeCompare");
 }
